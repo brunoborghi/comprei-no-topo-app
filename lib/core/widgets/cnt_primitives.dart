@@ -16,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 
 part 'cnt_tabs.dart';
 part 'cnt_fields.dart';
+part 'cnt_slider.dart';
+part 'cnt_chips.dart';
 
 /// Centralized Haptic Touch Engine (Safe no-op on Web; native Taptic Engine / Vibration on iOS & Android).
 enum CntHapticLevel { none, selection, light, medium, heavy }
@@ -165,6 +167,84 @@ class _CntPressableState extends State<CntPressable> {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Alvo de 44 px para um controle de desenho menor. [builder] recebe os estados
+/// e desenha o próprio véu e o próprio anel de foco.
+class CntTapTarget extends StatefulWidget {
+  const CntTapTarget({
+    super.key,
+    required this.onTap,
+    required this.builder,
+    this.focusNode,
+    this.haptic = CntHapticLevel.selection,
+    this.alignment = Alignment.center,
+  });
+
+  /// Nulo desabilita e tira da ordem de foco.
+  final VoidCallback? onTap;
+  final Widget Function(BuildContext context, Set<WidgetState> states) builder;
+  final FocusNode? focusNode;
+  final CntHapticLevel haptic;
+  final Alignment alignment;
+
+  @override
+  State<CntTapTarget> createState() => _CntTapTargetState();
+}
+
+class _CntTapTargetState extends State<CntTapTarget> {
+  final _states = <WidgetState>{};
+
+  void _set(WidgetState state, bool on) {
+    if (mounted && _states.contains(state) != on) {
+      setState(() => on ? _states.add(state) : _states.remove(state));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        focusNode: widget.focusNode,
+        canRequestFocus: enabled,
+        onTap: !enabled
+            ? null
+            : () {
+                CntHaptics.trigger(widget.haptic);
+                widget.onTap!();
+              },
+        onHover: (on) => _set(WidgetState.hovered, on),
+        onHighlightChanged: (on) => _set(WidgetState.pressed, on),
+        onFocusChange: (on) => _set(WidgetState.focused, on),
+        splashFactory: NoSplash.splashFactory,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: CntSize.touch,
+            minHeight: CntSize.touch,
+          ),
+          child: Align(
+            alignment: widget.alignment,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: enabled
+                ? widget.builder(context, _states)
+                : Opacity(
+                    opacity: CntOpacity.disabled,
+                    child: widget.builder(context, const {}),
+                  ),
           ),
         ),
       ),
@@ -570,101 +650,6 @@ class CntStatusText extends StatelessWidget {
   }
 }
 
-/// Choices and removable applied filters share a stable 44 px tap target.
-class CntFilterChip extends StatelessWidget {
-  const CntFilterChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.multi = false,
-    this.icon,
-    this.dotColor,
-    this.removeTooltip,
-  });
-
-  final String label;
-  final bool selected, multi;
-  final String? removeTooltip;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final Color? dotColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final ink = selected ? c.accent : c.textSecondary;
-    final removable = removeTooltip != null;
-    final chip = CntPressable(
-      borderRadius: CntRadius.controls,
-      haptic: CntHapticLevel.selection,
-      onTap: onTap,
-      selected: removable ? null : selected,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 140),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        constraints: const BoxConstraints(minHeight: 36, minWidth: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? c.primarySoft : c.card,
-          borderRadius: CntRadius.controls,
-          border: Border.all(
-            color: selected
-                ? c.primary.withValues(alpha: c.highContrast ? 1 : 0.45)
-                : c.highContrast
-                ? c.borderStrong
-                : c.borderSubtle,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: multi
-              ? MainAxisAlignment.start
-              : MainAxisAlignment.center,
-          children: [
-            if (dotColor != null) ...[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? dotColor : dotColor!.withValues(alpha: .45),
-                ),
-                child: const SizedBox.square(dimension: 8),
-              ),
-              const SizedBox(width: 7),
-            ] else if (multi || icon != null) ...[
-              Icon(
-                icon ??
-                    (selected ? LucideIcons.checkSquare : LucideIcons.square),
-                size: 15,
-                color: ink,
-              ),
-              const SizedBox(width: 7),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                textAlign: multi ? TextAlign.start : TextAlign.center,
-                style: context.cntText.labelSemiBold.copyWith(
-                  fontSize: 13,
-                  color: ink,
-                  fontFeatures: CntTheme.tabular,
-                ),
-              ),
-            ),
-            if (removable) ...[
-              const SizedBox(width: 6),
-              Icon(LucideIcons.x, size: 14, color: ink),
-            ],
-          ],
-        ),
-      ),
-    );
-    return removable ? Tooltip(message: removeTooltip!, child: chip) : chip;
-  }
-}
-
 /// Safe-area wrapper for modal bottom sheets on Android (3-button & edge-to-edge)
 /// and iOS, ensuring the bottom-most controls are never obscured by OS bars or keyboard.
 class CntBottomSheetContainer extends StatelessWidget {
@@ -694,113 +679,6 @@ class CntBottomSheetContainer extends StatelessWidget {
       padding: EdgeInsets.only(bottom: extraBottom),
       child: child,
     );
-  }
-}
-
-/// Editorial slim slider control (`2dp` track, compact thumb, no cluttered tick dots,
-/// and subtle haptic selection feedback on mobile).
-class CntSlider extends StatelessWidget {
-  const CntSlider({
-    super.key,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.onChangeEnd,
-    this.divisions,
-    this.activeColor,
-    this.padding,
-    this.semanticFormatterCallback,
-  });
-
-  final double value;
-  final double min;
-  final double max;
-  final ValueChanged<double>? onChanged;
-  final ValueChanged<double>? onChangeEnd;
-  final int? divisions;
-  final Color? activeColor;
-  final EdgeInsetsGeometry? padding;
-  final SemanticFormatterCallback? semanticFormatterCallback;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final accent = activeColor ?? c.primary;
-
-    return SliderTheme(
-      data: SliderTheme.of(context).copyWith(
-        activeTrackColor: accent,
-        thumbColor: accent,
-        overlayShape: const _CntSliderHalo(),
-        disabledActiveTrackColor: c.borderStrong,
-        disabledInactiveTrackColor: c.borderSubtle,
-        disabledThumbColor: c.textSecondary,
-      ),
-      child: Slider(
-        value: value.clamp(min, max),
-        min: min,
-        max: max,
-        divisions: divisions,
-        padding: padding,
-        semanticFormatterCallback: semanticFormatterCallback,
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) return Colors.transparent;
-          if (states.contains(WidgetState.focused)) return c.focus;
-          if (states.contains(WidgetState.dragged)) return accent;
-          return accent.withValues(alpha: c.highContrast ? .8 : .45);
-        }),
-        onChanged: onChanged == null
-            ? null
-            : (next) {
-                if ((next - value).abs() > 1e-6) {
-                  CntHaptics.selection();
-                }
-                onChanged!(next);
-              },
-        onChangeEnd: onChangeEnd,
-      ),
-    );
-  }
-}
-
-/// The focus ring follows the selected value and does not change the track
-/// geometry, including at either end of a discrete range.
-class _CntSliderHalo extends RoundSliderOverlayShape {
-  const _CntSliderHalo() : super(overlayRadius: 14);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final ink = sliderTheme.overlayColor!;
-    final opacity = activationAnimation.value * ink.a;
-    final radius = overlayRadius - 1;
-    context.canvas
-      ..drawCircle(
-        center,
-        radius,
-        Paint()..color = ink.withValues(alpha: opacity * .12),
-      )
-      ..drawCircle(
-        center,
-        radius,
-        Paint()
-          ..color = ink.withValues(alpha: opacity)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
   }
 }
 

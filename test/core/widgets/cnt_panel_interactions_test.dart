@@ -233,14 +233,12 @@ void main() {
     final slider = tester.widget<Slider>(find.byType(Slider));
     expect(slider.padding, const EdgeInsets.symmetric(horizontal: 18));
     expect(find.semantics.byValue('5 pontos'), findsOne);
-    final overlay = slider.overlayColor!;
-    expect(
-      overlay.resolve({WidgetState.focused}),
-      CntColors.darkHighContrast.focus,
-    );
-    expect(overlay.resolve({WidgetState.disabled}), Colors.transparent);
+    final focus = CntColors.darkHighContrast.focus;
+    final box = find.byType(CntSlider);
+    expect(box, isNot(paints..circle(color: focus)));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
+    expect(box, paints..circle(color: focus));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(value, 6);

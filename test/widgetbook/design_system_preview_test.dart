@@ -155,7 +155,11 @@ void main() {
           final chip = find.text('Somente minha carteira');
           await tester.ensureVisible(chip);
           expect(
-            tester.getSize(pressable(chip)).height,
+            tester
+                .getSize(
+                  find.ancestor(of: chip, matching: find.byType(CntTapTarget)),
+                )
+                .height,
             greaterThanOrEqualTo(44),
           );
           await tester.tap(chip);

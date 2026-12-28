@@ -1,10 +1,14 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -489,8 +493,195 @@ final inputStories = <CatalogStory>[
         ),
       ),
       (
+        'Com marca de referência e direto sobre o fundo da tela',
+        StoryValue(
+          .4,
+          (value, set) => CntSlider(
+            value: value,
+            min: 0,
+            max: 1,
+            reference: .65,
+            onCanvas: true,
+            onChanged: set,
+          ),
+        ),
+      ),
+      (
         'Desabilitado',
         const CntSlider(value: .7, min: 0, max: 1, onChanged: null),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntSliderField',
+    StoryFamily.input,
+    'Deslizante com rótulo e valor, para simular e filtrar.\n'
+        'O valor acompanha o dedo; o cálculo roda quando ele sai.',
+    (_) {
+      Widget field({
+        bool editable = false,
+        bool enabled = true,
+        Widget? help,
+      }) => StoryValue(
+        9.5,
+        (value, set) => CntSliderField(
+          label: 'Rendimento por ano',
+          help: help,
+          value: value,
+          min: 0,
+          max: 20,
+          divisions: 40,
+          reference: 12,
+          onCanvas: true,
+          minLabel: '0%',
+          maxLabel: '20%',
+          editable: editable,
+          format: CntFormat.percent,
+          onChangeEnd: enabled ? set : null,
+        ),
+      );
+      return [
+        (
+          'Com ajuda e referência',
+          field(help: const CntTermHelpButton(CntTerm.rendimento12m)),
+        ),
+        ('Com número exato', field(editable: true)),
+        ('Desabilitado', field(enabled: false)),
+        ('Celular', StoryPhone(field(editable: true))),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntCheckbox',
+    StoryFamily.input,
+    'Marca itens de uma lista, com efeito ao gravar.\n'
+        'Para efeito imediato, use CntSwitch.',
+    (_) => [
+      (
+        'Desmarcada, marcada e em parte',
+        StoryValue<bool?>(
+          null,
+          (value, set) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CntCheckbox(label: 'Ações BR', value: value, onChanged: set),
+              const CntCheckbox(
+                label: 'FIIs',
+                value: true,
+                onChanged: storyNoop,
+              ),
+              const CntCheckbox(
+                label: 'ETFs',
+                value: false,
+                onChanged: storyNoop,
+              ),
+            ],
+          ),
+        ),
+      ),
+      (
+        'Erro, desabilitada e sem rótulo à vista',
+        storyRow(const [
+          CntCheckbox(
+            label: 'Aceito os termos',
+            value: false,
+            error: true,
+            onChanged: storyNoop,
+          ),
+          CntCheckbox(label: 'Indisponível', value: true, onChanged: null),
+          CntCheckbox(
+            label: 'Selecionar LUME3',
+            labelVisible: false,
+            value: true,
+            onChanged: storyNoop,
+          ),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntRadioGroup',
+    StoryFamily.input,
+    'Escolha única com todas as opções à vista. As setas mudam a escolha.\n'
+        'Com muitas opções, use CntSelectField.',
+    (_) => [
+      (
+        'Normal',
+        StoryValue(
+          'fiis',
+          (value, set) => CntRadioGroup<String>(
+            label: 'Classe',
+            options: _classes,
+            value: value,
+            onChanged: set,
+          ),
+        ),
+      ),
+      (
+        'Desabilitado',
+        const CntRadioGroup<String>(
+          label: 'Classe',
+          options: _classes,
+          value: 'etfs',
+          onChanged: null,
+        ),
+      ),
+    ],
+    covers: ['CntRadio'],
+  ),
+  CatalogStory(
+    'CntSwitch',
+    StoryFamily.input,
+    'Liga e desliga com efeito imediato, sem texto próprio.\n'
+        'Com título e apoio, use CntPreferenceSwitch.',
+    (_) => [
+      (
+        'Desligado, ligado e desabilitados',
+        storyRow([
+          for (final initial in [false, true])
+            StoryValue(
+              initial,
+              (value, set) =>
+                  CntSwitch(label: 'Avisos', value: value, onChanged: set),
+            ),
+          for (final value in [false, true])
+            CntSwitch(label: 'Avisos', value: value, onChanged: null),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntChoiceChips',
+    StoryFamily.input,
+    'Escolha única entre valores curtos, como um rendimento desejado.\n'
+        'Para trocar a visão da tela, use CntSegmentedTabs.',
+    (_) => [
+      (
+        'Normal',
+        StoryValue(
+          6,
+          (value, set) => CntChoiceChips<int>(
+            label: 'Rendimento desejado',
+            options: const {4: '4%', 6: '6%', 8: '8%', 10: '10%'},
+            value: value,
+            onChanged: set,
+          ),
+        ),
+      ),
+      (
+        'Sem escolha e desabilitado',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final onChanged in <ValueChanged<int>?>[storyNoop, null])
+              CntChoiceChips<int>(
+                label: 'Rendimento desejado',
+                options: const {4: '4%', 6: '6%', 8: '8%'},
+                value: onChanged == null ? 6 : null,
+                onChanged: onChanged,
+              ),
+          ],
+        ),
       ),
     ],
   ),
@@ -537,6 +728,36 @@ final inputStories = <CatalogStory>[
             onTap: storyNoop,
           ),
         ),
+      ),
+      (
+        'Com contagem, X próprio e desabilitados',
+        storyRow(const [
+          CntFilterChip(
+            label: 'Em alta',
+            count: 12,
+            selected: false,
+            onTap: storyNoop,
+          ),
+          CntFilterChip(
+            label: 'FIIs',
+            selected: true,
+            removeTooltip: 'Remover FIIs',
+            onRemove: storyNoop,
+            onTap: null,
+          ),
+          CntFilterChip(
+            label: 'ETFs',
+            selected: true,
+            enabled: false,
+            onTap: storyNoop,
+          ),
+          CntFilterChip(
+            label: 'BDRs',
+            selected: false,
+            enabled: false,
+            onTap: storyNoop,
+          ),
+        ]),
       ),
     ],
   ),

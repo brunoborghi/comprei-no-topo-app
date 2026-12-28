@@ -17,6 +17,7 @@ const exempt = {
   CntLoadingLoop: 'relógio das animações de carga',
   CntModalEscape: 'atalho de teclado',
   CntRefreshMark: 'sinal de carga sem tamanho',
+  CntTapTarget: 'área de toque; quem usa desenha o controle',
   CntSearchRegion: 'mantém a rolagem durante a busca',
   CntWebRefresh: 'gesto de atualizar',
   showCntTermHelp: 'conteúdo de texto em showCntRightDrawer',

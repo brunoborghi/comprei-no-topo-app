@@ -107,8 +107,8 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 - [x] 3.3 `CntTextField`, `CntNumberField` e `CntSearchField` sobre `CntFieldWell` (F2). Testes: formatação ao sair, vírgula e ponto, setas, colar, 200%.
 - [x] 3.4 `CntCombobox` com `OverlayPortal` (F11). Testes de teclado e dos três estados da lista.
 - [x] 3.5 `CntSelectField`, `CntDropdown`, `CntDateField`, `CntDateRange` e o calendário.
-- [ ] 3.6 `CntSlider` e `CntSliderField` (F9). Conferir que o cálculo só roda em `onChangeEnd`.
-- [ ] 3.7 `CntCheckbox`, `CntRadio`, `CntSwitch` e `CntPreferenceSwitch`.
+- [x] 3.6 `CntSlider` e `CntSliderField` (F9). Conferir que o cálculo só roda em `onChangeEnd`.
+- [x] 3.7 `CntCheckbox`, `CntRadio`, `CntSwitch` e `CntPreferenceSwitch`.
 - [ ] 3.8 `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar` e `CntFileDrop`.
 - [ ] 3.9 Criar `tool/design/material_check.cjs` com o inventário inicial.
 

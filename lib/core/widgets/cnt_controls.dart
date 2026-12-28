@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'cnt_menu.dart';
 import 'cnt_primitives.dart';
 
+export 'cnt_choice.dart';
 export 'cnt_feedback.dart';
 export 'cnt_menu.dart';
 export 'cnt_text_fields.dart' show CntDateField, CntDateRange, CntDateSpan;
@@ -66,54 +67,6 @@ class CntSelectField<T extends Object> extends StatelessWidget {
                 ],
               ],
         onChanged: locked || !enabled ? null : (next) => onChanged!(next!),
-      ),
-    );
-  }
-}
-
-/// One toggle, one focus target and one announcement for the entire row.
-class CntPreferenceSwitch extends StatelessWidget {
-  const CntPreferenceSwitch({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.icon,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final String? subtitle;
-  final IconData? icon;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Material(
-      type: MaterialType.transparency,
-      child: SwitchListTile(
-        contentPadding: const EdgeInsetsDirectional.only(start: 10, end: 4),
-        secondary: icon == null
-            ? null
-            : Icon(icon, size: 18, color: c.textSecondary),
-        value: value,
-        onChanged: onChanged,
-        title: Text(
-          title,
-          style: t.bodySemiBold.copyWith(
-            color: onChanged == null ? c.textSecondary : c.textPrimary,
-          ),
-        ),
-        subtitle: subtitle == null
-            ? null
-            : Text(subtitle!, style: t.label.copyWith(height: 1.4)),
-        tileColor: value
-            ? c.primary.withValues(alpha: .05)
-            : Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
       ),
     );
   }
