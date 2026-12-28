@@ -589,6 +589,44 @@ final dataStories = <CatalogStory>[
     covers: ['CntDensityListRow', 'CntStickyEdges'],
   ),
   CatalogStory(
+    'CntAssetCell',
+    StoryFamily.data,
+    'Logotipo, código e nome: a primeira coluna de toda lista de ativos.\n'
+        'Nome cortado aparece inteiro no tooltip.',
+    (context) => [
+      for (final (label, size) in const [
+        ('Uma linha', CntAssetCellSize.sm),
+        ('Duas linhas', CntAssetCellSize.md),
+        ('Cabeçalho do ativo', CntAssetCellSize.lg),
+      ])
+        (
+          label,
+          CntAssetCell(
+            ticker: 'LUME11',
+            name: 'Lume Logística',
+            size: size,
+            accentColor: context.cnt.assetClassColor('FIIs'),
+          ),
+        ),
+      (
+        'Nome longo e sem nome',
+        storyRow(const [
+          SizedBox(
+            width: _column,
+            child: CntAssetCell(
+              ticker: 'WEGE3',
+              name: 'Fundo Horizonte de Investimento Imobiliário',
+            ),
+          ),
+          SizedBox(
+            width: _column,
+            child: CntAssetCell(ticker: 'WEGE3'),
+          ),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
     'CntAssetLogo',
     StoryFamily.data,
     'Logotipo do ativo. Sem imagem, mostra as iniciais.\n'

@@ -459,13 +459,14 @@ class CntMicroSparklinePainter extends CustomPainter {
 /// Asset Logo / Monogram Badge matching `CntAssetLogo` in `DesignSystem.tsx`.
 /// Delegates to [CntAssetLogo] to display real company logos via `/api/market/logo/:ticker`
 /// with automatic session caching and zero-flash styled monogram fallback.
+/// Apelido de [CntAssetLogo], até a migração das telas.
 class CntAssetMonogram extends StatelessWidget {
   const CntAssetMonogram({
     super.key,
     required this.ticker,
     this.brandCode = '',
     this.accentColor,
-    this.size = 34,
+    this.size = CntSize.logoMd,
   });
 
   final String ticker;

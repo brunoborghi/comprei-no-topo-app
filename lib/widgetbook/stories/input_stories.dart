@@ -1,7 +1,6 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
@@ -911,7 +910,6 @@ class _ComboboxState extends State<_Combobox> {
             value: ticker,
             title: ticker,
             subtitle: about,
-            leading: CntAssetLogo(ticker: ticker, size: CntSize.logoMd),
             trailing: Text(price, style: context.cntText.body),
           ),
     ],

@@ -21,13 +21,14 @@ class AssetLogoScope extends InheritedWidget {
       logos != oldWidget.logos || sessionKey != oldWidget.sessionKey;
 }
 
+/// Logotipo do ativo. Sem imagem, até quatro letras na cor da classe.
 class CntAssetLogo extends StatefulWidget {
   const CntAssetLogo({
     super.key,
     required this.ticker,
     this.brandCode = '',
     this.accentColor,
-    this.size = 34,
+    this.size = CntSize.logoMd,
   });
 
   final String ticker;
@@ -73,6 +74,9 @@ class CntAssetLogo extends StatefulWidget {
 class _CntAssetLogoState extends State<CntAssetLogo> {
   AssetLogos? _logos;
   AssetLogoImage? _payload;
+
+  /// Chegou da rede com a tela já montada, e por isso entra esmaecendo.
+  bool _arrived = false;
   int _request = 0;
   String? _sessionKey;
 
@@ -102,6 +106,7 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
   void _loadIfEligible() {
     final request = ++_request;
     _payload = null;
+    _arrived = false;
     final logos = _logos;
     final key = _lookupKey;
     // Brand initials may coincide with an unrelated exchange symbol.
@@ -119,14 +124,17 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
           !identical(logos.cached(key), result)) {
         return;
       }
-      setState(() => _payload = result);
+      setState(() {
+        _payload = result;
+        _arrived = true;
+      });
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    const radius = CntRadius.panels;
+    const radius = CntRadius.controls;
     final key = _lookupKey;
     Widget buildMonogram() {
       final brand = widget.brandCode.trim().toUpperCase();
@@ -135,7 +143,7 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
           : brand;
       final label = code.characters.take(4).toString();
       final tint = (widget.accentColor ?? c.primary).withValues(alpha: 1);
-      final surface = Color.alphaBlend(tint.withValues(alpha: .11), c.card);
+      final surface = Color.alphaBlend(tint.withValues(alpha: .14), c.elevated);
       final fg = tint.computeLuminance() + .05;
       final bg = surface.computeLuminance() + .05;
       final contrast = fg > bg ? fg / bg : bg / fg;
@@ -146,14 +154,12 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
           key: const ValueKey('monogram'),
           width: widget.size,
           height: widget.size,
-          padding: const EdgeInsets.all(2),
+          padding: const EdgeInsets.all(CntSpace.x0_5),
           decoration: BoxDecoration(
             color: surface,
             borderRadius: radius,
             border: Border.all(
-              color: c.highContrast
-                  ? c.borderStrong
-                  : tint.withValues(alpha: .26),
+              color: c.highContrast ? c.borderStrong : c.borderFaint,
             ),
           ),
           child: FittedBox(
@@ -167,9 +173,8 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
                 : Text(
                     label,
                     maxLines: 1,
-                    style: context.cntText.labelSemiBold.copyWith(
-                      fontSize: widget.size * .36,
-                      fontWeight: FontWeight.w700,
+                    style: context.cntText.caption.copyWith(
+                      fontWeight: FontWeight.w600,
                       color: c.highContrast || contrast < 4.5
                           ? c.textPrimary
                           : tint,
@@ -215,7 +220,7 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
             excludeFromSemantics: true,
           );
 
-    return ClipRRect(
+    final logo = ClipRRect(
       borderRadius: radius,
       child: Container(
         key: ValueKey('logo_$key'),
@@ -224,12 +229,140 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
         foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(
-            color: c.highContrast ? c.borderStrong : c.borderSubtle,
+            color: c.highContrast ? c.borderStrong : c.borderFaint,
           ),
         ),
+        // Branco nos dois temas: muitos logotipos são escuros e transparentes.
         decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
         child: imageWidget,
       ),
+    );
+    if (!_arrived) return logo;
+    return TweenAnimationBuilder<double>(
+      key: ObjectKey(payload),
+      tween: Tween(begin: 0, end: 1),
+      duration: CntMotion.of(context).fast,
+      builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+      child: logo,
+    );
+  }
+}
+
+enum CntAssetCellSize {
+  /// Logotipo de 24 e uma linha.
+  sm(CntSize.logoSm),
+
+  /// Logotipo de 32 e duas linhas.
+  md(CntSize.logoMd),
+
+  /// Logotipo de 44, no cabeçalho do ativo.
+  lg(CntSize.logoLg);
+
+  const CntAssetCellSize(this.logo);
+  final double logo;
+}
+
+/// Logotipo, código e nome do ativo. Nome cortado aparece inteiro no tooltip.
+///
+/// Usa `LayoutBuilder`: não cabe dentro de `IntrinsicWidth`.
+class CntAssetCell extends StatelessWidget {
+  const CntAssetCell({
+    super.key,
+    required this.ticker,
+    this.name,
+    this.brandCode = '',
+    this.accentColor,
+    this.size = CntAssetCellSize.md,
+  });
+
+  final String ticker;
+  final String? name;
+  final String brandCode;
+
+  /// Cor da classe do ativo.
+  final Color? accentColor;
+  final CntAssetCellSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    final code = Text(
+      ticker,
+      style: t.bodyStrong,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final about = name == null || name!.isEmpty
+        ? null
+        : _CutText(
+            name!,
+            style: t.caption.copyWith(color: context.cnt.textSecondary),
+          );
+    return MergeSemantics(
+      child: Row(
+        spacing: size == CntAssetCellSize.sm ? CntSpace.x2 : CntSpace.x3,
+        children: [
+          CntAssetLogo(
+            ticker: ticker,
+            brandCode: brandCode,
+            accentColor: accentColor,
+            size: size.logo,
+          ),
+          Expanded(
+            child: size == CntAssetCellSize.sm
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    spacing: CntSpace.x2,
+                    children: [
+                      Flexible(child: code),
+                      if (about != null) Expanded(child: about),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [code, ?about],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma linha com corte, e tooltip só quando cortou.
+class _CutText extends StatelessWidget {
+  const _CutText(this.text, {required this.style});
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Text(
+      text,
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final cut = painter.didExceedMaxLines;
+        painter.dispose();
+        // O texto já é lido inteiro.
+        return cut
+            ? Tooltip(message: text, excludeFromSemantics: true, child: line)
+            : line;
+      },
     );
   }
 }

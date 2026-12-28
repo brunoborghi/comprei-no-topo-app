@@ -3,28 +3,34 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Uma linha da lista: logo, nome, bolsa e classe, preço e variação.
+/// Uma linha da lista: o ativo em [CntAssetCell], preço e variação.
 class CntSuggestion<T> {
   const CntSuggestion({
     required this.value,
     required this.title,
     this.subtitle,
-    this.leading,
+    this.brandCode = '',
+    this.accentColor,
     this.trailing,
   });
 
   final T value;
 
-  /// Vai para o campo ao escolher.
+  /// Código do ativo. Vai para o campo ao escolher.
   final String title;
+
+  /// Nome, ou bolsa e classe.
   final String? subtitle;
-  final Widget? leading, trailing;
+  final String brandCode;
+  final Color? accentColor;
+  final Widget? trailing;
 }
 
 enum CntSuggestionStatus { ready, loading, failed }
@@ -397,7 +403,6 @@ class _SuggestionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.cntText;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -422,15 +427,12 @@ class _SuggestionRow extends StatelessWidget {
               child: Row(
                 spacing: CntSpace.x3,
                 children: [
-                  ?item.leading,
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(item.title, style: t.bodyStrong),
-                        if (item.subtitle != null)
-                          Text(item.subtitle!, style: t.caption),
-                      ],
+                    child: CntAssetCell(
+                      ticker: item.title,
+                      name: item.subtitle,
+                      brandCode: item.brandCode,
+                      accentColor: item.accentColor,
                     ),
                   ),
                   ?item.trailing,
