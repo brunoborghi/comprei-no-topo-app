@@ -161,7 +161,7 @@ Ordem fixa de atribuição. Os valores passam no verificador: distância mínima
 | 1 | Ações BR | `#AF97FF` | `#5D25B8` | violet | cheio | cheio |
 | 2 | FIIs | `#2BDAC1` | `#056D5F` | teal | 6-3 | diagonal 45° |
 | 3 | Stocks EUA | `#93BEF5` | `#3069B2` | blue | 2-3 | pontos |
-| 4 | BDRs | `#6EE4FF` | `#2C8396` | cyan | 8-3-2-3 | diagonal 135° |
+| 4 | BDRs | `#6EE4FF` | `#487C8E` | cyan | 8-3-2-3 | diagonal 135° |
 | 5 | ETFs | `#D789C6` | `#9D268C` | magenta | 4-2 | horizontal |
 | 6 | Cripto | `#FC9252` | `#B24B02` | orange | 10-4 | xadrez |
 | 7 | Tesouro | `#F8C829` | `#AB8704` | yellow | 1-3 | vertical |

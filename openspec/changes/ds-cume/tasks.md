@@ -758,3 +758,19 @@ Conferência visual: as cinco histórias com texto real, por captura de teste, e
 | 6.9 | O nome da classe não vai em maiúsculas: "FIIs" viraria "FIIS" | Nenhum |
 
 Conferência visual em imagens geradas por teste com o texto real: 800 px nos dois temas, 390 px a 200% no escuro e 1200 px em alto contraste no claro, além de foco, tooltip e tabela. A densidade compacta e os valores ocultos só têm teste. Não houve conferência no navegador, em aparelhos nem em `--profile`, e as telas não foram alteradas.
+
+### Decisões do planejador após a junção dos PRs 5B, 6A e 6B (28/12/2026)
+
+Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verdes, imagens incluídas.
+
+- **BDRs no tema claro.** Aprovado pelo responsável: o token muda. `#2C8396` passa a `#487C8E`, a cor mais próxima que dá 4,6:1 com branco e mantém a distância mínima de FIIs e de ETFs no verificador de paleta. `classFill` do mapa de posições fica como rede de segurança.
+- **Pasta dos gráficos novos.** Ficam em `lib/core/widgets/`. Acertar [graficos.md](graficos.md) 4 e a pasta `charts/` na onda 9.
+- **Texto de eixo de 11 px.** Vale para eixo e iniciais de mês dentro do desenho. Texto de interface segue no mínimo de 12 px.
+- **Correlação com valores ocultos.** O coeficiente fica visível: não é dinheiro. Corrigir [tokens.md](tokens.md) 4.3 na onda 9.
+- **"Outros" do mapa de posições e estabilidade.** Aceitos como estão, com acesso por teclado e tabela.
+- **Rentabilidade.** Fica o degradê, como a especificação em `specs/` e o teste pedem. **Projeção:** base tracejada. Corrigir os textos na onda 9.
+- **Ano em andamento sem crescimento, média mensal por 12, padrão de classe só em alto contraste.** Confirmados.
+- **Duas bases de teclado e tabela** (`CntChartItems`, do 6A, e `ChartCellBoard`, do 6B). Unificar na onda 9.
+- **8.8, mapa de posições na Visão geral.** Sem o teste de compreensão, entra como alternativa: as listas de altas e baixas seguem como padrão e o mapa é uma segunda visão a partir de 1040 px. O responsável revê depois.
+- **8.9, código sem uso.** Nada é removido sem o aceite do responsável. Cada PR da onda 8 só confirma, na sua área, se os itens da lista continuam sem uso.
+- **Onda 8 em quatro frentes:** 8.1 e 8.2 na pasta principal; 8.3 e 8.4, 8.5 e 8.6, e 8.7 em árvores próprias.

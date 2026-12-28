@@ -304,7 +304,7 @@
         "Ações BR": "#5D25B8",
         "FIIs": "#056D5F",
         "Stocks EUA": "#3069B2",
-        "BDRs": "#2C8396",
+        "BDRs": "#487C8E",
         "ETFs": "#9D268C",
         "Cripto": "#B24B02",
         "Tesouro": "#AB8704",
@@ -367,7 +367,7 @@
         "down": "#B6143F",
         "volume": "rgba(0, 109, 73, 0.34)",
         "volumeDown": "rgba(182, 20, 63, 0.34)",
-        "ema9": "#2C8396",
+        "ema9": "#487C8E",
         "ema21": "#AB8704",
         "sma50": "#5D25B8",
         "sma200": "#9D268C",
@@ -376,12 +376,12 @@
         "rsi": "#5D25B8",
         "rsiUpper": "rgba(182, 20, 63, 0.45)",
         "rsiLower": "rgba(0, 109, 73, 0.45)",
-        "macd": "#2C8396",
+        "macd": "#487C8E",
         "macdSignal": "#AB8704",
         "macdUp": "rgba(0, 109, 73, 0.55)",
         "macdDown": "rgba(182, 20, 63, 0.55)",
         "horizontalLine": "#AB8704",
-        "trendLine": "#2C8396"
+        "trendLine": "#487C8E"
       },
       "darkHighContrast": {
         "up": "#93EEC2",
@@ -409,7 +409,7 @@
         "down": "#970030",
         "volume": "rgba(1, 95, 63, 0.34)",
         "volumeDown": "rgba(151, 0, 48, 0.34)",
-        "ema9": "#2C8396",
+        "ema9": "#487C8E",
         "ema21": "#AB8704",
         "sma50": "#5D25B8",
         "sma200": "#9D268C",
@@ -418,12 +418,12 @@
         "rsi": "#5D25B8",
         "rsiUpper": "rgba(151, 0, 48, 0.45)",
         "rsiLower": "rgba(1, 95, 63, 0.45)",
-        "macd": "#2C8396",
+        "macd": "#487C8E",
         "macdSignal": "#AB8704",
         "macdUp": "rgba(1, 95, 63, 0.55)",
         "macdDown": "rgba(151, 0, 48, 0.55)",
         "horizontalLine": "#AB8704",
-        "trendLine": "#2C8396"
+        "trendLine": "#487C8E"
       }
     }
   },

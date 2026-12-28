@@ -139,7 +139,7 @@ A cor continua com significado, como na D7 de `ux-experiencia-clara`. Ganho e pe
 | Ações BR | `#AF97FF` | `#5D25B8` |
 | FIIs | `#2BDAC1` | `#056D5F` |
 | Stocks EUA | `#93BEF5` | `#3069B2` |
-| BDRs | `#6EE4FF` | `#2C8396` |
+| BDRs | `#6EE4FF` | `#487C8E` |
 | ETFs | `#D789C6` | `#9D268C` |
 | Cripto | `#FC9252` | `#B24B02` |
 | Tesouro | `#F8C829` | `#AB8704` |

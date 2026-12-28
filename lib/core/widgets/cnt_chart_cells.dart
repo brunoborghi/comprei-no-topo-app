@@ -524,7 +524,7 @@ class _ChartTableView extends StatelessWidget {
       builder: (context, box) {
         final needed = (table.columns.length * 2 + 1) * 52 * scale;
         return SizedBox(
-          height: math.max(height, CntChartTheme.minHeight),
+          height: math.max(height, _tableMinHeight),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -714,3 +714,6 @@ class ChartCellPainter extends CustomPainter {
   @override
   bool shouldRepaint(ChartCellPainter old) => !listEquals(old.inputs, inputs);
 }
+
+/// Altura mínima da tabela de dados dos gráficos em célula.
+const _tableMinHeight = 260.0;

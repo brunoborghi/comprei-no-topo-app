@@ -353,7 +353,7 @@ class CntColors extends ThemeExtension<CntColors> {
     'Ações BR': Color(0xFF5D25B8),
     'FIIs': Color(0xFF056D5F),
     'Stocks EUA': Color(0xFF3069B2),
-    'BDRs': Color(0xFF2C8396),
+    'BDRs': Color(0xFF487C8E),
     'ETFs': Color(0xFF9D268C),
     'Cripto': Color(0xFFB24B02),
     'Tesouro': Color(0xFFAB8704),
