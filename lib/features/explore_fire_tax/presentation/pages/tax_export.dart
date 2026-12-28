@@ -1,89 +1,115 @@
 part of 'tax_report_page.dart';
 
+/// O que o PDF contém e a ação de gerar.
 class _ExportGuide extends StatelessWidget {
-  const _ExportGuide({required this.report, required this.generate});
+  const _ExportGuide({
+    required this.report,
+    required this.current,
+    required this.generating,
+    required this.generate,
+    required this.copyTexts,
+  });
   final TaxData report;
-  final VoidCallback generate;
+
+  /// É o passo atual do roteiro: só ele tem o botão cheio.
+  final bool current, generating;
+
+  /// Nulo quando não há registros para resumir.
+  final VoidCallback? generate;
+  final VoidCallback copyTexts;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final periods = _list(report['assessment']?['periods'] ?? []);
+    final periods = _list(report['assessment']?['periods']);
     final months = periods.where((p) => (p['warnings'] as List).isNotEmpty);
     final pending = periods.where((p) => p['settlement']?['principal'] == null);
     final initial =
         periods.isNotEmpty &&
         _list(periods.first['balances'])
             .any((b) => b['assumedOpening'] == true);
-    final names = months
-        .map((p) => _months[(p['month'] as int) - 1])
-        .join(' · ');
-    final holdings = _list(report['assessment']?['holdings'] ?? []);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('O que vai no resumo', style: t.sectionTitle),
-        const SizedBox(height: 8),
-        Text(
-          'Valores do ano por ficha da declaração, textos para copiar, cálculo de cada mês e o que falta conferir. Tudo vem do extrato e dos ajustes fiscais da carteira.',
-          style: t.body,
-        ),
-        const Divider(height: 26),
-        for (final item in [
-          (
-            'Bens e direitos',
-            '${holdings.length} ativos com histórico em bolsa',
-          ),
-          ('Meses calculados', '${periods.length}'),
-          if (months.isNotEmpty) ('Meses com alertas', names),
-          if (pending.isNotEmpty) ('Meses sem fechamento', '${pending.length}'),
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.$1, style: t.label),
-                Text(item.$2, style: t.bodySemiBold),
-              ],
+    final holdings = _list(report['assessment']?['holdings']);
+    return CntCardSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x4,
+        children: [
+          CntReadingWidth(
+            child: Text(
+              'O PDF reúne os valores do ano por ficha da declaração, os textos para copiar, o cálculo de cada mês e o que falta conferir. Tudo vem do extrato e dos ajustes fiscais da carteira.',
+              style: t.body,
             ),
           ),
-        if (initial)
-          Text(
-            'Confirme os prejuízos iniciais na última declaração. O cálculo usa zero onde não há saldo informado.',
-            style: t.label.copyWith(color: context.cnt.warning),
+          if (periods.isEmpty)
+            const CntNotice(
+              type: CntNoticeType.info,
+              size: CntNoticeSize.sm,
+              message: 'Este ano tem apenas a conferência de registros. O cálculo do imposto está disponível em 2025 e 2026.',
+            )
+          else
+            CntReadingWidth(
+              child: CntKeyValueList(
+                children: [
+                  CntKeyValue(
+                    label: 'Bens e direitos',
+                    value: Text(
+                      '${CntFormat.plural(holdings.length, 'ativo', 'ativos')} com histórico em bolsa',
+                    ),
+                  ),
+                  CntKeyValue(
+                    label: 'Meses calculados',
+                    value: Text('${periods.length}'),
+                  ),
+                  if (months.isNotEmpty)
+                    CntKeyValue(
+                      label: 'Meses com alertas',
+                      value: Text(
+                        months
+                            .map((p) => _months[(p['month'] as int) - 1])
+                            .join(' · '),
+                      ),
+                    ),
+                  if (pending.isNotEmpty)
+                    CntKeyValue(
+                      label: 'Meses sem fechamento',
+                      value: Text('${pending.length}'),
+                    ),
+                ],
+              ),
+            ),
+          if (initial)
+            const CntNotice(
+              type: CntNoticeType.warning,
+              size: CntNoticeSize.sm,
+              message: 'Confirme os prejuízos iniciais na última declaração. O cálculo usa zero onde não há saldo informado.',
+            ),
+          CntReadingWidth(
+            child: Text(
+              'Antes de declarar, confira os CNPJs e rendimentos nos informes das instituições. Use as notas para validar taxas e imposto retido. O arquivo tem dados financeiros e não tem senha.',
+              style: t.label,
+            ),
           ),
-        if (periods.isEmpty)
-          Text(
-            'Este ano tem apenas a conferência de registros. O cálculo do imposto está disponível em 2025 e 2026.',
-            style: t.label,
+          Wrap(
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x2,
+            children: [
+              CntButton(
+                label: 'Gerar PDF',
+                loadingLabel: 'Gerando…',
+                loading: generating,
+                icon: LucideIcons.fileText,
+                kind: current ? CntButtonKind.primary : CntButtonKind.secondary,
+                onPressed: generate,
+              ),
+              CntButton.ghost(
+                label: 'Copiar textos',
+                icon: CntIcons.copy,
+                onPressed: copyTexts,
+              ),
+            ],
           ),
-        const Divider(height: 26),
-        Text('Antes de declarar', style: t.bodySemiBold),
-        const SizedBox(height: 6),
-        Text(
-          'Confira os CNPJs e rendimentos nos informes das instituições. Use as notas para validar taxas e imposto retido. O arquivo tem dados financeiros e não tem senha.',
-          style: t.label,
-        ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          icon: const Icon(LucideIcons.externalLink, size: 16),
-          onPressed: () => openExternalArticle(
-            context,
-            _Resources.links['Manual do ReVar']!,
-          ),
-          label: const Text('Manual do ReVar'),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () {
-            Navigator.of(context).pop();
-            generate();
-          },
-          icon: const Icon(LucideIcons.fileText, size: 16),
-          label: const Text('Gerar PDF'),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

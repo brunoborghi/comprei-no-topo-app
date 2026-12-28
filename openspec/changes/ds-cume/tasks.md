@@ -813,3 +813,27 @@ Conferência visual em imagens geradas por teste, com fontes reais, em `evidenci
 | Núcleo | `CntTermHelp` e o toque de `CntMetric` recortavam o conteúdo com o raio de card, o que comia a primeira letra da legenda. Passaram a `CntRadius.tags` | Nenhum |
 
 Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.4/`. A gaveta de amostras, a edição de notas e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.
+
+### Onda 8, PR 8.6, Imposto de Renda
+
+Pronto: cabeçalho com os anos, roteiro em três passos com estado, grade de meses com selo, cálculo do mês com `CntStatStrip`, `CntWaterfall` e sanfonas por modalidade, situação do DARF, conferência com `CntCheckbox`, `CntFilterMenu` e `CntPagedList`, resumo do PDF na página, painéis de ajustes, informes, simulação e textos nos componentes comuns, os quatro estados e as cores do PDF lidas do tema claro. A tarefa 8.6 segue aberta até a junção com Explorar e Independência.
+
+| Região | O que ficou diferente | Destino |
+|---|---|---|
+| Cálculo do mês | A cascata vai das vendas à base de cálculo e o imposto fica numa frase abaixo. O imposto é a base vezes a alíquota, não uma parcela, e a alíquota não vem na apuração | Corrigir telas.md 13 |
+| Cálculo do mês | Uma cascata por modalidade, com seletor. Somar modalidades não fecha: o prejuízo de uma não abate o ganho de outra | Corrigir telas.md 13 |
+| Cálculo do mês | Um trecho que não fecha com os valores da API não aparece. Com prejuízo, a cascata para no resultado. Parcelas zeradas ficam de fora | Nenhum |
+| Cálculo do mês | A faixa tem um quarto número, Prejuízo a compensar, que a tela já mostrava | Corrigir telas.md 13 |
+| Meses | Além de Isento, DARF a pagar e Sem vendas, há DARF pago, Sem DARF, Abaixo do mínimo e A conferir, todos lidos do fechamento da API. Sem pagamento informado, o mês com guia fica como DARF a pagar | Confirmar |
+| Período | Os anos além dos cinco últimos ficam num menu, Anos anteriores | Nenhum |
+| Roteiro | Meses ficam feitos sem avisos e com todos os fechamentos. Bens, com todos os itens marcados e sem pendências. Resumo, com o PDF salvo. As marcas valem só enquanto a tela está aberta, como antes | Confirmar |
+| Roteiro | Só o passo atual tem o botão violeta. O primeiro passo não tem ação principal | Nenhum |
+| Bens e rendimentos | A caixa de conferido vale também nos anos sem calendário, onde o progresso aparecia e não podia andar | Nenhum |
+| Resumo | O painel "Resumo em PDF" saiu: o conteúdo está no card do passo 3 e "Gerar PDF" age direto | Nenhum |
+| Textos | O retorno de "copiado" fica no botão. O aviso flutuante apareceria atrás do painel | Corrigir telas.md 13 |
+| Ajustes fiscais | Fechar com alteração pergunta antes de descartar | Nenhum |
+| Campos em reais | Usam `CntTextField`, e não `CntNumberField`: o rascunho separa vazio de zero e valida o texto escrito | Onda 9 |
+| Valores ocultos | As abas saíram do estado oculto: não levavam a nada | Nenhum |
+| PDF | Só as cores mudaram de origem. Os literais de tamanho, raio e margem de `tax_document.dart` ficam, como telas.md 13 manda | Nenhum |
+
+Conferência visual em imagens geradas por teste, com fontes reais e dados fictícios, em `evidencias/onda8/8.6-ir/`. A simulação, a conferência de informes, a conferência já conciliada e as sanfonas abertas só têm teste ou não foram vistas. O PDF é gerado em teste, sem conferência visual. Não houve conferência no navegador nem em aparelhos.

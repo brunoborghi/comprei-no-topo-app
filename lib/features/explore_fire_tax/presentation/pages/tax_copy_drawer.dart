@@ -75,79 +75,55 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
             index = 0;
           }),
         ),
-        const SizedBox(height: 14),
-        TextField(
+        const SizedBox(height: CntSpace.x4),
+        CntSearchField(
           controller: query,
-          style: t.body,
-          autocorrect: false,
-          enableSuggestions: false,
+          hint: 'Buscar ativo ou classe',
           onChanged: (_) => setState(() => index = 0),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(LucideIcons.search, size: 17),
-            hintText: 'Buscar ativo ou classe',
-            suffixIcon: query.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar busca',
-                    icon: const Icon(LucideIcons.x, size: 16),
-                    onPressed: () => setState(() {
-                      query.clear();
-                      index = 0;
-                    }),
-                  ),
-          ),
         ),
-        if (!catalog && classes.length > 1) ...[
-          const SizedBox(height: 10),
-          CntSelectField<String>(
-            label: 'Filtrar classe',
-            value: filter,
-            options: {'': 'Todas', for (final s in classes) s: s},
-            onChanged: (v) => setState(() {
-              filter = v;
-              index = 0;
-            }),
-          ),
-        ],
-        const SizedBox(height: 10),
+        const SizedBox(height: CntSpace.x2),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: CntSpace.x2,
+          children: [
+            if (!catalog && classes.length > 1)
+              CntFilterMenu<String>(
+                tooltip: 'Classe',
+                prefix: 'Classe',
+                options: {'': 'Todas', for (final s in classes) s: s},
+                selected: filter,
+                active: filter.isNotEmpty,
+                onSelected: (v) => setState(() {
+                  filter = v;
+                  index = 0;
+                }),
+              ),
+            CntPager.compact(
+              page: index + 1,
+              totalPages: rows.length,
+              onPageChanged: (page) => setState(() => index = page - 1),
+            ),
+          ],
+        ),
+        const SizedBox(height: CntSpace.x3),
         if (entry == null)
-          Text(
-            'Nenhum item encontrado. Confira os filtros ou consulte os modelos por classe.',
-            style: t.body,
+          const CntEmptyState(
+            kind: CntEmptyKind.unavailable,
+            size: CntStateSize.inline,
+            title: 'Nenhum item encontrado',
+            message: 'Confira os filtros ou consulte os modelos por classe.',
           )
         else ...[
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Item anterior',
-                onPressed: index > 0 ? () => setState(() => index--) : null,
-                icon: const Icon(LucideIcons.chevronLeft, size: 18),
-              ),
-              Expanded(
-                child: Text(
-                  '${index + 1} de ${rows.length}',
-                  style: t.label,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Próximo item',
-                onPressed: index + 1 < rows.length
-                    ? () => setState(() => index++)
-                    : null,
-                icon: const Icon(LucideIcons.chevronRight, size: 18),
-              ),
-            ],
-          ),
           Text(entry.label, style: t.sectionTitle),
-          const SizedBox(height: 4),
+          const SizedBox(height: CntSpace.x1),
           Text(
             entry.template.destination,
-            style: t.bodySemiBold.copyWith(color: c.primary),
+            style: t.bodyStrong.copyWith(color: c.primary),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: CntSpace.x1_5),
           Text(entry.note, style: t.label),
-          const SizedBox(height: 12),
+          const SizedBox(height: CntSpace.x3),
           CntFieldWell(
             label: 'Texto para a declaração',
             child: TextFormField(
@@ -162,74 +138,69 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
                 drafts[entry] = s;
                 copied = null;
               }),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-              ),
+              decoration: CntFieldWell.innerDecoration(context),
             ),
           ),
-          const SizedBox(height: 8),
-          if (incomplete)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                'Complete os campos entre colchetes para copiar a descrição.',
-                style: t.label.copyWith(color: c.warning),
-              ),
+          const SizedBox(height: CntSpace.x2),
+          if (incomplete) ...[
+            const CntNotice(
+              type: CntNoticeType.warning,
+              size: CntNoticeSize.sm,
+              message:
+                  'Complete os campos entre colchetes para copiar a descrição.',
             ),
-          FilledButton.icon(
+            const SizedBox(height: CntSpace.x2),
+          ],
+          CntButton(
+            label: copied == (entry, '')
+                ? 'Descrição copiada'
+                : 'Copiar descrição',
+            icon: copied == (entry, '') ? CntIcons.success : CntIcons.copy,
             onPressed: incomplete ? null : () => copy(entry, '', value.trim()),
-            icon: Icon(
-              copied == (entry, '') ? LucideIcons.check : LucideIcons.copy,
-              size: 16,
-            ),
-            label: Text(
-              copied == (entry, '') ? 'Descrição copiada' : 'Copiar descrição',
-            ),
           ),
           if (entry.fields.isNotEmpty) ...[
-            const Divider(height: 24),
-            Text('Campos separados', style: t.bodySemiBold),
+            const CntDivider(gap: CntSpace.x6),
+            Text('Campos separados', style: t.bodyStrong),
             for (final field in entry.fields.entries)
               Row(
+                spacing: CntSpace.x2,
                 children: [
-                  Expanded(child: Text(field.key, style: t.label)),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: SelectableText(
-                      field.value,
-                      style: t.tableValue,
-                      textAlign: TextAlign.end,
+                  Expanded(
+                    child: CntKeyValue(
+                      label: field.key,
+                      value: SelectableText(field.value),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Copiar ${field.key}',
+                  CntIconButton(
+                    icon: copied == (entry, field.key)
+                        ? CntIcons.success
+                        : CntIcons.copy,
+                    tooltip: copied == (entry, field.key)
+                        ? '${field.key} copiado'
+                        : 'Copiar ${field.key}',
+                    size: CntControlSize.sm,
                     onPressed: () => copy(entry, field.key, field.value),
-                    icon: Icon(
-                      copied == (entry, field.key)
-                          ? LucideIcons.check
-                          : LucideIcons.copy,
-                      size: 16,
-                      color: copied == (entry, field.key) ? c.positive : null,
-                    ),
                   ),
                 ],
               ),
           ],
-          const Divider(height: 24),
+          const CntDivider(gap: CntSpace.x6),
           Text(entry.template.check, style: t.body),
-          const SizedBox(height: 8),
+          const SizedBox(height: CntSpace.x2),
           Text(
             'Textos sugeridos pelo Comprei no Topo. Confira a titularidade e os documentos. Edições valem só para a cópia nesta janela. O PDF usa os dados da carteira.',
             style: t.label,
           ),
-          const SizedBox(height: 6),
-          TextButton.icon(
-            onPressed: () =>
-                openExternalArticle(context, entry.template.source),
-            icon: const Icon(LucideIcons.externalLink, size: 16),
-            label: Text(
-              'Receita Federal · ${TaxCopyTemplate.sources[entry.template.source]}',
+          const SizedBox(height: CntSpace.x1_5),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CntButton.ghost(
+              label:
+                  'Receita Federal · ${TaxCopyTemplate.sources[entry.template.source]}',
+              trailingIcon: CntIcons.openElsewhere,
+              size: CntControlSize.sm,
+              onPressed: () =>
+                  openExternalArticle(context, entry.template.source),
             ),
           ),
         ],

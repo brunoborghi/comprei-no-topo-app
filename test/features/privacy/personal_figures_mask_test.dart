@@ -285,8 +285,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bens e Direitos'));
-    await tester.pumpAndSettle();
+    expect(find.text('Bens e Direitos'), findsNothing);
     expect(find.textContaining('Dados ocultos'), findsOneWidget);
     expect(find.text('CDB A'), findsNothing);
     expect(find.text('Baixar modelo JSON'), findsNothing);
