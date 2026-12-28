@@ -1,3 +1,7 @@
+// HISTÓRICO. A ponte em uso está em lib/features/market_news/presentation/widgets/tradingview/
+// e o contrato das mensagens em docs/design-system/graficos.md, seção 6. O tema, os marcadores,
+// o contador da vela e a altura do gráfico não estão neste arquivo.
+//
 // Reference Cross-Platform TradingView Lightweight Charts v5 Widget & Helpers for Flutter
 // Works identically on Android, iOS (webview_flutter) AND Web (HtmlElementView iframe + postMessage)
 // using the local bundled assets/charts/tv_chart.html + lightweight-charts.standalone.production.js.
@@ -411,17 +415,3 @@ class _CntIsolatedLiveCountdownState extends State<CntIsolatedLiveCountdown> {
  *                                           #     - 'hover' -> widget.onHover?.call(parsed) -> update ValueNotifier (ZERO setState!)
  *                                           #     - 'click' -> widget.onChartClick?.call(parsed) -> S/R (1 click) or Trendline (2 clicks)
  */
-class CntTradingViewHeightHelper {
-  static double computeHeight({
-    required bool isMobile,
-    required bool isFullscreen,
-    required CntTvIndicatorFlags indicators,
-  }) {
-    if (isFullscreen) return double.infinity;
-    final extraPanes = (indicators.rsi ? 1 : 0) + (indicators.macd ? 1 : 0);
-    if (isMobile) {
-      return extraPanes == 2 ? 390 : extraPanes == 1 ? 330 : 280;
-    }
-    return extraPanes == 2 ? 580 : extraPanes == 1 ? 490 : 410;
-  }
-}

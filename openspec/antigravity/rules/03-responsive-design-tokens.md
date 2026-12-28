@@ -18,7 +18,7 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 - **`IBM Plex Mono`** só em `kbd` (`⌘K`) e no eixo interno do TradingView.
 - O arquivo embarcado da Bricolage é recortado (239 KB, latim e latim estendido), com os eixos `wght` 400–800, `wdth` 96–100 e `opsz` 12–96. Fora dessas faixas o desenho não existe. O Flutter não ajusta `opsz` sozinho: para outro corpo, use `atSize`. O peso vem do eixo, e `copyWith(fontWeight:)` não o muda.
 - A fonte não tem setas. Setas são ícones desenhados.
-- `11px` só em `axis`, `overline` no computador e `kbd`.
+- `11px` só em `axis` e `kbd`. `overline` tem `12px` em todas as larguras.
 - `hero` e `display` usam `CntTextStyles.displayScaler`, com teto de 130%.
 - Os estilos ficam em cache por tema, largura e densidade. Não montar `TextStyle` nem escrever `fontSize:` em widget.
 
@@ -59,6 +59,8 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 3. **Ícones Lucide (`lucide_icons_flutter`):** obrigatório em todo o app (`strokeWidth: 1.75` inativo / `2.0` ativo). Proibido `Icons.*` arredondados do Material.
 4. **Proibido valor literal** de cor, fonte, raio, duração ou espaço fora da escala. `node tool/design/literals_check.cjs` compara com o inventário, que só diminui.
 5. **Foco:** um só desenho, `CntFocusRing`, de 2 px afastado 2 px.
+6. **Cantos:** de 10 a 24 são superelípticos, pelas decorações do tema. Selo, barra e pílula são circulares.
+7. **Lentes e bancada:** `LensCubit` reordena blocos e colunas, sem esconder dado. `BenchCubit` liga a tabela densa de Meus ativos a partir de `1200px`, só com rolagem vertical.
 
 ---
 
@@ -66,8 +68,8 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 
 | Breakpoint | Navegação | Header | Conteúdo Principal |
 | :--- | :--- | :--- | :--- |
-| `< 768px` (Mobile) | `CntMobileBottomBar` `64px` em `cnt.chrome` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) | `56px` `cnt.canvas`, título em `pageTitle` + `[Buscar] [Olho] [+]` | Cards empilhados sobre `cnt.canvas` |
+| `< 768px` (Mobile) | `CntMobileBottomBar` `64px` em `cnt.chrome` (5 abas flat: `Início`, `Ativos`, `Proventos`, `Mercado`, `Mais` -> BottomSheet `24px`) | `56px` `cnt.canvas`, título em `pageTitle` + `[Buscar] [Olho] [+]` | Cards empilhados sobre `cnt.canvas` |
 | `768px – 1199px` (Tablet) | `CntDesktopSidebar` recolhida (`76px`) em chrome | `64px` `cnt.canvas`, título + subtítulo + ações | Padding `24px H`, grid 2 colunas |
-| `>= 1200px` (Desktop / Wide) | `CntDesktopSidebar` `252px` (recolhível `76px`) em chrome, 3 grupos, rodapé Perfil + Nuvem | `64px` `cnt.canvas`, título + `· Grupo` + subtítulo + `[Buscar... ⌘K] [Cotações] [Olho] [+ Lançar]` (sem duplicar barra de ações dentro da página!) | Full-width fluido (inclusive `>1440px`), padding `24–40px H` |
+| `>= 1200px` (Desktop / Wide) | `CntDesktopSidebar` `252px` (recolhível `76px`) em chrome, 3 grupos, rodapé Perfil + Nuvem | `64px` `cnt.canvas`, título + `· Grupo` + subtítulo + `[Buscar... ⌘K] [Cotações] [Olho] [+ Registrar]` (sem duplicar barra de ações dentro da página!) | Full-width fluido (inclusive `>1440px`), padding `24–40px H` |
 
-- `CntMaskedValue` mascara exclusivamente valores patrimoniais/pessoais (`R$ •••••`) mantendo cotações, P/L, P/VP, DY, gráficos `%` e Focus 100% visíveis.
+- Com valores ocultos, a máscara (`R$ •••••`, sempre cinco pontos) cobre só dinheiro e quantidade da pessoa. Percentuais ficam visíveis: peso, resultado, rentabilidade, desvio da meta e correlação, além de cotações, P/L, P/VP, DY e Focus. A exceção é a proporção que revela uma quantidade, como a do número mágico.

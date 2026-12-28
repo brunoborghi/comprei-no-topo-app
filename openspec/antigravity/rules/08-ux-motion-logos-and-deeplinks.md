@@ -18,10 +18,10 @@
 ## 2. Motor de Haptic Touch (`CntHaptics`) & Motion Editorial
 
 - Adicionar `CntHaptics` (no-op seguro na Web, nativo em iOS/Android) em **todas** as interações relevantes:
-  - `CntHaptics.selection()` — troca de abas/sub-abas, filtros, *scrub* nos gráficos (somente quando o índice selecionado muda), *detents* de sliders (FIRE / notas Cerrado), clique em barras de proventos e células do Heatmap.
-  - `CntHaptics.light()` — clique em cards de ativos, abertura de gavetas (`showCntRightDrawer`) e modais, alternância de tema ou modo privacidade.
-  - `CntHaptics.medium()` — CTAs primários (`+ Lançar` / `Registrar`, `Salvar notas`, `Analisar ativo`, `Gerar resumo`, pull-to-refresh).
-  - `CntHaptics.heavy()` — ações destrutivas (`Excluir lançamento`, `Excluir alerta`, `Resetar notas`, `Limpar desenhos`).
+  - `CntHaptics.selection()` — troca de abas/sub-abas, filtros, *scrub* nos gráficos (somente quando o índice selecionado muda), *detents* de sliders (FIRE / notas Cerrado), clique em linhas, cards, barras de proventos e células do Heatmap.
+  - `CntHaptics.light()` — toque em botão, abertura de gavetas (`showCntRightDrawer`) e modais, alternância de tema ou modo privacidade.
+  - `CntHaptics.medium()` — ação concluída: o aviso de sucesso já vibra.
+  - `CntHaptics.heavy()` — aviso de erro, campo recusado e botão de perigo. O nível vem do componente.
 - **Transições Suaves (Sem Animações Bugadas):**
   - `CntSegmentedTabs` usa `AnimatedContainer` (`180ms`, `Curves.easeOutCubic`) em vez de troca seca.
   - Trocas de KPIs/valores usam transições curtas (`160–200ms`) ou zero-lag quando acionadas por slider.
@@ -76,7 +76,7 @@
 
 ### B. Tempo da Vela no Candlestick (`Mercado ao Vivo`)
 - O tempo da vela é o `CntCandleCountdown`, na leitura da vela, com `CntLiveMarketHelpers.timeframeIntervalSeconds(tf)` e `candleLabel(tf)`. A página `assets/charts/tv_chart.html` não tem contador.
-- No modo `candlestick`, o próprio `tv_chart.html` renderiza o contador regressivo ao vivo (`Vela 5 min · 03:42`) em timer isolado de 1s (zero rebuild do gráfico!), além de emitir `rsi` + timestamp completo (`DD/MM · HH:mm`) no evento `hover` para a barra OHLCV.
+- `tv_chart.html` emite `rsi` e a hora completa no evento `hover` para a faixa OHLCV, `marker` para a etiqueta de compra, venda e provento, e `panes` para os títulos dos painéis.
 
 ---
 
@@ -85,7 +85,7 @@
 ### A. Mapa Anual de Proventos (Heatmap)
 - Deve ocupar **100% da largura da tela** (nunca encolhido em um canto) usando `Table` com colunas proporcionais (`Ativo` com logo real à esquerda + 12 meses `Jan`..`Dez` iguais + `Recebido` total à direita; scroll horizontal somente `< 768px`).
 - Controle segmentado **`Escala Global | Por Ativo`** funcional no cabeçalho do card.
-- Células de `42px` de altura com valores arredondados em BRL, gradiente de 5 níveis (`heat0`–`heat4`), padrão hachurado para `N/D`, borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
+- Células de `42px` de altura com valores arredondados em BRL, sete passos da escala `sequential`, padrão hachurado para `N/D`, borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
 - Clicar em qualquer célula (via `CntPressable` isolado + `CntHaptics.selection()`) abre a **gaveta `showCntRightDrawer` de Auditoria da Célula** com status, eventos individuais, observações e botão para abrir o Raio-X do ativo.
 
 ### B. Comparador de Ativos

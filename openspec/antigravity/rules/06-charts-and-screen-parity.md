@@ -28,15 +28,17 @@ description: Regras obrigatórias para o gráfico de mercado (TradingView Lightw
 
 ## 2. Gráficos analíticos: `fl_chart`
 
-Os gráficos analíticos vivem em `lib/core/widgets/`, sobre `CntChartFrame`, `CntPlotLayout` e o `fl_chart`. Telas usam os componentes, não o pacote. Não acrescentar outra biblioteca de gráficos.
+Os gráficos analíticos vivem em `lib/core/widgets/`, sobre `CntChartFrame`, `CntPlotLayout`, o `fl_chart` e pintores próprios. Telas usam os componentes, não o pacote. Não acrescentar outra biblioteca de gráficos.
 
 | Tela / Gráfico | Componente |
 | :--- | :--- |
-| Visão Geral, evolução patrimonial | `CntWealthEvolutionChart` |
+| Visão Geral e Raio-X, evolução do valor e topo | `CntSummitChart` |
 | Visão Geral, rentabilidade e índices | `CntBenchmarkReturnChart` |
 | Visão Geral, alocação | `CntAllocationDonutChart` |
 | Proventos, mensal e anual | `CntStackedDividendsChart`, `CntAnnualDividendsChart` |
 | Meus Ativos, comparativo mensal e fundamentos | `CntMonthlyComparisonBarChart`, `CntFundamentalsBarChart` |
+| Lente Preço: rentabilidade mensal, janelas, risco e retorno, origem do resultado, distribuição | `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution`, `CntDistribution` |
+| Lente Negócio: proventos por ação, resultados em 10 anos, número mágico | `CntDividendLadder`, `CntSmallMultiples`, `CntMagicNumber` |
 | Notícias e Focus, histórico e curva | `CntFocusHistoryChart`, `CntYieldCurveChart` |
 | Simulador FIRE, projeção | `CntFireProjectionChart` |
 | Entrada e boas-vindas, ilustração da marca | `CntPinChart`, que não recebe dado do usuário e não muda de desenho |
@@ -46,9 +48,9 @@ Os gráficos analíticos vivem em `lib/core/widgets/`, sobre `CntChartFrame`, `C
 - Cores de `context.cnt` e `context.cntChart`. Classe e índice têm cor fixa. No máximo quatro séries coloridas; as demais usam `textSecondary` com traço próprio.
 - O traço distingue a série quando a cor não basta. Texto sobre cor cheia usa `CntChartTheme.inkOn`.
 - Sem animação a cada mudança de filtro ou de controle (`Duration.zero`), com `RepaintBoundary` em volta.
-- Leitura por mouse, toque e teclado, com resumo para o leitor de tela. Valores ocultos somem também do tooltip e da semântica.
+- Leitura por mouse, toque e teclado, com resumo para o leitor de tela. Com valores ocultos, dinheiro e quantidade somem também do tooltip e da semântica; percentuais ficam.
 
-O alvo de cada gráfico, com o nível do topo e o ponto de chegada, está em `openspec/changes/ds-cume/graficos.md`.
+O alvo de cada gráfico, com o nível do topo e o ponto de chegada, está em `docs/design-system/graficos.md`.
 
 ---
 
