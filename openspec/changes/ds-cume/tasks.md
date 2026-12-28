@@ -543,3 +543,11 @@ As telas não foram alteradas, mas as que já usavam estes componentes mudam de 
 | 3.23 | `CntSunkenGround` virou `CntGround`, com três fundos. No escuro, o esqueleto sobre painel usa `elevated`, um degrau abaixo do fundo | Confirmar |
 
 As telas não foram conferidas em aparelhos nem em `--profile`.
+
+### Decisões do planejador após o PR 3D (28/12/2026)
+
+- **Cards dentro do painel no escuro.** Aceito por ora: dentro de `overlay` o card lê como poço. Rever na conferência visual da onda 9.
+- **Esqueleto sobre painel.** A regra é o degrau ser visível, para cima ou para baixo. `elevated` sobre `overlay` vale.
+- **Trilho segmentado fora de card.** Borda `borderSubtle` confirmada, como já decidido para trilho `elevated` sobre `canvas`.
+- **Mais de cinco opções no segmentado.** A troca por `CntFilterMenu` é escolha da tela, na onda 8.
+- **Ondas 4, 5 a 6 e 7 em paralelo.** Cada uma numa árvore de trabalho e numa branch própria, saindo de `feat/ds-cume`. Cada onda escreve só na própria seção de desvios. Imagens de `test/golden` e inventários de `tool/design` são regravados depois da junção, nunca resolvidos à mão.
