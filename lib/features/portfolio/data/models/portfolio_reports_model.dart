@@ -315,6 +315,37 @@ InstrumentReturn? _instrumentReturn(Map raw) {
   );
 }
 
+Map<String, int> _counts(Object? raw) => {
+  if (raw is Map)
+    for (final e in raw.entries)
+      if (e.key is String && e.value is int) e.key as String: e.value as int,
+};
+
+List<ClassReturn>? _classReturns(Object? scope) {
+  final raw = scope is Map ? scope['classes'] : null;
+  if (raw is! List) return null;
+  final result = <ClassReturn>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final key = _text(item['key'])?.trim();
+    if (key == null || key.isEmpty) continue;
+    result.add(
+      ClassReturn(
+        key: key,
+        linkedPct: _number(item['linkedPct']),
+        linkedQuality: _text(item['linkedQuality']),
+        from: _text(item['from']),
+        months: _int(item['months']) ?? 0,
+        blockedMonths: _int(item['blockedMonths']) ?? 0,
+        estimates: _counts(item['estimates']),
+        blocker: _text(item['blocker']),
+        blockerMonth: _text(item['blockerMonth']),
+      ),
+    );
+  }
+  return result;
+}
+
 /// Sibling sections are never read from inside returns.
 ReturnReport? decodeReturnReport(Object? raw, {Object? risk}) {
   if (raw is! Map) return null;
@@ -335,6 +366,7 @@ ReturnReport? decodeReturnReport(Object? raw, {Object? risk}) {
           : null,
       _instrumentReturn,
     ).whereType<InstrumentReturn>(),
+    classReturns: _classReturns(raw['managementScope']),
     management: decodeManagementReport(raw),
     legacy:
         raw['primaryManagement'] == null &&
