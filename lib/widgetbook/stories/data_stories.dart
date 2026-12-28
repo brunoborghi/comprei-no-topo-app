@@ -16,6 +16,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -65,7 +66,66 @@ Widget _record((String, String, String, double) position) => Builder(
   ),
 );
 
+/// Uma origem por situação do dado.
+final _origins = [
+  CntOrigin(
+    status: CntOriginStatus.current,
+    source: 'CVM',
+    period: 'Até 30/09/2026',
+    published: DateTime(2026, 11, 12),
+    collected: DateTime(2026, 12, 27),
+    formula: 'Lucro líquido em 12 meses ÷ patrimônio líquido',
+    onOpenDocument: storyNoop,
+  ),
+  CntOrigin(
+    status: CntOriginStatus.stale,
+    source: 'CVM',
+    period: 'Até 30/06/2026',
+    published: DateTime(2026, 8, 14),
+    reason: 'O resultado do trimestre seguinte já foi publicado.',
+  ),
+  const CntOrigin(
+    status: CntOriginStatus.estimated,
+    source: 'Fundamentus',
+    reason: 'Valor de referência, sem documento oficial.',
+  ),
+  const CntOrigin(
+    status: CntOriginStatus.unavailable,
+    source: 'CVM',
+    reason: 'A empresa ainda não publicou o balanço deste ano.',
+  ),
+];
+
 final dataStories = <CatalogStory>[
+  CatalogStory(
+    'CntProvenance',
+    StoryFamily.data,
+    'De onde vem o número. O ponto diz a situação do dado e abre a origem.\n'
+        'Indisponível mostra um travessão e o motivo, nunca zero.',
+    (_) => [
+      (
+        'Atual, defasado, estimado e indisponível',
+        storyRow([
+          for (final (i, origin) in _origins.indexed)
+            SizedBox(
+              width: _column,
+              child: CntMetric.withProvenance(
+                term: CntTerm.retornoPatrimonio,
+                value: Text(['18,4%', '17,9%', '16,2%', '0,0%'][i]),
+                origin: origin,
+              ),
+            ),
+        ]),
+      ),
+      (
+        'Só o ponto, ao lado de um rótulo',
+        storyRow([
+          for (final origin in _origins)
+            CntProvenance(origin, label: 'Preço / lucro'),
+        ]),
+      ),
+    ],
+  ),
   CatalogStory(
     'CntReadoutText',
     StoryFamily.data,

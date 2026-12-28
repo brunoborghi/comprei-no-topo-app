@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
@@ -286,6 +288,7 @@ class CntMetric extends StatelessWidget {
     this.helpDetail,
     this.onTap,
   }) : _hero = false,
+       origin = null,
        _linked = false,
        assert(_label != null || term != null);
 
@@ -302,10 +305,33 @@ class CntMetric extends StatelessWidget {
     this.helpDetail,
     this.onTap,
   }) : _hero = true,
+       origin = null,
        _linked = false,
        icon = null,
        valueColor = null,
        tone = CntCardTone.standard,
+       assert(_label != null || term != null);
+
+  /// Com a origem do dado: o ponto fica à direita do rótulo e o indicador inteiro
+  /// abre a fonte, o período e a fórmula. Indisponível mostra um travessão,
+  /// seja qual for [value].
+  const CntMetric.withProvenance({
+    super.key,
+    this._label,
+    this.term,
+    required this.value,
+    required CntOrigin this.origin,
+    this.change,
+    this.caption,
+    this.loadingArea,
+    this.tone = CntCardTone.standard,
+    this.valueTone,
+    this.helpDetail,
+  }) : _hero = false,
+       _linked = false,
+       icon = null,
+       valueColor = null,
+       onTap = null,
        assert(_label != null || term != null);
 
   /// Dentro de [CntKpiCard], que já é o alvo do toque.
@@ -323,6 +349,7 @@ class CntMetric extends StatelessWidget {
   }) : _hero = false,
        term = null,
        helpDetail = null,
+       origin = null,
        onTap = null;
 
   final bool _hero, _linked;
@@ -333,6 +360,9 @@ class CntMetric extends StatelessWidget {
 
   /// The number behind a reading in words, shown in the explanation.
   final String? helpDetail;
+
+  /// De onde vem o número.
+  final CntOrigin? origin;
   String get label => _label ?? term!.label;
 
   /// Só aparece no tom `featured`.
@@ -399,6 +429,13 @@ class CntMetric extends StatelessWidget {
                 child: title,
               ),
             ),
+            if (origin case final origin?)
+              Container(
+                height: labelHeight + nudge,
+                padding: EdgeInsets.only(left: CntSpace.x2, top: nudge),
+                alignment: Alignment.center,
+                child: CntProvenance.dot(context, origin.status),
+              ),
             if (linked) ...[
               const SizedBox(width: CntSpace.x1),
               Container(
@@ -414,11 +451,14 @@ class CntMetric extends StatelessWidget {
           ],
         );
         final shown = switch (value) {
+          _? when origin?.status == CntOriginStatus.unavailable => const Text(
+            CntFormat.missing,
+          ),
           final CntAmount amount => amount.sized(size),
           final value => value,
         };
         final metric = Semantics(
-          container: term == null,
+          container: term == null && origin == null,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,6 +556,15 @@ class CntMetric extends StatelessWidget {
           );
         }
         final metricTerm = term;
+        if (origin case final origin?) {
+          return CntProvenance.around(
+            origin: origin,
+            label: label,
+            term: metricTerm,
+            termDetail: helpDetail,
+            child: metric,
+          );
+        }
         return metricTerm == null
             ? metric
             : CntTermHelp(term: metricTerm, detail: helpDetail, child: metric);
