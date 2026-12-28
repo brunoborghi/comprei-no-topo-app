@@ -1,93 +1,231 @@
 part of 'security_raiox_pane.dart';
 
-String _formatNative(PortfolioAssetEntity asset, double value) =>
-    asset.currency == CurrencyCode.usd
-    ? AppFormatters.usd(value)
-    : AppFormatters.brl(value);
+String _curveIndex(YieldCurveConfig curve) => switch (curve.curveType) {
+  YieldCurveType.pctCdi || YieldCurveType.cdiPlus => 'CDI',
+  YieldCurveType.ipcaPlus => 'IPCA',
+  YieldCurveType.prefixado => 'Prefixado',
+};
 
-String _formatCurveBadge(PortfolioAssetEntity asset) {
-  final curve = asset.yieldCurve;
-  if (curve == null) {
-    return asset.manualBalanceBrl != null
-        ? 'Saldo manual'
-        : 'Sem curva configurada';
-  }
-  final rateStr = curve.rateValue
-      .toStringAsFixed(
-        curve.rateValue == curve.rateValue.roundToDouble() ? 0 : 2,
-      )
-      .replaceAll('.', ',');
+String _curveRate(YieldCurveConfig curve) {
+  final rate = CntFormat.percent(
+    curve.rateValue,
+    decimals: curve.rateValue == curve.rateValue.roundToDouble() ? 0 : 2,
+  );
   return switch (curve.curveType) {
-    YieldCurveType.pctCdi => '$rateStr% CDI',
-    YieldCurveType.cdiPlus => 'CDI + $rateStr%',
-    YieldCurveType.ipcaPlus => 'IPCA + $rateStr%',
-    YieldCurveType.prefixado => '$rateStr% a.a.',
+    YieldCurveType.pctCdi => '$rate do CDI',
+    YieldCurveType.cdiPlus => 'CDI + $rate ao ano',
+    YieldCurveType.ipcaPlus => 'IPCA + $rate ao ano',
+    YieldCurveType.prefixado => '$rate ao ano',
   };
 }
 
-class _OwnedPositionStrip extends StatelessWidget {
-  const _OwnedPositionStrip(this.asset);
+/// A posição na carteira. Com valores ocultos os rótulos ficam e os números
+/// viram pontos.
+class _OwnedPosition extends StatelessWidget {
+  const _OwnedPosition(this.asset, {required this.masked});
   final PortfolioAssetEntity asset;
+  final bool masked;
 
   @override
   Widget build(BuildContext context) {
     final profile = asset.effectiveDisplayProfile;
-
-    return CntCardSurface(
-      tone: CntCardTone.inset,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width =
-              constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-          final cols = width >= 560 ? 4 : 2;
-          final cells = profile.isFixedIncome
-              ? _buildFixedIncomeStripCells(context, asset)
-              : profile.isTreasury
-              ? _buildTreasuryStripCells(context, asset, cols: cols)
-              : _buildListedStripCells(context, asset, cols: cols);
-
-          if (width < 245) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: cells,
-            );
-          }
-          if (cols == 4) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < cells.length; i++) ...[
-                  Expanded(child: cells[i]),
-                  if (i < cells.length - 1) const SizedBox(width: 14),
-                ],
-              ],
-            );
-          }
-
-          return Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: cells[0]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cells[1]),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: cells[2]),
-                  const SizedBox(width: 12),
-                  Expanded(child: cells[3]),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+    final fixed = profile.isFixedIncome || profile.isTreasury;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
+      children: [
+        Semantics(
+          header: true,
+          child: Text('Minha posição', style: context.cntText.sectionTitle),
+        ),
+        if (asset.hasPricingGap)
+          CntNotice(
+            type: CntNoticeType.info,
+            title: asset.pricingLabel,
+            message: masked
+                ? 'Posição oculta pelo modo de privacidade.'
+                : [
+                    'Quantidade: ${CntFormat.quantity(asset.quantity)}',
+                    if (asset.referenceBrl case final value?)
+                      asset.lacksValuation
+                          ? 'Custo: ${CntFormat.brl(value)}'
+                          : 'Saldo: ${CntFormat.brl(value)}',
+                    if (asset.profitabilityPct case final result?)
+                      'Rentabilidade: ${CntFormat.percent(result, showPlusSign: true)}',
+                  ].join(' · '),
+          )
+        else ...[
+          CntStatStrip(
+            // Quatro colunas encurtariam os valores no painel.
+            minItemWidth: fixed ? 200 : 136,
+            children: fixed ? _bond(context) : _listed(context),
+          ),
+          if (fixed) CntKeyValueList(children: _contract(context)),
+        ],
+      ],
     );
+  }
+
+  static Widget _hidden(String value) =>
+      CntMaskedValue(value, placeholder: '•••••');
+
+  double get _gross => asset.grossProfitBrl ?? asset.profitBrl;
+  double get _grossPct => asset.grossProfitPct ?? asset.profitPct;
+
+  /// O retorno no tempo é outra medida, e pode faltar.
+  Widget _return({required bool labelled, TextStyle? style}) {
+    final value = asset.observedReturn;
+    if (value == null) {
+      return Text(
+        labelled ? 'Rentabilidade indisponível' : 'Indisponível',
+        key: const Key('raiox_twr_profitability'),
+      );
+    }
+    return CntDelta(
+      value,
+      key: const Key('raiox_twr_profitability'),
+      private: true,
+      style: style,
+      period: labelled ? 'de rentabilidade' : null,
+    );
+  }
+
+  List<Widget> _listed(BuildContext context) {
+    final profile = asset.effectiveDisplayProfile;
+    final usd = asset.currency == CurrencyCode.usd;
+    final native = asset.balanceNative, cost = asset.investedNative;
+    return [
+      CntMetric(
+        label: 'Quantidade',
+        value: _hidden(CntFormat.quantity(asset.quantity)),
+      ),
+      CntMetric(
+        label: 'Preço médio',
+        value: CntAmount(asset.avgPrice, currency: _currencyOf(asset)),
+      ),
+      CntMetric(
+        label: 'Saldo',
+        value: CntAmount(asset.balanceBrl),
+        caption: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (usd && native != null)
+              CntMaskedValue(CntFormat.usd(native), placeholder: 'US\$ •••••'),
+            CntMaskedValue(
+              'Custo ${CntFormat.brl(asset.investedBrl)}',
+              placeholder: 'Custo R\$ •••••',
+            ),
+            if (usd && cost != null)
+              CntMaskedValue(
+                'Custo ${CntFormat.usd(cost)}',
+                placeholder: 'Custo US\$ •••••',
+              ),
+          ],
+        ),
+      ),
+      CntMetric(
+        label: 'Resultado',
+        value: CntAmount(_gross, signed: true, tone: true),
+        change: CntDelta(
+          asset.effectiveVariationPct,
+          private: true,
+          period: 'sobre o custo',
+        ),
+        caption: _return(labelled: true),
+      ),
+      CntMetric(
+        label: 'Peso na carteira',
+        value: _hidden(CntFormat.percent(asset.weightPct, decimals: 1)),
+      ),
+      if (profile.hasDividends)
+        CntMetric(
+          label: 'Proventos recebidos',
+          value: asset.totalDividendsBrl == null
+              ? const Text(CntFormat.missing)
+              : CntAmount(asset.totalDividendsBrl),
+          caption: asset.yoc12m == null
+              ? null
+              : CntMaskedValue(
+                  '${CntFormat.percent(asset.yoc12m!)} sobre o custo em 12 meses',
+                  placeholder: '••••• sobre o custo em 12 meses',
+                  maxLines: null,
+                ),
+        ),
+    ];
+  }
+
+  List<Widget> _bond(BuildContext context) => [
+    CntMetric(label: 'Saldo bruto', value: CntAmount(asset.balanceBrl)),
+    CntMetric(label: 'Valor investido', value: CntAmount(asset.investedBrl)),
+    CntMetric(
+      label: 'Rentabilidade',
+      value: _return(labelled: false, style: context.cntText.kpi),
+      caption: CntDelta.money(
+        _gross,
+        percent: _grossPct,
+        period: 'sobre o custo',
+      ),
+    ),
+    CntMetric(
+      label: 'Rendimento líquido',
+      value: CntAmount(asset.netProfitBrl ?? _gross, signed: true, tone: true),
+      caption: CntDelta(asset.netProfitPct ?? _grossPct, private: true),
+    ),
+  ];
+
+  List<CntKeyValue> _contract(BuildContext context) {
+    final profile = asset.effectiveDisplayProfile;
+    final curve = asset.yieldCurve, tax = asset.estimatedIrRatePct;
+    return [
+      if (curve != null) ...[
+        CntKeyValue(label: 'Indexador', value: Text(_curveIndex(curve))),
+        CntKeyValue(label: 'Taxa contratada', value: Text(_curveRate(curve))),
+      ] else if (profile.isFixedIncome)
+        CntKeyValue(
+          label: 'Taxa contratada',
+          value: Text(
+            asset.manualBalanceBrl != null
+                ? 'Saldo informado à mão'
+                : 'Sem curva configurada',
+          ),
+        ),
+      if (profile.isTreasury) ...[
+        CntKeyValue(
+          label: 'Títulos',
+          value: _hidden(CntFormat.quantity(asset.quantity)),
+        ),
+        CntKeyValue(
+          label: 'PU médio',
+          value: CntAmount(asset.avgPrice, size: CntAmountSize.body),
+        ),
+        CntKeyValue(
+          label: 'PU atual',
+          value: CntAmount(
+            asset.currentPrice,
+            size: CntAmountSize.body,
+            masked: false,
+          ),
+        ),
+      ],
+      CntKeyValue(
+        label: 'Peso na carteira',
+        value: _hidden(CntFormat.percent(asset.weightPct, decimals: 1)),
+      ),
+      CntKeyValue(
+        label: 'Imposto de renda',
+        value: Text(
+          tax == null
+              ? 'Estimado'
+              : tax <= 0
+              ? 'Isento'
+              : 'Estimado em ${CntFormat.percent(tax, decimals: 1)}',
+        ),
+      ),
+      CntKeyValue(
+        label: 'Saldo líquido estimado',
+        kind: CntKeyValueKind.emphasis,
+        value: CntAmount(asset.netBalanceBrl ?? asset.balanceBrl),
+      ),
+    ];
   }
 }

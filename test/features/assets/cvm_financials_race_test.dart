@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
@@ -193,5 +194,60 @@ void main() {
     await tester.pump();
     expect(bloc.state.notFound, isFalse);
     expect(bloc.state.failure, isNotNull);
+  });
+
+  testWidgets('documento da CVM sem endereço é conteúdo, com endereço abre', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(720, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.light(),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: CvmFinancialsSection(ticker: 'AAAA3'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    requests.last.complete(
+      const CvmFinancialsEntity(
+        ticker: 'AAAA3',
+        companyName: 'Empresa',
+        source: 'synthetic',
+        updatedAt: '2026-12-26',
+        ratios: CvmRatiosEntity(),
+        incomes: [],
+        balances: [],
+        cashFlows: [],
+        documents: [
+          CvmDocumentItemEntity(
+            id: '1',
+            category: 'ITR',
+            title: 'Com arquivo',
+            date: '2026-11-07',
+            url: 'https://example.com/itr.pdf',
+          ),
+          CvmDocumentItemEntity(
+            id: '2',
+            category: 'Fato relevante',
+            title: 'Sem arquivo',
+            date: '2026-08-07',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Documentos'));
+    await tester.pumpAndSettle();
+
+    CntDataRow row(String title) => tester.widget<CntDataRow>(
+      find.ancestor(of: find.text(title), matching: find.byType(CntDataRow)),
+    );
+    expect(row('Com arquivo').onTap, isNotNull);
+    expect(row('Sem arquivo').onTap, isNull);
+    expect(find.textContaining('sem arquivo para abrir'), findsOneWidget);
   });
 }
