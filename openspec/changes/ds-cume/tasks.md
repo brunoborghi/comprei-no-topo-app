@@ -262,7 +262,7 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [ ] 10.3 **Decisão do responsável:** lente padrão (pergunta 8).
 - [ ] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
 - [ ] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
-- [ ] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
+- [x] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
 - [ ] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
 - [ ] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
 
@@ -1123,3 +1123,37 @@ Imagens em `evidencias/onda10/10a`.
 | "Tom descontraído" | `playful` saiu dos componentes, que leem `CntVoice.of(context)`. Vale para o cursor, a etiqueta do alfinete (também nas velas), a leitura das compras e o aviso de novo topo |
 | Aviso de novo topo | O texto inteiro vai no título. `message` de `CntMoment` passou a ser opcional |
 | Superelipse | Nada a trocar: a etiqueta nas velas usa `CntElevation.raised.decoration`, que já desenha a superelipse |
+
+### Onda 10, PR 10C, parte 2
+
+Tarefa 10.17. As cinco peças estão em `lib/core/widgets`, com história em `lens_b_stories.dart`. Nenhuma tela as usa ainda.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| lentes.md 2.3, número mágico | A conta fica em `lib/core/utils/magic_number.dart`, e não em `features/dividends`: um componente de `core` não pode importar uma feature. `MagicNumberService` passou a chamá-la, com o mesmo resultado. Há uma só regra | Corrigir lentes.md |
+| lentes.md 2.3, número mágico | A regra existente é 1.200 ÷ rendimento em 12 meses, em porcento. É igual a preço ÷ provento mensal quando o rendimento é exato. Se a fonte o arredonda ou usa outro preço, o resultado muda: 8,25% dá 146 cotas e 8,3%, 145. Vale a existente | Confirmar |
+| lentes.md 2.3, "Faltam N meses" | A regra existente não conta meses. `CntMagicNumber` recebe `monthsMissing` da tela | 10.18 |
+| componentes.md, `CntMagicNumber` | Com valores ocultos a ficha pede "Faltam ••••• cotas…". Vale a frase pronta da 10B, sem a quantidade: "Faltam cotas para o rendimento…" | Decidir |
+| componentes.md, `CntMagicNumber` | **Privacidade.** A barra e "67% do caminho" ficam com valores ocultos, como a ficha manda. As cotas necessárias são públicas (saem do rendimento), então a proporção permite calcular quantas cotas a pessoa tem | Decidir |
+| graficos.md 4.16, margem EBITDA | O crescimento composto de uma margem (de 24,5% para 26,5%, "+1,5% ao ano") pode ser lido como pontos percentuais. Ficou como a ficha pede. A diferença em p.p. seria mais clara | Decidir |
+| graficos.md 4.16, cursor | O ano aparece nos seis quadros, e não só no que está sob o ponteiro: com o teclado e o toque não há ponteiro, e o notificador guarda só o ano | Confirmar |
+| graficos.md 4.16, cursor | Escutam o notificador os pintores e `CntChartItems`, que precisa do ano para o leitor de tela. Quadros, grade e pai não se reconstroem, com teste | Nenhum |
+| lentes.md 5.3 | Os 120 px são do quadro inteiro, com o cabeçalho. Com texto maior, cresce só o cabeçalho. As barras são de um pintor próprio: `CntSparkline` só desenha linha | Nenhum |
+| graficos.md 4.16, crescimento | Com menos de cinco anos, vale a história que existe, e o quadro diz "ao ano em 3 anos". A frase some quando a receita não tem duas pontas positivas, para não dizer "indisponíveis" acima de quadros com dado | Confirmar |
+| graficos.md 4.15, frase | Cinco barras com o ano corrente dão só três intervalos fechados. A frase usa até seis anos fechados quando a tela os passa, e então o primeiro pode não estar no desenho | Confirmar |
+| componentes.md, `CntValuationStrip` | P/VP com uma casa mostra 0,96 como "1,0x" e esconde se está acima ou abaixo do patrimônio. As telas atuais usam duas casas | Decidir |
+| componentes.md, `CntValuationStrip` | P/VP e EV/EBITDA negativos também viram "—" com o motivo. Zero conta como sem dado | Confirmar |
+| `CntTerm` | Três termos novos: EV/EBITDA, valor de mercado e rendimento do FFO. A ficha pede ajuda em cada rótulo, e eles não existiam | Revisar os textos |
+| `cnt_readouts.dart` | `dividendLadderReadout` ganhou `unit` ("cota" nos fundos) e `magicNumberReadout` ganhou `owned` ("São necessárias 112 cotas…", da ficha) | Nenhum |
+| `CntPayoutBar` acima de 100% | A barra com a marca é `CntProgress`, porque `CntSplitBar` não tem marca | Nenhum |
+| Tabela e teclado | Só nos dois gráficos. A faixa, a barra do lucro e o número mágico já mostram todos os números em texto | Nenhum |
+
+**Dados para as telas (10.18 e 10.19)**
+
+- `CntValuationStrip`: `DynamicAssetProfileEntity.fundamentals` tem `pl`, `pvp`, `valorMercadoBi` (em bilhões; a peça recebe a unidade) e `dividendYieldPct`; `dy12m` fica no perfil. **EV/EBITDA, vacância e rendimento do FFO não estão no perfil.** EV/EBITDA e vacância só existem na lista de referência de Explorar, e o rendimento do FFO não existe em nenhum modelo Dart, embora esteja em `FundamentusRow` no contrato.
+- `CntDividendLadder`: `annualDps5y` é uma lista sem os anos. O Raio-X atual supõe que o último é o ano corrente. O contrato não diz, nem separa o previsto. `yieldPct` é `dy12m`, e `costYieldPct` é `PortfolioAssetEntity.yoc12m`.
+- `CntPayoutBar`: não há provento por ação em 12 meses pronto. Dá para usar `price × dy12m ÷ 100` contra `fundamentals.lpa`, se os dois forem do mesmo período.
+- `CntSmallMultiples`: `CvmFinancialsEntity.incomes`, `balances` e `cashFlows`, unidos por `year` e multiplicados por 1 bilhão. **`CvmFinancialsModel` lê receita, lucro e caixa livre ausentes como zero:** a lacuna viraria uma barra zerada. `incomes` tem `period`: só exercícios fechados devem entrar.
+- `CntMagicNumber`: `currentPrice`, `dy12m` e `quantity` de `PortfolioAssetEntity`. Os meses que faltam precisam sair dos eventos do perfil.
+
+Conferência visual em imagens geradas por teste, com fontes reais e dados fictícios: as cinco histórias a 800 px e na largura de celular (cada uma em um dos temas), o cursor pelo teclado, a tabela dos quadros e o número mágico com valores ocultos em 1000 px no claro, e os quadros a 200% em alto contraste. Não vistos: navegador, aparelhos, leitor de tela real, densidade compacta e `--profile`.
