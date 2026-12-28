@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -149,35 +148,6 @@ class CntBenchmarkReturnChart extends StatelessWidget {
       axisSuffix: '%',
       format: AppFormatters.percent,
       shortFormat: (v) => CntFormat.percent(v, decimals: 1, showPlusSign: true),
-    );
-  }
-}
-
-/// Asset Logo / Monogram Badge matching `CntAssetLogo` in `DesignSystem.tsx`.
-/// Delegates to [CntAssetLogo] to display real company logos via `/api/market/logo/:ticker`
-/// with automatic session caching and zero-flash styled monogram fallback.
-/// Apelido de [CntAssetLogo], até a migração das telas.
-class CntAssetMonogram extends StatelessWidget {
-  const CntAssetMonogram({
-    super.key,
-    required this.ticker,
-    this.brandCode = '',
-    this.accentColor,
-    this.size = CntSize.logoMd,
-  });
-
-  final String ticker;
-  final String brandCode;
-  final Color? accentColor;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return CntAssetLogo(
-      ticker: ticker,
-      brandCode: brandCode,
-      accentColor: accentColor,
-      size: size,
     );
   }
 }

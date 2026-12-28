@@ -48,14 +48,14 @@ class CntMarketValue extends StatelessWidget {
       text,
       textAlign: showLabel ? TextAlign.start : TextAlign.end,
       style: missing
-          ? t.tableValue.copyWith(
+          ? t.bodyStrong.copyWith(
               color: c.textSecondary,
               fontWeight: FontWeight.w500,
               decoration: TextDecoration.underline,
               decorationStyle: TextDecorationStyle.dotted,
               decorationColor: c.textSecondary,
             )
-          : t.tableValue,
+          : t.bodyStrong,
     );
     return Semantics(
       label: '$label, ${missing ? "indisponível" : text}',
@@ -66,7 +66,7 @@ class CntMarketValue extends StatelessWidget {
             : CrossAxisAlignment.end,
         spacing: 2,
         children: [
-          if (showLabel) Text(label, style: t.micro),
+          if (showLabel) Text(label, style: t.caption),
           if (missing)
             CntTooltip(
               message: 'Indicador indisponível',

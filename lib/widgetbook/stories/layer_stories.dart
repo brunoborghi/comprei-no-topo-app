@@ -13,7 +13,7 @@ const _desktop = Size(1200, 640);
 const _phone = Size(390, 640);
 
 const _footer = CntActionBar(
-  secondary: CntCancelButton(onPressed: storyNoop),
+  secondary: CntButton.quiet(label: 'Cancelar', onPressed: storyNoop),
   primary: CntButton(label: 'Salvar', onPressed: storyNoop),
 );
 

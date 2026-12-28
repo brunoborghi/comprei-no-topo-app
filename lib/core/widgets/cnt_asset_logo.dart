@@ -143,8 +143,11 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
           ? key.replaceAll(RegExp(r'[^A-Z0-9]'), '')
           : brand;
       final label = code.characters.take(4).toString();
-      final tint = (widget.accentColor ?? c.primary).withValues(alpha: 1);
-      final surface = Color.alphaBlend(tint.withValues(alpha: .14), c.elevated);
+      final tint = widget.accentColor ?? c.primary;
+      final surface = Color.alphaBlend(
+        fadedInk(tint, CntOpacity.monogramFill),
+        c.elevated,
+      );
       final fg = tint.computeLuminance() + .05;
       final bg = surface.computeLuminance() + .05;
       final contrast = fg > bg ? fg / bg : bg / fg;

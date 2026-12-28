@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:flutter/services.dart';
@@ -210,7 +211,8 @@ void main() {
                         onPressed: () => events.add('clear'),
                         child: const Text('Limpar'),
                       ),
-                      secondary: CntCancelButton(
+                      secondary: CntButton.quiet(
+                        label: 'Cancelar',
                         onPressed: () => events.add('cancel'),
                       ),
                       primary: FilledButton(

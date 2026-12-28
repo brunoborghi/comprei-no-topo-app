@@ -480,7 +480,7 @@ class _CntTreemapState extends State<CntTreemap> {
             _line(
               context,
               widget.items[i].label,
-              Text(_weight(widget.items[i].value), style: t.tableValue),
+              Text(_weight(widget.items[i].value), style: t.bodyStrong),
             ),
       ],
     );
@@ -494,15 +494,15 @@ class _CntTreemapState extends State<CntTreemap> {
         _line(
           context,
           'Saldo',
-          Text(CntFormat.brl(tile.value), style: t.tableValue),
+          Text(CntFormat.brl(tile.value), style: t.bodyStrong),
         ),
-      _line(context, 'Peso', Text(_weight(tile.value), style: t.tableValue)),
+      _line(context, 'Peso', Text(_weight(tile.value), style: t.bodyStrong)),
       if (tile.members.length == 1)
         _line(
           context,
           'Variação ${widget.period}',
           change == null
-              ? Text('N/D', style: t.tableValue)
+              ? Text('N/D', style: t.bodyStrong)
               : CntDelta(change, decimals: 1),
         ),
     ];
@@ -571,7 +571,7 @@ class _CntTreemapState extends State<CntTreemap> {
                               when change.isFinite)
                             _percent(change),
                         ].join(' · '),
-                        style: t.tableValue,
+                        style: t.bodyStrong,
                       ),
                     ),
                   ),

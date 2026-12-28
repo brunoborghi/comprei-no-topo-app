@@ -530,7 +530,7 @@ class _ChartTableView extends StatelessWidget {
                     ? CntTableHeader.style(context)
                     : i == 0
                     ? t.label
-                    : t.tableValue,
+                    : t.bodyStrong,
               ),
               textAlign: i == 0 ? TextAlign.start : TextAlign.end,
             ),

@@ -438,7 +438,7 @@ List<(String, Widget)> _shape(BuildContext context) {
             decoration: BoxDecoration(
               color: c.primarySoft,
               border: Border.all(color: c.primary),
-              borderRadius: BorderRadius.circular(value),
+              borderRadius: CntRadius.all(value),
             ),
             child: Text('$key · ${_px(value)}', style: t.label),
           ),

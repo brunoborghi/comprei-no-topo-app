@@ -15,7 +15,11 @@ class CntPortfolioBackLinks extends StatelessWidget {
     final prompt = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(LucideIcons.cornerUpLeft, size: 16, color: c.textSecondary),
+        Icon(
+          LucideIcons.cornerUpLeft,
+          size: CntSize.iconSm,
+          color: c.textSecondary,
+        ),
         const SizedBox(width: 8),
         Flexible(child: Text('Voltar para', style: context.cntText.label)),
       ],
@@ -37,7 +41,7 @@ class CntPortfolioBackLinks extends StatelessWidget {
             }
             return TextButton.icon(
               onPressed: open,
-              icon: Icon(destination.icon, size: 16),
+              icon: Icon(destination.icon, size: CntSize.iconSm),
               label: Text(label),
             );
           }

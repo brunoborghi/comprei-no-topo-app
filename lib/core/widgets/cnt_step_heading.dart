@@ -46,7 +46,7 @@ class CntStepHeading extends StatelessWidget {
     final size = math.max(_size, MediaQuery.textScalerOf(context).scale(_size));
     final (fill, edge, ink) = switch (state) {
       CntStepState.pending => (null, c.borderControl, c.textSecondary),
-      CntStepState.current => (c.primaryButtonBg, null, c.primaryButtonFg),
+      CntStepState.current => (c.primaryButtonBg, null, c.textOnPrimary),
       CntStepState.done => (
         c.positiveSoft,
         c.highContrast ? c.positive : null,

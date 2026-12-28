@@ -130,7 +130,7 @@ void main() {
     expect(find.byTooltip('Página anterior'), findsOneWidget);
 
     final pagerText = tester.widget<Text>(find.text('Página 1 de 5'));
-    final tableSize = CntTheme.lightTextStyles.tableValue.fontSize ?? 15;
+    final tableSize = CntTheme.lightTextStyles.bodyStrong.fontSize ?? 15;
     expect(pagerText.style?.fontSize, lessThan(tableSize));
   });
 

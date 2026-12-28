@@ -210,19 +210,19 @@ class _EmptyAction extends StatelessWidget {
         radius: CntRadius.panels,
       ),
       child: SizedBox.square(
-        dimension: 36,
+        dimension: CntSize.avatarMd,
         child: Icon(
           icon,
-          size: 19,
-          color: primary ? c.primaryButtonFg : c.primary,
+          size: CntSize.iconLg,
+          color: primary ? c.textOnPrimary : c.primary,
         ),
       ),
     );
-    final heading = Text(label, style: t.bodySemiBold);
+    final heading = Text(label, style: t.bodyStrong);
     final details = Text(description, style: t.label.copyWith(height: 1.45));
     final arrow = Icon(
       LucideIcons.arrowRight,
-      size: 17,
+      size: CntSize.iconSm,
       color: primary ? c.primary : c.textSecondary,
     );
     return CntPressable(
@@ -232,15 +232,13 @@ class _EmptyAction extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: CntShape.box(
-          color: primary
-              ? Color.alphaBlend(c.primary.withValues(alpha: .045), c.card)
-              : c.card,
+          color: c.card,
           radius: CntRadius.cards,
           side: BorderSide(
             color: c.highContrast
                 ? c.borderStrong
                 : primary
-                ? c.primary.withValues(alpha: .42)
+                ? c.toneBorder(c.primary)
                 : c.borderSubtle,
           ),
         ),

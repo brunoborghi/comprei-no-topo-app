@@ -226,11 +226,11 @@ class _CntChartDataState extends State<CntChartData> {
                     child: cells(Text(label, style: t.label), [
                       for (final value in values)
                         value.contains('•')
-                            ? Text.rich(maskedSpan(value, t.tableValue))
+                            ? Text.rich(maskedSpan(value, t.bodyStrong))
                             : Text(
                                 value,
                                 textAlign: TextAlign.end,
-                                style: t.tableValue,
+                                style: t.bodyStrong,
                               ),
                     ]),
                   ),

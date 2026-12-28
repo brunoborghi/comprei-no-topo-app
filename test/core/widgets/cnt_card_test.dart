@@ -213,17 +213,22 @@ void main() {
             home: const Scaffold(
               body: Column(
                 children: [
-                  CntMetricChange(change: 2, child: Text('+2%')),
-                  CntMetricChange(change: -3, child: Text('-3%')),
-                  CntMetricChange(change: 0, child: Text('0%')),
+                  CntDelta(2, variant: CntDeltaVariant.pill),
+                  CntDelta(-3, variant: CntDeltaVariant.pill),
+                  CntDelta(0, variant: CntDeltaVariant.pill),
                 ],
               ),
             ),
           ),
         );
-        for (final sample in ['+2%', '-3%', '0%']) {
-          final label = find.text(sample);
-          final ink = DefaultTextStyle.of(tester.element(label)).style.color!;
+        for (final sample in [2, -3, 0]) {
+          final label = find.descendant(
+            of: find.byWidgetPredicate(
+              (w) => w is CntDelta && w.percent == sample,
+            ),
+            matching: find.byType(Text),
+          );
+          final ink = tester.widget<Text>(label).textSpan!.style!.color!;
           final badge = tester.widget<DecoratedBox>(
             find.ancestor(of: label, matching: find.byType(DecoratedBox)).first,
           );

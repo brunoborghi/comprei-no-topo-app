@@ -229,7 +229,7 @@ class _PlaceholderRow extends StatelessWidget {
           ),
         );
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: news ? 18 : 14),
+      padding: EdgeInsets.symmetric(vertical: news ? CntSpace.x5 : CntSpace.x3),
       child: Column(
         children: [
           Row(
@@ -239,7 +239,7 @@ class _PlaceholderRow extends StatelessWidget {
                   width: 40 * scale,
                   height: 40 * scale,
                   radius: area == SkeletonArea.calendar
-                      ? CntRadius.compact
+                      ? CntRadius.tag
                       : CntRadius.panel,
                 ),
                 const SizedBox(width: 12),

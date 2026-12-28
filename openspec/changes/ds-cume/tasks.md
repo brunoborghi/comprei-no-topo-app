@@ -276,7 +276,7 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [ ] 9.1 `CntRollingNumber` no patrimônio, na cotação e nos cartões de índice. Conferir que só o número reconstrói.
 - [ ] 9.2 Os quatro momentos de destaque, com `CntPinArt` `novoTopo` e a onda do ponto de chegada, cada um com teste de execução única.
 - [ ] 9.3 Vibração padronizada ([padroes.md](padroes.md) 5.3).
-- [ ] 9.4 Remover os apelidos de `CntTextStyles`, `CntAssetMonogram`, `CntMetricChange`, `CntMicroSparkline` e `CntCancelButton`. Zerar os inventários dos verificadores.
+- [x] 9.4 Remover os apelidos de `CntTextStyles`, `CntAssetMonogram`, `CntMetricChange`, `CntMicroSparkline` e `CntCancelButton`. Zerar os inventários dos verificadores.
 - [ ] 9.5 Roteiro de acessibilidade por tela ([padroes.md](padroes.md) 6).
 - [ ] 9.6 Medir quadros na Web e em um Android intermediário nas cinco telas principais, e o tamanho do pacote. Registrar antes e depois.
 - [ ] 9.7 Revisar em aparelho Android e iOS: áreas seguras, folhas, teclado aberto e gestos.

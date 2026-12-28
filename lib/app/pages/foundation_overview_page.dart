@@ -84,7 +84,7 @@ class FoundationOverviewPage extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: CntSpace.x2),
                     Expanded(
                       child: Text(
                         isCloud
@@ -132,7 +132,10 @@ class FoundationOverviewPage extends StatelessWidget {
                             : () => context.read<AuthBloc>().add(
                                 const AuthSignInWithGoogleRequested(),
                               ),
-                        icon: const Icon(LucideIcons.logIn, size: 18),
+                        icon: const Icon(
+                          LucideIcons.logIn,
+                          size: CntSize.iconMd,
+                        ),
                         label: Text(
                           state.isBusy
                               ? 'Conectando...'
@@ -146,7 +149,10 @@ class FoundationOverviewPage extends StatelessWidget {
                             : () => context.read<AuthBloc>().add(
                                 const AuthSignOutRequested(),
                               ),
-                        icon: const Icon(LucideIcons.logOut, size: 18),
+                        icon: const Icon(
+                          LucideIcons.logOut,
+                          size: CntSize.iconMd,
+                        ),
                         label: const Text('Sair da conta Google'),
                       ),
                   ],
@@ -196,7 +202,10 @@ class FoundationOverviewPage extends StatelessWidget {
                       onPressed: isLoading
                           ? null
                           : () => context.read<ApiHealthCubit>().checkHealth(),
-                      icon: const Icon(LucideIcons.refreshCw, size: 20),
+                      icon: const Icon(
+                        LucideIcons.refreshCw,
+                        size: CntSize.iconLg,
+                      ),
                     ),
                   ],
                 ),
@@ -288,12 +297,10 @@ class FoundationOverviewPage extends StatelessWidget {
                       const SizedBox(height: 4),
                       PrivacyMaskText(
                         AppFormatters.brl(128450.90),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: c.textPrimary,
-                            ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: c.textPrimary,
+                        ),
                       ),
                     ],
                   ),

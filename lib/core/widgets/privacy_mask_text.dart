@@ -70,7 +70,6 @@ class PrivacyMaskText extends StatelessWidget {
     }
     return TextStyle(
       fontFamily: CntTheme.sansFontFamily,
-      fontSize: 14,
       fontWeight: FontWeight.w500,
     ).merge(base).copyWith(fontFeatures: CntTheme.tabular);
   }

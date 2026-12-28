@@ -266,8 +266,8 @@ class _FundLiquidity extends StatelessWidget {
           : CrossAxisAlignment.end,
       spacing: CntSpace.x0_5,
       children: [
-        if (mobile) Text('Liquidez', style: t.micro),
-        Text(CntFormat.brlCompact(millions * 1e6), style: t.tableValue),
+        if (mobile) Text('Liquidez', style: t.caption),
+        Text(CntFormat.brlCompact(millions * 1e6), style: t.bodyStrong),
       ],
     );
   }

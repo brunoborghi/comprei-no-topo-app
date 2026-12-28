@@ -60,7 +60,7 @@ void main() {
                     title: 'Patrimônio',
                     child: Text(
                       'R\$ 128.450,90',
-                      style: CntTheme.darkTextStyles.kpiValue,
+                      style: CntTheme.darkTextStyles.kpi,
                     ),
                   ),
                 ),

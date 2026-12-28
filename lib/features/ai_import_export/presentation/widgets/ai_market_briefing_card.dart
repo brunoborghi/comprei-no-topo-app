@@ -190,7 +190,7 @@ class AiBriefingContent extends StatelessWidget {
               SizedBox(
                 height: MediaQuery.textScalerOf(context)
                     .scale(t.body.fontSize! * t.body.height!),
-                child: Icon(icon, size: CntSize.iconSm, color: c.accent),
+                child: Icon(icon, size: CntSize.iconSm, color: c.focus),
               ),
               Expanded(child: Text(line, style: t.body)),
             ],

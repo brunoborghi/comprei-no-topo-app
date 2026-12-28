@@ -197,7 +197,7 @@ class CntProvenance extends StatelessWidget {
               focusNode: node,
               borderRadius: around == null
                   ? CntRadius.controls
-                  : CntRadius.smallCorners,
+                  : CntRadius.tags,
               onTap: open,
               child:
                   around ??

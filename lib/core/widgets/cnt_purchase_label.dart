@@ -102,8 +102,8 @@ class CntPurchaseLabel extends StatelessWidget {
           Text('$_what · $_when', style: caption),
           if (price != null)
             masked
-                ? Text.rich(maskedSpan(_paid(masked: true), t.tableValue))
-                : Text(_paid(masked: false), style: t.tableValue),
+                ? Text.rich(maskedSpan(_paid(masked: true), t.bodyStrong))
+                : Text(_paid(masked: false), style: t.bodyStrong),
           if (changePct != null) CntDelta(changePct, period: 'desde então'),
           if (count > 1 && nearTopCount > 0)
             Text('$nearTopCount perto da máxima', style: caption),

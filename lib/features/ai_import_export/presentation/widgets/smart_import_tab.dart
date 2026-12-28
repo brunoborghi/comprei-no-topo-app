@@ -531,7 +531,10 @@ class _ImportReviewState extends State<_ImportReview> {
                       message: 'Atualize a carteira antes de importar.',
                     ),
                   CntActionBar(
-                    secondary: CntCancelButton(onPressed: widget.onReset),
+                    secondary: CntButton.quiet(
+                      label: 'Cancelar',
+                      onPressed: widget.onReset,
+                    ),
                     primary: CntButton(
                       label: state.checkpoint == null
                           ? 'Importar (${state.actionableCount})'

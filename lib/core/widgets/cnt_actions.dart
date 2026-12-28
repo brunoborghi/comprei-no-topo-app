@@ -254,7 +254,7 @@ class _CntActionDialogState extends State<CntActionDialog> {
           const SizedBox(height: CntSpace.x5),
           CntActionBar(
             footer: true,
-            secondary: CntCancelButton(
+            secondary: CntButton.quiet(
               label: widget.cancelLabel,
               onPressed: () => Navigator.pop(context, false),
             ),
@@ -271,22 +271,6 @@ class _CntActionDialogState extends State<CntActionDialog> {
       ),
     );
   }
-}
-
-/// Fecha sem gravar. Não serve a uma segunda operação, como exportar.
-class CntCancelButton extends StatelessWidget {
-  const CntCancelButton({
-    super.key,
-    required this.onPressed,
-    this.label = 'Cancelar',
-  });
-
-  final VoidCallback? onPressed;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) =>
-      CntButton.quiet(label: label, onPressed: onPressed);
 }
 
 /// Leva a outra tela ou painel. A seta anda 2 px sob o cursor.

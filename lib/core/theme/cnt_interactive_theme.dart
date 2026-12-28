@@ -31,7 +31,7 @@ class _CntInteractiveTheme {
       (s) => s.contains(WidgetState.selected) ? _choice(s) : Colors.transparent,
     ),
     checkColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.error) ? c.onPrimary : c.primaryButtonFg,
+      (s) => s.contains(WidgetState.error) ? c.onPrimary : c.textOnPrimary,
     ),
     side: WidgetStateBorderSide.resolveWith((s) {
       if (s.contains(WidgetState.focused) &&
@@ -59,7 +59,7 @@ class _CntInteractiveTheme {
         return s.contains(WidgetState.selected) ? c.card : c.borderStrong;
       }
       return s.contains(WidgetState.selected)
-          ? c.primaryButtonFg
+          ? c.textOnPrimary
           : c.textSecondary;
     }),
     trackColor: WidgetStateProperty.resolveWith(
@@ -134,7 +134,7 @@ class _CntInteractiveTheme {
       if (s.contains(WidgetState.disabled)) {
         return c.textSecondary.withValues(alpha: c.highContrast ? .85 : .58);
       }
-      if (s.contains(WidgetState.selected)) return c.primaryButtonFg;
+      if (s.contains(WidgetState.selected)) return c.textOnPrimary;
       return c.textPrimary;
     });
     final shape = WidgetStateProperty.resolveWith<OutlinedBorder>(
@@ -157,13 +157,13 @@ class _CntInteractiveTheme {
       dividerColor: c.borderSubtle,
       headerBackgroundColor: c.elevated,
       headerForegroundColor: c.textPrimary,
-      headerHeadlineStyle: t.kpiValueSm,
-      headerHelpStyle: t.labelSemiBold,
+      headerHeadlineStyle: t.kpiSm,
+      headerHelpStyle: t.labelStrong,
       toggleButtonTextStyle: t.sectionTitle,
       subHeaderForegroundColor: c.textPrimary,
       rangeSelectionBackgroundColor: c.primarySoft,
-      weekdayStyle: t.labelSemiBold,
-      dayStyle: t.tableValue.copyWith(
+      weekdayStyle: t.labelStrong,
+      dayStyle: t.bodyStrong.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w500,
       ),
@@ -183,7 +183,7 @@ class _CntInteractiveTheme {
       yearBackgroundColor: background,
       yearOverlayColor: veil,
       yearShape: shape,
-      yearStyle: t.tableValue,
+      yearStyle: t.bodyStrong,
       cancelButtonStyle: CntActionStyles._style(c, t, CntActionKind.quiet),
       confirmButtonStyle: CntActionStyles._style(c, t, CntActionKind.primary),
     );

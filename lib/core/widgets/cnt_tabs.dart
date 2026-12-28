@@ -40,9 +40,7 @@ class CntTabButton extends StatelessWidget {
         pressedScale: 1,
         // A lista de abas rola e recorta o que passa da borda.
         focusInset: true,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(CntRadius.control),
-        ),
+        borderRadius: CntRadius.tabs,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: chrome
@@ -452,8 +450,7 @@ class _TabLineState extends State<_TabLine> {
             final edge = rect.width <= 0
                 ? 0.0
                 : (28 / rect.width).clamp(0.0, .5).toDouble();
-            final ink = context.cnt.textPrimary,
-                clear = ink.withValues(alpha: 0);
+            final ink = context.cnt.textPrimary, clear = fadedInk(ink, 0);
             return LinearGradient(
               colors: [_before ? clear : ink, ink, ink, _after ? clear : ink],
               stops: [0, edge, 1 - edge, 1],

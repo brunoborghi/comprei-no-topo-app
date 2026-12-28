@@ -284,9 +284,7 @@ class CntDelta extends StatelessWidget {
     this.private = false,
   }) : amount = null,
        currency = CntCurrency.brl,
-       _points = false,
-       _change = null,
-       _child = null;
+       _points = false;
 
   /// Pontos percentuais, como em "+5,8 p.p.".
   const CntDelta.points(
@@ -301,9 +299,7 @@ class CntDelta extends StatelessWidget {
   }) : percent = points,
        amount = null,
        currency = CntCurrency.brl,
-       _points = true,
-       _change = null,
-       _child = null;
+       _points = true;
 
   /// Variação em dinheiro, com o percentual opcional ao lado.
   const CntDelta.money(
@@ -317,22 +313,7 @@ class CntDelta extends StatelessWidget {
     this.decimals = 2,
     this.style,
     this.private = true,
-  }) : _points = false,
-       _change = null,
-       _child = null;
-
-  /// Texto já formatado, com o próprio sinal. Só para `CntMetricChange`.
-  const CntDelta.wrap({super.key, required this._change, required this._child})
-    : percent = null,
-      amount = null,
-      currency = CntCurrency.brl,
-      variant = CntDeltaVariant.pill,
-      neutral = false,
-      period = null,
-      decimals = 2,
-      style = null,
-      private = false,
-      _points = false;
+  }) : _points = false;
 
   final double? percent, amount;
   final CntCurrency currency;
@@ -351,8 +332,6 @@ class CntDelta extends StatelessWidget {
   /// Some com os valores ocultos. Variação de mercado é pública.
   final bool private;
   final bool _points;
-  final double? _change;
-  final Widget? _child;
 
   Color _ink(CntColors c, int direction) {
     if (neutral || direction == 0) return c.textSecondary;
@@ -386,17 +365,6 @@ class CntDelta extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
     final base = style ?? t.labelStrong;
-    if (_child case final child?) {
-      final direction = (_change ?? 0).sign.toInt();
-      return _surface(
-        context,
-        direction,
-        DefaultTextStyle(
-          style: base.copyWith(color: _ink(c, direction)),
-          child: child,
-        ),
-      );
-    }
     double? finite(double? value) => value?.isFinite == true ? value : null;
     final money = finite(amount), rate = finite(percent);
     if (money == null && rate == null) {

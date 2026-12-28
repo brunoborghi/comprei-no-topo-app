@@ -17,7 +17,8 @@ Future<void> _openValuationEditor(
     body: _ValuationEditor(draft: draft, treasury: treasury),
     footer: Builder(
       builder: (context) => CntActionBar(
-        secondary: CntCancelButton(
+        secondary: CntButton.quiet(
+          label: 'Cancelar',
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         primary: CntButton(

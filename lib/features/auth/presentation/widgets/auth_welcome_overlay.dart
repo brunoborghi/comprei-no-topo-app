@@ -278,7 +278,7 @@ class _HoleRim extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = CntStroke.emphasis
-        ..color = color.withValues(alpha: .6 * (1 - open)),
+        ..color = fadedInk(color, .6 * (1 - open)),
     );
   }
 

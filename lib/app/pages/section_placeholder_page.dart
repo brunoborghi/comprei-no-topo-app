@@ -36,7 +36,7 @@ class SectionPlaceholderPage extends StatelessWidget {
                       Icon(
                         destination.selectedIcon,
                         color: c.primary,
-                        size: 24,
+                        size: CntSize.iconXl,
                       ),
                       const SizedBox(width: 12),
                       Expanded(

@@ -43,12 +43,18 @@ abstract final class CntRadius {
   static const cards = BorderRadius.all(Radius.circular(card));
   static const dialogs = BorderRadius.all(Radius.circular(overlay));
   static const sheets = BorderRadius.vertical(top: Radius.circular(overlay));
+
+  /// Painel lateral, preso à borda direita.
+  static const sidePanel = BorderRadius.horizontal(
+    left: Radius.circular(overlay),
+  );
+
+  /// Aba sublinhada, presa à linha de baixo.
+  static const tabs = BorderRadius.vertical(top: Radius.circular(control));
   static const pills = BorderRadius.all(Radius.circular(pill));
 
-  // Nomes anteriores, até a onda 9.
-  static const compact = tag;
-  static const smallCorners = tags;
-  static const fields = controls;
+  /// O mesmo raio nos quatro cantos, quando a medida só se sabe na hora.
+  static BorderRadius all(double value) => BorderRadius.circular(value);
 }
 
 /// Canto superelíptico de controle, card e camada. Selo, barra e pílula ficam
@@ -179,7 +185,18 @@ abstract final class CntOpacity {
   static const areaTop = .20;
   static const areaTopLight = .14;
   static const glow = .18;
+
+  /// Fundo do ícone de card e do monograma, na cor da classe.
+  static const iconFill = .09;
+  static const monogramFill = .14;
+
+  /// Esqueleto em alto contraste, sobre o texto secundário.
+  static const boneContrast = .36;
 }
+
+/// A cor com a opacidade multiplicada por [opacity].
+Color fadedInk(Color color, double opacity) =>
+    color.withValues(alpha: color.a * opacity);
 
 /// Durações do movimento. Leia por [CntMotion.of], que as zera com o movimento
 /// reduzido. [regular] serve ao tema, que não tem contexto.
@@ -254,6 +271,10 @@ class CntMotion {
 
   /// Atraso entre um algarismo e o seguinte, da direita para a esquerda.
   static const digitStep = Duration(milliseconds: 20);
+
+  /// Uma passada da barra do topo e o desenho da marca.
+  static const topProgress = Duration(milliseconds: 1500);
+  static const brandMark = Duration(milliseconds: 1200);
 
   /// Uma volta de `CntSpinner`.
   static const spinner = Duration(milliseconds: 800);

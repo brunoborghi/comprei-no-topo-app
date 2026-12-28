@@ -757,6 +757,8 @@
       "tooltipWait": 380,
       "skeletonDelay": 300,
       "skeletonHold": 400,
+      "topProgress": 1500,
+      "brandMark": 1200,
       "spinner": 800,
       "digitStep": 20
     },
@@ -773,7 +775,10 @@
     "hatch": 0.5,
     "areaTop": 0.2,
     "areaTopLight": 0.14,
-    "glow": 0.18
+    "glow": 0.18,
+    "iconFill": 0.09,
+    "monogramFill": 0.14,
+    "boneContrast": 0.36
   },
   "chart": {
     "dark": {

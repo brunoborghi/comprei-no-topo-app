@@ -108,7 +108,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                 final name = Text(
                   indicator.name,
                   style: t.bodyStrong.copyWith(
-                    color: selected ? c.accent : c.textPrimary,
+                    color: selected ? c.focus : c.textPrimary,
                   ),
                 );
                 return Semantics(
@@ -160,7 +160,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                         Icon(
                           selected ? LucideIcons.check : LucideIcons.chartArea,
                           size: CntSize.iconSm,
-                          color: selected ? c.accent : c.textSecondary,
+                          color: selected ? c.focus : c.textSecondary,
                         ),
                       ],
                     ),

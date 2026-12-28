@@ -318,7 +318,8 @@ extension _Layout on _QuickComposerSheetState {
               onPressed: busy ? null : () => _updateView(() => _review = null),
             )
           : null,
-      secondary: CntCancelButton(
+      secondary: CntButton.quiet(
+        label: 'Cancelar',
         onPressed: busy ? null : () => _leave(cancel: true),
       ),
       primary: CntButton(

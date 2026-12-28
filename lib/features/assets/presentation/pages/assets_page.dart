@@ -883,7 +883,7 @@ class AssetPositionRow extends StatelessWidget {
                 label: 'Sincronizando cotação e perfil de ${asset.ticker}',
               ),
             CntPressable(
-              borderRadius: CntRadius.smallCorners,
+              borderRadius: CntRadius.tags,
               selected: selected,
               pressedScale: 1,
               onTap: open,

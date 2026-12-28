@@ -329,7 +329,7 @@ class _TaxRow extends StatelessWidget {
                       if (sales.isNotEmpty)
                         Text(
                           _money(origin['recordedBrl']),
-                          style: t.tableValue,
+                          style: t.bodyStrong,
                         ),
                       ?badge,
                     ],
@@ -343,7 +343,7 @@ class _TaxRow extends StatelessWidget {
                 for (final sale in sales)
                   Text(
                     '${_date(sale["date"] as String)}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
-                    style: t.tableValue,
+                    style: t.bodyStrong,
                   ),
                 Wrap(
                   spacing: CntSpace.x2,

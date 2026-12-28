@@ -80,7 +80,7 @@ class _Movements extends StatelessWidget {
                     CntFormat.brl(tx.totalBrl),
                     maxLines: null,
                     overflow: TextOverflow.clip,
-                    style: t.tableValue.copyWith(
+                    style: t.bodyStrong.copyWith(
                       color: tx.type.isIncome
                           ? context.cnt.positive
                           : context.cnt.textPrimary,

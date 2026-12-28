@@ -139,7 +139,7 @@ class AssetClassRow extends StatelessWidget {
         );
         final balance = data.hasValue
             ? CntAmount(data.totalBalanceBrl, size: CntAmountSize.body)
-            : Text('Sem preço', style: t.tableValue);
+            : Text('Sem preço', style: t.bodyStrong);
         final share = CntFormat.percent(data.portfolioWeightPct, decimals: 1);
         final weight = Row(
           mainAxisSize: MainAxisSize.min,

@@ -47,7 +47,7 @@ void main() {
       }
       expect(_contrast(c.card, c.negative), greaterThanOrEqualTo(4.5));
       expect(
-        _contrast(c.primaryButtonFg, c.primaryButtonBg),
+        _contrast(c.textOnPrimary, c.primaryButtonBg),
         greaterThanOrEqualTo(4.5),
       );
       expect(_contrast(c.textSecondary, c.elevated), greaterThanOrEqualTo(4.5));

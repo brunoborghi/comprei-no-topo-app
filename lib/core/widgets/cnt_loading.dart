@@ -17,7 +17,7 @@ class CntSkeleton extends StatelessWidget {
     super.key,
     this.height = 16,
     this.width,
-    this.radius = CntRadius.compact,
+    this.radius = CntRadius.tag,
   });
 
   final double height;
@@ -30,9 +30,11 @@ class CntSkeleton extends StatelessWidget {
   /// sobre a página e sobre `inset`. Quem diz o fundo é [CntGround].
   static Color fill(BuildContext context, {double opacity = 1}) {
     final c = context.cnt;
-    if (c.highContrast) return c.textSecondary.withValues(alpha: .36 * opacity);
+    if (c.highContrast) {
+      return fadedInk(c.textSecondary, CntOpacity.boneContrast * opacity);
+    }
     final onSurface = CntGround.of(context) == CntGroundTone.surface;
-    return (onSurface ? c.elevated : c.overlay).withValues(alpha: opacity);
+    return fadedInk(onSurface ? c.elevated : c.overlay, opacity);
   }
 
   /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
@@ -46,7 +48,7 @@ class CntSkeleton extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: fill(context, opacity: opacity),
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: CntRadius.all(radius),
       ),
     );
     final scoped = CntBonePulse.maybeOf(context);
@@ -256,7 +258,7 @@ class CntTopProgress extends StatelessWidget {
                 child: fraction != null || still
                     ? segment(fraction == null ? 0 : -1)
                     : CntLoadingLoop(
-                        period: const Duration(milliseconds: 1500),
+                        period: CntMotion.topProgress,
                         child: bar,
                         // Enters from one edge and leaves by the other: no
                         // turn-around, so it never seems to stall.

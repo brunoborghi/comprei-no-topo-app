@@ -75,10 +75,10 @@ class CatalogIncomePreview extends StatelessWidget {
                 ])
                   Container(
                     width: width,
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(CntSpace.x4),
                     decoration: BoxDecoration(
                       color: context.cnt.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: CntRadius.panels,
                       border: Border.all(color: context.cnt.borderSubtle),
                     ),
                     child: MonthlyIncomeSummary(

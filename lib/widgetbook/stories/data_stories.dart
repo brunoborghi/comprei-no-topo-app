@@ -1,6 +1,5 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -464,23 +463,6 @@ final dataStories = <CatalogStory>[
     ],
   ),
   CatalogStory(
-    'CntMetricChange',
-    StoryFamily.data,
-    'Dá a cor da variação ao texto. O sinal continua escrito.\n'
-        'Zero e ausência de dado ficam neutros.',
-    (_) => [
-      (
-        'Alta, queda, zero e sem dado',
-        storyRow(const [
-          CntMetricChange(change: 2.4, child: Text('+2,4%')),
-          CntMetricChange(change: -1.8, child: Text('−1,8%')),
-          CntMetricChange(change: 0, child: Text('0,0%')),
-          CntMetricChange(change: null, child: Text('—')),
-        ]),
-      ),
-    ],
-  ),
-  CatalogStory(
     'CntMetricGrid',
     StoryFamily.data,
     'Indicadores repetidos por linha no celular, sempre no mesmo ritmo.\n'
@@ -662,10 +644,7 @@ final dataStories = <CatalogStory>[
       Widget line(int i) => _columns([
         Text(_positions[i].$1, style: t.bodyStrong),
         CntMaskedValue(_positions[i].$3, style: t.bodyStrong),
-        CntMetricChange(
-          change: _positions[i].$4,
-          child: Text(['+4,2%', '−1,8%', '0,0%'][i]),
-        ),
+        CntDelta(_positions[i].$4, variant: CntDeltaVariant.pill, decimals: 1),
       ]);
       return [
         (
@@ -851,21 +830,6 @@ final dataStories = <CatalogStory>[
             accentColor: context.cnt.assetClassColor('FIIs'),
           ),
           const CntAssetLogo(ticker: 'CDB Banco Exemplo'),
-        ]),
-      ),
-    ],
-  ),
-  CatalogStory(
-    'CntAssetMonogram',
-    StoryFamily.data,
-    'Nome antigo de CntAssetLogo, ainda usado em telas.\n'
-        'Em código novo, use CntAssetLogo.',
-    (_) => [
-      (
-        'Dois tamanhos',
-        storyRow(const [
-          CntAssetMonogram(ticker: 'WEGE3'),
-          CntAssetMonogram(ticker: 'WEGE3', size: CntSize.logoLg),
         ]),
       ),
     ],

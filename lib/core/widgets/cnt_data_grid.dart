@@ -5,8 +5,6 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart'
-    show fadedInk;
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:flutter/foundation.dart' show listEquals;

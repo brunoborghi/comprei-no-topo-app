@@ -77,7 +77,7 @@ class _CntPinChartState extends State<CntPinChart>
   Widget build(BuildContext context) {
     final c = context.cnt.graphite;
     final t = context.cntText;
-    final label = t.micro.copyWith(
+    final label = t.caption.copyWith(
       color: c.chromeText,
       fontSize: 12,
       height: 1,

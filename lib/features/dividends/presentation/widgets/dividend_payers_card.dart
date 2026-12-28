@@ -461,15 +461,15 @@ class DividendPayersCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(date, style: t.tableValue),
+            Text(date, style: t.bodyStrong),
             if (events.isNotEmpty) Text(count, style: note),
           ],
         ),
         dy: available.contains(PayerSort.dy)
-            ? Text(dy, style: t.tableValue)
+            ? Text(dy, style: t.bodyStrong)
             : null,
         yoc: available.contains(PayerSort.yoc)
-            ? Text(yoc, style: t.tableValue)
+            ? Text(yoc, style: t.bodyStrong)
             : null,
         share: Row(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -488,7 +488,7 @@ class DividendPayersCard extends StatelessWidget {
                   ),
                 ),
               ),
-            Text(weight, style: t.tableValue),
+            Text(weight, style: t.bodyStrong),
           ],
         ),
         amount: amount,

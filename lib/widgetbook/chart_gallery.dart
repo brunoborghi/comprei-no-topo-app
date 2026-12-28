@@ -586,7 +586,7 @@ class _ChartGalleryState extends State<ChartGallery> {
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: width < 768 ? 12 : 24,
-          vertical: 10,
+          vertical: CntSpace.x3,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -604,7 +604,7 @@ class _ChartGalleryState extends State<ChartGallery> {
                         tooltip: masked ? 'Mostrar valores' : 'Ocultar valores',
                         icon: Icon(
                           masked ? LucideIcons.eye : LucideIcons.eyeOff,
-                          size: 18,
+                          size: CntSize.iconMd,
                         ),
                         onPressed: () =>
                             context.read<PrivacyCubit>().setMasked(!masked),
@@ -666,7 +666,7 @@ class _ChartGalleryState extends State<ChartGallery> {
                         ),
                     ],
                   ),
-                  SizedBox(height: width >= 768 ? 30 : 22),
+                  SizedBox(height: width >= 768 ? CntSpace.x8 : CntSpace.x6),
                   graph,
                   if (item == ChartCase.returns && sample == null) ...[
                     const SizedBox(height: 6),
@@ -753,7 +753,10 @@ class _ChartGalleryState extends State<ChartGallery> {
             onTap: () => pick(selected == i ? null : i),
             selected: selected == i,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+              padding: const EdgeInsets.symmetric(
+                vertical: CntSpace.x4,
+                horizontal: CntSpace.x2,
+              ),
               decoration: BoxDecoration(
                 color: selected == i ? c.primarySoft : null,
                 borderRadius: CntRadius.controls,
@@ -768,7 +771,7 @@ class _ChartGalleryState extends State<ChartGallery> {
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: CntSpace.x3),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -788,7 +791,7 @@ class _ChartGalleryState extends State<ChartGallery> {
                   const SizedBox(width: 20),
                   Text(
                     '${parts[i].percentage.toInt()}%',
-                    style: t.bodySemiBold.copyWith(
+                    style: t.bodyStrong.copyWith(
                       fontFeatures: CntTheme.tabular,
                     ),
                   ),

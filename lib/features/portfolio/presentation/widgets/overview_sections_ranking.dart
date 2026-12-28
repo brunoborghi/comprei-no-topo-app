@@ -246,7 +246,7 @@ class _MoverItemTile extends StatelessWidget {
       onTap: () => context.go(_positionPath(asset.ticker)),
       child: CntRecord(
         minInlineWidth: 218,
-        leading: CntAssetMonogram(
+        leading: CntAssetLogo(
           ticker: asset.ticker,
           brandCode: asset.brandCode,
           accentColor: context.cnt.assetClassColor(asset.assetClass.label),
@@ -286,7 +286,7 @@ class _TopPositionRow extends StatelessWidget {
           final compact =
               box.maxWidth < 420 * MediaQuery.textScalerOf(context).scale(1);
           return CntRecord(
-            leading: CntAssetMonogram(
+            leading: CntAssetLogo(
               ticker: asset.ticker,
               brandCode: asset.brandCode,
               accentColor: c.assetClassColor(asset.assetClass.label),
@@ -299,7 +299,7 @@ class _TopPositionRow extends StatelessWidget {
                 Text(asset.ticker),
                 Text(
                   CntFormat.percent(asset.weightPct, decimals: 1),
-                  style: t.micro,
+                  style: t.caption,
                 ),
               ],
             ),

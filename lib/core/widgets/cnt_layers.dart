@@ -319,8 +319,6 @@ Future<T?> showCntRightDrawer<T>({
   bool useRootNavigator = true,
   String closeLabel = 'Fechar painel',
   ValueListenable<bool>? unsaved,
-  // Sem efeito: o fundo é o da camada. Sai na onda 9.
-  bool useCardSurface = false,
 }) {
   final nested = context.getInheritedWidgetOfExactType<_PanelScope>() != null;
   return _showPanel<T>(
@@ -475,11 +473,7 @@ class _PanelFrameState extends State<_PanelFrame> {
       clipBehavior: Clip.antiAlias,
       decoration: CntElevation.floating.decoration(
         c,
-        sheet
-            ? CntRadius.sheets
-            : const BorderRadius.horizontal(
-                left: Radius.circular(CntRadius.overlay),
-              ),
+        sheet ? CntRadius.sheets : CntRadius.sidePanel,
       ),
       child: LayoutBuilder(
         builder: (context, box) {

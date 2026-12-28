@@ -284,7 +284,6 @@ class CntMetric extends StatelessWidget {
     this.loadingArea,
     this.tone = CntCardTone.standard,
     this.valueTone,
-    this.valueColor,
     this.helpDetail,
     this.onTap,
   }) : _hero = false,
@@ -308,7 +307,6 @@ class CntMetric extends StatelessWidget {
        origin = null,
        _linked = false,
        icon = null,
-       valueColor = null,
        tone = CntCardTone.standard,
        assert(_label != null || term != null);
 
@@ -330,7 +328,6 @@ class CntMetric extends StatelessWidget {
   }) : _hero = false,
        _linked = false,
        icon = null,
-       valueColor = null,
        onTap = null,
        assert(_label != null || term != null);
 
@@ -344,7 +341,6 @@ class CntMetric extends StatelessWidget {
     required this.loadingArea,
     required this.tone,
     required this.valueTone,
-    required this.valueColor,
     required this._linked,
   }) : _hero = false,
        term = null,
@@ -375,8 +371,6 @@ class CntMetric extends StatelessWidget {
   final Widget? caption;
   final CntTone? valueTone;
 
-  /// Cor livre, só até a migração das telas. Use [valueTone].
-  final Color? valueColor;
   final CntCardTone tone;
 
   /// Leva a uma tela. Tem precedência sobre a explicação do termo.
@@ -507,7 +501,7 @@ class CntMetric extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: DefaultTextStyle(
                                 style: valueStyle.copyWith(
-                                  color: valueTone?.ink(c) ?? valueColor,
+                                  color: valueTone?.ink(c),
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.visible,
@@ -598,28 +592,18 @@ class CntCardIcon extends StatelessWidget {
       height: _small ? small : 26,
       alignment: Alignment.center,
       decoration: CntShape.box(
-        radius: _small ? CntRadius.smallCorners : CntRadius.controls,
-        color: featured ? c.primaryButtonBg : ink.withValues(alpha: .09),
+        radius: _small ? CntRadius.tags : CntRadius.controls,
+        color: featured
+            ? c.primaryButtonBg
+            : fadedInk(ink, CntOpacity.iconFill),
       ),
       child: Icon(
         icon,
         size: _small ? CntSize.iconXs : CntSize.iconSm,
-        color: featured ? c.primaryButtonFg : ink,
+        color: featured ? c.textOnPrimary : ink,
       ),
     );
   }
-}
-
-/// Cor da variação num texto já formatado, que traz o próprio sinal. Em código
-/// novo, use [CntDelta].
-class CntMetricChange extends StatelessWidget {
-  const CntMetricChange({super.key, required this.change, required this.child});
-  final double? change;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      CntDelta.wrap(change: change, child: child);
 }
 
 /// [CntMetric] no próprio card, para a fileira de indicadores.
@@ -633,7 +617,6 @@ class CntKpiCard extends StatelessWidget {
     this.icon,
     this.loadingArea,
     this.valueTone,
-    this.valueColor,
     this.tone = CntCardTone.standard,
     this.onTap,
   });
@@ -645,8 +628,6 @@ class CntKpiCard extends StatelessWidget {
   final SkeletonArea? loadingArea;
   final CntTone? valueTone;
 
-  /// Cor livre, só até a migração das telas. Use [valueTone].
-  final Color? valueColor;
   final CntCardTone tone;
   final VoidCallback? onTap;
 
@@ -669,7 +650,6 @@ class CntKpiCard extends StatelessWidget {
         caption: caption,
         tone: tone,
         valueTone: valueTone,
-        valueColor: valueColor,
         linked: onTap != null,
       ),
     );

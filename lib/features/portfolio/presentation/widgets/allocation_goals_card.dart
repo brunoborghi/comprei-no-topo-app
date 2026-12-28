@@ -209,7 +209,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
               ),
             if (isDirty)
               CntActionBar(
-                secondary: CntCancelButton(
+                secondary: CntButton.quiet(
                   onPressed: () => setState(() {
                     _draftTargets = Map<AssetClass, double>.from(serverTargets);
                   }),
@@ -420,7 +420,7 @@ class _GoalRow extends StatelessWidget {
     );
     final current = Text(
       CntFormat.percent(item.currentPct, decimals: 1),
-      style: t.tableValue,
+      style: t.bodyStrong,
     );
     final target = Semantics(
       container: true,

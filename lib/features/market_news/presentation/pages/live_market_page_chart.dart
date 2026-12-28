@@ -53,14 +53,18 @@ class _OhlcvStrip extends StatelessWidget {
     final timeFmt = isIntraday
         ? DateFormat('dd/MM HH:mm', 'pt_BR')
         : DateFormat('dd/MM/yyyy', 'pt_BR');
-    Widget metric(String label, String value, {Color? color, Widget? change}) =>
-        CntMetric(
-          tone: CntCardTone.inset,
-          label: label,
-          value: Text(value),
-          valueColor: color,
-          change: change,
-        );
+    Widget metric(
+      String label,
+      String value, {
+      CntTone? tone,
+      Widget? change,
+    }) => CntMetric(
+      tone: CntCardTone.inset,
+      label: label,
+      value: Text(value),
+      valueTone: tone,
+      change: change,
+    );
 
     return ValueListenableBuilder<CandleBarEntity?>(
       valueListenable: hoveredBar,
@@ -96,10 +100,10 @@ class _OhlcvStrip extends StatelessWidget {
             metric(
               'Força relativa',
               CntFormat.decimal(rsi14, decimals: 1),
-              color: rsi14 >= 70
-                  ? c.negative
+              tone: rsi14 >= 70
+                  ? CntTone.negative
                   : rsi14 <= 30
-                  ? c.positive
+                  ? CntTone.positive
                   : null,
             ),
           ?countdown,

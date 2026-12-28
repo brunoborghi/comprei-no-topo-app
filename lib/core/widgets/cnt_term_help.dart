@@ -96,7 +96,7 @@ Future<void> showCntTermsHelp(
             term.shortLabel == term.technical
                 ? '${term.label} (${term.technical})'
                 : term.label,
-            style: context.cntText.bodySemiBold,
+            style: context.cntText.bodyStrong,
           ),
           const SizedBox(height: CntSpace.x1),
           Text(term.help, style: context.cntText.body),
@@ -181,7 +181,7 @@ class CntTermHelp extends StatelessWidget {
         child: CntPressable(
           focusNode: node,
           // The metric has no padding: a larger corner would cut its text.
-          borderRadius: CntRadius.smallCorners,
+          borderRadius: CntRadius.tags,
           onTap: onTap,
           child: child,
         ),

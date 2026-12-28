@@ -169,6 +169,9 @@ const opacityTokens = {
   'areaTop': CntOpacity.areaTop,
   'areaTopLight': CntOpacity.areaTopLight,
   'glow': CntOpacity.glow,
+  'iconFill': CntOpacity.iconFill,
+  'monogramFill': CntOpacity.monogramFill,
+  'boneContrast': CntOpacity.boneContrast,
 };
 
 /// Cores do gráfico num tema.
@@ -232,6 +235,8 @@ final durationTokens = {
   'tooltipWait': CntMotion.tooltipWait,
   'skeletonDelay': CntMotion.skeletonDelay,
   'skeletonHold': CntMotion.skeletonHold,
+  'topProgress': CntMotion.topProgress,
+  'brandMark': CntMotion.brandMark,
   'spinner': CntMotion.spinner,
   'digitStep': CntMotion.digitStep,
 };

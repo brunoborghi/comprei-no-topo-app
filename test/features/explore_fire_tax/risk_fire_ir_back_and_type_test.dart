@@ -169,7 +169,7 @@ void main() {
     final premise = tester.widget<Text>(
       find.textContaining('Revisão necessária'),
     );
-    expect(premise.style?.fontFamily, irContext.cntText.micro.fontFamily);
+    expect(premise.style?.fontFamily, irContext.cntText.caption.fontFamily);
     expect(premise.style?.fontFamily, isNotNull);
     await tester.tap(find.text('Proventos'));
     await tester.pumpAndSettle();

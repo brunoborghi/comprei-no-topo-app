@@ -93,7 +93,7 @@ class _CerradoNotesState extends State<_CerradoNotes> {
               onPressed: () => bloc.add(const CerradoNotesReset()),
             ),
           if (dirty)
-            CntCancelButton(
+            CntButton.quiet(
               onPressed: () => bloc.add(const CerradoEditCancelled()),
               label: 'Cancelar edição',
             ),

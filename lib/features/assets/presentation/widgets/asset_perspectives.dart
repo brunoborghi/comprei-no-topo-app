@@ -474,7 +474,7 @@ class PositionBalance extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text('Sem preço', style: t.tableValue),
+        Text('Sem preço', style: t.bodyStrong),
         if (reference != null)
           CntMaskedValue(
             'Custo ${AppFormatters.brl(reference)}',

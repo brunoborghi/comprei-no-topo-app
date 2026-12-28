@@ -160,7 +160,7 @@ void main() {
 
         expect(ratio(c.textSecondary, c.elevated), greaterThanOrEqualTo(4.5));
         expect(
-          ratio(c.primaryButtonFg, c.primaryButtonBg),
+          ratio(c.textOnPrimary, c.primaryButtonBg),
           greaterThanOrEqualTo(4.5),
         );
         expect(ratio(c.textSecondary, c.card), greaterThanOrEqualTo(4.5));

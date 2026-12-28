@@ -173,7 +173,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
                 box.maxWidth >=
                 (w.daily ? 540 : 410) *
                     MediaQuery.textScalerOf(context).scale(1);
-            TextStyle valueStyle(String cell) => t.tableValue.copyWith(
+            TextStyle valueStyle(String cell) => t.bodyStrong.copyWith(
               color: cell == '—' ? c.textSecondary : c.textPrimary,
             );
             Widget row(
@@ -196,7 +196,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
                             style: heading
                                 ? CntTableHeader.style(context)
                                 : i == 0
-                                ? t.labelSemiBold
+                                ? t.labelStrong
                                 : valueStyle(cell),
                           ),
                   ),

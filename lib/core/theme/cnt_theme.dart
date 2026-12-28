@@ -210,12 +210,8 @@ class CntColors extends ThemeExtension<CntColors> {
   static const Color brandGradEnd = Color(0xFF5B21B6);
   static const Color brandPeakDot = Color(0xFFE9D5FF);
 
-  Color get sidebar => chrome;
-  Color get primaryButtonFg => textOnPrimary;
-
   /// Borda na cor de um tom, em selo de contorno e zona de risco.
   Color toneBorder(Color ink) => ink.withValues(alpha: .4);
-  Color get accent => focus;
 
   /// Returns whether this token set represents the dark theme.
   bool get isDarkPalette => canvas.computeLuminance() < 0.25;
@@ -844,14 +840,6 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
   /// Atalho de teclado, o único papel em IBM Plex Mono.
   final TextStyle kbd;
 
-  // Nomes anteriores, até a onda 9.
-  TextStyle get kpiValue => kpi;
-  TextStyle get kpiValueSm => kpiSm;
-  TextStyle get tableValue => bodyStrong;
-  TextStyle get bodySemiBold => bodyStrong;
-  TextStyle get labelSemiBold => labelStrong;
-  TextStyle get micro => caption;
-
   static const List<FontFeature> tabular = [
     FontFeature.tabularFigures(),
     FontFeature.liningFigures(),
@@ -1078,7 +1066,7 @@ final class CntTheme {
       Color color, [
       double width = CntStroke.hairline,
     ]) => ShapedInputBorder(
-      shape: const RoundedSuperellipseBorder(borderRadius: CntRadius.fields),
+      shape: const RoundedSuperellipseBorder(borderRadius: CntRadius.controls),
       borderSide: BorderSide(color: color, width: width),
     );
     Color fieldInk(Set<WidgetState> states) {
@@ -1121,8 +1109,8 @@ final class CntTheme {
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.primaryButtonBg,
-        onPrimary: c.primaryButtonFg,
-        secondary: c.accent,
+        onPrimary: c.textOnPrimary,
+        secondary: c.focus,
         onSecondary: c.onPrimary,
         error: c.negative,
         onError: Colors.white,
@@ -1148,9 +1136,9 @@ final class CntTheme {
         horizontalTitleGap: 10,
         minLeadingWidth: 24,
         iconColor: c.textSecondary,
-        selectedColor: c.accent,
+        selectedColor: c.focus,
         selectedTileColor: c.primarySoft,
-        titleTextStyle: texts.tableValue,
+        titleTextStyle: texts.bodyStrong,
         subtitleTextStyle: texts.label.copyWith(
           fontFeatures: tabular,
           height: 1.35,
@@ -1185,7 +1173,7 @@ final class CntTheme {
           ),
         ),
         height: 64,
-        labelTextStyle: WidgetStatePropertyAll(texts.labelSemiBold),
+        labelTextStyle: WidgetStatePropertyAll(texts.labelStrong),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -1231,12 +1219,12 @@ final class CntTheme {
           vertical: 14,
         ),
         hintStyle: texts.body.copyWith(color: c.textSecondary),
-        labelStyle: texts.labelSemiBold,
+        labelStyle: texts.labelStrong,
         floatingLabelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => texts.bodySemiBold.copyWith(color: fieldInk(states)),
+          (states) => texts.bodyStrong.copyWith(color: fieldInk(states)),
         ),
-        prefixStyle: texts.labelSemiBold,
-        suffixStyle: texts.labelSemiBold,
+        prefixStyle: texts.labelStrong,
+        suffixStyle: texts.labelStrong,
         prefixIconColor: WidgetStateColor.resolveWith(fieldInk),
         suffixIconColor: WidgetStateColor.resolveWith(fieldInk),
         helperStyle: texts.label,

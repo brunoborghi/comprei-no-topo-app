@@ -25,9 +25,13 @@ InputDecoration cntSearchDecoration(
     hintMaxLines: 3,
     hintStyle: context.cntText.label.copyWith(color: c.textSecondary),
     prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
-    prefixIcon: const Icon(LucideIcons.search, size: 17),
+    prefixIcon: const Icon(LucideIcons.search, size: CntSize.iconSm),
     suffixIcon: suffixIcon,
-    contentPadding: const EdgeInsets.only(right: 10, top: 8, bottom: 8),
+    contentPadding: const EdgeInsets.only(
+      right: CntSpace.x2,
+      top: CntSpace.x2,
+      bottom: CntSpace.x2,
+    ),
   );
 }
 
@@ -297,7 +301,8 @@ class _CntFilterBarState<T extends Object>
               icon: LucideIcons.rotateCcw,
               onPressed: () => edit(widget.empty),
             ),
-            secondary: CntCancelButton(
+            secondary: CntButton.quiet(
+              label: 'Cancelar',
               onPressed: () => setState(() => draft = null),
             ),
             primary: CntButton(

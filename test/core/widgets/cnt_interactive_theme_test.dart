@@ -29,7 +29,7 @@ void main() {
         expect(theme.radioTheme.overlayColor!.resolve(disabled), isNull);
         final picker = theme.datePickerTheme;
         expect(picker.dayBackgroundColor!.resolve(active), c.primaryButtonBg);
-        expect(picker.dayForegroundColor!.resolve(active), c.primaryButtonFg);
+        expect(picker.dayForegroundColor!.resolve(active), c.textOnPrimary);
         final day = picker.dayShape!.resolve(focus)! as CntFocusBorder;
         expect((day.ring, day.inset), (c.focus, true));
         expect(theme.tooltipTheme.showOnFocus, isTrue);

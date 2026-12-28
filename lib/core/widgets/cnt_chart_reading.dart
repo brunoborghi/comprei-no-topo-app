@@ -264,7 +264,7 @@ extension on _CntChartFrameState {
       );
     }
     final caption = t.caption.copyWith(color: c.textSecondary);
-    final strong = t.tableValue;
+    final strong = t.bodyStrong;
     Widget row(Widget? mark, String name, InlineSpan value) => Padding(
       padding: const EdgeInsets.only(top: CntSpace.x1_5),
       child: Row(
@@ -452,13 +452,13 @@ extension on _CntChartFrameState {
                                   ? Text.rich(
                                       maskedSpan(
                                         CntChartFrame.maskedAmount,
-                                        t.tableValue,
+                                        t.bodyStrong,
                                       ),
                                     )
                                   : Text(
                                       widget.reading(line, i),
                                       textAlign: TextAlign.end,
-                                      style: t.tableValue,
+                                      style: t.bodyStrong,
                                     ),
                           ]),
                         ),

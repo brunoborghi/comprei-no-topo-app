@@ -139,8 +139,8 @@ class PortfolioFilters extends StatelessWidget {
     Widget group(String title, List<Widget> options) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: context.cntText.labelSemiBold),
-        const SizedBox(height: 5),
+        Text(title, style: context.cntText.labelStrong),
+        const SizedBox(height: CntSpace.x1_5),
         Wrap(spacing: 8, runSpacing: 2, children: options),
       ],
     );
@@ -192,10 +192,10 @@ class PortfolioFilters extends StatelessWidget {
             group('Cobertura', [flag(PortfolioFlag.mine)]),
             const SizedBox(height: 4),
             Padding(
-              padding: const EdgeInsets.only(left: 10),
+              padding: const EdgeInsets.only(left: CntSpace.x2),
               child: Text(
                 'Eventos macroeconômicos continuam visíveis.',
-                style: context.cntText.micro.copyWith(height: 1.5),
+                style: context.cntText.caption.copyWith(height: 1.5),
               ),
             ),
           ],

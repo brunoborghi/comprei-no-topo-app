@@ -431,7 +431,7 @@ class _YearTable extends StatelessWidget {
                           CntDataRow(
                             child: Text(
                               '${row.year}',
-                              style: t.tableValue,
+                              style: t.bodyStrong,
                               maxLines: 1,
                             ),
                           ),
@@ -454,7 +454,7 @@ class _YearTable extends StatelessWidget {
                               CntDataRow(
                                 child: Semantics(
                                   label: 'Ano ${row.year}',
-                                  child: cells(row.values, t.tableValue),
+                                  child: cells(row.values, t.bodyStrong),
                                 ),
                               ),
                           ],

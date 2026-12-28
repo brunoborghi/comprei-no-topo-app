@@ -24,9 +24,6 @@ abstract final class CntPinMarks {
   static const levelInset = 10.0;
 }
 
-Color fadedInk(Color color, double opacity) =>
-    color.withValues(alpha: color.a * opacity);
-
 /// Alfinete de compra em [at]. [landing] vai de 0, no alto, a 1, pousado.
 /// Devolve onde o ponto foi desenhado.
 Offset paintPin(

@@ -319,7 +319,7 @@ class _BrandMotionState extends State<_BrandMotion>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: CntMotion.brandMark,
       upperBound: 36,
     );
     if (widget.loop) {
@@ -372,11 +372,11 @@ class CntUserAvatar extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: letters.isEmpty
-            ? Icon(LucideIcons.userRound, size: size * .5, color: c.accent)
+            ? Icon(LucideIcons.userRound, size: size * .5, color: c.focus)
             : Text(
                 letters,
                 maxLines: 1,
-                style: t.labelStrong.copyWith(color: c.accent),
+                style: t.labelStrong.copyWith(color: c.focus),
               ),
       ),
     );
@@ -451,9 +451,7 @@ class _CntBrandMarkPainter extends CustomPainter {
       canvas.drawPath(
         mountain,
         Paint()
-          ..color = Colors.white.withValues(
-            alpha: .2 * opacity * _progress(13, 24),
-          ),
+          ..color = fadedInk(Colors.white, .2 * opacity * _progress(13, 24)),
       );
     }
     if (frame <= 0 || size.isEmpty) return;
@@ -465,7 +463,7 @@ class _CntBrandMarkPainter extends CustomPainter {
     canvas.drawPath(
       line,
       Paint()
-        ..color = Colors.white.withValues(alpha: opacity)
+        ..color = fadedInk(Colors.white, opacity)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.1 * sx
         ..strokeCap = StrokeCap.round
@@ -479,7 +477,7 @@ class _CntBrandMarkPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(13.8 * sx, 11.5 * sy),
         radius * sx,
-        Paint()..color = CntColors.brandPeakDot.withValues(alpha: opacity),
+        Paint()..color = fadedInk(CntColors.brandPeakDot, opacity),
       );
     }
   }

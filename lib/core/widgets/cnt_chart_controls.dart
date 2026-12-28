@@ -90,7 +90,7 @@ class CntChartReference extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                style: t.labelSemiBold.copyWith(
+                style: t.labelStrong.copyWith(
                   color: selected ? c.textPrimary : c.textSecondary,
                 ),
               ),

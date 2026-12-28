@@ -225,7 +225,7 @@ class _CntDataRowState extends State<CntDataRow> {
             child: CntPressable(
               onTap: onTap,
               haptic: CntHapticLevel.selection,
-              borderRadius: CntRadius.smallCorners,
+              borderRadius: CntRadius.tags,
               focusInset: true,
               pressedScale: 1,
               child: content,

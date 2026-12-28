@@ -12,7 +12,6 @@ void main() {
     expect(light.card, Colors.white);
     expect(light.surface, light.card);
     expect(light.chrome, const Color(0xFFE7E7EC));
-    expect(light.sidebar, light.chrome);
     expect(light.chromeText, light.textPrimary);
     expect(light.graphite, same(dark));
     expect(dark.canvas, const Color(0xFF0E0E12));

@@ -326,7 +326,7 @@ class CatalogKpiPreview extends StatelessWidget {
                     context.read<PrivacyCubit>().setMasked(!masked),
                 icon: Icon(
                   masked ? LucideIcons.eye : LucideIcons.eyeOff,
-                  size: 16,
+                  size: CntSize.iconSm,
                 ),
                 label: Text(masked ? 'Mostrar valores' : 'Ocultar valores'),
               ),
@@ -478,12 +478,12 @@ class _OverviewFixture extends StatelessWidget {
                       Expanded(
                         child: Text(
                           position.ticker,
-                          style: context.cntText.bodySemiBold,
+                          style: context.cntText.bodyStrong,
                         ),
                       ),
                       CntMaskedValue(
                         AppFormatters.brl(position.balanceBrl),
-                        style: context.cntText.tableValue,
+                        style: context.cntText.bodyStrong,
                       ),
                     ],
                   ),
@@ -534,7 +534,7 @@ class _AssetsFixture extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text('DY público permanece visível na linha', style: t.micro),
+        Text('DY público permanece visível na linha', style: t.caption),
       ],
     );
   }
@@ -556,14 +556,14 @@ class _CatalogAssetRow extends StatelessWidget {
       child: Row(
         children: [
           CntAssetLogo(ticker: position.ticker),
-          const SizedBox(width: 10),
+          const SizedBox(width: CntSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${position.ticker} · ${CntFormat.percent(position.weightPct, decimals: 1)}',
-                  style: t.labelSemiBold,
+                  style: t.labelStrong,
                 ),
                 Text(
                   '${position.name} · DY ${CntFormat.percent(position.dyPct, decimals: 1)}',
@@ -574,7 +574,7 @@ class _CatalogAssetRow extends StatelessWidget {
           ),
           if (!isMasked && MediaQuery.sizeOf(context).width >= 420) ...[
             CntSparkline(values: position.sparkline, width: 44),
-            const SizedBox(width: 10),
+            const SizedBox(width: CntSpace.x3),
           ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -582,17 +582,17 @@ class _CatalogAssetRow extends StatelessWidget {
               CntMaskedValue(
                 AppFormatters.brl(position.balanceBrl),
                 placeholder: r'R$ •••••',
-                style: t.tableValue,
+                style: t.bodyStrong,
               ),
               Text(
                 'Sobre o custo ${CntFormat.percent(position.variationPct)}',
-                style: t.labelSemiBold.copyWith(
+                style: t.labelStrong.copyWith(
                   color: variationPositive ? c.positive : c.negative,
                 ),
               ),
               Text(
                 'Rentabilidade ${CntFormat.percent(position.profitabilityPct)}',
-                style: t.labelSemiBold,
+                style: t.labelStrong,
               ),
             ],
           ),
@@ -619,13 +619,13 @@ class _DividendsFixture extends StatelessWidget {
               label: 'Recebido em 2026 (Líquido)',
               value: CntMaskedValue(
                 AppFormatters.brl(18420.35),
-                style: t.kpiValueSm,
+                style: t.kpiSm,
               ),
               caption: Text('${CntFormat.percent(12.4)} YoY', style: t.label),
             ),
             _CatalogKpi(
               label: 'Yield on Cost (YoC)',
-              value: Text(CntFormat.percent(8.12), style: t.kpiValueSm),
+              value: Text(CntFormat.percent(8.12), style: t.kpiSm),
               caption: Text('DY ${CntFormat.percent(7.40)}', style: t.label),
             ),
             _CatalogKpi(
@@ -633,7 +633,7 @@ class _DividendsFixture extends StatelessWidget {
               value: CntMaskedValue(
                 '${AppFormatters.brl(50.47)}/dia',
                 placeholder: r'R$ ••/dia',
-                style: t.kpiValueSm,
+                style: t.kpiSm,
               ),
               caption: Text('35,5% · Progresso FIRE', style: t.label),
             ),
@@ -651,10 +651,10 @@ class _DividendsFixture extends StatelessWidget {
                     children: [
                       CntAssetLogo(ticker: ticker),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(ticker, style: t.bodySemiBold)),
+                      Expanded(child: Text(ticker, style: t.bodyStrong)),
                       CntMaskedValue(
                         AppFormatters.brl(ticker == 'HGLG11' ? 312.40 : 186.10),
-                        style: t.tableValue,
+                        style: t.bodyStrong,
                       ),
                     ],
                   ),
@@ -682,25 +682,22 @@ class _RiskFixture extends StatelessWidget {
           children: [
             _CatalogKpi(
               label: 'Índice de Sharpe',
-              value: Text('1,18', style: t.kpiValueSm),
+              value: Text('1,18', style: t.kpiSm),
               caption: const Text('Base Selic 13,25%'),
             ),
             _CatalogKpi(
               label: 'Volatilidade Anual',
-              value: Text(CntFormat.percent(14.2), style: t.kpiValueSm),
+              value: Text(CntFormat.percent(14.2), style: t.kpiSm),
               caption: const Text('Série da carteira'),
             ),
             _CatalogKpi(
               label: 'Beta vs IBOV',
-              value: Text('0,92', style: t.kpiValueSm),
+              value: Text('0,92', style: t.kpiSm),
               caption: const Text('Pregão de referência'),
             ),
             _CatalogKpi(
               label: 'Concentração Top 3',
-              value: Text(
-                CntFormat.percent(41.5, decimals: 1),
-                style: t.kpiValueSm,
-              ),
+              value: Text(CntFormat.percent(41.5, decimals: 1), style: t.kpiSm),
               caption: const Text('WEGE3, HGLG11 e AAPL'),
             ),
           ],
@@ -716,13 +713,13 @@ class _RiskFixture extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(position.ticker, style: t.bodySemiBold),
+                        child: Text(position.ticker, style: t.bodyStrong),
                       ),
                       Text('Nota 7', style: t.label),
                       const SizedBox(width: 12),
                       Text(
                         CntFormat.percent(position.weightPct, decimals: 1),
-                        style: t.tableValue,
+                        style: t.bodyStrong,
                       ),
                     ],
                   ),
@@ -757,11 +754,11 @@ class _MarketFixture extends StatelessWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
-              Text('IBOV 128.450', style: t.tableValue),
-              Text(r'S&P 500 US$ 5.412,10', style: t.tableValue),
-              Text(r'Dólar R$ 5,48', style: t.tableValue),
-              Text('IFIX 3.412', style: t.tableValue),
-              Text(r'BTC R$ 612.400,00', style: t.tableValue),
+              Text('IBOV 128.450', style: t.bodyStrong),
+              Text(r'S&P 500 US$ 5.412,10', style: t.bodyStrong),
+              Text(r'Dólar R$ 5,48', style: t.bodyStrong),
+              Text('IFIX 3.412', style: t.bodyStrong),
+              Text(r'BTC R$ 612.400,00', style: t.bodyStrong),
             ],
           ),
         ),
@@ -774,10 +771,7 @@ class _MarketFixture extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                emptyWallet ? '128.450 pts' : r'R$ 38,40',
-                style: t.kpiValue,
-              ),
+              Text(emptyWallet ? '128.450 pts' : r'R$ 38,40', style: t.kpi),
               Text(
                 emptyWallet
                     ? 'Variação ${CntFormat.percent(0.64)}'
@@ -844,12 +838,12 @@ class _NewsFixture extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('WEG anuncia expansão fabril no Sul', style: t.bodySemiBold),
+              Text('WEG anuncia expansão fabril no Sul', style: t.bodyStrong),
               Text('Valor · WEGE3', style: t.label),
               const SizedBox(height: 12),
               Text(
                 'FII de logística reduz vacância no trimestre',
-                style: t.bodySemiBold,
+                style: t.bodyStrong,
               ),
               Text('InfoMoney · HGLG11', style: t.label),
             ],
@@ -861,9 +855,9 @@ class _NewsFixture extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('IPCA 2026 · 4,21%', style: t.tableValue),
-              Text('Selic 2026 · 13,25%', style: t.tableValue),
-              Text('PIB 2026 · 2,10%', style: t.tableValue),
+              Text('IPCA 2026 · 4,21%', style: t.bodyStrong),
+              Text('Selic 2026 · 13,25%', style: t.bodyStrong),
+              Text('PIB 2026 · 2,10%', style: t.bodyStrong),
             ],
           ),
         ),
@@ -906,9 +900,9 @@ class _ExploreFixture extends StatelessWidget {
               child: Row(
                 children: [
                   CntAssetLogo(ticker: row.$1),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(row.$1, style: t.bodySemiBold)),
-                  Text(row.$2, style: t.tableValue),
+                  const SizedBox(width: CntSpace.x3),
+                  Expanded(child: Text(row.$1, style: t.bodyStrong)),
+                  Text(row.$2, style: t.bodyStrong),
                   const SizedBox(width: 8),
                   Text(row.$3, style: t.label),
                   const SizedBox(width: 8),
@@ -937,10 +931,7 @@ class _FireFixture extends StatelessWidget {
           children: [
             _CatalogKpi(
               label: 'Quanto você precisa juntar',
-              value: CntMaskedValue(
-                AppFormatters.brl(2400000),
-                style: t.kpiValueSm,
-              ),
+              value: CntMaskedValue(AppFormatters.brl(2400000), style: t.kpiSm),
               caption: Text(
                 'Progresso FIRE ${CntFormat.percent(17.9, decimals: 1)}',
                 style: t.label,
@@ -948,7 +939,7 @@ class _FireFixture extends StatelessWidget {
             ),
             _CatalogKpi(
               label: 'Prazo base',
-              value: Text('11a 4m', style: t.kpiValueSm),
+              value: Text('11a 4m', style: t.kpiSm),
               caption: Text(
                 'Juro real ${CntFormat.percent(5.0, decimals: 1)} a.a.',
                 style: t.label,
@@ -959,7 +950,7 @@ class _FireFixture extends StatelessWidget {
               value: CntMaskedValue(
                 '${AppFormatters.brl(8000)}/mês',
                 placeholder: r'R$ •••/mês',
-                style: t.kpiValueSm,
+                style: t.kpiSm,
               ),
               caption: const Text('Ao fim do horizonte'),
             ),
@@ -1081,7 +1072,7 @@ class CatalogAdminPreview extends StatelessWidget {
             const SizedBox(height: 16),
             CntSectionCard(
               title: 'Status da API',
-              action: const Icon(LucideIcons.shield, size: 18),
+              action: const Icon(LucideIcons.shield, size: CntSize.iconMd),
               child: Text(
                 state == CatalogSectionState.empty
                     ? 'Indisponível'

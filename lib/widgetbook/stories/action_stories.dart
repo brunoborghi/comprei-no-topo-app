@@ -279,7 +279,10 @@ final actionStories = <CatalogStory>[
           label: 'Redefinir',
           onPressed: storyNoop,
         ),
-        secondary: const CntCancelButton(onPressed: storyNoop),
+        secondary: const CntButton.quiet(
+          label: 'Cancelar',
+          onPressed: storyNoop,
+        ),
         primary: const CntButton(label: 'Salvar', onPressed: storyNoop),
       );
       return [
@@ -289,7 +292,7 @@ final actionStories = <CatalogStory>[
           'Rodapé com divisor, gravação desabilitada',
           const CntActionBar(
             footer: true,
-            secondary: CntCancelButton(onPressed: storyNoop),
+            secondary: CntButton.quiet(label: 'Cancelar', onPressed: storyNoop),
             primary: CntButton(label: 'Salvar', onPressed: null),
           ),
         ),
@@ -314,22 +317,6 @@ final actionStories = <CatalogStory>[
       );
       return const [('Largo', group), ('Celular', StoryPhone(group))];
     },
-  ),
-  CatalogStory(
-    'CntCancelButton',
-    StoryFamily.actions,
-    'Fecha sem gravar. Tem menos peso que qualquer outra ação do grupo.\n'
-        'Não use para uma segunda operação, como exportar.',
-    (_) => [
-      (
-        'Normal, outro texto e desabilitado',
-        storyRow(const [
-          CntCancelButton(onPressed: storyNoop),
-          CntCancelButton(onPressed: storyNoop, label: 'Agora não'),
-          CntCancelButton(onPressed: null),
-        ]),
-      ),
-    ],
   ),
   CatalogStory(
     'CntPressable',
