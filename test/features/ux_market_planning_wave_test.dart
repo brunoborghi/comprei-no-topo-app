@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/fire_answer.dart';
@@ -84,6 +85,12 @@ void main() {
       );
     });
 
+    test('a resposta curta separa o ano', () {
+      expect(_answer().verdict, ('Você chega lá em', '2048'));
+      expect(_answer(years: 0).verdict, ('Você já chegou lá', null));
+      expect(_answer(years: null).verdict.$1, contains('não chega lá em 30'));
+    });
+
     test('fora do prazo, diz isso e o que ajustar', () {
       final answer = _answer(years: null);
       expect(
@@ -125,7 +132,7 @@ void main() {
       expect(find.textContaining('milhões'), findsNothing);
       expect(find.textContaining('2048'), findsNothing);
       expect(find.textContaining('17,9%'), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byType(CntProgress), findsNothing);
       expect(find.textContaining('6,5% ao ano'), findsOneWidget);
     });
 

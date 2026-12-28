@@ -7,7 +7,6 @@
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation_editor.dart": 1,
     "lib/features/auth/presentation/widgets/auth_account_button.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 2,
-    "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/tax_balance.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_copy_drawer.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_export.dart": 1,
@@ -56,7 +55,6 @@
     "lib/features/explore_fire_tax/presentation/pages/explore_page_comparison.dart": 3,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_funds.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_selection.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 4,
     "lib/features/explore_fire_tax/presentation/pages/tax_balance.dart": 4,
     "lib/features/explore_fire_tax/presentation/pages/tax_copy_drawer.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_dashboard.dart": 3,
@@ -117,7 +115,6 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 2
   },
   "TextFormField": {
-    "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_copy_drawer.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_forms.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_scenario.dart": 1,
@@ -134,8 +131,6 @@
     "lib/features/assets/presentation/widgets/asset_class_row.dart": 1,
     "lib/features/dividends/presentation/widgets/dividend_payers_card.dart": 1,
     "lib/features/dividends/presentation/widgets/position_income_summary.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1,
-    "lib/features/explore_fire_tax/presentation/widgets/fire_answer.dart": 1,
     "lib/features/portfolio/presentation/widgets/overview_sections_operations.dart": 1,
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_exposure.dart": 1
   },
@@ -155,7 +150,6 @@
     "lib/features/dividends/presentation/widgets/income_heatmap.dart": 1,
     "lib/features/dividends/presentation/widgets/statement_widgets.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 4,
     "lib/features/explore_fire_tax/presentation/pages/tax_balance.dart": 3,
     "lib/features/explore_fire_tax/presentation/pages/tax_copy_drawer.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/tax_export.dart": 2,
@@ -178,8 +172,7 @@
     "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/explore_page_asset_picker.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1
+    "lib/features/explore_fire_tax/presentation/pages/explore_page_asset_picker.dart": 1
   },
   "showModalBottomSheet": {
     "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,

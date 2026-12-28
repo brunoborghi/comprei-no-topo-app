@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
@@ -94,6 +95,10 @@ abstract final class ScreenFactory {
   static FileExportBloc fileExportBloc() => getIt<FileExportBloc>();
   static CvmFinancialsBloc cvmFinancialsBloc() => getIt<CvmFinancialsBloc>();
   static MarketSearchBloc marketSearchBloc() => getIt<MarketSearchBloc>();
+  static DevicePreferences? devicePreferences() =>
+      getIt.isRegistered<DevicePreferences>()
+      ? getIt<DevicePreferences>()
+      : null;
   static ComputeValuationUseCase? computeValuationUseCase() =>
       getIt.isRegistered<ComputeValuationUseCase>()
       ? getIt<ComputeValuationUseCase>()
