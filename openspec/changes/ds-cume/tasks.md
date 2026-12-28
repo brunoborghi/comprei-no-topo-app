@@ -1002,3 +1002,14 @@ A tarefa 8.6 continua aberta: o Imposto de Renda é de outro PR. Entrou Explorar
 | telas.md 11, listas | Buscar ativos e Fundos imobiliários usam a mesma lista (`explore_asset_list.dart`). Vacância e cap rate só têm coluna quando algum fundo traz o dado | Nenhum |
 
 Conferência visual em imagens geradas por teste, em 390, 800 e 1440 px, com dados fictícios e sem os logotipos reais. Não vistos em imagem: esqueletos, falhas, avisos de lista parcial ou vencida, sugestões abertas, confirmação de exclusão, texto ampliado, leitor de tela, aparelhos e `--profile`.
+
+### Decisões do planejador após a junção da onda 8 (28/12/2026)
+
+Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2580 testes verdes, imagens incluídas. A tarefa 8.6 está completa (Independência, Explorar e Imposto de Renda em três partes). A 8.9 segue aberta, à espera do responsável.
+
+- **Acabamento da onda 8 (PR 8.10, antes da onda 10).** Percentuais visíveis com valores ocultos (Meus ativos, Raio-X, Risco, Proventos), conforme a decisão do responsável. `CntNumberField` com casas decimais configuráveis, e o Registro passa a usá-lo. Sanfona com resumo em duas linhas colada na divisória. Legenda dos gráficos de barras cortando o segundo valor em 390 px. `showList` da rosca e `CntSliderField` no formulário de Metas. O `FocusScope` local de Arquivos sai, porque o Esc foi corrigido na origem. Itens restantes dos inventários nas telas.
+- **Registro.** Fica em diálogo, como [telas.md](telas.md) pede, com o resumo ao lado a partir de 936 px. O responsável revê.
+- **Imposto de Renda.** Cascata até a base de cálculo, uma por modalidade; selos extras dos meses e critérios de "feito" aceitos como estão em Desvios. O responsável revê.
+- **Explorar.** Sem mapa de calor: [telas.md](telas.md) 11 não descreve nenhum. Barra do alerta pela faixa de 52 semanas.
+- **Fora por falta de dado no contrato:** variação do dia da carteira, "p.p. acima do CDI", mapa por mês e 12 meses, vencimento, "na curva" e "a mercado", resultado da venda, curvas de juros anteriores, meta de inflação no Focus, idade no simulador, tema "Sistema", intervalo de datas no Extrato, sinal de entrada e saída no Extrato.
+- **Onda 10.** 10A e 10B em paralelo; depois 10C e 10D. As decisões 10.3 e 10.9 já foram delegadas: lente padrão Negócio; regra da compra perto da máxima aprovada como proposta.
