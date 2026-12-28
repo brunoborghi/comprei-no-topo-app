@@ -215,7 +215,7 @@ void main() {
         'Oscila menos que o Ibovespa',
         'Rendeu acima do CDI',
       ]) {
-        expect(find.text(text), findsOneWidget);
+        expect(find.textContaining(text), findsOneWidget);
       }
       final context = tester.element(find.text('0,78'));
       expect(DefaultTextStyle.of(context).style.color, context.cnt.textPrimary);

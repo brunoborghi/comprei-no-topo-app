@@ -177,7 +177,13 @@ class CntTermHelp extends StatelessWidget {
       child: Semantics(
         button: true,
         hint: 'Abre a explicação',
-        child: CntPressable(focusNode: node, onTap: onTap, child: child),
+        // O raio de card cortaria a primeira letra da legenda, no canto.
+        child: CntPressable(
+          focusNode: node,
+          borderRadius: CntRadius.tags,
+          onTap: onTap,
+          child: child,
+        ),
       ),
     ),
   );

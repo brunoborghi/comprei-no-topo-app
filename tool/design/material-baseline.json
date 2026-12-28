@@ -20,8 +20,7 @@
     "lib/features/market_news/presentation/widgets/live_market_macro_strip.dart": 1,
     "lib/features/portfolio/presentation/widgets/allocation_goals_card.dart": 1,
     "lib/features/portfolio/presentation/widgets/allocation_targets_dialog.dart": 1,
-    "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 1
+    "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1
   },
   "OutlinedButton": {
     "lib/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart": 2,
@@ -76,9 +75,7 @@
     "lib/features/portfolio/presentation/widgets/allocation_goals_card.dart": 2,
     "lib/features/portfolio/presentation/widgets/management_returns_table.dart": 2,
     "lib/features/portfolio/presentation/widgets/portfolio_return_comparison.dart": 1,
-    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_holdings.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 3
+    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 1
   },
   "IconButton": {
     "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
@@ -95,9 +92,7 @@
     "lib/features/explore_fire_tax/presentation/widgets/explore_screener.dart": 2,
     "lib/features/market_news/presentation/pages/live_market_page_quote.dart": 3,
     "lib/features/market_news/presentation/widgets/brazil_market_strip.dart": 2,
-    "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_holdings.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 1
+    "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1
   },
   "TextField": {
     "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
@@ -114,8 +109,7 @@
     "lib/features/market_news/presentation/pages/live_market_page_quote.dart": 1,
     "lib/features/portfolio/presentation/widgets/allocation_goals_card.dart": 1,
     "lib/features/portfolio/presentation/widgets/allocation_targets_dialog.dart": 1,
-    "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 2
+    "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1
   },
   "TextFormField": {
     "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1,
@@ -133,8 +127,7 @@
     "lib/features/assets/presentation/widgets/asset_class_row.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1,
     "lib/features/explore_fire_tax/presentation/widgets/fire_answer.dart": 1,
-    "lib/features/portfolio/presentation/widgets/overview_sections_operations.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_exposure.dart": 1
+    "lib/features/portfolio/presentation/widgets/overview_sections_operations.dart": 1
   },
   "Divider": {
     "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 2,
@@ -169,9 +162,7 @@
     "lib/features/portfolio/presentation/widgets/overview_sections_operations.dart": 2,
     "lib/features/portfolio/presentation/widgets/overview_sections_ranking.dart": 1,
     "lib/features/portfolio/presentation/widgets/portfolio_issue_details.dart": 1,
-    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 2,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_layout.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 2
+    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 2
   },
   "showDialog": {
     "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
@@ -199,7 +190,6 @@
   },
   "ListTile": {
     "lib/features/explore_fire_tax/presentation/pages/explore_page_asset_picker.dart": 1,
-    "lib/features/market_news/presentation/pages/live_market_page_quote.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_stress.dart": 2
+    "lib/features/market_news/presentation/pages/live_market_page_quote.dart": 1
   }
 }

@@ -489,7 +489,11 @@ class CntMetric extends StatelessWidget {
           return MergeSemantics(
             child: Semantics(
               button: true,
-              child: CntPressable(onTap: onTap, child: metric),
+              child: CntPressable(
+                borderRadius: CntRadius.tags,
+                onTap: onTap,
+                child: metric,
+              ),
             ),
           );
         }

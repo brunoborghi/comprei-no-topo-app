@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_heat_grid.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
@@ -305,7 +306,11 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('R\$ •••••'), findsWidgets);
+    expect(
+      find.byWidgetPredicate((w) => w is CntAmount && w.masked != false),
+      findsWidgets,
+    );
+    expect(find.textContaining(RegExp(r'\d,\d\d')), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('•••••%'), findsAtLeastNWidgets(2));
     expect(find.text(asset.ticker), findsNothing);

@@ -219,7 +219,7 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 - [ ] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
 - [ ] 8.2 **PR 8.2** Raio-X e Registro.
 - [x] 8.3 **PR 8.3** Proventos e Extrato.
-- [ ] 8.4 **PR 8.4** Risco e metas.
+- [x] 8.4 **PR 8.4** Risco e metas.
 - [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
@@ -796,3 +796,20 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 | Código | `DividendKpiCard` só é usado no catálogo. Ficou, por ser assinatura pública | Onda 9 |
 
 Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.3/`. Os painéis de detalhe, o histórico, a conferência com o arquivo e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.
+
+### Onda 8, PR 8.4
+
+| Região | O que ficou diferente | Destino |
+|---|---|---|
+| Metas | O formulário (`allocation_goals_card.dart`) não foi alterado aqui: é da pasta de `portfolio` e está em mudança no PR 8.1. A aba passou para a moldura e o card. Deslizante editável, soma no rodapé e `CntActionBar` dependem daquele PR. Sem ele, o topo ainda é a rosca, e não `CntAllocationBar.withTarget` | 8.1, conferir na junção |
+| Metas | `AllocationGaps` saiu da aba Risco, trocado por `CntDriftChart`. A classe continua, porque a Visão geral a usa | 8.1 |
+| Onde está o risco? | O medidor mostra o índice de concentração, de 0 a 10.000, nas faixas que a tela já usava (1.500 e 2.500). As duas primeiras ocupam só um quarto do arco | Confirmar |
+| Quanto oscila? e Compensa? | As duas perguntas ficam numa superfície só. Em três cards, dois ficariam quase vazios ao lado do medidor | Nenhum |
+| Correlação | A matriz fica sempre à vista, sem "Ver matriz". Classes sem nenhum par saem da grade e são citadas abaixo dela | Nenhum |
+| Correlação | Vira lista quando a célula teria menos de 44 px | Nenhum |
+| Correlação | Continua oculta com valores ocultos, como toda a composição na tela. A decisão após o 6B permite mostrá-la | Confirmar |
+| Notas por ativo | A lista passou a ter páginas. As barras de peso são relativas ao maior peso, atual ou ideal | Nenhum |
+| Simulações | O cálculo da duração roda ao soltar o deslizante, e não a cada passo | Nenhum |
+| Núcleo | `CntTermHelp` e o toque de `CntMetric` recortavam o conteúdo com o raio de card, o que comia a primeira letra da legenda. Passaram a `CntRadius.tags` | Nenhum |
+
+Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.4/`. A gaveta de amostras, a edição de notas e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.
