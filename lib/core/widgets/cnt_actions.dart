@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,7 @@ class CntActionGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final gap = context.cntDensity.compact ? 6.0 : 10.0;
+      final gap = context.cntDensity.compact ? CntSpace.x1_5 : CntSpace.x2;
       final width =
           box.maxWidth /
           MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
@@ -51,63 +52,93 @@ class CntActionGroup extends StatelessWidget {
   );
 }
 
-/// Keep the commit action last in both reading and keyboard traversal order.
-/// Narrow sheets give it a full row, leaving room for translated labels.
+/// Rodapé de formulário, painel e diálogo. A ação principal fica à direita e,
+/// quando falta largura, no topo da pilha. Na leitura e no teclado ela vem
+/// primeiro e o cancelamento por último, nas duas formas.
 class CntActionBar extends StatelessWidget {
   const CntActionBar({
     super.key,
     required this.primary,
     required this.secondary,
     this.leading,
+    this.footer = false,
   });
 
   final Widget primary;
   final Widget secondary;
   final Widget? leading;
 
+  /// Faixa presa no fim de um painel ou diálogo, com divisor em cima.
+  final bool footer;
+
+  static Widget _ordered(double order, Widget child) => Semantics(
+    sortKey: OrdinalSortKey(order),
+    child: FocusTraversalOrder(order: NumericFocusOrder(order), child: child),
+  );
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final gap = context.cntDensity.compact ? 6.0 : 10.0;
-      final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-      final stack = box.maxWidth < (leading == null ? 310 : 400) * scale;
-      if (stack) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: gap,
-          children: [
-            if (leading == null)
-              secondary
-            else
-              OverflowBar(
-                alignment: MainAxisAlignment.spaceBetween,
-                overflowAlignment: OverflowBarAlignment.end,
-                spacing: gap,
-                overflowSpacing: gap,
-                children: [leading!, secondary],
-              ),
-            primary,
-          ],
-        );
-      }
-      final actions = OverflowBar(
-        alignment: MainAxisAlignment.end,
-        overflowAlignment: OverflowBarAlignment.end,
-        spacing: gap,
-        overflowSpacing: gap,
-        children: [secondary, primary],
-      );
-      if (leading == null) return actions;
-      return Row(
+  Widget build(BuildContext context) {
+    final bar = FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Semantics(
+        explicitChildNodes: true,
+        child: LayoutBuilder(builder: _layout),
+      ),
+    );
+    if (!footer) return bar;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.cnt.borderFaint)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: CntSpace.x3),
+        child: bar,
+      ),
+    );
+  }
+
+  Widget _layout(BuildContext context, BoxConstraints box) {
+    final gap = context.cntDensity.compact ? CntSpace.x1_5 : CntSpace.x2;
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    final main = _ordered(1, primary);
+    final start = leading == null ? null : _ordered(2, leading!);
+    final cancel = _ordered(3, secondary);
+    if (box.maxWidth < (leading == null ? 310 : 400) * scale) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: gap,
         children: [
-          leading!,
-          Expanded(child: actions),
+          main,
+          if (start == null)
+            cancel
+          else
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: gap,
+              overflowSpacing: gap,
+              children: [start, cancel],
+            ),
         ],
       );
-    },
-  );
+    }
+    final actions = OverflowBar(
+      alignment: MainAxisAlignment.end,
+      overflowAlignment: OverflowBarAlignment.end,
+      spacing: gap,
+      overflowSpacing: gap,
+      children: [cancel, main],
+    );
+    if (start == null) return actions;
+    return Row(
+      spacing: gap,
+      children: [
+        start,
+        Expanded(child: actions),
+      ],
+    );
+  }
 }
 
 /// A scrollable confirmation or short form with the same action order as
@@ -190,7 +221,7 @@ class CntActionDialog extends StatelessWidget {
   }
 }
 
-/// A low-emphasis dismissal distinct from a second operation, such as export.
+/// Fecha sem gravar. Não serve a uma segunda operação, como exportar.
 class CntCancelButton extends StatelessWidget {
   const CntCancelButton({
     super.key,
@@ -202,26 +233,57 @@ class CntCancelButton extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    style: CntActionStyles.of(context, CntActionKind.quiet),
-    onPressed: onPressed,
-    child: Text(label),
-  );
+  Widget build(BuildContext context) =>
+      CntButton.quiet(label: label, onPressed: onPressed);
 }
 
-/// Contextual navigation keeps a trailing arrow and the standard tap target.
-class CntActionLink extends StatelessWidget {
-  const CntActionLink({super.key, required this.label, required this.onTap});
+/// Leva a outra tela ou painel. A seta anda 2 px sob o cursor.
+class CntActionLink extends StatefulWidget {
+  const CntActionLink({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.external = false,
+  });
+
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// Abre fora do app.
+  final bool external;
+
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: () {
-      CntHaptics.light();
-      onTap();
-    },
-    iconAlignment: IconAlignment.end,
-    icon: const Icon(LucideIcons.arrowRight, size: 16),
-    label: Text(label),
-  );
+  State<CntActionLink> createState() => _CntActionLinkState();
+}
+
+class _CntActionLinkState extends State<CntActionLink> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final move = _hovered && widget.onTap != null && !widget.external;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Semantics(
+        link: true,
+        child: CntButton.ghost(
+          label: widget.label,
+          size: CntControlSize.sm,
+          onPressed: widget.onTap,
+          trailing: AnimatedSlide(
+            offset: Offset(move ? CntSpace.x0_5 / CntSize.iconSm : 0, 0),
+            duration: CntMotion.of(context).instant,
+            curve: CntMotion.standard,
+            child: Icon(
+              widget.external
+                  ? LucideIcons.externalLink
+                  : LucideIcons.arrowRight,
+              semanticLabel: widget.external ? 'Abre em outra janela' : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

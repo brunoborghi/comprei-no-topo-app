@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
@@ -7,6 +8,152 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 final actionStories = <CatalogStory>[
+  CatalogStory(
+    'CntButton',
+    StoryFamily.actions,
+    'Um botão cheio por região visível. A ação de uma seção é secundária ou só texto.\n'
+        'Começa com verbo e diz o que acontece.',
+    (_) => [
+      for (final (label, enabled, loading) in [
+        ('Variantes', true, false),
+        ('Desabilitado', false, false),
+        ('Em espera', true, true),
+      ])
+        (
+          label,
+          storyRow([
+            for (final (text, kind) in [
+              ('Registrar', CntButtonKind.primary),
+              ('Importar', CntButtonKind.secondary),
+              ('Ver tudo', CntButtonKind.ghost),
+              ('Agora não', CntButtonKind.quiet),
+              ('Excluir', CntButtonKind.danger),
+              ('Remover', CntButtonKind.dangerGhost),
+            ])
+              CntButton(
+                label: text,
+                kind: kind,
+                loading: loading,
+                onPressed: enabled ? storyNoop : null,
+              ),
+          ]),
+        ),
+      (
+        'Tamanhos 32, 40 e 48',
+        storyRow([
+          for (final size in CntControlSize.values)
+            CntButton(label: 'Salvar', size: size, onPressed: storyNoop),
+          for (final size in CntControlSize.values)
+            CntButton.secondary(
+              label: 'Exportar',
+              size: size,
+              icon: LucideIcons.download,
+              onPressed: storyNoop,
+            ),
+        ]),
+      ),
+      (
+        'Com seta e ligado',
+        storyRow(const [
+          CntButton.secondary(
+            label: 'Todas as classes',
+            trailingIcon: LucideIcons.chevronDown,
+            onPressed: storyNoop,
+          ),
+          CntButton.secondary(
+            label: 'Filtros',
+            icon: LucideIcons.slidersHorizontal,
+            selected: true,
+            onPressed: storyNoop,
+          ),
+        ]),
+      ),
+      (
+        'Linha inteira no celular, com texto de espera',
+        const StoryPhone(
+          CntButton(
+            label: 'Salvar metas',
+            loadingLabel: 'Salvando…',
+            loading: true,
+            size: CntControlSize.lg,
+            expand: true,
+            onPressed: storyNoop,
+          ),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntIconButton',
+    StoryFamily.actions,
+    'Ação conhecida, em pouco espaço. O texto de ajuda é obrigatório.\n'
+        'Se o ícone precisa de explicação, use um botão com texto.',
+    (_) => [
+      for (final (label, enabled) in [
+        ('Variantes', true),
+        ('Desabilitado', false),
+      ])
+        (
+          label,
+          storyRow([
+            for (final kind in CntIconButtonKind.values)
+              CntIconButton(
+                icon: LucideIcons.star,
+                tooltip: 'Favoritar',
+                kind: kind,
+                onPressed: enabled ? storyNoop : null,
+              ),
+            CntIconButton(
+              icon: LucideIcons.star,
+              tooltip: 'Remover dos favoritos',
+              selected: true,
+              onPressed: enabled ? storyNoop : null,
+            ),
+          ]),
+        ),
+      (
+        'Tamanhos 32, 40 e 44',
+        storyRow([
+          for (final size in CntControlSize.values)
+            CntIconButton(
+              icon: LucideIcons.refreshCw,
+              tooltip: 'Atualizar cotações',
+              kind: CntIconButtonKind.outlined,
+              size: size,
+              onPressed: storyNoop,
+            ),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntSpinner',
+    StoryFamily.actions,
+    'Espera dentro de um botão ou do campo de busca.\n'
+        'Para carga de conteúdo, use esqueleto.',
+    (_) => [
+      (
+        '14, 16 e 20',
+        storyRow(const [
+          CntSpinner(),
+          CntSpinner(size: CntSize.iconSm),
+          CntSpinner(size: CntSize.iconLg),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntKbd',
+    StoryFamily.actions,
+    'Tecla de um atalho, ao lado da ação que ele aciona.\n'
+        'Mostra ⌘ no macOS e Ctrl nos demais.',
+    (_) => [
+      (
+        'Tecla e combinação',
+        storyRow(const [CntKbd('Esc'), CntKbd('/'), CntKbd.command('K')]),
+      ),
+    ],
+  ),
   CatalogStory(
     'CntActionLink',
     StoryFamily.actions,
@@ -18,6 +165,17 @@ final actionStories = <CatalogStory>[
         storyNatural(
           const CntActionLink(label: 'Ver extrato', onTap: storyNoop),
         ),
+      ),
+      (
+        'Para fora do app e desabilitado',
+        storyRow(const [
+          CntActionLink(
+            label: 'Abrir na Receita',
+            external: true,
+            onTap: storyNoop,
+          ),
+          CntActionLink(label: 'Ver extrato', onTap: null),
+        ]),
       ),
       (
         'Texto longo no celular',
@@ -51,33 +209,80 @@ final actionStories = <CatalogStory>[
             ),
         ]),
       ),
+      (
+        'Com texto no gatilho',
+        storyNatural(
+          const CntActionMenu<String>(
+            label: 'Ações da posição',
+            buttonLabel: 'Ações',
+            actions: {'edit': 'Editar'},
+            onSelected: storyNoop,
+          ),
+        ),
+      ),
+      (
+        'Aberto: grupo, atalho, marca, divisor e ação destrutiva',
+        StoryStage(
+          size: const Size(360, 300),
+          open: (context) => openCntMenu<String>(
+            context,
+            label: 'Ações da posição',
+            entries: const [
+              CntMenuGroup('Posição'),
+              CntMenuItem(
+                value: 'edit',
+                label: 'Editar',
+                icon: LucideIcons.pencil,
+                shortcut: 'E',
+              ),
+              CntMenuItem(
+                value: 'pin',
+                label: 'Fixar no início',
+                icon: LucideIcons.pin,
+                checked: true,
+              ),
+              CntMenuItem(
+                value: 'move',
+                label: 'Mover',
+                icon: LucideIcons.arrowRight,
+                enabled: false,
+              ),
+              CntMenuDivider(),
+              CntMenuItem(
+                value: 'delete',
+                label: 'Excluir',
+                icon: LucideIcons.trash2,
+                destructive: true,
+              ),
+            ],
+          ),
+        ),
+      ),
     ],
   ),
   CatalogStory(
     'CntActionBar',
     StoryFamily.actions,
-    'Rodapé de formulário, painel e diálogo. A ação que grava vem por último.\n'
-        'Em largura estreita ela ganha uma linha inteira.',
+    'Rodapé de formulário, painel e diálogo. A ação principal fica à direita.\n'
+        'Em largura estreita ela vai para o topo, e o cancelamento para o fim.',
     (_) {
       final bar = CntActionBar(
-        leading: const TextButton(
+        leading: const CntButton.ghost(
+          label: 'Redefinir',
           onPressed: storyNoop,
-          child: Text('Redefinir'),
         ),
         secondary: const CntCancelButton(onPressed: storyNoop),
-        primary: const FilledButton(
-          onPressed: storyNoop,
-          child: Text('Salvar'),
-        ),
+        primary: const CntButton(label: 'Salvar', onPressed: storyNoop),
       );
       return [
         ('Largo', bar),
         ('Celular', StoryPhone(bar)),
         (
-          'Sem ação à esquerda, gravação desabilitada',
+          'Rodapé com divisor, gravação desabilitada',
           const CntActionBar(
+            footer: true,
             secondary: CntCancelButton(onPressed: storyNoop),
-            primary: FilledButton(onPressed: null, child: Text('Salvar')),
+            primary: CntButton(label: 'Salvar', onPressed: null),
           ),
         ),
       ];
@@ -90,13 +295,13 @@ final actionStories = <CatalogStory>[
         'Quando não cabe, a principal fica sozinha na primeira linha.',
     (_) {
       const group = CntActionGroup(
-        primary: FilledButton(
+        primary: CntButton(
+          label: 'Registrar movimentação',
           onPressed: storyNoop,
-          child: Text('Registrar movimentação'),
         ),
         secondary: [
-          OutlinedButton(onPressed: storyNoop, child: Text('Importar')),
-          OutlinedButton(onPressed: storyNoop, child: Text('Exportar')),
+          CntButton.secondary(label: 'Importar', onPressed: storyNoop),
+          CntButton.secondary(label: 'Exportar', onPressed: storyNoop),
         ],
       );
       return const [('Largo', group), ('Celular', StoryPhone(group))];

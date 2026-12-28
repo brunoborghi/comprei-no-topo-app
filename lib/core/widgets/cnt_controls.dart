@@ -6,6 +6,7 @@ import 'cnt_calendar.dart';
 import 'cnt_primitives.dart';
 
 export 'cnt_feedback.dart';
+export 'cnt_menu.dart';
 
 /// A null callback keeps the value visible but disables editing.
 class CntSelectField<T extends Object> extends StatelessWidget {
@@ -216,48 +217,6 @@ class CntBreadcrumbs extends StatelessWidget {
           child: Text(path.last, style: context.cntText.bodySemiBold),
         ),
       ),
-    ],
-  );
-}
-
-class CntActionMenu<T extends Object> extends StatelessWidget {
-  const CntActionMenu({
-    super.key,
-    required this.label,
-    required this.actions,
-    this.icons = const {},
-    required this.onSelected,
-  });
-  final String label;
-  final Map<T, String> actions;
-  final Map<T, IconData> icons;
-  final ValueChanged<T>? onSelected;
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<T>(
-    tooltip: label,
-    position: PopupMenuPosition.under,
-    offset: const Offset(0, 4),
-    style: CntActionStyles.of(context, CntActionKind.icon),
-    requestFocus: true,
-    enabled: onSelected != null && actions.isNotEmpty,
-    icon: const Icon(LucideIcons.ellipsis, size: 20),
-    onSelected: onSelected,
-    itemBuilder: (_) => [
-      for (final entry in actions.entries)
-        PopupMenuItem(
-          value: entry.key,
-          height: 48,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icons[entry.key] case final icon?) ...[
-                Icon(icon, size: 17, color: context.cnt.primary),
-                const SizedBox(width: 10),
-              ],
-              Flexible(child: Text(entry.value, style: context.cntText.body)),
-            ],
-          ),
-        ),
     ],
   );
 }

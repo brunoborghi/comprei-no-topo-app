@@ -209,6 +209,9 @@ class CntMotion {
   static const debounce = Duration(milliseconds: 300);
   static const tooltipWait = Duration(milliseconds: 380);
 
+  /// Uma volta de `CntSpinner`.
+  static const spinner = Duration(milliseconds: 800);
+
   /// Movimento dentro da tela.
   static const Curve standard = Cubic(.2, 0, .38, .9);
   static const Curve enter = Cubic(0, 0, .38, .9);

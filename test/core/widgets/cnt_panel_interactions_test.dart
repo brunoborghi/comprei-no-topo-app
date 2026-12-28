@@ -35,7 +35,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     final close = find.byTooltip('Fechar painel');
-    expect(tester.getSize(close).shortestSide, greaterThanOrEqualTo(44));
+    // O desenho tem 40; o alvo, com a margem invisível, tem 44.
+    final target = find.ancestor(of: close, matching: find.byType(IconButton));
+    expect(tester.getSize(target).shortestSide, greaterThanOrEqualTo(44));
     await tester.enterText(find.byType(TextField), 'Rascunho');
     tester.view.physicalSize = const Size(1200, 844);
     await tester.pumpAndSettle();

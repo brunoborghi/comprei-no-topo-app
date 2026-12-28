@@ -742,7 +742,8 @@
       "story": 2600,
       "skeleton": 1600,
       "debounce": 300,
-      "tooltipWait": 380
+      "tooltipWait": 380,
+      "spinner": 800
     },
     "curve": {
       "standard": [0.2, 0, 0.38, 0.9],

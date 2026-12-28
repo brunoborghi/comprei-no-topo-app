@@ -177,6 +177,7 @@ final durationTokens = {
   'skeleton': CntMotion.regular.skeleton,
   'debounce': CntMotion.debounce,
   'tooltipWait': CntMotion.tooltipWait,
+  'spinner': CntMotion.spinner,
 };
 
 final curveTokens = {

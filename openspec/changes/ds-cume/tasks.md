@@ -102,8 +102,8 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 
 **PR 3A. Ações e entrada**
 
-- [ ] 3.1 `CntButton`, `CntIconButton`, `CntSpinner` e `CntKbd`. `CntActionStyles` passa a ler os mesmos tokens, para os botões do Material ficarem iguais durante a adoção (F1).
-- [ ] 3.2 `CntActionLink`, `CntActionMenu` (item destrutivo, divisor, grupo, marcado), `CntActionBar` e `CntActionGroup`.
+- [x] 3.1 `CntButton`, `CntIconButton`, `CntSpinner` e `CntKbd`. `CntActionStyles` passa a ler os mesmos tokens, para os botões do Material ficarem iguais durante a adoção (F1).
+- [x] 3.2 `CntActionLink`, `CntActionMenu` (item destrutivo, divisor, grupo, marcado), `CntActionBar` e `CntActionGroup`.
 - [ ] 3.3 `CntTextField`, `CntNumberField` e `CntSearchField` sobre `CntFieldWell` (F2). Testes: formatação ao sair, vírgula e ponto, setas, colar, 200%.
 - [ ] 3.4 `CntCombobox` com `OverlayPortal` (F11). Testes de teclado e dos três estados da lista.
 - [ ] 3.5 `CntSelectField`, `CntDropdown`, `CntDateField`, `CntDateRange` e o calendário.

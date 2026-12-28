@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_focus_ring.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_palette.dart';
@@ -1018,26 +1020,20 @@ final class CntTheme {
             ? CntColors.dark
             : CntColors.light);
     final text = textStylesFor(colors, isMobile: false, compact: compact);
+    ButtonStyle action(CntActionKind kind) =>
+        CntActionStyles._style(colors, text, kind, compact: compact);
     return theme.copyWith(
       snackBarTheme: viewportWidth != null && viewportWidth >= 640
           ? theme.snackBarTheme.copyWith(width: 536)
           : theme.snackBarTheme,
       filledButtonTheme: FilledButtonThemeData(
-        style: CntActionStyles._style(
-          colors,
-          text,
-          CntActionKind.primary,
-          compact: compact,
-        ),
+        style: action(CntActionKind.primary),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: CntActionStyles._style(
-          colors,
-          text,
-          CntActionKind.secondary,
-          compact: compact,
-        ),
+        style: action(CntActionKind.secondary),
       ),
+      textButtonTheme: TextButtonThemeData(style: action(CntActionKind.text)),
+      iconButtonTheme: IconButtonThemeData(style: action(CntActionKind.icon)),
       extensions: [
         ...extensions,
         CntDensity(compact: compact),
