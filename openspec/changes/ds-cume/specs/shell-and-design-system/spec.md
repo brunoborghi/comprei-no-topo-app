@@ -100,13 +100,18 @@ Cada componente e gráfico do catálogo MUST ter imagem de referência nos temas
 - **AND** o teste de publicação falha até o contrato ser atualizado
 
 ### Requirement: Item ativo da navegação
-O item ativo da barra lateral MUST usar fundo suave, texto principal e uma marca lateral na cor da marca, sem preenchimento cheio. O item ativo da barra inferior MUST mostrar o ponto do cume. A ação de registrar MUST ser o único controle em roxo cheio na moldura.
+O item ativo da barra lateral MUST usar fundo suave, texto principal e uma marca lateral na cor da marca, sem preenchimento cheio. O item ativo da barra inferior MUST mostrar um traço na cor da marca acima do ícone. As duas marcas MUST deslizar até o novo item, e trocar de lugar sem animação com o movimento reduzido. A ação de registrar MUST ser o único controle em roxo cheio na moldura.
 
 #### Scenario: Barra lateral
 - **GIVEN** viewport `>= 768px`
 - **WHEN** o shell renderiza em qualquer tema
 - **THEN** o item ativo se distingue por fundo suave e marca lateral
 - **AND** nenhum item de navegação usa roxo cheio
+
+#### Scenario: Barra lateral recolhida é lembrada
+- **GIVEN** viewport `>= 1200px` e a barra lateral recolhida pela pessoa
+- **WHEN** o app abre de novo no mesmo aparelho
+- **THEN** a barra lateral abre recolhida
 
 #### Scenario: Barra inferior
 - **GIVEN** viewport `< 768px`
@@ -324,3 +329,31 @@ O tema SHALL publicar raios no contrato visual e no Widgetbook.
 #### Scenario: Alternância dos temas
 - **WHEN** a pessoa troca de tema
 - **THEN** selos, controles, painéis, cartões e camadas flutuantes preservam raios de 4, 10, 12, 16 e 24 dp respectivamente e a folha arredonda apenas o topo
+
+### Requirement: Preferências de acessibilidade no menu do usuário
+O menu `Conta, Nuvem & Preferências` MUST oferecer tamanho de texto (`100`, `115`, `130`, `150`, `200`), alto contraste, reduzir movimento e densidade (`confortavel`, `compacta`), além de tema e privacidade. A escala efetiva de texto MUST ser o máximo entre a escala do sistema e a escolha do menu. Reduzir movimento MUST valer se o menu ou o sistema pedirem. Alto contraste MUST modificar o tema ativo, sem criar um terceiro tema.
+
+#### Scenario: Menu completo no desktop e no mobile
+- **WHEN** o usuário abre `Conta, Nuvem & Preferências`
+- **THEN** vê tema, privacidade, tamanho de texto, alto contraste, reduzir movimento e densidade
+- **AND** no mobile o mesmo conjunto aparece a partir de `Mais` e `Conta e preferências`
+
+#### Scenario: Alto contraste reforça o tema ativo
+- **GIVEN** tema claro neutro
+- **WHEN** o usuário liga alto contraste
+- **THEN** texto de apoio, bordas e foco ficam mais fortes sobre o mesmo canvas e a mesma moldura clara
+
+#### Scenario: Densidade compacta preserva alvo de toque
+- **GIVEN** densidade `compacta`
+- **WHEN** listas e cards renderizam
+- **THEN** padding e altura de linha diminuem
+- **AND** alvos interativos permanecem com pelo menos `44x44dp`
+
+### Requirement: Chrome sem linhas de separação no header
+O header e a faixa da marca na sidebar MUST NOT desenhar linha de borda entre o chrome e o conteúdo, nem sob a marca.
+
+#### Scenario: Header no tema claro
+- **GIVEN** viewport desktop e tema claro
+- **WHEN** o shell renderiza
+- **THEN** o header usa a cor do canvas e encontra o conteúdo sem linha horizontal
+- **AND** a faixa da marca na sidebar também fica sem essa linha

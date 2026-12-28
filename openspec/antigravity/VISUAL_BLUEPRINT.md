@@ -50,21 +50,21 @@
 ```
 
 ### Detalhes da Sidebar (`CntDesktopSidebar`)
-- **Largura:** `252px` expandida (`>=1200px`), `76px` recolhida (ou tablet `768–1199px`), transição `200ms`.
+- **Largura:** `252px` expandida (`>=1200px`), `76px` recolhida (ou tablet `768–1199px`), transição `320ms`. A escolha de recolher fica no aparelho.
 - **Fundo:** `chrome` (`#08080B` no escuro, `#E7E7EC` no claro). O header e a faixa da marca **não** desenham linha de borda entre chrome e conteúdo.
 - **Cabeçalho:** `64px`, `CntBrandMark` + `"Comprei no Topo"`. Recolher com alvo `44x44dp`.
-- **Grupos:** Carteira, Mercado e Notícias, Planejamento. Item ativo usa `primarySoft`; inativo usa `chromeMuted`.
+- **Grupos:** Carteira, Mercado e Notícias, Planejamento. Item ativo usa `chromeActiveBg`, ícone e barra de `2x20px` em `chromeActiveBar`; inativo usa `chromeMuted`. A barra desliza na troca.
 - **Rodapé:** conta autenticada. A copy vigente não usa modo visitante.
 
 ### Detalhes do Header (`CntTopHeader`)
 - **Altura:** `64px` desktop/tablet, `56px` mobile.
 - **Fundo:** `canvas`, sem hairline inferior.
-- **Esquerda:** título em `pageTitle` + grupo; subtítulo em `label` no desktop.
+- **Esquerda:** título em `pageTitle`; subtítulo em `caption` no desktop.
 - **Direita, alvos `44x44dp`:**
   1. Busca com um único nome semântico `Buscar ativo ou seção`.
   2. Cotações no desktop.
   3. Privacidade `44x44`.
-  4. CTA `+ Lançar` `44` de altura, fundo `primaryButtonBg`, texto branco.
+  4. CTA `+ Registrar`, desenho de `40` e alvo de `44`, fundo `primaryButtonBg`, texto branco.
 
 ---
 
@@ -79,7 +79,7 @@
     3. `Proventos`
     4. `Mercado`
     5. `Mais` — bottom sheet com `Explorar`, `Risco`, `Notícias`, `FIRE`, `IR` e ações rápidas. O fechar mede `44x44dp`.
-  - Rótulo da barra em `caption`. Ativo usa acento, sem pílula oval.
+  - Rótulo da barra em `caption`. Ativo tem um traço de `2x16px` acima do ícone, que desliza na troca, sem pílula oval.
 
 ---
 
