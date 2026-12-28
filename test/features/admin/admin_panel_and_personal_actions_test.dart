@@ -37,7 +37,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
 
@@ -351,7 +350,7 @@ void main() {
       await tester.tap(cdi);
       await tester.pumpAndSettle();
       expect(find.textContaining('Período comum'), findsNothing);
-      expect(find.text('Saúde e risco da carteira'), findsOneWidget);
+      expect(find.text('Risco'), findsOneWidget);
       expect(find.text('Metas por classe'), findsOneWidget);
       expect(find.text('−2,25%'), findsWidgets);
       expect(find.textContaining('Cálculo diário · Estimado'), findsOneWidget);

@@ -148,23 +148,23 @@ void main() {
     );
     reads(
       read('Ações BR', 14, 20),
-      'Ações BR renderam mais que a carteira com oscilação maior.',
+      'Ações BR renderam mais que a carteira com volatilidade maior.',
     );
     reads(
       read('Cripto', 8, 11),
-      'Cripto rendeu menos que a carteira com oscilação menor.',
+      'Cripto rendeu menos que a carteira com volatilidade menor.',
     );
     reads(
       read('WEGE3', 10.01, 12.01),
-      'WEGE3 rendeu o mesmo que a carteira com oscilação igual.',
+      'WEGE3 rendeu o mesmo que a carteira com volatilidade igual.',
     );
     reads(
       read('FIIs', 1, 1, months: 5),
-      'Faltam 7 meses para medir a oscilação.',
+      'Faltam 7 meses para medir a volatilidade.',
     );
     reads(
       read('FIIs', 1, 1, months: 11),
-      'Falta 1 mês para medir a oscilação.',
+      'Falta 1 mês para medir a volatilidade.',
     );
     reads(read('FIIs', 1, null), 'Sem dados para comparar com a carteira.');
   });

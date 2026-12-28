@@ -40,18 +40,18 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Preço'));
+    await tester.tap(find.text('Técnica'));
     await tester.pumpAndSettle();
     expect(lens.state, CntLens.price);
     expect(builds, 1);
-    expect(find.bySemanticsLabel('Lente'), findsOneWidget);
+    expect(find.bySemanticsLabel('Visão'), findsOneWidget);
   });
 
   testWidgets('sem LensCubit não aparece', (tester) async {
     await tester.pumpWidget(
       cntApp(const CntLensSwitch(), privacy: await testPrivacy()),
     );
-    expect(find.text('Preço'), findsNothing);
+    expect(find.text('Técnica'), findsNothing);
   });
 
   for (final (width, scale, beside) in [

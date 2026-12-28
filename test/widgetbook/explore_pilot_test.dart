@@ -89,7 +89,7 @@ void main() {
         await tester.tap(
           width < 700
               ? find.byTooltip('Decrescente · inverter')
-              : find.text('Rend. 12m'),
+              : find.text('DY'),
         );
         await tester.pumpAndSettle();
         expect(
@@ -156,7 +156,7 @@ void main() {
             find.widgetWithText(CntPressable, 'P/L'),
           );
           expect(rect.height, greaterThanOrEqualTo(36));
-          final help = tester.getRect(find.byTooltip('Entenda Preço / lucro'));
+          final help = tester.getRect(find.byTooltip('Entenda P/L'));
           expect(help.left, greaterThanOrEqualTo(rect.right - 0.1));
           expect(help.right, lessThanOrEqualTo(adjacent.left + 0.1));
           await tester.tapAt(Offset(rect.left + 2, rect.center.dy));

@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -206,27 +207,36 @@ void main() {
       expect(_risk().closestPair, isNull);
     });
 
-    testWidgets('agrupa por pergunta e usa cor de texto', (tester) async {
+    testWidgets('agrupa por título e deixa a leitura na ajuda', (tester) async {
       await pump(tester, RiskKpiStrip(summary: _risk()), width: 1200);
       for (final text in [
-        'Onde está o risco?',
-        'Quanto oscila?',
-        'Compensa?',
-        'Oscila menos que o Ibovespa',
-        'Rendeu acima do CDI',
+        'Concentração',
+        'Volatilidade',
+        'Retorno ajustado ao risco',
       ]) {
-        expect(find.textContaining(text), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
+      }
+      for (final (value, reading) in [
+        ('Beta', 'Oscila menos que o Ibovespa'),
+        ('Índice de Sharpe', 'Rendeu acima do CDI'),
+      ]) {
+        expect(find.textContaining(reading), findsNothing);
+        await tester.tap(find.text(value));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(reading), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
       }
       final context = tester.element(find.text('0,78'));
       expect(DefaultTextStyle.of(context).style.color, context.cnt.textPrimary);
     });
 
-    testWidgets('valores ocultos mantêm as leituras, que não são dinheiro', (
+    testWidgets('valores ocultos mantêm os índices, que não são dinheiro', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await pump(tester, RiskKpiStrip(summary: _risk()), masked: true);
-      for (final text in ['que o Ibovespa', 'do CDI', '0,78', '33,3%']) {
+      for (final text in ['0,69', '0,78', '33,3%']) {
         expect(find.textContaining(text), findsWidgets);
       }
       expect(find.bySemanticsLabel(RegExp('valor oculto')), findsNothing);

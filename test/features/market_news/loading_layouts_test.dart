@@ -32,19 +32,19 @@ void main() {
         }
 
         await show(const FireKpiStrip());
-        expect(find.text('Quanto você precisa juntar'), findsOneWidget);
-        expect(find.text('No cenário otimista'), findsOneWidget);
-        final first = tester.getTopLeft(
-          find.text('Quanto você precisa juntar'),
+        expect(find.text('Patrimônio alvo'), findsOneWidget);
+        expect(find.text('Prazo otimista'), findsOneWidget);
+        final first = tester.getTopLeft(find.text('Patrimônio alvo'));
+        final last = tester.getTopLeft(
+          find.text('Renda passiva estimada (30 anos)'),
         );
-        final last = tester.getTopLeft(find.text('Renda possível em 30 anos'));
         expect(
           last.dy,
           width >= 1040 ? equals(first.dy) : greaterThan(first.dy),
         );
         await show(const RiskKpiStrip());
         expect(find.text('Diversificação'), findsOneWidget);
-        expect(find.text('Peso das 3 maiores'), findsOneWidget);
+        expect(find.text('Concentração (top 3)'), findsOneWidget);
         await show(const TaxPeriodCard());
         expect(find.text('Imposto de Renda'), findsOneWidget);
         expect(find.bySemanticsLabel('Carregando os anos'), findsOneWidget);

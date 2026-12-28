@@ -181,7 +181,10 @@ void main() {
     ], _series().bars);
     await pump(
       tester,
-      PurchaseReadingStrip(reading: reading, averagePrice: 12),
+      CntVoice(
+        playful: true,
+        child: PurchaseReadingStrip(reading: reading, averagePrice: 12),
+      ),
     );
     expect(find.text('2 de 2'), findsOneWidget);
     expect(find.textContaining('2 de 3 avaliadas'), findsOneWidget);

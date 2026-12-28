@@ -318,7 +318,7 @@ void main() {
 
     // A bancada não vai para o perfil, e a densidade de antes fica guardada.
     clearInteractions(authBloc);
-    await tester.tap(find.text('Bancada'));
+    await tester.tap(find.text('Tabela'));
     await tester.pumpAndSettle();
     expect(prefs.getBool('comprei_no_topo_bench'), isTrue);
     expect(prefs.getString('comprei_no_topo_density_mode'), 'compacta');
@@ -331,9 +331,13 @@ void main() {
     await tester.ensureVisible(find.text('Tom descontraído'));
     await tester.tap(find.text('Tom descontraído'));
     await tester.pumpAndSettle();
-    expect(prefs.getBool('comprei_no_topo_playful_tone'), isFalse);
-    await tester.ensureVisible(find.text('Lente das análises'));
-    await tester.tap(find.text('Preço'));
+    expect(prefs.getBool('comprei_no_topo_playful_tone'), isTrue);
+    await tester.ensureVisible(find.text('Mostrar leitura dos gráficos'));
+    await tester.tap(find.text('Mostrar leitura dos gráficos'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('comprei_no_topo_chart_readings'), isTrue);
+    await tester.ensureVisible(find.text('Visão das análises'));
+    await tester.tap(find.text('Técnica'));
     await tester.pumpAndSettle();
     expect(prefs.getString('comprei_no_topo_lens'), 'price');
     // Fica no aparelho: o perfil da conta não tem este campo.

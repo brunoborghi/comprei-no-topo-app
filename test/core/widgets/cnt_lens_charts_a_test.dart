@@ -79,6 +79,7 @@ void main() {
     double width = 760,
     double scale = 1,
     bool masked = false,
+    bool readings = true,
     ThemeData? theme,
   }) async {
     tester.view.physicalSize = const Size(1200, 1600);
@@ -91,6 +92,7 @@ void main() {
       cntApp(
         chart,
         privacy: privacy,
+        readings: readings,
         width: width,
         scale: scale,
         still: true,
@@ -219,7 +221,7 @@ void main() {
       await key(tester, LogicalKeyboardKey.home);
       expect(
         stop(tester).value,
-        'Ações BR, oscilação de 30,0%, rentabilidade de 28,0%, 60% da carteira',
+        'Ações BR, volatilidade de 30,0%, rentabilidade de 28,0%, 60% da carteira',
       );
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(stop(tester).value, startsWith('FIIs'));
@@ -260,7 +262,7 @@ void main() {
         tester,
         _scatter(classes: [_point('FIIs', 50), _point('ETFs', 50, months: 9)]),
       );
-      expect(text('Faltam 3 meses para medir a oscilação.'), findsOneWidget);
+      expect(text('Faltam 3 meses para medir a volatilidade.'), findsOneWidget);
       await show(tester, _scatter(classes: [_point('FIIs', 100)]));
       expect(text('É preciso ter duas classes'), findsOneWidget);
     });

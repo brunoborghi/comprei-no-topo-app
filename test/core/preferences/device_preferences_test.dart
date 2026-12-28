@@ -174,6 +174,48 @@ void main() {
     expect(again(), const BenchState());
   });
 
+  test(
+    'tom e leitura nascem desligados e a escolha do aparelho fica',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await SharedPreferences.getInstance();
+      final prefs = SharedDevicePreferences(store);
+      final a11y = A11yCubit(prefs);
+      addTearDown(a11y.close);
+      expect(a11y.state.playfulTone, isFalse);
+      expect(a11y.state.chartReadings, isFalse);
+      await a11y.setChartReadings(true);
+      await a11y.setPlayfulTone(true);
+      final next = A11yCubit(SharedDevicePreferences(store));
+      addTearDown(next.close);
+      expect(next.state.chartReadings, isTrue);
+      expect(next.state.playfulTone, isTrue);
+      // Como o tom, a leitura é do aparelho: o perfil da conta não a muda.
+      await next.syncFromProfile(
+        textScale: 100,
+        highContrast: false,
+        reduceMotion: false,
+        density: AppDensityPreference.confortavel,
+      );
+      expect(next.state.chartReadings, isTrue);
+    },
+  );
+
+  test('a visão gravada antes da troca de nome continua valendo', () async {
+    for (final (stored, lens, label) in [
+      ('price', CntLens.price, 'Técnica'),
+      ('business', CntLens.business, 'Fundamentalista'),
+    ]) {
+      SharedPreferences.setMockInitialValues({'comprei_no_topo_lens': stored});
+      final cubit = LensCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
+      addTearDown(cubit.close);
+      expect(cubit.state, lens);
+      expect(cubit.state.label, label);
+    }
+  });
+
   test('absent privacy uses default, malformed privacy stays masked', () async {
     SharedPreferences.setMockInitialValues({});
     expect(
@@ -194,7 +236,8 @@ void main() {
       await SharedPreferences.getInstance(),
     );
     expect(prefs.pageSize, 10);
-    expect(prefs.playfulTone, isTrue);
+    expect(prefs.playfulTone, isFalse);
+    expect(prefs.chartReadings, isFalse);
     expectPreferences(
       AuthLocalDataSourceImpl(prefs).readGuestProfile(),
       UserProfileEntity.guest(startMasked: true),

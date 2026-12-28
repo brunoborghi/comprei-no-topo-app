@@ -120,7 +120,7 @@ void main() {
           find.textContaining('Saldo bruto do extrato bancário'),
           findsOneWidget,
         );
-        await toggle('Como ler os resultados');
+        await toggle('Metodologia');
         expect(find.textContaining('07/01/2026'), findsOneWidget);
         expect(find.textContaining('último CDI disponível'), findsOneWidget);
         expect(
@@ -165,7 +165,7 @@ void main() {
             isA<Text>().having((text) => text.data, 'data', count),
           );
         }
-        await toggle('Como ler os resultados');
+        await toggle('Metodologia');
         await toggle('Anual');
         expect(find.text('Detalhes do cálculo'), findsNothing);
         await toggle('2026');

@@ -122,30 +122,30 @@ void main() {
   testWidgets('abaixo de 1200 px a lista de sempre continua', (tester) async {
     await open(tester, width: 1199);
     expect(grid(), findsNothing);
-    expect(find.byTooltip('Abrir a bancada'), findsNothing);
+    expect(find.byTooltip('Abrir a tabela'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('o botão de densidade sai e volta', (tester) async {
     final it = await open(tester);
     expect(grid(), findsOneWidget);
-    await tester.tap(find.byTooltip('Sair da bancada'));
+    await tester.tap(find.byTooltip('Fechar a tabela'));
     await tester.pump();
     expect(grid(), findsNothing);
     expect(it.bench.state.enabled, isFalse);
-    await tester.tap(find.byTooltip('Abrir a bancada'));
+    await tester.tap(find.byTooltip('Abrir a tabela'));
     await tester.pump();
     expect(grid(), findsOneWidget);
   });
 
   testWidgets('cada lente traz as suas colunas, e L troca', (tester) async {
     final it = await open(tester);
-    expect(find.text('Oscilação'), findsOneWidget);
-    expect(find.text('Rend. s/ custo'), findsNothing);
+    expect(find.text('Volat.'), findsOneWidget);
+    expect(find.text('YoC'), findsNothing);
     await press(tester, LogicalKeyboardKey.keyL);
     expect(it.lens.state, CntLens.business);
-    expect(find.text('Oscilação'), findsNothing);
-    expect(find.text('Rend. s/ custo'), findsOneWidget);
+    expect(find.text('Volat.'), findsNothing);
+    expect(find.text('YoC'), findsOneWidget);
   });
 
   testWidgets('setas, J e K mudam de linha, e Enter abre o Raio-X', (
@@ -203,7 +203,7 @@ void main() {
     expect(it.lens.state, CntLens.price);
     expect(find.byType(QuickComposerSheet), findsNothing);
     expect(find.byType(CntCheckbox), findsNothing);
-    expect(find.text('Atalhos da bancada'), findsNothing);
+    expect(find.text('Atalhos da tabela'), findsNothing);
     expect(grid(), findsOneWidget);
     // Esc devolve o foco à tabela.
     await press(tester, LogicalKeyboardKey.escape);
@@ -224,8 +224,8 @@ void main() {
   testWidgets('C abre as colunas, grava por lente e restaura', (tester) async {
     final it = await open(tester);
     await press(tester, LogicalKeyboardKey.keyC);
-    expect(find.text('Colunas da lente Preço'), findsOneWidget);
-    await tester.tap(find.widgetWithText(CntCheckbox, 'Oscilação'));
+    expect(find.text('Colunas da visão técnica'), findsOneWidget);
+    await tester.tap(find.widgetWithText(CntCheckbox, 'Volat.'));
     await tester.pump();
     expect(
       it.bench.state.columns[CntLens.price],
@@ -237,8 +237,8 @@ void main() {
     );
     addTearDown(again.close);
     expect(again.state, it.bench.state);
-    await tester.ensureVisible(find.text('Restaurar padrão da lente'));
-    await tester.tap(find.text('Restaurar padrão da lente'));
+    await tester.ensureVisible(find.text('Restaurar padrão'));
+    await tester.tap(find.text('Restaurar padrão'));
     await tester.pump();
     expect(it.bench.state.columns, isEmpty);
   });
@@ -248,16 +248,16 @@ void main() {
   ) async {
     await open(tester);
     await press(tester, LogicalKeyboardKey.slash, character: '?');
-    expect(find.text('Atalhos da bancada'), findsOneWidget);
+    expect(find.text('Atalhos da tabela'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Atalhos da bancada'), findsNothing);
+    expect(find.text('Atalhos da tabela'), findsNothing);
     // O foco voltou à tabela.
     await press(tester, LogicalKeyboardKey.arrowDown);
     // E o outro balão abre em seguida.
     await press(tester, LogicalKeyboardKey.keyC);
-    expect(find.text('Colunas da lente Preço'), findsOneWidget);
+    expect(find.text('Colunas da visão técnica'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Colunas da lente Preço'), findsNothing);
+    expect(find.text('Colunas da visão técnica'), findsNothing);
     final target = active(tester);
     await press(tester, LogicalKeyboardKey.keyR);
     expect(
@@ -273,9 +273,9 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await press(tester, LogicalKeyboardKey.keyL);
       await press(tester, LogicalKeyboardKey.keyC);
-      expect(find.textContaining('Colunas da lente'), findsOneWidget);
+      expect(find.textContaining('Colunas da visão'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.escape);
-      expect(find.textContaining('Colunas da lente'), findsNothing);
+      expect(find.textContaining('Colunas da visão'), findsNothing);
     }
   });
 
@@ -399,7 +399,7 @@ void main() {
     );
     expect(row.label, contains('Saldo: valor oculto'));
     expect(row.label, contains('Proventos: valor oculto'));
-    expect(row.label, contains(RegExp(r'Rendimento: \d')));
+    expect(row.label, contains(RegExp(r'DY: \d')));
     expect(row.label, isNot(contains('Cotação: valor oculto')));
     handle.dispose();
   });

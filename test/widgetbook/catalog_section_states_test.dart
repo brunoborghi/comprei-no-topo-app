@@ -70,7 +70,7 @@ void main() {
       CatalogSection.mercado: 'Faixa de referência',
       CatalogSection.noticias: 'Boletim Focus',
       CatalogSection.explorar: 'ROE mín. 15%',
-      CatalogSection.fire: 'Quanto você precisa juntar',
+      CatalogSection.fire: 'Patrimônio alvo',
       CatalogSection.ir: 'Imposto de Renda · Revisão necessária',
     };
 

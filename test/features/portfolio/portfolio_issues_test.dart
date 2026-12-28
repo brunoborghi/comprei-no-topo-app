@@ -104,10 +104,10 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Para você conferir'), findsOneWidget);
+      expect(find.text('A conferir'), findsOneWidget);
       expect(tester.widget<CntCount>(find.byType(CntCount)).count, 1);
       expect(find.textContaining('TEST3'), findsOneWidget);
-      expect(find.text('Como conferir'), findsOneWidget);
+      expect(find.text('Conferência'), findsOneWidget);
       expect(find.text('Ver extrato do mês'), findsOneWidget);
       expect(find.text('Ver proventos'), findsNothing);
       final automatic = find.text('Atualizações automáticas');
@@ -249,7 +249,7 @@ void main() {
         ),
       );
       expect(find.text('Tudo em dia'), findsOneWidget);
-      expect(find.text('Para você conferir'), findsNothing);
+      expect(find.text('A conferir'), findsNothing);
       expect(find.text('Atualizações automáticas'), findsOneWidget);
       final history = find.text('Histórico de rentabilidade');
       await tester.ensureVisible(history);

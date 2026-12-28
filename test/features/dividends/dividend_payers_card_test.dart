@@ -154,10 +154,10 @@ void main() {
       expect(find.textContaining('3 pagadores'), findsOneWidget);
       expect(find.text('60,0%'), findsOneWidget);
       expect(top('FUND11'), lessThan(top('ACAO3')));
-      await tap(tester, 'Rend. 12m');
+      await tap(tester, 'DY');
       expect(top('ACAO3'), lessThan(top('FUND11')));
       expect(top('FUND11'), lessThan(top('EXEMP4')));
-      await tap(tester, 'Rend. 12m');
+      await tap(tester, 'DY');
       expect(top('FUND11'), lessThan(top('ACAO3')));
       expect(top('ACAO3'), lessThan(top('EXEMP4')));
       await tap(tester, 'EXEMP4');
@@ -208,8 +208,8 @@ void main() {
     'sem indicadores, mostra o histórico e ordena por meses com renda',
     (tester) async {
       await render(tester, withIndicators: false);
-      expect(find.text('Rend. 12m'), findsNothing);
-      expect(find.text('Sobre o custo'), findsNothing);
+      expect(find.text('DY'), findsNothing);
+      expect(find.text('YoC'), findsNothing);
       expect(find.text('3 registros'), findsOneWidget);
       await tap(tester, 'Meses com renda');
       await tap(tester, 'Meses com renda');
@@ -225,8 +225,8 @@ void main() {
   ) async {
     await render(tester, width: 390);
     await tap(tester, 'Valor');
-    await tap(tester, 'Sobre o custo');
-    expect(find.textContaining('Sobre o custo  4,20%'), findsOneWidget);
+    await tap(tester, 'YoC');
+    expect(find.textContaining('YoC  4,20%'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await render(tester, width: 320, scale: 1.6);
     expect(find.text('FUND11'), findsOneWidget);

@@ -62,6 +62,7 @@ void main() {
     double width = 760,
     double scale = 1,
     ThemeData? theme,
+    bool readings = false,
   }) => tester.pumpWidget(
     cntApp(
       child,
@@ -69,6 +70,7 @@ void main() {
       width: width,
       scale: scale,
       still: true,
+      readings: readings,
       theme: theme,
     ),
   );
@@ -149,7 +151,8 @@ void main() {
     ]) {
       expect(built, isNot(contains(name)));
     }
-    await mouse.moveTo(Offset.zero);
+    // Fora do gráfico, que agora começa no canto da tela.
+    await mouse.moveTo(const Offset(1100, 5));
     await tester.pump();
     expect(active(), isNull);
     debugOnRebuildDirtyWidget = null;
@@ -342,6 +345,7 @@ void main() {
             held: held,
             monthsMissing: months,
           ),
+          readings: true,
         );
     await magic(held: 67);
     expect(text('Faltam 33 cotas'), findsOneWidget);

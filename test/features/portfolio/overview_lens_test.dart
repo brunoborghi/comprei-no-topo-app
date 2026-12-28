@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
@@ -34,6 +35,7 @@ Future<({LensCubit? lens, PrivacyCubit privacy})> _open(
   double scale = 1,
   bool withLens = true,
   bool still = false,
+  bool readings = false,
 }) async {
   tester.view
     ..physicalSize = Size(width, 1000)
@@ -78,7 +80,12 @@ Future<({LensCubit? lens, PrivacyCubit privacy})> _open(
           ),
           child: child!,
         ),
-        home: const Scaffold(body: AppPortfolioOverview()),
+        home: Scaffold(
+          body: CntReadings(
+            shown: readings,
+            child: const AppPortfolioOverview(),
+          ),
+        ),
       ),
     ),
   );
@@ -116,7 +123,7 @@ void main() {
   testWidgets('sem LensCubit vale a lente Negócio', (tester) async {
     await _open(tester, withLens: false);
     expect(_shown(tester), OverviewBlock.order(CntLens.business));
-    expect(find.text('Preço'), findsNothing);
+    expect(find.text('Técnica'), findsNothing);
   });
 
   testWidgets('a troca mantém a rolagem, o estado e não refaz a tela', (
@@ -215,7 +222,7 @@ void main() {
         );
         expect(name, findsOneWidget, reason: '$view ${term.label}');
       }
-      expect(find.text('Oscilação anual'), findsWidgets);
+      expect(find.text('Volatilidade anual'), findsWidgets);
     }
   });
 
@@ -257,7 +264,7 @@ void main() {
   testWidgets('com valores ocultos só dinheiro e quantidade somem', (
     tester,
   ) async {
-    final (:lens, :privacy) = await _open(tester);
+    final (:lens, :privacy) = await _open(tester, readings: true);
     await privacy.setMasked(true);
     for (final view in CntLens.values) {
       await lens!.setLens(view);

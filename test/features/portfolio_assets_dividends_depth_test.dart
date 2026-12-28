@@ -608,7 +608,7 @@ void main() {
               } else {
                 expect(find.text('Mapa anual'), findsOneWidget);
                 expect(
-                  find.textContaining('Evolução mensal dos proventos'),
+                  find.textContaining('Proventos mensais'),
                   findsOneWidget,
                 );
                 expect(find.textContaining('Média mensal'), findsOneWidget);
@@ -729,7 +729,7 @@ void main() {
       matching: find.byType(AssetSurface),
     );
     expect(positions, findsOneWidget);
-    for (final label in ['Peso na carteira', 'Ações BR', 'FIIs']) {
+    for (final label in ['% da carteira', 'Ações BR', 'FIIs']) {
       expect(
         find.descendant(of: positions, matching: find.text(label)),
         findsOneWidget,
@@ -1238,10 +1238,7 @@ void main() {
     }
     await tester.tap(find.text('Análise'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Evolução mensal dos proventos · 2023'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Proventos mensais · 2023'), findsOneWidget);
   });
 
   testWidgets(
@@ -1623,7 +1620,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('2023').first);
     await tester.pumpAndSettle();
-    expect(find.text('Renda recebida no ano selecionado'), findsOneWidget);
+    expect(find.text('Recebido · 2023'), findsOneWidget);
     expect(find.text('FIIs'), findsWidgets);
 
     await tester.tap(find.text('FIIs').first);

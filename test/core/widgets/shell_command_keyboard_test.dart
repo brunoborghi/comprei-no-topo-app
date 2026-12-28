@@ -100,9 +100,9 @@ void main() {
     await openSearch(tester, lens: lens);
     await tester.enterText(find.byType(TextField), 'lente');
     await tester.pumpAndSettle();
-    expect(find.text('Lente Negócio'), findsOneWidget);
+    expect(find.text('Visão fundamentalista'), findsOneWidget);
     expect(find.text('Em uso nas telas de análise'), findsOneWidget);
-    await tester.tap(find.text('Lente Preço'));
+    await tester.tap(find.text('Visão técnica'));
     await tester.pumpAndSettle();
     expect(lens.state, CntLens.price);
     expect(find.byType(CntCommandBar), findsNothing);
@@ -117,9 +117,13 @@ void main() {
     );
     addTearDown(bench.close);
     await openSearch(tester, bench: bench);
+    await tester.enterText(find.byType(TextField), 'tabela');
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir a tabela'), findsOneWidget);
+    // O nome antigo ainda encontra.
     await tester.enterText(find.byType(TextField), 'bancada');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Abrir a bancada'));
+    await tester.tap(find.text('Abrir a tabela'));
     await tester.pumpAndSettle();
     expect(bench.state.enabled, isTrue);
     expect(find.text('Destino: Meus ativos'), findsOneWidget);

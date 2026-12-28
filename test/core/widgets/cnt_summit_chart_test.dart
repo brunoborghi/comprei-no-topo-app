@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -24,21 +25,27 @@ List<WealthPoint> _points(List<double?> values, {bool dated = false}) => [
     ),
 ];
 
-Future<void> _pump(WidgetTester tester, Widget child, {bool masked = false}) =>
-    tester.pumpWidget(
-      BlocProvider(
-        create: (_) =>
-            PrivacyCubit(SharedDevicePreferences(_prefs))..emit(masked),
-        child: MaterialApp(
-          theme: CntTheme.dark(),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: SizedBox(width: 700, child: child),
-            ),
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  bool masked = false,
+  bool readings = false,
+}) => tester.pumpWidget(
+  BlocProvider(
+    create: (_) => PrivacyCubit(SharedDevicePreferences(_prefs))..emit(masked),
+    child: MaterialApp(
+      theme: CntTheme.dark(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: SizedBox(
+            width: 700,
+            child: CntReadings(shown: readings, child: child),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 late SharedPreferences _prefs;
 
@@ -94,6 +101,7 @@ void main() {
         data: all.sublist(2),
         summit: WealthPoint.highWater(all),
       ),
+      readings: true,
     );
     expect(
       find.textContaining('60,0% abaixo do topo', findRichText: true),
@@ -165,17 +173,20 @@ void main() {
     );
     await _pump(
       tester,
-      CntSummitChart(
-        isMasked: false,
-        data: _points([100, 200, 150, 160]),
-        pins: [
-          CntSummitPin(
-            1,
-            nearTop: true,
-            spoken: label.spoken(masked: false),
-            label: (_) => label,
-          ),
-        ],
+      CntVoice(
+        playful: true,
+        child: CntSummitChart(
+          isMasked: false,
+          data: _points([100, 200, 150, 160]),
+          pins: [
+            CntSummitPin(
+              1,
+              nearTop: true,
+              spoken: label.spoken(masked: false),
+              label: (_) => label,
+            ),
+          ],
+        ),
       ),
     );
     final area = tester.getRect(find.byType(LineChart));

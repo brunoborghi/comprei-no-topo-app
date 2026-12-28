@@ -523,10 +523,10 @@ void main() {
             await tester.pump(const Duration(milliseconds: 500));
             if (load == PortfolioLoadStatus.loading) {
               expect(find.byType(CntAreaSkeleton), findsWidgets);
-              expect(find.text('Quanto você precisa juntar'), findsOneWidget);
+              expect(find.text('Patrimônio alvo'), findsOneWidget);
               expect(find.text('Projeção do patrimônio'), findsOneWidget);
-              expect(find.text('Ajuste a simulação'), findsOneWidget);
-              expect(find.textContaining('Você já tem'), findsNothing);
+              expect(find.text('Parâmetros'), findsOneWidget);
+              expect(find.textContaining('% alcançado'), findsNothing);
             }
             if (load == PortfolioLoadStatus.failure) {
               expect(find.byType(CntLoadFailure), findsOneWidget);
@@ -542,12 +542,12 @@ void main() {
 
           expect(
             tester
-                .widget<Text>(find.textContaining('Você já tem').first)
+                .widget<Text>(find.textContaining('% alcançado').first)
                 .maxLines,
             2,
           );
           expect(
-            find.text('De onde vem o saldo no cenário base'),
+            find.text('Composição do saldo · cenário base'),
             findsOneWidget,
           );
           expect(
@@ -608,19 +608,19 @@ void main() {
               },
             },
           );
-          expect(find.text('Sua meta de renda'), findsOneWidget);
+          expect(find.text('Meta de renda'), findsOneWidget);
           final assumptions = find.text('Premissas do cálculo');
           await tester.ensureVisible(assumptions);
           await tester.pumpAndSettle();
           await tester.tap(assumptions);
           await tester.pumpAndSettle();
           expect(
-            find.textContaining('Valor necessário = renda mensal'),
+            find.textContaining('Patrimônio alvo = renda mensal'),
             findsOneWidget,
           );
           Navigator.of(
             tester.element(
-              find.textContaining("Valor necessário = renda mensal"),
+              find.textContaining("Patrimônio alvo = renda mensal"),
             ),
           ).pop();
           await tester.pumpAndSettle();
@@ -734,7 +734,7 @@ void main() {
     );
 
     expect(find.text('HGLG11'), findsWidgets);
-    expect(find.text('Rendimento ou preço indisponível'), findsOneWidget);
+    expect(find.text('DY ou preço indisponível'), findsOneWidget);
     expect(
       find.text('Falta o período dos proventos para calcular'),
       findsOneWidget,

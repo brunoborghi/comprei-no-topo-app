@@ -273,9 +273,7 @@ void main() {
             find.textContaining(text, findRichText: true);
         expect(shown('617,26'), findsOneWidget);
         expect(
-          find.textContaining(
-            RegExp(r'^KNRI11 paga R\$\s100,00 em 05/01/2099'),
-          ),
+          find.textContaining(RegExp(r'^KNRI11 · R\$\s100,00 · 05/01/2099')),
           findsOneWidget,
         );
         expect(shown('HGLG11'), findsNothing);
@@ -321,7 +319,7 @@ void main() {
         scale: 2,
         uncertain: true,
       );
-      expect(find.text('Média recebida nos últimos 12 meses'), findsOneWidget);
+      expect(find.text('Média de 12 meses'), findsOneWidget);
       expect(
         find.textContaining('1.250,00', findRichText: true),
         findsOneWidget,
