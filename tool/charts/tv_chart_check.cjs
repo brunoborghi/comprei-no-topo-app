@@ -455,7 +455,13 @@ async function main() {
     const closed = new Promise((r) => child.once('exit', r));
     child.kill();
     await closed;
-    fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // Os processos filhos do Chrome ainda podem estar gravando o perfil. A
+    // pasta é temporária: não conseguir apagá-la não reprova a conferência.
+    try {
+      fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) {
+      console.warn(`Pasta temporária não removida: ${error.code || error.message}`);
+    }
   }
   if (failures) process.exitCode = 1;
 }
