@@ -277,12 +277,12 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [x] 9.2 Os quatro momentos de destaque, com `CntPinArt` `novoTopo` e a onda do ponto de chegada, cada um com teste de execução única.
 - [x] 9.3 Vibração padronizada ([padroes.md](padroes.md) 5.3).
 - [x] 9.4 Remover os apelidos de `CntTextStyles`, `CntAssetMonogram`, `CntMetricChange`, `CntMicroSparkline` e `CntCancelButton`. Zerar os inventários dos verificadores.
-- [ ] 9.5 Roteiro de acessibilidade por tela ([padroes.md](padroes.md) 6).
-- [ ] 9.6 Medir quadros na Web e em um Android intermediário nas cinco telas principais, e o tamanho do pacote. Registrar antes e depois.
-- [ ] 9.7 Revisar em aparelho Android e iOS: áreas seguras, folhas, teclado aberto e gestos.
+- [x] 9.5 Roteiro de acessibilidade por tela ([padroes.md](padroes.md) 6), em [acessibilidade.md](acessibilidade.md). A execução com leitor de tela real continua aberta, com a 9.7.
+- [ ] 9.6 Medir quadros na Web e em um Android intermediário nas cinco telas principais, e o tamanho do pacote. Registrar antes e depois. **Aberta:** a Web e o pacote estão medidos ([medidas.md](evidencias/medidas.md)); falta o Android, por não haver aparelho.
+- [ ] 9.7 Revisar em aparelho Android e iOS: áreas seguras, folhas, teclado aberto e gestos. **Aberta:** nenhum aparelho disponível.
 - [x] 9.8 Nota de versão sobre as cores de classe, na primeira abertura.
-- [ ] 9.9 Teste de reconhecimento com cinco pessoas ([padroes.md](padroes.md) 11).
-- [ ] 9.10 Mover [tokens.md](tokens.md), [componentes.md](componentes.md), [graficos.md](graficos.md) e [padroes.md](padroes.md) para `docs/design-system/`. Atualizar `openspec/flutter-overrides.md`, `openspec/flutter-baseline.md` e `openspec/antigravity/reference/`. Arquivar a mudança.
+- [ ] 9.9 Teste de reconhecimento com cinco pessoas ([padroes.md](padroes.md) 11). **Aberta:** precisa de pessoas.
+- [ ] 9.10 Mover [tokens.md](tokens.md), [componentes.md](componentes.md), [graficos.md](graficos.md) e [padroes.md](padroes.md) para `docs/design-system/`. Atualizar `openspec/flutter-overrides.md`, `openspec/flutter-baseline.md` e `openspec/antigravity/reference/`. Arquivar a mudança. **Aberta:** os documentos foram copiados e atualizados; o arquivamento vem depois do merge.
 
 ## Desvios
 
@@ -1325,3 +1325,43 @@ Conferência visual em sete imagens geradas por teste, com fontes reais e dados 
 - Medidas de um componente: osso de `cnt_area_skeleton`, ficha de `cnt_quote_tile`, campo de `cnt_slider_field` e as larguras de demonstração do catálogo. `cnt_stat_strip` é falso positivo.
 
 **Para a etapa 9B:** vibração e gestos não foram vistos em aparelho, nem as animações no navegador. `openspec/antigravity/reference/cnt_tradingview_chart.dart` ainda cita `CntTradingViewHeightHelper`, que saiu. `openspec validate` avisa que o arquivamento recusaria a mudança: o cabeçalho "Temas grafite sóbrio e claro neutro" não existe na especificação de `shell-and-design-system`.
+
+
+### Onda 9, etapa 9B
+
+Conferência no app compilado para a Web (`tool/ux_sim`, dados fictícios), Chrome 159 sem janela, por roteiro. Capturas em [evidencias/onda9](evidencias/onda9). Nenhuma página registrou erro no console.
+
+**Visto no navegador**
+
+| Tela | O que foi visto |
+|---|---|
+| Visão geral | As duas lentes, claro e escuro, com e sem valores ocultos, 1440 e 390 px. A troca de lente muda a faixa. A parte abaixo de 2.700 px só foi vista em parte |
+| Meus ativos e bancada | Por classe e lista; bancada nas duas lentes; setas, Enter e Esc |
+| Raio-X | WEGE3 nas duas lentes, HGLG11 em Negócio com valores ocultos, VOO em Preço. Velas reais com as compras, a venda, os proventos e a linha do preço médio, e a etiqueta de cada um nos dois temas |
+| Painel da bancada a 1440 px | Desliza com o quadro das velas dentro, sem saltos na saída. Na entrada, o gráfico só aparece perto do fim |
+| Mercado, Proventos, Imposto de Renda, Conta | Claro e escuro. Valores ocultos em Proventos, Imposto e Conta. As três primeiras também em 390 px |
+
+Com valores ocultos, dinheiro e quantidade ficaram cobertos e os percentuais, à vista. O esmaecer da troca de lente não apareceu nas capturas, por serem espaçadas demais: só tem teste.
+
+**Não aberto:** Extrato, Pendências, Risco e metas, Panorama, Explorar, Independência, Registro, Arquivos, Administração e a entrada; 768 px; alto contraste; texto a 200%; Safari e Firefox; aparelhos; leitor de tela real.
+
+**Corrigido**
+
+| Onde | O que mudou |
+|---|---|
+| Eixo das velas | RSI e volume saíam com seis casas ("82,780502"). Agora têm duas casas ou nenhuma, e só número pequeno usa mais. Entrou um caso em `tv_chart_check.cjs` |
+| Simulação | As velas eram aleatórias, os resultados não existiam e todo ativo era tratado como ação. As velas passam pelas compras fictícias, e o tipo do ativo e os dez anos de resultados existem |
+
+**Encontrado e não corrigido:** a lista está em [pendencias.md](../../../docs/design-system/pendencias.md), "Defeitos e alvos não atingidos". Os dois que pedem decisão são o peso do pacote (+255 KB com gzip, alvo de +150 KB) e as velas sem resposta ao ponteiro quando a árvore de leitura está ligada.
+
+**Desvios**
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| Delta de `shell-and-design-system` | O requisito do tema claro passou de `MODIFIED` para `REMOVED` do nome antigo e `ADDED` do novo. `RENAMED` não serve: a ferramenta recusa perder o cenário "Tema claro em papel quente". `ux-experiencia-clara` faz a mesma troca | A segunda a ser arquivada retira essa parte |
+| "Privacidade Inline Seletiva" | O texto foi encurtado, e a lista do que é coberto foi para os cenários. O sentido não mudou | Nenhum |
+| "Origem do indicador" | Pedia fonte, período e defasagem por indicador, e o app diz fonte e data por bloco. O requisito foi ajustado ao código | Responsável: aceitar ou manter como tarefa |
+| "Resposta em frase" e "Regressão visual automatizada" | Diziam "todo gráfico" e quatro temas. Agora dizem o que existe | Responsável |
+| [acessibilidade.md](acessibilidade.md) | Também foi copiado para `docs/design-system/`, porque padroes.md aponta para ele | Nenhum |
+| Cópias em `docs/design-system/` | Os endereços para a pasta da mudança quebram ao arquivar | Ajustar no arquivamento |
+| Barra inferior | `AGENTS.md` e a regra 03 diziam "Explorar" na quarta aba. O app tem "Proventos" | Corrigido |
