@@ -1017,3 +1017,26 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2580 testes verd
 ### Decisão do responsável: código sem uso (28/12/2026)
 
 Aprovada a remoção, na onda 9, de nove itens sem uso fora do próprio arquivo, do catálogo ou de testes: `AllocationTargetsDialog`, `ReturnsAudit`, `PortfolioPricingGaps`, `CandlestickChartWidget`, `CntTradingViewHeightHelper`, `CntDensityListRow`, `CntPagedEmptyState`, `DividendKpiCard` e `test/widgetbook/phase2_capture.dart`, com as histórias, imagens e testes que só existem por causa deles. `ManagementReturns` fica: `portfolio_issues_page.dart` ainda o cita. Antes de apagar cada um, conferir de novo que não ganhou uso nas ondas 8 e 10.
+
+### Onda 8, PR 8.10
+
+Acabamento da onda 8, oito itens. Com valores ocultos, só dinheiro e quantidade ficam cobertos. A especificação do shell e [tokens.md](tokens.md) 4.3 já dizem isso.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| componentes.md, barra `weight`, e padroes.md, "Somem barras de peso" | Os dois textos ainda mandam esconder o peso. A decisão do responsável vale, e a barra fica visível | Corrigir os dois |
+| Preço médio | Fica coberto no trilho de `CntRangeBar`. Com o resultado % visível e a cotação pública, dá para calculá-lo | Decidir |
+| Continuam cobertos | Pendências da carteira, Imposto de Renda, prazos, datas e número mágico da Independência, histórico de movimentações, notas do extrato, ordem e cor do mapa e `StockIncomeCard` | Confirmar |
+| Passaram a aparecer | Além dos percentuais: oscilação, reação à bolsa, retorno pelo risco, diversificação, datas e contagem de pagamentos. Nenhum é dinheiro nem quantidade | Confirmar |
+| `CntDelta.money` | Com percentual, ainda esconde os dois juntos. Na renda fixa do Raio-X o percentual foi separado do dinheiro | Onda 10 |
+| Campos de aporte | Com valores ocultos, "Aporte planejado" e "Aporte simulado" ficam só para leitura | Registrar em telas.md |
+| `CntNumberField` | O padrão segue em 2 casas. No campo de 2 casas, o ponto digitado separa milhar; acima disso, o ponto de um valor colado é decimal. O meio centavo arredonda para o par | Registrar em componentes.md |
+| Registro | A conferência mostra preço e quantidade com vírgula e separador de milhar. O valor gravado não mudou | Nenhum |
+| telas.md 8, topo de Metas | A barra com a meta substitui a rosca em todas as larguras. Com isso, `showList` deixa de ter uso nesta tela | Nenhum |
+| graficos.md, legenda | Abaixo de 420 px, a legenda dos gráficos de barras quebra em linhas. A de linhas continua com rolagem | Corrigir graficos.md |
+| Esqueletos do Mercado | Duas medidas foram para a escala: 42 para 40 e 56 para 48 | Nenhum |
+| Observação do Imposto de Renda | Continua em `TextFormField`: `CntTextField` não tem várias linhas | Onda 9 |
+
+Inventário de literais, antes e depois: tamanho de fonte 12 e 9; duração 6 e 5; alfa 23 e 22; `EdgeInsets` 22 e 20; `SizedBox` 41 e 24. Raio (12), cor (20) e tamanho de ícone (22) não mudaram. Controles do Material: `FilledButton` 2 e 1, `TextButton` 2 e 1, `TextField` 2 e 1, `Tooltip` 1 e 0. `OutlinedButton` (3), `TextFormField` (1) e `Divider` (2) não mudaram. O que resta está em código aprovado para remoção, no PDF do imposto ou tem função própria.
+
+Conferência visual em imagens geradas por teste, com valores ocultos e dados fictícios: Meus ativos, Raio-X, Risco, Metas e Proventos, em 1440 px no escuro e 390 px no claro. As de Metas não foram guardadas. Não vistos em imagem: Visão geral, Independência, Notas e Simulações com valores ocultos, o mapa anual de Proventos, Registro, a legenda de barras com duas séries e a sanfona com resumo em duas linhas no celular, texto ampliado, leitor de tela e aparelhos.
