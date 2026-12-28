@@ -153,7 +153,7 @@ class _PinArtPainter extends CustomPainter {
       paintPin(canvas, peak, pin);
       return;
     }
-    if (ripple case final wave?) {
+    if (ripple case final wave? when wave.value > 0 && wave.value < 1) {
       paintRipple(canvas, at(to), line, wave.value);
     }
     paintEndDot(canvas, at(to), line);

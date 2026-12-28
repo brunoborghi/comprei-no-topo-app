@@ -18,6 +18,9 @@ abstract interface class DevicePreferences {
   bool get reduceMotion;
   AppDensityPreference get density;
 
+  /// Um destaque de `CntMoment` já mostrado. O nome não leva valor.
+  bool momentSeen(String event);
+
   Future<void> setLightTheme(bool light);
   Future<void> setMasked(bool masked);
   Future<void> setPageSize(int size);
@@ -25,4 +28,5 @@ abstract interface class DevicePreferences {
   Future<void> setHighContrast(bool enabled);
   Future<void> setReduceMotion(bool enabled);
   Future<void> setDensity(AppDensityPreference density);
+  Future<void> markMomentSeen(String event);
 }

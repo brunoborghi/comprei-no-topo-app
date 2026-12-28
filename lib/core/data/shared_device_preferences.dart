@@ -15,6 +15,10 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _contrast = 'comprei_no_topo_high_contrast';
   static const _motion = 'comprei_no_topo_reduce_motion';
   static const _density = 'comprei_no_topo_density_mode';
+  static const _moments = 'comprei_no_topo_moments';
+
+  /// Os mais recentes bastam: um evento antigo não volta a ser disparado.
+  static const _momentLimit = 200;
 
   T? _value<T>(String key) {
     final value = _store.get(key);
@@ -69,4 +73,23 @@ final class SharedDevicePreferences implements DevicePreferences {
   @override
   Future<void> setDensity(AppDensityPreference density) =>
       _store.setString(_density, density.value);
+
+  List<String> get _seen => (_value<List<Object?>>(_moments) ?? const [])
+      .whereType<String>()
+      .toList();
+
+  @override
+  bool momentSeen(String event) => _seen.contains(event);
+
+  @override
+  Future<void> markMomentSeen(String event) {
+    final seen = _seen
+      ..remove(event)
+      ..add(event);
+    final extra = seen.length - _momentLimit;
+    return _store.setStringList(
+      _moments,
+      extra > 0 ? seen.sublist(extra) : seen,
+    );
+  }
 }

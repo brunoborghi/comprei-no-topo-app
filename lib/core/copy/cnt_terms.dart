@@ -163,6 +163,9 @@ enum CntTerm {
     required this.shortLabel,
     required this.technical,
     required this.help,
+    // Os textos entram com a origem dos números, na tarefa 10B do ds-cume.
+    // ignore: unused_element_parameter
+    this.calculation,
   });
 
   final String label;
@@ -171,4 +174,7 @@ enum CntTerm {
   /// Shown in the help and accepted by the global search.
   final String technical;
   final String help;
+
+  /// "Como calculamos". Sem texto, a ajuda não mostra a seção.
+  final String? calculation;
 }

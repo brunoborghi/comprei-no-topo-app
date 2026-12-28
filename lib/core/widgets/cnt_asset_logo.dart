@@ -229,7 +229,7 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
         foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(
-            color: c.highContrast ? c.borderStrong : c.borderFaint,
+            color: c.highContrast ? c.borderStrong : c.borderSubtle,
           ),
         ),
         // Branco nos dois temas: muitos logotipos são escuros e transparentes.

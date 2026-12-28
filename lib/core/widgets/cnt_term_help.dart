@@ -38,6 +38,13 @@ class _TermText extends StatelessWidget {
           Semantics(header: true, child: Text(term.label, style: t.bodyStrong)),
         if (detail != null) Text(detail!, style: t.bodyStrong),
         Text(term.help, style: t.body),
+        if (term.calculation case final calculation?) ...[
+          Semantics(
+            header: true,
+            child: Text('Como calculamos', style: t.bodyStrong),
+          ),
+          Text(calculation, style: t.body),
+        ],
         Text(
           'Também chamado de: ${term.technical}',
           style: t.caption.copyWith(color: context.cnt.textSecondary),

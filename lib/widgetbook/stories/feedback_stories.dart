@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
@@ -167,6 +168,42 @@ final feedbackStories = <CatalogStory>[
               open: (context) => ScaffoldMessenger.of(
                 context,
               ).showSnackBar(cntSnackBar(message, type: type, action: action)),
+            ),
+          ),
+        ),
+    ],
+  ),
+  CatalogStory(
+    'CntMoment',
+    StoryFamily.feedback,
+    'Um dos quatro momentos: novo Topo, meta, importação e primeiro registro.\n'
+        'Uma vez por evento, 6 s. Com valores ocultos, o título perde o número.',
+    (_) => [
+      for (final (label, size) in const [
+        ('Computador', Size(760, 220)),
+        ('Celular', Size(390, 480)),
+      ])
+        (
+          label,
+          ScaffoldMessenger(
+            child: StoryStage(
+              size: size,
+              child: SnackBarTheme(
+                data: SnackBarThemeData(
+                  insetPadding: CntTheme.toastInsets(size.width),
+                ),
+                child: const Scaffold(),
+              ),
+              open: (context) => ScaffoldMessenger.of(context).showSnackBar(
+                CntToast(
+                  duration: CntMoment.duration,
+                  content: const CntMoment(
+                    title: 'Novo topo',
+                    amount: 189400,
+                    message: 'Sua carteira passou do maior valor até hoje.',
+                  ),
+                ),
+              ),
             ),
           ),
         ),
