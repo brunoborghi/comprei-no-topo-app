@@ -112,20 +112,33 @@ void main() {
         sp500Pct: 0,
       ),
     ];
-    for (final (keys, text) in [
+    for (final (keys, answer, text) in [
       (
         {BenchmarkSeriesKey.cdi, BenchmarkSeriesKey.ibov},
+        '7,0% em 2 meses, 1,2 p.p. acima do CDI.',
         '1,17 p.p. acima do CDI',
       ),
       (
         {BenchmarkSeriesKey.ibov, BenchmarkSeriesKey.cdi},
+        '7,0% em 2 meses, 2,0 p.p. abaixo do IBOV.',
         '2,00 p.p. abaixo do',
       ),
     ]) {
       await pump(
         tester,
-        CntBenchmarkReturnChart(data: data, activeBenchmarks: keys),
+        CntBenchmarkReturnChart(
+          key: ValueKey(answer),
+          data: data,
+          activeBenchmarks: keys,
+        ),
       );
+      // Em repouso, a resposta. Com um ponto escolhido, a distância dele.
+      expect(find.text(answer), findsOneWidget);
+      expect(find.textContaining(text), findsNothing);
+      final plot = find.byKey(const ValueKey('cnt-plot'));
+      await tester.tapAt(tester.getTopRight(plot) + const Offset(-70, 40));
+      await tester.pumpAndSettle();
+      expect(find.text(answer), findsNothing);
       expect(find.textContaining(text), findsOneWidget);
     }
   });

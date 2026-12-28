@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -16,6 +17,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
@@ -45,6 +47,15 @@ Widget _columns(List<Widget> cells) => Row(
   ],
 );
 
+CntReadout _summit({double? peak = 189400, bool masked = false}) =>
+    summitReadout(
+      current: 184286,
+      peak: peak,
+      asOf: DateTime(2026, 12, 28),
+      peakDate: DateTime(2026, 10, 28),
+      masked: masked,
+    );
+
 Widget _record((String, String, String, double) position) => Builder(
   builder: (context) => CntRecord(
     leading: CntAssetLogo(ticker: position.$1),
@@ -55,6 +66,36 @@ Widget _record((String, String, String, double) position) => Builder(
 );
 
 final dataStories = <CatalogStory>[
+  CatalogStory(
+    'CntReadoutText',
+    StoryFamily.data,
+    'A resposta de um gráfico em uma frase, antes do desenho. Vem de cnt_readouts.dart.',
+    (_) => [
+      (
+        'Normal',
+        storyColumn([
+          for (final readout in [
+            _summit(),
+            returnReadout(pct: 24.1, months: 16, benchmarkPct: 18.3),
+            contributionReadout(const [
+              (name: 'Ações BR', value: 4600),
+              (name: 'FIIs', value: 2700),
+              (name: 'ETFs', value: 2700),
+            ]),
+          ])
+            CntReadoutText(readout),
+        ]),
+      ),
+      (
+        'Dados insuficientes',
+        storyColumn([
+          CntReadoutText(_summit(peak: null)),
+          CntReadoutText(returnReadout(pct: null, months: 0)),
+        ]),
+      ),
+      ('Valores ocultos', CntReadoutText(_summit(masked: true))),
+    ],
+  ),
   CatalogStory(
     'CntAmount',
     StoryFamily.data,

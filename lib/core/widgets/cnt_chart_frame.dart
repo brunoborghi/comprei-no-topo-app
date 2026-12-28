@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_downsample.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -17,6 +18,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
@@ -125,6 +127,8 @@ class CntChartFrame extends StatefulWidget {
     this.totalLabel,
     this.change = CntReadingChange.none,
     this.note,
+    this.readout,
+    this.showReadout = true,
     this.shortFormat,
     this.marks = const [],
     this.currentIndex,
@@ -166,6 +170,13 @@ class CntChartFrame extends StatefulWidget {
   /// Frase sob o valor da leitura. Recebe nulo quando a leitura é a do período
   /// inteiro. Quem escreve cuida dos valores ocultos.
   final String? Function(int? index)? note;
+
+  /// A resposta do gráfico em uma frase, de `cnt_readouts.dart`. Fica no lugar da
+  /// [note] até que um ponto seja escolhido.
+  final CntReadout? readout;
+
+  /// Falso quando a tela já traz a frase: sobra só o leitor de tela.
+  final bool showReadout;
 
   /// Valor no fim da linha e sobre a barra. Sem ele, dinheiro usa a forma curta
   /// e o resto, [format].
@@ -652,7 +663,10 @@ class _CntChartFrameState extends State<CntChartFrame>
       focusNode: _focus,
       onKeyEvent: _handleKey,
       child: Semantics(
-        label: summary,
+        label: [
+          if (widget.readout case final readout?) readout.spoken,
+          summary,
+        ].join(' '),
         value: widget.totalLabel != null && _unchosen(null)
             ? [
                 widget.totalLabel!,

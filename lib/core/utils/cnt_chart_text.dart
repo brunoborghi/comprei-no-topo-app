@@ -15,6 +15,9 @@ const _months = {
   'dez': 'dezembro',
 };
 
+/// De janeiro a dezembro.
+final monthNames = List<String>.unmodifiable(_months.values);
+
 final _monthYear = RegExp(r'^([a-zç]{3})/(?:\d{2})?(\d{2})$');
 final _day = RegExp(r'^(\d{2}/\d{2})/(?:\d{2})?(\d{2})$');
 
@@ -151,10 +154,15 @@ String tenorLabel(String label) {
 
 /// Distância entre duas taxas: "5,8 p.p. acima do CDI". [than] traz a
 /// preposição.
-String? pointsApart(double? value, double? base, String than) {
+String? pointsApart(
+  double? value,
+  double? base,
+  String than, {
+  int decimals = 2,
+}) {
   final change = chartChange(base, value);
   if (change == null || !change.amount.isFinite) return null;
-  final gap = CntFormat.decimal(change.amount.abs());
+  final gap = CntFormat.decimal(change.amount.abs(), decimals: decimals);
   if (!gap.contains(RegExp('[1-9]'))) return 'Igual ${_joined(than)}';
   return '$gap p.p. ${change.amount > 0 ? 'acima' : 'abaixo'} $than';
 }
