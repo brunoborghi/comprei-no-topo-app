@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -93,9 +94,7 @@ void main() {
   }
 
   Finder field(String label) => find.descendant(
-    of: find
-        .ancestor(of: find.text(label), matching: find.byType(CntFieldWell))
-        .first,
+    of: find.byWidgetPredicate((w) => w is CntFieldWell && w.label == label),
     matching: find.byType(TextField),
   );
 
@@ -150,10 +149,10 @@ void main() {
 
       await tester.enterText(field('Quantidade'), '2,5');
       if (scenario == 'cotação') {
-        await tap('Usar');
+        await tap('Usar preço atual');
         expect(
           tester
-              .widget<TextField>(find.byKey(const Key('composer_unit_price')))
+              .widget<TextField>(field('Preço unitário'))
               .controller!
               .text
               .replaceAll(',', '.'),
@@ -177,7 +176,7 @@ void main() {
       await tester.ensureVisible(confirm);
       await tester.tap(confirm);
       await tester.tap(confirm);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       if (scenario == 'revisão') {
         verifyNever(() => bloc.add(any()));
         expect(find.text('Revisar venda'), findsOneWidget);
@@ -383,16 +382,10 @@ void main() {
           );
           await tester.tap(find.text('Abrir arquivos'));
           await tester.pumpAndSettle();
-          expect(
-            find.textContaining('carregar a importação'),
-            findsOneWidget,
-          );
+          expect(find.textContaining('carregar a importação'), findsOneWidget);
           await tester.tap(find.text('Exportar').first);
           await tester.pumpAndSettle();
-          expect(
-            find.text('Escolha o formato'),
-            findsOneWidget,
-          );
+          expect(find.text('Escolha o formato'), findsOneWidget);
           await tester.tap(find.text('Importar').first);
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('Tentar de novo'));
@@ -524,12 +517,16 @@ void main() {
     when(() => bloc.state).thenReturn(
       initial.copyWith(snapshot: PortfolioSnapshot(customProducts: [product])),
     );
-    await host(tester, bloc, const CustomProductsOverlay());
+    await host(
+      tester,
+      bloc,
+      const SingleChildScrollView(child: CustomProductsOverlay()),
+    );
     await tester.enterText(field('Nome do produto'), 'Outro produto');
     final code = field('Código ou apelido');
     await tester.enterText(code, 'abc');
     await tester.pumpAndSettle();
-    final save = find.text('Salvar produto no catálogo');
+    final save = find.text('Salvar produto');
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
@@ -569,25 +566,25 @@ void main() {
     String value(String name) =>
         tester.widget<TextField>(field(name)).controller!.text;
     expect(value('Instituição'), isEmpty);
-    expect(value('Taxa *'), isEmpty);
-    final dropdown = find.byType(CntDropdown<String?>).first;
+    expect(value('Taxa'), isEmpty);
+    final dropdown = find.byType(CntDropdown<String>).first;
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ABC — Fundo teste').last);
+    await tester.tap(find.text('ABC · Fundo teste').last);
     await tester.pumpAndSettle();
     expect(value('Instituição'), product.institution);
-    await tester.enterText(field('Valor do aporte *'), '100');
+    await tester.enterText(field('Valor do aporte'), '100');
     await tester.ensureVisible(dropdown);
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+ Novo produto customizado').last);
+    await tester.tap(find.text('Novo produto').last);
     await tester.pumpAndSettle();
     for (final name in [
       'Código',
       'Instituição',
       'Nome do produto',
-      'Taxa *',
-      'Valor do aporte *',
+      'Taxa',
+      'Valor do aporte',
     ]) {
       expect(value(name), isEmpty, reason: name);
     }
@@ -677,8 +674,7 @@ void main() {
       await tester.tap(find.text('Abrir venda'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Quantidade'), '2');
-      // The input has a separate editorial label rather than native decoration.
-      final unit = find.byType(TextField).at(2);
+      final unit = field('Preço unitário');
       await tester.enterText(unit, '10');
       final review = find.text('Revisar venda');
       await tester.ensureVisible(review);
@@ -691,7 +687,8 @@ void main() {
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.tap(button);
-      await tester.pumpAndSettle();
+      // A espera do botão gira até a resposta.
+      await tester.pump(const Duration(seconds: 1));
       verify(() => bloc.add(any(that: isA<PortfolioTransactionRecorded>())))
           .called(1);
       expect(find.text('Registrando…'), findsOneWidget);
@@ -715,15 +712,15 @@ void main() {
       when(() => bloc.newAttemptId()).thenReturn('second-attempt');
       await tester.ensureVisible(button);
       await tester.tap(button);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       states.add(
         initial.copyWith(
           transactionStatus: PortfolioTransactionStatus.confirmed,
           transactionAttemptId: 'unrelated-attempt',
         ),
       );
-      await tester.pumpAndSettle();
-      expect(find.text('Registrar venda'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(QuickComposerSheet), findsOneWidget);
       states.add(
         initial.copyWith(
           transactionStatus: PortfolioTransactionStatus.confirmed,
@@ -735,4 +732,134 @@ void main() {
       expect(find.text('Abrir venda'), findsOneWidget);
     },
   );
+
+  group('Registro aberto como camada', () {
+    Future<_Portfolio> launch(
+      WidgetTester tester, {
+      double width = 1200,
+      TransactionType type = TransactionType.compra,
+      String? ticker,
+      MarketSearchState found = const MarketSearchState(),
+    }) async {
+      size(tester, width, 900);
+      final bloc = portfolio();
+      final search = _Search();
+      when(() => search.state).thenReturn(found);
+      when(() => search.stream).thenAnswer((_) => const Stream.empty());
+      when(() => search.close()).thenAnswer((_) async {});
+      getIt.registerFactory<MarketSearchBloc>(() => search);
+      addTearDown(() => getIt.unregister<MarketSearchBloc>());
+      await host(
+        tester,
+        bloc,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => QuickComposerSheet.show(
+              context,
+              initialTxType: type,
+              initialTicker: ticker,
+            ),
+            child: const Text('Abrir'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      return bloc;
+    }
+
+    final sheet = find.byType(QuickComposerSheet);
+    final question = find.text('Descartar alterações?');
+
+    for (final width in [390.0, 1200.0]) {
+      testWidgets('Esc na revisão pergunta e o rascunho fica $width', (
+        tester,
+      ) async {
+        await launch(
+          tester,
+          width: width,
+          type: TransactionType.venda,
+          ticker: 'TESTE3',
+        );
+        await tester.enterText(field('Quantidade'), '2');
+        await tester.enterText(field('Preço unitário'), '10');
+        await tester.ensureVisible(find.text('Revisar venda'));
+        await tester.tap(find.text('Revisar venda'));
+        await tester.pumpAndSettle();
+        expect(find.text('Revisão'), findsOneWidget);
+
+        // O botão que tinha o foco sumiu com a troca de passo.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(question, findsOneWidget);
+        await tester.tap(find.text('Continuar editando'));
+        await tester.pumpAndSettle();
+        expect(find.text('Revisão'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Cancelar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Descartar'));
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing);
+      });
+    }
+
+    testWidgets('data apagada impede o registro', (tester) async {
+      final bloc = await launch(tester, ticker: 'TESTE3');
+      await tester.enterText(field('Quantidade'), '2');
+      await tester.enterText(field('Preço unitário'), '10');
+      await tester.enterText(field('Data'), '');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registrar compra').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Informe a data.'), findsOneWidget);
+      verifyNever(() => bloc.add(any()));
+    });
+
+    testWidgets('sugestão vira o cartão do ativo e Trocar volta à busca', (
+      tester,
+    ) async {
+      await launch(
+        tester,
+        found: const MarketSearchState(
+          status: MarketSearchStatus.ready,
+          query: 'HGLG',
+          results: [
+            MarketSearchItemEntity(
+              symbol: 'HGLG11.SA',
+              displayTicker: 'HGLG11',
+              name: 'Pátria Logística',
+              exchange: 'B3',
+              quoteType: 'FII',
+              assetClass: 'FIIs',
+              price: 160.25,
+              changePct: 0.5,
+            ),
+          ],
+        ),
+      );
+      await tester.enterText(field('Ativo'), 'HGLG');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pátria Logística · B3'));
+      await tester.pumpAndSettle();
+      expect(field('Ativo'), findsNothing);
+      expect(find.text(AssetClass.fiis.label), findsOneWidget);
+      await tester.tap(find.text('Usar preço atual'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(field('Preço unitário')).controller!.text,
+        '160.25',
+      );
+      await tester.tap(find.text('Trocar'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(field('Ativo')).focusNode!.hasFocus,
+        isTrue,
+      );
+      expect(
+        tester.widget<TextField>(field('Preço unitário')).controller!.text,
+        isEmpty,
+      );
+    });
+  });
 }

@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
@@ -20,6 +21,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -177,7 +179,10 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                   cntSnackBar(
                     state.readFailed
                         ? 'Movimentação confirmada. Atualize a carteira para conferir os saldos.'
-                        : 'Movimentação registrada.',
+                        : recordedMessage(
+                            state,
+                            masked: context.read<PrivacyCubit>().state,
+                          ),
                     type: state.readFailed
                         ? CntNoticeType.warning
                         : CntNoticeType.success,
@@ -293,4 +298,21 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
       ),
     );
   }
+}
+
+/// "Compra de 10 PETR4 registrada." Com valores ocultos, sem a quantidade.
+String recordedMessage(PortfolioState state, {required bool masked}) {
+  final tx = state.snapshot.transactions
+      .where((tx) => tx.id == state.undoTransactionId)
+      .firstOrNull;
+  final ticker = tx?.ticker ?? '';
+  if (tx == null || ticker.isEmpty) return 'Movimentação registrada.';
+  final trade =
+      tx.type == TransactionType.compra || tx.type == TransactionType.venda;
+  if (!trade) return 'Movimentação em $ticker registrada.';
+  final quantity = tx.quantity;
+  final amount = masked || quantity == null
+      ? ''
+      : '${CntFormat.quantity(quantity)} ';
+  return '${tx.type.label} de $amount$ticker registrada.';
 }

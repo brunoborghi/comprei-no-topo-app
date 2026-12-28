@@ -268,7 +268,8 @@ void main() {
       expect(find.text(AssetClass.fiis.label), findsOneWidget);
       // Another ticker drops the class that was filled in.
       await tester.enterText(ticker, 'XXXX3');
-      await tester.pumpAndSettle();
+      // A busca no mercado segue em andamento, com o arco girando.
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text(AssetClass.fiis.label), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -277,6 +278,8 @@ void main() {
       await open(
         tester,
         found: const MarketSearchState(
+          status: MarketSearchStatus.ready,
+          query: 'HGLG11',
           results: [
             MarketSearchItemEntity(
               symbol: 'HGLG11.SA',

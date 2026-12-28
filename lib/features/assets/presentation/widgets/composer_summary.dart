@@ -1,84 +1,61 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The caller supplies localized values including currency and units.
+/// O que vai ser gravado, linha a linha, com o total no fim. Quem chama já
+/// entrega os textos com moeda e unidade.
 class ComposerSummary extends StatelessWidget {
   const ComposerSummary({
     super.key,
-    required this.ticker,
-    required this.quantity,
-    required this.unitPrice,
-    required this.fees,
-    required this.date,
+    required this.rows,
     required this.total,
     required this.sale,
     required this.usd,
   });
 
-  final String ticker, quantity, unitPrice, fees, date, total;
+  /// Texto vazio aparece como "A informar".
+  final Map<String, String> rows;
+  final String total;
   final bool sale, usd;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.cntText;
-    final c = context.cnt;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.elevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                sale ? 'Resumo da venda' : 'Resumo da movimentação',
-                style: t.sectionTitle,
-              ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CntSpace.x4,
+    children: [
+      CntKeyValueList(
+        children: [
+          for (final MapEntry(:key, :value) in rows.entries)
+            CntKeyValue(
+              label: key,
+              value: Text(value.isEmpty ? 'A informar' : value),
             ),
-            for (final entry in {
-              'Ativo': ticker,
-              'Data': date,
-              'Quantidade': quantity,
-              'Preço por unidade': unitPrice,
-              'Taxas': fees,
-              'Total bruto em reais': total,
-            }.entries) ...[
-              const SizedBox(height: 12),
-              MergeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(entry.key, style: t.label),
-                    Text(
-                      entry.value.isEmpty ? 'A informar' : entry.value,
-                      style: t.tableValue,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (usd) ...[
-              const SizedBox(height: 12),
-              Text(
-                'Confira o total em reais com a nota da corretora.',
-                style: t.body,
-              ),
-            ],
-            if (sale) ...[
-              const SizedBox(height: 12),
-              Text(
-                'Este registro atualiza sua carteira. Nenhuma ordem será enviada à corretora.',
-                style: t.body,
-              ),
-            ],
-          ],
-        ),
+          ComposerTotal(total),
+        ],
       ),
-    );
-  }
+      if (usd)
+        const CntNotice(
+          type: CntNoticeType.info,
+          size: CntNoticeSize.sm,
+          message: 'Confira o total em reais com a nota da corretora.',
+        ),
+      if (sale)
+        const CntNotice(
+          type: CntNoticeType.info,
+          size: CntNoticeSize.sm,
+          message: 'Nenhuma ordem será enviada à corretora.',
+        ),
+    ],
+  );
+}
+
+/// O total nunca é abreviado: é o que a pessoa confere com a nota.
+class ComposerTotal extends CntKeyValue {
+  ComposerTotal(String total, {super.key})
+    : super(
+        label: 'Total bruto em reais',
+        kind: CntKeyValueKind.emphasis,
+        value: Text(total),
+      );
 }

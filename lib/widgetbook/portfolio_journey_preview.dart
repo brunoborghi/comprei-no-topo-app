@@ -162,11 +162,13 @@ class CatalogComposerPreview extends StatelessWidget {
       Text('Revisão · dados fictícios', style: context.cntText.sectionTitle),
       const SizedBox(height: 16),
       ComposerSummary(
-        ticker: sale ? 'TEST3' : 'DEMO',
-        quantity: '4 un',
-        unitPrice: sale ? r'R$ 25,00' : r'US$ 25,00',
-        fees: r'R$ 1,00',
-        date: '10/04/2026',
+        rows: {
+          'Ativo': sale ? 'TEST3' : 'DEMO',
+          'Data': '10/04/2026',
+          'Quantidade': '4',
+          'Preço por unidade': sale ? r'R$ 25,00' : r'US$ 25,00',
+          'Taxas': r'R$ 1,00',
+        },
         total: sale ? r'R$ 100,00' : r'R$ 500,00',
         sale: sale,
         usd: !sale,

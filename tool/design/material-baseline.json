@@ -1,7 +1,5 @@
 {
   "FilledButton": {
-    "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 1,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/tax_balance.dart": 1,
@@ -22,7 +20,6 @@
   "OutlinedButton": {
     "lib/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart": 2,
     "lib/features/assets/presentation/pages/assets_page.dart": 1,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_details.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 1,
     "lib/features/dividends/presentation/widgets/monthly_income_summary.dart": 1,
@@ -42,8 +39,6 @@
     "lib/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart": 1,
     "lib/features/assets/presentation/pages/assets_page.dart": 1,
     "lib/features/assets/presentation/widgets/asset_perspectives.dart": 1,
-    "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 1,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 2,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_statement.dart": 1,
     "lib/features/dividends/presentation/pages/ledger_panel.dart": 3,
@@ -79,8 +74,6 @@
   "IconButton": {
     "lib/features/assets/presentation/pages/assets_page.dart": 2,
     "lib/features/assets/presentation/widgets/asset_perspectives.dart": 1,
-    "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 1,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_statement.dart": 1,
     "lib/features/dividends/presentation/pages/ledger_panel.dart": 3,
     "lib/features/dividends/presentation/widgets/ledger_date_range.dart": 1,
@@ -99,10 +92,6 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 1
   },
   "TextField": {
-    "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 4,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_custom.dart": 5,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 2,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet_standard.dart": 4,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_statement.dart": 1,
     "lib/features/dividends/presentation/pages/ledger_panel.dart": 1,
     "lib/features/dividends/presentation/widgets/ledger_date_range.dart": 1,
@@ -145,8 +134,6 @@
   "Divider": {
     "lib/features/assets/presentation/pages/assets_page.dart": 1,
     "lib/features/assets/presentation/widgets/asset_perspectives.dart": 1,
-    "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 2,
-    "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_details.dart": 2,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_navigation.dart": 1,
     "lib/features/dividends/presentation/widgets/income_heatmap.dart": 1,
@@ -178,14 +165,11 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 2
   },
   "showDialog": {
-    "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_asset_picker.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1
   },
-  "showModalBottomSheet": {
-    "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1
-  },
+  "showModalBottomSheet": {},
   "Tooltip": {
     "lib/features/assets/presentation/pages/assets_page.dart": 1,
     "lib/features/assets/presentation/widgets/asset_perspectives.dart": 2,

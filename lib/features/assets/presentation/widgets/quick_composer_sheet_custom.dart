@@ -1,224 +1,170 @@
 part of 'quick_composer_sheet.dart';
 
+/// Opção do seletor que abre um cadastro em branco.
+const _newProduct = '';
+
 extension _Custom on _QuickComposerSheetState {
+  static const _categories = {
+    'VGBL': 'VGBL',
+    'PGBL': 'PGBL',
+    'Renda Fixa Customizada': 'Renda fixa',
+    'Fundo': 'Fundo',
+    'Outro': 'Outro',
+  };
+
+  void _revalidate(String _) {
+    if (_showErrors) _updateView(() {});
+  }
+
   Widget _buildCustomProductFields(
     BuildContext context,
     List<CustomProductEntity> products,
   ) {
-    final t = context.cntText;
-
+    final locked = _selectedCustomProductId != null;
+    // Um rascunho recuperado pode trazer a categoria de um cadastro antigo.
+    final categories = {
+      ..._categories,
+      if (!_categories.containsKey(_customCategory))
+        _customCategory: _customCategory,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
       children: [
-        if (products.isNotEmpty) ...[
-          CntFieldWell(
+        if (products.isNotEmpty)
+          CntSelectField<String>(
             label: 'Produto cadastrado',
-            hint: 'Ou crie um novo abaixo',
-            padding: EdgeInsets.zero,
-            child: CntDropdown<String?>(
-              value: products.any((p) => p.id == _selectedCustomProductId)
-                  ? _selectedCustomProductId
-                  : null,
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('+ Novo produto customizado'),
-                ),
-                for (final p in products)
-                  DropdownMenuItem<String?>(
-                    value: p.id,
-                    child: Text(
-                      '${p.code} — ${p.name}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: (id) {
-                CntHaptics.selection();
-                _updateView(() {
-                  if (_selectedCustomProductId == id) return;
-                  _resetProduct();
-                  _selectedCustomProductId = id;
-                  if (id != null) {
-                    final match = products.firstWhere((p) => p.id == id);
-                    _tickerCtrl.text = match.code;
-                    _nameCtrl.text = match.name;
-                    _customCategory = match.category;
-                    _institutionCtrl.text = match.institution;
-                    _curveType = match.curveType;
-                    _rateCtrl.text = OrderAmounts.plain(match.rateValue);
-                  }
-                });
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        CntFieldPair(
-          first: CntFieldWell(
-            label: 'Código',
-            readOnly: _selectedCustomProductId != null,
-            errorText: _showErrors ? _validate(_tickerCtrl) : null,
-            child: TextField(
-              readOnly: _selectedCustomProductId != null,
-              controller: _tickerCtrl,
-              focusNode: _fieldFocus[_tickerCtrl],
-              textInputAction: TextInputAction.next,
-              onChanged: (_) {
-                if (_showErrors) _updateView(() {});
-              },
-              textCapitalization: TextCapitalization.characters,
-              style: t.bodySemiBold,
-              decoration: CntFieldWell.innerDecoration(
-                context,
-                hintText: 'VGBL-IPCA',
-              ),
-            ),
-          ),
-          second: CntFieldWell(
-            label: 'Categoria',
-            padding: EdgeInsets.zero,
-            child: CntDropdown<String>(
-              value: _customCategory,
-              items: const [
-                DropdownMenuItem(value: 'VGBL', child: Text('VGBL')),
-                DropdownMenuItem(value: 'PGBL', child: Text('PGBL')),
-                DropdownMenuItem(
-                  value: 'Renda Fixa Customizada',
-                  child: Text('Renda Fixa Custom.'),
-                ),
-                DropdownMenuItem(value: 'Fundo', child: Text('Fundo')),
-                DropdownMenuItem(value: 'Outro', child: Text('Outro')),
-              ],
-              onChanged: (v) {
-                if (v != null) {
-                  CntHaptics.selection();
-                  _updateView(() => _customCategory = v);
-                }
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        CntFieldWell(
-          label: 'Instituição',
-          readOnly: _selectedCustomProductId != null,
-          errorText: _showErrors ? _validate(_institutionCtrl) : null,
-          child: TextField(
-            key: const Key('composer_institution'),
-            controller: _institutionCtrl,
-            focusNode: _fieldFocus[_institutionCtrl],
-            textInputAction: TextInputAction.next,
-            onChanged: (_) {
-              if (_showErrors) _updateView(() {});
+            value: products.any((p) => p.id == _selectedCustomProductId)
+                ? _selectedCustomProductId
+                : _newProduct,
+            options: {
+              _newProduct: 'Novo produto',
+              for (final p in products) p.id: '${p.code} · ${p.name}',
             },
-            readOnly: _selectedCustomProductId != null,
-            decoration: CntFieldWell.innerDecoration(
-              context,
-              hintText: 'Nome da instituição',
-            ),
+            onChanged: (choice) {
+              final id = choice == _newProduct ? null : choice;
+              if (_selectedCustomProductId == id) return;
+              CntHaptics.selection();
+              _updateView(() {
+                _resetProduct();
+                _selectedCustomProductId = id;
+                if (id == null) return;
+                final match = products.firstWhere((p) => p.id == id);
+                _setTicker(match.code);
+                _nameCtrl.text = match.name;
+                _customCategory = match.category;
+                _institutionCtrl.text = match.institution;
+                _curveType = match.curveType;
+                _rateCtrl.text = OrderAmounts.plain(match.rateValue);
+              });
+            },
           ),
-        ),
-        const SizedBox(height: 12),
-        CntFieldWell(
-          label: 'Nome do produto',
-          readOnly: _selectedCustomProductId != null,
-          child: TextField(
-            readOnly: _selectedCustomProductId != null,
-            controller: _nameCtrl,
-            style: t.body,
-            decoration: CntFieldWell.innerDecoration(
-              context,
-              hintText: 'Ex.: BTG Pactual Prev IPCA',
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         CntFieldPair(
-          first: CntFieldWell(
-            label: 'Curva anualizada *',
-            padding: EdgeInsets.zero,
-            child: CntDropdown<YieldCurveType>(
-              value: _curveType,
-              items: YieldCurveType.values
-                  .map(
-                    (ct) => DropdownMenuItem(value: ct, child: Text(ct.label)),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  CntHaptics.selection();
-                  if (_curveType != v) {
-                    _updateView(() {
-                      _curveType = v;
-                      _rateCtrl.clear();
-                    });
-                  }
-                }
-              },
-            ),
+          first: CntTextField(
+            label: 'Código',
+            hint: 'VGBL-IPCA',
+            readOnly: locked,
+            reserveMessage: false,
+            controller: _tickerCtrl,
+            focusNode: _fieldFocus[_tickerCtrl],
+            textInputAction: TextInputAction.next,
+            inputFormatters: const [_UpperCase()],
+            error: _showErrors ? _validate(_tickerCtrl) : null,
           ),
-          second: CntFieldWell(
-            label: 'Taxa *',
-            suffixText: _curveType == YieldCurveType.pctCdi
-                ? '% CDI'
-                : '% a.a.',
-
-            errorText: _showErrors ? _validate(_rateCtrl) : null,
-            child: TextField(
-              controller: _rateCtrl,
-              focusNode: _fieldFocus[_rateCtrl],
+          second: CntSelectField<String>(
+            label: 'Categoria',
+            value: _customCategory,
+            options: categories,
+            onChanged: (category) {
+              CntHaptics.selection();
+              _updateView(() => _customCategory = category);
+            },
+          ),
+        ),
+        CntTextField(
+          key: const Key('composer_institution'),
+          label: 'Instituição',
+          hint: 'Nome da instituição',
+          readOnly: locked,
+          reserveMessage: false,
+          controller: _institutionCtrl,
+          focusNode: _fieldFocus[_institutionCtrl],
+          textInputAction: TextInputAction.next,
+          onChanged: _revalidate,
+          error: _showErrors ? _validate(_institutionCtrl) : null,
+        ),
+        CntTextField(
+          label: 'Nome do produto',
+          hint: 'Ex.: BTG Pactual Prev IPCA',
+          optional: !locked,
+          readOnly: locked,
+          reserveMessage: false,
+          controller: _nameCtrl,
+          textInputAction: TextInputAction.next,
+        ),
+        CntFieldPair(
+          first: CntSelectField<YieldCurveType>(
+            label: 'Curva anualizada',
+            value: _curveType,
+            options: {
+              for (final type in YieldCurveType.values) type: type.label,
+            },
+            onChanged: (type) {
+              if (_curveType == type) return;
+              CntHaptics.selection();
+              _updateView(() {
+                _curveType = type;
+                _rateCtrl.clear();
+              });
+            },
+          ),
+          second: CntTextField(
+            label: 'Taxa',
+            suffix: _curveType == YieldCurveType.pctCdi
+                ? '% do CDI'
+                : '% ao ano',
+            reserveMessage: false,
+            controller: _rateCtrl,
+            focusNode: _fieldFocus[_rateCtrl],
+            textInputAction: TextInputAction.next,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: _revalidate,
+            error: _showErrors ? _validate(_rateCtrl) : null,
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x2,
+          children: [
+            CntTextField(
+              label: 'Valor do aporte',
+              prefix: 'R\$',
+              hint: '1.000,00',
+              reserveMessage: false,
+              controller: _totalCtrl,
+              focusNode: _fieldFocus[_totalCtrl],
               textInputAction: TextInputAction.next,
-              onChanged: (_) {
-                if (_showErrors) _updateView(() {});
-              },
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              style: t.tableValue,
-              decoration: CntFieldWell.innerDecoration(context),
+              onChanged: _revalidate,
+              error: _showErrors ? _validate(_totalCtrl) : null,
             ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        CntFieldWell(
-          label: 'Valor do aporte *',
-          prefixText: 'R\$',
-
-          errorText: _showErrors ? _validate(_totalCtrl) : null,
-          child: TextField(
-            controller: _totalCtrl,
-            focusNode: _fieldFocus[_totalCtrl],
-            textInputAction: TextInputAction.next,
-            onChanged: (_) {
-              if (_showErrors) _updateView(() {});
-            },
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: t.bodySemiBold,
-            decoration: CntFieldWell.innerDecoration(
-              context,
-              hintText: '1.000,00',
+            ValueListenableBuilder(
+              valueListenable: _totalCtrl,
+              builder: (context, value, _) => CntChoiceChips<int>(
+                label: 'Valores rápidos',
+                options: {
+                  for (final amount in const [500, 1000, 2500, 5000])
+                    amount:
+                        'R\$ ${CntFormat.decimal(amount.toDouble(), decimals: 0)}',
+                },
+                value: OrderAmounts.brl(value.text)?.round(),
+                onChanged: (amount) =>
+                    _updateView(() => _totalCtrl.text = '$amount,00'),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        ValueListenableBuilder(
-          valueListenable: _totalCtrl,
-          builder: (context, value, _) => Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final amt in const [500, 1000, 2500, 5000])
-                CntFilterChip(
-                  label:
-                      'R\$ ${CntFormat.decimal(amt.toDouble(), decimals: 0)}',
-                  selected: OrderAmounts.brl(value.text) == amt,
-                  onTap: () {
-                    _updateView(() => _totalCtrl.text = amt.toStringAsFixed(2));
-                  },
-                ),
-            ],
-          ),
+          ],
         ),
       ],
     );
@@ -273,13 +219,15 @@ extension _Custom on _QuickComposerSheetState {
     final invalid = _fields.keys
         .where((field) => order.validate(_fields[field]!) != null)
         .firstOrNull;
-    if (invalid != null) {
+    final dateMissing = _dateCtrl.text.isEmpty;
+    if (invalid != null || dateMissing) {
       CntHaptics.heavy();
       _updateView(() {
         _showErrors = true;
+        _dateMissing = dateMissing;
         _formError = null;
       });
-      focusInvalidField(_fieldFocus[invalid]!);
+      if (invalid != null) focusInvalidField(_fieldFocus[invalid]!);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -309,4 +257,15 @@ extension _Custom on _QuickComposerSheetState {
     });
     entries.record(draft);
   }
+}
+
+/// Códigos ficam sempre em maiúsculas.
+class _UpperCase extends TextInputFormatter {
+  const _UpperCase();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => newValue.copyWith(text: newValue.text.toUpperCase());
 }

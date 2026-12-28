@@ -688,6 +688,9 @@ class CntDialog extends StatelessWidget {
 
 /// Keyboard equivalent of system back for non-dismissible modal barriers.
 /// maybePop preserves PopScope guards during writes and nested confirmations.
+///
+/// O escopo próprio segura o foco dentro da camada quando ele é solto, para o
+/// Esc continuar valendo.
 class CntModalEscape extends StatelessWidget {
   const CntModalEscape({super.key, required this.child});
   final Widget child;
@@ -701,6 +704,6 @@ class CntModalEscape extends StatelessWidget {
         }
       },
     },
-    child: child,
+    child: FocusScope(autofocus: true, child: child),
   );
 }

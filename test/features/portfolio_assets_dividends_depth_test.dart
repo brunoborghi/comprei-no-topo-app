@@ -318,7 +318,10 @@ void main() {
           await tester.pumpAndSettle();
           final shortcut = find.text('10 un');
           final inactiveColor = tester.widget<Text>(shortcut).style!.color;
-          final quantity = find.byKey(const Key('composer_quantity'));
+          final quantity = find.descendant(
+            of: find.byKey(const Key('composer_quantity')),
+            matching: find.byType(TextField),
+          );
           expect(tester.widget<TextField>(quantity).controller!.text, isEmpty);
           await tester.enterText(quantity, '1');
           await tester.pump();
