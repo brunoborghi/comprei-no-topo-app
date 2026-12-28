@@ -1,0 +1,154 @@
+# Design: Paridade da rentabilidade por ativo e por classe
+
+Caminhos da API relativos a `comprei-no-topo-api/src/`. Abreviações: `Dom` = `CompreiNoTopo.Domain/Services/`, `App` = `CompreiNoTopo.Application/UseCases/Portfolio/`, `Mkt` = `CompreiNoTopo.Infrastructure/Market/`, `FS` = `CompreiNoTopo.Infrastructure/Persistence/Firestore/`.
+
+Números de linha são de `main` em 28/12/2026 e servem de ponto de partida; confirme antes de editar.
+
+## Regras gerais
+
+- Teste de aceite antes do código, no molde dos testes vizinhos.
+- Nenhum ticker, saldo ou valor do titular em código, teste, log, commit ou PR. Os testes usam livros sintéticos.
+- Diferenciar zero, ausente e estimado: todo número novo que dependa de aproximação leva um código de estimativa.
+- Não alterar expectativa de teste existente para fazer passar. Se um teste de replay mudar, parar e reportar.
+- Cada onda é um PR. A ordem é a numérica; as Ondas 4 e 5 não dependem das Ondas 1 a 3.
+
+## D0. Diagnóstico (Onda 0)
+
+Somente leitura. O resultado entra em `diagnostico.md` nesta pasta, descrito por tipo de ativo ("uma ação com desdobramento em 2021"), sem ticker nem valor.
+
+1. **Eventos `10y`.** Em produção, `GET /api/v1/market/events?tickers=…&range=10y` devolveu lista vazia para tickers em que o padrão `5y` devolveu eventos do Yahoo. Reproduzir localmente `FetchYahooEventsAndMetaAsync` com `10y` e `5y` para um ticker da B3 e um dos EUA. Verificar: resposta do Yahoo para a faixa, limite de 4 s por ticker (`Mkt/MarketProxyService.CorporateEvents.cs:135-145`), e a entrada de memória `events:{ticker}|{range}` (`:232`).
+2. **Documentos de eventos.** Para um ticker de cada caso (desdobramento antigo na B3, desdobramento nos EUA, bonificação, só dividendos), ler `market/shared/corporateEvents/{ticker}`: fontes, evento mais antigo, contagem de desdobramentos por data, `updatedAt`.
+3. **Base dos fechamentos.** Em `market/shared/monthlyCloses/{ticker}` de uma ação com desdobramento, ler `origins` e comparar os valores anteriores ao evento com a cotação bruta da época.
+4. **Tesouro.** Ler `market/shared/snapshots/treasury`: presença do alias do título do titular em `unitPrices` e data do snapshot. Decide entre os ramos de D4.2.
+5. **Corte de 500.** `dividendsSummary.entries` e `incomeBook.rights` saem com exatamente 500 itens. Confirmar em `Dom/PortfolioConsolidationEngine.cs:628-630` se o corte ocorre depois dos totais e se o resumo gerencial lê a lista cortada.
+
+Critério de saída: cada item "a confirmar" da proposta vira "confirmado" ou "descartado", com a evidência.
+
+## D1. Eventos de mercado (Onda 1)
+
+Arquivos: `Mkt/MarketProxyService.CorporateEvents.cs`, `Mkt/MarketProxyService.Dividends.cs`, `FS/FirestoreSharedMarketRepository.cs`, `Mkt/OfficialDividendCacheSyncService.cs`.
+
+1. **Faixa coberta.** O documento passa a guardar `coveredFrom` (data ISO do início da faixa efetivamente coletada com sucesso no Yahoo). Um pedido cuja faixa começa antes de `coveredFrom` não é atendido pelo cache e dispara coleta. A entrada de memória deixa de ser por faixa: guarda a lista completa e filtra na saída.
+2. **Fusão ao salvar.** `GetCorporateEventsAsync` passa a fundir o resultado novo com o documento salvo, com a mesma regra de `MergeOfficialDividendHistory`. Evento salvo só sai se a mesma fonte o devolver revisado.
+3. **Falha não é vazio.** O resultado da coleta carrega, por fonte, `ok` ou `failed`. Com Yahoo `failed`, os eventos de quantidade salvos são mantidos e `coveredFrom` não avança. `GetCorporateEventsBatchAsync` devolve, além do mapa, o conjunto de tickers cuja coleta falhou.
+4. **Dedup de eventos de quantidade.** Chave `kind + exDate + numerator + denominator`, aplicada em `MergeOfficialDividendHistory`, em `CanonicalizeServerEvents` e, por defesa, em `App/ReconcilePortfolioUseCase.cs:87-104`.
+5. **Correção da causa do item D0.1**, conforme o achado. Se for limite de tempo, a reconciliação usa o documento salvo quando a coleta falha, em vez de lista vazia.
+
+Testes: `MarketProxyEventsFilterTests` (fusão preserva desdobramento salvo quando a coleta nova traz só proventos; desdobramento repetido vira um; faixa menor não reduz o documento; falha do Yahoo mantém o salvo).
+
+## D2. Desdobramentos (Onda 2)
+
+Arquivos: `Dom/SplitReconciliation.cs`, `Dom/ObservedReturns.cs`, `App/ReconcilePortfolioUseCase.cs`, `Dom/PortfolioConsolidationEngine.cs` (`ConsolidationMarketContext`).
+
+1. **Cobertura do feed.** `ConsolidationMarketContext` ganha, ao fim, `IReadOnlyDictionary<string, DateOnly>? SplitCoverageFrom = null` (o `coveredFrom` de D1 por ticker) e `IReadOnlySet<string>? SplitFeedFailed = null`.
+2. **Lançamento anterior à cobertura.** Em `SplitReconciliation.Resolve`, um lançamento do livro sem par e com data anterior a `SplitCoverageFrom[ticker]` é aceito como conciliado, com o fator do livro (`EventFactor`, ou razão das quantidades em bonificação). Entra em `Pending` como os demais. Sem `SplitCoverageFrom` para o ticker, vale a regra atual.
+3. **Feed em falha.** Ticker em `SplitFeedFailed`: `plan` fica nulo e vale a regra anterior a `retornos-cripto-e-desdobramentos` (só os meses a partir do evento são bloqueados). Isso desfaz a regressão quando a fonte está indisponível.
+4. **Evento após venda total.** Hoje `SplitReconciliation.cs:40-42` descarta evento de mercado ocorrido com a posição zerada. O fechamento ajustado dos meses anteriores já embute esse fator. O plano passa a devolver também `Later` (eventos posteriores à última posição) e `ObservedReturns` aplica o produto desses fatores aos meses em que havia posição.
+5. **Base por mês.** Se D0.3 confirmar mistura, a leitura de `monthlyCloses` expõe `origins` e `ObservedReturns` só aplica o fator aos meses de origem ajustada. Meses de origem `b3.raw` usam a quantidade da época, sem fator.
+
+Testes em `SplitReconciliationTests.cs` e `ObservedReturnsTests.cs`: lançamento anterior à cobertura concilia; lançamento dentro da cobertura sem par continua bloqueando; feed em falha reproduz o comportamento anterior; evento após venda total ajusta os meses anteriores; mês de origem bruta não recebe fator.
+
+## D3. Proventos na visão gerencial (Onda 3)
+
+Arquivos: `Dom/ManagementIncome.cs`, `Dom/ManagementInstruments.cs`, `Dom/ObservedReturns.cs` (só o que alimenta o resumo gerencial), `Dom/PortfolioProfitabilityEngine.Income.cs` (somente leitura do que já produz).
+
+Regra: o livro oficial (`dividendsSummary`, `incomeBook`, série estrita) não muda. A mudança é restrita a `ManagementIncome.Resolve`.
+
+1. **Direito sem data de pagamento.** Um direito `missing_payment` com quantidade e valor unitário conhecidos passa a contar no mês da data-ex, com estimativa `ex_date_income`. Em dólar: líquido de 30% e convertido pela PTAX de venda da data-ex (`ObservedReturns.PtaxSale`); sem PTAX, o mês segue bloqueado com `missing_fx`.
+2. **Evento não rotulado como JCP.** Evento do Yahoo em ticker da B3 é contado pelo valor bruto, com a estimativa `ex_date_income`. A qualidade do ativo fica `estimated`. Não se tenta separar JCP.
+3. **Sem dupla contagem.** Se existe, para o mesmo ticker, um direito oficial `paid` com data-base a até 5 dias da data-ex do evento do Yahoo e valor unitário a até 2%, o evento do Yahoo é ignorado.
+4. **Corte de 500.** O resumo gerencial lê os direitos antes do corte (D0.5).
+5. **Cobertura por ticker.** `income_coverage` no resumo gerencial passa a ser avaliado por ticker: bloqueia só o ativo cujo ticker está em falha de coleta (D1.3) ou sem nenhum evento e sem confirmação de ausência. A flag global `IncomeUnavailable` continua valendo para a série estrita.
+
+Testes em `ManagementInstrumentsTests.cs` e novo `ManagementIncomeTests.cs`: direito sem pagamento conta no mês da data-ex com estimativa; em dólar aplica 30% e PTAX; direito oficial equivalente evita dupla contagem; sem PTAX bloqueia; a série estrita e `dividendsSummary` ficam idênticas.
+
+## D4. Custo e preço (Onda 4)
+
+### D4.1 Custo em reais de compras em dólar
+Arquivo: `Dom/PortfolioConsolidationEngine.cs:237-247` e `:322`.
+
+Para transação em USD fora de conversão, quando `TotalBrl` é ambíguo (a até 5% do custo nativo): `fx = ObservedReturns.PtaxSale(data, marketContext.DailyPtaxSales)`, com o mesmo arredondamento de `ObservedReturns.cs:250`. Com PTAX, o custo entra em `InvestedBrl`, o ticker não entra em `unknownCost`, e `Pricing` leva a estimativa `ptax_cost`. Sem PTAX, mantém `missing_cost_fx`. Bonificação em dólar usa a PTAX da data.
+
+Renomear `DailyTwr.LastPtaxDate` não é necessário: em produção ele coincide com a última operação em dólar.
+
+### D4.2 PU do Tesouro
+Arquivos: `Dom/PortfolioConsolidationEngine.cs:408-429`, `Mkt/TreasuryPriceService.cs`, `Dom/AssetPricing.cs`.
+
+- Substituir a igualdade exata com o histórico do mês de corte por: usar o PU mais recente disponível, com sua data-base; rejeitar só se a data-base tiver mais de 10 dias corridos.
+- `Pricing.AsOf` passa a ser a data-base do PU.
+- `TreasuryPriceService`: não publicar snapshot quando a planilha oficial falhou; não sobrescrever PU datado por PU sem data; registrar a falha em log sem valores.
+- Meses anteriores sem histórico continuam `missing_close`.
+
+### D4.3 Classe sem preço
+Arquivo: `Dom/PortfolioProfitabilityEngine.AssetClasses.cs:33-38`.
+
+Quando todo ativo da classe tem `Pricing.Reason` e não tem rentabilidade, `ProfitabilityPct` e `VariationPct` da classe saem nulos. Isso muda o contrato: campo anulável em `PortfolioEntities.cs:132-139`, `FS/FirestorePortfolioRepository.cs:211, 412-421` e nos contratos dos dois repositórios.
+
+## D5. Ativos de curva (Onda 5)
+
+Arquivos: `Dom/ObservedReturns.cs:207, 300-321`, `Dom/ManagementInstruments.cs`, `Dom/FixedIncomeYieldEngine.cs`.
+
+1. **Curva do cadastro.** Quando nenhum lançamento do ativo tem `YieldCurve`, `ObservedReturns.Build` usa `position.YieldCurve`. O saldo mensal sai com fonte `curve` e estimativa `asset_curve`. Para `ipca_plus`, passar `HistoricalMonthlyIpcaPct` e bloquear com `missing_rate` o mês sem índice.
+2. **Fator diário no resumo gerencial.** `FixedIncomeYieldEngine.ComputeDetailedAccrual` passa a expor a cota por data (hoje só o total em `TwrProfitabilityPct`). Em `ManagementInstruments`, ativo com curva única e avaliação válida usa, como taxa do mês, a razão entre a cota do fim e a do início do mês, em vez de Dietz. Meses sem saldo têm taxa zero e preservam o acumulado. Estimativa: `daily_curve`.
+3. A série estrita não muda de método.
+
+Testes: previdência com curva só no cadastro e 12 aportes mensais dá o acumulado da curva, não o do último mês; RDB com resgate total no dia 5 e reaplicação no dia 25 acumula só os dias aplicados; RDB continuamente aplicado dá o mesmo resultado de antes a até 0,05 ponto.
+
+## D6. Rentabilidade gerencial por classe (Onda 6)
+
+### API
+Arquivos: novo `Dom/ManagementClasses.cs`, `Dom/ManagementScope.cs`, `Dom/ObservedReturns.cs`, `Dom/ManagementInstruments.cs`.
+
+`ManagementInstruments.Build` passa a devolver também os meses resolvidos por ativo (saldo, fluxo, fluxo ponderado, renda, taxa, estimativa, bloqueio). Inclui posições encerradas: a classe precisa delas.
+
+`ManagementClasses.Build` agrega por classe e mês:
+- soma saldo, fluxo, fluxo ponderado e renda dos membros com exposição no mês;
+- conversão entre ativos da mesma classe não é fluxo da classe;
+- taxa do mês por Dietz sobre os agregados, com as mesmas regras de abertura e saída de `ManagementInstruments.Link`;
+- exceção: classe composta só por ativos `daily_curve` usa a média das taxas dos membros ponderada pelo saldo inicial mais o fluxo ponderado;
+- um membro bloqueado no mês bloqueia o mês da classe com o motivo dele; o acumulado é retomado no mês seguinte e a classe fica `partial`.
+
+Registro novo, ao fim de `ManagementScope`:
+
+```csharp
+public sealed record ManagementClass(
+    string Key, double? LinkedPct, string LinkedQuality, string? From,
+    int Months, int BlockedMonths, IReadOnlyDictionary<string, int> Estimates,
+    string? Blocker, string? BlockerMonth);
+public IReadOnlyList<ManagementClass> Classes { get; init; } = [];
+```
+
+`LinkedQuality`: `verified` sem estimativa nem bloqueio, `estimated` com estimativa, `partial` com mês bloqueado, `unavailable` sem nenhum mês contado.
+
+### Contrato
+`managementScope.classes` em `openspec/contracts/openapi.yaml`; captura do contrato de execução nos dois repositórios e digests em `tool/contracts/reference.json`.
+
+### App
+- `ReturnReport.classReturns` (`Map<String, ClassReturn>`), decodificado de `managementScope.classes`.
+- `assets_page.dart`, `_classHeader`: com `classReturns` presente, é a única fonte; a série estrita deixa de ser lida ali. Sem `classReturns` (resumo antigo), vale o comportamento atual.
+- `asset_class_row.dart`: nota de qualidade pelo mesmo `returnNote` de `lib/core/copy/return_reasons.dart`. `partial` mostra o número com a nota "N meses sem dado". Texto só; sem mudança de layout nem de tokens.
+- Rótulos novos em `return_reasons.dart`: `ex_date_income` "Provento estimado pela data-ex", `ptax_cost` "Custo convertido pela PTAX", `asset_curve` "Curva do cadastro", `daily_curve` "Rendimento diário da curva".
+
+## D7. Validação (Onda 7)
+
+`tool/parity/compare.cjs` (app), sem dados embutidos: recebe dois arquivos JSON locais, fora do repositório (resumo da nossa API e exportação da referência), e imprime por ativo e por classe: nosso acumulado, o da referência, diferença, estimativas e bloqueio. Os arquivos de entrada ficam em pasta ignorada pelo Git.
+
+Tolerâncias de aceite, em pontos percentuais de acumulado:
+
+| Grupo | Tolerância |
+|---|---|
+| Carteira | 3 |
+| FIIs, por ativo | 4 |
+| Ações BR sem diferença de método (C11), por ativo | 5 |
+| Renda fixa e previdência, por ativo | 2 |
+| Tesouro | 2 |
+| Classe (exceto Stocks EUA) | 5 |
+
+Stocks EUA: a referência publica em dólar. A comparação é feita contra a variação em dólar derivada do nosso livro, não contra o nosso número em reais. O que ficar fora da tolerância é listado com a causa em `validacao.md`.
+
+## Riscos
+
+- **JCP contado como dividendo** (D3.2) superestima a renda de ações brasileiras cobertas só pelo Yahoo. Mitigação: estimativa visível e D1 reduz os casos, porque a B3 passa a ser preservada.
+- **Fator sobre preço bruto** (D2.5) triplicaria o saldo de uma ação desdobrada. A Onda 2 não entra sem o resultado de D0.3.
+- **Aceitar lançamento do livro sem par** (D2.2) confia no titular para eventos antigos. É restrito a datas anteriores à cobertura do feed.
+- **Contrato:** D4.3 e D6 mudam o contrato. O app antigo ignora campos novos; o campo anulável exige que o app publicado já trate nulo (hoje trata: `group.profitabilityPct` é `double?`).
