@@ -269,7 +269,7 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [ ] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
 - [x] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
 - [ ] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
-- [ ] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
+- [x] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
 
 **PR 10D. Bancada.**
 
@@ -1193,3 +1193,25 @@ Junção das duas partes do PR 10C em `feat/ds-cume`, com `flutter analyze` limp
 - **`contributionReadout`.** Fica a base nova (parte sobre a soma dos ganhos), porque frase e linhas precisam dar o mesmo número. O responsável revê o texto.
 - **Margem EBITDA.** A variação de uma margem é dita em pontos percentuais. Aplicar na 10.18.
 - **Telas nas lentes.** 10.18 (Raio-X) e 10.19 (Visão geral) em paralelo.
+
+### Onda 10, PR 10C, Visão geral
+
+Tarefa 10.19. A lente muda a faixa do topo e a ordem dos blocos. Nenhum bloco sai da tela: depois dos seis da lente vêm os demais. O que deixa a faixa aparece no bloco do assunto. Sem `LensCubit` vale Negócio.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| lentes.md 3, faixa Preço | "Diferença para o CDI" não entrou: o domínio não entrega esse número pronto. A faixa tem rentabilidade, oscilação e distância do topo. A frase do gráfico de rentabilidade diz a diferença no período escolhido | Decidir |
+| lentes.md 3, Maiores posições | P/L, P/VP e rendimento por posição não entraram: `/api/v1/portfolio/fundamentals` não tem modelo nem fonte de dados no app. Ficou a lista atual, com o mapa como segunda visão a partir de 1040 px | Tarefa nova |
+| lentes.md 3, Risco e retorno | CDI e Ibovespa não entraram: não há oscilação deles no domínio | Decidir |
+| graficos.md, Risco e retorno | A oscilação do servidor é anual e usa de 12 a 36 meses, e não 12. `CntRiskReturnScatter` ganhou `volatilityLabel`, e o eixo diz "Oscilação anual". O texto padrão e as imagens não mudaram | Confirmar |
+| Variação do dia da carteira e mapa por mês ou em 12 meses | Não entraram: sem dado | Nenhum |
+| telas.md e especificação atual, abas do gráfico | Patrimônio e rentabilidade eram abas de um cartão. A lente pede a rentabilidade em outro lugar, então ela virou bloco, com período próprio e o CDI já ligado. O histórico dos índices agora carrega ao abrir a tela, e não ao tocar na aba | Corrigir telas.md |
+| Rentabilidade contra índices, lente Negócio | Com o período "Tudo", o acumulado aparece duas vezes: no indicador que saiu da faixa e na leitura do gráfico | Decidir |
+| Metas e mercado | As metas saíram da coluna lateral e ficam ao lado da alocação. O mercado foi para a coluna lateral a partir de 1200 px, que termina muito antes do corpo | Confirmar |
+| lentes.md 1, troca em 220 ms | Só a opacidade anima. Duas ordens na tela ao mesmo tempo perderiam o estado dos blocos | Nenhum |
+| De onde veio o resultado | Por classe: valor atual menos o custo das posições de hoje, sem proventos nem vendas. Um ativo sem preço aparece sem valor. Um sem custo fica fora, e só "Parcial" no indicador avisa. Não há rota por classe: o cartão leva a Meus ativos | 10D |
+| Proventos por mês e Renda | Usam a conta da tela Proventos, em `lib/app/overview_income.dart`, porque `portfolio` não pode importar `dividends`. Se a conta depende de eventos que só aquela tela busca, os blocos dizem que não há dado. A média pode diferir da que a API manda | Confirmar |
+| `CntPeriodReturns`, `CntDistribution`, `CntDividendLadder` e `CntMagicNumber` | Não usados: lentes.md 3 não os pede para a carteira. `CntDistribution` segue sem tela aqui | Decidir |
+| `CntReturnsTable` | O tracejado do mês em andamento quase some sobre o verde mais forte, no tema escuro | Corrigir na peça |
+
+Conferência visual em oito imagens geradas por teste, com fontes reais e dados fictícios, em [evidencias/onda10/10c-visao-geral](evidencias/onda10/10c-visao-geral): as duas lentes em 390, 800 e 1440 px, um tema em cada, e valores ocultos em Preço 1440 px e Negócio 390 px. O painel de mercado está sem dados nas imagens. Não vistos: navegador, aparelhos, leitor de tela real, densidade compacta e `--profile`.
