@@ -93,7 +93,9 @@
     html.cnt-light .cnt-status { color: #54545E; }
     #cnt-preloader.cnt-fade-out { opacity: 0; pointer-events: none; }
 
-    /* Same 36-frame timeline as CntBrandMark. Static by default. */
+    /* A mesma linha do tempo de 36 quadros de CntBrandMark em repetição: a
+       marca se desenha, some nos cinco últimos quadros e recomeça, até o app
+       avisar que há uma tela pronta. Parada por padrão. */
     @media (prefers-reduced-motion: no-preference) {
       html:not(.cnt-reduce-motion) #cnt-preloader {
         transition: opacity 180ms ease-out;
@@ -101,7 +103,7 @@
       html:not(.cnt-reduce-motion) .cnt-line,
       html:not(.cnt-reduce-motion) .cnt-area,
       html:not(.cnt-reduce-motion) .cnt-peak {
-        animation: 1200ms cubic-bezier(.32, 0, .35, 1) both;
+        animation: 1200ms cubic-bezier(.32, 0, .35, 1) infinite both;
       }
       html:not(.cnt-reduce-motion) .cnt-line {
         stroke-dasharray: 1 1;
@@ -115,17 +117,22 @@
       }
     }
     @keyframes cntDraw {
-      from { stroke-dashoffset: 1; }
-      61.111%, to { stroke-dashoffset: 0; }
+      from { stroke-dashoffset: 1; opacity: 1; }
+      61.111% { stroke-dashoffset: 0; }
+      86.111% { stroke-dashoffset: 0; opacity: 1; }
+      to { stroke-dashoffset: 0; opacity: 0; }
     }
     @keyframes cntFill {
       from, 36.111% { opacity: 0; }
-      66.667%, to { opacity: 1; }
+      66.667%, 86.111% { opacity: 1; }
+      to { opacity: 0; }
     }
     @keyframes cntPeak {
-      from, 47.222% { transform: scale(0); }
+      from, 47.222% { transform: scale(0); opacity: 1; }
       63.889% { transform: scale(1.166667); }
-      77.778%, to { transform: scale(1); }
+      77.778% { transform: scale(1); }
+      86.111% { transform: scale(1); opacity: 1; }
+      to { transform: scale(1); opacity: 0; }
     }
   </style>
 </head>
@@ -172,8 +179,14 @@
           if (el && el.parentNode) el.parentNode.removeChild(el);
         }, 320);
       }
-      window.addEventListener('flutter-first-frame', dismissPreloader, { once: true });
-      setTimeout(dismissPreloader, 12000);
+      // O app pede para manter a abertura enquanto confere a sessão e avisa
+      // quando há uma tela pronta por baixo. Sem o pedido, o primeiro quadro
+      // basta. O prazo cobre uma falha de inicialização.
+      window.addEventListener('flutter-first-frame', function () {
+        if (!window.cntHoldSplash) dismissPreloader();
+      }, { once: true });
+      window.addEventListener('cnt-app-ready', dismissPreloader, { once: true });
+      setTimeout(dismissPreloader, 30000);
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

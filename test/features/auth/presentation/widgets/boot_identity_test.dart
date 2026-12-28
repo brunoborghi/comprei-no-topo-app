@@ -37,7 +37,10 @@ void main() {
     expect(index, contains('prefers-reduced-motion: no-preference'));
     expect(index, contains('flutter.comprei_no_topo_reduce_motion'));
     expect(index, contains('flutter-first-frame'));
-    expect(index, isNot(contains('infinite')));
+    // A abertura repete a marca e só sai quando o app avisa que há tela pronta.
+    expect(index, contains('infinite both'));
+    expect(index, contains('window.cntHoldSplash'));
+    expect(index, contains("'cnt-app-ready'"));
     expect(manifest.contains('#0E0E12'), isTrue);
   });
 
@@ -46,7 +49,9 @@ void main() {
     matching: find.byType(CustomPaint),
   );
 
-  testWidgets('startup draws the line, area and peak once', (tester) async {
+  testWidgets('startup redraws the line, area and peak while it waits', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(theme: CntTheme.light(), home: const CntStartupLoader()),
     );
@@ -59,10 +64,12 @@ void main() {
     expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
     await tester.pump(const Duration(milliseconds: 250));
     expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
+    // Passado o ciclo de 1200 ms, a linha recomeça sem o ponto do topo.
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
+    expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
     await pumpLoading(tester);
   });
 

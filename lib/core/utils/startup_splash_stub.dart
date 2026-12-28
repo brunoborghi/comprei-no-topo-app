@@ -1,0 +1,3 @@
+void holdStartupSplash() {}
+
+void releaseStartupSplash() {}

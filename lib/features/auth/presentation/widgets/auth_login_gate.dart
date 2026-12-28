@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
+import 'package:comprei_no_topo_app/core/utils/startup_splash.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -50,6 +51,16 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
   static bool _inside(AuthState state) =>
       state.isAuthenticated && !state.isForbidden && !state.isGuest;
 
+  static bool _checking(AuthState state) =>
+      state.status == AuthStatus.initial || state.status == AuthStatus.loading;
+
+  @override
+  void initState() {
+    super.initState();
+    // Na Web a abertura da página cobre esta conferência: um carregamento só.
+    if (_checking(context.read<AuthBloc>().state)) holdStartupSplash();
+  }
+
   static String? _firstName(AuthState state) {
     final name = state.session.profile.displayName.trim();
     if (name.isEmpty || name == 'Conta' || name.contains('@')) return null;
@@ -67,6 +78,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
         _fromSignIn =
             previous.status == AuthStatus.authenticating ||
             previous.status == AuthStatus.guest;
+        if (_checking(previous) && !_checking(current)) releaseStartupSplash();
         return _inside(previous) != _inside(current);
       },
       listener: (context, state) {
@@ -86,9 +98,8 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
             ),
             child: widget.child,
           );
-        } else if (state.status == AuthStatus.initial ||
-            state.status == AuthStatus.loading) {
-          // The web preloader already draws the mark before Flutter starts.
+        } else if (_checking(state)) {
+          // Na Web a abertura da página fica por cima e já anima a marca.
           activeView = const CntStartupLoader(
             animateMark: !kIsWeb,
             key: ValueKey<String>('auth_checking'),
