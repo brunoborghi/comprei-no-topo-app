@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -355,9 +357,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Acesso restrito'), findsOneWidget);
-      expect(find.text('blocked@example.com'), findsOneWidget);
+      expect(
+        find.widgetWithText(CntBadge, 'blocked@example.com'),
+        findsOneWidget,
+      );
+      expect(find.byType(CntPinArt), findsOneWidget);
 
-      await tester.tap(find.text('Sair e trocar de conta'));
+      await tester.tap(find.text('Entrar com outra conta'));
       await tester.pump();
 
       verify(() => authBloc.add(const AuthSignOutRequested())).called(1);
