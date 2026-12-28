@@ -373,7 +373,12 @@ Iterable<Widget> _markLabels(
         if (high.peak >= layout.start + layout.count) break;
         final when = shortPeriod(chart.labels[high.peak]);
         yield place(
-          Offset(area.right, scale.y(high.top, area)),
+          // O halo de uma compra no topo passaria sobre o rótulo.
+          Offset(
+            area.right,
+            scale.y(high.top, area) -
+                (chart._pins(high.peak).isEmpty ? 0 : CntSpace.x2),
+          ),
           Text.rich(
             TextSpan(
               children: [
