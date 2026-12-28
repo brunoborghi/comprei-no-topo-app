@@ -1,5 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_palette.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
@@ -474,7 +476,56 @@ List<(String, Widget)> _shape(BuildContext context) {
           ),
       ]),
     ),
+    (
+      'Traço e padrão de cada classe no gráfico',
+      _flow([
+        for (final MapEntry(:key, :value) in CntChartTheme.classPattern.entries)
+          SizedBox(
+            width: _cell,
+            child: CustomPaint(
+              painter: _ClassMark(
+                c.assetClassColor(key),
+                context.cntChart.inkOn(c.assetClassColor(key)),
+                value,
+                CntChartTheme.classDash[key],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: CntSpace.x12),
+                child: Text(key, style: t.label),
+              ),
+            ),
+          ),
+      ]),
+    ),
   ];
+}
+
+/// Uma linha e uma barra com o segundo sinal da classe.
+class _ClassMark extends CustomPainter {
+  const _ClassMark(this.color, this.ink, this.pattern, this.dash);
+  final Color color, ink;
+  final CntAreaPattern pattern;
+  final List<int>? dash;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = color;
+    for (final (from, to) in dashSpans(size.width, dash)) {
+      canvas.drawRect(
+        Rect.fromLTRB(from, CntSpace.x1, to, CntSpace.x1 + CntStroke.focus),
+        fill,
+      );
+    }
+    final bar = CntRadius.tags.toRRect(
+      Rect.fromLTWH(0, CntSpace.x3, size.width, CntSpace.x8),
+    );
+    canvas.drawRRect(bar, fill);
+    paintAreaPattern(canvas, bar, pattern, ink);
+  }
+
+  @override
+  bool shouldRepaint(_ClassMark old) =>
+      old.color != color || old.pattern != pattern || old.ink != ink;
 }
 
 List<(String, Widget)> _depth(BuildContext context) {

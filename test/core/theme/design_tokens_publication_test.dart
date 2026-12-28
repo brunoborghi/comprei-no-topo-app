@@ -63,6 +63,10 @@ void main() {
         reason: type,
       );
     }
+    expect(
+      chartTokens.keys.toSet(),
+      _declared('cnt_chart_theme.dart', 'CntChartTheme', constant),
+    );
     expect(durationTokens.keys.toSet(), {
       ..._declared(
         'cnt_tokens.dart',

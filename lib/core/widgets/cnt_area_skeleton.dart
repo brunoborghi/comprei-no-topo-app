@@ -311,8 +311,8 @@ class CntBone extends StatelessWidget {
   );
 }
 
-/// Esqueleto com a forma do conteúdo: linhas de texto, tabela, curva, colunas ou
-/// anel. Vai dentro de [CntPending] ou de [CntAreaSkeleton.custom], que anuncia,
+/// Esqueleto com a forma do conteúdo: linhas de texto, tabela, curva, colunas,
+/// anel ou grade. Vai dentro de [CntPending] ou de [CntAreaSkeleton.custom], que anuncia,
 /// espera e pulsa.
 class CntShapedSkeleton extends StatelessWidget {
   const CntShapedSkeleton.lines({super.key, int count = 3})
@@ -343,6 +343,15 @@ class CntShapedSkeleton extends StatelessWidget {
       _rows = 0,
       _columns = const [];
 
+  /// Grade de mapa: [columns] células iguais em cada linha.
+  CntShapedSkeleton.grid({
+    super.key,
+    int columns = 12,
+    this._rows = 5,
+    this.height,
+  }) : _shape = _ChartShape.grid,
+       _columns = List.filled(columns, 1);
+
   final int _rows;
   final List<int> _columns;
   final _ChartShape? _shape;
@@ -365,6 +374,8 @@ class CntShapedSkeleton extends StatelessWidget {
               context,
               opacity: CntBonePulse.maybeOf(context) ?? 1,
             ),
+            rows: _rows,
+            columns: _columns.length,
           ),
         ),
       );
@@ -407,12 +418,20 @@ class CntShapedSkeleton extends StatelessWidget {
   }
 }
 
-enum _ChartShape { curve, columns, ring }
+enum _ChartShape { curve, columns, ring, grid }
 
 class _ChartBonePainter extends CustomPainter {
-  const _ChartBonePainter(this.shape, this.color);
+  const _ChartBonePainter(
+    this.shape,
+    this.color, {
+    this.rows = 0,
+    this.columns = 0,
+  });
   final _ChartShape shape;
   final Color color;
+
+  /// Só na grade.
+  final int rows, columns;
 
   static const _heights = [.42, .6, .5, .78, .66, .9, .72, .84];
 
@@ -461,10 +480,26 @@ class _ChartBonePainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = width,
         );
+      case _ChartShape.grid:
+        const gap = CntSpace.x0_5;
+        final cell = Size(
+          (size.width - gap * (columns - 1)) / columns,
+          (size.height - gap * (rows - 1)) / rows,
+        );
+        for (var i = 0; i < rows * columns; i++) {
+          final at = Offset(
+            i % columns * (cell.width + gap),
+            i ~/ columns * (cell.height + gap),
+          );
+          canvas.drawRRect(CntRadius.tags.toRRect(at & cell), paint);
+        }
     }
   }
 
   @override
   bool shouldRepaint(_ChartBonePainter old) =>
-      shape != old.shape || color != old.color;
+      shape != old.shape ||
+      color != old.color ||
+      rows != old.rows ||
+      columns != old.columns;
 }

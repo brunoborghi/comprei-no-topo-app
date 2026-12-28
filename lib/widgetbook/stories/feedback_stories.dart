@@ -460,15 +460,16 @@ final feedbackStories = <CatalogStory>[
     'Esqueleto com a forma do conteúdo: texto, tabela ou gráfico.\n'
         'Vai dentro de CntPending, que espera 300 ms e anuncia uma vez.',
     (_) => [
-      for (final (label, shape) in const [
-        ('Linhas', CntShapedSkeleton.lines()),
-        (
+      for (final (label, shape) in [
+        ('Linhas', const CntShapedSkeleton.lines()),
+        const (
           'Colunas da tabela',
           CntShapedSkeleton.table(columns: [3, 1, 1, 1], rows: 3),
         ),
-        ('Curva', CntShapedSkeleton.curve(height: 140)),
-        ('Colunas', CntShapedSkeleton.columns(height: 140)),
-        ('Anel', CntShapedSkeleton.ring(height: 140)),
+        const ('Curva', CntShapedSkeleton.curve(height: 140)),
+        const ('Colunas', CntShapedSkeleton.columns(height: 140)),
+        const ('Anel', CntShapedSkeleton.ring(height: 140)),
+        ('Grade', CntShapedSkeleton.grid(height: 140)),
       ])
         (
           label,

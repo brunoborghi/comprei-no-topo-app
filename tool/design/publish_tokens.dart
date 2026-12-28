@@ -117,10 +117,29 @@ Map<String, Object> designTokens() {
       },
     },
     'opacity': _numbers(opacityTokens),
-    'chart': _each(themes, (c) {
-      final chart = CntChartTheme.fromColors(c);
-      return _colors({'ink': chart.ink, 'oppositeInk': chart.oppositeInk});
-    }),
+    'chart': {
+      ..._each(themes, (c) {
+        final chart = CntChartTheme.fromColors(c);
+        return {
+          ..._colors(chartColors(chart)),
+          'areaTop': _number(chart.areaTop),
+          'glow': _number(chart.glow),
+        };
+      }),
+      'marks': {
+        for (final MapEntry(:key, :value) in chartTokens.entries)
+          key: _number(value.toDouble()),
+      },
+      'dash': {
+        'invested': CntChartTheme.investedDash,
+        'benchmark': CntChartTheme.benchmarkDash,
+        'assetClass': CntChartTheme.classDash,
+      },
+      'pattern': {
+        for (final MapEntry(:key, :value) in CntChartTheme.classPattern.entries)
+          key: value.name,
+      },
+    },
     'density': {
       'comfortable': _density(const CntDensity()),
       'compact': _density(const CntDensity(compact: true)),

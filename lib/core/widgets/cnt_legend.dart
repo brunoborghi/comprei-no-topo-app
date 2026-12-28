@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 enum CntLegendMark {
@@ -24,6 +27,7 @@ class CntLegendItem {
     this.value,
     this.percent,
     this.masked = false,
+    this.hint,
   });
 
   final String label;
@@ -39,6 +43,25 @@ class CntLegendItem {
 
   /// Os pontos de [value] viram a máscara de largura fixa.
   final bool masked;
+
+  /// O que o toque faz, no tooltip e para o leitor de tela.
+  final String? hint;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CntLegendItem &&
+      other.label == label &&
+      other.color == color &&
+      other.mark == mark &&
+      listEquals(other.dash, dash) &&
+      other.hatched == hatched &&
+      other.value == value &&
+      other.percent == percent &&
+      other.masked == masked &&
+      other.hint == hint;
+
+  @override
+  int get hashCode => Object.hash(label, color, mark, hatched, value, percent);
 }
 
 enum CntLegendLayout { inline, list }
@@ -158,12 +181,8 @@ class _Item extends StatelessWidget {
       spacing: CntSpace.x2,
       children: [
         CustomPaint(
-          size: switch (item.mark) {
-            CntLegendMark.dot => const Size.square(CntSize.dot),
-            CntLegendMark.line => const Size(CntSize.iconXs, CntStroke.focus),
-            CntLegendMark.square => const Size.square(10),
-          },
-          painter: _MarkPainter(item, hollow: off),
+          size: CntLegendMarkPainter.sizeOf(item.mark),
+          painter: CntLegendMarkPainter(item, hollow: off),
         ),
         list ? Expanded(child: label) : Flexible(child: label),
         if (value != null)
@@ -204,6 +223,25 @@ class _Item extends StatelessWidget {
               ),
             ),
           );
+    if (item.hint case final hint?) {
+      row = Semantics(
+        label: [
+          item.label,
+          if (value != null) item.masked ? maskedValueLabel : value,
+          ?item.percent,
+        ].join(', '),
+        hint: hint,
+        button: onTap != null,
+        selected: selected,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: CntTooltip(
+          message: hint,
+          excludeFromSemantics: true,
+          child: row,
+        ),
+      );
+    }
     return MergeSemantics(
       child: onHover == null
           ? row
@@ -217,10 +255,19 @@ class _Item extends StatelessWidget {
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.item, {required this.hollow});
+/// A marca de uma série na legenda, na leitura e no tooltip do gráfico.
+class CntLegendMarkPainter extends CustomPainter {
+  const CntLegendMarkPainter(this.item, {this.hollow = false});
   final CntLegendItem item;
+
+  /// Série desligada: só o contorno.
   final bool hollow;
+
+  static Size sizeOf(CntLegendMark mark) => switch (mark) {
+    CntLegendMark.dot => const Size.square(CntSize.dot),
+    CntLegendMark.line => const Size(CntSize.iconXs, CntStroke.focus),
+    CntLegendMark.square => const Size.square(10),
+  };
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -237,19 +284,14 @@ class _MarkPainter extends CustomPainter {
             ? canvas.drawCircle(box.center, radius - line.strokeWidth / 2, line)
             : canvas.drawCircle(box.center, radius, fill);
       case CntLegendMark.line:
-        final dash = item.dash ?? [size.width.round(), 0];
         // Apagado, o traço fica mais fino: não há como esvaziá-lo.
         final height = hollow ? CntStroke.hairline : size.height;
-        for (
-          var x = 0.0;
-          x < size.width;
-          x += dash.first + (dash.length > 1 ? dash[1] : dash.first)
-        ) {
+        for (final (from, to) in dashSpans(size.width, item.dash)) {
           canvas.drawRect(
             Rect.fromLTRB(
-              x,
+              from,
               (size.height - height) / 2,
-              (x + dash.first).clamp(0, size.width),
+              to,
               (size.height + height) / 2,
             ),
             fill,
@@ -261,19 +303,14 @@ class _MarkPainter extends CustomPainter {
           canvas.drawRRect(shape, fill);
           return;
         }
-        canvas.drawRRect(shape.deflate(line.strokeWidth / 2), line);
-        if (hollow) return;
-        canvas
-          ..save()
-          ..clipRRect(shape);
-        for (var x = CntSpace.x1; x < size.width * 2; x += CntSpace.x1) {
-          canvas.drawLine(Offset(x, 0), Offset(0, x), line);
+        if (!hollow) {
+          paintHatch(canvas, shape, item.color, step: CntSpace.x1);
         }
-        canvas.restore();
+        canvas.drawRRect(shape.deflate(line.strokeWidth / 2), line);
     }
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) =>
+  bool shouldRepaint(CntLegendMarkPainter old) =>
       old.item != item || old.hollow != hollow;
 }

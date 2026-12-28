@@ -2,6 +2,7 @@
 /// para `tool/design/publish_tokens.dart`. Tudo é lido das classes de tema.
 library;
 
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -164,6 +165,52 @@ const opacityTokens = {
   'areaTop': CntOpacity.areaTop,
   'areaTopLight': CntOpacity.areaTopLight,
   'glow': CntOpacity.glow,
+};
+
+/// Cores do gráfico num tema.
+Map<String, Color> chartColors(CntChartTheme t) => {
+  'ink': t.ink,
+  'oppositeInk': t.oppositeInk,
+  'surface': t.surface,
+  'grid': t.grid,
+  'zeroLine': t.zeroLine,
+  'cursor': t.cursor,
+  'readBand': t.readBand,
+};
+
+/// Medidas do gráfico, iguais em todos os temas.
+const chartTokens = {
+  'axisGap': CntChartTheme.axisGap,
+  'linePrimary': CntChartTheme.linePrimary,
+  'lineSecondary': CntChartTheme.lineSecondary,
+  'glowBlur': CntChartTheme.glowBlur,
+  'barRadius': CntChartTheme.barRadius,
+  'barMaxWidth': CntChartTheme.barMaxWidth,
+  'barGapRatio': CntChartTheme.barGapRatio,
+  'stackGap': CntChartTheme.stackGap,
+  'hatchStep': CntChartTheme.hatchStep,
+  'hatchStroke': CntChartTheme.hatchStroke,
+  'hatchFill': CntChartTheme.hatchFill,
+  'cursorDot': CntChartTheme.cursorDot,
+  'cursorHalo': CntChartTheme.cursorHalo,
+  'haloFill': CntChartTheme.haloFill,
+  'axisBacking': CntChartTheme.axisBacking,
+  'endLabelGap': CntChartTheme.endLabelGap,
+  'tooltipPadding': CntChartTheme.tooltipPadding,
+  'tooltipMin': CntChartTheme.tooltipMin,
+  'tooltipMax': CntChartTheme.tooltipMax,
+  'donutStroke': CntChartTheme.donutStroke,
+  'donutGap': CntChartTheme.donutGap,
+  'sparkStroke': CntChartTheme.sparkStroke,
+  'minHeightCompact': CntChartTheme.minHeightCompact,
+  'minHeight': CntChartTheme.minHeight,
+  'scaleMargin': CntChartTheme.scaleMargin,
+  'mediumWidth': CntChartTheme.mediumWidth,
+  'wideWidth': CntChartTheme.wideWidth,
+  'heightCompact': CntChartTheme.heightCompact,
+  'heightMedium': CntChartTheme.heightMedium,
+  'heightWide': CntChartTheme.heightWide,
+  'maxPoints': CntChartTheme.maxPoints,
 };
 
 final durationTokens = {
