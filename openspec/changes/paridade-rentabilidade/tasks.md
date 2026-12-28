@@ -38,11 +38,11 @@ Depende da Onda 1 só nos itens 2.4 e 2.5. Os itens 2.1 a 2.3 podem entrar antes
 
 Depende da Onda 1.
 
-- [ ] 3.1 Testes de D3, inclusive o de que `dividendsSummary`, `incomeBook` e a série estrita ficam idênticos.
-- [ ] 3.2 Direito sem data de pagamento como renda estimada (D3.1, D3.2).
-- [ ] 3.3 Regra contra dupla contagem (D3.3).
-- [ ] 3.4 Cobertura por ticker no resumo gerencial (D3.4).
-- [ ] 3.6 Aceite comum da API.
+- [x] 3.1 Testes de D3, inclusive o de que `dividendsSummary`, `incomeBook` e a série estrita ficam idênticos.
+- [x] 3.2 Direito sem data de pagamento como renda estimada (D3.1, D3.2).
+- [x] 3.3 Regra contra dupla contagem (D3.3).
+- [x] 3.4 Cobertura por ticker no resumo gerencial (D3.4).
+- [x] 3.6 Aceite comum da API.
 
 ## 4. API · custo e preço
 
@@ -58,22 +58,22 @@ Independente das Ondas 1 a 3.
 
 Independente das Ondas 1 a 3.
 
-- [ ] 5.1 Testes de D5.
-- [ ] 5.2 Curva do cadastro em `ObservedReturns.Build` (D5.1).
-- [ ] 5.3 Cota por data em `ComputeDetailedAccrual` e fator diário em `ManagementInstruments` (D5.2).
-- [ ] 5.4 Aceite comum da API.
+- [x] 5.1 Testes de D5.
+- [x] 5.2 Curva do cadastro em `ObservedReturns.Build` (D5.1).
+- [x] 5.3 Cota por data em `ComputeDetailedAccrual` e fator diário em `ManagementInstruments` (D5.2).
+- [x] 5.4 Aceite comum da API.
 
 ## 6. Classe
 
 Depende das Ondas 3 e 5.
 
-- [ ] 6.1 Testes em novo `ManagementClassesTests.cs`: classe de dois ativos sem bloqueio; conversão interna não é fluxo; membro bloqueado em um mês deixa a classe `partial` e retoma; classe só de curva usa a média ponderada; posição encerrada entra nos meses em que existia.
-- [ ] 6.2 `ManagementClasses.Build` e `ManagementScope.Classes` (D6, API).
-- [ ] 6.3 Contrato: `openapi.yaml`, captura de execução, digests. Aceite comum da API.
-- [ ] 6.4 App: `ClassReturn`, `ReturnReport.classReturns` e decodificação, com teste em `test/features/portfolio/data/portfolio_read_test.dart`.
-- [ ] 6.5 App: `_classHeader` e `asset_class_row.dart` (D6, App), com teste de widget para `estimated`, `partial` e ausência de `classReturns`.
-- [ ] 6.6 App: rótulos novos em `return_reasons.dart`, com teste.
-- [ ] 6.7 Aceite comum do app.
+- [x] 6.1 Testes em novo `ManagementClassesTests.cs`: classe de dois ativos sem bloqueio; conversão interna não é fluxo; membro bloqueado em um mês deixa a classe `partial` e retoma; classe só de curva usa a média ponderada; posição encerrada entra nos meses em que existia.
+- [x] 6.2 `ManagementClasses.Build` e `ManagementScope.Classes` (D6, API).
+- [x] 6.3 Contrato: `openapi.yaml`, captura de execução, digests. Aceite comum da API.
+- [x] 6.4 App: `ClassReturn`, `ReturnReport.classReturns` e decodificação, com teste em `test/features/portfolio/data/portfolio_read_test.dart`.
+- [x] 6.5 App: `_classHeader` e `asset_class_row.dart` (D6, App), com teste de widget para `estimated`, `partial` e ausência de `classReturns`.
+- [x] 6.6 App: rótulos novos em `return_reasons.dart`, com teste.
+- [x] 6.7 Aceite comum do app.
 
 ## 7. Validação
 

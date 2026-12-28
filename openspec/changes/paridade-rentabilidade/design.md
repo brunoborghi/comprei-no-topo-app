@@ -182,3 +182,25 @@ Stocks EUA: a referência publica em dólar. A comparação é feita contra a va
 ### Onda 2, item 2.4
 - Lançamento do livro sem par e anterior à faixa coberta entra em `SplitPlan.Pending` com o fator do livro. Sem faixa conhecida, nada muda.
 - Ticker em `SplitFeedFailed` não resolve a base e segue a regra anterior, mesmo quando há histórico salvo.
+
+### Onda 3
+- Sem PTAX da data-ex, o provento em dólar fica de fora e o mês sai como `income_review`. Não bloqueia com `missing_fx`: bloquear derrubaria a rentabilidade acumulada inteira do ativo.
+- D3.4 não precisou de código: a visão gerencial já não bloqueia por `income_coverage`.
+- Regra a mais contra dupla contagem: recebimento lançado à mão, sem data-ex, nos 35 dias seguintes e com valor entre 69% e 102% da estimativa.
+- Uma expectativa existente mudou em `ManagementIncomeTests.ScopeReviewAndExcludePendingOrFuturePayments`: o direito sem pagamento do cenário é reconhecido como duplicata do direito vinculado.
+- Correção feita junto: a rentabilidade nula da classe (Onda 4) era gravada no Firestore e lida como zero. O campo passa a ficar ausente e a leitura devolve nulo.
+
+### Onda 5
+- Curva IPCA+ continua fora, como já estava.
+- A cota do contrato (`daily_curve`) só é usada quando todos os meses do ativo têm fonte de curva e nenhum tem pendência. Os outros casos seguem no método mensal.
+- `FixedIncomeAccrualResult.TwrQuota` expõe a cota que o motor já calculava; não há cota por data.
+- Não provado: o teste do resgate com reaplicação não foi rodado contra o código anterior.
+
+### Onda 6
+- `ManagementInstruments` resolve os meses de todas as séries em `ManagementRow` e monta o resumo por ativo a partir deles.
+- Conversão dentro da classe não tem regra própria: as duas pernas se anulam na soma. Sobra um dia na base do mês, pela convenção de datas da série.
+- O mês seguinte a um mês sem saldo é bloqueado com `missing_opening`.
+- `LinkedPct` da classe é decimal, como no ativo.
+- No app, `classReturns` é uma lista tipada com busca por rótulo: a regra de arquitetura não aceita `Map` de objetos na entidade.
+- O rótulo de `ptax_cost` é "Custo convertido pelo dólar oficial": o teste de textos exibidos não aceita a sigla.
+- Sem evidência visual da linha da classe; o teste de widget cobre 320, 390 e 1440.
