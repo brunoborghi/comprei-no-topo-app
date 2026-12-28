@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/returns_audit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,10 @@ void main() {
   test('Estimativa distingue dia da operação e PTAX anterior', () {
     expect(returnQualityLabel('estimated'), 'Estimada');
     expect(returnQualityLabel('unavailable'), 'Indisponível');
+    expect(
+      returnReasonLabel('split_adjusted'),
+      'Quantidade ajustada pelo desdobramento',
+    );
     expect(
       fxDescription('2026-05-01|2026-04-30|4.9886'),
       'Operação em 01/05/2026 · dólar oficial de 30/04/2026 · R\$ 4,9886',
@@ -30,7 +35,12 @@ void main() {
           'portfolio': {
             'points': [
               {
-                'input': {'month': '2025-02', 'balance': 9876, 'cdiPct': null},
+                'input': {
+                  'month': '2025-02',
+                  'balance': 9876,
+                  'cdiPct': null,
+                  'estimate': 'split_adjusted',
+                },
                 'returnPct': 0,
                 'quality': 'verified',
               },
@@ -60,6 +70,10 @@ void main() {
         expect(find.textContaining('CDI 0,00%'), findsOneWidget);
         expect(find.textContaining('0,00% · CDI —'), findsOneWidget);
         expect(find.textContaining('Sem saldo de fechamento'), findsOneWidget);
+        expect(
+          find.textContaining('Quantidade ajustada pelo desdobramento'),
+          findsOneWidget,
+        );
         expect(find.textContaining('Comprovada'), findsOneWidget);
         expect(
           find.textContaining('não entram no Imposto de Renda'),

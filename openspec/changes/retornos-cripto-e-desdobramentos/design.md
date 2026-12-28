@@ -34,7 +34,7 @@ source = quoteUsd ? "close_fx" : "close";
 
 `ConsolidationMarketContext` ganha, **no fim** da lista de parâmetros, `bool SplitAdjustedCloses = false`.
 
-`PortfolioUseCases` define `SplitAdjustedCloses = true` no mesmo `with` que define `MonthlyClosesByTicker = closesTask.Result`. Procurar outras atribuições de `MonthlyClosesByTicker` cuja origem seja `GetMonthlyClosesBatchAsync` e aplicar o mesmo.
+`ReconcilePortfolioUseCase` define `SplitAdjustedCloses = true` no mesmo `with` que define `MonthlyClosesByTicker`. É a única atribuição de `MonthlyClosesByTicker` na API (a leitura saiu de `PortfolioUseCases` na refatoração dos casos de uso).
 
 Com `SplitAdjustedCloses == false`, ou com `rawBasis == true` para o ticker, `Build` mantém exatamente o comportamento atual. Isso preserva todos os testes existentes, que montam o contexto sem a declaração.
 
@@ -95,7 +95,7 @@ corroborated → fxBasis ("ptax") → factor != 1 ("split_adjusted") → supplem
 ### D5. App: rótulo
 
 - `returns_audit.dart`, lista do subtítulo de cada mês: `if (input.estimate == 'split_adjusted') 'Quantidade ajustada pelo desdobramento'`.
-- Mapa de motivos da tabela mensal (`_reason` em `management_returns_table.dart`, ou `returnReasonLabel` em `return_reasons.dart`): `'split_adjusted' => 'Quantidade ajustada pelo desdobramento'`.
+- Mapa de motivos (`returnReasonLabel` em `lib/core/copy/return_reasons.dart`, criado por `rentabilidade-estimada-por-ativo`): `'split_adjusted' => 'Quantidade ajustada pelo desdobramento'`.
 
 O contrato não enumera valores de `estimate`; não há mudança em `openapi.yaml`.
 

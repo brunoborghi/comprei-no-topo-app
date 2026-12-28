@@ -183,6 +183,8 @@ class _ReturnsAuditState extends State<_AuditBody> {
                         if (input.estimate == 'equity_income' &&
                             p.returnPct != null)
                           'Proventos estimados · comunicado, calendário e fechamento B3',
+                        if (input.estimate == 'split_adjusted')
+                          'Quantidade ajustada pelo desdobramento',
                         if (input.estimate == 'market')
                           'Fechamento complementar estimado',
                         if (input.estimate == 'tax') 'Retenção estimada',
