@@ -38,6 +38,7 @@ String returnReasonLabel(String code) => switch (code) {
   'ptax_cost' => 'Custo convertido pelo dólar oficial',
   'asset_curve' => 'Curva do cadastro',
   'daily_curve' => 'Rendimento diário da curva',
+  'predecessor' => 'Inclui o código anterior',
   'ledger_cost' || 'split_cost' => 'Custo remanescente',
   'estimated_opening' => 'Abertura estimada',
   'carried_price' || 'repeated_price' => 'Última cotação disponível',
