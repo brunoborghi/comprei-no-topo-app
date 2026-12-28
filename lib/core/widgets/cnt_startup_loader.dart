@@ -3,7 +3,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Conferência da sessão em tela cheia. Quem usa decide quando ela sai.
+/// Conferência da sessão em tela cheia. A marca se redesenha enquanto a
+/// conferência dura. Quem usa decide quando ela sai.
 class CntStartupLoader extends StatelessWidget {
   const CntStartupLoader({super.key, this.animateMark = true});
 
@@ -25,7 +26,7 @@ class CntStartupLoader extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CntBrandMark(size: 112, animate: animateMark),
+                      CntBrandMark(size: 112, loop: animateMark),
                       const SizedBox(height: CntSpace.x4),
                       Text(
                         'Comprei no Topo',
