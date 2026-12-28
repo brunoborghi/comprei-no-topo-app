@@ -1,23 +1,20 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
-import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
-import '../widgets/portfolio_return_comparison.dart';
-
-import '../widgets/allocation_goals_card.dart';
+import '../../domain/entities/overview_income.dart';
+import '../../domain/entities/portfolio_snapshot.dart';
+import '../widgets/overview_lens_blocks.dart';
+import '../widgets/overview_lens_cards.dart';
+import '../widgets/overview_lens_data.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
@@ -38,20 +35,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-enum _ChartHorizon {
-  m6('6M', 6),
-  m12('1A', 12),
-  m24('2A', 24),
-  m60('5A', 60),
-  all('Tudo', null);
-
-  const _ChartHorizon(this.label, this.points);
-  final String label;
-  final int? points;
-}
 
 class PortfolioOverviewPage extends StatefulWidget {
   const PortfolioOverviewPage({
@@ -59,7 +43,11 @@ class PortfolioOverviewPage extends StatefulWidget {
     required this.activeAlertTickersFor,
     required this.marketPanel,
     this.benchmark = ScreenFactory.loadBenchmarkHistory,
+    this.incomeFor,
   });
+
+  /// Os proventos, com a conta da tela Proventos. Nulo é indisponível aqui.
+  final OverviewIncome? Function(PortfolioState state)? incomeFor;
 
   final LoadBenchmarkHistory? Function() benchmark;
   final List<String> Function(String ownerId) activeAlertTickersFor;
@@ -75,9 +63,20 @@ class PortfolioOverviewPage extends StatefulWidget {
 }
 
 class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
-  bool _returns = false;
-  final _indices = <BenchmarkSeriesKey>{};
-  _ChartHorizon _horizon = _ChartHorizon.all;
+  (PortfolioSnapshot, PortfolioSummaryEntity?)? _read;
+  late OverviewLensData _data;
+
+  /// As contas dos blocos, refeitas só quando a carteira muda.
+  OverviewLensData _lensData(PortfolioState state) {
+    if (!identical(_read?.$1, state.snapshot) ||
+        !identical(_read?.$2, state.summary)) {
+      _read = (state.snapshot, state.summary);
+      _data = OverviewLensData.of(state.snapshot, state.summary);
+    }
+    return _data;
+  }
+
+  OverviewHorizon _horizon = OverviewHorizon.all;
 
   /// Topos já festejados nesta tela. O aparelho guarda os das outras vezes.
   final _summits = <String>{};
@@ -114,6 +113,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
           final loadHistory = state.isAuthenticated ? widget.benchmark() : null;
           final summary = state.snapshot.assets.isEmpty ? null : state.summary;
           final bloc = context.read<PortfolioBloc>();
+          final data = _lensData(state);
+          final income = summary == null ? null : widget.incomeFor?.call(state);
           Future<void> refresh() async {
             final owner = bloc.state.ownerId;
             final authenticated = bloc.state.isAuthenticated;
@@ -214,95 +215,59 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     ? 280.0
                     : 210.0;
                 final note = CntMetric.captionStyle(context);
-                final chart = CntCardSurface(
-                  padding: isTablet ? null : const EdgeInsets.all(CntSpace.x4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: CntSpace.x4,
-                        runSpacing: CntSpace.x3,
-                        children: [
-                          CntChartTabs<bool>(
-                            heading: true,
-                            selected: _returns,
-                            items: const [
-                              (id: false, label: 'Evolução do patrimônio'),
-                              (id: true, label: 'Rentabilidade'),
-                            ],
-                            onChanged: (v) => setState(() => _returns = v),
-                          ),
-                          CntChartTabs<_ChartHorizon>(
-                            selected: _horizon,
-                            items: [
-                              for (final h in _ChartHorizon.values)
-                                (id: h, label: h.label),
-                            ],
-                            onChanged: (h) => setState(() => _horizon = h),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: CntSpace.x4),
-                      if (_returns && summary != null)
-                        PortfolioReturnComparison(
-                          key: ValueKey(state.ownerId),
-                          snapshot: state.snapshot,
-                          height: height,
-                          limit: months,
-                          load: loadHistory == null
-                              ? null
-                              : () => loadHistory(state.ownerId),
-                          indices: _indices,
-                          toggle: (b) => setState(() {
-                            if (!_indices.add(b)) _indices.remove(b);
-                          }),
-                        )
-                      else if (summary != null && balances.isEmpty)
-                        const CntEmptyState(
+                final chart = CntSectionCard(
+                  title: 'Evolução do patrimônio',
+                  action: OverviewHorizonTabs(
+                    selected: _horizon,
+                    onChanged: (h) => setState(() => _horizon = h),
+                  ),
+                  child: summary != null && balances.isEmpty
+                      ? const CntEmptyState(
                           kind: CntEmptyKind.unavailable,
                           title: 'Ainda não há saldos mensais disponíveis.',
                         )
-                      else ...[
-                        // The period changes the data, never the chart.
-                        CntSummitChart(
-                          key: ValueKey(state.ownerId),
-                          data: balances,
-                          isMasked: isMasked,
-                          height: height,
-                          showContributions: true,
-                          loading: summary == null,
-                          celebrate: celebrate,
-                          summit: known,
-                        ),
-                        if (summary != null) ...[
-                          const SizedBox(height: CntSpace.x2),
-                          Text(
-                            [
-                              if (balances.any((p) => p.wealth == null))
-                                'Patrimônio apenas onde há saldo disponível'
-                              else
-                                CntFormat.plural(
-                                  balances.length,
-                                  'mês',
-                                  'meses',
-                                ),
-                              if (window?.daily == true) 'Estimado',
-                              if (balances.any((p) => p.contribution != null))
-                                'As marcas na base são os meses com aporte',
-                            ].join(' · '),
-                            style: note,
-                          ),
-                          if (unpriced > 0)
-                            Text(
-                              'O mês atual entra no gráfico quando todos os ativos tiverem preço.',
-                              style: note,
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // The period changes the data, never the chart.
+                            CntSummitChart(
+                              key: ValueKey(state.ownerId),
+                              data: balances,
+                              isMasked: isMasked,
+                              height: height,
+                              showContributions: true,
+                              loading: summary == null,
+                              celebrate: celebrate,
+                              summit: known,
                             ),
-                        ],
-                      ],
-                    ],
-                  ),
+                            if (summary != null) ...[
+                              const SizedBox(height: CntSpace.x2),
+                              Text(
+                                [
+                                  if (balances.any((p) => p.wealth == null))
+                                    'Patrimônio apenas onde há saldo disponível'
+                                  else
+                                    CntFormat.plural(
+                                      balances.length,
+                                      'mês',
+                                      'meses',
+                                    ),
+                                  if (window?.daily == true) 'Estimado',
+                                  if (balances.any(
+                                    (p) => p.contribution != null,
+                                  ))
+                                    'As marcas na base são os meses com aporte',
+                                ].join(' · '),
+                                style: note,
+                              ),
+                              if (unpriced > 0)
+                                Text(
+                                  'O mês atual entra no gráfico quando todos os ativos tiverem preço.',
+                                  style: note,
+                                ),
+                            ],
+                          ],
+                        ),
                 );
                 final priorities = OperationalTriad(
                   fire: state.snapshot.fire,
@@ -319,52 +284,19 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   quotesPending: !state.quotesSettled,
                   isWide: isDesktop,
                 );
-                final allocation =
-                    isDesktop || summary == null || summary.allocations.isEmpty
-                    ? null
-                    : CntSectionCard(
-                        title: 'Alocação por classe',
-                        child: CntAllocationBar(
-                          parts: [
-                            for (final entry in summary.allocations)
-                              if (entry.balanceBrl > 0)
-                                CntAllocationPart(
-                                  label: entry.assetClass.label,
-                                  value: entry.balanceBrl,
-                                ),
-                          ],
-                        ),
-                      );
                 final health = PortfolioHealthRiskCard(
                   returnReport: report,
                   report: report?.risk,
                   summary: summary,
                   assets: state.snapshot.assets,
                 );
-                final goals = CntSectionCard(
-                  title: 'Metas por classe',
-                  subtitle: unpriced > 0
-                      ? 'As três mais distantes, sem contar ativos sem preço'
-                      : 'As três classes mais distantes do que você definiu',
-                  action: CntActionLink(
-                    label: 'Ajustar metas',
-                    onTap: () =>
-                        context.go('${AppDestination.risco.path}?tab=metas'),
-                  ),
-                  child: summary == null
-                      ? const CntDriftChart(items: [], limit: 3, loading: true)
-                      : AllocationGaps(
-                          summary: summary,
-                          targets: state.snapshot.classTargets,
-                          limit: 3,
-                        ),
-                );
                 final market = CntCardSurface(
+                  key: const ValueKey('market'),
                   padding: isTablet ? null : const EdgeInsets.all(CntSpace.x4),
                   child: widget.marketPanel(
                     state: state,
                     pendingPortfolio: summary == null,
-                    isWide: isDesktop,
+                    isWide: isDesktop && !beside,
                   ),
                 );
                 final readAt = state.lastQuotesUpdatedAt?.toLocal();
@@ -374,6 +306,83 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final issues = isMasked || summary == null || state.readFailed
                     ? const <String>[]
                     : OverviewReviewBanner.of(state);
+                final strip = ExecutiveKpiStrip(
+                  yieldOnCostPct: income?.yieldOnCostPct,
+                  volatility: data.volatility,
+                  quotedAt: quotedAt,
+                  summit: summit,
+                  estimated: state.snapshot.assets.any(
+                    (asset) => asset.estimatedValuation,
+                  ),
+                  partial: state.snapshot.assets.any(
+                    (asset) => asset.hasPricingGap,
+                  ),
+                  unpricedCount: unpriced,
+                  incomeComplete:
+                      state.snapshot.dividendsSummary?.incomeBook?.complete ==
+                      true,
+                  announcedOnly:
+                      state.snapshot.dividendsSummary?.announcedOnly ?? false,
+                  summary: summary,
+                  assetCount: state.snapshot.assets.length,
+                  qualityLabel: primarySeries == null
+                      ? 'Série de referência'
+                      : '${primarySeries.label} · ${primarySeries.statusLabel}',
+                  totalProfitabilityPct: legacy
+                      ? state.snapshot.totalProfitabilityPct
+                      : primarySeries?.accumulated.lastOrNull,
+                  monthlyReturn: month != null && month.available
+                      ? month.returnPct
+                      : null,
+                  monthLabel: month == null
+                      ? null
+                      : CntFormat.monthKey(month.month),
+                );
+                final blocks = OverviewLensBlocks(
+                  blocks: {
+                    OverviewBlock.returns: OverviewReturnsCard(
+                      key: ValueKey(state.ownerId),
+                      snapshot: state.snapshot,
+                      loading: summary == null,
+                      height: height,
+                      load: loadHistory == null
+                          ? null
+                          : () => loadHistory(state.ownerId),
+                      accumulated: strip.returnMetric,
+                    ),
+                    OverviewBlock.monthlyReturns: OverviewMonthlyReturnsCard(
+                      months: data.months,
+                      loading: summary == null,
+                    ),
+                    OverviewBlock.riskReturn: OverviewRiskReturnCard(
+                      data: data.risk,
+                      loading: summary == null,
+                    ),
+                    OverviewBlock.contribution: OverviewContributionCard(
+                      parts: data.contribution,
+                      loading: summary == null,
+                      invested: strip.investedMetric,
+                      result: strip.resultMetric,
+                    ),
+                    OverviewBlock.allocation: OverviewAllocation(
+                      summary: summary,
+                      targets: state.snapshot.classTargets,
+                      partial: unpriced > 0,
+                    ),
+                    OverviewBlock.monthlyIncome: OverviewMonthlyIncomeCard(
+                      income: income,
+                      loading: summary == null,
+                    ),
+                    OverviewBlock.income: OverviewIncomeCard(
+                      income: income,
+                      loading: summary == null,
+                      projected: strip.incomeMetric,
+                      yieldOnCost: strip.yieldOnCostMetric,
+                    ),
+                    OverviewBlock.positions: positions,
+                    OverviewBlock.health: health,
+                  },
+                );
                 return CntPageScaffold(
                   lead: [
                     if (state.readFailed)
@@ -392,54 +401,12 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           style: context.cntText.pageTitle,
                         ),
                       ),
-                    ExecutiveKpiStrip(
-                      quotedAt: quotedAt,
-                      summit: summit,
-                      estimated: state.snapshot.assets.any(
-                        (asset) => asset.estimatedValuation,
-                      ),
-                      partial: state.snapshot.assets.any(
-                        (asset) => asset.hasPricingGap,
-                      ),
-                      unpricedCount: unpriced,
-                      incomeComplete:
-                          state
-                              .snapshot
-                              .dividendsSummary
-                              ?.incomeBook
-                              ?.complete ==
-                          true,
-                      announcedOnly:
-                          state.snapshot.dividendsSummary?.announcedOnly ??
-                          false,
-                      summary: summary,
-                      assetCount: state.snapshot.assets.length,
-                      qualityLabel: primarySeries == null
-                          ? 'Série de referência'
-                          : '${primarySeries.label} · ${primarySeries.statusLabel}',
-                      totalProfitabilityPct: legacy
-                          ? state.snapshot.totalProfitabilityPct
-                          : primarySeries?.accumulated.lastOrNull,
-                      monthlyReturn: month != null && month.available
-                          ? month.returnPct
-                          : null,
-                      monthLabel: month == null
-                          ? null
-                          : CntFormat.monthKey(month.month),
-                    ),
+                    strip,
                   ],
-                  body: [
-                    chart,
-                    if (!beside) priorities,
-                    ?allocation,
-                    positions,
-                    health,
-                    if (!beside) goals,
-                    if (beside) market,
-                  ],
+                  body: [chart, if (!beside) priorities, blocks],
                   // Never empty: it keeps every section mounted, so scrolling
                   // back does not load the benchmark history again.
-                  aside: beside ? [priorities, goals] : [market],
+                  aside: [if (beside) priorities, market],
                 );
               },
             ),

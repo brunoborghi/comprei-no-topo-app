@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 
 import 'dart:math' as math;
 
@@ -39,6 +40,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'overview_lens_blocks.dart';
 
 part 'overview_sections_risk.dart';
 part 'overview_sections_ranking.dart';
@@ -86,6 +89,8 @@ class ExecutiveKpiStrip extends StatelessWidget {
     this.partial = false,
     this.unpricedCount = 0,
     this.estimated = false,
+    this.yieldOnCostPct,
+    this.volatility,
   });
 
   final PortfolioSummaryEntity? summary;
@@ -110,24 +115,152 @@ class ExecutiveKpiStrip extends StatelessWidget {
   final int unpricedCount;
   final bool estimated;
 
-  @override
-  Widget build(BuildContext context) {
+  /// Proventos de 12 meses sobre o custo da carteira.
+  final double? yieldOnCostPct;
+  final ({double? pct, String caption})? volatility;
+
+  int get _count => summary?.costBasis?.count ?? (partial ? 0 : assetCount);
+
+  /// Os indicadores da faixa também aparecem num bloco, na lente em que a faixa
+  /// não os traz.
+  Widget get investedMetric => CntMetric(
+    loadingArea: SkeletonArea.overview,
+    term: CntTerm.valorInvestido,
+    value: summary == null ? null : CntAmount(summary!.totalInvestedBrl),
+  );
+
+  Widget get resultMetric {
     final summary = this.summary;
-    final count = summary?.costBasis?.count ?? (partial ? 0 : assetCount);
+    final count = _count;
     final hasResult = count > 0;
     final hasBase =
         (summary?.costBasis?.investedBrl ?? summary?.totalInvestedBrl ?? 0) > 0;
     final ptax = summary?.costBasis?.ptaxCount ?? 0;
-    final uncosted = assetCount - count - unpricedCount;
     final reference = [
       if (partial) 'Parcial · $count de $assetCount ativos',
       if (ptax > 0)
         'Custo estimado pelo dólar oficial em ${CntFormat.plural(ptax, "ativo", "ativos")}',
       if (!hasBase) 'Sem base percentual',
     ].join(' · ');
+    return CntMetric(
+      loadingArea: SkeletonArea.overview,
+      term: CntTerm.resultadoSobreCusto,
+      value: summary == null
+          ? null
+          : CntAmount(
+              hasResult ? summary.totalProfitBrl : null,
+              signed: true,
+              tone: true,
+            ),
+      change: summary == null || !hasResult || !hasBase
+          ? null
+          : CntDelta(summary.totalProfitPct),
+      caption: summary == null
+          ? null
+          : !hasResult
+          ? const Text('Sem ativos com valor e custo disponíveis')
+          : reference.isEmpty
+          ? null
+          : Text(reference),
+    );
+  }
+
+  Widget get incomeMetric {
+    final summary = this.summary;
     final noProjection =
         summary == null ||
         (!incomeComplete && summary.projectedAnnualDividendsBrl <= 0);
+    return CntMetric(
+      loadingArea: SkeletonArea.overview,
+      term: announcedOnly
+          ? CntTerm.proventosAnunciados
+          : CntTerm.proventosEstimados,
+      value: summary == null
+          ? null
+          : CntAmount(
+              noProjection ? null : summary.projectedAnnualDividendsBrl,
+            ),
+      caption: summary == null
+          ? null
+          : noProjection
+          ? const Text('Projeção indisponível')
+          : announcedOnly
+          ? const Text('Já anunciados, ainda não pagos')
+          : Wrap(
+              spacing: CntSpace.x1,
+              children: [
+                CntMaskedValue(
+                  '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)} por mês ·',
+                  placeholder: 'R\$ ••••• por mês ·',
+                  maxLines: null,
+                ),
+                Text(
+                  '${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget get yieldOnCostMetric => CntMetric(
+    loadingArea: SkeletonArea.overview,
+    term: CntTerm.rendimentoSobreCusto,
+    value: summary == null
+        ? null
+        : switch (yieldOnCostPct) {
+            final pct? => Text(CntFormat.percent(pct)),
+            null => const CntAmount(null),
+          },
+    caption: summary == null
+        ? null
+        : Text(yieldOnCostPct == null ? 'Indisponível' : 'Últimos 12 meses'),
+  );
+
+  Widget get returnMetric => CntMetric(
+    loadingArea: SkeletonArea.overview,
+    term: CntTerm.rentabilidade,
+    value: summary == null
+        ? null
+        : totalProfitabilityPct == null
+        ? const CntAmount(null)
+        : Text(AppFormatters.percent(totalProfitabilityPct!)),
+    change: summary == null || monthlyReturn == null || monthLabel == null
+        ? null
+        : CntDelta(monthlyReturn, period: 'em $monthLabel'),
+    caption: summary == null
+        ? null
+        : Text(
+            totalProfitabilityPct == null
+                ? 'Acumulado indisponível'
+                : qualityLabel ?? 'Desde a origem',
+          ),
+  );
+
+  Widget get _volatilityMetric => CntMetric(
+    loadingArea: SkeletonArea.overview,
+    term: CntTerm.oscilacao,
+    value: summary == null
+        ? null
+        : switch (volatility?.pct) {
+            final pct? => Text(CntFormat.percent(pct, decimals: 1)),
+            null => const CntAmount(null),
+          },
+    caption: summary == null
+        ? null
+        : Text(volatility?.caption ?? 'Indisponível'),
+  );
+
+  Widget get _summitMetric => CntSummitMetric(
+    summit,
+    loadingArea: SkeletonArea.overview,
+    loading: summary == null,
+    missing: unpricedCount > 0 ? 'Há ativos sem preço' : 'Ainda sem histórico',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = this.summary;
+    final uncosted = assetCount - _count - unpricedCount;
     final missing = !partial
         ? null
         : unpricedCount > 0
@@ -194,95 +327,19 @@ class ExecutiveKpiStrip extends StatelessWidget {
                   children: [hero, const CntLensSwitch()],
                 ),
         ),
-        CntStatStrip(
-          children: [
-            CntSummitMetric(
-              summit,
-              loadingArea: SkeletonArea.overview,
-              loading: summary == null,
-              missing: unpricedCount > 0
-                  ? 'Há ativos sem preço'
-                  : 'Ainda sem histórico',
-            ),
-            CntMetric(
-              loadingArea: SkeletonArea.overview,
-              term: CntTerm.valorInvestido,
-              value: summary == null
-                  ? null
-                  : CntAmount(summary.totalInvestedBrl),
-            ),
-            CntMetric(
-              loadingArea: SkeletonArea.overview,
-              term: CntTerm.resultadoSobreCusto,
-              value: summary == null
-                  ? null
-                  : CntAmount(
-                      hasResult ? summary.totalProfitBrl : null,
-                      signed: true,
-                      tone: true,
-                    ),
-              change: summary == null || !hasResult || !hasBase
-                  ? null
-                  : CntDelta(summary.totalProfitPct),
-              caption: summary == null
-                  ? null
-                  : !hasResult
-                  ? const Text('Sem ativos com valor e custo disponíveis')
-                  : reference.isEmpty
-                  ? null
-                  : Text(reference),
-            ),
-            CntMetric(
-              loadingArea: SkeletonArea.overview,
-              term: announcedOnly
-                  ? CntTerm.proventosAnunciados
-                  : CntTerm.proventosEstimados,
-              value: summary == null
-                  ? null
-                  : CntAmount(
-                      noProjection ? null : summary.projectedAnnualDividendsBrl,
-                    ),
-              caption: summary == null
-                  ? null
-                  : noProjection
-                  ? const Text('Projeção indisponível')
-                  : announcedOnly
-                  ? const Text('Já anunciados, ainda não pagos')
-                  : Wrap(
-                      spacing: CntSpace.x1,
-                      children: [
-                        CntMaskedValue(
-                          '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)} por mês ·',
-                          placeholder: 'R\$ ••••• por mês ·',
-                          maxLines: null,
-                        ),
-                        Text(
-                          '${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
-                        ),
-                      ],
-                    ),
-            ),
-            CntMetric(
-              loadingArea: SkeletonArea.overview,
-              term: CntTerm.rentabilidade,
-              value: summary == null
-                  ? null
-                  : totalProfitabilityPct == null
-                  ? const CntAmount(null)
-                  : Text(AppFormatters.percent(totalProfitabilityPct!)),
-              change:
-                  summary == null || monthlyReturn == null || monthLabel == null
-                  ? null
-                  : CntDelta(monthlyReturn, period: 'em $monthLabel'),
-              caption: summary == null
-                  ? null
-                  : Text(
-                      totalProfitabilityPct == null
-                          ? 'Acumulado indisponível'
-                          : qualityLabel ?? 'Desde a origem',
-                    ),
-            ),
-          ],
+        // Só a faixa acompanha a lente. O valor principal é o mesmo nas duas.
+        Builder(
+          builder: (context) => CntStatStrip(
+            children: switch (overviewLens(context)) {
+              CntLens.price => [returnMetric, _volatilityMetric, _summitMetric],
+              CntLens.business => [
+                investedMetric,
+                resultMetric,
+                incomeMetric,
+                yieldOnCostMetric,
+              ],
+            },
+          ),
         ),
       ],
     );

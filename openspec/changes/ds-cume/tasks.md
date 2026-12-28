@@ -217,21 +217,15 @@ Especificação em [graficos.md](graficos.md) 4. Cada um com tabela de dados, te
 Especificação em [telas.md](telas.md). Em cada PR: montar a composição descrita, trocar os padrões feitos à mão pelos componentes, apagar os widgets privados listados em "Sai", zerar o inventário dos três verificadores na área, desenhar os quatro estados e capturar antes e depois.
 
 - [x] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
-- [ ] 8.2 **PR 8.2** Raio-X e Registro.
 - [x] 8.3 **PR 8.3** Proventos e Extrato.
 - [x] 8.4 **PR 8.4** Risco e metas.
 
-- [ ] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
 - [x] 8.2 **PR 8.2** Raio-X e Registro.
-- [ ] 8.3 **PR 8.3** Proventos e Extrato.
-- [ ] 8.4 **PR 8.4** Risco e metas.
 - [x] 8.5 **PR 8.5** Mercado e Panorama de mercado.
-- [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
-- [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
+- [x] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [x] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar. Nota do planejador: as listas de altas e baixas seguem como padrão e `CntTreemap` é a segunda visão, a partir de 1040 px, com alternância na própria seção. O responsável revê depois.
 
 - [x] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
-- [ ] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar.
 - [ ] 8.9 Confirmar com o responsável e remover o código sem uso ([telas.md](telas.md), fim).
 
 ## 10. Assinatura e lentes
@@ -262,14 +256,11 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [x] 10.3 **Decisão do responsável:** lente padrão (pergunta 8). **Negócio.**
 - [x] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
 - [x] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
-- [ ] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
 
-- [ ] 10.3 **Decisão do responsável:** lente padrão (pergunta 8).
-- [ ] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
-- [ ] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
 - [x] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
 - [x] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
-- [ ] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
+
+- [x] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
 
 **PR 10D. Bancada.**
 
@@ -1238,3 +1229,36 @@ Junção das duas partes do PR 10C em `feat/ds-cume`, com `flutter analyze` limp
 **Para o planejador:** na seção do PR 10C, as tarefas 10.3, 10.15 e 10.16 aparecem duas vezes, marcadas e desmarcadas, por causa da junção.
 
 Conferência visual em imagens geradas por teste, com fontes reais e dados fictícios, em `evidencias/onda10/10c-raiox/`: 390 px no claro e 1440 px no escuro. As velas aparecem como um texto no lugar do gráfico, porque o teste não tem WebView. Não vistos: as velas reais com os pontos, navegador, aparelhos, leitor de tela real, ação dos EUA, ETF e `--profile`.
+
+### Onda 10, PR 10C, Visão geral
+
+Tarefa 10.19. A lente muda a faixa do topo e a ordem dos blocos. Nenhum bloco sai da tela: depois dos seis da lente vêm os demais. O que deixa a faixa aparece no bloco do assunto. Sem `LensCubit` vale Negócio.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| lentes.md 3, faixa Preço | "Diferença para o CDI" não entrou: o domínio não entrega esse número pronto. A faixa tem rentabilidade, oscilação e distância do topo. A frase do gráfico de rentabilidade diz a diferença no período escolhido | Decidir |
+| lentes.md 3, Maiores posições | P/L, P/VP e rendimento por posição não entraram: `/api/v1/portfolio/fundamentals` não tem modelo nem fonte de dados no app. Ficou a lista atual, com o mapa como segunda visão a partir de 1040 px | Tarefa nova |
+| lentes.md 3, Risco e retorno | CDI e Ibovespa não entraram: não há oscilação deles no domínio | Decidir |
+| graficos.md, Risco e retorno | A oscilação do servidor é anual e usa de 12 a 36 meses, e não 12. `CntRiskReturnScatter` ganhou `volatilityLabel`, e o eixo diz "Oscilação anual". O texto padrão e as imagens não mudaram | Confirmar |
+| Variação do dia da carteira e mapa por mês ou em 12 meses | Não entraram: sem dado | Nenhum |
+| telas.md e especificação atual, abas do gráfico | Patrimônio e rentabilidade eram abas de um cartão. A lente pede a rentabilidade em outro lugar, então ela virou bloco, com período próprio e o CDI já ligado. O histórico dos índices agora carrega ao abrir a tela, e não ao tocar na aba | Corrigir telas.md |
+| Rentabilidade contra índices, lente Negócio | Com o período "Tudo", o acumulado aparece duas vezes: no indicador que saiu da faixa e na leitura do gráfico | Decidir |
+| Metas e mercado | As metas saíram da coluna lateral e ficam ao lado da alocação. O mercado foi para a coluna lateral a partir de 1200 px, que termina muito antes do corpo | Confirmar |
+| lentes.md 1, troca em 220 ms | Só a opacidade anima. Duas ordens na tela ao mesmo tempo perderiam o estado dos blocos | Nenhum |
+| De onde veio o resultado | Por classe: valor atual menos o custo das posições de hoje, sem proventos nem vendas. Um ativo sem preço aparece sem valor. Um sem custo fica fora, e só "Parcial" no indicador avisa. Não há rota por classe: o cartão leva a Meus ativos | 10D |
+| Proventos por mês e Renda | Usam a conta da tela Proventos, em `lib/app/overview_income.dart`, porque `portfolio` não pode importar `dividends`. Se a conta depende de eventos que só aquela tela busca, os blocos dizem que não há dado. A média pode diferir da que a API manda | Confirmar |
+| `CntPeriodReturns`, `CntDistribution`, `CntDividendLadder` e `CntMagicNumber` | Não usados: lentes.md 3 não os pede para a carteira. `CntDistribution` segue sem tela aqui | Decidir |
+| `CntReturnsTable` | O tracejado do mês em andamento quase some sobre o verde mais forte, no tema escuro | Corrigir na peça |
+
+Conferência visual em oito imagens geradas por teste, com fontes reais e dados fictícios, em [evidencias/onda10/10c-visao-geral](evidencias/onda10/10c-visao-geral): as duas lentes em 390, 800 e 1440 px, um tema em cada, e valores ocultos em Preço 1440 px e Negócio 390 px. O painel de mercado está sem dados nas imagens. Não vistos: navegador, aparelhos, leitor de tela real, densidade compacta e `--profile`.
+
+### Decisões do planejador após o PR 10C (28/12/2026)
+
+PR 10C completo em `feat/ds-cume`, com `flutter analyze` limpo e 2824 testes verdes, imagens incluídas. `tasks.md` foi limpo das linhas de tarefa duplicadas pelas junções.
+
+- **Raio-X.** Para o responsável confirmar: preço-teto com um método só; pior queda no retorno acumulado; saída das barras de 5 anos e da telha de crescimento; "Ver no Mercado". O bloco 6 segue "Checklist fundamentalista".
+- **Lacuna nos demonstrativos.** O app distingue ausente de zero. A API declara os campos como não anuláveis e pode mandar zero no lugar de ausente: pendência do backend, fora desta mudança.
+- **Visão geral.** Patrimônio e rentabilidade em blocos separados, com o histórico dos índices carregado ao abrir. Corrigir [telas.md](telas.md) na onda 9. Na onda 9: acumulado repetido em Negócio com "Tudo"; tracejado do mês em andamento sobre o verde no escuro; lateral curta a partir de 1200 px.
+- **Sem dado no app:** fundamentos por posição (P/L, P/VP, rendimento), EV/EBITDA, vacância, rendimento do FFO, período do lucro por ação, situação do indicador, oscilação do CDI e do Ibovespa, tempo de recuperação da queda. `CntProvenance` e `CntPayoutBar` ficam sem uso em tela.
+- **Velas do Raio-X com alfinetes.** Não vistas em navegador. Conferir no app compilado para a Web na onda 9.
+- **PR 10D.** Bancada sem coluna presa, só rolagem vertical. Colunas de Negócio limitadas ao que o app lê hoje (`dy12m`, `yoc12m`). `overviewLens` sobe para `core` se a bancada precisar.

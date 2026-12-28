@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/overview_income.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -9,8 +10,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Connects the market panel to the current portfolio without sharing BLoCs
 /// between the two presentations.
-class AppPortfolioOverview extends StatelessWidget {
+class AppPortfolioOverview extends StatefulWidget {
   const AppPortfolioOverview({super.key});
+
+  @override
+  State<AppPortfolioOverview> createState() => _AppPortfolioOverviewState();
+}
+
+class _AppPortfolioOverviewState extends State<AppPortfolioOverview> {
+  final _income = OverviewIncomeReader();
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +26,7 @@ class AppPortfolioOverview extends StatelessWidget {
       (bloc) => bloc.state.alerts,
     );
     return PortfolioOverviewPage(
+      incomeFor: (state) => _income.read(state.snapshot, state.ownerId),
       activeAlertTickersFor: (owner) => List.unmodifiable(
         alerts
             .where((alert) => alert.active && alert.ownerId == owner)
