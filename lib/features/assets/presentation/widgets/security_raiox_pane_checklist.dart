@@ -3,27 +3,46 @@ part of 'security_raiox_pane.dart';
 class _ChecklistItem {
   const _ChecklistItem({
     required this.label,
-    required this.metric,
+    required this.why,
     required this.passed,
   });
 
   final String label;
-  final String metric;
+
+  /// O dado do ativo e o que o critério pede.
+  final String why;
   final bool passed;
 }
 
 class _ChecklistResult {
   const _ChecklistResult({
     required this.score,
-    required this.label,
     required this.passed,
     required this.items,
   });
 
+  static const _balanced = 62, _solid = 82;
+  static const bands = <CntMeterBand>[
+    (label: 'Atenção', end: _balanced + 0.0),
+    (label: 'Equilibrado', end: _solid + 0.0),
+    (label: 'Sólido', end: 100),
+  ];
+
   final int score;
-  final String label;
   final int passed;
   final List<_ChecklistItem> items;
+
+  String get label => score >= _solid
+      ? 'Sólido'
+      : score >= _balanced
+      ? 'Equilibrado'
+      : 'Atenção';
+
+  CntTone get tone => score >= _solid
+      ? CntTone.positive
+      : score >= _balanced
+      ? CntTone.info
+      : CntTone.warning;
 }
 
 _ChecklistResult _buildChecklist(
@@ -32,48 +51,42 @@ _ChecklistResult _buildChecklist(
   double dy,
   SecurityChecklist checks,
 ) {
-  final items = <_ChecklistItem>[
-    _ChecklistItem(
-      label: 'Rendimento em 12 meses de 5% ou mais',
-      metric: CntFormat.percent(dy, decimals: 1),
-      passed: checks.yieldOk,
-    ),
-    _ChecklistItem(
-      label: 'Margem de segurança Bazin positiva',
-      metric: valuation.bazinMarginPct != null
-          ? AppFormatters.percent(valuation.bazinMarginPct!)
-          : '—',
-      passed: checks.bazinOk,
-    ),
-    _ChecklistItem(
-      label: 'Preço abaixo do valor intrínseco Graham',
-      metric: valuation.grahamMarginPct != null
-          ? AppFormatters.percent(valuation.grahamMarginPct!)
-          : '—',
-      passed: checks.grahamOk,
-    ),
-    _ChecklistItem(
-      label: 'Rentabilidade acumulada positiva',
-      metric: AppFormatters.percent(asset.profitPct),
-      passed: checks.profitOk,
-    ),
-    _ChecklistItem(
-      label: 'Concentração controlada (peso <= 15%)',
-      metric: CntFormat.percent(asset.weightPct, decimals: 1),
-      passed: checks.concentrationOk,
-    ),
-  ];
-
-  final passed = checks.passed, score = checks.score;
-  final label = score >= 82
-      ? 'Sólido'
-      : score >= 62
-      ? 'Equilibrado'
-      : 'Atenção';
+  String money(double? value) => value == null
+      ? CntFormat.missing
+      : asset.currency == CurrencyCode.usd
+      ? CntFormat.usd(value)
+      : CntFormat.brl(value);
+  final price = money(valuation.currentPrice);
   return _ChecklistResult(
-    score: score,
-    label: label,
-    passed: passed,
-    items: items,
+    score: checks.score,
+    passed: checks.passed,
+    items: [
+      _ChecklistItem(
+        label: 'Dividend Yield (12m)',
+        why: '${CntFormat.percent(dy, decimals: 1)} · mínimo 5%',
+        passed: checks.yieldOk,
+      ),
+      _ChecklistItem(
+        label: 'Preço abaixo do teto (Bazin)',
+        why: 'Preço $price · teto ${money(valuation.bazinPrice)}',
+        passed: checks.bazinOk,
+      ),
+      _ChecklistItem(
+        label: 'Preço abaixo do valor justo (Graham)',
+        why: 'Preço $price · valor justo ${money(valuation.grahamPrice)}',
+        passed: checks.grahamOk,
+      ),
+      _ChecklistItem(
+        label: 'Resultado da posição',
+        why:
+            '${CntFormat.percent(asset.profitPct, showPlusSign: true)} · mínimo 0%',
+        passed: checks.profitOk,
+      ),
+      _ChecklistItem(
+        label: '% da carteira',
+        why: '${CntFormat.percent(asset.weightPct, decimals: 1)} · máximo 15%',
+        passed: checks.concentrationOk,
+      ),
+    ],
   );
 }

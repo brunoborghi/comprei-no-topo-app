@@ -26,14 +26,24 @@ Toda nova feature ou delta OpenSpec aplicado no Flutter deve incluir testes nas 
    - Validar modo privacidade (`PrivacyMaskText` mascarando valores).
    - Validar ausência de `RenderFlex overflow` em viewports simulados de `360x800` (Mobile), `834x1194` (Tablet) e `1440x900` (Desktop).
 
+5. **Contrato visual (`test/core/theme/`, `test/tool/` e `tool/design/`):**
+   - `design_tokens_publication_test.dart` compara `design-tokens.json` com o tema. Para publicar uma mudança: `flutter test tool/design/publish_tokens.dart`.
+   - `palette_check_test.dart` confere contraste e distância entre cores de dados nos quatro temas.
+   - `literals_check.cjs` compara os valores escritos à mão com `literals-baseline.json`. O inventário só diminui: ao retirar um literal, rode com `--update`.
+   - Teste de cor, tamanho ou espaço compara com o token, não com o número copiado.
+
 ## 2. Gates de Qualidade Antes de Concluir Qualquer Tarefa
 
 Nenhuma onda ou mudança OpenSpec é considerada concluída até que todos os comandos abaixo passem com 0 erros:
 
 ```bash
 flutter analyze
-flutter test
+flutter test --exclude-tags integration
+node tool/architecture/check.cjs
+node tool/design/literals_check.cjs
 ```
+
+`tool/architecture/check.cjs` precisa de `js-yaml` no `NODE_PATH`. Ver `tool/contracts/README.md`.
 
 E para entregas de onda (Onda 0, 1, 2, 3), validar compilação multiplataforma:
 ```bash

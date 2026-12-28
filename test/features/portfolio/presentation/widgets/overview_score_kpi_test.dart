@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -18,10 +20,13 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         SharedPreferences.setMockInitialValues({});
-        final privacy = PrivacyCubit(
-          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        final prefs = SharedDevicePreferences(
+          await SharedPreferences.getInstance(),
         );
+        final privacy = PrivacyCubit(prefs);
         addTearDown(privacy.close);
+        final lens = LensCubit(prefs);
+        addTearDown(lens.close);
         const summary = PortfolioSummaryEntity(
           totalBalanceBrl: 11000000,
           totalInvestedBrl: 10000000,
@@ -36,8 +41,11 @@ void main() {
           topPositions: [],
         );
         await tester.pumpWidget(
-          BlocProvider<PrivacyCubit>.value(
-            value: privacy,
+          MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: privacy),
+              BlocProvider.value(value: lens),
+            ],
             child: MaterialApp(
               theme: dark ? CntTheme.dark() : CntTheme.light(),
               home: Scaffold(
@@ -45,12 +53,6 @@ void main() {
                   child: ExecutiveKpiStrip(
                     summary: summary,
                     assetCount: 2,
-                    activeAlertsCount: 0,
-                    columns: width < 360
-                        ? 1
-                        : width < 1040
-                        ? 2
-                        : 4,
                     totalProfitabilityPct: -4,
                   ),
                 ),
@@ -58,16 +60,21 @@ void main() {
             ),
           ),
         );
-        expect(find.textContaining('+10,00%'), findsOneWidget);
-        expect(find.textContaining('-4,00%'), findsOneWidget);
-        expect(find.textContaining('6,00%'), findsOneWidget);
-        expect(find.textContaining('11.000.000,00'), findsOneWidget);
-        await privacy.setMasked(true);
-        await tester.pump();
-        expect(find.textContaining('+10,00%'), findsNothing);
-        expect(find.textContaining('-4,00%'), findsNothing);
-        expect(find.textContaining('6,00%'), findsNothing);
-        expect(find.textContaining('11.000.000,00'), findsNothing);
+        // O resultado e a renda são da lente Negócio; a rentabilidade, da Preço.
+        for (final masked in [false, true]) {
+          await privacy.setMasked(masked);
+          await lens.setLens(CntLens.business);
+          await tester.pump();
+          expect(find.textContaining('+10,00%'), findsOneWidget);
+          expect(find.textContaining('6,00%'), findsOneWidget);
+          await lens.setLens(CntLens.price);
+          await tester.pump();
+          expect(find.textContaining('−4,00%'), findsOneWidget);
+          expect(
+            find.textContaining('11.000.000,00'),
+            masked ? findsNothing : findsOneWidget,
+          );
+        }
         expect(tester.takeException(), isNull);
       });
     }
@@ -87,6 +94,9 @@ void main() {
       );
       final privacy = PrivacyCubit(prefs);
       addTearDown(privacy.close);
+      final lens = LensCubit(prefs);
+      addTearDown(lens.close);
+      await lens.setLens(CntLens.price);
 
       const summary = PortfolioSummaryEntity(
         totalBalanceBrl: 100000,
@@ -103,17 +113,15 @@ void main() {
       );
 
       await tester.pumpWidget(
-        BlocProvider<PrivacyCubit>.value(
-          value: privacy,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: privacy),
+            BlocProvider.value(value: lens),
+          ],
           child: MaterialApp(
             theme: CntTheme.dark(),
             home: const Scaffold(
-              body: ExecutiveKpiStrip(
-                summary: summary,
-                assetCount: 2,
-                activeAlertsCount: 0,
-                columns: 4,
-              ),
+              body: ExecutiveKpiStrip(summary: summary, assetCount: 2),
             ),
           ),
         ),
@@ -122,7 +130,9 @@ void main() {
       expect(find.text('Rentabilidade'), findsOneWidget);
       expect(find.text('Acumulado indisponível'), findsOneWidget);
       expect(find.text('Score Cerrado'), findsNothing);
-      expect(find.text('—'), findsOneWidget);
+      // A rentabilidade, a oscilação e a distância do topo, sem histórico.
+      expect(find.text('—'), findsNWidgets(3));
+      expect(find.text('Ainda sem histórico'), findsOneWidget);
       expect(find.textContaining('/ 100'), findsNothing);
     },
   );

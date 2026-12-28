@@ -1,189 +1,223 @@
 part of 'app_shell.dart';
 
+String _alertLabel(int count) =>
+    count == 1 ? '1 alerta de preço' : '$count alertas de preço';
+
+/// Uma seção na barra lateral. O desenho tem 40 px de altura e o alvo, 44.
 class _SidebarNavItem extends StatelessWidget {
   const _SidebarNavItem({
+    super.key,
     required this.destination,
     required this.active,
-    required this.railOnly,
-    required this.badgeCount,
+    required this.rail,
+    required this.labels,
+    required this.alerts,
     required this.onTap,
   });
 
   final AppDestination destination;
   final bool active;
-  final bool railOnly;
-  final int badgeCount;
+  final bool rail;
+
+  /// Opacidade do rótulo, enquanto a barra abre ou fecha.
+  final double labels;
+  final int alerts;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-
+    final t = context.cntText;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final item = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: active && c.highContrast
-              ? Border.all(color: c.chromeAccent)
-              : null,
-          gradient: active
-              ? LinearGradient(
-                  colors: [
-                    c.chromeButtonBg.withValues(alpha: 0.62),
-                    c.chromeButtonBg.withValues(alpha: 0.25),
-                  ],
-                )
-              : null,
-        ),
-        child: CntPressable(
-          focusColor: c.chromeAccent,
-          borderRadius: BorderRadius.circular(12),
-          haptic: CntHapticLevel.selection,
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: EdgeInsets.symmetric(
-              horizontal: railOnly ? 8 : 14,
-              vertical: 6,
-            ),
-            child: Row(
-              mainAxisAlignment: railOnly
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
-              children: [
-                _MenuIcon(
-                  icon: destination.icon,
-                  color: active ? c.chromeText : c.chromeMuted,
-                  showDot: railOnly && badgeCount > 0,
-                ),
-                if (!railOnly) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      destination.label,
-                      maxLines: largeText ? null : 1,
-                      overflow: largeText
-                          ? TextOverflow.clip
-                          : TextOverflow.ellipsis,
-                      style: context.cntText.body.copyWith(
-                        fontSize: 14,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: active ? c.chromeText : c.chromeMuted,
+    final name = alerts > 0
+        ? '${destination.label}, ${_alertLabel(alerts)}'
+        : destination.label;
+
+    Widget draw(BuildContext context, Set<WidgetState> states) {
+      final hovered = states.contains(WidgetState.hovered);
+      final ink = active || hovered ? c.chromeText : c.chromeMuted;
+      final veil = states.contains(WidgetState.pressed)
+          ? c.pressed
+          : hovered
+          ? c.hover
+          : null;
+      return CntFocusRing(
+        focused: states.contains(WidgetState.focused),
+        color: c.focusOnChrome,
+        borderRadius: CntRadius.controls,
+        inset: true,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: CntSize.controlMd),
+          padding: EdgeInsets.symmetric(
+            horizontal: rail ? 0 : CntSpace.x3,
+            vertical: CntSpace.x1_5,
+          ),
+          decoration: CntShape.box(
+            radius: CntRadius.controls,
+            side: active && c.highContrast
+                ? BorderSide(color: c.chromeActiveBar)
+                : BorderSide.none,
+            color: active ? c.chromeActiveBg : null,
+          ),
+          foregroundDecoration: CntShape.box(
+            radius: CntRadius.controls,
+            color: veil,
+          ),
+          child: Row(
+            mainAxisAlignment: rail
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            spacing: CntSpace.x3,
+            children: [
+              _MenuIcon(
+                icon: destination.icon,
+                size: CntSize.iconMd,
+                color: active ? c.chromeActiveBar : ink,
+                showDot: rail && alerts > 0,
+              ),
+              if (!rail)
+                Expanded(
+                  child: Opacity(
+                    opacity: labels,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        destination.label,
+                        maxLines: largeText ? null : 1,
+                        overflow: largeText
+                            ? TextOverflow.clip
+                            : TextOverflow.ellipsis,
+                        style: (active ? t.labelStrong : t.label).copyWith(
+                          color: ink,
+                        ),
                       ),
                     ),
                   ),
-                  if (badgeCount > 0)
-                    _AlertCount(count: badgeCount, chrome: true),
-                ],
-              ],
-            ),
+                ),
+              if (!rail && alerts > 0) const CntCount.dot(),
+            ],
           ),
         ),
-      ),
-    );
-
-    final labeled = Semantics(
-      button: true,
-      selected: active,
-      label: railOnly
-          ? badgeCount > 0
-                ? '${destination.label}, ${_alertLabel(badgeCount)}'
-                : destination.label
-          : null,
-      child: item,
-    );
-    if (railOnly) {
-      return Tooltip(
-        excludeFromSemantics: true,
-        message: badgeCount > 0
-            ? '${destination.label} — ${_alertLabel(badgeCount)}'
-            : '${destination.label} — ${destination.group.label}',
-        child: labeled,
       );
     }
-    return labeled;
+
+    final item = Semantics(
+      button: true,
+      selected: active,
+      label: name,
+      child: CntTapTarget(onTap: onTap, builder: draw),
+    );
+    return rail
+        ? CntTooltip(message: name, excludeFromSemantics: true, child: item)
+        : item;
   }
 }
 
+/// Um destino da barra inferior. O traço é desenhado pela barra.
 class _MobileBarTab extends StatelessWidget {
   const _MobileBarTab({
+    required this.iconKey,
     required this.icon,
     required this.label,
     required this.active,
+    required this.height,
     required this.onTap,
     this.alertCount = 0,
   });
 
+  /// Onde a barra apoia o traço.
+  final GlobalKey iconKey;
   final IconData icon;
   final String label;
   final bool active;
+  final double height;
   final VoidCallback onTap;
   final int alertCount;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final fg = active ? c.chromeText : c.chromeMuted;
-
-    return Semantics(
-      button: true,
+    final ink = active ? c.chromeText : c.chromeMuted;
+    return CntTabButton(
+      chrome: true,
       selected: active,
-      child: CntTabButton(
-        chrome: true,
-        selected: active,
-        onTap: onTap,
-        child: SizedBox(
-          height:
-              56 *
-              (MediaQuery.textScalerOf(context).scale(1) > 1.15
-                  ? MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4)
-                  : 1.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _MenuIcon(
-                icon: icon,
-                color: active ? c.chromeAccent : c.chromeMuted,
-                showDot: alertCount > 0,
-              ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Semantics(
-                    hint: alertCount > 0
-                        ? '${_alertLabel(alertCount)} em Explorar ativos'
-                        : null,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: context.cntText.bottomBarLabel.copyWith(
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: fg,
-                      ),
+      onTap: onTap,
+      child: SizedBox(
+        height: height,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Lugar do traço, para o conjunto ficar centrado.
+            const SizedBox(height: _MobileMark.room),
+            _MenuIcon(
+              key: iconKey,
+              icon: icon,
+              size: _MobileMark.icon,
+              color: ink,
+              showDot: alertCount > 0,
+            ),
+            const SizedBox(height: CntSpace.x1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: CntSpace.x0_5),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Semantics(
+                  hint: alertCount > 0
+                      ? '${_alertLabel(alertCount)} em Explorar ativos'
+                      : null,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: context.cntText.caption.copyWith(
+                      height: 1,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      color: ink,
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// Medidas da barra inferior.
+abstract final class _MobileMark {
+  static const icon = 22.0;
+
+  /// Altura do traço e do vão até o ícone.
+  static const room = CntSpace.x1_5;
+
+  static void paint(Canvas canvas, Rect? icon, Color color) {
+    if (icon == null) return;
+    canvas.drawRRect(
+      CntRadius.pills.toRRect(
+        Rect.fromLTWH(
+          icon.center.dx - CntSpace.x4 / 2,
+          icon.top - room,
+          CntSpace.x4,
+          CntStroke.focus,
+        ),
+      ),
+      Paint()..color = color,
+    );
+  }
+}
+
 class _MenuIcon extends StatelessWidget {
   const _MenuIcon({
+    super.key,
     required this.icon,
+    required this.size,
     required this.color,
     required this.showDot,
   });
 
   final IconData icon;
+  final double size;
   final Color color;
   final bool showDot;
 
@@ -191,18 +225,12 @@ class _MenuIcon extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     clipBehavior: Clip.none,
     children: [
-      Icon(icon, size: 20, color: color),
+      Icon(icon, size: size, color: color),
       if (showDot)
-        Positioned(
-          top: -2,
-          right: -4,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: CntColors.dark.positive,
-              shape: BoxShape.circle,
-            ),
-            child: const SizedBox.square(dimension: 8),
-          ),
+        const Positioned(
+          top: -CntSpace.x0_5,
+          right: -CntSpace.x1,
+          child: CntCount.dot(),
         ),
     ],
   );

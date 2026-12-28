@@ -82,16 +82,19 @@ class _DocumentsState extends State<_Documents> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!editing) ...[
-          Text('Como deseja conferir?', style: t.sectionTitle),
-          const SizedBox(height: 8),
+          Text('Forma de conferência', style: t.sectionTitle),
+          const SizedBox(height: CntSpace.x2),
           Text(
             'Compare os saldos de abertura e fechamento, rendimentos e IRRF com os documentos de cada instituição. As divergências aparecem em Pendências.',
             style: t.body,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: CntSpace.x4),
           if (draft.folders.isNotEmpty) ...[
-            FilledButton.icon(
-              icon: const Icon(LucideIcons.pencilLine, size: 17),
+            CntButton(
+              label: draft.included > 0
+                  ? 'Continuar revisão'
+                  : 'Preencher na tela',
+              icon: CntIcons.edit,
               onPressed: () {
                 widget.onDraft(draft);
                 setState(() {
@@ -99,30 +102,37 @@ class _DocumentsState extends State<_Documents> {
                   error = null;
                 });
               },
-              label: Text(
-                draft.included > 0 ? 'Continuar revisão' : 'Preencher na tela',
-              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: CntSpace.x2),
             Text(
               'Um informe por ativo e contrato. Para várias corretoras no mesmo ativo ou transferências, use o modelo completo.',
               style: t.label,
             ),
-            const Divider(height: 32),
+            const CntDivider(gap: CntSpace.x8),
           ],
-          Text('Arquivo de conferência', style: t.bodySemiBold),
+          Text('Arquivo de conferência', style: t.bodyStrong),
           Text(
             'Preencha o modelo do Comprei no Topo com os documentos do ano selecionado. O arquivo não é importável pela Receita.',
             style: t.body,
           ),
-          TextButton(
-            onPressed: () => widget.download(null),
-            child: const Text('Baixar modelo JSON'),
+          const SizedBox(height: CntSpace.x3),
+          Wrap(
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x2,
+            children: [
+              CntButton.secondary(
+                label: 'Baixar modelo JSON',
+                icon: CntIcons.download,
+                onPressed: () => widget.download(null),
+              ),
+              CntButton.secondary(
+                label: 'Conferir JSON preenchido',
+                icon: CntIcons.upload,
+                onPressed: pick,
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: pick,
-            child: const Text('Conferir JSON preenchido'),
-          ),
+          const SizedBox(height: CntSpace.x3),
           Text(
             'Os dados enviados são usados apenas nesta consulta. A conferência não altera a carteira. Guarde os arquivos em local seguro.',
             style: t.label,
@@ -130,20 +140,21 @@ class _DocumentsState extends State<_Documents> {
         ] else ...[
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+            child: CntButton.ghost(
+              label: 'Voltar às opções',
+              icon: LucideIcons.arrowLeft,
+              size: CntControlSize.sm,
               onPressed: () => setState(() {
                 editing = false;
                 error = null;
               }),
-              label: const Text('Voltar às opções'),
             ),
           ),
           Text(
             '${draft.included} de ${draft.folders.length} informes incluídos',
-            style: t.bodySemiBold,
+            style: t.bodyStrong,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: CntSpace.x2),
           CntSelectField<int>(
             label: 'Ativo e contrato',
             options: {
@@ -158,7 +169,7 @@ class _DocumentsState extends State<_Documents> {
             }),
           ),
           ...folderFields(draft.folders[index]),
-          const Divider(height: 32),
+          const CntDivider(gap: CntSpace.x8),
           Text(
             'Informe zero apenas quando confirmado. Campos vazios geram pendências. A revisão fica em memória até mudar de ano, carteira ou sair desta tela.',
             style: t.label,
@@ -168,23 +179,22 @@ class _DocumentsState extends State<_Documents> {
             value: draft.resident,
             onChanged: (v) => setState(() => draft.resident = v),
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                onPressed: () => process(true),
-                child: const Text('Conferir dados'),
-              ),
-              TextButton(
-                onPressed: () => process(false),
-                child: const Text('Salvar JSON'),
-              ),
-            ],
+          const SizedBox(height: CntSpace.x3),
+          CntActionBar(
+            primary: CntButton(
+              label: 'Conferir dados',
+              onPressed: () => process(true),
+            ),
+            secondary: CntButton.secondary(
+              label: 'Salvar JSON',
+              onPressed: () => process(false),
+            ),
           ),
         ],
-        if (error != null)
+        if (error != null) ...[
+          const SizedBox(height: CntSpace.x3),
           CntNotice(type: CntNoticeType.error, message: error!),
+        ],
       ],
     );
   }
@@ -207,7 +217,7 @@ class _DocumentsState extends State<_Documents> {
           selected: step,
           onChanged: (i) => setState(() => step = i),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: CntSpace.x3),
         if (step == 0) ...[
           Text(
             'Identifique as instituições brasileiras pelo CNPJ de 14 dígitos. Use códigos diferentes para o informe anterior e o atual.',
@@ -253,7 +263,7 @@ class _DocumentsState extends State<_Documents> {
             style: context.cntText.body,
           ),
           for (final credit in folder.credits) ...[
-            const Divider(height: 24),
+            const CntDivider(gap: CntSpace.x6),
             CntSelectField<int>(
               label: 'Competência',
               value: credit['month'] as int,
@@ -278,15 +288,18 @@ class _DocumentsState extends State<_Documents> {
               'offsetBrl': 'Compensado (R\$)',
               'paidBrl': 'Pago (R\$)',
             }),
-            TextButton(
+            CntButton.quiet(
+              label: 'Remover controle',
+              icon: CntIcons.delete,
+              size: CntControlSize.sm,
               onPressed: () => setState(() => folder.credits.remove(credit)),
-              child: const Text('Remover controle'),
             ),
           ],
-          TextButton.icon(
+          const SizedBox(height: CntSpace.x3),
+          CntButton.secondary(
+            label: 'Adicionar controle mensal',
+            icon: CntIcons.register,
             onPressed: () => setState(() => folder.credits.add({'month': 1})),
-            icon: const Icon(LucideIcons.plus, size: 16),
-            label: const Text('Adicionar controle mensal'),
           ),
         ],
       ],
@@ -343,22 +356,59 @@ class _DocumentsState extends State<_Documents> {
 
   List<Widget> fields(TaxData record, Map<String, String> labels) => [
     for (final field in labels.entries)
-      Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: CntFieldWell(
-          label: field.value,
-          child: TextFormField(
-            key: ValueKey((record, field.key)),
-            initialValue: record[field.key]?.toString() ?? '',
-            onChanged: (text) => record[field.key] = text,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              isDense: true,
-            ),
-          ),
-        ),
+      _TaxField(
+        key: ValueKey((record, field.key)),
+        label: field.value,
+        initial: record[field.key]?.toString() ?? '',
+        onChanged: (text) => record[field.key] = text,
       ),
   ];
+}
+
+/// Campo que guarda o texto como foi escrito: vazio é diferente de zero e quem
+/// lê o número é o rascunho.
+class _TaxField extends StatefulWidget {
+  const _TaxField({
+    super.key,
+    required this.label,
+    required this.onChanged,
+    this.initial = '',
+    this.decimal = false,
+    this.enabled = true,
+    this.hint,
+    this.prefix,
+  });
+  final String label, initial;
+  final ValueChanged<String> onChanged;
+  final bool decimal, enabled;
+  final String? hint, prefix;
+  @override
+  State<_TaxField> createState() => _TaxFieldState();
+}
+
+class _TaxFieldState extends State<_TaxField> {
+  late final controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: CntSpace.x3),
+    child: CntTextField(
+      label: widget.label,
+      controller: controller,
+      hint: widget.hint,
+      prefix: widget.prefix,
+      enabled: widget.enabled,
+      reserveMessage: false,
+      keyboardType: widget.decimal
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
+      onChanged: widget.onChanged,
+    ),
+  );
 }

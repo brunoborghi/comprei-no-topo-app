@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/models/ledger_page_model.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/ledger_csv.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/repositories/dio_ledger_repository.dart';
@@ -156,12 +157,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(api.calls, hasLength(3));
         expect(find.textContaining('VELHA'), findsNothing);
-        await tester.ensureVisible(find.byTooltip('Próxima'));
-        await tester.tap(find.byTooltip('Próxima'));
+        await tester.ensureVisible(find.byTooltip('Próxima página'));
+        await tester.tap(find.byTooltip('Próxima página'));
         await tester.pump();
         api.finish(3, 'OUTRA');
         await tester.pumpAndSettle();
-        expect(find.text('Reiniciar'), findsOneWidget);
+        expect(find.text('Tentar de novo'), findsOneWidget);
         expect(find.textContaining('ATUAL'), findsNothing);
       });
     }
@@ -220,8 +221,8 @@ void main() {
         expect(find.textContaining('Informe uma data válida'), findsOneWidget);
         expect(
           tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Aplicar filtros'),
+              .widget<CntButton>(
+                find.widgetWithText(CntButton, 'Aplicar filtros'),
               )
               .onPressed,
           isNull,
@@ -304,8 +305,8 @@ void main() {
       expect(find.textContaining('Soma dos valores conhecidos'), findsNothing);
       expect(
         tester
-            .widget<TextButton>(
-              find.widgetWithText(TextButton, 'Exportar consulta em CSV'),
+            .widget<CntButton>(
+              find.widgetWithText(CntButton, 'Exportar consulta em CSV'),
             )
             .onPressed,
         isNull,
@@ -343,7 +344,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Reiniciar'));
+    await tester.tap(find.text('Tentar de novo'));
     await tester.pump();
     expect(api.calls, hasLength(2));
     api.calls.last.complete(
@@ -365,7 +366,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Nenhum registro para os filtros selecionados.'),
+      find.text('Nenhum registro para os filtros selecionados'),
       findsOneWidget,
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

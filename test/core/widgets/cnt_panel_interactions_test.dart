@@ -35,7 +35,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     final close = find.byTooltip('Fechar painel');
-    expect(tester.getSize(close).shortestSide, greaterThanOrEqualTo(44));
+    // O desenho tem 40; o alvo, com a margem invisível, tem 44.
+    final target = find.ancestor(of: close, matching: find.byType(IconButton));
+    expect(tester.getSize(target).shortestSide, greaterThanOrEqualTo(44));
     await tester.enterText(find.byType(TextField), 'Rascunho');
     tester.view.physicalSize = const Size(1200, 844);
     await tester.pumpAndSettle();
@@ -167,7 +169,7 @@ void main() {
         ),
       ),
     );
-    BoxDecoration decoration() =>
+    ShapeDecoration decoration() =>
         tester
                 .widgetList<DecoratedBox>(
                   find.descendant(
@@ -179,22 +181,63 @@ void main() {
                   (box) => box.position == DecorationPosition.foreground,
                 )
                 .decoration
-            as BoxDecoration;
+            as ShapeDecoration;
     final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await pointer.addPointer(location: const Offset(200, 200));
     addTearDown(pointer.removePointer);
     await pointer.moveTo(tester.getCenter(find.byType(CntPressable)));
     await tester.pumpAndSettle();
     expect(decoration().color, isNotNull);
+    CntFocusRingPainter? ring() => tester
+        .widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(CntFocusRing),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .map((paint) => paint.foregroundPainter)
+        .whereType<CntFocusRingPainter>()
+        .firstOrNull;
+    expect(ring(), isNull);
     focus.requestFocus();
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pumpAndSettle();
-    expect(
-      decoration().border?.top,
-      BorderSide(color: CntColors.lightHighContrast.focus, width: 2),
-    );
+    expect(ring()!.color, CntColors.lightHighContrast.focus);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(taps, 1);
+  });
+
+  testWidgets('Desabilitado esmaece e sai do foco; só conteúdo não esmaece', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              CntPressable(
+                enabled: false,
+                onTap: () {},
+                child: const Text('Desabilitado'),
+              ),
+              const CntPressable(onTap: null, child: Text('Conteúdo')),
+            ],
+          ),
+        ),
+      ),
+    );
+    double opacity(String text) => tester
+        .widget<Opacity>(
+          find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
+        )
+        .opacity;
+    expect(opacity('Desabilitado'), CntOpacity.disabled);
+    expect(opacity('Conteúdo'), 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
   });
 
   testWidgets('O indicador acompanha o slider e as setas ajustam o valor', (
@@ -222,14 +265,12 @@ void main() {
     final slider = tester.widget<Slider>(find.byType(Slider));
     expect(slider.padding, const EdgeInsets.symmetric(horizontal: 18));
     expect(find.semantics.byValue('5 pontos'), findsOne);
-    final overlay = slider.overlayColor!;
-    expect(
-      overlay.resolve({WidgetState.focused}),
-      CntColors.darkHighContrast.focus,
-    );
-    expect(overlay.resolve({WidgetState.disabled}), Colors.transparent);
+    final focus = CntColors.darkHighContrast.focus;
+    final box = find.byType(CntSlider);
+    expect(box, isNot(paints..circle(color: focus)));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
+    expect(box, paints..circle(color: focus));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(value, 6);

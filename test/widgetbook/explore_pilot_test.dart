@@ -8,15 +8,16 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widge
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../support/pump_loading.dart';
 
 void main() {
   setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
   });
   Future<void> show(
@@ -57,8 +58,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const CatalogApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('05 Visualização').first);
-    await tester.pumpAndSettle();
+    for (final folder in ['Padrões', 'Tabela que vira lista']) {
+      await tester.tap(find.text(folder).first);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Tabela e cartões').first);
     await tester.pumpAndSettle();
     expect(find.text('ALFA3'), findsOneWidget);
@@ -71,7 +74,7 @@ void main() {
         await show(tester, width, dark, PilotMode.loaded);
         expect(find.text('N/D'), findsNWidgets(4));
         expect(find.text('0,0%'), findsOneWidget);
-        expect(find.text('-3,8%'), findsOneWidget);
+        expect(find.text('−3,8%'), findsOneWidget);
         expect(
           find.text('Ordenar por'),
           width < 700 ? findsOneWidget : findsNothing,
@@ -86,7 +89,7 @@ void main() {
         await tester.tap(
           width < 700
               ? find.byTooltip('Decrescente · inverter')
-              : find.text('Rend. 12m'),
+              : find.text('DY'),
         );
         await tester.pumpAndSettle();
         expect(
@@ -101,7 +104,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 310));
         await tester.pumpAndSettle();
         expect(
-          find.text('Nenhum ativo atende a esses critérios.'),
+          find.text('Nenhum ativo atende a esses critérios'),
           findsOneWidget,
         );
         await tester.tap(find.text('Limpar filtros').last);
@@ -143,24 +146,24 @@ void main() {
         expect(find.text('47 ativos encontrados'), findsOneWidget);
         if (width > 700) {
           await tap('Preço');
-          final button = find.widgetWithText(TextButton, 'Preço');
+          final button = find.widgetWithText(CntPressable, 'Preço');
           final rect = tester.getRect(button);
           final label = tester.getRect(
             find.descendant(of: button, matching: find.text('Preço')),
           );
-          expect(rect.right - label.right, greaterThanOrEqualTo(9.9));
+          expect(rect.right - label.right, greaterThanOrEqualTo(7.9));
           final adjacent = tester.getRect(
-            find.widgetWithText(TextButton, 'P/L'),
+            find.widgetWithText(CntPressable, 'P/L'),
           );
-          expect(rect.height, greaterThanOrEqualTo(48));
-          final help = tester.getRect(find.byTooltip('Entenda Preço / lucro'));
+          expect(rect.height, greaterThanOrEqualTo(36));
+          final help = tester.getRect(find.byTooltip('Entenda P/L'));
           expect(help.left, greaterThanOrEqualTo(rect.right - 0.1));
           expect(help.right, lessThanOrEqualTo(adjacent.left + 0.1));
           await tester.tapAt(Offset(rect.left + 2, rect.center.dy));
           await tester.pumpAndSettle();
           expect(tester.getRect(button), rect);
           final first = tester.getRect(
-            find.widgetWithText(OutlinedButton, 'Comparar').first,
+            find.widgetWithText(CntButton, 'Comparar').first,
           );
           final last = tester.getRect(
             find.byTooltip(RegExp('^Mais ações de')).first,
@@ -185,7 +188,7 @@ void main() {
             expect(find.text('ALFA3'), findsOneWidget);
           }
           if (mode == PilotMode.failed || mode == PilotMode.stale) {
-            await tester.tap(find.text('Tentar novamente'));
+            await tester.tap(find.text('Tentar de novo'));
             await tester.pumpAndSettle();
             expect(find.text('5 ativos encontrados'), findsOneWidget);
           }

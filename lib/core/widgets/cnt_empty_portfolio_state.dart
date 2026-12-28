@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_summit_panel.dart';
 
 import 'dart:math' as math;
 
@@ -54,22 +57,11 @@ class CntEmptyPortfolioState extends StatelessWidget {
   final BuildContext? origin;
 
   static void showGuide(BuildContext context) {
-    showDialog<void>(
+    showCntDialog<void>(
       context: context,
-      builder: (dialog) => Dialog(
-        constraints: const BoxConstraints(maxWidth: 688),
-        backgroundColor: dialog.cnt.card,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: CntRadius.dialogs,
-          side: BorderSide(
-            color: dialog.cnt.highContrast
-                ? dialog.cnt.borderStrong
-                : dialog.cnt.borderSubtle,
-          ),
-        ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+      builder: (_) => CntDialog(
+        size: CntDialogSize.wide,
+        padding: EdgeInsets.zero,
         child: CntEmptyPortfolioState.start(origin: context),
       ),
     );
@@ -95,40 +87,41 @@ class CntEmptyPortfolioState extends StatelessWidget {
         final wide =
             standalone &&
             constraints.maxWidth >= MediaQuery.textScalerOf(context).scale(920);
-        final intro = Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    namesRoute: !standalone,
-                    child: Text(
-                      title,
-                      style: standalone ? t.pageTitle : t.sectionTitle,
-                    ),
+        final intro = standalone
+            ? CntEmptyState(
+                size: CntStateSize.page,
+                title: title,
+                message: message,
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x2,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          namesRoute: true,
+                          child: Text(title, style: t.pageTitle),
+                        ),
+                      ),
+                      CntIconButton(
+                        icon: CntIcons.close,
+                        tooltip: 'Fechar guia',
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
                   ),
-                ),
-                if (!standalone)
-                  IconButton(
-                    tooltip: 'Fechar guia',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(LucideIcons.x, size: 18),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: t.body.copyWith(color: c.textSecondary, height: 1.45),
-            ),
-          ],
-        );
+                  const CntPinArt(CntPinScene.inicio),
+                  Text(message, style: t.body.copyWith(color: c.textSecondary)),
+                ],
+              );
         final options = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x2,
           children: [
             _EmptyAction(
               primary: true,
@@ -138,7 +131,6 @@ class CntEmptyPortfolioState extends StatelessWidget {
               onTap: () =>
                   open((ctx) => PortfolioEntryActions.of(ctx).compose(ctx)),
             ),
-            Divider(height: 1, color: c.borderSubtle),
             _EmptyAction(
               icon: LucideIcons.upload,
               label: 'Importar',
@@ -146,7 +138,6 @@ class CntEmptyPortfolioState extends StatelessWidget {
               onTap: () =>
                   open((ctx) => PortfolioEntryActions.of(ctx).importData(ctx)),
             ),
-            Divider(height: 1, color: c.borderSubtle),
             _EmptyAction(
               icon: LucideIcons.compass,
               label: 'Explorar',
@@ -174,28 +165,16 @@ class CntEmptyPortfolioState extends StatelessWidget {
                 child: wide
                     ? Row(
                         children: [
-                          Expanded(
-                            child: CntSummitPanel(
-                              sceneHeight: 172,
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  32,
-                                  32,
-                                  32,
-                                  0,
-                                ),
-                                child: intro,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 44),
+                          Expanded(child: intro),
+                          const SizedBox(width: CntSpace.x10),
                           Expanded(child: options),
                         ],
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
-                        children: [intro, const SizedBox(height: 20), options],
+                        spacing: CntSpace.x4,
+                        children: [intro, options],
                       ),
               ),
             ),
@@ -226,24 +205,24 @@ class _EmptyAction extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final marker = DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: primary ? c.primaryButtonBg : c.primarySoft,
-        borderRadius: CntRadius.panels,
+        radius: CntRadius.panels,
       ),
       child: SizedBox.square(
-        dimension: 36,
+        dimension: CntSize.avatarMd,
         child: Icon(
           icon,
-          size: 19,
-          color: primary ? c.primaryButtonFg : c.primary,
+          size: CntSize.iconLg,
+          color: primary ? c.textOnPrimary : c.primary,
         ),
       ),
     );
-    final heading = Text(label, style: t.bodySemiBold);
+    final heading = Text(label, style: t.bodyStrong);
     final details = Text(description, style: t.label.copyWith(height: 1.45));
     final arrow = Icon(
       LucideIcons.arrowRight,
-      size: 17,
+      size: CntSize.iconSm,
       color: primary ? c.primary : c.textSecondary,
     );
     return CntPressable(
@@ -252,16 +231,14 @@ class _EmptyAction extends StatelessWidget {
       borderRadius: CntRadius.cards,
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: primary
-              ? Color.alphaBlend(c.primary.withValues(alpha: .045), c.card)
-              : c.card,
-          borderRadius: CntRadius.cards,
-          border: Border.all(
+        decoration: CntShape.box(
+          color: c.card,
+          radius: CntRadius.cards,
+          side: BorderSide(
             color: c.highContrast
                 ? c.borderStrong
                 : primary
-                ? c.primary.withValues(alpha: .42)
+                ? c.toneBorder(c.primary)
                 : c.borderSubtle,
           ),
         ),
@@ -304,53 +281,16 @@ class _EmptyAction extends StatelessWidget {
 class CntClosedPortfolioState extends StatelessWidget {
   const CntClosedPortfolioState({super.key});
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.primarySoft,
-                  borderRadius: CntRadius.cards,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(13),
-                  child: Icon(LucideIcons.history, color: c.primary, size: 24),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Semantics(
-                header: true,
-                child: Text(
-                  'Carteira sem posições abertas',
-                  textAlign: TextAlign.center,
-                  style: t.pageTitle,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Seu histórico de movimentações permanece disponível.',
-                textAlign: TextAlign.center,
-                style: t.body.copyWith(color: c.textSecondary, height: 1.45),
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: () => context.go(AppDestination.extrato.path),
-                icon: const Icon(LucideIcons.arrowRight),
-                iconAlignment: IconAlignment.end,
-                label: const Text('Consultar extrato'),
-              ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      child: CntEmptyState(
+        size: CntStateSize.page,
+        kind: CntEmptyKind.unavailable,
+        title: 'Carteira sem posições abertas',
+        message: 'Seu histórico de movimentações permanece disponível.',
+        actionLabel: 'Consultar extrato',
+        onAction: () => context.go(AppDestination.extrato.path),
       ),
-    );
-  }
+    ),
+  );
 }

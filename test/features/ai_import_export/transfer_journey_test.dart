@@ -6,6 +6,9 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/file_drop.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_file_drop.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_export_encoder.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
@@ -138,7 +141,7 @@ void main() {
           ),
         ),
       );
-      await click(tester, 'Selecionar arquivo');
+      await click(tester, 'Escolher arquivo');
       files.picks.single.complete(
         Success(
           ImportSource(
@@ -172,14 +175,77 @@ void main() {
     },
   );
 
+  testWidgets('Arquivo solto na área chega à tela com os mesmos bytes', (
+    tester,
+  ) async {
+    await show(tester);
+    when(
+      () => ledger.importProgress(
+        'A',
+        any(),
+        cancellation: any(named: 'cancellation'),
+      ),
+    ).thenAnswer((_) async => const Success(null));
+    when(
+      () => ai.parseLocalFile(
+        fileName: any(named: 'fileName'),
+        bytes: any(named: 'bytes'),
+      ),
+    ).thenAnswer(
+      (_) async => const Success(
+        ParsedFileOutcome(
+          fileName: 'extrato.CSV',
+          fileType: 'csv',
+          sheets: [],
+          nativeBackupSnapshot: PortfolioSnapshot(),
+        ),
+      ),
+    );
+    final sent = Uint8List.fromList(utf8.encode('data;ação\n1;ITSA4'));
+    var reads = 0;
+    // O navegador entrega o arquivo por este mesmo retorno. A leitura real
+    // está em test/file_drop_web_test.dart.
+    void drop(String name) =>
+        tester.widget<CntFileDrop>(find.byType(CntFileDrop)).onDrop!(
+          DroppedFile(
+            name: name,
+            size: sent.length,
+            read: () async {
+              reads++;
+              return sent;
+            },
+          ),
+        );
+    drop('foto.png');
+    await pumpLoading(tester);
+    expect(find.textContaining('Este formato não é aceito'), findsOneWidget);
+    expect(reads, 0);
+    verifyZeroInteractions(ai);
+
+    drop('extrato.CSV');
+    await tester.pump();
+    await pumpLoading(tester);
+    expect(reads, 1);
+    expect(files.picks, isEmpty);
+    expect(importer.state, isA<SmartImportReviewingProposal>());
+    final read = verify(
+      () => ai.parseLocalFile(
+        fileName: 'extrato.CSV',
+        bytes: captureAny(named: 'bytes'),
+      ),
+    ).captured.single;
+    expect(read, sent);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('E07 · dispensar o seletor não produz erro nem consulta', (
     tester,
   ) async {
     await show(tester);
-    await click(tester, 'Selecionar arquivo');
+    await click(tester, 'Escolher arquivo');
     files.picks.single.complete(const Success(null));
     await pumpLoading(tester);
-    expect(find.text('Selecionar arquivo'), findsOneWidget);
+    expect(find.text('Escolher arquivo'), findsOneWidget);
     verifyZeroInteractions(ai);
     verifyZeroInteractions(ledger);
   });
@@ -187,9 +253,9 @@ void main() {
     'E07 · cancelamento durante o seletor descarta a seleção tardia',
     (tester) async {
       await show(tester);
-      await click(tester, 'Selecionar arquivo');
+      await click(tester, 'Escolher arquivo');
       await click(tester, 'Cancelar importação');
-      await click(tester, 'Selecionar arquivo');
+      await click(tester, 'Escolher arquivo');
       var opened = false;
       files.picks.first.complete(
         Success(
@@ -212,7 +278,7 @@ void main() {
       tester,
     ) async {
       await show(tester);
-      await click(tester, 'Selecionar arquivo');
+      await click(tester, 'Escolher arquivo');
       final input = StreamController<Uint8List>();
       addTearDown(input.close);
       files.picks.single.complete(
@@ -270,7 +336,7 @@ void main() {
       await click(tester, 'Exportar');
       final first = exporter;
       files.pending = Completer<Result<FileDelivery>>();
-      final button = find.widgetWithText(OutlinedButton, 'Exportar').first;
+      final button = find.byType(CntLinkCard).first;
       await tester.ensureVisible(button);
       await tester.tap(button);
       await pumpLoading(tester);

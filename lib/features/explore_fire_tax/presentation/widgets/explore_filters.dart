@@ -1,11 +1,13 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 extension ExploreCriteria on ExploreState {
@@ -26,12 +28,17 @@ class ExploreFilters extends StatelessWidget {
     required this.onSearch,
     required this.onApply,
     this.initiallyOpen = false,
+    this.count,
   });
   final TextEditingController controller;
   final ExploreState applied;
   final ValueChanged<String> onSearch;
   final ValueChanged<ExploreState> onApply;
   final bool initiallyOpen;
+
+  /// Quantos ativos já carregados atendem ao rascunho. Nulo quando só uma nova
+  /// consulta diria, como na troca de classe.
+  final int? Function(ExploreState draft)? count;
   String pct(double v) =>
       CntFormat.percent(v, decimals: 1, showPlusSign: false);
   @override
@@ -41,7 +48,7 @@ class ExploreFilters extends StatelessWidget {
     final tags = <String, ExploreState>{
       if (a.selectedClass != null)
         a.selectedClass!.label: a.copyWith(clearClass: true),
-      if (a.minDy > 0) 'Rendimento ≥ ${pct(a.minDy)}': a.copyWith(minDy: 0),
+      if (a.minDy > 0) 'DY ≥ ${pct(a.minDy)}': a.copyWith(minDy: 0),
       if (a.maxPvp < 50)
         'P/VP ≤ ${CntFormat.multiple(a.maxPvp, decimals: 1)}': a.copyWith(
           maxPvp: 50,
@@ -73,65 +80,64 @@ class ExploreFilters extends StatelessWidget {
     ValueChanged<ExploreState> edit,
     bool wide,
   ) {
-    final t = context.cntText;
+    final matches = count?.call(state);
     final metrics = <Widget>[
-      _ExploreMetricSlider(
-        label: 'Rendimento mínimo em 12 meses',
-        displayValue: CntFormat.percent(
-          state.minDy,
-          decimals: 1,
-          showPlusSign: false,
-        ),
+      CntSliderField(
+        label: 'DY mínimo (12m)',
+        help: const CntTermHelpButton(CntTerm.rendimento12m),
+        format: pct,
         value: state.minDy.clamp(0, 14),
         min: 0,
         max: 14,
         divisions: 28,
-        onChanged: (v) => edit(state.copyWith(minDy: v)),
+        editable: true,
+        onChangeEnd: (v) => edit(state.copyWith(minDy: v)),
       ),
-      _ExploreMetricSlider(
+      CntSliderField(
         label: 'P/VP máximo',
-        displayValue: state.maxPvp >= 50
-            ? 'Sem limite'
-            : CntFormat.multiple(state.maxPvp, decimals: 1),
+        help: const CntTermHelpButton(CntTerm.precoPatrimonio),
+        format: (v) => _limit(v, 10),
         value: state.maxPvp.clamp(0.5, 10),
         min: 0.5,
         max: 10,
         divisions: 19,
-        onChanged: (v) => edit(state.copyWith(maxPvp: v >= 9.9 ? 50 : v)),
+        editable: true,
+        kind: CntNumberKind.quantity,
+        maxLabel: 'Sem limite',
+        onChangeEnd: (v) => edit(state.copyWith(maxPvp: v >= 10 ? 50 : v)),
       ),
-      _ExploreMetricSlider(
+      CntSliderField(
         label: 'P/L máximo',
-        displayValue: state.maxPl >= 50
-            ? 'Sem limite'
-            : CntFormat.multiple(state.maxPl, decimals: 1),
+        help: const CntTermHelpButton(CntTerm.precoLucro),
+        format: (v) => _limit(v, 40),
         value: state.maxPl.clamp(1, 40),
         min: 1,
         max: 40,
         divisions: 39,
-        onChanged: (v) => edit(state.copyWith(maxPl: v >= 39.5 ? 50 : v)),
+        editable: true,
+        kind: CntNumberKind.quantity,
+        maxLabel: 'Sem limite',
+        onChangeEnd: (v) => edit(state.copyWith(maxPl: v >= 40 ? 50 : v)),
       ),
-      _ExploreMetricSlider(
+      CntSliderField(
         label: 'ROE mínimo',
-        displayValue: CntFormat.percent(
-          state.minRoe,
-          decimals: 1,
-          showPlusSign: false,
-        ),
+        help: const CntTermHelpButton(CntTerm.retornoPatrimonio),
+        format: pct,
         value: state.minRoe.clamp(0, 40),
         min: 0,
         max: 40,
         divisions: 40,
-        onChanged: (v) => edit(state.copyWith(minRoe: v)),
+        editable: true,
+        onChangeEnd: (v) => edit(state.copyWith(minRoe: v)),
       ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Classe de ativo', style: t.labelSemiBold),
-        const SizedBox(height: 5),
+        Text('Classe de ativo', style: context.cntText.labelStrong),
+        const SizedBox(height: CntSpace.x1),
         Wrap(
-          spacing: 8,
-          runSpacing: 2,
+          spacing: CntSpace.x2,
           children: [
             for (final cls in const [
               null,
@@ -148,75 +154,39 @@ class ExploreFilters extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 20),
-        if (wide)
-          for (var i = 0; i < 4; i += 2)
+        const SizedBox(height: CntSpace.x5),
+        for (var i = 0; i < metrics.length; i += wide ? 2 : 1) ...[
+          if (i > 0) const SizedBox(height: CntSpace.x4),
+          if (wide)
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x8,
               children: [
                 Expanded(child: metrics[i]),
-                const SizedBox(width: 32),
                 Expanded(child: metrics[i + 1]),
               ],
             )
-        else
-          ...metrics,
+          else
+            metrics[i],
+        ],
+        if (matches != null) ...[
+          const SizedBox(height: CntSpace.x4),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              CntFormat.plural(
+                matches,
+                'ativo carregado atende',
+                'ativos carregados atendem',
+              ),
+              style: context.cntText.labelStrong,
+            ),
+          ),
+        ],
       ],
     );
   }
-}
 
-class _ExploreMetricSlider extends StatelessWidget {
-  const _ExploreMetricSlider({
-    required this.label,
-    required this.displayValue,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.divisions,
-  });
-
-  final String label, displayValue;
-  final double value;
-  final double min;
-  final double max;
-  final int? divisions;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 8,
-              children: [
-                Text(label, style: context.cntText.label),
-                Text(
-                  displayValue,
-                  style: context.cntText.labelSemiBold.copyWith(
-                    color: context.cnt.accent,
-                    fontFeatures: CntTheme.tabular,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          CntSlider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
+  static String _limit(double v, double none) =>
+      v >= none ? 'Sem limite' : CntFormat.multiple(v, decimals: 1);
 }

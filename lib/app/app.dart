@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
@@ -7,19 +11,26 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -60,6 +71,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
         BlocProvider<PrivacyCubit>.value(value: getIt<PrivacyCubit>()),
         BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
+        BlocProvider<LensCubit>.value(value: getIt<LensCubit>()),
+        BlocProvider<BenchCubit>.value(value: getIt<BenchCubit>()),
         BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         AppPortfolioScope.value(value: getIt<PortfolioBloc>()),
@@ -171,33 +184,27 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               final txId = state.undoTransactionId;
               final ownerId = state.ownerId;
               final bloc = context.read<PortfolioBloc>();
-              _scaffoldMessengerKey.currentState
-                ?..hideCurrentSnackBar()
-                ..showSnackBar(
-                  cntSnackBar(
-                    state.readFailed
-                        ? 'Movimentação confirmada. Atualize a carteira para conferir os saldos.'
-                        : 'Movimentação registrada.',
-                    type: state.readFailed
-                        ? CntNoticeType.warning
-                        : CntNoticeType.success,
-                    action: txId == null
-                        ? null
-                        : SnackBarAction(
-                            label: 'Desfazer',
-                            onPressed: () {
-                              if (bloc.state.ownerId == ownerId &&
-                                  bloc.state.undoTransactionId == txId) {
-                                bloc.add(
-                                  PortfolioUndoLastTransactionRequested(
-                                    transactionId: txId,
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                  ),
-                );
+              final messenger = _scaffoldMessengerKey.currentState;
+              if (messenger == null) return;
+              announceRecord(
+                context,
+                messenger,
+                state,
+                masked: context.read<PrivacyCubit>().state,
+                preferences: ScreenFactory.devicePreferences(),
+                onUndo: txId == null
+                    ? null
+                    : () {
+                        if (bloc.state.ownerId == ownerId &&
+                            bloc.state.undoTransactionId == txId) {
+                          bloc.add(
+                            PortfolioUndoLastTransactionRequested(
+                              transactionId: txId,
+                            ),
+                          );
+                        }
+                      },
+              );
             },
           ),
           BlocListener<PortfolioBloc, PortfolioState>(
@@ -214,7 +221,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                   cntSnackBar(
                     message,
                     type: state.errorMessage == null
-                        ? CntNoticeType.info
+                        ? CntNoticeType.success
                         : CntNoticeType.error,
                   ),
                 );
@@ -278,7 +285,15 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                             logos: owner == null ? null : getIt<AssetLogos>(),
                             sessionKey: owner,
                             child: AppPortfolioEntry(
-                              child: AppMarketActions(child: themed),
+                              child: AppMarketActions(
+                                child: CntVoice(
+                                  playful: a11y.playfulTone,
+                                  child: CntReadings(
+                                    shown: a11y.chartReadings,
+                                    child: themed,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -293,4 +308,75 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
       ),
     );
   }
+}
+
+/// O aviso do registro e, na primeira movimentação da conta, o destaque quando
+/// ele fecha. Um aviso novo toma o lugar do anterior, e aqui levaria junto o
+/// "Desfazer".
+void announceRecord(
+  BuildContext context,
+  ScaffoldMessengerState messenger,
+  PortfolioState state, {
+  required bool masked,
+  DevicePreferences? preferences,
+  VoidCallback? onUndo,
+}) {
+  // O aviso de sucesso já vibra. O de atenção também encerra um registro.
+  if (state.readFailed) CntHaptics.medium();
+  messenger.hideCurrentSnackBar();
+  final notice = messenger.showSnackBar(
+    cntSnackBar(
+      state.readFailed
+          ? 'Movimentação confirmada. Atualize a carteira para conferir os saldos.'
+          : recordedMessage(state, masked: masked),
+      type: state.readFailed ? CntNoticeType.warning : CntNoticeType.success,
+      action: onUndo == null
+          ? null
+          : SnackBarAction(label: 'Desfazer', onPressed: onUndo),
+    ),
+  );
+  final before = state.undoSnapshot;
+  if (preferences == null ||
+      state.readFailed ||
+      before == null ||
+      before.transactions.isNotEmpty ||
+      before.assets.isNotEmpty) {
+    return;
+  }
+  final event = 'primeiro-registro/${state.ownerId}';
+  unawaited(
+    notice.closed.then((reason) {
+      if (reason == SnackBarClosedReason.action ||
+          reason == SnackBarClosedReason.remove ||
+          !context.mounted ||
+          !messenger.mounted) {
+        return;
+      }
+      showCntMoment(
+        context,
+        messenger: messenger,
+        preferences: preferences,
+        event: event,
+        title: 'Seu primeiro registro',
+        message: 'A partir daqui, o app acompanha a sua carteira.',
+      );
+    }),
+  );
+}
+
+/// "Compra de 10 PETR4 registrada." Com valores ocultos, sem a quantidade.
+String recordedMessage(PortfolioState state, {required bool masked}) {
+  final tx = state.snapshot.transactions
+      .where((tx) => tx.id == state.undoTransactionId)
+      .firstOrNull;
+  final ticker = tx?.ticker ?? '';
+  if (tx == null || ticker.isEmpty) return 'Movimentação registrada.';
+  final trade =
+      tx.type == TransactionType.compra || tx.type == TransactionType.venda;
+  if (!trade) return 'Movimentação em $ticker registrada.';
+  final quantity = tx.quantity;
+  final amount = masked || quantity == null
+      ? ''
+      : '${CntFormat.quantity(quantity)} ';
+  return '${tx.type.label} de $amount$ticker registrada.';
 }

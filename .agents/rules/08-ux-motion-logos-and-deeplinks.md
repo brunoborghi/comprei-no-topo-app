@@ -1,4 +1,4 @@
-# Rule 08 — Motion, Haptic Touch, Logos Reais, Deep Links, Heatmap & Comparador 1:1
+# Rule 08 — Motion, Haptic Touch, Logos Reais, Deep Links, Heatmap & Comparador
 
 > **Objetivo:** Garantir assinatura própria de **Design System Editorial Fintech**, interações táteis sem bugs de clique em botões vizinhos, gráficos magnéticos, tempo da vela no candlestick, logos reais das empresas via proxy, favicon oficial, links cruzados entre módulos e abertura confiável de notícias em Android, iOS e Web.
 
@@ -18,10 +18,10 @@
 ## 2. Motor de Haptic Touch (`CntHaptics`) & Motion Editorial
 
 - Adicionar `CntHaptics` (no-op seguro na Web, nativo em iOS/Android) em **todas** as interações relevantes:
-  - `CntHaptics.selection()` — troca de abas/sub-abas, filtros, *scrub* nos gráficos Syncfusion (somente quando o índice selecionado muda), *detents* de sliders (FIRE / notas Cerrado), clique em barras de proventos e células do Heatmap.
-  - `CntHaptics.light()` — clique em cards de ativos, abertura de gavetas (`showCntRightDrawer`) e modais, alternância de tema ou modo privacidade.
-  - `CntHaptics.medium()` — CTAs primários (`+ Lançar` / `Registrar`, `Salvar notas`, `Analisar ativo`, `Gerar resumo`, pull-to-refresh).
-  - `CntHaptics.heavy()` — ações destrutivas (`Excluir lançamento`, `Excluir alerta`, `Resetar notas`, `Limpar desenhos`).
+  - `CntHaptics.selection()` — troca de abas/sub-abas, filtros, *scrub* nos gráficos (somente quando o índice selecionado muda), *detents* de sliders (FIRE / notas Cerrado), clique em linhas, cards, barras de proventos e células do Heatmap.
+  - `CntHaptics.light()` — toque em botão, abertura de gavetas (`showCntRightDrawer`) e modais, alternância de tema ou modo privacidade.
+  - `CntHaptics.medium()` — ação concluída: o aviso de sucesso já vibra.
+  - `CntHaptics.heavy()` — aviso de erro, campo recusado e botão de perigo. O nível vem do componente.
 - **Transições Suaves (Sem Animações Bugadas):**
   - `CntSegmentedTabs` usa `AnimatedContainer` (`180ms`, `Curves.easeOutCubic`) em vez de troca seca.
   - Trocas de KPIs/valores usam transições curtas (`160–200ms`) ou zero-lag quando acionadas por slider.
@@ -66,30 +66,30 @@
 
 ---
 
-## 6. Gráficos Magnéticos (Syncfusion) & Tempo da Vela (TradingView)
+## 6. Gráficos Magnéticos (`fl_chart`) & Tempo da Vela (TradingView)
 
-### A. Syncfusion Charts com Hover Contínuo Magnético
+### A. Gráficos analíticos com leitura contínua
 - **Proibido** exigir que o mouse fique exatamente sobre um ponto de 4px para mostrar o tooltip!
-- Envolver todo `SfCartesianChart` (`Visão Geral`, `Proventos`, `Focus BCB`, `Simulador FIRE`) em **`MouseRegion(onHover: ...)`** disparando `_trackball.show(event.localPosition.dx, event.localPosition.dy, 'pixel')` e `onExit: (_) => _trackball.hide()`.
-- Conectar `onTrackballPositionChanging` para acionar `CntHaptics.selection()` sempre que o `dataPointIndex` mudar (ótimo no mobile ao arrastar o dedo!).
-- Manter `animationDuration: 0` em todas as séries reativas e `RepaintBoundary` ao redor de cada gráfico.
+- Usar `CntChartFrame` (`lib/core/widgets/cnt_chart_frame.dart`), que escolhe o ponto mais próximo do ponteiro em qualquer altura do desenho e limpa a leitura quando o ponteiro sai.
+- Acionar `CntHaptics.selection()` só quando o índice do ponto mudar, ao arrastar o dedo.
+- Manter `Duration.zero` em todos os gráficos reativos e `RepaintBoundary` ao redor de cada gráfico.
 
 ### B. Tempo da Vela no Candlestick (`Mercado ao Vivo`)
-- Passar sempre `intervalSeconds` (`CntLiveMarketHelpers.timeframeIntervalSeconds(tf)`) e `intervalLabel` (`CntLiveMarketHelpers.timeframeIntervalLabel(tf)`) para `buildCntTradingViewPayload(...)` em `assets/charts/tv_chart.html`.
-- No modo `candlestick`, o próprio `tv_chart.html` renderiza o contador regressivo ao vivo (`Vela 5 min · 03:42`) em timer isolado de 1s (zero rebuild do gráfico!), além de emitir `rsi` + timestamp completo (`DD/MM · HH:mm`) no evento `hover` para a barra OHLCV.
+- O tempo da vela é o `CntCandleCountdown`, na leitura da vela, com `CntLiveMarketHelpers.timeframeIntervalSeconds(tf)` e `candleLabel(tf)`. A página `assets/charts/tv_chart.html` não tem contador.
+- `tv_chart.html` emite `rsi` e a hora completa no evento `hover` para a faixa OHLCV, `marker` para a etiqueta de compra, venda e provento, e `panes` para os títulos dos painéis.
 
 ---
 
-## 7. Mapa Anual de Proventos (Heatmap) & Comparador 1:1 Full-Width
+## 7. Mapa Anual de Proventos (Heatmap) & Comparador Full-Width
 
-### A. Mapa Anual de Proventos (Heatmap) — `openspec/_web_ref/src/views/FluxoRendaView.tsx`
+### A. Mapa Anual de Proventos (Heatmap)
 - Deve ocupar **100% da largura da tela** (nunca encolhido em um canto) usando `Table` com colunas proporcionais (`Ativo` com logo real à esquerda + 12 meses `Jan`..`Dez` iguais + `Recebido` total à direita; scroll horizontal somente `< 768px`).
 - Controle segmentado **`Escala Global | Por Ativo`** funcional no cabeçalho do card.
-- Células de `42px` de altura com valores arredondados em BRL, gradiente de 5 níveis (`heat0`–`heat4`), padrão hachurado para `N/D`, borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
+- Células de `42px` de altura com valores arredondados em BRL, sete passos da escala `sequential`, padrão hachurado para `N/D`, borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
 - Clicar em qualquer célula (via `CntPressable` isolado + `CntHaptics.selection()`) abre a **gaveta `showCntRightDrawer` de Auditoria da Célula** com status, eventos individuais, observações e botão para abrir o Raio-X do ativo.
 
-### B. Comparador de Ativos — `openspec/_web_ref/src/views/ComparatorView.tsx`
-- Deve ocupar **100% da largura da tela** com o mesmo protagonismo visual da versão Web:
+### B. Comparador de Ativos
+- Deve ocupar **100% da largura da tela** com o mesmo protagonismo visual das demais áreas:
   - 3 botões de preset rápido no cabeçalho: **`Bancos & Seguros`** (`ITUB4`, `BBAS3`, `BBSE3`), **`Top FIIs`** (`HGLG11`, `BTLG11`, `XPML11`, `MXRF11`) e **`Exterior EUA`** (`AAPL`, `MSFT`, `VOO`, `SCHD`).
   - Cartões dos ativos selecionados (2 a 4 ativos) mostrando **logo real (`CntAssetLogo`)**, ticker clicável (link cruzado para `Meus Ativos`), **contador automático de vitórias (`N vitórias`)**, botão remover `X` e seletor `+ Adicionar`.
   - Tabela matriz full-width com **todas as 15 métricas** (`Score Fundamentalista 0–100`, `Margem Preço Teto Bazin 6%`, `Margem Valor Justo Graham`, `P/L`, `P/VP`, `EV/EBITDA`, `Dividend Yield 12m`, `ROE`, `ROIC`, `Margem Líquida`, `Dívida Líq./EBITDA`, `CAGR Receitas 5a`, `CAGR Lucros 5a`, `Volatilidade Anualizada`, `Beta vs IBOV`).

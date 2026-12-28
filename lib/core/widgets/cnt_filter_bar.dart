@@ -1,121 +1,96 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
-
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-InputDecoration cntSearchDecoration(
-  BuildContext context, {
-  required String hintText,
-  Widget? suffixIcon,
-}) {
-  final c = context.cnt;
-  return InputDecoration(
-    constraints: const BoxConstraints(minHeight: 48),
-    isDense: true,
-    hintText: hintText,
-    hintMaxLines: 3,
-    hintStyle: context.cntText.label.copyWith(color: c.textSecondary),
-    prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
-    prefixIcon: const Icon(LucideIcons.search, size: 17),
-    suffixIcon: suffixIcon,
-    contentPadding: const EdgeInsets.only(right: 10, top: 8, bottom: 8),
-  );
-}
-
-/// Compact class and sort menus. A null key represents "all", so the popup
-/// returns an entry to distinguish it from dismissing the menu.
-class CntFilterMenu<T> extends StatelessWidget {
+/// Filtro ou ordenação de uma escolha. O botão mostra o valor escolhido. A
+/// chave nula é uma opção como as outras, "Todas".
+class CntFilterMenu<T> extends StatefulWidget {
   const CntFilterMenu({
     super.key,
     required this.tooltip,
     required this.options,
     required this.selected,
     required this.onSelected,
+    this.prefix,
     this.icon,
     this.active = false,
     this.compact = false,
+    this.enabled = true,
   });
 
   final String tooltip;
+
+  /// Antes do valor: "Ordenar" vira "Ordenar: Saldo".
+  final String? prefix;
   final IconData? icon;
   final Map<T, String> options;
   final T selected;
   final ValueChanged<T> onSelected;
+
+  /// A lista está filtrada por este menu.
   final bool active;
+
+  /// Sem [prefix], quando falta largura.
   final bool compact;
+  final bool enabled;
+
+  @override
+  State<CntFilterMenu<T>> createState() => _CntFilterMenuState<T>();
+}
+
+class _CntFilterMenuState<T> extends State<CntFilterMenu<T>> {
+  final _trigger = FocusNode();
+
+  @override
+  void dispose() {
+    _trigger.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    // A camada devolve o foco a quem o tinha: o gatilho.
+    _trigger.requestFocus();
+    final choice = await openCntMenu<T>(
+      context,
+      label: widget.tooltip,
+      choice: true,
+      entries: [
+        for (final MapEntry(:key, :value) in widget.options.entries)
+          CntMenuItem(
+            value: key,
+            label: value,
+            checked: key == widget.selected,
+          ),
+      ],
+    );
+    if (choice != null && mounted) widget.onSelected(choice.$1);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final style = context.cntText.labelSemiBold.copyWith(fontSize: 13);
-    final outline = c.highContrast ? c.borderStrong : c.borderSubtle;
-    return PopupMenuButton<MapEntry<T, String>>(
-      tooltip: tooltip,
-      requestFocus: true,
-      borderRadius: CntRadius.panels,
-      offset: const Offset(0, 4),
-      onSelected: (entry) => onSelected(entry.key),
-      itemBuilder: (_) => [
-        for (final entry in options.entries)
-          CheckedPopupMenuItem(
-            checked: entry.key == selected,
-            value: entry,
-            child: Text(
-              entry.value,
-              style: style.copyWith(
-                color: entry.key == selected ? c.accent : c.textPrimary,
-              ),
-            ),
-          ),
-      ],
-      child: Builder(
-        builder: (inner) {
-          // Listen to the popup's own focus node. The contents stay a single
-          // keyboard target and the 2 dp stroke never moves the label.
-          final focused = Focus.maybeOf(inner)?.hasFocus ?? false;
-          return Container(
-            foregroundDecoration: focused
-                ? BoxDecoration(
-                    borderRadius: CntRadius.panels,
-                    border: Border.all(color: c.focus, width: 2),
-                  )
-                : null,
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 8 : 12,
-              vertical: 8,
-            ),
-            constraints: const BoxConstraints(minHeight: 44),
-            decoration: BoxDecoration(
-              color: active ? c.primarySoft : c.fieldWell,
-              borderRadius: CntRadius.panels,
-              border: Border.all(color: active ? c.primary : outline),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: compact ? 4 : 8,
-              children: [
-                if (icon != null)
-                  Icon(
-                    icon,
-                    size: 16,
-                    color: active ? c.accent : c.textSecondary,
-                  ),
-                Flexible(
-                  child: Text(
-                    options[selected]!,
-                    style: style.copyWith(
-                      color: active ? c.accent : c.textPrimary,
-                    ),
-                  ),
-                ),
-                Icon(LucideIcons.chevronDown, size: 15, color: c.textSecondary),
-              ],
-            ),
-          );
-        },
+    final value = widget.options[widget.selected] ?? widget.tooltip;
+    return CntTooltip(
+      message: widget.tooltip,
+      child: CntButton.secondary(
+        label: widget.prefix == null || widget.compact
+            ? value
+            : '${widget.prefix}: $value',
+        icon: widget.icon,
+        trailingIcon: LucideIcons.chevronDown,
+        size: CntControlSize.sm,
+        selected: widget.active,
+        focusNode: _trigger,
+        onPressed: widget.enabled ? _open : null,
       ),
     );
   }
@@ -138,8 +113,12 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
     this.canApply,
     this.initiallyOpen = false,
     this.query,
+    this.searchFocus,
   });
   final TextEditingController controller;
+
+  /// Para um atalho levar à busca.
+  final FocusNode? searchFocus;
   final String placeholder;
   final double inlineMinWidth;
   final bool compactSearch;
@@ -173,111 +152,49 @@ class _CntFilterBarState<T extends Object>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText, a = widget.applied;
+    final a = widget.applied;
     final open = draft != null;
     final tags = widget.tags;
-    final field = ValueListenableBuilder<TextEditingValue>(
-      valueListenable: widget.controller,
-      builder: (context, value, _) => Semantics(
-        label: value.text.isEmpty ? null : widget.placeholder,
-        child: TextField(
-          controller: widget.controller,
-          scrollPadding: const EdgeInsets.only(bottom: 20),
-          style: t.body,
-          textInputAction: TextInputAction.search,
-          onSubmitted: submit,
-          onChanged: (q) {
-            cancelFilter();
-            if (q.trim().isEmpty) {
-              submit('');
-            } else {
-              debounceFilter(
-                const Duration(milliseconds: 300),
-                () => submit(widget.controller.text),
-              );
-            }
-          },
-          decoration: cntSearchDecoration(
-            context,
-            hintText: widget.placeholder,
-            suffixIcon: value.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar busca',
-                    onPressed: () {
-                      widget.controller.clear();
-                      submit('');
-                    },
-                    icon: const Icon(LucideIcons.x, size: 18),
-                  ),
-          ),
-        ),
-      ),
+    // O atraso fica aqui: uma aba escondida guarda a busca até voltar.
+    final field = CntSearchField(
+      controller: widget.controller,
+      focusNode: widget.searchFocus,
+      hint: widget.placeholder,
+      onSubmitted: submit,
+      onChanged: (q) {
+        cancelFilter();
+        if (q.trim().isEmpty) {
+          submit('');
+        } else {
+          debounceFilter(
+            CntMotion.debounce,
+            () => submit(widget.controller.text),
+          );
+        }
+      },
     );
-    final active = open || tags.isNotEmpty;
     Widget toggle({required bool compact}) => Semantics(
       expanded: open,
-      child: TextButton(
-        style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-          padding: WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
-          ),
-          textStyle: WidgetStatePropertyAll(t.labelSemiBold),
-          foregroundColor: WidgetStatePropertyAll(
-            active ? c.accent : c.textPrimary,
-          ),
-          backgroundColor: WidgetStatePropertyAll(
-            active ? c.primarySoft : c.card,
-          ),
-          side: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.focused)) {
-              return BorderSide(color: c.focus, width: 2);
-            }
-            return BorderSide(
-              color: active
-                  ? c.primary.withValues(alpha: c.highContrast ? 1 : .4)
-                  : c.highContrast
-                  ? c.borderStrong
-                  : c.borderSubtle,
-            );
-          }),
-        ),
+      child: CntButton.secondary(
+        label: 'Filtros',
+        // A mesma altura da busca ao lado, no celular.
+        size: CntFieldWell.heightOf(context) < CntSize.controlLg
+            ? CntControlSize.md
+            : CntControlSize.lg,
+        icon: LucideIcons.slidersHorizontal,
+        selected: open || tags.isNotEmpty,
+        trailing: tags.isEmpty
+            ? null
+            : CntCount(tags.length, tone: CntCountTone.brand),
+        trailingIcon: compact
+            ? null
+            : open
+            ? LucideIcons.chevronUp
+            : LucideIcons.chevronDown,
         onPressed: () {
           FocusScope.of(context).unfocus();
           setState(() => draft = open ? null : a);
         },
-        child: Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Icon(LucideIcons.slidersHorizontal, size: 17),
-            const Text('Filtros'),
-            if (tags.isNotEmpty)
-              Container(
-                alignment: Alignment.center,
-                width: 21 * MediaQuery.textScalerOf(context).scale(1),
-                height: 21 * MediaQuery.textScalerOf(context).scale(1),
-                decoration: BoxDecoration(
-                  color: c.primaryButtonBg,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '${tags.length}',
-                  style: t.labelSemiBold.copyWith(
-                    fontSize: 12,
-                    color: c.primaryButtonFg,
-                    fontFeatures: CntTheme.tabular,
-                  ),
-                ),
-              ),
-            if (!compact)
-              Icon(
-                open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                size: 15,
-              ),
-          ],
-        ),
       ),
     );
     return LayoutBuilder(
@@ -288,7 +205,7 @@ class _CntFilterBarState<T extends Object>
           children: [
             if (box.maxWidth < widget.inlineMinWidth * scale) ...[
               field,
-              const SizedBox(height: 8),
+              const SizedBox(height: CntSpace.x2),
               toggle(compact: false),
             ] else
               Row(
@@ -302,14 +219,14 @@ class _CntFilterBarState<T extends Object>
                             child: field,
                           ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: CntSpace.x2),
                   toggle(compact: box.maxWidth < 445 * scale),
                 ],
               ),
-            if (tags.isNotEmpty && !open) const SizedBox(height: 6),
+            if (tags.isNotEmpty && !open) const SizedBox(height: CntSpace.x1),
             if (tags.isNotEmpty && !open)
               Wrap(
-                spacing: 8,
+                spacing: CntSpace.x2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   for (final tag in tags.entries)
@@ -319,13 +236,19 @@ class _CntFilterBarState<T extends Object>
                       removeTooltip: 'Remover ${tag.key}',
                       onTap: () => apply(tag.value),
                     ),
-                  TextButton(
+                  CntButton.quiet(
+                    label: 'Limpar filtros',
+                    size: CntControlSize.sm,
                     onPressed: () => apply(widget.empty),
-                    child: const Text('Limpar filtros'),
                   ),
                 ],
               ),
-            if (open) panel(context, draft!, box.maxWidth >= 670 * scale),
+            CntDisclosureBody(
+              expanded: open,
+              child: open
+                  ? panel(context, draft!, box.maxWidth >= 670 * scale)
+                  : null,
+            ),
           ],
         );
       },
@@ -335,35 +258,42 @@ class _CntFilterBarState<T extends Object>
   Widget panel(BuildContext context, T state, bool wide) {
     final c = context.cnt;
     return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: EdgeInsets.all(wide ? 20 : 14),
-      decoration: BoxDecoration(
+      margin: const EdgeInsets.only(top: CntSpace.x2),
+      padding: EdgeInsets.all(wide ? CntSpace.x5 : CntSpace.x4),
+      decoration: CntShape.box(
         color: c.card,
-        border: Border.all(
+        side: BorderSide(
           color: c.highContrast ? c.borderStrong : c.borderSubtle,
         ),
-        borderRadius: CntRadius.cards,
+        radius: CntRadius.cards,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           widget.builder(context, state, edit, wide),
-          Divider(height: 28, color: c.borderSubtle),
+          const CntDivider(gap: CntSpace.x8),
           CntActionBar(
-            leading: TextButton.icon(
+            leading: CntButton.quiet(
+              label: 'Redefinir',
+              icon: LucideIcons.rotateCcw,
               onPressed: () => edit(widget.empty),
-              icon: const Icon(LucideIcons.rotateCcw),
-              label: const Text('Redefinir'),
             ),
-            secondary: CntCancelButton(
+            secondary: CntButton.quiet(
+              label: 'Cancelar',
               onPressed: () => setState(() => draft = null),
             ),
-            primary: FilledButton.icon(
+            primary: CntButton(
+              label: 'Aplicar filtros',
+              icon: LucideIcons.check,
               onPressed: widget.canApply?.call(state) == false
                   ? null
-                  : () => apply(state),
-              icon: const Icon(LucideIcons.check),
-              label: const Text('Aplicar filtros'),
+                  : () {
+                      // Um número digitado só vale ao sair do campo.
+                      FocusManager.instance
+                        ..primaryFocus?.unfocus()
+                        ..applyFocusChangesIfNeeded();
+                      apply(draft ?? state);
+                    },
             ),
           ),
         ],

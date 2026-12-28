@@ -1,6 +1,10 @@
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/class_colors_note.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -31,6 +35,8 @@ Future<PrivacyCubit> _open(
   bool dark = false,
   double upcoming = 0,
   double scale = 1,
+  bool playful = true,
+  bool longHistory = false,
 }) async {
   tester.view.physicalSize = Size(width, 1000);
   tester.view.devicePixelRatio = 1;
@@ -62,14 +68,21 @@ Future<PrivacyCubit> _open(
       ),
     ],
     totalProfitabilityPct: 14.4,
-    consolidatedHistory: const [
-      MonthlyWealthPointEntity(
+    consolidatedHistory: [
+      if (longHistory)
+        const MonthlyWealthPointEntity(
+          month: '2026-09',
+          label: 'Set/26',
+          wealthBrl: 290000,
+          investedBrl: 280000,
+        ),
+      const MonthlyWealthPointEntity(
         month: '2026-10',
         label: 'Out/26',
         wealthBrl: 303000,
         investedBrl: 290000,
       ),
-      MonthlyWealthPointEntity(
+      const MonthlyWealthPointEntity(
         month: '2026-11',
         label: 'Nov/26',
         wealthBrl: 350000,
@@ -157,7 +170,7 @@ Future<PrivacyCubit> _open(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
+          child: CntVoice(playful: playful, child: child!),
         ),
       ),
     ),
@@ -167,6 +180,52 @@ Future<PrivacyCubit> _open(
 }
 
 void main() {
+  for (final playful in [true, false]) {
+    testWidgets(
+      'O aviso de novo topo segue o tom e aparece uma vez · $playful',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        getIt.registerSingleton<DevicePreferences>(
+          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        );
+        addTearDown(() => getIt.unregister<DevicePreferences>());
+        final notice = find.text(
+          playful ? 'Novo topo. Desta vez ele é seu.' : 'Novo topo.',
+        );
+        await _open(tester, width: 1200, playful: playful, longHistory: true);
+        expect(notice, findsOneWidget);
+        // Outra abertura da tela, no mesmo mês de topo.
+        await tester.pumpWidget(const SizedBox());
+        await _open(tester, width: 1200, playful: playful, longHistory: true);
+        expect(notice, findsNothing);
+      },
+    );
+  }
+
+  testWidgets('a nota das cores de classe aparece uma vez por aparelho', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
+    getIt.registerSingleton<DevicePreferences>(preferences);
+    addTearDown(() => getIt.unregister<DevicePreferences>());
+    final note = find.byType(ClassColorsNote);
+    await _open(tester, width: 390, playful: false);
+    expect(note, findsOneWidget);
+    expect(find.text('As cores das classes mudaram.'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: note, matching: find.byTooltip('Fechar')),
+    );
+    await tester.pumpAndSettle();
+    expect(note, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, width: 390);
+    expect(note, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a carteira recebe apenas alertas ativos do próprio titular', (
     tester,
   ) async {
@@ -191,7 +250,8 @@ void main() {
         alert('previous', 'OTHER3', true),
       ],
     );
-    expect(find.text('1 alerta ativo'), findsOneWidget);
+    expect(find.text('Alertas monitorados'), findsOneWidget);
+    expect(find.text('1 ativo'), findsWidgets);
     expect(find.text('MINE3'), findsOneWidget);
     expect(find.textContaining('OTHER3'), findsNothing);
     expect(find.textContaining('OFF4'), findsNothing);
@@ -207,13 +267,17 @@ void main() {
           upcoming: 617.26,
           dark: width < 600,
         );
-        final chart = find.byType(CntWealthEvolutionChart);
+        final chart = find.byType(CntSummitChart);
         final agenda = find.text('Próximos proventos');
-        expect(find.textContaining('617,26'), findsOneWidget);
-        expect(find.text('KNRI11'), findsOneWidget);
-        expect(find.text('05/01/2099'), findsOneWidget);
-        expect(find.text('HGLG11'), findsNothing);
-        expect(find.textContaining('1.250,00'), findsNothing);
+        Finder shown(String text) =>
+            find.textContaining(text, findRichText: true);
+        expect(shown('617,26'), findsOneWidget);
+        expect(
+          find.textContaining(RegExp(r'^KNRI11 · R\$\s100,00 · 05/01/2099')),
+          findsOneWidget,
+        );
+        expect(shown('HGLG11'), findsNothing);
+        expect(shown('1.250,00'), findsNothing);
         expect(find.text('Confirme a última movimentação'), findsNothing);
         if (width < 600) {
           expect(
@@ -228,13 +292,16 @@ void main() {
         }
         await privacy.setMasked(true);
         await tester.pumpAndSettle();
-        expect(agenda, findsNothing);
-        expect(find.text('KNRI11'), findsNothing);
-        expect(find.textContaining('617,26'), findsNothing);
-        expect(chart, findsNothing);
+        // The structure stays; whom, when and how much do not.
+        expect(agenda, findsOneWidget);
+        expect(chart, findsOneWidget);
+        for (final private in ['KNRI11', '2099', '617,26', '100,00']) {
+          expect(shown(private), findsNothing);
+        }
         await privacy.setMasked(false);
         await tester.pumpAndSettle();
         await tester.ensureVisible(agenda);
+        await tester.pump();
         await tester.tap(agenda);
         await tester.pumpAndSettle();
         expect(find.text('Agenda aberta'), findsOneWidget);
@@ -252,8 +319,11 @@ void main() {
         scale: 2,
         uncertain: true,
       );
-      expect(find.text('Média recebida nos últimos 12 meses'), findsOneWidget);
-      expect(find.textContaining('1.250,00'), findsOneWidget);
+      expect(find.text('Média de 12 meses'), findsOneWidget);
+      expect(
+        find.textContaining('1.250,00', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Próximos proventos'), findsNothing);
       final review = find.text('Confirme a última movimentação');
       expect(review, findsOneWidget);
@@ -262,8 +332,10 @@ void main() {
       expect(review, findsNothing);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(review);
-      await tester.tap(review);
+      final check = find.text('Conferir');
+      await tester.ensureVisible(check);
+      await tester.pump();
+      await tester.tap(check);
       await tester.pumpAndSettle();
       expect(find.text('Pendências abertas'), findsOneWidget);
       expect(tester.takeException(), isNull);

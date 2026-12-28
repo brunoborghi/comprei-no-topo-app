@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_treemap.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -7,7 +8,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../support/pump_loading.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
@@ -113,18 +114,82 @@ void main() {
         }
       }
       final y = tester.getTopLeft(find.text('Diversificação')).dy;
-      for (final label in ['Oscilação anual', 'Perda em mês ruim']) {
+      for (final label in ['Volatilidade anual', 'VaR mensal']) {
         expect(tester.getTopLeft(find.text(label)).dy, closeTo(y, .5));
       }
       // The other signals stay in Risco e metas.
-      expect(find.text('Retorno pelo risco'), findsNothing);
-      expect(find.text('Reação à bolsa'), findsNothing);
+      expect(find.text('Índice de Sharpe'), findsNothing);
+      expect(find.text('Beta'), findsNothing);
       await privacy.setMasked(true);
       await tester.pump();
-      expect(find.text(r'R$ •••'), findsWidgets);
+      expect(find.textContaining('•', findRichText: true), findsWidgets);
+      expect(find.textContaining('120,00', findRichText: true), findsNothing);
+      expect(find.textContaining('20,00%'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('O mapa é a segunda visão das posições e só nas telas largas', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1300, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final privacy = PrivacyCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
+    addTearDown(privacy.close);
+    final position = PortfolioAssetEntity(
+      id: 'wege3',
+      ownerId: 'fixture',
+      ticker: 'WEGE3',
+      name: 'WEG',
+      sector: 'Bens industriais',
+      assetClass: AssetClass.acoesBr,
+      currency: CurrencyCode.brl,
+      quantity: 10,
+      avgPrice: 10,
+      currentPrice: 12,
+      fxRate: 1,
+      balanceBrl: 120,
+      investedBrl: 100,
+      dailyChangePct: 1,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    Future<void> pump({required bool wide}) => tester.pumpWidget(
+      BlocProvider.value(
+        value: privacy,
+        child: MaterialApp(
+          theme: CntTheme.dark(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MoversAndTopPositionsGrid(
+                summary: null,
+                isWide: wide,
+                positions: [position],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await pump(wide: true);
+    expect(find.text('Maiores altas'), findsOneWidget);
+    expect(find.byType(CntTreemap), findsNothing);
+    await tester.tap(find.text('Mapa'));
+    await tester.pumpAndSettle();
+    final map = tester.widget<CntTreemap>(find.byType(CntTreemap));
+    expect(map.items.single.change, 1);
+    expect(find.text('Maiores altas'), findsNothing);
+    await tester.tap(find.text('Listas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maiores altas'), findsOneWidget);
+    await pump(wide: false);
+    expect(find.text('Mapa'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Loading layouts fit a narrow phone with text at 200%', (
     tester,
@@ -153,15 +218,9 @@ void main() {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ExecutiveKpiStrip(
-                      summary: null,
-                      assetCount: 0,
-                      activeAlertsCount: 0,
-                      columns: 1,
-                    ),
+                    ExecutiveKpiStrip(summary: null, assetCount: 0),
                     AssetPositionRow(byClass: true),
                     AssetPositionRow(byClass: false),
-                    DividendKpiCard(topLeft: 'Recebido em 2026', compact: true),
                   ],
                 ),
               ),
@@ -294,7 +353,7 @@ void main() {
             if (!assets) {
               expect(find.text('Resumo da carteira'), findsOneWidget);
               expect(find.text('Evolução do patrimônio'), findsOneWidget);
-              expect(find.text('Saúde e risco da carteira'), findsOneWidget);
+              expect(find.text('Risco'), findsOneWidget);
               expect(find.text('Patrimônio total'), findsOneWidget);
               expect(find.text('Rentabilidade'), findsWidgets);
               expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -310,11 +369,11 @@ void main() {
             );
             await pump(UniqueKey(), assets: assets);
             expect(find.byType(CntAreaSkeleton), findsNothing);
-            expect(find.text('Tentar novamente'), findsOneWidget);
+            expect(find.text('Tentar de novo'), findsOneWidget);
           }
           await pump(const ValueKey('failed'));
           await tester.pump();
-          expect(find.text('Tentar novamente'), findsOneWidget);
+          expect(find.text('Tentar de novo'), findsOneWidget);
           expect(find.text('Importar'), findsNothing);
           const summary = PortfolioSummaryEntity(
             totalBalanceBrl: 0,

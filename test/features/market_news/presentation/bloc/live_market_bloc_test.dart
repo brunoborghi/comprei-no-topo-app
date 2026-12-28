@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mac
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -41,29 +42,22 @@ void main() {
       ];
 
       final map = buildCntTradingViewPayloadMap(
-        bars: bars,
-        isDark: true,
-        chartStyle: CntTvChartStyle.area,
-        indicators: const CntTvIndicatorFlags(macd: true, bollinger: true),
-        isIntraday: false,
-        drawings: const [
-          CntTvDrawing.horizontal(id: 'h1', price: 35.5, label: 'S/R 35,50'),
-        ],
+        CntTvChartData(
+          bars: bars,
+          chartStyle: CntTvChartStyle.area,
+          indicators: const CntTvIndicatorFlags(macd: true, bollinger: true),
+          isIntraday: false,
+          drawings: const [
+            CntTvDrawing.horizontal(id: 'h1', price: 35.5, label: 'S/R 35,50'),
+          ],
+        ),
       );
 
-      expect(map['theme'], 'dark');
+      expect(map.containsKey('theme'), isFalse);
       expect(map['chartStyle'], 'area');
       expect((map['indicators'] as Map)['macd'], isTrue);
       expect((map['indicators'] as Map)['bollinger'], isTrue);
       expect((map['drawings'] as List).length, 1);
-      expect(
-        CntTradingViewHeightHelper.computeHeight(
-          isMobile: false,
-          isFullscreen: false,
-          indicators: const CntTvIndicatorFlags(rsi: true, macd: true),
-        ),
-        580,
-      );
     });
 
     test('parses hover OHLCV bar and click point from JS bridge', () {

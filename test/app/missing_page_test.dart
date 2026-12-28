@@ -20,7 +20,8 @@ void main() {
       MaterialApp.router(theme: CntTheme.dark(), routerConfig: router),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Página não encontrada'), findsOneWidget);
+    expect(find.text('Página não encontrada.'), findsOneWidget);
+    expect(find.textContaining('Página não encontrada'), findsOneWidget);
     expect(find.textContaining('GoException'), findsNothing);
     await tester.tap(find.text('Ir para a Visão geral'));
     await tester.pumpAndSettle();

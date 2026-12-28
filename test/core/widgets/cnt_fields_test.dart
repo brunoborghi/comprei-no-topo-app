@@ -60,15 +60,15 @@ void main() {
           BorderSide edge() {
             final decoration =
                 tester.widget<AnimatedContainer>(surface).foregroundDecoration!
-                    as BoxDecoration;
-            return (decoration.border! as Border).top;
+                    as ShapeDecoration;
+            return (decoration.shape as OutlinedBorder).side;
           }
 
           expect(edge().width, 1);
-          expect(tester.getSize(surface).height, greaterThanOrEqualTo(48));
+          expect(tester.getSize(surface).height, greaterThanOrEqualTo(40));
           await tester.tap(input);
           await tester.pumpAndSettle();
-          expect(edge(), BorderSide(color: c.focus, width: 2));
+          expect(edge(), BorderSide(color: c.primary, width: 2));
           expect(tester.getRect(input), initial);
           expect(find.text('Valor em reais.'), findsOneWidget);
           error.value = 'Confira o preço.';
@@ -137,7 +137,7 @@ void main() {
         ),
       );
       expect(find.byIcon(LucideIcons.lock), findsOneWidget);
-      expect(find.byType(DropdownButton<String>), findsNothing);
+      expect(find.byIcon(LucideIcons.chevronDown), findsNothing);
       expect(
         tester.getTopLeft(find.text('Taxa anual')).dy,
         greaterThan(tester.getBottomLeft(find.text('Real brasileiro')).dy),

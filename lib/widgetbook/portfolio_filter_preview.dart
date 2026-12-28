@@ -113,7 +113,7 @@ class _PortfolioFilterPreviewState extends State<PortfolioFilterPreview> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(area.title, style: Theme.of(context).textTheme.headlineSmall),
+            Text(area.title, style: context.cntText.pageTitle),
             const SizedBox(height: 4),
             Text('Busca e filtros  /  Dados fictícios', style: t.label),
             const SizedBox(height: 16),
@@ -143,7 +143,7 @@ class _PortfolioFilterPreviewState extends State<PortfolioFilterPreview> {
                   ),
                   const SizedBox(height: 12),
                   if (visible.isEmpty) ...[
-                    Text('Nenhum resultado encontrado.', style: t.bodySemiBold),
+                    Text('Nenhum resultado encontrado.', style: t.bodyStrong),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
@@ -164,7 +164,7 @@ class _PortfolioFilterPreviewState extends State<PortfolioFilterPreview> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(row.title, style: t.bodySemiBold),
+                          Text(row.title, style: t.bodyStrong),
                           const SizedBox(height: 4),
                           Text(row.details, style: t.label),
                         ],

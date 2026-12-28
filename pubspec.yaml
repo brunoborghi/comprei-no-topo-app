@@ -30,7 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  material_ui: ^1.14.0
 
   flutter_bloc: ^9.1.4
   provider: ^6.1.6
@@ -48,7 +48,6 @@ dependencies:
   cloud_firestore: ^7.3.0
   shared_preferences: ^2.5.6
   fl_chart: ^1.3.2
-  google_fonts: ^9.0.0
   intl: ^0.20.3
   file_picker: ^13.6.3
   excel_community: ^2.6.2
@@ -77,6 +76,7 @@ dev_dependencies:
   test: ^1.32.0
   bloc_test: ^10.0.2
   mocktail: ^1.0.5
+  alchemist: ^0.15.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -94,6 +94,7 @@ flutter:
     - assets/charts/lightweight-charts.standalone.production.js
     # Fontes IBM Plex oficiais (SIL OFL 1.1), para app e catálogo offline.
     - assets/fonts/LICENSE.txt
+    - assets/fonts/BricolageGrotesque-OFL.txt
 
   fonts:
     - family: IBM Plex Sans
@@ -108,6 +109,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSans-Bold.ttf
           weight: 700
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
     - family: IBM Plex Mono
       fonts:
         - asset: assets/fonts/IBMPlexMono-Regular.ttf

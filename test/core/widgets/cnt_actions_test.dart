@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:flutter/services.dart';
@@ -25,9 +26,25 @@ void main() {
             final secondary = theme.outlinedButtonTheme.style!;
             final danger = CntActionStyles.of(context, CntActionKind.danger);
             expect(primary.backgroundColor!.resolve({}), c.primaryButtonBg);
-            expect(secondary.backgroundColor!.resolve({}), c.card);
+            expect(secondary.backgroundColor!.resolve({}), Colors.transparent);
+            expect(secondary.side!.resolve({})!.color, c.borderControl);
             expect(secondary.side!.resolve({})!.width, 1);
-            expect(danger.backgroundColor!.resolve({}), c.negative);
+            expect(danger.backgroundColor!.resolve({}), c.dangerButtonBg);
+            expect(
+              danger.backgroundColor!.resolve({
+                WidgetState.hovered,
+                WidgetState.pressed,
+              }),
+              c.dangerButtonPressed,
+            );
+            expect(
+              primary.backgroundColor!.resolve({WidgetState.hovered}),
+              c.primaryButtonHover,
+            );
+            expect(
+              primary.backgroundColor!.resolve({WidgetState.pressed}),
+              c.primaryButtonPressed,
+            );
 
             for (final style in [
               primary,
@@ -37,13 +54,28 @@ void main() {
               danger,
               CntActionStyles.of(context, CntActionKind.quiet),
             ]) {
-              expect(style.minimumSize!.resolve({}), const Size(44, 44));
-              expect(style.side!.resolve({WidgetState.focused})!.width, 2);
-              final overlay = style.overlayColor!;
+              // Os 4 px a mais são repostos pela densidade do Material.
               expect(
-                overlay.resolve({WidgetState.pressed})!.a,
-                greaterThan(overlay.resolve({WidgetState.hovered})!.a),
+                style.minimumSize!.resolve({})!.height,
+                (compact ? 36 : 40) + 4,
               );
+              expect(style.tapTargetSize, MaterialTapTargetSize.padded);
+              final rest = style.shape!.resolve({})! as CntFocusBorder;
+              final focused =
+                  style.shape!.resolve({WidgetState.focused})!
+                      as CntFocusBorder;
+              expect(rest.ring, isNull);
+              expect(focused.ring, c.focus);
+              expect(
+                style.side!.resolve({WidgetState.focused}),
+                style.side!.resolve({}),
+                reason: 'O foco não muda a borda do controle',
+              );
+              final overlay = style.overlayColor!;
+              if (style != primary && style != danger) {
+                expect(overlay.resolve({WidgetState.pressed}), c.pressed);
+                expect(overlay.resolve({WidgetState.hovered}), c.hover);
+              }
               expect(
                 overlay.resolve({WidgetState.disabled, WidgetState.hovered}),
                 Colors.transparent,
@@ -179,7 +211,8 @@ void main() {
                         onPressed: () => events.add('clear'),
                         child: const Text('Limpar'),
                       ),
-                      secondary: CntCancelButton(
+                      secondary: CntButton.quiet(
+                        label: 'Cancelar',
                         onPressed: () => events.add('cancel'),
                       ),
                       primary: FilledButton(
@@ -211,8 +244,8 @@ void main() {
         );
         expect(tester.getSize(save).width, width - 32);
         expect(
-          tester.getTopLeft(save).dy,
-          greaterThan(tester.getBottomLeft(find.text('Cancelar')).dy),
+          tester.getBottomLeft(save).dy,
+          lessThan(tester.getTopLeft(find.text('Cancelar')).dy),
         );
       } else {
         expect(tester.getCenter(launch).dy, tester.getCenter(export).dy);
@@ -232,6 +265,46 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(events, ['launch', 'export', 'clear', 'cancel', 'save']);
+      // No teclado, a principal vem primeiro e o cancelamento por último.
+      events.clear();
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      }
+      await tester.pumpAndSettle();
+      expect(events, ['clear', 'cancel']);
     });
   }
+
+  testWidgets('O link sem destino não responde e o externo se anuncia', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              const CntActionLink(label: 'Ver extrato', onTap: null),
+              CntActionLink(
+                label: 'Abrir na Receita',
+                external: true,
+                onTap: () => taps++,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ver extrato'));
+    await tester.tap(find.text('Abrir na Receita'));
+    expect(taps, 1);
+    expect(
+      find.bySemanticsLabel(RegExp('Abrir na Receita\nAbre em outra janela')),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
 }

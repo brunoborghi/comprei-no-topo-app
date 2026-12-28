@@ -3119,6 +3119,7 @@ components:
     PricingBasis:
       type: object
       properties:
+        costEstimate: { type: [string, 'null'], description: "`ptax` quando o custo em reais foi convertido pela PTAX de venda da data de cada compra." }
         estimatedAfter: { type: [string, 'null'], format: date, description: Último CDI publicado antes do trecho estimado pela taxa anual de referência da curva. }
         model: { type: string }
         method: { type: string }
@@ -3174,8 +3175,8 @@ components:
         balanceBrl: { type: number }
         investedBrl: { type: number }
         weightPct: { type: number }
-        variationPct: { type: number }
-        profitabilityPct: { type: number }
+        variationPct: { type: [number, 'null'], description: Nulo quando nenhuma posição da classe tem preço. }
+        profitabilityPct: { type: [number, 'null'], description: Nulo quando nenhuma posição da classe tem preço. }
 
     MonthlyProfitabilityPoint:
       type: object
@@ -3476,6 +3477,22 @@ components:
                   linkedQuality: { type: string, enum: [estimated, verified, unavailable] }
                   from: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
                   months: { type: integer, minimum: 0 }
+                  estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+                  blocker: { type: [string, 'null'] }
+                  blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
+            classes:
+              type: array
+              description: Rentabilidade gerencial acumulada de cada classe, com as posições encerradas nos meses em que existiam. Ausente em relatórios anteriores a esta versão. Um mês bloqueado é pulado e contado em blockedMonths; a classe fica partial e blocker traz o primeiro motivo. O aplicativo não recalcula.
+              items:
+                type: object
+                required: [key, linkedPct, linkedQuality, from, months, blockedMonths, estimates, blocker, blockerMonth]
+                properties:
+                  key: { type: string }
+                  linkedPct: { type: [number, 'null'] }
+                  linkedQuality: { type: string, enum: [estimated, verified, partial, unavailable] }
+                  from: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
+                  months: { type: integer, minimum: 0 }
+                  blockedMonths: { type: integer, minimum: 0 }
                   estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
                   blocker: { type: [string, 'null'] }
                   blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }

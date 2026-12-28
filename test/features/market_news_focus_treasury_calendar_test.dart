@@ -241,7 +241,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Evento sintético'));
         await tester.pumpAndSettle();
-        expect(find.text('Data · Data a confirmar'), findsOneWidget);
+        expect(find.text('Data a confirmar'), findsOneWidget);
         await tester.tap(find.byTooltip('Fechar detalhes'));
         await tester.pumpAndSettle();
         expect(find.text('Evento sintético'), findsOneWidget);
@@ -321,7 +321,7 @@ void main() {
             final content = find.text(
               calendar ? 'Reunião do Copom' : 'Manchete preservada',
             );
-            final retry = find.text('Tentar novamente');
+            final retry = find.text('Tentar de novo');
             Future<void> resolve({
               bool failed = false,
               bool empty = false,
@@ -491,7 +491,7 @@ void main() {
     expect(find.textContaining('PETR4'), findsNothing);
     expect(find.textContaining('HGLG11'), findsOneWidget);
     expect(find.textContaining(AppFormatters.brl(162.3)), findsNothing);
-    expect(find.text('dia'), findsWidgets);
+    expect(find.text('Variação do dia'), findsWidgets);
   });
 
   testWidgets('chip da carteira rotula fechamento com mercado fechado', (
@@ -532,7 +532,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('PETR4'), findsOneWidget);
-    expect(find.text('fech.'), findsOneWidget);
+    expect(find.textContaining('Mercado fechado'), findsOneWidget);
     expect(find.textContaining(AppFormatters.brl(38.4)), findsNothing);
   });
 
@@ -1143,7 +1143,8 @@ void main() {
     expect(find.textContaining('Dados ilustrativos'), findsOneWidget);
     await tester.tap(find.text('Tesouro Selic 2029'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Vencimento · 01/03/2029'), findsOneWidget);
+    expect(find.text('Natureza do preço'), findsOneWidget);
+    expect(find.text('01/03/2029'), findsWidgets);
   });
 
   testWidgets('calendário da carteira mantém WEGE3 e macro', (tester) async {
@@ -1221,7 +1222,7 @@ void main() {
     expect(find.text('Provento ITUB4'), findsOneWidget);
 
     await tester.tap(find.text('Filtros'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Somente minha carteira'));
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
@@ -1315,8 +1316,8 @@ void main() {
     expect(find.text('Provento WEGE3'), findsOneWidget);
 
     await tester.tap(find.text('Filtros'));
-    await tester.pump();
-    await tester.tap(find.text('Fed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fed').first);
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();
@@ -1325,7 +1326,7 @@ void main() {
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Balanços'));
+    await tester.tap(find.text('Balanços').first);
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();
@@ -1334,7 +1335,7 @@ void main() {
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Datas-Com'));
+    await tester.tap(find.text('Datas-Com').first);
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();
@@ -1343,7 +1344,7 @@ void main() {
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copom'));
+    await tester.tap(find.text('Copom').first);
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();

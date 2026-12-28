@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,7 @@ class MissingPage extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  'Página não encontrada',
+                  CntVoiceCopy.missingPage,
                   style: context.cntText.pageTitle,
                   textAlign: TextAlign.center,
                 ),

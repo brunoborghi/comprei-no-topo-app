@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/data/models/management_report_model.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/management_returns_table.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,19 +113,16 @@ void main() {
         expect(find.text('Datas de referência'), findsNothing);
         await toggle('jan/2026');
         expect(
-          find.textContaining('CDI diário estimado pela taxa anual (1)'),
+          find.textContaining('CDI diário estimado pela taxa anual'),
           findsOneWidget,
         );
         expect(
-          find.textContaining('Saldo bruto do extrato bancário (3)'),
+          find.textContaining('Saldo bruto do extrato bancário'),
           findsOneWidget,
         );
-        await toggle('Como ler os resultados');
-        expect(find.textContaining('Dias sem CDI: 07/01/2026'), findsOneWidget);
-        expect(
-          find.textContaining('último CDI disponível (4)'),
-          findsOneWidget,
-        );
+        await toggle('Metodologia');
+        expect(find.textContaining('07/01/2026'), findsOneWidget);
+        expect(find.textContaining('último CDI disponível'), findsOneWidget);
         expect(
           find.textContaining('Última cotação usada 10/03/2026'),
           findsOneWidget,
@@ -141,7 +139,7 @@ void main() {
           find.textContaining('Pagamentos de referência até 07/03/2026'),
           findsOneWidget,
         );
-        expect(find.text('-10,00%'), findsOneWidget);
+        expect(find.text('−10,00%'), findsOneWidget);
         expect(find.textContaining('resgates dos RDBs'), findsOneWidget);
         expect(
           find.textContaining(
@@ -149,8 +147,25 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.textContaining('Custo remanescente (2)'), findsOneWidget);
-        await toggle('Como ler os resultados');
+        expect(find.textContaining('Custo remanescente'), findsOneWidget);
+        // The reason and its count share a line.
+        for (final (reason, count) in [
+          ('Custo remanescente', '2'),
+          ('Saldo bruto do extrato bancário', '3'),
+        ]) {
+          expect(
+            tester
+                .widget<CntKeyValue>(
+                  find.ancestor(
+                    of: find.text(reason),
+                    matching: find.byType(CntKeyValue),
+                  ),
+                )
+                .value,
+            isA<Text>().having((text) => text.data, 'data', count),
+          );
+        }
+        await toggle('Metodologia');
         await toggle('Anual');
         expect(find.text('Detalhes do cálculo'), findsNothing);
         await toggle('2026');
@@ -168,7 +183,7 @@ void main() {
         // Keeping the same year and revision updates the open row in place.
         expect(find.text('Detalhes do cálculo'), findsOneWidget);
         expect(find.textContaining('arquivo importado'), findsNothing);
-        expect(find.textContaining('Competência ausente (1)'), findsOneWidget);
+        expect(find.textContaining('Competência ausente'), findsOneWidget);
         expect(find.text('—'), findsNWidgets(3));
         await show(window(), masked: true);
         expect(find.textContaining('%'), findsNothing);

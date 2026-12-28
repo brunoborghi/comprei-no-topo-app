@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Display-ready values in the order of [AssetComparison.tickers].
@@ -65,21 +67,18 @@ class _AssetComparisonState extends State<AssetComparison> {
             Text(
               text,
               textAlign: TextAlign.end,
-              style: t.tableValue.copyWith(
-                color: text == 'N/D'
-                    ? c.textSecondary
-                    : highlight
-                    ? c.accent
-                    : c.textPrimary,
+              style: (highlight ? t.bodyStrong : t.body).copyWith(
+                color: text == 'N/D' ? c.textSecondary : c.textPrimary,
+                fontFeatures: CntTheme.tabular,
               ),
             ),
             if (period != null)
-              Text(period, style: t.micro, textAlign: TextAlign.end),
+              Text(period, style: t.caption, textAlign: TextAlign.end),
             if (highlight)
-              Text(
+              CntBadge(
                 row.highlightLabel,
-                style: t.micro.copyWith(color: c.accent),
-                textAlign: TextAlign.end,
+                tone: CntTone.brand,
+                variant: CntBadgeVariant.dot,
               ),
           ],
         ),
@@ -105,14 +104,12 @@ class _AssetComparisonState extends State<AssetComparison> {
                   widget.onMetricChanged?.call(label);
                 },
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: CntSpace.x2),
               for (var i = 0; i < tickers.length; i++)
                 CntDataRow(
-                  index: i,
-                  inset: 10,
                   child: Row(
                     children: [
-                      Expanded(child: Text(tickers[i], style: t.tableValue)),
+                      Expanded(child: Text(tickers[i], style: t.bodyStrong)),
                       Expanded(flex: 2, child: value(current, i)),
                     ],
                   ),
@@ -121,41 +118,55 @@ class _AssetComparisonState extends State<AssetComparison> {
           );
         }
 
-        // Repeat asset names at each section to keep long comparisons readable.
-        Widget line(ComparisonRow row, {bool header = false}) => Row(
+        Widget line(Widget name, Widget Function(int index) cell) => Row(
           children: [
-            SizedBox(
-              width: 200 * scale,
-              child: Text(
-                header ? row.group : row.label,
-                style: header ? CntTableHeader.style(context) : t.body,
-              ),
-            ),
+            SizedBox(width: 200 * scale, child: name),
             for (var i = 0; i < tickers.length; i++)
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: header
-                      ? Semantics(
-                          header: true,
-                          child: Text(
-                            tickers[i],
-                            style: t.labelSemiBold.copyWith(color: c.accent),
-                            textAlign: TextAlign.end,
-                          ),
-                        )
-                      : value(row, i),
+                  padding: const EdgeInsets.only(left: CntSpace.x2),
+                  child: cell(i),
                 ),
               ),
           ],
         );
+        final groups = <String, List<ComparisonRow>>{};
+        for (final row in rows) {
+          (groups[row.group] ??= []).add(row);
+        }
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i == 0 || rows[i - 1].group != rows[i].group)
-                CntTableHeader(inset: 12, child: line(rows[i], header: true)),
-              CntDataRow(index: i, inset: 12, child: line(rows[i])),
-            ],
+            for (final MapEntry(key: group, value: members) in groups.entries)
+              CntDisclosure(
+                key: ValueKey(group),
+                title: group,
+                count: members.length,
+                initiallyExpanded: true,
+                rememberAs: 'comparador-$group',
+                child: Column(
+                  children: [
+                    // Repeat asset names at each section to keep long
+                    // comparisons readable.
+                    CntTableHeader(
+                      child: line(
+                        const SizedBox.shrink(),
+                        (i) => Semantics(
+                          header: true,
+                          child: Text(tickers[i], textAlign: TextAlign.end),
+                        ),
+                      ),
+                    ),
+                    for (final row in members)
+                      CntDataRow(
+                        child: line(
+                          Text(row.label, style: t.body),
+                          (i) => value(row, i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         );
       },

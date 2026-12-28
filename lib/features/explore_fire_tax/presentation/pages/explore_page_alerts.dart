@@ -1,341 +1,326 @@
 part of 'explore_page.dart';
 
 extension _Alerts on _ExploreViewState {
-  Widget _buildAlertsTab(BuildContext context, PriceAlertsState alertsState) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final bloc = context.read<PriceAlertsBloc>();
-    final waitingForAlerts = alertsState.loading && alertsState.alerts.isEmpty;
+  bool get _invalidPrice => (_alertPrice ?? 0) <= 0;
 
+  void _saveAlert(PriceAlertsState alerts) {
+    if (_invalidTicker || _invalidPrice) {
+      _updateView(() => _showAlertErrors = true);
+      focusInvalidField(_invalidTicker ? _alertTickerFocus : _alertPriceFocus);
+      return;
+    }
+    _updateView(() => _showAlertErrors = false);
+    final now = DateTime.now();
+    _pendingAlert = 'alert-${now.microsecondsSinceEpoch}';
+    context.read<PriceAlertsBloc>().add(
+      PriceAlertSaved(
+        PriceAlertEntity(
+          id: _pendingAlert!,
+          ownerId: alerts.ownerId,
+          ticker: _alertTickerCtrl.text.trim().toUpperCase(),
+          ruleType: _alertRuleType,
+          targetValue: _alertPrice!,
+          note: '',
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteAlert(PriceAlertEntity alert) async {
+    final bloc = context.read<PriceAlertsBloc>();
+    final confirmed = await showCntDialog<bool>(
+      context: context,
+      builder: (_) => CntActionDialog(
+        icon: LucideIcons.bellOff,
+        destructive: true,
+        title: 'Excluir alerta de ${alert.ticker}?',
+        content: const Text(
+          'Você deixará de acompanhar esta condição de preço.',
+        ),
+        action: 'Excluir alerta',
+      ),
+    );
+    if (confirmed == true && mounted && bloc.state.ownerId == alert.ownerId) {
+      bloc.add(PriceAlertDeleted(alert.id));
+    }
+  }
+
+  Widget _alertForm(ExploreState catalog, PriceAlertsState alerts) {
+    void refresh() {
+      if (_showAlertErrors) _updateView(() {});
+    }
+
+    final fields = [
+      _CatalogField(
+        label: 'Ativo',
+        hint: 'Código ou nome, como ITUB4',
+        pool: catalog.allCatalogItems,
+        controller: _alertTickerCtrl,
+        focusNode: _alertTickerFocus,
+        enabled: !alerts.saving,
+        error: _showAlertErrors && _invalidTicker
+            ? 'Informe um código sem espaços.'
+            : null,
+        onSelected: (_) {
+          refresh();
+          _alertPriceFocus.requestFocus();
+        },
+        onSubmitted: (_) => _alertPriceFocus.requestFocus(),
+        emptyAction: 'Usar o código digitado',
+        onEmptyAction: (_) => _alertPriceFocus.requestFocus(),
+      ),
+      CntSelectField<AlertRuleType>(
+        label: 'Avisar quando',
+        value: _alertRuleType,
+        enabled: !alerts.saving,
+        options: const {
+          AlertRuleType.belowPrice: 'Preço cair para ou abaixo de',
+          AlertRuleType.abovePrice: 'Preço subir para ou acima de',
+        },
+        onChanged: (rule) => _updateView(() => _alertRuleType = rule),
+      ),
+      CntNumberField(
+        label: 'Preço-alvo',
+        hint: '30,00',
+        value: _alertPrice,
+        focusNode: _alertPriceFocus,
+        enabled: !alerts.saving,
+        error: _showAlertErrors && _invalidPrice
+            ? 'Informe um preço maior que zero, como 30,50.'
+            : null,
+        onChanged: (price) {
+          _alertPrice = price;
+          refresh();
+        },
+        onSubmitted: () => _saveAlert(alerts),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide =
+            box.maxWidth >= MediaQuery.textScalerOf(context).scale(840);
+        final submit = CntButton(
+          label: 'Criar alerta',
+          loading: alerts.saving,
+          loadingLabel: 'Salvando…',
+          icon: LucideIcons.bellPlus,
+          expand: !wide,
+          onPressed: () => _saveAlert(alerts),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x4,
+                children: [for (final field in fields) Expanded(child: field)],
+              )
+            else
+              for (final field in fields) ...[
+                field,
+                const SizedBox(height: CntSpace.x1),
+              ],
+            wide
+                ? Align(alignment: Alignment.centerRight, child: submit)
+                : submit,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildAlertsTab(
+    BuildContext context,
+    ExploreState catalog,
+    PriceAlertsState alerts,
+  ) {
+    final waiting = alerts.loading && alerts.alerts.isEmpty;
+    final securities = ExploreListings.unique(catalog.allCatalogItems);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.cntDensity.sectionGap,
       children: [
         CntSectionCard(
-          embedded: true,
           title: 'Criar alerta de preço',
-          subtitle: 'Informe o ticker, a condição e o preço-alvo. O alerta não executa operações.',
-          child: LayoutBuilder(
-            builder: (ctx, box) {
-              final isCompact =
-                  box.maxWidth < MediaQuery.textScalerOf(context).scale(810);
-              final tickerField = SizedBox(
-                width: isCompact ? double.infinity : 170,
-                child: CntFieldWell(
-                  label: 'Ticker',
-                  enabled: !alertsState.saving,
-                  errorText: _showAlertErrors && _invalidTicker
-                      ? 'Informe um ticker sem espaços.'
-                      : null,
-                  child: TextField(
-                    focusNode: _alertTickerFocus,
-                    textInputAction: TextInputAction.next,
-                    controller: _alertTickerCtrl,
-                    onChanged: (_) {
-                      if (_showAlertErrors) _updateView(() {});
-                    },
-                    enabled: !alertsState.saving,
-                    textCapitalization: TextCapitalization.characters,
-                    style: t.bodySemiBold,
-                    decoration: CntFieldWell.innerDecoration(
-                      context,
-                      hintText: 'Ex.: ITUB4',
-                    ),
-                  ),
-                ),
-              );
-              final ruleField = SizedBox(
-                width: isCompact ? double.infinity : 250,
-                child: CntFieldWell(
-                  label: 'Condição do gatilho',
-                  padding: EdgeInsets.zero,
-                  child: CntDropdown<AlertRuleType>(
-                    value: _alertRuleType,
-                    items: const [
-                      DropdownMenuItem(
-                        value: AlertRuleType.belowPrice,
-                        child: Text('Preço cair para ou abaixo de'),
-                      ),
-                      DropdownMenuItem(
-                        value: AlertRuleType.abovePrice,
-                        child: Text('Preço subir para ou acima de'),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        _updateView(() => _alertRuleType = v);
-                      }
-                    },
-                  ),
-                ),
-              );
-              final priceField = SizedBox(
-                width: isCompact ? double.infinity : 200,
-                child: CntFieldWell(
-                  label: 'Preço-alvo',
-                  enabled: !alertsState.saving,
-                  errorText:
-                      _showAlertErrors &&
-                          (parseContribution(_alertPriceCtrl.text.trim()) ??
-                                  0) <=
-                              0
-                      ? 'Informe um preço maior que zero, como 30,50.'
-                      : null,
-                  prefixText: 'R\$',
-                  child: TextField(
-                    controller: _alertPriceCtrl,
-                    focusNode: _alertPriceFocus,
-                    onChanged: (_) {
-                      if (_showAlertErrors) _updateView(() {});
-                    },
-                    enabled: !alertsState.saving,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    style: t.tableValue,
-                    decoration: CntFieldWell.innerDecoration(
-                      context,
-                      hintText: '30,00',
-                    ),
-                  ),
-                ),
-              );
-              final submitBtn = FilledButton.icon(
-                onPressed: alertsState.saving
-                    ? null
-                    : () {
-                        final ticker = _alertTickerCtrl.text
-                            .trim()
-                            .toUpperCase();
-                        final target = parseContribution(
-                          _alertPriceCtrl.text.trim(),
-                        );
-                        if (_invalidTicker || target == null || target <= 0) {
-                          _updateView(() => _showAlertErrors = true);
-                          focusInvalidField(
-                            _invalidTicker
-                                ? _alertTickerFocus
-                                : _alertPriceFocus,
-                          );
-                          return;
-                        }
-                        _updateView(() => _showAlertErrors = false);
-                        CntHaptics.medium();
-                        final now = DateTime.now();
-                        _pendingAlert = 'alert-${now.microsecondsSinceEpoch}';
-                        bloc.add(
-                          PriceAlertSaved(
-                            PriceAlertEntity(
-                              id: _pendingAlert!,
-                              ownerId: alertsState.ownerId,
-                              ticker: ticker,
-                              ruleType: _alertRuleType,
-                              targetValue: target,
-                              note: '',
-                              active: true,
-                              createdAt: now,
-                              updatedAt: now,
-                            ),
-                          ),
-                        );
-                      },
-                icon: const Icon(LucideIcons.bellPlus, size: 15),
-                label: Text(alertsState.saving ? 'Salvando…' : 'Criar alerta'),
-              );
-              if (isCompact) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    tickerField,
-                    const SizedBox(height: 12),
-                    ruleField,
-                    const SizedBox(height: 12),
-                    priceField,
-                    const SizedBox(height: 14),
-                    submitBtn,
-                  ],
-                );
-              }
-              return Wrap(
-                spacing: 14,
-                runSpacing: 14,
-                crossAxisAlignment: WrapCrossAlignment.start,
-                children: [
-                  tickerField,
-                  ruleField,
-                  priceField,
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: MediaQuery.textScalerOf(context).scale(26),
-                    ),
-                    child: submitBtn,
-                  ),
-                ],
-              );
-            },
-          ),
+          subtitle: 'O alerta avisa e não executa operações.',
+          child: _alertForm(catalog, alerts),
         ),
-        if (alertsState.errorMessage != null)
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(alertsState.errorMessage!),
-              TextButton(
-                onPressed: () => bloc.add(
-                  PriceAlertsSubscriptionRequested(
-                    ownerId: alertsState.ownerId,
-                    isAuthenticated: alertsState.isAuthenticated,
-                  ),
+        // Serve também à falha de salvar e de excluir, com o texto de cada uma.
+        if (alerts.errorMessage case final error?)
+          CntNotice(
+            type: CntNoticeType.error,
+            message: error,
+            action: CntButton.ghost(
+              label: 'Recarregar alertas',
+              size: CntControlSize.sm,
+              onPressed: () => context.read<PriceAlertsBloc>().add(
+                PriceAlertsSubscriptionRequested(
+                  ownerId: alerts.ownerId,
+                  isAuthenticated: alerts.isAuthenticated,
                 ),
-                child: const Text('Recarregar alertas'),
               ),
-            ],
+            ),
           ),
-        const SizedBox(height: 16),
-        if (alertsState.loading && alertsState.alerts.isNotEmpty)
-          const CntRefreshMark(),
-        if (alertsState.loading ||
-            alertsState.errorMessage == null ||
-            alertsState.alerts.isNotEmpty)
+        if (alerts.loading && alerts.alerts.isNotEmpty) const CntRefreshMark(),
+        if (alerts.loading ||
+            alerts.errorMessage == null ||
+            alerts.alerts.isNotEmpty)
           CntSectionCard(
-            embedded: true,
-            title: waitingForAlerts
-                ? 'Alertas monitorados'
-                : 'Alertas monitorados (${alertsState.evaluated.length})',
-            subtitle: waitingForAlerts
+            title: 'Seus alertas',
+            count: waiting || alerts.evaluated.isEmpty
+                ? null
+                : alerts.evaluated.length,
+            subtitle: waiting
                 ? 'Consultando condições de preço…'
-                : alertsState.triggeredCount > 0
-                ? '${CntFormat.plural(alertsState.triggeredCount, 'gatilho atingido', 'gatilhos atingidos')} agora'
-                : 'Nenhum gatilho disparado no momento',
-            child: waitingForAlerts
-                ? CntAreaSkeleton.custom(
-                    label: 'Carregando alertas',
-                    child: Column(
+                : alerts.triggeredCount > 0
+                ? '${CntFormat.plural(alerts.triggeredCount, 'preço atingido', 'preços atingidos')} agora'
+                : alerts.evaluated.isEmpty
+                ? null
+                : 'Nenhum preço atingido no momento',
+            child: CntPending(
+              loading: waiting,
+              label: 'Carregando alertas',
+              placeholder: Column(
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    CntDataRow(child: _WaitingAlert()),
+                ],
+              ),
+              child: alerts.evaluated.isEmpty
+                  ? const CntEmptyState(
+                      kind: CntEmptyKind.unavailable,
+                      title: 'Nenhum alerta criado',
+                      message:
+                          'Crie um alerta acima para acompanhar uma cotação.',
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < 3; i++)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Row(
-                              children: [
-                                SizedBox(width: 34, child: CntBone(1, 34)),
-                                SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      CntBone(.3, 14),
-                                      SizedBox(height: 6),
-                                      CntBone(.7, 12),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(width: 64, child: CntBone(1, 32)),
-                              ],
+                        for (final (i, item) in alerts.evaluated.indexed)
+                          CntDataRow(
+                            key: ValueKey(item.alert.id),
+                            divider: i < alerts.evaluated.length - 1,
+                            child: _AlertRow(
+                              item: item,
+                              security:
+                                  securities[item.alert.ticker.toUpperCase()],
+                              onOpen: () => _openTickerChart(item.alert.ticker),
+                              onDelete: () => _deleteAlert(item.alert),
                             ),
                           ),
                       ],
                     ),
-                  )
-                : alertsState.evaluated.isEmpty
-                ? Text(
-                    'Crie um alerta acima para acompanhar uma cotação.',
-                    style: t.label,
-                  )
-                : ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: alertsState.evaluated.length,
-                    separatorBuilder: (_, _) =>
-                        Divider(height: 16, color: c.borderSubtle),
-                    itemBuilder: (_, i) {
-                      final ev = alertsState.evaluated[i];
-                      final alert = ev.alert;
-                      return Row(
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: ev.isTriggered
-                                  ? c.positiveSoft
-                                  : c.elevated,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              LucideIcons.bellRing,
-                              size: 16,
-                              color: ev.isTriggered
-                                  ? c.positive
-                                  : c.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${alert.ticker} · ${alert.ruleType.label} ${AppFormatters.brl(alert.targetValue)}',
-                                  style: t.bodySemiBold,
-                                ),
-                                Text(
-                                  ev.isTriggered
-                                      ? 'Gatilho atingido!'
-                                      : 'Monitorando ativamente',
-                                  style: t.micro.copyWith(
-                                    color: ev.isTriggered
-                                        ? c.positive
-                                        : c.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Excluir alerta',
-                            onPressed: () async {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => CntActionDialog(
-                                  icon: LucideIcons.bellOff,
-                                  destructive: true,
-                                  title: 'Excluir alerta de ${alert.ticker}?',
-                                  content: const Text(
-                                    'Você deixará de acompanhar esta condição de preço.',
-                                  ),
-                                  primary: FilledButton.icon(
-                                    style: CntActionStyles.of(
-                                      ctx,
-                                      CntActionKind.danger,
-                                    ),
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    icon: const Icon(LucideIcons.trash2),
-                                    label: const Text('Excluir alerta'),
-                                  ),
-                                ),
-                              );
-                              if (confirmed == true &&
-                                  mounted &&
-                                  bloc.state.ownerId == alert.ownerId) {
-                                bloc.add(PriceAlertDeleted(alert.id));
-                              }
-                            },
-                            icon: Icon(
-                              LucideIcons.trash2,
-                              size: 16,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+            ),
           ),
+      ],
+    );
+  }
+}
+
+class _WaitingAlert extends StatelessWidget {
+  const _WaitingAlert();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    spacing: CntSpace.x3,
+    children: [
+      SizedBox(width: CntSize.controlSm, child: CntBone(1, CntSize.controlSm)),
+      Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CntSpace.x1_5,
+          children: [CntBone(.3, CntSpace.x4), CntBone(.7, CntSpace.x3)],
+        ),
+      ),
+      SizedBox(width: CntSpace.x16, child: CntBone(1, CntSpace.x5)),
+    ],
+  );
+}
+
+class _AlertRow extends StatelessWidget {
+  const _AlertRow({
+    required this.item,
+    required this.security,
+    required this.onOpen,
+    required this.onDelete,
+  });
+
+  final EvaluatedPriceAlert item;
+
+  /// O ativo no catálogo, com a faixa de 52 semanas quando ela já chegou.
+  final Security? security;
+  final VoidCallback onOpen, onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final alert = item.alert;
+    final multiple = alert.ruleType == AlertRuleType.pvpBelow;
+    final dollar = security?.assetClass == AssetClass.stocksEua;
+    String text(double value) => multiple
+        ? CntFormat.multiple(value)
+        : dollar
+        ? AppFormatters.usd(value)
+        : AppFormatters.brl(value);
+    final current = item.currentMetricValue;
+    final low = security?.low52, high = security?.high52;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        Row(
+          spacing: CntSpace.x1,
+          children: [
+            Expanded(
+              child: CntLinkCard(
+                flat: true,
+                icon: item.isTriggered
+                    ? LucideIcons.bellRing
+                    : LucideIcons.bell,
+                title: alert.ticker,
+                subtitle: [
+                  '${alert.ruleType.label} ${text(alert.targetValue)}',
+                  if (current != null)
+                    multiple
+                        ? 'P/VP atual ${text(current)}'
+                        : 'Preço atual ${text(current)}',
+                ].join('\n'),
+                value: item.isTriggered
+                    ? const CntBadge('Preço atingido', tone: CntTone.positive)
+                    : CntBadge(
+                        !alert.active
+                            ? 'Desligado'
+                            : current == null
+                            ? 'Sem cotação'
+                            : 'Monitorando',
+                        variant: CntBadgeVariant.dot,
+                      ),
+                onTap: onOpen,
+              ),
+            ),
+            CntIconButton(
+              icon: LucideIcons.trash2,
+              tooltip: 'Excluir alerta de ${alert.ticker}',
+              onPressed: onDelete,
+            ),
+          ],
+        ),
+        if (!multiple && current != null && low != null && high != null) ...[
+          Text('Faixa de 52 semanas', style: context.cntText.caption),
+          CntRangeBar(
+            value: current,
+            min: low,
+            max: high,
+            minName: 'mínimo de 52 semanas',
+            maxName: 'máximo de 52 semanas',
+            currency: dollar ? CntCurrency.usd : CntCurrency.brl,
+            marks: [CntRangeMark('Alvo', alert.targetValue)],
+          ),
+        ],
       ],
     );
   }

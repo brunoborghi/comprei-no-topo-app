@@ -5,7 +5,7 @@ extension _Details on _DividendsLedgerViewState {
     BuildContext context,
     DividendsSummaryEntity? summary,
   ) {
-    final c = context.cnt, t = context.cntText;
+    final c = context.cnt;
     final masked = context.select((PrivacyCubit c) => c.state);
     final shares = summary?.classShares;
     final entries = shares?.entries ?? const <IncomeShare>[];
@@ -25,97 +25,55 @@ extension _Details on _DividendsLedgerViewState {
     });
 
     return CntSectionCard(
-      embedded: true,
       title: 'Proventos por classe',
-      subtitle: 'Renda recebida no ano selecionado',
-      loadingPlaceholder: summary == null ? const CntBone(1, 150) : null,
+      subtitle: 'Recebido · $_year',
+      loadingPlaceholder: summary == null
+          ? const CntShapedSkeleton.ring(height: 208)
+          : null,
       child: entries.isEmpty
-          ? Text('Nenhuma renda recebida neste ano.', style: t.label)
+          ? const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              size: CntStateSize.inline,
+              title: 'Nenhuma renda recebida neste ano',
+            )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x4,
               children: [
-                if (!masked) ...[
-                  Center(
-                    child: LayoutBuilder(
-                      builder: (context, box) => CntAllocationDonutChart(
-                        slices: slices,
-                        totalBrl: total,
-                        size: math.min(208, box.maxWidth),
-                        selectedIndex: selected < 0 ? null : selected,
-                        onSliceTapped: filter,
-                      ),
+                Center(
+                  child: LayoutBuilder(
+                    builder: (context, box) => CntAllocationDonutChart(
+                      slices: slices,
+                      totalBrl: total,
+                      size: math.min(208, box.maxWidth),
+                      selectedIndex: selected < 0 ? null : selected,
+                      onSliceTapped: filter,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                ],
-                for (final (i, slice) in slices.indexed)
-                  Tooltip(
-                    message: selected == i
-                        ? 'Mostrar pagadores de todas as classes'
-                        : 'Filtrar pagadores de ${slice.label}',
-                    child: CntPressable(
-                      selected: selected == i,
-                      onTap: () => filter(selected == i ? null : i),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 46),
-                        alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 4,
+                ),
+                CntLegend(
+                  layout: CntLegendLayout.list,
+                  isolated: selected < 0 ? null : selected,
+                  onIsolate: filter,
+                  items: [
+                    for (final (i, slice) in slices.indexed)
+                      CntLegendItem(
+                        label: slice.label,
+                        color: slice.color,
+                        value: masked
+                            ? 'R\$ •••••'
+                            : AppFormatters.brl(slice.valueBrl),
+                        percent: CntFormat.percent(
+                          slice.percentage,
+                          decimals: 1,
                         ),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: 8,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 5,
-                                    backgroundColor: slice.color,
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      slice.label,
-                                      style: t.labelSemiBold,
-                                    ),
-                                  ),
-                                  if (selected == i)
-                                    Icon(
-                                      LucideIcons.check,
-                                      size: 15,
-                                      color: c.accent,
-                                    ),
-                                ],
-                              ),
-                              Wrap(
-                                spacing: 12,
-                                children: [
-                                  CntMaskedValue(
-                                    AppFormatters.brl(slice.valueBrl),
-                                    style: t.labelSemiBold,
-                                  ),
-                                  CntMaskedValue(
-                                    CntFormat.percent(
-                                      slice.percentage,
-                                      decimals: 0,
-                                    ),
-                                    placeholder: '•••%',
-                                    style: t.label,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
+                        masked: masked,
+                        hint: selected == i
+                            ? 'Mostrar pagadores de todas as classes'
+                            : 'Filtrar pagadores de ${slice.label}',
                       ),
-                    ),
-                  ),
+                  ],
+                ),
               ],
             ),
     );
@@ -136,22 +94,19 @@ extension _Details on _DividendsLedgerViewState {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CntMaskedValue(
-            AppFormatters.brl(payer.totalBrl),
-            style: t.kpiValueSm,
-          ),
-          const SizedBox(height: 18),
+          CntAmount(payer.totalBrl, size: CntAmountSize.kpi),
+          const SizedBox(height: CntSpace.x5),
           Text(
             CntFormat.plural(events.length, 'registro', 'registros'),
-            style: t.labelSemiBold,
+            style: t.labelStrong,
           ),
-          for (final tx in events) ...[
-            const Divider(height: 24),
-            CntPressable(
+          const SizedBox(height: CntSpace.x2),
+          for (final (i, tx) in events.indexed)
+            CntDataRow(
+              divider: i < events.length - 1,
               onTap: () => _transactionDetail(context, tx, nested: true),
               child: StatementRecord(tx: tx),
             ),
-          ],
         ],
       ),
     );
@@ -188,7 +143,6 @@ extension _Details on _DividendsLedgerViewState {
         context: context,
         title: asset.ticker,
         subtitle: asset.assetClass.label,
-        width: 520,
         scrollBody: false,
         body: pane,
       );
@@ -215,7 +169,7 @@ extension _Details on _DividendsLedgerViewState {
     final report = context.read<DividendsLedgerBloc>().state.report;
     final right = report?.rightFor(tx);
     String native(double? n) {
-      if (masked) return '•••';
+      if (masked) return '•••••';
       if (n == null) return 'N/D';
       final currency = right?.currency?.toUpperCase() ?? tx.currency.code;
       return currency == 'BRL'
@@ -237,8 +191,6 @@ extension _Details on _DividendsLedgerViewState {
     showCntRightDrawer<void>(
       context: context,
       title: tx.type.label,
-      useCardSurface: true,
-      width: 540,
       subtitle: [
         if (ticker != null && ticker.isNotEmpty) ticker,
         CntFormat.dateBr(tx.date),
@@ -246,72 +198,71 @@ extension _Details on _DividendsLedgerViewState {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Valor do registro', style: t.micro),
-          CntMaskedValue(AppFormatters.brl(tx.totalBrl), style: t.kpiValueSm),
-          const SizedBox(height: 12),
-          Divider(height: 16, color: context.cnt.borderSubtle),
-          for (final entry in <String, String>{
-            'Grupo': tx.group.label,
-            'Classe': tx.assetClass.label,
-            if (tx.status.trim().isNotEmpty)
-              'Situação': statementStatus(tx.status),
-            if (entry != null && entry.exDate.isNotEmpty)
-              'Data ex': CntFormat.dateBr(entry.exDate),
-            if (right != null) ...{
-              if (right.recordDate case final date?)
-                'Data de direito': CntFormat.dateBr(date),
-              if (right.installment != null)
-                'Parcela': right.installment.toString(),
-              'Bruto': native(right.grossNative),
-              right.estimatedTax == true
-                  ? 'Retenção estimada'
-                  : 'Retenção informada': native(
-                right.withholdingNative,
-              ),
-              'Outros descontos': native(right.feesNative),
-              'Líquido na moeda de origem': native(right.netNative),
-              if (right.fxSource != null)
-                'Referência cambial': "${right.fxSource} · ${right.fxMonth}",
-            },
-            if (entry != null && entry.source.isNotEmpty)
-              'Origem': entry.source.toLowerCase() == 'b3'
-                  ? 'B3'
-                  : entry.source,
-            if (entry != null &&
-                entry.currency.toUpperCase() == 'USD' &&
-                entry.fxRate > 0 &&
-                entry.fxRate != 1)
-              'Câmbio USD/BRL': CntFormat.decimal(entry.fxRate, decimals: 4),
-            if (tx.quantity != null && (entry == null || tx.quantity != 0))
-              'Quantidade': masked ? '•••' : precision(tx.quantity!),
-            if (tx.unitPrice != null && (entry == null || tx.unitPrice != 0))
-              'Valor unitário': masked
-                  ? '•••'
-                  : '${tx.currency == CurrencyCode.brl ? 'R\$' : tx.currency.code} ${precision(tx.unitPrice!, money: true)}',
-            if (tx.feesBrl != 0)
-              'Taxas': masked ? '•••' : AppFormatters.brl(tx.feesBrl),
-            if (tx.notes.isNotEmpty) 'Observações': masked ? '•••' : tx.notes,
-          }.entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 16,
-                runSpacing: 4,
-                children: [
-                  Text(entry.key, style: t.label),
-                  Text(entry.value, style: t.labelSemiBold),
-                ],
-              ),
-            ),
+          Text('Valor do registro', style: t.caption),
+          const SizedBox(height: CntSpace.x1),
+          CntAmount(tx.totalBrl, size: CntAmountSize.kpi),
+          const SizedBox(height: CntSpace.x5),
+          CntKeyValueList(
+            children: [
+              for (final entry in <String, String>{
+                'Grupo': tx.group.label,
+                'Classe': tx.assetClass.label,
+                if (tx.status.trim().isNotEmpty)
+                  'Situação': statementStatus(tx.status),
+                if (entry != null && entry.exDate.isNotEmpty)
+                  'Data ex': CntFormat.dateBr(entry.exDate),
+                if (right != null) ...{
+                  if (right.recordDate case final date?)
+                    'Data de direito': CntFormat.dateBr(date),
+                  if (right.installment != null)
+                    'Parcela': right.installment.toString(),
+                  'Bruto': native(right.grossNative),
+                  right.estimatedTax == true
+                      ? 'Retenção estimada'
+                      : 'Retenção informada': native(
+                    right.withholdingNative,
+                  ),
+                  'Outros descontos': native(right.feesNative),
+                  'Líquido na moeda de origem': native(right.netNative),
+                  if (right.fxSource != null)
+                    'Referência cambial':
+                        "${right.fxSource} · ${right.fxMonth}",
+                },
+                if (entry != null && entry.source.isNotEmpty)
+                  'Origem': entry.source.toLowerCase() == 'b3'
+                      ? 'B3'
+                      : entry.source,
+                if (entry != null &&
+                    entry.currency.toUpperCase() == 'USD' &&
+                    entry.fxRate > 0 &&
+                    entry.fxRate != 1)
+                  'Câmbio USD/BRL': CntFormat.decimal(
+                    entry.fxRate,
+                    decimals: 4,
+                  ),
+                if (tx.quantity != null && (entry == null || tx.quantity != 0))
+                  'Quantidade': masked ? '•••••' : precision(tx.quantity!),
+                if (tx.unitPrice != null &&
+                    (entry == null || tx.unitPrice != 0))
+                  'Valor unitário': masked
+                      ? '•••••'
+                      : '${tx.currency == CurrencyCode.brl ? 'R\$' : tx.currency.code} ${precision(tx.unitPrice!, money: true)}',
+                if (tx.feesBrl != 0)
+                  'Taxas': masked ? '•••••' : AppFormatters.brl(tx.feesBrl),
+                if (tx.notes.isNotEmpty)
+                  'Observações': masked ? '•••••' : tx.notes,
+              }.entries)
+                CntKeyValue(label: entry.key, value: Text(entry.value)),
+            ],
+          ),
         ],
       ),
       footer: asset == null
           ? null
-          : OutlinedButton(
+          : CntButton.secondary(
+              label: 'Abrir Raio-X de $ticker',
+              icon: LucideIcons.search,
               onPressed: () => _showAsset(context, asset, nested: nested),
-              child: Text('Abrir Raio-X de $ticker'),
             ),
     );
   }

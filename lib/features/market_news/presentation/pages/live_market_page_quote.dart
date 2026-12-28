@@ -1,106 +1,56 @@
 part of 'live_market_page.dart';
 
-extension _Quote on _LiveMarketViewState {
-  Widget _buildSearch(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
+/// Lugar da cotação enquanto carrega.
+const _quoteBone = 212.0;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ValueListenableBuilder<TextEditingValue>(
+extension _Quote on _LiveMarketViewState {
+  Widget _buildSearch(BuildContext context) =>
+      BlocBuilder<MarketSearchBloc, MarketSearchState>(
+        builder: (context, search) => ValueListenableBuilder(
           valueListenable: _searchCtrl,
-          builder: (context, value, _) => TextField(
-            controller: _searchCtrl,
-            textInputAction: TextInputAction.search,
-            textCapitalization: TextCapitalization.characters,
-            decoration: cntSearchDecoration(
-              context,
-              hintText: 'Buscar ativo na B3 ou global',
-              suffixIcon: value.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Limpar busca',
-                      icon: Icon(
-                        LucideIcons.x,
-                        size: 15,
-                        color: c.textSecondary,
-                      ),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        context.read<MarketSearchBloc>().add(
-                          const MarketSearchCleared(),
-                        );
-                      },
-                    ),
-            ),
-            onChanged: (query) => context.read<MarketSearchBloc>().add(
-              MarketSearchQueryChanged(query),
-            ),
-            onSubmitted: (query) => _selectSymbol(context, query),
-          ),
-        ),
-        BlocBuilder<MarketSearchBloc, MarketSearchState>(
-          builder: (context, searchState) {
-            if (searchState.query != _searchCtrl.text.trim() ||
-                searchState.query.length < 2) {
-              return const SizedBox.shrink();
+          builder: (context, value, _) {
+            if (!identical(search.results, _suggestedFrom)) {
+              _suggestedFrom = search.results;
+              _suggestions = [
+                for (final item in search.results.take(6))
+                  CntSuggestion(
+                    value: item.symbol,
+                    title: item.displayTicker,
+                    subtitle: '${item.name} · ${item.exchange}',
+                  ),
+              ];
             }
-            if (searchState.status == MarketSearchStatus.searching) {
-              return const CntRefreshMark(label: 'Buscando ativos');
-            }
-            if (searchState.results.isEmpty) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  searchState.status == MarketSearchStatus.failure
-                      ? 'Busca indisponível. Tente novamente ou confirme o ticker.'
-                      : 'Nenhum ativo encontrado para esta busca.',
-                  style: t.label,
-                ),
-              );
-            }
-            return Container(
-              margin: const EdgeInsets.only(top: 6),
-              decoration: BoxDecoration(
-                color: c.card,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.borderSubtle),
+            final text = value.text.trim();
+            return CntCombobox<String>(
+              label: 'Buscar ativo',
+              labelVisible: false,
+              hint: 'Buscar ativo na B3 ou global',
+              controller: _searchCtrl,
+              suggestions: _suggestions,
+              status: text.length < 2
+                  ? CntSuggestionStatus.ready
+                  : search.query != text ||
+                        search.status == MarketSearchStatus.idle ||
+                        (search.status == MarketSearchStatus.searching &&
+                            search.results.isEmpty)
+                  ? CntSuggestionStatus.loading
+                  : search.status == MarketSearchStatus.failure
+                  ? CntSuggestionStatus.failed
+                  : CntSuggestionStatus.ready,
+              // O bloco já espera a digitação parar: ver [_onSearchText].
+              onSearch: (_) {},
+              onRetry: () => context.read<MarketSearchBloc>().add(
+                MarketSearchQueryChanged(text),
               ),
-              child: Column(
-                children: [
-                  for (final item in searchState.results.take(6))
-                    ListTile(
-                      dense: true,
-                      leading: CntAssetMonogram(
-                        ticker: item.displayTicker,
-                        size: 28,
-                      ),
-                      title: Text(
-                        item.displayTicker,
-                        style: t.tableValue.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${item.name} • ${item.exchange}',
-                        style: t.micro,
-                      ),
-                      trailing: Icon(
-                        LucideIcons.arrowUpRight,
-                        size: 14,
-                        color: c.textSecondary,
-                      ),
-                      onTap: () => _selectSymbol(context, item.symbol),
-                    ),
-                ],
-              ),
+              emptyAction: 'Abrir o código digitado',
+              onEmptyAction: (code) => _selectSymbol(context, code),
+              onSubmitted: (code) => _selectSymbol(context, code),
+              onSelected: (symbol) => _selectSymbol(context, symbol),
+              onOpenChanged: (open) => _updateView(() => _searchOpen = open),
             );
           },
         ),
-      ],
-    );
-  }
+      );
 
   Widget _buildChartHeaderRow(
     BuildContext context,
@@ -113,7 +63,7 @@ extension _Quote on _LiveMarketViewState {
     LiveMarketState state,
     bool isMobile,
   ) {
-    final t = context.cntText;
+    final c = context.cnt, t = context.cntText;
     final series = _visibleSeries(state);
     final liveQuote = context.select<PortfolioFeed, LiveQuoteEntity?>((feed) {
       final quotes = feed.state.liveQuotes;
@@ -201,181 +151,188 @@ extension _Quote on _LiveMarketViewState {
     final change = useLive ? liveQuote?.changePct : series?.changePct;
     final isLoading = state.status == LiveMarketStatus.loading;
 
-    return Wrap(
-      spacing: 12,
-      runSpacing: 10,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final hasBars = series != null && series.bars.isNotEmpty;
+    final reference = BrazilReference.bySymbol[state.symbol];
+    final usd = (useLive ? liveQuote?.currency : series?.currency) == 'USD';
+    final waiting =
+        state.isSymbolSwitching ||
+        (price == null &&
+            (isLoading || state.status == LiveMarketStatus.initial));
+
+    final identity = CntAssetCell(
+      // O nome de uma referência não é código: com um espaço, a marca não
+      // procura logotipo.
+      ticker: switch (reference?.name) {
+        null => state.displayTicker,
+        final name when name.contains(' ') => name,
+        final name => '$name · Brasil',
+      },
+      name: exchange,
+      size: CntAssetCellSize.lg,
+    );
+    final quote = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                CntAssetMonogram(ticker: state.displayTicker, size: 34),
-                Text(
-                  BrazilReference.bySymbol[state.symbol]?.name ??
-                      state.displayTicker,
-                  style: t.kpiValueSm.copyWith(fontWeight: FontWeight.w700),
-                ),
-                if (exchange.isNotEmpty) Text(exchange, style: t.label),
-              ],
+        CntPending(
+          loading: waiting,
+          label: 'Carregando cotação',
+          placeholder: const SizedBox(
+            width: _quoteBone,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x1_5,
+              children: [CntBone(.9, CntSpace.x10), CntBone(.7, CntSpace.x4)],
             ),
-            if (isLoading && series != null && series.bars.isNotEmpty)
-              const CntRefreshMark(label: 'Atualizando gráfico'),
-            if (state.status == LiveMarketStatus.failure &&
-                series != null &&
-                series.bars.isNotEmpty)
-              Text(
-                'Falha ao atualizar o gráfico · exibindo a série anterior',
-                style: t.label.copyWith(color: context.cnt.warning),
-              ),
-            if (state.isSymbolSwitching ||
-                (price == null &&
-                    (isLoading ||
-                        state.status == LiveMarketStatus.initial))) ...[
-              const SizedBox(height: 4),
-              const SizedBox(
-                width: 212,
-                child: Row(
+          ),
+          child: price == null
+              ? Text(
+                  'Cotação indisponível',
+                  style: t.body.copyWith(color: c.textTertiary),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x1,
                   children: [
-                    Expanded(flex: 2, child: CntBone(.9, 26)),
-                    Expanded(child: CntBone(1, 18)),
-                  ],
-                ),
-              ),
-            ] else if (price != null) ...[
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 10,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    amount(
-                      price,
-                      usd:
-                          (useLive ? liveQuote?.currency : series?.currency) ==
-                          'USD',
-                    ),
-                    style: t.kpiValue.copyWith(
-                      fontSize: isMobile ? 24 : 28,
-                      letterSpacing: -.6,
-                    ),
-                  ),
-                  if (change != null) ...[
-                    CntMetricChange(
-                      change: change,
-                      child: Text(AppFormatters.percent(change)),
-                    ),
-                  ],
-                  QuoteStatusText(
-                    validity,
-                    key: const Key('live-quote-validity'),
-                  ),
-                  if (tradedAt ?? fetchedAt case final at?)
-                    Text(
-                      '${tradedAt == null ? 'Consultado' : 'Preço'} em ${CntFormat.dateTimeBr(at.toIso8601String())}',
-                      key: const Key('live-quote-time'),
-                      style: t.label,
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-        if (isMobile)
-          LayoutBuilder(
-            builder: (context, box) {
-              final details = OutlinedButton.icon(
-                onPressed: () {
-                  CntHaptics.light();
-                  openDetails();
-                },
-                icon: const Icon(LucideIcons.scanSearch),
-                label: const Text('Raio-X'),
-              );
-              final launch = FilledButton.icon(
-                onPressed: () =>
-                    _openComposerGuarded(context, state.displayTicker),
-                icon: const Icon(LucideIcons.plus),
-                label: const Text('Registrar'),
-              );
-              final more = IconButton(
-                tooltip: 'Opções do gráfico',
-                style: CntActionStyles.of(context, CntActionKind.secondary)
-                    .copyWith(
-                      padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
-                    ),
-                onPressed: openOptions,
-                icon: const Icon(LucideIcons.ellipsis),
-              );
-              if (box.maxWidth < MediaQuery.textScalerOf(context).scale(310)) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    Row(
-                      spacing: 8,
+                    Wrap(
+                      spacing: CntSpace.x3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(child: details),
-                        more,
+                        MediaQuery(
+                          data: MediaQuery.of(context).copyWith(
+                            textScaler: CntTextStyles.displayScaler(context),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: CntRollingNumber(
+                              price,
+                              // Outro ativo não é uma variação deste.
+                              key: ValueKey(state.symbol),
+                              format: (value) => amount(value, usd: usd),
+                              style: t.hero.atSize(CntSpace.x8 + CntSpace.x1),
+                            ),
+                          ),
+                        ),
+                        if (change != null) CntDelta(change),
                       ],
                     ),
-                    launch,
+                    QuoteFreshness(
+                      validity,
+                      key: const Key('live-quote-validity'),
+                      at: tradedAt ?? fetchedAt,
+                      traded: tradedAt != null,
+                    ),
                   ],
-                );
-              }
-              return Row(
-                spacing: 8,
+                ),
+        ),
+        if (isLoading && hasBars)
+          const CntRefreshMark(label: 'Atualizando gráfico'),
+      ],
+    );
+    final launch = CntButton(
+      label: 'Registrar',
+      icon: CntIcons.register,
+      expand: isMobile,
+      onPressed: () => _openComposerGuarded(context, state.displayTicker),
+    );
+    final details = CntButton.secondary(
+      label: 'Raio-X',
+      icon: LucideIcons.scanSearch,
+      expand: isMobile,
+      onPressed: openDetails,
+    );
+    final more = CntIconButton(
+      icon: LucideIcons.settings2,
+      tooltip: 'Opções do gráfico',
+      kind: CntIconButtonKind.outlined,
+      onPressed: openOptions,
+    );
+    final stale = state.status == LiveMarketStatus.failure && hasBars
+        ? CntNotice(
+            type: CntNoticeType.warning,
+            size: CntNoticeSize.sm,
+            message: 'Falha ao atualizar o gráfico · exibindo a série anterior',
+            action: CntButton.ghost(
+              label: 'Tentar de novo',
+              size: CntControlSize.sm,
+              onPressed: () => context.read<LiveMarketBloc>().add(
+                LiveMarketSymbolRequested(
+                  symbol: state.symbol,
+                  timeframe: state.timeframe,
+                ),
+              ),
+            ),
+          )
+        : null;
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x2,
+        children: [
+          identity,
+          quote,
+          LayoutBuilder(
+            builder: (context, box) =>
+                box.maxWidth < MediaQuery.textScalerOf(context).scale(310)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CntSpace.x2,
+                    children: [
+                      launch,
+                      Row(
+                        spacing: CntSpace.x2,
+                        children: [
+                          Expanded(child: details),
+                          more,
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    spacing: CntSpace.x2,
+                    children: [
+                      Expanded(child: launch),
+                      Expanded(child: details),
+                      more,
+                    ],
+                  ),
+          ),
+          ?stale,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x3,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CntSpace.x4,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x2,
+                children: [identity, quote],
+              ),
+            ),
+            Expanded(
+              child: Wrap(
+                spacing: CntSpace.x2,
+                runSpacing: CntSpace.x2,
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(child: details),
-                  Expanded(child: launch),
+                  if (_isFullscreen) _countdown(context),
+                  details,
+                  launch,
                   more,
                 ],
-              );
-            },
-          )
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (_isFullscreen) _countdown(context),
-              OutlinedButton.icon(
-                onPressed: () {
-                  CntHaptics.light();
-                  openDetails();
-                },
-                icon: const Icon(LucideIcons.scanSearch, size: 14),
-                label: const Text('Raio-X'),
               ),
-              FilledButton.icon(
-                onPressed: () =>
-                    _openComposerGuarded(context, state.displayTicker),
-                icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Registrar'),
-              ),
-              TextButton.icon(
-                onPressed: () =>
-                    _updateView(() => _isFullscreen = !_isFullscreen),
-                icon: Icon(
-                  _isFullscreen ? LucideIcons.minimize2 : LucideIcons.maximize2,
-                  size: 14,
-                ),
-                label: Text(_isFullscreen ? 'Sair' : 'Tela cheia'),
-              ),
-              IconButton(
-                tooltip: 'Opções do gráfico',
-                onPressed: openOptions,
-                icon: const Icon(LucideIcons.settings2, size: 18),
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        ?stale,
       ],
     );
   }

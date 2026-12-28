@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_month_strip.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -11,6 +13,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   final now = DateTime.utc(2026, 5, 15);
@@ -133,14 +139,7 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
-    final label = find.text(text).last;
-    final menuItem = find.ancestor(
-      of: label,
-      matching: find.byWidgetPredicate(
-        (w) => w is CheckedPopupMenuItem<Object?>,
-      ),
-    );
-    await tester.tap(menuItem.evaluate().isEmpty ? label : menuItem);
+    await tester.tap(find.text(text).last);
     await tester.pumpAndSettle();
   }
 
@@ -155,10 +154,10 @@ void main() {
       expect(find.textContaining('3 pagadores'), findsOneWidget);
       expect(find.text('60,0%'), findsOneWidget);
       expect(top('FUND11'), lessThan(top('ACAO3')));
-      await tap(tester, 'Rend. 12m');
+      await tap(tester, 'DY');
       expect(top('ACAO3'), lessThan(top('FUND11')));
       expect(top('FUND11'), lessThan(top('EXEMP4')));
-      await tap(tester, 'Rend. 12m');
+      await tap(tester, 'DY');
       expect(top('FUND11'), lessThan(top('ACAO3')));
       expect(top('ACAO3'), lessThan(top('EXEMP4')));
       await tap(tester, 'EXEMP4');
@@ -172,10 +171,12 @@ void main() {
         '2 meses',
         '01/04/2026',
         '3 registros',
-        AppFormatters.brl(60),
-        AppFormatters.brl(100),
       ]) {
-        expect(find.textContaining(value), findsNothing);
+        expect(find.textContaining(value), findsWidgets);
+      }
+      expect(find.byType(CntMonthStrip), findsWidgets);
+      for (final value in ['60,00', '100,00']) {
+        expect(find.textContaining(value, findRichText: true), findsNothing);
       }
     },
   );
@@ -196,7 +197,7 @@ void main() {
       await tap(tester, 'Ver todas as classes');
       expect(find.text('2 meses'), findsOneWidget);
       expect(find.text('04/06/2026'), findsOneWidget);
-      expect(find.text(AppFormatters.brl(50)), findsOneWidget);
+      expect(_amount(50), findsOneWidget);
       await tap(tester, 'ACAO3');
       expect(opened?.totalBrl, 50);
       expect(opened?.sharePct, 100);
@@ -207,8 +208,8 @@ void main() {
     'sem indicadores, mostra o histórico e ordena por meses com renda',
     (tester) async {
       await render(tester, withIndicators: false);
-      expect(find.text('Rend. 12m'), findsNothing);
-      expect(find.text('Sobre o custo'), findsNothing);
+      expect(find.text('DY'), findsNothing);
+      expect(find.text('YoC'), findsNothing);
       expect(find.text('3 registros'), findsOneWidget);
       await tap(tester, 'Meses com renda');
       await tap(tester, 'Meses com renda');
@@ -224,8 +225,8 @@ void main() {
   ) async {
     await render(tester, width: 390);
     await tap(tester, 'Valor');
-    await tap(tester, 'Sobre o custo');
-    expect(find.textContaining('Sobre o custo  4,20%'), findsOneWidget);
+    await tap(tester, 'YoC');
+    expect(find.textContaining('YoC  4,20%'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await render(tester, width: 320, scale: 1.6);
     expect(find.text('FUND11'), findsOneWidget);

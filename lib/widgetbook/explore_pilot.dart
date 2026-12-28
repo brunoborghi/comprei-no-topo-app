@@ -134,10 +134,7 @@ class _ExplorePilotState extends State<ExplorePilot> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Explorar ativos',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+            Text('Explorar ativos', style: context.cntText.pageTitle),
             const SizedBox(height: 4),
             Text(
               notice ?? 'Mercado  /  Dados fictícios',

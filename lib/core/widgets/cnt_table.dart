@@ -1,31 +1,35 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A single baseline and a lightly tinted surface separate labels from values.
+/// Nomes das colunas sobre um divisor, sem fundo próprio.
 class CntTableHeader extends StatelessWidget {
-  const CntTableHeader({super.key, required this.child, this.inset = 0});
+  const CntTableHeader({
+    super.key,
+    required this.child,
+    this.inset = 0,
+    this.expandable = false,
+  });
 
   final Widget child;
   final double inset;
 
+  /// As linhas abaixo abrem: reserva o lugar da seta delas.
+  final bool expandable;
+
   static TextStyle style(BuildContext context) =>
-      context.cntText.labelSemiBold.copyWith(
-        fontSize: 12,
-        letterSpacing: .35,
-        color: context.cnt.textSecondary,
-      );
+      context.cntText.caption.copyWith(color: context.cnt.textTertiary);
 
   static BoxDecoration surface(BuildContext context) {
     final c = context.cnt;
     return BoxDecoration(
-      color: Color.alphaBlend(c.primary.withValues(alpha: .045), c.card),
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(CntRadius.control),
-      ),
       border: Border(
         bottom: BorderSide(
           color: c.highContrast ? c.borderStrong : c.borderSubtle,
@@ -34,13 +38,24 @@ class CntTableHeader extends StatelessWidget {
     );
   }
 
+  /// No celular, a altura é a do alvo de toque.
+  static double heightOf(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min
+      ? CntSize.touch
+      : context.cntDensity.compact
+      ? CntSize.controlSm
+      : 36;
+
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: surface(context),
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
+      constraints: BoxConstraints(minHeight: heightOf(context)),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: inset),
+        padding: EdgeInsets.only(
+          left: inset + (expandable ? CntDataRow.disclosureWidth : 0),
+          right: inset,
+        ),
         child: Align(
           alignment: Alignment.centerLeft,
           child: DefaultTextStyle.merge(style: style(context), child: child),
@@ -50,7 +65,8 @@ class CntTableHeader extends StatelessWidget {
   );
 }
 
-/// The sort icon sits on the inside so column labels line up with the data.
+/// Nome de coluna que ordena. A seta fica do lado de dentro, para o nome
+/// continuar alinhado aos dados.
 class CntSortHeading extends StatelessWidget {
   const CntSortHeading({
     super.key,
@@ -73,60 +89,53 @@ class CntSortHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final ink = active ? c.accent : c.textSecondary;
-    final icon = Icon(
-      active
-          ? (ascending ? LucideIcons.arrowUp : LucideIcons.arrowDown)
-          : LucideIcons.chevronsUpDown,
-      size: 14,
-      color: active || c.highContrast ? ink : ink.withValues(alpha: .72),
-    );
-    final heading = Semantics(
-      header: true,
-      button: true,
-      selected: active,
-      value: active ? (ascending ? 'Crescente' : 'Decrescente') : null,
-      child: TextButton(
-        onPressed: () {
-          CntHaptics.selection();
-          onPressed();
-        },
-        style: TextButton.styleFrom(
-          foregroundColor: ink,
-          padding: EdgeInsets.zero,
-          visualDensity: VisualDensity.standard,
-          minimumSize: const Size(44, 48),
-          shape: const RoundedRectangleBorder(),
-        ),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 44),
-          padding: EdgeInsets.symmetric(horizontal: inset, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: active ? c.primary : Colors.transparent,
-                width: 2,
-              ),
+    final ink = active ? context.cnt.textPrimary : context.cnt.textTertiary;
+    final icon = active
+        ? Icon(
+            ascending ? LucideIcons.arrowUp : LucideIcons.arrowDown,
+            size: CntSpace.x3,
+            color: ink,
+          )
+        : null;
+    final heading = MergeSemantics(
+      child: Semantics(
+        header: true,
+        button: true,
+        value: active ? (ascending ? 'Crescente' : 'Decrescente') : null,
+        child: CntPressable(
+          onTap: onPressed,
+          selected: active,
+          haptic: CntHapticLevel.selection,
+          pressedScale: 1,
+          borderRadius: CntRadius.tags,
+          focusInset: true,
+          child: Container(
+            constraints: BoxConstraints(
+              minHeight: CntTableHeader.heightOf(context),
+              minWidth: CntSize.touch,
             ),
-          ),
-          child: Row(
-            mainAxisSize: term == null ? MainAxisSize.max : MainAxisSize.min,
-            mainAxisAlignment: right
-                ? MainAxisAlignment.end
-                : MainAxisAlignment.start,
-            spacing: 4,
-            children: [
-              if (right) icon,
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: right ? TextAlign.end : TextAlign.start,
-                  style: CntTableHeader.style(context).copyWith(color: ink),
+            padding: EdgeInsets.symmetric(
+              horizontal: inset,
+              vertical: CntSpace.x1,
+            ),
+            child: Row(
+              mainAxisSize: term == null ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: right
+                  ? MainAxisAlignment.end
+                  : MainAxisAlignment.start,
+              spacing: CntSpace.x1,
+              children: [
+                if (right) ?icon,
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: right ? TextAlign.end : TextAlign.start,
+                    style: CntTableHeader.style(context).copyWith(color: ink),
+                  ),
                 ),
-              ),
-              if (!right) icon,
-            ],
+                if (!right) ?icon,
+              ],
+            ),
           ),
         ),
       ),
@@ -147,9 +156,11 @@ class CntSortHeading extends StatelessWidget {
   }
 }
 
-/// A row reserves the same insets as its heading. Its rule is painted inside
-/// the bounds so column widths never change between rows.
-class CntDataRow extends StatelessWidget {
+/// Linha de tabela, com o recuo do cabeçalho. Divisor, barra de seleção e seta
+/// são pintados dentro dela, e a largura das colunas não muda.
+///
+/// Com [detail], a linha abre: [onTap] alterna [expanded].
+class CntDataRow extends StatefulWidget {
   const CntDataRow({
     super.key,
     required this.child,
@@ -159,49 +170,120 @@ class CntDataRow extends StatelessWidget {
     this.inset = 0,
     this.dense = false,
     this.divider = true,
+    this.expanded = false,
+    this.detail,
   });
 
+  /// Seta à esquerda da linha que abre, com o vão até a primeira coluna.
+  static const disclosureWidth = CntSize.iconXs + CntSpace.x2;
+
   final Widget child;
+
+  /// Sem efeito desde a saída da zebra. Sai com a migração das telas.
   final int? index;
-  final bool selected, divider, dense;
+  final bool selected, divider, dense, expanded;
   final VoidCallback? onTap;
   final double inset;
+  final Widget? detail;
+
+  @override
+  State<CntDataRow> createState() => _CntDataRowState();
+}
+
+class _CntDataRowState extends State<CntDataRow> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final density = context.cntDensity;
+    final CntDataRow(:inset, :onTap, :detail, :expanded) = widget;
+    final line = BorderSide(
+      color: c.highContrast ? c.borderStrong : c.borderFaint,
+    );
     final content = Container(
       constraints: BoxConstraints(minHeight: density.rowMinHeight),
       padding: EdgeInsets.symmetric(
         horizontal: inset,
-        vertical: dense ? density.listGap / 2 : density.listGap,
+        vertical: widget.dense ? density.listGap / 2 : density.listGap,
       ),
       alignment: Alignment.centerLeft,
-      child: child,
+      child: detail == null
+          ? widget.child
+          : Row(
+              children: [
+                CntDisclosureArrow(expanded, size: CntIconSize.xs),
+                const SizedBox(width: CntSpace.x2),
+                Expanded(child: widget.child),
+              ],
+            ),
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: selected
-            ? c.primarySoft
-            : index?.isOdd == true
-            ? c.textPrimary.withValues(alpha: .025)
-            : null,
-        border: divider
-            ? Border(
-                bottom: BorderSide(
-                  color: c.highContrast ? c.borderStrong : c.borderSubtle,
-                ),
-              )
-            : null,
-      ),
-      child: onTap == null
-          ? content
-          : CntPressable(
+    Widget row = onTap == null
+        ? content
+        : Semantics(
+            expanded: detail == null ? null : expanded,
+            child: CntPressable(
               onTap: onTap,
-              borderRadius: CntRadius.smallCorners,
+              haptic: CntHapticLevel.selection,
+              borderRadius: CntRadius.tags,
+              focusInset: true,
               pressedScale: 1,
               child: content,
+            ),
+          );
+    // A seta usa o recuo da linha. Sem recuo, cobriria a última coluna.
+    if (onTap != null && detail == null && inset >= CntSpace.x2) {
+      row = MouseRegion(
+        opaque: false,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Stack(
+          children: [
+            row,
+            if (_hovered)
+              Positioned.fill(
+                left: null,
+                child: IgnorePointer(
+                  child: Icon(
+                    LucideIcons.chevronRight,
+                    size: CntSize.iconXs,
+                    color: c.textSecondary,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: widget.selected ? c.primarySoft : null,
+        border: Border(
+          left: widget.selected
+              ? BorderSide(color: c.primary, width: CntStroke.focus)
+              : BorderSide.none,
+          bottom: widget.divider ? line : BorderSide.none,
+        ),
+      ),
+      child: detail == null
+          ? row
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                row,
+                CntDisclosureBody(
+                  expanded: expanded,
+                  child: Container(
+                    color: c.elevated,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: math.max(inset, CntSpace.x3),
+                      vertical: CntSpace.x3,
+                    ),
+                    child: detail,
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -227,15 +309,12 @@ class CntRecord extends StatelessWidget {
     final copy = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 3,
+      spacing: CntSpace.x0_5,
       children: [
-        DefaultTextStyle.merge(style: t.tableValue, child: title),
+        DefaultTextStyle.merge(style: t.bodyStrong, child: title),
         if (subtitle != null)
           DefaultTextStyle.merge(
-            style: t.label.copyWith(
-              fontFeatures: CntTheme.tabular,
-              height: 1.35,
-            ),
+            style: t.caption.copyWith(color: context.cnt.textSecondary),
             child: subtitle!,
           ),
       ],
@@ -243,7 +322,7 @@ class CntRecord extends StatelessWidget {
     final value = trailing == null
         ? null
         : DefaultTextStyle.merge(
-            style: t.tableValue,
+            style: t.bodyStrong,
             textAlign: TextAlign.end,
             child: trailing!,
           );
@@ -257,10 +336,10 @@ class CntRecord extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 6,
+          spacing: CntSpace.x1_5,
           children: [
             Row(
-              spacing: 10,
+              spacing: CntSpace.x3,
               children: [
                 ?leading,
                 Expanded(flex: 3, child: copy),
@@ -294,18 +373,19 @@ class CntMetricGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(1);
-        final fit = ((box.maxWidth + 10) / (minWidth * scale + 10))
-            .floor()
-            .clamp(1, children.length);
+        final fit =
+            ((box.maxWidth + CntSpace.x3) / (minWidth * scale + CntSpace.x3))
+                .floor()
+                .clamp(1, children.length);
         final columns = (children.length / (children.length / fit).ceil())
             .ceil();
         return Column(
-          spacing: 10,
+          spacing: CntSpace.x3,
           children: [
             for (var start = 0; start < children.length; start += columns)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
+                spacing: CntSpace.x3,
                 children: [
                   for (var n = 0; n < columns; n++)
                     Expanded(

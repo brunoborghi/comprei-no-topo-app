@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -82,7 +83,7 @@ class FocusCharts extends StatelessWidget {
       return CntChartFrame(
         key: ValueKey(id),
         labels: [for (final point in data) point.label],
-        height: 225,
+        height: CntFocusHistoryChart.defaultHeight,
         selected: selected,
         onSelectionChanged: onSelect,
         series: [
@@ -100,17 +101,17 @@ class FocusCharts extends StatelessWidget {
     }
 
     Widget heading(String title, String subtitle, {Widget? action}) => Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: CntSpace.x4),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
+        spacing: CntSpace.x3,
+        runSpacing: CntSpace.x3,
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            spacing: 5,
+            spacing: CntSpace.x1,
             children: [
               Semantics(
                 header: true,
@@ -160,12 +161,12 @@ class FocusCharts extends StatelessWidget {
           children: [
             if (wide && year != null) ...[
               CntEqualHeightRow(
-                gap: 36,
+                gap: CntSpace.x8,
                 children: [projectionHeader, historyHeader],
               ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 36,
+                spacing: CntSpace.x8,
                 children: [
                   Expanded(child: projections),
                   Expanded(child: history),
@@ -174,7 +175,7 @@ class FocusCharts extends StatelessWidget {
             ] else ...[
               projectionHeader,
               projections,
-              Divider(height: 40, color: context.cnt.borderSubtle),
+              SizedBox(height: context.cntDensity.sectionGap),
               historyHeader,
               history,
             ],

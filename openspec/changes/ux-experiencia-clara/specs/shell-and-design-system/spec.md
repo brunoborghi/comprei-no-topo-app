@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Vocabulário único de indicadores
-Os textos de indicadores MUST vir de um catálogo central com nome comum, forma curta, termo técnico e explicação. O mesmo conceito MUST ter o mesmo nome em todas as telas. O termo técnico MUST continuar acessível na ajuda e na busca global.
+Os textos de indicadores MUST vir de um catálogo central com o termo de mercado como nome, forma curta, nome leigo e explicação. O mesmo conceito MUST ter o mesmo nome em todas as telas. O nome leigo e o técnico MUST continuar acessíveis na ajuda e na busca global.
 
 #### Scenario: Mesmo conceito em duas telas
 - **WHEN** a pessoa vê a diversificação na Visão geral e em Risco e metas
@@ -9,7 +9,7 @@ Os textos de indicadores MUST vir de um catálogo central com nome comum, forma 
 
 #### Scenario: Busca pelo termo técnico
 - **WHEN** a pessoa busca por `HHI`, `Sharpe` ou `FIRE`
-- **THEN** o resultado leva ao destino em que o indicador aparece com o nome comum
+- **THEN** o resultado leva ao destino em que o indicador aparece
 
 ### Requirement: Ajuda no contexto
 Cada indicador do catálogo que não seja autoexplicativo MUST oferecer ajuda ao lado do rótulo, com o que é, como ler e em que se baseia. A ajuda MUST funcionar por toque, mouse e teclado e MUST NOT sair da tela atual.
@@ -17,7 +17,7 @@ Cada indicador do catálogo que não seja autoexplicativo MUST oferecer ajuda ao
 #### Scenario: Ajuda no celular
 - **GIVEN** uma largura menor que `768px`
 - **WHEN** a pessoa toca na ajuda de um indicador
-- **THEN** uma folha inferior mostra a explicação e o termo técnico
+- **THEN** uma folha inferior mostra a explicação e os outros nomes do termo
 - **AND** ao fechar, a rolagem e o foco voltam à posição anterior
 
 #### Scenario: Ajuda por teclado
@@ -126,21 +126,6 @@ Administration MUST appear only for authorized accounts.
 - **WHEN** a pessoa abre Notícias e economia
 - **THEN** o cabeçalho usa o nome curto `Notícias` em uma linha
 - **AND** a rota continua `/noticias`
-
-### Requirement: Chrome grafite no tema claro
-No tema claro, sidebar, header e bottom bar MUST usar chrome grafite com texto, muted, acento e borda próprios. Conteúdo, drawers, command bar e sheets MUST permanecer em papel. O CTA `Lançar` no chrome MUST usar o roxo de CTA do tema escuro para separar-se do grafite.
-
-#### Scenario: Desktop claro com lombada e header grafite
-- **GIVEN** viewport `>= 768px` e tema claro
-- **WHEN** o shell renderiza
-- **THEN** sidebar e header usam chrome grafite com texto claro
-- **AND** a área de conteúdo permanece no branco do tema claro
-
-#### Scenario: Mobile claro emoldurado
-- **GIVEN** viewport `< 768px` e tema claro
-- **WHEN** o shell renderiza
-- **THEN** header e bottom bar usam chrome grafite
-- **AND** o sheet `Mais` e os demais overlays de conteúdo permanecem em papel
 
 ### Requirement: Preferências de acessibilidade no menu do usuário
 O menu `Conta, Nuvem & Preferências` MUST oferecer tamanho de texto (`100`, `115`, `130`, `150`, `200`), alto contraste, reduzir movimento e densidade (`confortavel`, `compacta`), além de tema e privacidade. A escala efetiva de texto MUST ser o máximo entre a escala do sistema e a escolha do menu. Reduzir movimento MUST valer se o menu ou o sistema pedirem. Alto contraste MUST modificar o tema ativo, sem criar um terceiro tema.

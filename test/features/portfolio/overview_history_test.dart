@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_summit_text.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
@@ -85,4 +88,58 @@ void main() {
       isEmpty,
     );
   });
+  test(
+    'Aporte é a entrada do mês; retirada e mês sem fluxo ficam sem marca',
+    () {
+      final report = decodeReturnReport({
+        'portfolio': {
+          'points': [
+            for (final (n, flow) in [
+              (1, 500.0),
+              (2, -80.0),
+              (3, 0.0),
+              (4, 250.0),
+            ])
+              {
+                'input': {
+                  'month': '2026-0$n',
+                  'capital': 10,
+                  'balance': n == 4 ? 900 : null,
+                  'flow': flow,
+                },
+              },
+          ],
+        },
+      });
+      final points = OverviewHistory.balances(
+        [for (var n = 1; n <= 3; n++) balance(n)],
+        report,
+        null,
+      );
+      expect(points.map((p) => p.contribution), [500, null, null, 250]);
+    },
+  );
+  test(
+    'A distância do topo usa o maior saldo e cala o valor quando oculta',
+    () {
+      WealthPoint at(double? wealth) =>
+          WealthPoint(label: 'm', wealth: wealth, invested: 0);
+      CntReadout say(List<WealthPoint> points, {bool masked = false}) =>
+          highWaterReadout(WealthPoint.highWater(points), masked: masked);
+      final falling = [at(100000), at(200000), at(null), at(190000)];
+      expect(
+        say(falling),
+        const CntReadout('5,0% abaixo do topo de R\$ 200 mil.', strong: '5,0%'),
+      );
+      expect(
+        say(falling, masked: true),
+        const CntReadout('5,0% abaixo do topo.', strong: '5,0%'),
+      );
+      expect(
+        say([at(100), at(110), at(120)]),
+        const CntReadout('No topo.', strong: 'No topo'),
+      );
+      expect(say([]).text, 'Ainda sem histórico para medir o topo.');
+    },
+  );
 }

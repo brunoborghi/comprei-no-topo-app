@@ -49,7 +49,7 @@ void main() {
   testWidgets(
     'Meus ativos mostra 39 posições sem pager nem faixas duplicadas',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.physicalSize = const Size(1200, 2800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
@@ -85,7 +85,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text('Lista (39)'));
+      await tester.tap(find.text('Lista'));
       await tester.pump();
 
       expect(find.byType(CntPager), findsNothing);
@@ -146,8 +146,8 @@ void main() {
     );
     await tester.pump();
 
-    final sharpe = tester.getTopLeft(find.text('Retorno pelo risco'));
-    final vol = tester.getTopLeft(find.text('Oscilação anual'));
+    final sharpe = tester.getTopLeft(find.text('Índice de Sharpe'));
+    final vol = tester.getTopLeft(find.text('Volat.'));
     expect((sharpe.dy - vol.dy).abs(), lessThan(8));
     expect(sharpe.dx, greaterThan(vol.dx + 40));
   });

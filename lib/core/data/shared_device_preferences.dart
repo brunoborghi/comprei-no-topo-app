@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,15 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _contrast = 'comprei_no_topo_high_contrast';
   static const _motion = 'comprei_no_topo_reduce_motion';
   static const _density = 'comprei_no_topo_density_mode';
+  static const _playful = 'comprei_no_topo_playful_tone';
+  static const _readings = 'comprei_no_topo_chart_readings';
+  static const _lens = 'comprei_no_topo_lens';
+  static const _bench = 'comprei_no_topo_bench';
+  static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
+  static const _moments = 'comprei_no_topo_moments';
+
+  /// Os mais recentes bastam: um evento antigo não volta a ser disparado.
+  static const _momentLimit = 200;
 
   T? _value<T>(String key) {
     final value = _store.get(key);
@@ -44,6 +54,27 @@ final class SharedDevicePreferences implements DevicePreferences {
       AppDensityPreference.fromContract(_value<String>(_density));
 
   @override
+  bool get playfulTone => _value<bool>(_playful) ?? false;
+
+  @override
+  bool get chartReadings => _value<bool>(_readings) ?? false;
+
+  @override
+  CntLens get lens => CntLens.fromStored(_value<String>(_lens));
+
+  @override
+  bool get bench => _value<bool>(_bench) ?? false;
+
+  static String _columns(CntLens lens) => '${_bench}_columns_${lens.value}';
+
+  @override
+  List<String>? benchColumns(CntLens lens) =>
+      _value<List<Object?>>(_columns(lens))?.whereType<String>().toList();
+
+  @override
+  bool get sidebarCollapsed => _value<bool>(_sidebar) ?? false;
+
+  @override
   Future<void> setLightTheme(bool light) =>
       _store.setString(_theme, light ? 'light' : 'dark');
 
@@ -69,4 +100,47 @@ final class SharedDevicePreferences implements DevicePreferences {
   @override
   Future<void> setDensity(AppDensityPreference density) =>
       _store.setString(_density, density.value);
+
+  @override
+  Future<void> setPlayfulTone(bool enabled) =>
+      _store.setBool(_playful, enabled);
+
+  @override
+  Future<void> setChartReadings(bool enabled) =>
+      _store.setBool(_readings, enabled);
+
+  @override
+  Future<void> setLens(CntLens lens) => _store.setString(_lens, lens.value);
+
+  @override
+  Future<void> setBench(bool enabled) => _store.setBool(_bench, enabled);
+
+  @override
+  Future<void> setBenchColumns(CntLens lens, List<String>? columns) =>
+      columns == null
+      ? _store.remove(_columns(lens))
+      : _store.setStringList(_columns(lens), columns);
+
+  @override
+  Future<void> setSidebarCollapsed(bool collapsed) =>
+      _store.setBool(_sidebar, collapsed);
+
+  List<String> get _seen => (_value<List<Object?>>(_moments) ?? const [])
+      .whereType<String>()
+      .toList();
+
+  @override
+  bool momentSeen(String event) => _seen.contains(event);
+
+  @override
+  Future<void> markMomentSeen(String event) {
+    final seen = _seen
+      ..remove(event)
+      ..add(event);
+    final extra = seen.length - _momentLimit;
+    return _store.setStringList(
+      _moments,
+      extra > 0 ? seen.sublist(extra) : seen,
+    );
+  }
 }

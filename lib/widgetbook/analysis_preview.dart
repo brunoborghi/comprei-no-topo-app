@@ -30,7 +30,7 @@ class CatalogComparison extends StatelessWidget {
         ComparisonRow(
           group: 'Rentabilidade',
           label: 'Margem líquida',
-          values: ['-3,2%', '5,4%', '2,1%'],
+          values: ['−3,2%', '5,4%', '2,1%'],
           periods: ['2025', '2025', '2025'],
         ),
       ],

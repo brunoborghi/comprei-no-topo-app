@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/statement_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -10,9 +11,9 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,9 +56,12 @@ RiskMetricsSummary _risk({
   cerradoAllocations: const [],
 );
 
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+/// O valor da leitura do gráfico, que é um [CntAmount].
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
+void main() {
   Future<void> pump(
     WidgetTester tester,
     Widget body, {
@@ -105,13 +109,14 @@ void main() {
       ),
     );
     expect(find.text('Total de 2026'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(350)), findsOneWidget);
+    expect(_amount(350), findsOneWidget);
     await tester.tap(find.byTooltip('Ponto anterior'));
     await tester.pumpAndSettle();
     expect(find.text('Total de 2026'), findsNothing);
-    expect(find.text('Mês 250.0'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(350)), findsNothing);
-    expect(find.text(AppFormatters.brl(250)), findsOneWidget);
+    // Rótulo do eixo e título da leitura.
+    expect(find.text('Mês 250.0'), findsNWidgets(2));
+    expect(_amount(350), findsNothing);
+    expect(_amount(250), findsOneWidget);
   });
 
   group('Extrato', () {
@@ -149,7 +154,7 @@ void main() {
         StatementForecasts(summary: totals, filterKey: '', onOpen: (_) {}),
       );
       expect(find.text('2 pagamentos'), findsOneWidget);
-      expect(find.text(AppFormatters.brl(50)), findsOneWidget);
+      expect(_amount(50), findsOneWidget);
       expect(find.byType(StatementRecord), findsNothing);
       await tester.tap(find.text('Previstos'));
       await tester.pumpAndSettle();
@@ -202,37 +207,39 @@ void main() {
       expect(_risk().closestPair, isNull);
     });
 
-    testWidgets('agrupa por pergunta e usa cor de texto', (tester) async {
+    testWidgets('agrupa por título e deixa a leitura na ajuda', (tester) async {
       await pump(tester, RiskKpiStrip(summary: _risk()), width: 1200);
       for (final text in [
-        'Onde está o risco?',
-        'Quanto oscila?',
-        'Compensa?',
-        'Oscila menos que o Ibovespa',
-        'Rendeu acima do CDI',
+        'Concentração',
+        'Volatilidade',
+        'Retorno ajustado ao risco',
       ]) {
         expect(find.text(text), findsOneWidget);
+      }
+      for (final (value, reading) in [
+        ('Beta', 'Oscila menos que o Ibovespa'),
+        ('Índice de Sharpe', 'Rendeu acima do CDI'),
+      ]) {
+        expect(find.textContaining(reading), findsNothing);
+        await tester.tap(find.text(value));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(reading), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
       }
       final context = tester.element(find.text('0,78'));
       expect(DefaultTextStyle.of(context).style.color, context.cnt.textPrimary);
     });
 
-    testWidgets('valores ocultos escondem as leituras em palavras', (
+    testWidgets('valores ocultos mantêm os índices, que não são dinheiro', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await pump(tester, RiskKpiStrip(summary: _risk()), masked: true);
-      for (final text in [
-        'que o Ibovespa',
-        'do CDI',
-        'Sem posição',
-        '0,78',
-        '33,3%',
-      ]) {
-        expect(find.textContaining(text), findsNothing);
-        expect(find.bySemanticsLabel(RegExp(text)), findsNothing);
+      for (final text in ['0,69', '0,78', '33,3%']) {
+        expect(find.textContaining(text), findsWidgets);
       }
-      expect(find.bySemanticsLabel(RegExp('Valor protegido')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('valor oculto')), findsNothing);
       semantics.dispose();
     });
   });

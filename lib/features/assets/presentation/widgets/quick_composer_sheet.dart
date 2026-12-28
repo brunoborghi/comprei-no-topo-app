@@ -1,45 +1,44 @@
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../application/prepare_asset_order.dart';
 import '../../domain/services/order_amounts.dart';
-
-import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
-import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
-
 import 'composer_summary.dart';
-
-import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-
 import 'open_portfolio_position.dart';
-
-import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
-import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:material_ui/material_ui.dart';
 
 part 'quick_composer_sheet_layout.dart';
 part 'quick_composer_sheet_standard.dart';
 part 'quick_composer_sheet_custom.dart';
 
-/// Quick Composer modal supporting both Exchange Assets (`Bolsa e cripto`) and
-/// `Previdência e outros` with mandatory annualized `YieldCurveConfig`.
-/// Built with editorial [CntFieldWell] inputs, real [CntAssetLogo] preview card,
-/// and tactile quick-quantity / quick-amount chips.
+/// Registro de compra, venda, provento ou aporte, em bolsa e cripto ou em
+/// previdência e outros produtos sem código.
 class QuickComposerSheet extends StatefulWidget {
   const QuickComposerSheet({
     super.key,
@@ -61,53 +60,38 @@ class QuickComposerSheet extends StatefulWidget {
     final portfolio = context.read<PortfolioFeed>();
     final owner = portfolio.state.ownerId;
     final authenticated = portfolio.state.isAuthenticated;
-    final isMobile =
-        MediaQuery.sizeOf(context).width < AppLayoutTokens.tabletMinWidth;
-
-    final content = CntModalEscape(
-      child: BlocProvider<MarketSearchBloc>(
-        create: (_) => ScreenFactory.marketSearchBloc(),
-        child: QuickComposerSheet(
-          initialTicker: initialTicker,
-          initialAssetClass: initialAssetClass,
-          initialTxType: initialTxType,
-        ),
+    final content = BlocProvider<MarketSearchBloc>(
+      create: (_) => ScreenFactory.marketSearchBloc(),
+      child: QuickComposerSheet(
+        initialTicker: initialTicker,
+        initialAssetClass: initialAssetClass,
+        initialTxType: initialTxType,
       ),
     );
 
-    final PortfolioAssetEntity? position;
-    if (isMobile) {
-      position = await showModalBottomSheet<PortfolioAssetEntity>(
-        context: context,
-        isScrollControlled: true,
-        isDismissible: false,
-        enableDrag: false,
-        useSafeArea: true,
-        useRootNavigator: true,
-        backgroundColor: context.cnt.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (_) =>
-            CntBottomSheetContainer(minBottomPadding: 12, child: content),
-      );
-    } else {
-      position = await showDialog<PortfolioAssetEntity>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => Dialog(
-          backgroundColor: dialogContext.cnt.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: dialogContext.cnt.borderSubtle),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 780),
-            child: content,
-          ),
-        ),
-      );
-    }
+    final position = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min
+        ? await showCntAdaptivePanel<PortfolioAssetEntity>(
+            context: context,
+            closeLabel: 'Cancelar',
+            builder: (context) => DecoratedBox(
+              decoration: CntElevation.floating.decoration(
+                context.cnt,
+                CntRadius.sheets,
+              ),
+              child: CntBottomSheetContainer(
+                minBottomPadding: CntSpace.x1,
+                child: content,
+              ),
+            ),
+          )
+        : await showCntDialog<PortfolioAssetEntity>(
+            context: context,
+            builder: (_) => Dialog(
+              insetPadding: const EdgeInsets.all(CntSpace.x6),
+              constraints: const BoxConstraints(maxHeight: 780),
+              child: CntGround(CntGroundTone.surface, child: content),
+            ),
+          );
     if (position == null ||
         !context.mounted ||
         portfolio.isClosed ||
@@ -159,6 +143,14 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     for (final field in _fields.keys) field: FocusNode(),
   };
 
+  /// Ativo escolhido na busca, trazido de outra tela ou aceito como digitado.
+  bool _chosen = false;
+  MarketSearchItemEntity? _found;
+  String _seenTicker = '';
+  bool _dateMissing = false;
+  bool _asking = false;
+  late Object _initial;
+
   late final TextEditingController _tickerCtrl;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _qtyCtrl;
@@ -190,9 +182,6 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     final portfolio = context.read<PortfolioFeed>();
     _originOwner = portfolio.state.ownerId;
     _originAuthenticated = portfolio.state.isAuthenticated;
-    final today = DateTime.now();
-    final isoDate =
-        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
 
     _isCustomMode = widget.initialAssetClass == AssetClass.previdenciaOutros;
     _assetClass = widget.initialAssetClass ?? AssetClass.acoesBr;
@@ -212,7 +201,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     _totalCtrl = TextEditingController();
     _feesCtrl = TextEditingController(text: '0');
     if (widget.initialAssetClass == null) _recognizeHeld();
-    _dateCtrl = TextEditingController(text: isoDate);
+    _dateCtrl = TextEditingController(text: _isoDay(DateTime.now()));
     _notesCtrl = TextEditingController();
     _rateCtrl = TextEditingController();
     _institutionCtrl = TextEditingController();
@@ -254,6 +243,10 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
         _rateCtrl.text = OrderAmounts.plain(draft.yieldCurve!.rateValue);
       }
     }
+    _chosen = _symbol.isNotEmpty;
+    _seenTicker = _tickerCtrl.text;
+    _tickerCtrl.addListener(_onTicker);
+    _initial = _entered;
   }
 
   @override
@@ -296,15 +289,110 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     rateText: _rateCtrl.text,
   );
 
-  void _cancel() {
+  /// Tudo o que a pessoa pode ter mudado.
+  Object get _entered => (
+    [for (final field in _fields.keys) field.text].join('\u0000'),
+    _nameCtrl.text,
+    _notesCtrl.text,
+    _dateCtrl.text,
+    _txType,
+    _assetClass,
+    _isCustomMode,
+    _selectedCustomProductId,
+    _curveType,
+    _customCategory,
+  );
+
+  /// Fechar por qualquer caminho pergunta antes de descartar o preenchido.
+  Future<void> _leave({bool cancel = false}) async {
+    if (_asking) return;
     final feed = context.read<PortfolioFeed>();
     final entries = context.read<PortfolioEntries>();
-    if (_attemptId != null &&
+    var discard = cancel;
+    if (_entered != _initial) {
+      _asking = true;
+      final answer = await showCntDialog<bool>(
+        context: context,
+        useRootNavigator: false,
+        builder: (_) => const CntActionDialog(
+          title: 'Descartar alterações?',
+          icon: CntIcons.warning,
+          destructive: true,
+          content: Text('O que você preencheu não será salvo.'),
+          action: 'Descartar',
+          cancelLabel: 'Continuar editando',
+        ),
+      );
+      _asking = false;
+      if (answer != true ||
+          !mounted ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      discard = true;
+    }
+    if (discard &&
+        _attemptId != null &&
         feed.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
         entries.recoverableDraft?.attemptId == _attemptId) {
       entries.discardDraft(_originOwner);
     }
-    Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Só a digitação chega aqui: quem preenche o código por outro caminho passa
+  /// por [_setTicker].
+  void _onTicker() {
+    if (_tickerCtrl.text == _seenTicker) return;
+    _seenTicker = _tickerCtrl.text;
+    if (_isCustomMode) {
+      if (_showErrors) _updateView(() {});
+      return;
+    }
+    _updateView(() {
+      _found = null;
+      _nameCtrl.clear();
+      _clearAmounts();
+      _classChosen = false;
+      _recognizeHeld();
+    });
+  }
+
+  void _setTicker(String ticker) {
+    _seenTicker = ticker;
+    _tickerCtrl.text = ticker;
+  }
+
+  void _choose(MarketSearchItemEntity item) {
+    final (assetClass, currency) = _classOf(item);
+    _updateView(() {
+      _clearAmounts();
+      _setTicker(item.displayTicker);
+      _nameCtrl.text = item.name;
+      _assetClass = assetClass;
+      _currency = currency;
+      _classChosen = false;
+      _classFilled = true;
+      _found = item;
+      _chosen = true;
+    });
+    context.read<MarketSearchBloc>().add(const MarketSearchCleared());
+    _fieldFocus[_qtyCtrl]!.requestFocus();
+  }
+
+  void _changeAsset() {
+    _updateView(() {
+      _clearAmounts();
+      _setTicker('');
+      _nameCtrl.clear();
+      _found = null;
+      _chosen = false;
+      _classChosen = false;
+      _recognizeHeld();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fieldFocus[_tickerCtrl]!.requestFocus();
+    });
   }
 
   void _clearAmounts() {
@@ -319,7 +407,9 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
 
   void _resetProduct() {
     _clearAmounts();
-    _tickerCtrl.clear();
+    _setTicker('');
+    _found = null;
+    _chosen = false;
     _nameCtrl.clear();
     _institutionCtrl.clear();
     _rateCtrl.clear();
@@ -340,18 +430,31 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     final usd = order.currency == CurrencyCode.usd;
     final fees = order.fees;
     String localized(String raw) {
-      final value = raw.trim();
-      if (OrderAmounts.number(value) == null) return '';
-      return value.contains(',') ? value : value.replaceAll('.', ',');
+      final value = OrderAmounts.number(raw);
+      if (value == null) return '';
+      final parts = OrderAmounts.plain(value).split('.');
+      final whole = parts.first.replaceAllMapped(
+        RegExp(r'\d(?=(\d{3})+$)'),
+        (match) => '${match[0]}.',
+      );
+      return parts.last == '0' || parts.length == 1
+          ? whole
+          : '$whole,${parts.last}';
     }
 
     final price = localized(order.priceText);
     return ComposerSummary(
-      ticker: order.symbol,
-      quantity: localized(order.quantityText),
-      unitPrice: price.isEmpty ? '' : '${usd ? 'US\$' : 'R\$'} $price',
-      fees: fees == null ? '' : CntFormat.brl(fees),
-      date: CntFormat.dateBr(order.date),
+      rows: {
+        order.custom ? 'Produto' : 'Ativo': order.symbol,
+        'Data': order.date.isEmpty ? '' : CntFormat.dateBr(order.date),
+        if (!order.custom) ...{
+          'Quantidade': localized(order.quantityText),
+          'Preço por unidade': price.isEmpty
+              ? ''
+              : '${usd ? 'US\$' : 'R\$'} $price',
+        },
+        'Taxas': fees == null ? '' : CntFormat.brl(fees),
+      },
       total: _totalLabel,
       sale: order.sale,
       usd: usd,
@@ -403,75 +506,6 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
       context.read<PortfolioFeed>().state.snapshot.assets,
     );
     if (held != null) _recognize(held.assetClass, held.currency);
-  }
-
-  /// On wide dialogs the header spans the form and its summary, which keeps
-  /// the close button in the corner.
-  Widget _layout(
-    BuildContext context, {
-    required Widget header,
-    required Widget Function(Widget? header) form,
-  }) {
-    if (_reviewing) return form(header);
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (!_isCustomMode &&
-            box.maxWidth >= 760 &&
-            MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
-          final fields = Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: form(null)),
-              const SizedBox(width: 20),
-              SizedBox(
-                width: 260,
-                child: SingleChildScrollView(
-                  child: ListenableBuilder(
-                    listenable: Listenable.merge([
-                      _qtyCtrl,
-                      _tickerCtrl,
-                      _dateCtrl,
-                      _totalCtrl,
-                      _feesCtrl,
-                      _unitPriceCtrl,
-                    ]),
-                    builder: (_, _) => _summary(),
-                  ),
-                ),
-              ),
-            ],
-          );
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Flexible(child: fields),
-            ],
-          );
-        }
-        final showTotal =
-            MediaQuery.viewInsetsOf(context).bottom > 0 && box.maxHeight >= 150;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: form(header)),
-            if (showTotal) ...[
-              const Divider(),
-              ValueListenableBuilder(
-                valueListenable: _totalCtrl,
-                builder: (_, _, _) => Text(
-                  'Total bruto · $_totalLabel',
-                  style: context.cntText.tableValue,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ],
-        );
-      },
-    );
   }
 
   void _recalcTotal() {

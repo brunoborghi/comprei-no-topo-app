@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -33,12 +34,15 @@ class _Book {
     title: 'IRPF $exercise | Comprei no Topo',
     author: 'Comprei no Topo',
   );
-  final ink = PdfColor.fromHex('#1D1C25'),
-      muted = PdfColor.fromHex('#565664'),
-      accent = PdfColor.fromHex('#5B2BB8'),
-      paper = PdfColor.fromHex('#F6F4FB'),
-      stripe = PdfColor.fromHex('#F7F7FA'),
-      line = PdfColor.fromHex('#E1DEE9'),
+  // O papel é claro nos dois temas do app.
+  static PdfColor _color(Color color) => PdfColor.fromInt(color.toARGB32());
+  static final _light = CntColors.light;
+  final ink = _color(_light.textPrimary),
+      muted = _color(_light.textSecondary),
+      accent = _color(_light.primary),
+      paper = _color(Color.alphaBlend(_light.primarySoft, _light.card)),
+      stripe = _color(_light.canvas),
+      line = _color(_light.borderSubtle),
       white = PdfColors.white;
   final fmt = NumberFormat('#,##0.00', 'pt_BR');
   String money(Object? v) => v is num ? fmt.format(v) : '—';
@@ -815,7 +819,7 @@ class _Book {
         'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda';
     chapter(
       'ANEXO  /  MÉTODO',
-      'Como o imposto foi calculado',
+      'Metodologia do cálculo',
       'Comprei no Topo   /   ${report["assessment"]?["rules"] ?? "Apuração indisponível"}   /   Carteira de pessoa física residente no Brasil',
       [
         table(['Etapa', 'Procedimento'], [1.7, 6], [

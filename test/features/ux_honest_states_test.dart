@@ -434,7 +434,6 @@ void main() {
               assetCount: 3,
               unpricedCount: 1,
               partial: true,
-              columns: width >= 1040 ? 4 : 2,
             ),
           ),
           width: width,
@@ -448,6 +447,37 @@ void main() {
         expect(find.text('Pendências abertas'), findsOneWidget);
       });
 
+      testWidgets('classe mostra a nota da rentabilidade declarada · $width', (
+        tester,
+      ) async {
+        final group = const AssetClassSummaryService().groupByClass([
+          _asset('A'),
+        ]).single;
+        await page(
+          tester,
+          Column(
+            children: [
+              for (final note in [
+                'Rentabilidade estimada',
+                'Rentabilidade com 2 meses sem dado',
+                null,
+              ])
+                AssetClassRow(
+                  group: group,
+                  classReturn: 4,
+                  returnNote: note,
+                  expanded: false,
+                  onToggle: () {},
+                ),
+            ],
+          ),
+          width: width,
+        );
+        expect(find.textContaining('Rentabilidade estimada'), findsOneWidget);
+        expect(find.textContaining('2 meses sem dado'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('classe sem preço não mostra R\$ 0,00 · $width', (
         tester,
       ) async {
@@ -456,7 +486,6 @@ void main() {
         Widget row(AssetClassGroupSummary g) => AssetClassRow(
           group: g,
           classReturn: g.profitabilityPct,
-          masked: false,
           expanded: false,
           onToggle: () {},
         );
@@ -474,7 +503,7 @@ void main() {
         expect(find.textContaining('0,00'), findsWidgets);
         expect(find.text(r'R$ 0,00'), findsNothing);
         expect(find.textContaining('1 de 2 sem preço'), findsOneWidget);
-        expect(find.textContaining('-100'), findsNothing);
+        expect(find.textContaining('−100'), findsNothing);
       });
     }
   });

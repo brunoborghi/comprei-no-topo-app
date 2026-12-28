@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/position_insights.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
@@ -22,7 +23,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/allocation_goals_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,9 +62,12 @@ PortfolioAssetEntity _asset(
   updatedAt: _day,
 );
 
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+/// O valor da leitura do gráfico, que é um [CntAmount].
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
+void main() {
   Future<void> pump(
     WidgetTester tester,
     Widget body, {
@@ -90,12 +93,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('O patrimônio só ganha destaque no gráfico em um ponto', (
+  testWidgets('O gráfico do patrimônio abre com o último valor lido', (
     tester,
   ) async {
     await pump(
       tester,
-      CntWealthEvolutionChart(
+      CntSummitChart(
         isMasked: false,
         data: [
           for (var i = 1; i < 6; i++)
@@ -103,11 +106,9 @@ void main() {
         ],
       ),
     );
-    expect(find.textContaining('Escolha um ponto'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(125)), findsNothing);
+    expect(_amount(125), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('cnt-plot')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Escolha um ponto'), findsNothing);
     expect(find.text(AppFormatters.brl(50)), findsWidgets);
   });
 
@@ -167,15 +168,17 @@ void main() {
     final data = PositionInsights(PortfolioSnapshot(assets: list), list);
     await pump(
       tester,
-      PositionsTotal(
+      MarketSnapshotHeader(
         data: data,
+        classes: const [],
+        onOpen: (_) {},
         count: 2,
         all: 3,
         quotedAt: 'Cotações de 18/12/2026',
       ),
     );
-    expect(find.text(AppFormatters.brl(2000)), findsOneWidget);
-    expect(find.text('2 de 3 ativos'), findsOneWidget);
+    expect(find.textContaining('2.000', findRichText: true), findsWidgets);
+    expect(find.textContaining('2 de 3 ativos'), findsOneWidget);
     expect(find.text('Cotações de 18/12/2026'), findsOneWidget);
   });
 
@@ -267,7 +270,8 @@ void main() {
       expect(find.text(AssetClass.fiis.label), findsOneWidget);
       // Another ticker drops the class that was filled in.
       await tester.enterText(ticker, 'XXXX3');
-      await tester.pumpAndSettle();
+      // A busca no mercado segue em andamento, com o arco girando.
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text(AssetClass.fiis.label), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -276,6 +280,8 @@ void main() {
       await open(
         tester,
         found: const MarketSearchState(
+          status: MarketSearchStatus.ready,
+          query: 'HGLG11',
           results: [
             MarketSearchItemEntity(
               symbol: 'HGLG11.SA',

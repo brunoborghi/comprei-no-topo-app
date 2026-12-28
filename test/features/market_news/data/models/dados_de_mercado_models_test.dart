@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -113,6 +114,48 @@ void main() {
       expect(cvm.balances.single.netDebtBn, -3.1);
       expect(cvm.cashFlows.single.freeCashFlowBn, 5.4);
       expect(cvm.documents.single.url, startsWith('https://'));
+    });
+
+    test('distingue ausente de zero nos demonstrativos', () {
+      CvmFinancialsEntity read(Map<String, Object?> row) =>
+          CvmFinancialsModel.fromJson({
+            'ticker': 'WEGE3',
+            'incomes': [
+              {'year': 2025, ...row},
+            ],
+            'cashFlows': [
+              {'year': 2025, ...row},
+            ],
+          });
+      List<double?> values(CvmFinancialsEntity cvm) => [
+        cvm.incomes.single.revenueBn,
+        cvm.incomes.single.netIncomeBn,
+        cvm.cashFlows.single.operatingCfBn,
+        cvm.cashFlows.single.investingCfBn,
+        cvm.cashFlows.single.financingCfBn,
+        cvm.cashFlows.single.freeCashFlowBn,
+      ];
+      const keys = [
+        'revenueBn',
+        'netIncomeBn',
+        'operatingCfBn',
+        'investingCfBn',
+        'financingCfBn',
+        'freeCashFlowBn',
+      ];
+      expect(values(read(const {})), everyElement(isNull));
+      expect(
+        values(read({for (final key in keys) key: null})),
+        everyElement(isNull),
+      );
+      expect(
+        values(read({for (final key in keys) key: 0})),
+        everyElement(0.0),
+      );
+      expect(
+        values(read({for (final key in keys) key: -1.5})),
+        everyElement(-1.5),
+      );
     });
 
     test('validates B3 ticker pattern accurately', () {

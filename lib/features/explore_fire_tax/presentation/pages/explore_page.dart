@@ -1,49 +1,52 @@
-import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
-
-import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
-
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-
-import '../widgets/asset_comparison.dart';
-
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart'
-    show parseContribution;
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-
-import '../widgets/explore_filters.dart';
-
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_listings.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/asset_comparison.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_filters.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:flutter/services.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'explore_page_screener.dart';
 part 'explore_page_funds.dart';
-part 'explore_page_asset_picker.dart';
+part 'explore_page_catalog_field.dart';
 part 'explore_page_comparison.dart';
 part 'explore_page_comparison_cards.dart';
 part 'explore_page_comparison_metrics.dart';
@@ -53,12 +56,8 @@ part 'explore_page_selection.dart';
 
 enum _ExploreSubTab { buscador, fiis, comparador, alertas }
 
-enum _SortColumn { ticker, price, pvp, dy }
-
-/// Explorar Mercado (`explorar`) aligned 1:1 with `ExplorarView.tsx` (Onda 4):
-/// - Full-width left-aligned Screener & FIIs tables with explicit clickable sort headers
-/// - Full-width Comparador table + comparative yield/ROE bar chart
-/// - Clean Alertas form with fixed labels and zero field truncation
+/// Explorar ativos: busca e filtros, fundos imobiliários, comparador e alertas
+/// de preço, com as abas presas ao topo.
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key, this.initialTab, this.initialTicker});
 
@@ -113,12 +112,12 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
   bool _showMissing = false;
   final TextEditingController _searchCtrl = TextEditingController();
   final TextEditingController _alertTickerCtrl = TextEditingController();
-  final TextEditingController _alertPriceCtrl = TextEditingController();
+  double? _alertPrice;
 
   _ExploreSubTab _tab = _ExploreSubTab.buscador;
   AlertRuleType _alertRuleType = AlertRuleType.belowPrice;
   String _fiiSegmentFilter = 'Todos';
-  _SortColumn _sortColumn = _SortColumn.dy;
+  MarketColumn _sort = MarketColumn.dy;
   bool _sortAsc = false;
 
   final _alertTickerFocus = FocusNode();
@@ -153,7 +152,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
 
   void _prepareAlert(String ticker) {
     _alertTickerCtrl.text = ticker;
-    _alertPriceCtrl.clear();
+    _alertPrice = null;
     setState(() {
       _showAlertErrors = false;
       _offsets.remove(_ExploreSubTab.alertas);
@@ -220,7 +219,6 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         context: context,
         title: s.ticker,
         subtitle: s.name == s.ticker ? s.assetClass.label : s.name,
-        width: 520,
         scrollBody: false,
         body: pane,
       );
@@ -323,146 +321,112 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     _alertTickerCtrl.dispose();
     _alertTickerFocus.dispose();
     _alertPriceFocus.dispose();
-    _alertPriceCtrl.dispose();
     super.dispose();
   }
 
-  void _toggleSort(_SortColumn col) {
-    setState(() {
-      if (_sortColumn == col) {
-        _sortAsc = !_sortAsc;
-      } else {
-        _sortColumn = col;
-        _sortAsc = col == _SortColumn.ticker || col == _SortColumn.pvp;
-      }
-    });
+  void _toggleSort(MarketColumn column) => setState(() {
+    _sortAsc = _sort == column ? !_sortAsc : column.startsAscending;
+    _sort = column;
+  });
+
+  /// O que o catálogo carregado não tem, uma nova busca pode trazer.
+  void _searchCatalog(String text) {
+    _searchCtrl.text = text;
+    context.read<ExploreCatalogBloc>().add(CatalogRequested(query: text));
+    _switchTab(_ExploreSubTab.buscador);
   }
 
-  List<ScreenerSecurityEntity> _sorted(List<ScreenerSecurityEntity> raw) {
-    final copy = List<ScreenerSecurityEntity>.from(raw);
-    copy.sort((a, b) {
-      return [
-        MarketColumn.ticker,
-        MarketColumn.price,
-        MarketColumn.pvp,
-        MarketColumn.dy,
-      ][_sortColumn.index].compare(a, b, _sortAsc);
-    });
-    return copy;
+  Widget _page(BuildContext context, ExploreState state) =>
+      BlocBuilder<ExploreComparisonBloc, ComparisonState>(
+        builder: (context, comparison) {
+          final tickers = comparison.compareTickers;
+          final listing =
+              _tab == _ExploreSubTab.buscador || _tab == _ExploreSubTab.fiis;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: CntPageScaffold(
+                  controller: _scroll,
+                  tabs: _ExploreTabs(
+                    selected: _tab,
+                    onChanged: _switchTab,
+                    comparedCount: tickers.length,
+                  ),
+                  body: [_section(context, state, comparison)],
+                ),
+              ),
+              if (listing && tickers.isNotEmpty)
+                _ComparisonTray(
+                  comparison: comparison,
+                  onClear: () => context.read<ExploreComparisonBloc>().add(
+                    ComparisonSelectionChanged(const []),
+                  ),
+                  onOpen: () => _switchTab(_ExploreSubTab.comparador),
+                ),
+            ],
+          );
+        },
+      );
+
+  /// As duas listas continuam montadas: a página e a ordem não se perdem ao
+  /// trocar de aba.
+  Widget _section(
+    BuildContext context,
+    ExploreState state,
+    ComparisonState comparison,
+  ) {
+    final tickers = comparison.compareTickers;
+    Widget kept(_ExploreSubTab tab, Widget child) => Offstage(
+      offstage: _tab != tab,
+      child: TickerMode(enabled: _tab == tab, child: child),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        kept(
+          _ExploreSubTab.buscador,
+          _buildScreenerTab(context, state, tickers),
+        ),
+        if (_tab == _ExploreSubTab.fiis || state.fiiItems.isNotEmpty)
+          kept(_ExploreSubTab.fiis, _buildFiisTab(context, state, tickers)),
+        if (_tab == _ExploreSubTab.comparador)
+          _ComparisonTab(
+            state: state,
+            comparison: comparison,
+            showMissing: _showMissing,
+            onToggleMissing: () =>
+                _updateView(() => _showMissing = !_showMissing),
+            initialMetric: _selectedMetric,
+            onMetricChanged: (label) => _selectedMetric = label,
+            onToggle: _toggle,
+            onDetail: _detail,
+            onSearchCatalog: _searchCatalog,
+          ),
+        if (_tab == _ExploreSubTab.alertas)
+          BlocBuilder<PriceAlertsBloc, PriceAlertsState>(
+            builder: (context, alerts) =>
+                _buildAlertsTab(context, state, alerts),
+          ),
+      ],
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final tickers = context.select<ExploreComparisonBloc, List<String>>(
-      (bloc) => bloc.state.compareTickers,
-    );
-
-    return BlocListener<PriceAlertsBloc, PriceAlertsState>(
-      listenWhen: (prev, next) => prev.saving && !next.saving,
-      listener: (ctx, next) {
-        if (_pendingAlert == null) return;
-        if (next.savedId == _pendingAlert) {
-          _alertTickerCtrl.clear();
-          _alertPriceCtrl.clear();
-          ScaffoldMessenger.of(ctx).showSnackBar(
-            cntSnackBar('Alerta salvo.', type: CntNoticeType.success),
-          );
-        }
-        setState(() => _pendingAlert = null);
-      },
-      child: BlocBuilder<ExploreCatalogBloc, ExploreState>(
-        builder: (context, state) {
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final isDesktopTable =
-                  width >= 1100 &&
-                  MediaQuery.textScalerOf(context).scale(14) <= 16;
-              final pad = width >= 680 ? 24.0 : 16.0;
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 10, pad, 0),
-                    child: _ExploreTabs(
-                      width: width,
-                      selected: _tab,
-                      onChanged: _switchTab,
-                      comparedCount: tickers.length,
-                    ),
-                  ),
-                  if (tickers.isNotEmpty &&
-                      (_tab == _ExploreSubTab.buscador ||
-                          _tab == _ExploreSubTab.fiis))
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(pad, 10, pad, 0),
-                      child: _ComparisonSelection(
-                        tickers: tickers,
-                        onRemove: _toggle,
-                        onOpen: () => _switchTab(_ExploreSubTab.comparador),
-                      ),
-                    ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      padding: EdgeInsets.all(pad),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Offstage(
-                            offstage: _tab != _ExploreSubTab.buscador,
-                            child: TickerMode(
-                              enabled: _tab == _ExploreSubTab.buscador,
-                              child: _buildScreenerTab(context, state, tickers),
-                            ),
-                          ),
-                          if (_tab == _ExploreSubTab.fiis ||
-                              state.fiiItems.isNotEmpty)
-                            Offstage(
-                              offstage: _tab != _ExploreSubTab.fiis,
-                              child: TickerMode(
-                                enabled: _tab == _ExploreSubTab.fiis,
-                                child: _buildFiisTab(
-                                  context,
-                                  state,
-                                  tickers,
-                                  isDesktopTable,
-                                ),
-                              ),
-                            ),
-                          if (_tab == _ExploreSubTab.comparador)
-                            BlocBuilder<ExploreComparisonBloc, ComparisonState>(
-                              builder: (context, comparison) => _ComparisonTab(
-                                state: state,
-                                comparison: comparison,
-                                showMissing: _showMissing,
-                                onToggleMissing: () => _updateView(
-                                  () => _showMissing = !_showMissing,
-                                ),
-                                initialMetric: _selectedMetric,
-                                onMetricChanged: (label) =>
-                                    _selectedMetric = label,
-                                onToggle: _toggle,
-                                onDetail: _detail,
-                                onChoose: _chooseAsset,
-                              ),
-                            ),
-                          if (_tab == _ExploreSubTab.alertas)
-                            BlocBuilder<PriceAlertsBloc, PriceAlertsState>(
-                              builder: _buildAlertsTab,
-                            ),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
+  Widget build(BuildContext context) =>
+      BlocListener<PriceAlertsBloc, PriceAlertsState>(
+        listenWhen: (prev, next) => prev.saving && !next.saving,
+        listener: (ctx, next) {
+          if (_pendingAlert == null) return;
+          if (next.savedId == _pendingAlert) {
+            _alertTickerCtrl.clear();
+            _alertPrice = null;
+            ScaffoldMessenger.of(ctx).showSnackBar(
+              cntSnackBar('Alerta salvo.', type: CntNoticeType.success),
+            );
+          }
+          setState(() => _pendingAlert = null);
         },
-      ),
-    );
-  }
+        child: BlocBuilder<ExploreCatalogBloc, ExploreState>(builder: _page),
+      );
 }

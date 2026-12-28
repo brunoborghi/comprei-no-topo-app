@@ -1,6 +1,6 @@
 ---
 title: Apply OpenSpec Change Proposal
-description: Implementa no Flutter uma mudança incremental (delta) criada em openspec/changes/<change-id>/ no protótipo web, garantindo paridade completa e testes.
+description: Implementa no Flutter uma mudança incremental (delta) criada em openspec/changes/<change-id>/, com testes.
 ---
 
 # Workflow `/apply-openspec-change`
@@ -30,4 +30,4 @@ Use este workflow passando o identificador da mudança (ex.: `/apply-openspec-ch
 5. **Verificar e concluir:**
    - Marque os itens concluídos no checklist Flutter da proposta (ou no PR).
    - Execute `flutter analyze` e `flutter test` (zero falhas).
-   - Se o delta já tiver sido incorporado nas specs vivas do Repo A, mova a cópia local de `openspec/changes/<change-id>/` apenas quando o próximo `/sync-openspec` confirmar o arquivamento upstream.
+   - Depois do aceite, incorpore o delta às especificações vigentes e arquive a pasta com o roteiro de arquivamento do OpenSpec.

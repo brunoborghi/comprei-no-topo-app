@@ -10,9 +10,6 @@ class AppRiskCerradoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RiskCerradoPage(
     openTargets: openTargets,
-    allocation: const (
-      gaps: AllocationGaps.new,
-      goals: AllocationGoalsCard.new,
-    ),
+    allocation: const (goals: AllocationGoalsCard.new),
   );
 }

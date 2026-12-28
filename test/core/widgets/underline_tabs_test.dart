@@ -32,13 +32,14 @@ void main() {
       Color? ink(String label) =>
           tester.widget<Text>(find.text(label)).style?.color;
       final c = tester.element(buttons.first).cnt;
-      expect(ink('Buscar'), c.primary);
+      final count = ink('12');
+      expect(ink('Buscar'), c.textPrimary);
       expect(ink('Alertas'), c.textSecondary);
       await tester.tap(find.text('12'));
       await tester.pumpAndSettle();
       expect(ink('Buscar'), c.textSecondary);
-      expect(ink('Alertas'), c.primary);
-      expect(ink('12'), c.primary);
+      expect(ink('Alertas'), c.textPrimary);
+      expect(ink('12'), count, reason: 'A contagem é neutra');
       expect(tester.getRect(buttons.last), initial);
       expect(tester.getRect(find.text('12')), counter);
       expect(tester.getRect(buttons.first).bottomRight, initial.bottomLeft);

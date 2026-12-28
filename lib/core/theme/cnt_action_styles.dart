@@ -1,129 +1,247 @@
 part of 'cnt_theme.dart';
 
-/// The same interaction states apply to standard Flutter buttons and
-/// contextual actions in sheets, tables and dialogs.
-enum CntActionKind { primary, secondary, text, quiet, icon, shortcut, danger }
+/// Papel de uma ação. Vale para `CntButton`, `CntIconButton` e para os botões
+/// do Material que as telas ainda usam.
+enum CntActionKind {
+  primary,
+  secondary,
+
+  /// Sem fundo, em `primary`.
+  text,
+
+  /// Sem fundo, em `textSecondary`.
+  quiet,
+  icon,
+
+  iconOutlined,
+
+  /// Ícone sobre `elevated`.
+  iconFilled,
+
+  /// Ícone sobre o violeta cheio.
+  iconPrimary,
+
+  /// Ícone sobre `primarySoft`.
+  shortcut,
+  danger,
+  dangerGhost,
+}
+
+/// Altura visual: 32, 40 e 48. Só com ícone, a maior tem 44. Na densidade
+/// compacta, [md] tem 36.
+enum CntControlSize { sm, md, lg }
 
 abstract final class CntActionStyles {
-  static ButtonStyle of(BuildContext context, CntActionKind kind) => _style(
+  /// [tight] tira a margem invisível que leva o alvo a 44 px. Só para ações
+  /// dentro de um campo, que já é um alvo.
+  static ButtonStyle of(
+    BuildContext context,
+    CntActionKind kind, {
+    CntControlSize size = CntControlSize.md,
+    bool selected = false,
+    bool tight = false,
+  }) => _style(
     context.cnt,
     context.cntText,
     kind,
     compact: context.cntDensity.compact,
+    size: size,
+    chosen: selected,
+    tight: tight,
   );
+
+  /// O Material só tem alvo de 48. Um ponto a menos de densidade o leva a 44 e
+  /// tira os mesmos 4 px da altura e do preenchimento, repostos aqui.
+  static const _density = VisualDensity(horizontal: -1, vertical: -1);
+  static const _densityGap = CntSpace.x1;
 
   static ButtonStyle _style(
     CntColors c,
     CntTextStyles t,
     CntActionKind kind, {
     bool compact = false,
+    CntControlSize size = CntControlSize.md,
+    bool chosen = false,
+    bool tight = false,
   }) {
-    final primary = kind == CntActionKind.primary;
+    final primary =
+        kind == CntActionKind.primary || kind == CntActionKind.iconPrimary;
     final danger = kind == CntActionKind.danger;
     final filled = primary || danger;
     final secondary = kind == CntActionKind.secondary;
-    final shortcut = kind == CntActionKind.shortcut;
-    final icon = kind == CntActionKind.icon || shortcut;
+    final outlined = secondary || kind == CntActionKind.iconOutlined;
+    final icon = switch (kind) {
+      CntActionKind.icon ||
+      CntActionKind.iconOutlined ||
+      CntActionKind.iconFilled ||
+      CntActionKind.iconPrimary ||
+      CntActionKind.shortcut => true,
+      _ => false,
+    };
     final foreground = switch (kind) {
-      CntActionKind.primary => c.primaryButtonFg,
-      CntActionKind.danger => c.onPrimary,
+      CntActionKind.primary ||
+      CntActionKind.iconPrimary ||
+      CntActionKind.danger => c.textOnPrimary,
       CntActionKind.secondary => c.textPrimary,
       CntActionKind.text || CntActionKind.shortcut => c.primary,
-      CntActionKind.quiet || CntActionKind.icon => c.textSecondary,
+      CntActionKind.quiet ||
+      CntActionKind.icon ||
+      CntActionKind.iconOutlined ||
+      CntActionKind.iconFilled => c.textSecondary,
+      CntActionKind.dangerGhost => c.negative,
     };
-    final horizontal = switch (kind) {
-      CntActionKind.primary || CntActionKind.danger => compact ? 14.0 : 18.0,
-      CntActionKind.secondary => compact ? 12.0 : 15.0,
-      _ => 10.0,
+    final height = switch (size) {
+      CntControlSize.sm => CntSize.controlSm,
+      CntControlSize.md => CntDensity(compact: compact).controlHeight,
+      CntControlSize.lg => icon ? CntSize.touch : CntSize.controlLg,
     };
-    Color ink(Set<WidgetState> states) {
-      if (states.contains(WidgetState.disabled)) {
-        return icon || kind == CntActionKind.quiet
-            ? c.textSecondary.withValues(alpha: c.highContrast ? .75 : .55)
-            : c.textSecondary;
-      }
-      if (!filled && states.contains(WidgetState.selected)) return c.primary;
-      if ((secondary || icon) && states.contains(WidgetState.hovered)) {
-        return c.primary;
-      }
-      return foreground;
-    }
+    final (horizontal, vertical) = switch (size) {
+      CntControlSize.sm => (CntSpace.x3, CntSpace.x1_5),
+      CntControlSize.md => (CntSpace.x4, compact ? CntSpace.x1_5 : CntSpace.x2),
+      CntControlSize.lg => (CntSpace.x5, CntSpace.x3),
+    };
+    bool selected(Set<WidgetState> states) =>
+        !filled &&
+        (chosen ||
+            kind == CntActionKind.shortcut ||
+            states.contains(WidgetState.selected));
+    // Resultado de esmaecer o botão inteiro sobre um card.
+    Color faded(Color color) => filled
+        ? Color.lerp(c.card, color, CntOpacity.disabled)!
+        : color.withValues(alpha: color.a * CntOpacity.disabled);
+    final ink = WidgetStateProperty.resolveWith((states) {
+      final color = selected(states) ? c.primary : foreground;
+      return states.contains(WidgetState.disabled) ? faded(color) : color;
+    });
 
     return ButtonStyle(
       textStyle: WidgetStatePropertyAll(
-        t.bodySemiBold.copyWith(
-          fontSize: 14,
-          letterSpacing: -.1,
-          height: 1.3,
-          fontFeatures: CntTheme.tabular,
-        ),
+        size == CntControlSize.sm ? t.labelStrong : t.bodyStrong,
       ),
-      foregroundColor: WidgetStateProperty.resolveWith(ink),
-      iconColor: WidgetStateProperty.resolveWith((states) {
-        if (secondary && !states.contains(WidgetState.disabled)) {
-          return c.primary;
-        }
-        return ink(states);
-      }),
+      foregroundColor: ink,
+      iconColor: ink,
       backgroundColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) {
-          if (filled) {
-            return Color.alphaBlend(
-              c.textSecondary.withValues(alpha: .14),
-              c.card,
-            );
-          }
+        final disabled = states.contains(WidgetState.disabled);
+        if (filled) {
+          final (rest, hover, pressed) = primary
+              ? (
+                  c.primaryButtonBg,
+                  c.primaryButtonHover,
+                  c.primaryButtonPressed,
+                )
+              : (c.dangerButtonBg, c.dangerButtonHover, c.dangerButtonPressed);
+          if (disabled) return faded(rest);
+          if (states.contains(WidgetState.pressed)) return pressed;
+          return states.contains(WidgetState.hovered) ? hover : rest;
+        }
+        final Color color;
+        if (selected(states)) {
+          color = c.primarySoft;
+        } else if (kind == CntActionKind.iconFilled) {
+          color = c.elevated;
+        } else {
           return Colors.transparent;
         }
-        if (primary) return c.primaryButtonBg;
-        if (danger) return c.negative;
-        if (shortcut || states.contains(WidgetState.selected)) {
-          return c.primarySoft;
-        }
-        return secondary ? c.card : Colors.transparent;
+        return disabled ? faded(color) : color;
       }),
       overlayColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) return Colors.transparent;
-        final pressed = states.contains(WidgetState.pressed);
-        if (!pressed && !states.contains(WidgetState.hovered)) {
+        // O botão cheio troca de cor. Os demais recebem o véu.
+        if (filled || states.contains(WidgetState.disabled)) {
           return Colors.transparent;
         }
-        final color = filled
-            ? (danger && c.isDarkPalette ? Colors.white : Colors.black)
-            : c.primary;
-        return color.withValues(alpha: pressed ? .13 : .065);
+        if (states.contains(WidgetState.pressed)) return c.pressed;
+        return states.contains(WidgetState.hovered)
+            ? c.hover
+            : Colors.transparent;
       }),
       side: WidgetStateProperty.resolveWith((states) {
-        final enabled = !states.contains(WidgetState.disabled);
-        if (enabled && states.contains(WidgetState.focused)) {
-          return BorderSide(color: filled ? foreground : c.focus, width: 2);
-        }
-        if (!secondary) return BorderSide.none;
-        if (enabled &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.selected))) {
-          return BorderSide(color: c.primary);
+        final Color color;
+        if (selected(states)) {
+          if (!c.highContrast) return BorderSide.none;
+          color = c.primary;
+        } else if (outlined) {
+          color = c.borderControl;
+        } else {
+          return BorderSide.none;
         }
         return BorderSide(
-          color: enabled || c.highContrast ? c.borderStrong : c.borderSubtle,
+          color: states.contains(WidgetState.disabled) ? faded(color) : color,
         );
       }),
-      shape: const WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: CntRadius.panels),
+      shape: WidgetStateProperty.resolveWith(
+        (states) => CntFocusBorder(
+          borderRadius: CntRadius.controls,
+          ring:
+              states.contains(WidgetState.focused) &&
+                  !states.contains(WidgetState.disabled)
+              ? c.focus
+              : null,
+        ),
       ),
+      backgroundBuilder: primary && c.isDarkPalette
+          ? (context, states, child) => CustomPaint(
+              painter: states.contains(WidgetState.disabled)
+                  ? null
+                  : const _TopLight(),
+              child: child,
+            )
+          : null,
       padding: WidgetStatePropertyAll(
         icon
-            ? const EdgeInsets.all(10)
-            : EdgeInsets.symmetric(horizontal: horizontal, vertical: 10),
+            ? EdgeInsets.zero
+            : EdgeInsets.symmetric(
+                horizontal: horizontal,
+                vertical: vertical + _densityGap,
+              ),
       ),
-      minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
-      iconSize: WidgetStatePropertyAll(icon ? 19 : 17),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.standard,
+      minimumSize: WidgetStatePropertyAll(Size.square(height + _densityGap)),
+      iconSize: WidgetStatePropertyAll(
+        !icon
+            ? CntSize.iconSm
+            : switch (size) {
+                CntControlSize.sm => CntSize.iconSm,
+                CntControlSize.md => CntSize.iconMd,
+                CntControlSize.lg => CntSize.iconLg,
+              },
+      ),
+      tapTargetSize: tight
+          ? MaterialTapTargetSize.shrinkWrap
+          : MaterialTapTargetSize.padded,
+      visualDensity: _density,
       elevation: const WidgetStatePropertyAll(0),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
-      animationDuration: const Duration(milliseconds: 140),
+      animationDuration: CntMotion.regular.instant,
     );
   }
+}
+
+/// Realce interno de 1 px no topo do botão principal, só no escuro. O Flutter
+/// não tem sombra interna.
+class _TopLight extends CustomPainter {
+  const _TopLight();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const reach = CntRadius.control;
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTWH(0, 0, size.width, reach))
+      ..drawRSuperellipse(
+        CntRadius.controls
+            .toRSuperellipse(Offset.zero & size)
+            .deflate(CntStroke.hairline / 2),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = CntStroke.hairline
+          ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, reach), [
+            Colors.white.withValues(alpha: .14),
+            Colors.white.withValues(alpha: 0),
+          ]),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_TopLight old) => false;
 }

@@ -14,7 +14,7 @@ The Android application SHALL provide an adaptive launcher icon matching the Com
 - **THEN** the launcher renders the Comprei no Topo brand mark cleanly without clipping the peak geometry or showing default Flutter placeholder icons
 
 ### Requirement: Seamless Obsidian Splash and Web Preloader
-The application SHALL display a branded launch screen with the centered Comprei no Topo brand mark on Android (Android 12+ SplashScreen API and pre-12 fallback) and Web (`web/index.html` preloader) before the first Flutter frame renders. The launch background MUST use the canvas of the identity visual vigente: grafite sóbrio no tema escuro padrão e papel quente quando o tema claro já estiver persistido. The previous `#120E20` canvas MUST NOT remain as the launch color.
+The application SHALL display a branded launch screen with the centered Comprei no Topo brand mark on Android (Android 12+ SplashScreen API and pre-12 fallback) and Web (`web/index.html` preloader) before the first Flutter frame renders. The launch background MUST use the canvas of the identity visual vigente: `#0E0E12` no tema escuro padrão e `#F5F5F8`, claro neutro, quando o tema claro já estiver persistido. The previous `#120E20` canvas MUST NOT remain as the launch color.
 
 #### Scenario: Opening the app on Android or Web
 - **WHEN** the user launches the app on Android or opens the Web URL
@@ -41,3 +41,19 @@ O documento web de produção MUST declarar o viewport do dispositivo. O login e
 - **WHEN** o login ou o shell renderiza
 - **THEN** o layout usa a largura do dispositivo
 - **AND** o CTA de Google e a barra inferior permanecem alcançáveis
+
+### Requirement: Entrada com a linguagem Cume
+A tela de entrada e o painel de primeiro acesso MUST usar a fonte de display nos títulos. A ilustração do alfinete, a animação de abertura e o logotipo MUST NOT mudar de desenho.
+
+#### Scenario: Primeira pintura na Web
+- **WHEN** a página carrega antes do Flutter
+- **THEN** a cor de fundo inicial é a do canvas do tema ativo
+- **AND** não há troca perceptível de cor quando o Flutter assume
+
+#### Scenario: Entrada sem rede para fontes
+- **WHEN** a tela de entrada é exibida
+- **THEN** o título usa a fonte de display embarcada
+
+#### Scenario: Conta fora da lista de acesso
+- **WHEN** a pessoa entra com uma conta sem acesso
+- **THEN** a tela mostra a ilustração, o motivo, o e-mail usado e a ação "Entrar com outra conta"

@@ -677,21 +677,23 @@ final class CvmIncomeRowEntity extends Equatable {
   const CvmIncomeRowEntity({
     required this.year,
     required this.period,
-    required this.revenueBn,
+    this.revenueBn,
     this.grossProfitBn,
     this.ebitdaBn,
     this.ebitBn,
-    required this.netIncomeBn,
-    required this.netMarginPct,
+    this.netIncomeBn,
+    this.netMarginPct,
   });
 
   final int year;
   final String period;
-  final double revenueBn;
+
+  /// Nulo quando a fonte não informa. Zero é um valor.
+  final double? revenueBn;
   final double? grossProfitBn;
   final double? ebitdaBn;
   final double? ebitBn;
-  final double netIncomeBn;
+  final double? netIncomeBn;
   final double? netMarginPct;
 
   @override
@@ -738,17 +740,19 @@ final class CvmBalanceRowEntity extends Equatable {
 final class CvmCashFlowRowEntity extends Equatable {
   const CvmCashFlowRowEntity({
     required this.year,
-    required this.operatingCfBn,
-    required this.investingCfBn,
-    required this.financingCfBn,
-    required this.freeCashFlowBn,
+    this.operatingCfBn,
+    this.investingCfBn,
+    this.financingCfBn,
+    this.freeCashFlowBn,
   });
 
   final int year;
-  final double operatingCfBn;
-  final double investingCfBn;
-  final double financingCfBn;
-  final double freeCashFlowBn;
+
+  /// Nulos quando a fonte não informa. Zero é um valor.
+  final double? operatingCfBn;
+  final double? investingCfBn;
+  final double? financingCfBn;
+  final double? freeCashFlowBn;
 
   @override
   List<Object?> get props => [

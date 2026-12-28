@@ -2,19 +2,11 @@ part of 'live_market_page.dart';
 
 extension _Layout on _LiveMarketViewState {
   Widget _content(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final isDark = context.select<ThemeCubit, bool>((th) => th.isDark);
     final width = MediaQuery.sizeOf(context).width;
-    final isMobile = width < AppLayoutTokens.tabletMinWidth;
+    final isMobile = width < CntBreakpoint.tablet.min;
 
-    final hasSearchDropdown = context.select<MarketSearchBloc, bool>(
-      (b) =>
-          b.state.results.isNotEmpty &&
-          b.state.query == _searchCtrl.text.trim(),
-    );
     final disableIframePointers =
-        hasSearchDropdown ||
+        _searchOpen ||
         _modalOverlayOpen ||
         ShellOverlayScope.coveredOf(context) ||
         ModalRoute.isCurrentOf(context) == false;
@@ -44,7 +36,6 @@ extension _Layout on _LiveMarketViewState {
               return _buildFullscreenChart(
                 context,
                 state,
-                isDark: isDark,
                 isMobile: isMobile,
                 disablePointerEvents: disableIframePointers,
               );
@@ -55,53 +46,41 @@ extension _Layout on _LiveMarketViewState {
               children: [
                 _buildChartHeaderRow(context, state, isMobile),
                 if (!isMobile) ...[
-                  const SizedBox(height: 12),
-                  _buildToolbarRow(context, state, isMobile),
-                  const SizedBox(height: 10),
-                  _OhlcvStrip(
-                    series: _visibleSeries(state),
-                    hoveredBar: _hoveredBarNotifier,
-                  ),
+                  const SizedBox(height: CntSpace.x4),
+                  _buildToolbarRow(context, state),
+                  const SizedBox(height: CntSpace.x3),
+                  _ohlcv(state),
                 ],
                 if (state.drawTool != CntTvDrawTool.cursor) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.primarySoft,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      state.drawTool == CntTvDrawTool.horizontal
-                          ? 'Clique no gráfico para traçar uma linha horizontal.'
-                          : (state.pendingTrendStart == null
-                                ? 'Clique no 1º ponto da linha de tendência.'
-                                : '1º ponto marcado em ${CntFormat.decimal(state.pendingTrendStart!.price)}. Clique no 2º ponto.'),
-                      style: t.label.copyWith(color: c.textPrimary),
-                    ),
+                  const SizedBox(height: CntSpace.x2),
+                  CntNotice(
+                    type: CntNoticeType.info,
+                    size: CntNoticeSize.sm,
+                    message: state.drawTool == CntTvDrawTool.horizontal
+                        ? 'Clique no gráfico para traçar uma linha horizontal.'
+                        : state.pendingTrendStart == null
+                        ? 'Clique no 1º ponto da linha de tendência.'
+                        : '1º ponto marcado em ${CntFormat.decimal(state.pendingTrendStart!.price)}. Clique no 2º ponto.',
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: CntSpace.x3),
                 KeyedSubtree(
                   key: const ValueKey<String>('live-market-candlestick'),
                   child: _buildTradingViewCanvas(
                     context,
                     state,
-                    isDark: isDark,
                     isMobile: isMobile,
                     disablePointerEvents: disableIframePointers,
                   ),
                 ),
                 if (isMobile) ...[
-                  const SizedBox(height: 10),
-                  _buildToolbarRow(context, state, isMobile),
-                  const SizedBox(height: 10),
-                  _OhlcvStrip(
-                    series: _visibleSeries(state),
-                    hoveredBar: _hoveredBarNotifier,
+                  const SizedBox(height: CntSpace.x2),
+                  _buildToolbarRow(context, state),
+                  const SizedBox(height: CntSpace.x3),
+                  _ohlcv(state),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _countdown(context),
                   ),
                 ],
               ],
@@ -118,13 +97,18 @@ extension _Layout on _LiveMarketViewState {
                             MediaQuery.textScalerOf(context).scale(560)) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 8,
-                            children: [search, refresh],
+                            spacing: CntSpace.x2,
+                            children: [
+                              search,
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: refresh,
+                              ),
+                            ],
                           );
                         }
                         return Row(
-                          spacing: 16,
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: CntSpace.x4,
                           children: [
                             Expanded(child: search),
                             refresh,
@@ -149,8 +133,8 @@ extension _Layout on _LiveMarketViewState {
                   } else {
                     _marketScroll.animateTo(
                       0,
-                      duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOut,
+                      duration: CntMotion.of(context).deliberate,
+                      curve: CntMotion.enter,
                     );
                   }
                 }
@@ -163,28 +147,29 @@ extension _Layout on _LiveMarketViewState {
               selectedSymbol: state.displayTicker,
               onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
             );
-            final pad = isMobile ? 16.0 : 24.0;
+            final pad = isMobile ? CntSpace.x4 : CntSpace.x6;
+            final gap = context.cntDensity.sectionGap;
             return SingleChildScrollView(
               controller: _marketScroll,
-              padding: EdgeInsets.fromLTRB(pad, 16, pad, pad),
+              padding: EdgeInsets.fromLTRB(pad, CntSpace.x4, pad, pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (isMobile) ...[
                     chart,
-                    Divider(height: 36, color: c.borderSubtle),
+                    const CntDivider(gap: CntSpace.x6),
                     search,
-                    const SizedBox(height: 16),
+                    SizedBox(height: gap),
                     watchlist,
-                    const SizedBox(height: 16),
+                    SizedBox(height: gap),
                     references,
-                    const SizedBox(height: 12),
+                    SizedBox(height: gap),
                     abroad,
                   ] else ...[
                     references,
-                    const SizedBox(height: 12),
+                    const SizedBox(height: CntSpace.x4),
                     abroad,
-                    Divider(height: 32, color: c.borderSubtle),
+                    const CntDivider(gap: CntSpace.x6),
                     watchlist,
                   ],
                 ],

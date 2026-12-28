@@ -11,15 +11,15 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/cnt_app.dart';
+
 class _Portfolio extends Mock implements PortfolioBloc {}
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   Future<void> host(
     WidgetTester tester,
     double width,
@@ -91,7 +91,7 @@ void main() {
     ]) {
       testWidgets('Busca e calendário $width dark=$dark', (tester) async {
         await host(tester, width, dark, true, scale: width == 320 ? 2 : 1);
-        await tester.tap(find.bySemanticsLabel('Buscar ativo ou seção'));
+        await tester.tap(findNamed('Buscar ativo ou seção'));
         await tester.pumpAndSettle();
         final field = find.descendant(
           of: find.byType(CntCommandBar),
@@ -114,7 +114,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('AÇÕES RÁPIDAS'), findsNothing);
+        expect(find.text('Ações rápidas'), findsNothing);
         await tester.enterText(field, 'admin');
         await tester.pumpAndSettle();
         expect(
@@ -145,15 +145,12 @@ void main() {
           if (!mobile) 'Comprei no Topo, ir à Visão geral',
           if (width >= 1200) 'Recolher menu lateral',
         ]) {
-          final item = find.bySemanticsLabel(name);
+          final item = findNamed(name);
           expect(item, findsOneWidget, reason: name);
           final size = tester.getSize(item);
           expect(size.shortestSide, greaterThanOrEqualTo(44), reason: name);
         }
-        final search = find.bySemanticsLabel('Buscar ativo ou seção');
-        final button = tester.widget<CntPressable>(
-          find.descendant(of: search, matching: find.byType(CntPressable)),
-        );
+        final search = findNamed('Buscar ativo ou seção');
         final c = tester.element(search).cnt;
         double ratio(Color a, Color b) {
           final x = a.computeLuminance() + 0.05,
@@ -163,14 +160,12 @@ void main() {
 
         expect(ratio(c.textSecondary, c.elevated), greaterThanOrEqualTo(4.5));
         expect(
-          ratio(c.primaryButtonFg, c.primaryButtonBg),
+          ratio(c.textOnPrimary, c.primaryButtonBg),
           greaterThanOrEqualTo(4.5),
         );
         expect(ratio(c.textSecondary, c.card), greaterThanOrEqualTo(4.5));
-        expect(
-          ratio(button.focusColor ?? c.focus, c.elevated),
-          greaterThanOrEqualTo(3),
-        );
+        expect(ratio(c.focus, c.elevated), greaterThanOrEqualTo(3));
+        expect(ratio(c.focusOnChrome, c.chrome), greaterThanOrEqualTo(3));
         if (!mobile) {
           final panel = find.ancestor(
             of: find.byType(CntBrandMark).first,
@@ -196,7 +191,7 @@ void main() {
           tester.getTopLeft(find.text('Conta e preferências')).dy,
           lessThan(tester.getTopLeft(find.text('Risco e metas')).dy),
         );
-        final close = find.bySemanticsLabel('Fechar');
+        final close = findNamed('Fechar').last;
         final top = tester.getTopLeft(close);
         await tester.ensureVisible(find.text('Registrar movimentação'));
         await tester.pumpAndSettle();
@@ -209,7 +204,7 @@ void main() {
     }
     testWidgets('V14 busca perfil comum dark=$dark', (tester) async {
       await host(tester, 390, dark, false);
-      await tester.tap(find.bySemanticsLabel('Buscar ativo ou seção'));
+      await tester.tap(findNamed('Buscar ativo ou seção'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
@@ -228,7 +223,7 @@ void main() {
       testWidgets('V14 atalho $platform dark=$dark', (tester) async {
         await host(tester, 1200, dark, false, platform: platform);
         final mac = platform == TargetPlatform.macOS;
-        expect(find.text(mac ? '⌘K' : 'Ctrl+K'), findsOneWidget);
+        expect(find.text(mac ? '⌘K' : 'Ctrl K'), findsOneWidget);
         final before = FocusManager.instance.primaryFocus;
         final key = mac
             ? LogicalKeyboardKey.metaLeft

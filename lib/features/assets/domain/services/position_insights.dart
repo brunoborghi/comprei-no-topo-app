@@ -11,7 +11,7 @@ enum PositionOrder {
   session('Pregão'),
   cost('Custo'),
   result('Resultado'),
-  variation('Sobre o custo'),
+  variation('Resultado %'),
   profitability('Rentabilidade'),
   balance('Saldo');
 

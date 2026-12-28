@@ -5,10 +5,11 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_perspectives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -84,22 +85,19 @@ void main() {
           child: MaterialApp(
             theme: CntTheme.light(),
             home: const Scaffold(
-              body: ExecutiveKpiStrip(
-                summary: summary,
-                assetCount: 2,
-                activeAlertsCount: 0,
-                columns: 1,
-              ),
+              body: ExecutiveKpiStrip(summary: summary, assetCount: 2),
             ),
           ),
         ),
       );
       await tester.pump();
 
-      final patrimonio = AppFormatters.brl(summary.totalBalanceBrl);
-      expect(find.text(patrimonio), findsOneWidget);
-      final kpiText = tester.widget<Text>(find.text(patrimonio));
-      expect(kpiText.overflow, isNot(TextOverflow.ellipsis));
+      final kpi = tester.widget<CntAmount>(find.byType(CntAmount).first);
+      expect(kpi.value, summary.totalBalanceBrl);
+      expect(
+        find.textContaining('1.234.567', findRichText: true),
+        findsWidgets,
+      );
       expect(find.textContaining('…'), findsNothing);
 
       tester.view.physicalSize = const Size(1200, 900);
@@ -147,17 +145,15 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
       final tickerRect = tester.getRect(find.text('ITUB4'));
-      final sparkRect = tester.getRect(find.byType(CntMicroSparkline));
+      final sparkRect = tester.getRect(find.byType(CntSparkline));
       final balanceRect = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.text(AppFormatters.brl(asset.balanceBrl)),
-            )
-            .last,
+        find.descendant(
+          of: find.byType(PositionBalance),
+          matching: find.byType(RichText),
+        ),
       );
       expect(sparkRect.left, greaterThan(tickerRect.right));
       expect(sparkRect.right, lessThanOrEqualTo(balanceRect.left + 12));
@@ -249,10 +245,13 @@ void main() {
       final longTitle = tester.getTopLeft(
         find.text('Ibovespa fecha em alta com bancos e commodities no pregão'),
       );
-      final vehicle = tester.getTopLeft(find.text('Valor'));
+      final vehicle = tester.getTopLeft(find.textContaining('Valor · '));
       final tickerChip = tester.getTopLeft(find.text('PETR4'));
-      final openArticle = tester.getTopLeft(find.text('Ler matéria').first);
-      expect(shortTitle.dx, closeTo(longTitle.dx, 1));
+      final openArticle = tester.getTopLeft(
+        find.byTooltip('Ler na fonte').first,
+      );
+      // A primeira fica num card; as outras, na borda da página.
+      expect(shortTitle.dx - longTitle.dx, closeTo(CntSpace.x5, 2));
       expect(vehicle.dx, closeTo(shortTitle.dx, 2));
       expect(tickerChip.dx, greaterThanOrEqualTo(shortTitle.dx - 1));
       expect(openArticle.dx, greaterThanOrEqualTo(shortTitle.dx - 1));

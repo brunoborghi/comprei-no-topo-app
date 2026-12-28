@@ -87,10 +87,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
   }
 
   late final AnimationController _timeline =
-      AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 2700),
-        )
+      AnimationController(vsync: this, duration: CntMotion.regular.story)
         ..addStatusListener((status) {
           if (status == AnimationStatus.completed) widget.onDone();
         })
@@ -109,11 +106,11 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final c = context.cnt.graphite;
     final t = context.cntText;
     final name = widget.firstName;
     final title = name == null ? '$_greeting.' : '$_greeting, $name.';
-    final compact = MediaQuery.sizeOf(context).width < 768;
+    final compact = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
 
     final scene = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -132,9 +129,10 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
                   interactive: false,
                   // The fall is behind them: only the recovery plays here.
                   reveal: _timeline.drive(
-                    Tween<double>(begin: .58, end: 1).chain(
-                      CurveTween(curve: const Interval(.04, .5)),
-                    ),
+                    Tween<double>(
+                      begin: .58,
+                      end: 1,
+                    ).chain(CurveTween(curve: const Interval(.04, .5))),
                   ),
                 ),
               ),
@@ -143,7 +141,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
               child: Align(
                 alignment: const Alignment(0, .34),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: CntSpace.x6),
                   child: FadeTransition(
                     opacity: _timeline.drive(
                       Tween<double>(
@@ -164,15 +162,13 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
                             child: Text(
                               title,
                               textAlign: TextAlign.center,
-                              style: t.pageTitle.copyWith(
-                                color: c.chromeText,
-                                fontSize: compact ? 30 : 42,
-                                height: 1.12,
-                                letterSpacing: compact ? -.7 : -1.1,
-                              ),
+                              textScaler: CntTextStyles.displayScaler(context),
+                              style: t.display
+                                  .atSize(compact ? 30 : 42)
+                                  .copyWith(color: c.chromeText),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: CntSpace.x3),
                           AuthRise(
                             animation: _timeline,
                             from: .14,
@@ -211,7 +207,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
               foregroundPainter: _HoleRim(
                 open: open,
                 origin: _origin,
-                color: c.chromeAccent,
+                color: c.primaryHover,
               ),
               child: ClipPath(
                 clipper: _Opening(open: open, origin: _origin),
@@ -281,8 +277,8 @@ class _HoleRim extends CustomPainter {
       _holeRadius(size, center, open),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = color.withValues(alpha: .6 * (1 - open)),
+        ..strokeWidth = CntStroke.emphasis
+        ..color = fadedInk(color, .6 * (1 - open)),
     );
   }
 

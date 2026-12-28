@@ -10,20 +10,16 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.d
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:bloc_test/bloc_test.dart';
+
 import '../../../../support/pump_loading.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
 
 void main() {
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
-
   test('web preloader and manifest no longer use the old violet canvas', () {
     final index = File('web/index.html').readAsStringSync();
     expect(
@@ -36,12 +32,16 @@ void main() {
     final manifest = File('web/manifest.json').readAsStringSync();
     expect(index.contains('#120E20'), isFalse);
     expect(manifest.contains('#120E20'), isFalse);
-    expect(index.contains('#101114'), isTrue);
+    expect(index.contains('#0E0E12'), isTrue);
+    expect(index, contains('#F5F5F8'));
     expect(index, contains('prefers-reduced-motion: no-preference'));
     expect(index, contains('flutter.comprei_no_topo_reduce_motion'));
     expect(index, contains('flutter-first-frame'));
-    expect(index, isNot(contains('infinite')));
-    expect(manifest.contains('#101114'), isTrue);
+    // A abertura repete a marca e só sai quando o app avisa que há tela pronta.
+    expect(index, contains('infinite both'));
+    expect(index, contains('window.cntHoldSplash'));
+    expect(index, contains("'cnt-app-ready'"));
+    expect(manifest.contains('#0E0E12'), isTrue);
   });
 
   Finder markPaint() => find.descendant(
@@ -49,7 +49,9 @@ void main() {
     matching: find.byType(CustomPaint),
   );
 
-  testWidgets('startup draws the line, area and peak once', (tester) async {
+  testWidgets('startup redraws the line, area and peak while it waits', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(theme: CntTheme.light(), home: const CntStartupLoader()),
     );
@@ -62,10 +64,12 @@ void main() {
     expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
     await tester.pump(const Duration(milliseconds: 250));
     expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
+    // Passado o ciclo de 1200 ms, a linha recomeça sem o ponto do topo.
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
+    expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
     await pumpLoading(tester);
   });
 
@@ -117,7 +121,7 @@ void main() {
     );
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, const Color(0xFF101114));
+    expect(scaffold.backgroundColor, CntColors.dark.canvas);
     expect(find.text('Preparando sua carteira...'), findsOneWidget);
     expect(find.text('#120E20'), findsNothing);
     expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));

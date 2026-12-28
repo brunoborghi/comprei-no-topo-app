@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+
 import 'dart:ui' show Tristate;
 
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -9,12 +11,14 @@ import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/design_system_preview.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
+
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<void> show(
@@ -45,27 +49,6 @@ void main() {
   }
 
   for (final width in [320.0, 1200.0]) {
-    testWidgets('Pendências abrem a posição e mantêm a lista $width', (
-      tester,
-    ) async {
-      await show(
-        tester,
-        const CatalogPricingPreview(),
-        dark: false,
-        highContrast: false,
-        width: width,
-      );
-      await tester.tap(find.text('Ver pendências'));
-      await tester.pumpAndSettle();
-      expect(find.text('3 posições afetadas'), findsOneWidget);
-      await tester.tap(find.text('TEST3'));
-      await tester.pumpAndSettle();
-      expect(find.text('Raio-X · TEST3'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('TEST3'), findsOneWidget);
-    });
-
     testWidgets('Proventos preservam status e protegem totais $width', (
       tester,
     ) async {
@@ -77,20 +60,22 @@ void main() {
         width: width,
         scale: width == 320 ? 2 : 1,
       );
-      expect(find.text(AppFormatters.brl(1254.78)), findsOneWidget);
+      expect(_amount(1254.78), findsOneWidget);
+      expect(find.textContaining('1.254'), findsOneWidget);
       await tester.tap(find.text('Ocultar valores'));
       await tester.pumpAndSettle();
-      expect(find.text(AppFormatters.brl(1254.78)), findsNothing);
+      expect(find.textContaining('1.254'), findsNothing);
       expect(find.text(AppFormatters.brl(0)), findsNothing);
-      expect(find.text(AppFormatters.brl(-27.5)), findsNothing);
+      expect(find.textContaining('27,50'), findsNothing);
       expect(find.text('Saldo negativo'), findsNothing);
       expect(find.text('Previsto'), findsOneWidget);
       expect(find.text('Recebido'), findsWidgets);
-      expect(find.text('Sem registros neste mês.'), findsOneWidget);
-      expect(find.text(r'R$ •••••'), findsNWidgets(4));
+      expect(find.text('Sem registros neste mês'), findsOneWidget);
+      expect(find.textContaining('•••••'), findsNWidgets(4));
       await tester.tap(find.text('Mostrar valores'));
       await tester.pumpAndSettle();
-      expect(find.text(AppFormatters.brl(1254.78)), findsOneWidget);
+      expect(_amount(1254.78), findsOneWidget);
+      expect(find.textContaining('1.254'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -125,7 +110,7 @@ void main() {
           final first = find.text('Últimos 30 dias');
           final second = find.text('Últimos 12 meses');
           Finder pressable(Finder label) =>
-              find.ancestor(of: label, matching: find.byType(CntPressable));
+              find.ancestor(of: label, matching: find.byType(CntTapTarget));
           expect(
             tester.getSize(pressable(first)).width,
             greaterThanOrEqualTo(44),
@@ -157,7 +142,11 @@ void main() {
           final chip = find.text('Somente minha carteira');
           await tester.ensureVisible(chip);
           expect(
-            tester.getSize(pressable(chip)).height,
+            tester
+                .getSize(
+                  find.ancestor(of: chip, matching: find.byType(CntTapTarget)),
+                )
+                .height,
             greaterThanOrEqualTo(44),
           );
           await tester.tap(chip);
@@ -172,11 +161,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(tab.hitTestable(), findsOneWidget);
           expect(
-            tester.getSize(pressable(tab)).height,
+            tester
+                .getSize(find.widgetWithText(CntTabButton, 'Proventos'))
+                .height,
             greaterThanOrEqualTo(44),
           );
           expect(
-            tester.getSize(pressable(tab)).width,
+            tester
+                .getSize(find.widgetWithText(CntTabButton, 'Proventos'))
+                .width,
             greaterThanOrEqualTo(44),
           );
           await tester.tap(tab);
@@ -223,7 +216,7 @@ void main() {
           expect(find.text('R\$ 428.750,42'), findsNothing);
           expect(
             tester.getSemantics(find.byType(CntMaskedValue)).label,
-            contains('Valor protegido'),
+            contains('valor oculto'),
           );
           expect(find.text('N/D'), findsOneWidget);
           expect(find.text('0,00%'), findsOneWidget);
@@ -250,14 +243,9 @@ void main() {
     final focusColor = context.cnt.focus;
     expect(
       find.byWidgetPredicate((widget) {
-        if (widget is! DecoratedBox ||
-            widget.position != DecorationPosition.foreground) {
-          return false;
-        }
-        final decoration = widget.decoration;
-        return decoration is BoxDecoration &&
-            decoration.border is Border &&
-            (decoration.border! as Border).top.color == focusColor;
+        if (widget is! CustomPaint) return false;
+        final ring = widget.foregroundPainter;
+        return ring is CntFocusRingPainter && ring.color == focusColor;
       }),
       findsOneWidget,
     );

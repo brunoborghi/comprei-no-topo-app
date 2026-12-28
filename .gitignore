@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Diferenças de um teste de imagem que falhou
+/test/golden/failures/
+
 # Symbolication related
 app.*.symbols
 
@@ -87,3 +90,4 @@ android/key.properties
 /openspec/changes/stage-2-14e-financial-acceptance/qualidade.md
 /openspec/changes/stage-2-14e-financial-acceptance/retomada.md
 /openspec/changes/stage-2-14e-financial-acceptance/rodada-mensal.md
+/tool/parity/input/

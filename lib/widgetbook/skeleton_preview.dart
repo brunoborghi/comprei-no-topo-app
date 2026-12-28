@@ -46,7 +46,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
             children: [
               Text('Primeira carga  /  Dados fictícios', style: t.label),
               const SizedBox(height: 8),
-              Text(area.title, style: t.bodySemiBold),
+              Text(area.title, style: t.bodyStrong),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 6,
@@ -61,7 +61,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                               ? c.primary
                               : c.textSecondary,
                           backgroundColor: mode == option
-                              ? c.primary.withValues(alpha: .1)
+                              ? c.primarySoft
                               : null,
                           minimumSize: const Size(44, 44),
                         ),
@@ -107,7 +107,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                             child: const CntBone(1, 256),
                           )
                         : area == SkeletonArea.overview
-                        ? const CntWealthEvolutionChart(
+                        ? const CntSummitChart(
                             data: catalogWealth,
                             isMasked: false,
                             height: 256,
@@ -207,7 +207,7 @@ class _SampleRow extends StatelessWidget {
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: secondary ? t.label : t.bodySemiBold,
+          style: secondary ? t.label : t.bodyStrong,
         ),
       ),
     );
@@ -223,7 +223,7 @@ class _SampleRow extends StatelessWidget {
     final avatarSize = 40.0 * scale;
     final compact = !wide && metrics.length > 1;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: news ? 18 : 14),
+      padding: EdgeInsets.symmetric(vertical: news ? CntSpace.x5 : CntSpace.x3),
       child: Column(
         children: [
           Row(
@@ -234,12 +234,12 @@ class _SampleRow extends StatelessWidget {
                   height: avatarSize,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: c.primary.withValues(alpha: .09),
-                    borderRadius: BorderRadius.circular(calendar ? 6 : 20),
+                    color: fadedInk(c.primary, CntOpacity.iconFill),
+                    borderRadius: calendar ? CntRadius.tags : CntRadius.pills,
                   ),
                   child: Text(
                     calendar ? '${12 + index}' : ticker.substring(0, 2),
-                    style: t.bodySemiBold,
+                    style: t.bodyStrong,
                   ),
                 ),
                 const SizedBox(width: 12),

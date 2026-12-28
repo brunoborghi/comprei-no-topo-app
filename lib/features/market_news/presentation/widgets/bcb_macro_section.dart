@@ -7,23 +7,30 @@ class BcbMacroAndEttjSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     Widget rateGrid(List<Widget> rates) => LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        if (width >= 780) return CntEqualHeightRow(gap: 20, children: rates);
+        if (width >= 780) {
+          return CntEqualHeightRow(gap: CntSpace.x3, children: rates);
+        }
         if (width < 304) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 18,
+            spacing: CntSpace.x3,
             children: rates,
           );
         }
         return Column(
-          spacing: 18,
+          spacing: CntSpace.x3,
           children: [
-            CntEqualHeightRow(gap: 12, children: rates.take(2).toList()),
-            CntEqualHeightRow(gap: 12, children: rates.skip(2).toList()),
+            CntEqualHeightRow(
+              gap: CntSpace.x3,
+              children: rates.take(2).toList(),
+            ),
+            CntEqualHeightRow(
+              gap: CntSpace.x3,
+              children: rates.skip(2).toList(),
+            ),
           ],
         );
       },
@@ -49,8 +56,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 ? null
                 : rates.selicPct == null
                 ? 'N/D'
-                : '${rates.selicPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
-            accent: c.primary,
+                : '${CntFormat.percent(rates.selicPct!)} a.a.',
           ),
           _MacroRateTile(
             label: 'CDI ao ano',
@@ -59,8 +65,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 ? null
                 : rates.cdiPct == null
                 ? 'N/D'
-                : '${rates.cdiPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
-            accent: c.benchmarkColor('cdi'),
+                : '${CntFormat.percent(rates.cdiPct!)} a.a.',
           ),
           _MacroRateTile(
             label: 'IPCA 12 meses',
@@ -69,8 +74,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 ? null
                 : rates.ipca12mPct == null
                 ? 'N/D'
-                : '${rates.ipca12mPct!.toStringAsFixed(2).replaceAll('.', ',')}%',
-            accent: c.benchmarkColor('ipca'),
+                : CntFormat.percent(rates.ipca12mPct!),
           ),
           _MacroRateTile(
             label: 'Dólar (Banco Central)',
@@ -80,7 +84,6 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 : rates.usdBrl == null
                 ? 'N/D'
                 : AppFormatters.brl(rates.usdBrl!),
-            accent: c.benchmarkColor('sp500'),
           ),
         ];
 
@@ -105,23 +108,24 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                   : macro.source == 'reference'
                   ? 'Dados ilustrativos · série de referência'
                   : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
-              action: TextButton.icon(
+              action: CntButton.ghost(
+                label: 'Atualizar taxas',
+                icon: CntIcons.refresh,
+                size: CntControlSize.sm,
                 onPressed: state.waitingFor(MarketSection.macro)
                     ? null
                     : () => context.read<MarketSeriesBloc>().add(
                         const MarketSeriesRequested(MarketSection.macro),
                       ),
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
-                label: const Text('Atualizar taxas'),
               ),
               child: rateGrid(rateCards),
             ),
             if (macro == null || macro.yieldCurves.isNotEmpty) ...[
-              const SizedBox(height: 28),
+              SizedBox(height: context.cntDensity.sectionGap),
               CntSectionCard(
                 embedded: true,
                 title: 'Curva de juros',
-                subtitle: 'Prefixado, juro real e inflação implícita por prazo. A curva pode incluir valores de referência.',
+                subtitle: 'Prefixado, juro real e inflação implícita · pode incluir valores de referência',
                 loadingPlaceholder: macro == null
                     ? const CntBone(1, 260)
                     : null,
@@ -134,7 +138,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                           for (final point in macro.yieldCurves)
                             (
                               label:
-                                  "${point.label} · ${point.provenance['referenceDate'] ?? 'N/D'}",
+                                  "${point.label} · ${point.provenance['referenceDate'] == null ? 'N/D' : CntFormat.dateBr(point.provenance['referenceDate'])}",
                               pre: point.preRatePct,
                               real: point.ipcaRealRatePct,
                               implied: point.impliedInflationPct,
@@ -145,11 +149,10 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 ),
               ),
             ] else
-              const Padding(
-                padding: EdgeInsets.only(top: 14),
-                child: Text(
-                  'Curva de juros indisponível para esta referência.',
-                ),
+              const CntEmptyState(
+                kind: CntEmptyKind.unavailable,
+                title: 'Curva de juros indisponível',
+                message: 'Curva de juros indisponível para esta referência.',
               ),
           ],
         );
@@ -159,31 +162,33 @@ class BcbMacroAndEttjSection extends StatelessWidget {
 }
 
 class _MacroRateTile extends StatelessWidget {
-  const _MacroRateTile({
-    required this.label,
-    required this.value,
-    required this.accent,
-    this.source,
-  });
+  const _MacroRateTile({required this.label, required this.value, this.source});
 
   final String label;
   final String? value;
-  final Color accent;
   final Object? source;
 
   @override
-  Widget build(BuildContext context) => CntMetric(
+  Widget build(BuildContext context) => CntKpiCard(
+    tone: CntCardTone.inset,
     label: label,
-    valueColor: accent,
     value: value == null ? null : Text(value!),
     caption: switch (source) {
-      final Map data => Tooltip(
-        message: "Fonte: ${data['source'] ?? 'não informada'}",
-        child: Text(formatRateSource(data)),
-      ),
+      final Map<dynamic, dynamic> data => _freshness(data),
       _ => null,
     },
   );
+
+  /// De quando é a taxa. A fonte fica no tooltip.
+  static CntFreshness _freshness(Map<dynamic, dynamic> data) {
+    final detail = "Fonte: ${data['source'] ?? 'não informada'}";
+    return data['state'] == 'stale' && data['referenceDate'] != null
+        ? CntFreshness.stale(
+            CntFormat.dateBr(data['referenceDate']),
+            detail: detail,
+          )
+        : CntFreshness.delayed(formatRateSource(data), detail: detail);
+  }
 }
 
 String formatRateSource(Map<dynamic, dynamic> data) {

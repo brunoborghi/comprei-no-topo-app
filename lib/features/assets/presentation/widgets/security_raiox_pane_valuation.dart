@@ -1,324 +1,228 @@
 part of 'security_raiox_pane.dart';
 
-extension _Valuation on _SecurityRaioXPaneState {
-  Widget _buildValuationTab(
-    BuildContext context, {
-    required PortfolioAssetEntity asset,
-    required SecurityValuationResult? valuation,
-    required _ChecklistResult? checklist,
-    required bool isFii,
-    required double? price,
-    required double? vpa,
-    required double? avgDps5y,
-  }) {
-    final c = context.cnt;
-    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
+/// O preço que cada método aceita pagar, e a margem até ele.
+class _PriceCeiling extends StatelessWidget {
+  const _PriceCeiling(this.data, {required this.onDesiredYield});
 
-    final bazinPrice = valuation?.bazinPrice;
-    final grahamPrice = valuation?.grahamPrice;
-    final bazinMargin = valuation?.bazinMarginPct;
-    final grahamMargin = valuation?.grahamMarginPct;
-    final bazinCard = CntCardSurface(
-      tone: CntCardTone.inset,
-      child: Column(
+  final _RaioXData data;
+  final ValueChanged<int> onDesiredYield;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = data.asset, analysis = data.profile.assessment;
+    final isFii = asset.effectiveDisplayProfile.isFii;
+    final (:price, :dy, :lpa, :vpa, :pvp, :avgDps5y, :valuation, checklist: _) =
+        analysis;
+    final pending = data.pending;
+    // Um método basta: o outro diz o que falta nele.
+    final known =
+        valuation != null &&
+        (avgDps5y != null || vpa != null && (isFii || lpa != null));
+    if (!pending && !known) {
+      return CntEmptyState(
+        kind: CntEmptyKind.unavailable,
+        title: 'Análise indisponível',
+        message: _missingAnalysis([
+          if (price == null) 'preço atual',
+          if (lpa == null && !isFii) 'lucro por ação',
+          if (vpa == null)
+            isFii ? 'valor patrimonial por cota' : 'patrimônio por ação',
+          if (avgDps5y == null) 'proventos dos últimos 5 anos',
+          if (dy == null) 'dividend yield',
+        ]),
+      );
+    }
+    final currency = _currencyOf(asset);
+    String money(double value) => currency == CntCurrency.usd
+        ? CntFormat.usd(value)
+        : CntFormat.brl(value);
+    final bazin = _MethodCard(
+      title: 'Preço-teto (Bazin)',
+      explanation: avgDps5y == null
+          ? 'Provento médio (5 anos) ÷ DY desejado'
+          : 'Provento médio (5 anos) ${money(avgDps5y)} ÷ DY desejado',
+      controls: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CntSpace.x1,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Preço-teto pelo método de Bazin',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Provento médio de 5 anos (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : '—'}) ÷ rendimento desejado',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: c.card,
-                  borderRadius: CntRadius.controls,
-                  border: Border.all(color: c.borderSubtle),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final dy in const [6, 7, 8, 10])
-                      CntPressable(
-                        borderRadius: BorderRadius.circular(6),
-                        haptic: CntHapticLevel.selection,
-                        onTap: () => _bloc.add(DesiredYieldChanged(dy)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _desiredDyPct == dy
-                                ? c.primary
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '$dy%',
-                            style: CntTheme.monoNum(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: _desiredDyPct == dy
-                                  ? Colors.white
-                                  : c.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+          Text('DY desejado', style: context.cntText.label),
+          CntChoiceChips<int>(
+            label: 'DY desejado',
+            options: const {6: '6%', 7: '7%', 8: '8%', 10: '10%'},
+            value: data.profile.desiredDyPct,
+            onChanged: onDesiredYield,
           ),
-          const SizedBox(height: 12),
-          if (_pending && bazinPrice == null)
-            const CntAreaSkeleton.custom(
-              label: 'Carregando preço teto',
-              child: CntBone(.65, 24),
-            )
-          else
-            Wrap(
-              spacing: 10,
-              runSpacing: 4,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  bazinPrice != null ? AppFormatters.brl(bazinPrice) : '—',
-                  style: context.cntText.kpiValueSm.copyWith(fontSize: 22),
-                ),
-                if (bazinMargin != null)
-                  Text(
-                    bazinMargin > 0
-                        ? 'Margem ${CntFormat.percent(bazinMargin, decimals: 1, showPlusSign: true)} (Abaixo do teto)'
-                        : '${CntFormat.percent(bazinMargin, decimals: 1)} (Acima do teto)',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: bazinMargin > 0 ? c.positive : c.warning,
-                    ),
-                  )
-                else
-                  Text(
-                    'Sem histórico de proventos',
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
-              ],
-            ),
         ],
       ),
+      target: valuation?.bazinPrice,
+      targetName: 'preço-teto',
+      price: price,
+      marginPct: valuation?.bazinMarginPct,
+      currency: currency,
+      pending: pending,
+      missing: 'Sem histórico de proventos',
+    );
+    final graham = _MethodCard(
+      title: isFii
+          ? 'Valor patrimonial (P/VP de 1,00)'
+          : 'Valor justo (Graham)',
+      explanation: !isFii
+          ? 'Raiz de 22,5 × LPA × VPA'
+          : pvp == null
+          ? 'Patrimônio do fundo ÷ cotas'
+          : 'Patrimônio do fundo ÷ cotas · P/VP ${CntFormat.decimal(pvp)}',
+      target: isFii ? vpa : valuation?.grahamPrice,
+      targetName: isFii ? 'valor patrimonial' : 'valor justo',
+      price: price,
+      marginPct: isFii ? null : valuation?.grahamMarginPct,
+      currency: currency,
+      pending: pending,
+      missing: isFii
+          ? 'Sem valor patrimonial'
+          : 'Sem lucro e patrimônio por ação',
     );
 
-    final grahamCard = CntCardSurface(
-      tone: CntCardTone.inset,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isFii
-                ? 'Valor patrimonial (P/VP de 1,00)'
-                : 'Valor justo pelo método de Graham',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: c.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            isFii && vpa != null && _bloc.state.assessment.pvp != null
-                ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(_bloc.state.assessment.pvp!, decimals: 2)}'
-                : '√(22,5 × lucro por ação × patrimônio por ação)',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          if (_pending && (isFii ? vpa : grahamPrice) == null)
-            const CntAreaSkeleton.custom(
-              label: 'Carregando valor justo',
-              child: CntBone(.65, 24),
-            )
-          else
-            Wrap(
-              spacing: 10,
-              runSpacing: 4,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  isFii && vpa != null
-                      ? AppFormatters.brl(vpa)
-                      : grahamPrice != null
-                      ? AppFormatters.brl(grahamPrice)
-                      : '—',
-                  style: context.cntText.kpiValueSm.copyWith(fontSize: 22),
-                ),
-                if (grahamMargin != null)
-                  Text(
-                    grahamMargin > 0
-                        ? 'Margem ${CntFormat.percent(grahamMargin, decimals: 1, showPlusSign: true)}'
-                        : '${CntFormat.percent(grahamMargin, decimals: 1)} sobre valor justo',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: grahamMargin > 0 ? c.positive : c.warning,
-                    ),
-                  )
-                else
-                  Text(
-                    'Não aplicável',
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 600) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: bazinCard),
-                  const SizedBox(width: 14),
-                  Expanded(child: grahamCard),
-                ],
-              );
-            }
-            return Column(
+    return LayoutBuilder(
+      builder: (context, box) =>
+          box.maxWidth >= MediaQuery.textScalerOf(context).scale(560)
+          ? CntEqualHeightRow(gap: CntSpace.x3, children: [bazin, graham])
+          : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [bazinCard, const SizedBox(height: 12), grahamCard],
-            );
-          },
-        ),
-        const SizedBox(height: 20),
+              spacing: CntSpace.x3,
+              children: [bazin, graham],
+            ),
+    );
+  }
+}
 
-        if (checklist != null) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+/// Um método de avaliação: o preço que ele aceita e quanto falta até ele.
+class _MethodCard extends StatelessWidget {
+  const _MethodCard({
+    required this.title,
+    required this.explanation,
+    required this.target,
+    required this.targetName,
+    required this.price,
+    required this.marginPct,
+    required this.currency,
+    required this.pending,
+    required this.missing,
+    this.controls,
+  });
+
+  final String title, explanation, targetName, missing;
+  final Widget? controls;
+  final double? target, price, marginPct;
+  final CntCurrency currency;
+  final bool pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText, c = context.cnt;
+    final target = this.target, margin = marginPct;
+    return CntCardSurface(
+      tone: CntCardTone.inset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x3,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x0_5,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Checklist fundamentalista',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      '${checklist.passed} de ${checklist.items.length} critérios aprovados',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
+              Text(title, style: t.bodyStrong),
               Text(
-                '${checklist.score}/100',
-                style: CntTheme.monoNum(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: checklist.score >= 82
-                      ? c.positive
-                      : checklist.score >= 62
-                      ? c.info
-                      : c.warning,
-                ),
+                explanation,
+                style: t.caption.copyWith(color: c.textSecondary),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: CntRadius.cards,
-              border: Border.all(color: c.borderSubtle),
-            ),
-            child: Column(
-              children: [
-                for (var i = 0; i < checklist.items.length; i++) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          checklist.items[i].passed
-                              ? LucideIcons.circleCheck
-                              : LucideIcons.circleX,
-                          size: 16,
-                          color: checklist.items[i].passed
-                              ? c.positive
-                              : c.warning,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            checklist.items[i].label,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: c.textPrimary,
-                            ),
+          ?controls,
+          CntPending(
+            loading: pending && target == null,
+            label: 'Carregando $targetName',
+            placeholder: const CntBone(.65, CntSpace.x6),
+            child: target == null
+                ? Text(missing, style: t.body.copyWith(color: c.textSecondary))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CntSpace.x3,
+                    children: [
+                      Wrap(
+                        spacing: CntSpace.x3,
+                        runSpacing: CntSpace.x1,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          CntAmount(
+                            target,
+                            currency: currency,
+                            size: CntAmountSize.kpiSm,
+                            masked: false,
                           ),
+                          if (margin != null)
+                            CntDelta(margin, decimals: 1, period: 'de margem'),
+                        ],
+                      ),
+                      if (price != null)
+                        CntRangeBar(
+                          value: price,
+                          min: 0,
+                          max: target,
+                          minName: 'zero',
+                          maxName: targetName,
+                          inline: true,
+                          currency: currency,
                         ),
-                        Text(
-                          isMasked &&
-                                  (checklist.items[i].label.startsWith(
-                                        'Rentabilidade',
-                                      ) ||
-                                      checklist.items[i].label.startsWith(
-                                        'Concentração',
-                                      ))
-                              ? '•••'
-                              : checklist.items[i].metric,
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
-                  if (i < checklist.items.length - 1)
-                    Divider(height: 1, color: c.borderSubtle),
-                ],
-              ],
-            ),
           ),
-          const SizedBox(height: 20),
-
-          context.watch<AssetAnalysisBuilder>()(asset: asset),
         ],
-      ],
+      ),
+    );
+  }
+}
+
+class _Checklist extends StatelessWidget {
+  const _Checklist(this.result);
+  final _ChecklistResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = result.items.length - 1;
+    return CntSectionCard(
+      embedded: true,
+      title: 'Checklist fundamentalista',
+      subtitle:
+          '${result.passed} de ${result.items.length} critérios aprovados',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x3,
+        children: [
+          CntMeter.linear(
+            result.score.toDouble(),
+            label: 'Nota do checklist',
+            bands: _ChecklistResult.bands,
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, item) in result.items.indexed)
+                CntDataRow(
+                  divider: i < last,
+                  child: CntRecord(
+                    leading: CntIcon(
+                      item.passed ? CntIcons.success : CntIcons.error,
+                      tone: item.passed ? CntTone.positive : CntTone.warning,
+                      label: item.passed ? 'Aprovado' : 'Reprovado',
+                    ),
+                    title: Text(item.label),
+                    subtitle: Text(item.why),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

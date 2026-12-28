@@ -21,6 +21,7 @@ Registradas em `openspec/flutter-overrides.md` no Repo B:
 - `lib/features/**/presentation/widgets/`
 - `lib/core/widgets/app_shell.dart`
 - `lib/core/theme/`
+- `assets/charts/tv_chart.html`
 
 Todas as evoluções futuras de spec no Repo A (AI Studio) devem respeitar integralmente os ajustes multiplataforma, responsividade mobile/tablet/desktop, gestos e animações nessas pastas.
 
@@ -29,8 +30,16 @@ Todas as evoluções futuras de spec no Repo A (AI Studio) devem respeitar integ
 - **Estado & DI:** `flutter_bloc: ^9.1.4`, `bloc_concurrency: ^0.3.2`, `equatable: ^2.1.0`, `get_it: ^9.3.0`, `injectable: ^3.0.0`
 - **Roteamento:** `go_router: ^18.2.1`
 - **Rede & Auth:** `dio: ^5.11.1` (`lib/core/network/dio_client.dart` + `cnt_auth_client.dart`), `firebase_core: ^5.3.0`, `firebase_auth: ^7.2.0`, `google_sign_in: ^7.2.0`, `cloud_firestore: ^7.3.0`
-- **Gráficos & Mídia:** `syncfusion_flutter_charts: ^36.1.28`, `fl_chart: ^1.3.2`, `webview_flutter: ^4.14.1`, `web: ^1.1.2`, `flutter_svg: ^2.6.0`, `lucide_icons_flutter: ^4.0.5`
-- **Arquivos & Utilitários:** `file_picker: ^13.6.3`, `excel: ^4.0.6`, `csv: ^8.1.0`, `share_plus: ^13.3.1`, `url_launcher: ^6.3.3`, `shared_preferences: ^2.5.6`, `google_fonts: ^9.0.0`, `intl: ^0.20.3`, `material_ui: ^1.1.0`
+- **Gráficos & Mídia:** `fl_chart: ^1.3.2`, `webview_flutter: ^4.14.1`, `web: ^1.1.2`, `flutter_svg: ^2.6.0`, `lucide_icons_flutter: ^4.0.5`
+- **Arquivos & Utilitários:** `file_picker: ^13.6.3`, `excel_community: ^2.6.2`, `share_plus: ^13.3.1`, `url_launcher: ^6.3.3`, `shared_preferences: ^2.5.6`, `intl: ^0.20.3`, `material_ui: ^1.14.0`. As fontes são embarcadas em `assets/fonts`
+
+## 3.1 Design system (mudança `ds-cume`, 28/12/2026)
+
+- **Fonte dos valores:** `lib/core/theme`, publicada em `openspec/contracts/design-tokens.json` 4.0.0. Textos em `docs/design-system/`.
+- **Leitura:** duas visões (Técnica e Fundamentos), Tabela em Meus ativos a partir de `1200px` e preferências "Mostrar leitura dos gráficos" e "Tom descontraído", desligadas por padrão, todas guardadas só no aparelho.
+- **Gráficos:** componentes próprios de `lib/core/widgets`, com `fl_chart` ou `CustomPainter`, e TradingView `lightweight-charts` local para velas, com as compras do titular marcadas.
+- **Valores ocultos:** só dinheiro e quantidade são cobertos.
+- **Verificação:** imagens de referência em `test/golden` e verificadores em `tool/design`.
 
 ## 4. Integrações Reconciliadas na Branch `feat/integracao-api-dotnet10`
 

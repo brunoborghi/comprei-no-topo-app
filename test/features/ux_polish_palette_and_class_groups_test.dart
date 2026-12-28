@@ -46,56 +46,59 @@ void main() {
       expect(service.groupByClass(const []), isEmpty);
     });
 
-    test('groups assets by class sorted by total balance with exact metrics', () {
-      final assets = [
-        _asset(
-          id: '1',
-          ticker: 'ITUB4',
-          assetClass: AssetClass.acoesBr,
-          balanceBrl: 60000,
-          investedBrl: 50000,
-          dy12m: 6.0,
-        ),
-        _asset(
-          id: '2',
-          ticker: 'WEGE3',
-          assetClass: AssetClass.acoesBr,
-          balanceBrl: 40000,
-          investedBrl: 30000,
-          dy12m: 1.5,
-        ),
-        _asset(
-          id: '3',
-          ticker: 'HGLG11',
-          assetClass: AssetClass.fiis,
-          balanceBrl: 50000,
-          investedBrl: 55000,
-          dy12m: 9.0,
-        ),
-      ];
+    test(
+      'groups assets by class sorted by total balance with exact metrics',
+      () {
+        final assets = [
+          _asset(
+            id: '1',
+            ticker: 'ITUB4',
+            assetClass: AssetClass.acoesBr,
+            balanceBrl: 60000,
+            investedBrl: 50000,
+            dy12m: 6.0,
+          ),
+          _asset(
+            id: '2',
+            ticker: 'WEGE3',
+            assetClass: AssetClass.acoesBr,
+            balanceBrl: 40000,
+            investedBrl: 30000,
+            dy12m: 1.5,
+          ),
+          _asset(
+            id: '3',
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            balanceBrl: 50000,
+            investedBrl: 55000,
+            dy12m: 9.0,
+          ),
+        ];
 
-      final groups = service.groupByClass(assets, portfolioTotalBrl: 150000);
-      expect(groups.length, 2);
+        final groups = service.groupByClass(assets, portfolioTotalBrl: 150000);
+        expect(groups.length, 2);
 
-      // Ações BR first (100k > 50k)
-      final acoes = groups[0];
-      expect(acoes.assetClass, AssetClass.acoesBr);
-      expect(acoes.assetCount, 2);
-      expect(acoes.totalBalanceBrl, closeTo(100000, 0.01));
-      expect(acoes.totalInvestedBrl, closeTo(80000, 0.01));
-      expect(acoes.profitBrl, closeTo(20000, 0.01));
-      expect(acoes.profitPct, closeTo(25.0, 0.01));
-      expect(acoes.portfolioWeightPct, closeTo(66.67, 0.05));
-      expect(acoes.weightedDy12mPct, closeTo(4.2, 0.01));
-      expect(acoes.assets.first.ticker, 'ITUB4');
+        // Ações BR first (100k > 50k)
+        final acoes = groups[0];
+        expect(acoes.assetClass, AssetClass.acoesBr);
+        expect(acoes.assetCount, 2);
+        expect(acoes.totalBalanceBrl, closeTo(100000, 0.01));
+        expect(acoes.totalInvestedBrl, closeTo(80000, 0.01));
+        expect(acoes.profitBrl, closeTo(20000, 0.01));
+        expect(acoes.profitPct, closeTo(25.0, 0.01));
+        expect(acoes.portfolioWeightPct, closeTo(66.67, 0.05));
+        expect(acoes.weightedDy12mPct, closeTo(4.2, 0.01));
+        expect(acoes.assets.first.ticker, 'ITUB4');
 
-      // FIIs second (50k)
-      final fiis = groups[1];
-      expect(fiis.assetClass, AssetClass.fiis);
-      expect(fiis.assetCount, 1);
-      expect(fiis.profitBrl, closeTo(-5000, 0.01));
-      expect(fiis.portfolioWeightPct, closeTo(33.33, 0.05));
-    });
+        // FIIs second (50k)
+        final fiis = groups[1];
+        expect(fiis.assetClass, AssetClass.fiis);
+        expect(fiis.assetCount, 1);
+        expect(fiis.profitBrl, closeTo(-5000, 0.01));
+        expect(fiis.portfolioWeightPct, closeTo(33.33, 0.05));
+      },
+    );
   });
 
   group('Theme palette & loader color', () {
@@ -162,26 +165,25 @@ void main() {
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
 
-      Container findDrawerShell() => tester.widgetList<Container>(
-            find.byType(Container),
-          ).firstWhere((w) {
+      Container findDrawerShell() =>
+          tester.widgetList<Container>(find.byType(Container)).firstWhere((w) {
             final dec = w.decoration;
-            return dec is BoxDecoration &&
-                (dec.color == CntColors.dark.surface ||
-                    dec.color == CntColors.light.surface);
+            return dec is ShapeDecoration &&
+                (dec.color == CntColors.dark.overlay ||
+                    dec.color == CntColors.light.overlay);
           });
 
       expect(
-        (findDrawerShell().decoration as BoxDecoration).color,
-        CntColors.dark.surface,
+        (findDrawerShell().decoration as ShapeDecoration).color,
+        CntColors.dark.overlay,
       );
 
       await tester.tap(find.text('Trocar para Claro'));
       await tester.pumpAndSettle();
 
       expect(
-        (findDrawerShell().decoration as BoxDecoration).color,
-        CntColors.light.surface,
+        (findDrawerShell().decoration as ShapeDecoration).color,
+        CntColors.light.overlay,
       );
     });
 
@@ -209,11 +211,11 @@ void main() {
       );
 
       final sliderTheme = tester.widget<SliderTheme>(find.byType(SliderTheme));
-      expect(sliderTheme.data.trackHeight, 2);
-      expect(sliderTheme.data.trackShape, isA<RectangularSliderTrackShape>());
-      final thumb = sliderTheme.data.thumbShape! as RoundSliderThumbShape;
-      expect(thumb.enabledThumbRadius, 6);
-      expect(thumb.elevation, 0);
+      expect(sliderTheme.data.trackHeight, 4);
+      expect(
+        sliderTheme.data.thumbShape!.getPreferredSize(true, true),
+        const Size.square(16),
+      );
       expect(
         tester.getSize(find.byType(Slider)).height,
         greaterThanOrEqualTo(44),

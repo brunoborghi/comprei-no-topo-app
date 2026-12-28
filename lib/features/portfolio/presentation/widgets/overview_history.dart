@@ -6,6 +6,7 @@ import '../../domain/entities/management_report.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 
 /// Both views share the same calendar window. Only a contiguous run may be
 /// drawn as a line. A missing month ends the run, never a zero-value point.
@@ -111,63 +112,32 @@ class OverviewHistory {
     List<MonthlyWealthPointEntity> history,
     ReturnReport? report,
     int? limit, {
-    ({String month, double balance, double invested})? current,
+    CurrentBalance? current,
     bool omitCurrent = false,
   }) {
-    final byMonth = {
-      for (final p in history)
-        p.month: WealthPoint(
-          label: CntFormat.monthKey(p.label),
-          wealth: p.wealthBrl,
-          invested: p.investedBrl,
-        ),
-    };
-    for (final point in report?.portfolio?.points ?? const <ReturnPoint>[]) {
-      final input = point.input;
-      final month = input.month, capital = input.capital;
-      if (month == null ||
-          ManagementReport.monthIndex(month) == null ||
-          capital == null) {
-        continue;
-      }
-      byMonth.putIfAbsent(
-        month,
-        () => WealthPoint(
-          label: CntFormat.monthKey(month),
-          wealth: input.balance,
-          invested: capital,
-        ),
-      );
-    }
-    // A position without a price would draw a loss that never happened.
-    if (omitCurrent && current != null) byMonth.remove(current.month);
-    final keys = byMonth.keys.toList()..sort();
-    // Only the provisional point may follow live quotes from the overview.
-    final last = report?.management.daily?.months.lastOrNull;
-    final through = report?.through;
-    if (current != null &&
-        current.balance.isFinite &&
-        current.balance > 0 &&
-        current.invested.isFinite &&
-        keys.lastOrNull == current.month &&
-        through != null &&
-        through.startsWith('${current.month}-') &&
-        last != null &&
-        last.month == current.month &&
-        last.provisional) {
-      byMonth[current.month] = WealthPoint(
-        label: byMonth[current.month]!.label,
-        wealth: current.balance,
-        invested: current.invested,
-      );
-    }
-    return keys.reversed
-        .take(limit ?? keys.length)
-        .map((k) => byMonth[k]!)
-        .toList()
-        .reversed
-        .toList();
+    final months = WealthHistory.wallet(
+      history,
+      report,
+      current: current,
+      omitCurrent: omitCurrent,
+    );
+    return points(
+      limit == null || months.length <= limit
+          ? months
+          : months.sublist(months.length - limit),
+    );
   }
+
+  static List<WealthPoint> points(Iterable<MonthBalance> months) => [
+    for (final p in months)
+      WealthPoint(
+        label: CntFormat.monthKey(p.label),
+        date: p.date,
+        wealth: p.wealth,
+        invested: p.invested,
+        contribution: p.contribution,
+      ),
+  ];
 
   const OverviewHistory(this.wealth, this.returns, this.months);
   final List<WealthPoint> wealth;

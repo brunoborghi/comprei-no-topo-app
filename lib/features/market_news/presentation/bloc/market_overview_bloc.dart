@@ -11,14 +11,18 @@ sealed class MarketOverviewEvent {
 }
 
 final class OverviewFocusRequested extends MarketOverviewEvent {
-  const OverviewFocusRequested();
+  const OverviewFocusRequested({this.retry = false});
+
+  /// Lê de novo depois de uma falha.
+  final bool retry;
 }
 
 final class OverviewNewsRequested extends MarketOverviewEvent {
-  OverviewNewsRequested(Iterable<String> tickers)
+  OverviewNewsRequested(Iterable<String> tickers, {this.retry = false})
     : tickers = List.unmodifiable(tickers);
 
   final List<String> tickers;
+  final bool retry;
 }
 
 final class MarketOverviewState extends Equatable {
@@ -38,12 +42,18 @@ final class MarketOverviewBloc
   MarketOverviewBloc(LiveMarketRepository repository)
     : super(const MarketOverviewState()) {
     on<OverviewFocusRequested>((event, emit) async {
+      if (event.retry && (state.focus?.isErr ?? false)) {
+        emit(MarketOverviewState(news: state.news));
+      }
       if (state.focus != null) return;
       final result = await repository.fetchFocusIndicators(read: _focus);
       if (isClosed || emit.isDone) return;
       emit(MarketOverviewState(focus: result, news: state.news));
     }, transformer: droppable());
     on<OverviewNewsRequested>((event, emit) async {
+      if (event.retry && (state.news?.isErr ?? false)) {
+        emit(MarketOverviewState(focus: state.focus));
+      }
       if (state.news != null) return;
       final result = await repository.fetchNews(
         portfolioTickers: event.tickers,

@@ -146,6 +146,40 @@ final class InstrumentReturn extends Equatable {
   ];
 }
 
+/// Management cumulative return of one asset class, as declared by the API. A blocked
+/// month is skipped and counted; the app never recomputes the rate.
+final class ClassReturn extends Equatable {
+  ClassReturn({
+    required this.key,
+    this.linkedPct,
+    this.linkedQuality,
+    this.from,
+    this.months = 0,
+    this.blockedMonths = 0,
+    Map<String, int> estimates = const {},
+    this.blocker,
+    this.blockerMonth,
+  }) : estimates = Map<String, int>.unmodifiable(estimates);
+  final String key;
+  final double? linkedPct;
+  final String? linkedQuality, from, blocker, blockerMonth;
+  final int months, blockedMonths;
+  final Map<String, int> estimates;
+
+  @override
+  List<Object?> get props => [
+    key,
+    linkedPct,
+    linkedQuality,
+    from,
+    months,
+    blockedMonths,
+    estimates,
+    blocker,
+    blockerMonth,
+  ];
+}
+
 /// One response only. Risk follows the return revision. Evidence follows the ledger.
 final class ReturnReport extends Equatable {
   ReturnReport({
@@ -159,6 +193,7 @@ final class ReturnReport extends Equatable {
     Iterable<ReturnSeries> classes = const [],
     Iterable<ReturnSeries> instruments = const [],
     Iterable<InstrumentReturn> instrumentReturns = const [],
+    Iterable<ClassReturn>? classReturns,
     required this.management,
     required this.legacy,
     this.risk,
@@ -166,7 +201,10 @@ final class ReturnReport extends Equatable {
     this.incomeEvidenceUnavailable,
   }) : classes = List.unmodifiable(classes),
        instruments = List.unmodifiable(instruments),
-       instrumentReturns = List.unmodifiable(instrumentReturns);
+       instrumentReturns = List.unmodifiable(instrumentReturns),
+       classReturns = classReturns == null
+           ? null
+           : List.unmodifiable(classReturns);
   final String? version, revision, through, quality, method;
   final int? qualityVersion;
   final ReturnSeries? portfolio;
@@ -174,6 +212,18 @@ final class ReturnReport extends Equatable {
 
   /// Empty for reports written before the API published the per-instrument summary.
   final List<InstrumentReturn> instrumentReturns;
+
+  /// Null for reports written before the API published the per-class summary.
+  final List<ClassReturn>? classReturns;
+
+  /// The declared return of the class with this label, when the API published one.
+  ClassReturn? classReturn(String label) {
+    for (final item in classReturns ?? const <ClassReturn>[]) {
+      if (item.key == label) return item;
+    }
+    return null;
+  }
+
   final ManagementReport management;
   final bool legacy;
   final RiskReport? risk;
@@ -190,6 +240,7 @@ final class ReturnReport extends Equatable {
     classes: classes,
     instruments: instruments,
     instrumentReturns: instrumentReturns,
+    classReturns: classReturns,
     management: management,
     legacy: legacy,
     risk: risk,
@@ -208,6 +259,7 @@ final class ReturnReport extends Equatable {
     classes,
     instruments,
     instrumentReturns,
+    classReturns,
     management,
     legacy,
     risk,

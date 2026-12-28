@@ -2,13 +2,16 @@ import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/services/asset_class_summary_service.dart';
+import 'asset_perspectives.dart';
 
 /// Uses the same column widths for the labels and the class summaries.
 class AssetClassRow extends StatelessWidget {
@@ -16,7 +19,7 @@ class AssetClassRow extends StatelessWidget {
     super.key,
     required this.group,
     required this.classReturn,
-    required this.masked,
+    this.returnNote,
     required this.expanded,
     required this.onToggle,
   });
@@ -24,26 +27,20 @@ class AssetClassRow extends StatelessWidget {
   const AssetClassRow.labels({super.key})
     : group = null,
       classReturn = null,
-      masked = false,
+      returnNote = null,
       expanded = false,
       onToggle = null;
 
+  /// Barra do peso, na tabela e no celular, e coluna do percentual.
+  static const _bar = 128.0, _barCompact = 54.0, _share = 62.0;
+
   final AssetClassGroupSummary? group;
   final double? classReturn;
-  final bool masked, expanded;
-  final VoidCallback? onToggle;
 
-  static IconData _icon(AssetClass type) => switch (type) {
-    AssetClass.fiis => LucideIcons.building2,
-    AssetClass.acoesBr => LucideIcons.chartCandlestick,
-    AssetClass.stocksEua => LucideIcons.badgeDollarSign,
-    AssetClass.bdrs => LucideIcons.globe,
-    AssetClass.rendaFixa => LucideIcons.scrollText,
-    AssetClass.tesouro => LucideIcons.landmark,
-    AssetClass.previdenciaOutros => LucideIcons.piggyBank,
-    AssetClass.cripto => LucideIcons.bitcoin,
-    AssetClass.etfs => LucideIcons.layers,
-  };
+  /// Quality of [classReturn] or why it is missing, as declared by the API.
+  final String? returnNote;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +50,6 @@ class AssetClassRow extends StatelessWidget {
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
         final wide = width >= 880;
-        final chevron = Icon(
-          expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
-          size: 16,
-          color: expanded ? c.primary : c.textSecondary,
-        );
         Widget columns(
           Widget name,
           Widget weight,
@@ -73,19 +65,18 @@ class AssetClassRow extends StatelessWidget {
             ),
           );
           return Row(
-            spacing: 14,
+            spacing: CntSpace.x4,
             children: [
               cell(33, name, left: true),
               cell(23, weight),
               cell(15, variation),
               cell(16, profitability),
               cell(19, balance),
-              if (data == null) const SizedBox(width: 16) else chevron,
             ],
           );
         }
 
-        final inset = wide ? 20.0 : 14.0;
+        const inset = CntSpace.x4;
         if (data == null) {
           if (!wide) return const SizedBox.shrink();
           Widget label(String title) =>
@@ -94,10 +85,12 @@ class AssetClassRow extends StatelessWidget {
             inset: inset,
             child: columns(
               Padding(
-                padding: const EdgeInsets.only(left: 47),
+                padding: const EdgeInsets.only(
+                  left: CntDataRow.disclosureWidth + CntSpace.x5,
+                ),
                 child: label('Classe de ativo'),
               ),
-              label('Peso na carteira'),
+              label('% da carteira'),
               label(CntTerm.resultadoSobreCusto.shortLabel),
               label(CntTerm.rentabilidade.shortLabel),
               label('Saldo'),
@@ -105,11 +98,6 @@ class AssetClassRow extends StatelessWidget {
           );
         }
         final color = c.assetClassColor(data.assetClass.label);
-        final ink = Color.lerp(
-          color,
-          c.textPrimary,
-          c.isDarkPalette ? .16 : .25,
-        )!;
         final gaps = data.assets.where((a) => a.hasPricingGap).length;
         final unpriced = data.unpricedCount;
         final partial = !data.hasValue
@@ -119,132 +107,73 @@ class AssetClassRow extends StatelessWidget {
             : gaps > 0
             ? '$gaps de ${data.assetCount} sem custo'
             : null;
-        final dy = !masked && data.weightedDy12mPct > 0
-            ? 'Rend. 12m ${CntFormat.percent(data.weightedDy12mPct, decimals: 1)}'
+        final dy = data.weightedDy12mPct > 0
+            ? 'DY ${CntFormat.percent(data.weightedDy12mPct, decimals: 1)}'
             : null;
         final name = Row(
           children: [
+            CntDisclosureArrow(expanded, size: CntIconSize.xs),
+            const SizedBox(width: CntSpace.x2),
             Container(
-              width: 4,
-              height: wide ? 32 : 24,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(4),
-              ),
+              width: CntSpace.x2,
+              height: CntSpace.x2,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 10),
-            if (wide || width >= 480) ...[
-              Icon(_icon(data.assetClass), size: 21, color: color),
-              const SizedBox(width: 12),
-            ],
+            const SizedBox(width: CntSpace.x3),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: CntSpace.x2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(
-                        child: Text(
-                          data.assetClass.label,
-                          style: t.bodySemiBold,
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: color.withValues(
-                            alpha: c.isDarkPalette ? .18 : .11,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        child: Text(
-                          '${data.assetCount}',
-                          semanticsLabel: CntFormat.plural(
-                            data.assetCount,
-                            'ativo',
-                            'ativos',
-                          ),
-                          style: t.micro.copyWith(
-                            color: ink,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                      Text(data.assetClass.label, style: t.bodyStrong),
+                      CntCount(data.assetCount),
                     ],
                   ),
-                  if (partial != null || dy != null)
-                    Text([?partial, ?dy].join(' · '), style: t.micro),
+                  if (partial != null || dy != null || returnNote != null)
+                    Text(
+                      [?partial, ?dy, ?returnNote].join(' · '),
+                      style: t.caption.copyWith(color: c.textSecondary),
+                    ),
                 ],
               ),
             ),
           ],
         );
-        final balance = CntMaskedValue(
-          data.hasValue ? AppFormatters.brl(data.totalBalanceBrl) : 'Sem preço',
-          maxLines: null,
-          overflow: TextOverflow.clip,
-          style: t.tableValue.copyWith(color: c.textPrimary),
-        );
-        Widget change(double? value, CntTerm term) {
-          final prefix = wide ? '' : '${term.shortLabel} ';
-          return CntMaskedValue(
-            '$prefix${value == null ? '—' : AppFormatters.percent(value)}',
-            placeholder: '$prefix•••',
-            maxLines: null,
-            overflow: TextOverflow.clip,
-            style: t.labelSemiBold.copyWith(
-              color: masked || value == null || value == 0
-                  ? c.textSecondary
-                  : value > 0
-                  ? c.positive
-                  : c.negative,
-            ),
-          );
-        }
-
-        final variation = change(data.profitPct, CntTerm.resultadoSobreCusto);
-        final profitability = change(classReturn, CntTerm.rentabilidade);
+        final balance = data.hasValue
+            ? CntAmount(data.totalBalanceBrl, size: CntAmountSize.body)
+            : Text('Sem preço', style: t.bodyStrong);
+        final share = CntFormat.percent(data.portfolioWeightPct, decimals: 1);
         final weight = Row(
           mainAxisSize: MainAxisSize.min,
+          spacing: CntSpace.x2,
           children: [
-            if (!masked && data.hasValue) ...[
+            if (data.hasValue)
               Flexible(
                 child: SizedBox(
-                  width: wide
-                      ? 128
-                      : width < 360
-                      ? 34
-                      : 54,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: (data.portfolioWeightPct / 100).clamp(0.0, 1.0),
-                      color: color,
-                      backgroundColor: color.withValues(
-                        alpha: c.isDarkPalette ? .20 : .10,
-                      ),
-                      minHeight: 5,
-                    ),
+                  width: wide ? _bar : _barCompact,
+                  child: CntProgress.weight(
+                    data.portfolioWeightPct,
+                    max: 100,
+                    text: '$share da carteira',
+                    color: color,
+                    mini: true,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-            ],
             SizedBox(
-              width: wide ? MediaQuery.textScalerOf(context).scale(62) : null,
-              child: Text(
-                masked
-                    ? '•••%'
-                    : !data.hasValue
-                    ? '—'
-                    : CntFormat.percent(data.portfolioWeightPct, decimals: 1),
-                textAlign: TextAlign.end,
-                style: t.labelSemiBold.copyWith(fontFeatures: CntTheme.tabular),
+              width: wide
+                  ? MediaQuery.textScalerOf(context).scale(_share)
+                  : null,
+              child: ExcludeSemantics(
+                excluding: data.hasValue,
+                child: Text(
+                  data.hasValue ? share : CntFormat.missing,
+                  maxLines: 1,
+                  style: t.labelStrong.copyWith(fontFeatures: CntTheme.tabular),
+                ),
               ),
             ),
           ],
@@ -256,58 +185,72 @@ class AssetClassRow extends StatelessWidget {
             onTap: onToggle,
             haptic: CntHapticLevel.selection,
             borderRadius: BorderRadius.zero,
+            pressedScale: 1,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 60),
-              color: expanded
-                  ? color.withValues(alpha: c.isDarkPalette ? .09 : .045)
-                  : null,
-              padding: EdgeInsets.symmetric(horizontal: inset, vertical: 12),
+              constraints: BoxConstraints(
+                minHeight: context.cntDensity.rowMinHeight,
+              ),
+              color: expanded ? c.elevated : null,
+              padding: const EdgeInsets.symmetric(
+                horizontal: inset,
+                vertical: CntSpace.x3,
+              ),
               child: wide
-                  ? columns(name, weight, variation, profitability, balance)
+                  ? columns(
+                      name,
+                      weight,
+                      CntDelta(data.profitPct),
+                      CntDelta(classReturn),
+                      balance,
+                    )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: CntSpace.x2,
                       children: [
                         if (narrow) ...[
-                          Row(
-                            children: [
-                              Expanded(child: name),
-                              chevron,
-                            ],
-                          ),
-                          const SizedBox(height: 6),
+                          name,
                           balance,
                         ] else
                           Row(
+                            spacing: CntSpace.x2,
                             children: [
                               Expanded(child: name),
-                              const SizedBox(width: 8),
                               ConstrainedBox(
                                 constraints: BoxConstraints(
                                   maxWidth: box.maxWidth * .46,
                                 ),
                                 child: balance,
                               ),
-                              const SizedBox(width: 4),
-                              chevron,
                             ],
                           ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            weight,
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              spacing: 2,
-                              children: [
-                                variation,
-                                if (classReturn != null) profitability,
-                              ],
-                            ),
-                          ],
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: CntDataRow.disclosureWidth,
+                          ),
+                          child: Wrap(
+                            spacing: CntSpace.x3,
+                            runSpacing: CntSpace.x1,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              weight,
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  PositionResult(
+                                    CntTerm.resultadoSobreCusto,
+                                    data.profitPct,
+                                  ),
+                                  if (classReturn != null)
+                                    PositionResult(
+                                      CntTerm.rentabilidade,
+                                      classReturn,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

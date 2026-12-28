@@ -1,7 +1,7 @@
 /// Reader text for the reason codes of the return reports.
 String returnReasonLabel(String code) => switch (code) {
   'missing_price' || 'missing_close' => 'Sem preço de fechamento',
-  'missing_open' => 'Sem saldo inicial',
+  'missing_open' || 'missing_opening' => 'Sem saldo inicial',
   'missing_cost' => 'Custo indisponível',
   'missing_flow' => 'Movimentação sem conversão',
   'missing_fx' => 'Cotação de câmbio indisponível',
@@ -34,6 +34,11 @@ String returnReasonLabel(String code) => switch (code) {
   'nonpositive_base' => 'Base nula ou negativa',
   'income_coverage' || 'income_review' => 'Proventos pendentes de revisão',
   'known_payments_only' => 'Apenas proventos conhecidos',
+  'ex_date_income' => 'Provento estimado pela data-ex',
+  'ptax_cost' => 'Custo convertido pelo dólar oficial',
+  'asset_curve' => 'Curva do cadastro',
+  'daily_curve' => 'Rendimento diário da curva',
+  'predecessor' => 'Inclui o código anterior',
   'ledger_cost' || 'split_cost' => 'Custo remanescente',
   'estimated_opening' => 'Abertura estimada',
   'carried_price' || 'repeated_price' => 'Última cotação disponível',
@@ -46,6 +51,21 @@ String returnReasonLabel(String code) => switch (code) {
   'split_basis' => 'Desdobramento sem preço comparável',
   'unknown_basis' || 'conversion_basis' => 'Posição sem base de cálculo',
   _ => 'Outros dados do cálculo',
+};
+
+/// Line under a class name about its declared cumulative return. Null when the rate is
+/// verified or the API gave no reason.
+String? classReturnNote({
+  required String? quality,
+  required int blockedMonths,
+  String? blocker,
+}) => switch (quality) {
+  'estimated' => 'Rentabilidade estimada',
+  'partial' =>
+    'Rentabilidade com $blockedMonths ${blockedMonths == 1 ? 'mês' : 'meses'} sem dado',
+  'unavailable' when blocker != null && blocker.isNotEmpty =>
+    'Sem rentabilidade: ${returnReasonLabel(blocker)}',
+  _ => null,
 };
 
 /// Qualifier after an asset's cumulative return: the estimate mark, or why it is missing.

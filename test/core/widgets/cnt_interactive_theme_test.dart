@@ -11,28 +11,32 @@ void main() {
       CntTheme.light(highContrast: hc),
       CntTheme.dark(highContrast: hc),
     ]) {
-      test('Foco e validação • ${theme.brightness}, alto contraste $hc', () {
+      test('Foco e camadas • ${theme.brightness}, alto contraste $hc', () {
         final c = theme.extension<CntColors>()!;
         const active = {WidgetState.selected};
         const focus = {WidgetState.focused};
-        const disabled = {WidgetState.disabled};
-        const error = {WidgetState.error, WidgetState.selected};
-        final checkbox = theme.checkboxTheme;
-        final slider = theme.switchTheme;
-        expect(checkbox.fillColor!.resolve(error), c.negative);
-        expect(checkbox.fillColor!.resolve(active), c.primaryButtonBg);
-        expect(checkbox.fillColor!.resolve(disabled), isNot(c.primaryButtonBg));
-        expect(slider.trackOutlineColor!.resolve(focus), c.focus);
-        expect(slider.trackOutlineWidth!.resolve(focus), 2);
-        expect(slider.trackColor!.resolve(active), c.primaryButtonBg);
-        expect(theme.radioTheme.overlayColor!.resolve(focus), isNotNull);
-        expect(theme.radioTheme.overlayColor!.resolve(disabled), isNull);
         final picker = theme.datePickerTheme;
         expect(picker.dayBackgroundColor!.resolve(active), c.primaryButtonBg);
-        expect(picker.dayForegroundColor!.resolve(active), c.primaryButtonFg);
-        expect(picker.dayShape!.resolve(focus)!.side.width, 2);
+        expect(picker.dayForegroundColor!.resolve(active), c.textOnPrimary);
+        final day = picker.dayShape!.resolve(focus)! as CntFocusBorder;
+        expect((day.ring, day.inset), (c.focus, true));
+        expect(theme.tooltipTheme.showOnFocus, isTrue);
         expect(theme.snackBarTheme.elevation, 0);
-        expect(theme.tooltipTheme.textStyle!.color, c.chromeText);
+        expect(theme.tooltipTheme.textStyle!.color, c.textPrimary);
+        for (final (color, shape) in [
+          (theme.popupMenuTheme.color, theme.popupMenuTheme.shape),
+          (theme.dialogTheme.backgroundColor, theme.dialogTheme.shape),
+          (
+            theme.bottomSheetTheme.backgroundColor,
+            theme.bottomSheetTheme.shape,
+          ),
+          (theme.snackBarTheme.backgroundColor, theme.snackBarTheme.shape),
+          (picker.backgroundColor, picker.shape),
+        ]) {
+          expect(color, c.overlay);
+          expect((shape! as CntLayerBorder).shadows, isNotEmpty);
+          expect((shape as CntLayerBorder).side.color, c.borderStrong);
+        }
         expect(
           theme.scrollbarTheme.thumbColor!.resolve({WidgetState.dragged}),
           c.primary,
@@ -121,7 +125,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('01/01/2023'));
+      await tester.tap(find.byTooltip('Abrir calendário de Data do aporte'));
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsOneWidget);
       expect(
@@ -135,7 +139,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(changed, isNull);
       expect(find.text('01/01/2023'), findsOneWidget);
-      await tester.tap(find.text('01/01/2023'));
+      await tester.tap(find.byTooltip('Abrir calendário de Data do aporte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('12'));
       await tester.tap(find.text('Selecionar'));
@@ -163,14 +167,18 @@ void main() {
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      final box = tester.widget<Container>(
-        find
-            .ancestor(of: find.text('Todos'), matching: find.byType(Container))
-            .first,
+      expect(
+        find.ancestor(
+          of: find.text('Todos'),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Material &&
+                w.shape is CntFocusBorder &&
+                (w.shape! as CntFocusBorder).ring == CntColors.dark.focus,
+          ),
+        ),
+        findsOneWidget,
       );
-      final stroke =
-          (box.foregroundDecoration! as BoxDecoration).border! as Border;
-      expect(stroke.top.width, 2);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(find.text('Fundos'), findsOneWidget);

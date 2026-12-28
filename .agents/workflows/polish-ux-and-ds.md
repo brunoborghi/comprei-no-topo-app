@@ -9,7 +9,7 @@ Este workflow eleva a qualidade tátil, visual e funcional do app Flutter em **3
 
 **Uso:**
 - `/polish-ux-and-ds onda-1` — Isolamento de botões (`CntPressable` sem vazamento para o vizinho), `CntHaptics` em todo o app, formulários editoriais (`CntFieldWell`), logos reais via `/api/market/logo/:ticker` e favicon oficial.
-- `/polish-ux-and-ds onda-2` — Hover contínuo magnético nos gráficos Syncfusion, tempo restante da vela no candlestick TradingView, Mapa Anual de Proventos (Heatmap) full-width com auditoria e Comparador de Ativos full-width com 15 métricas e troféus (`Award`).
+- `/polish-ux-and-ds onda-2` — Hover contínuo magnético nos gráficos, tempo restante da vela no candlestick TradingView, Mapa Anual de Proventos (Heatmap) full-width com auditoria e Comparador de Ativos full-width com 15 métricas e troféus (`Award`).
 - `/polish-ux-and-ds onda-3` — Links cruzados completos via `GoRouter` (`Explorar` ↔ `Meus Ativos` ↔ `Mercado ao Vivo` ↔ `Proventos` ↔ `Notícias`) + abertura confiável de notícias (`url_launcher`) + polimento geral de UX e auditoria final.
 
 ---
@@ -18,8 +18,8 @@ Este workflow eleva a qualidade tátil, visual e funcional do app Flutter em **3
 
 Antes de editar código Dart:
 1. Leia `.agents/rules/08-ux-motion-logos-and-deeplinks.md` e `.agents/rules/07-performance-and-functional-parity.md`.
-2. Leia as referências atualizadas em `openspec/antigravity/reference/` (`cnt_design_system.dart`, `cnt_analytical_charts.dart`, `cnt_tradingview_chart.dart`).
-3. Leia os componentes Web correspondentes em `openspec/_web_ref/src/` (`DesignSystem.tsx`, `FluidOverlays.tsx`, `LiveMarketView.tsx`, `FluxoRendaView.tsx`, `ComparatorView.tsx`, `NoticiasFocusView.tsx`).
+2. Leia as referências atualizadas em `openspec/antigravity/reference/` (`cnt_design_system.dart`, `cnt_tradingview_chart.dart`) e os componentes de `lib/core/widgets/`.
+3. Leia as páginas Flutter correspondentes, suas especificações e o catálogo Widgetbook.
 
 ---
 
@@ -47,17 +47,17 @@ Antes de editar código Dart:
 
 ## Onda 2 — Gráficos Magnéticos, Tempo da Vela no Candlestick, Heatmap & Comparador Full-Width
 
-1. **Gráficos Syncfusion com Hover Contínuo Magnético:**
-   - Atualizar todos os `SfCartesianChart` (`Visão Geral`, `Proventos`, `Focus BCB`, `Simulador FIRE`) conforme `openspec/antigravity/reference/cnt_analytical_charts.dart`:
-     - Envolver em `MouseRegion(onHover: ...)` chamando `_trackball.show(event.localPosition.dx, event.localPosition.dy, 'pixel')` e `onExit: (_) => _trackball.hide()` para o tooltip e o crosshair acompanharem o mouse em **qualquer ponto vertical** do gráfico.
-     - Adicionar `onTrackballPositionChanging` com `CntHaptics.selection()` ao mudar de `dataPointIndex` (scrub tátil no mobile).
-     - Manter `animationDuration: 0` e `RepaintBoundary`.
+1. **Gráficos analíticos (`fl_chart`) com leitura contínua:**
+   - Usar os componentes de `lib/core/widgets/cnt_analytical_charts.dart` (`Visão Geral`, `Proventos`, `Focus BCB`, `Simulador FIRE`), sobre `CntChartFrame`:
+     - O tooltip e o cursor acompanham o ponteiro em **qualquer ponto vertical** do gráfico e somem quando ele sai.
+     - `CntHaptics.selection()` só quando o índice do ponto muda (arraste no celular).
+     - `Duration.zero` nos gráficos reativos e `RepaintBoundary` em volta.
 2. **Tempo da Vela no Candlestick (`Mercado ao Vivo`):**
    - Garantir que `assets/charts/tv_chart.html` está atualizado com o contador regressivo `#candle-timer` e que `buildCntTradingViewPayload` envia `intervalSeconds` e `intervalLabel` (`CntLiveMarketHelpers.timeframeIntervalSeconds` / `timeframeIntervalLabel`).
    - Verificar que ao trocar timeframe (`1D`, `5D`, `1M`, `3M`, `6M`, `1A`, `5A`), o contador atualiza imediatamente (`Vela 5 min · 03:42`) e a barra OHLCV mostra data/hora da vela + `RSI(14)` sem rebuildar o gráfico.
-3. **Mapa Anual de Proventos (Heatmap) Full-Width (`FluxoRendaView.tsx`):**
+3. **Mapa Anual de Proventos (Heatmap) Full-Width:**
    - Refatorar a aba `Mapa Anual (Heatmap)` para ocupar **100% da largura** (`Table` com `Ativo` + logo real + 12 meses proporcionais `Jan`..`Dez` + `Recebido`), toggle `Escala Global | Por Ativo`, células `42px` com 5 níveis de cor, padrão `N/D`, borda azul para `Anunciado`/`Estimado`, legenda completa no rodapé e **gaveta `showCntRightDrawer` de Auditoria de Célula** ao clicar.
-4. **Comparador de Ativos Full-Width (`ComparatorView.tsx`):**
+4. **Comparador de Ativos Full-Width:**
    - Refatorar a aba `Comparador` em `Explorar Ativos` para ocupar **100% da largura** com os 3 presets (`Bancos & Seguros`, `Top FIIs`, `Exterior EUA`), cards com logo real + ticker clicável + **contador de vitórias (`N vitórias`)**, seletor para até 4 ativos e tabela completa com **todas as 15 métricas** destacando automaticamente o vencedor de cada linha com fundo verde translúcido + texto esmeralda + ícone `LucideIcons.award`.
 5. **Validar:** `flutter analyze` e `flutter test`.
 

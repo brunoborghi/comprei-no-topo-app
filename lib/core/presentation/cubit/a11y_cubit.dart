@@ -10,6 +10,8 @@ final class A11yState extends Equatable {
     this.highContrast = false,
     this.reduceMotion = false,
     this.density = AppDensityPreference.confortavel,
+    this.playfulTone = false,
+    this.chartReadings = false,
   });
 
   static const List<int> textScaleSteps = DevicePreferences.textScales;
@@ -18,6 +20,8 @@ final class A11yState extends Equatable {
   final bool highContrast;
   final bool reduceMotion;
   final AppDensityPreference density;
+  final bool playfulTone;
+  final bool chartReadings;
 
   double get userTextScaleFactor => textScale / 100;
 
@@ -26,17 +30,28 @@ final class A11yState extends Equatable {
     bool? highContrast,
     bool? reduceMotion,
     AppDensityPreference? density,
+    bool? playfulTone,
+    bool? chartReadings,
   }) {
     return A11yState(
       textScale: textScale ?? this.textScale,
       highContrast: highContrast ?? this.highContrast,
       reduceMotion: reduceMotion ?? this.reduceMotion,
       density: density ?? this.density,
+      playfulTone: playfulTone ?? this.playfulTone,
+      chartReadings: chartReadings ?? this.chartReadings,
     );
   }
 
   @override
-  List<Object?> get props => [textScale, highContrast, reduceMotion, density];
+  List<Object?> get props => [
+    textScale,
+    highContrast,
+    reduceMotion,
+    density,
+    playfulTone,
+    chartReadings,
+  ];
 }
 
 @lazySingleton
@@ -48,6 +63,8 @@ class A11yCubit extends Cubit<A11yState> {
           highContrast: _prefs.highContrast,
           reduceMotion: _prefs.reduceMotion,
           density: _prefs.density,
+          playfulTone: _prefs.playfulTone,
+          chartReadings: _prefs.chartReadings,
         ),
       );
 
@@ -76,6 +93,18 @@ class A11yCubit extends Cubit<A11yState> {
     if (state.density == density) return;
     emit(state.copyWith(density: density));
     await _prefs.setDensity(density);
+  }
+
+  Future<void> setPlayfulTone(bool enabled) async {
+    if (state.playfulTone == enabled) return;
+    emit(state.copyWith(playfulTone: enabled));
+    await _prefs.setPlayfulTone(enabled);
+  }
+
+  Future<void> setChartReadings(bool enabled) async {
+    if (state.chartReadings == enabled) return;
+    emit(state.copyWith(chartReadings: enabled));
+    await _prefs.setChartReadings(enabled);
   }
 
   Future<void> syncFromProfile({

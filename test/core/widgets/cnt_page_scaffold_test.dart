@@ -1,0 +1,159 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  Future<void> show(
+    WidgetTester tester,
+    Widget page, {
+    double width = 1300,
+    double height = 700,
+    bool compact = false,
+  }) async {
+    tester.view.physicalSize = Size(width, height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.withDensity(CntTheme.dark(), compact: compact),
+        home: Material(child: page),
+      ),
+    );
+  }
+
+  Widget box(String name, {double height = 100}) =>
+      SizedBox(key: ValueKey(name), height: height, child: Text(name));
+  Rect rect(WidgetTester tester, String name) =>
+      tester.getRect(find.byKey(ValueKey(name)));
+
+  testWidgets('Margem, largura máxima e ritmo seguem a janela', (tester) async {
+    for (final (width, margin, content) in [
+      (390.0, 16.0, 358.0),
+      (679.0, 16.0, 647.0),
+      (680.0, 24.0, 632.0),
+      (1439.0, 24.0, 1391.0),
+      (1440.0, 32.0, 1376.0),
+      (2200.0, 32.0, CntSize.contentMax),
+    ]) {
+      for (final compact in [false, true]) {
+        await show(
+          tester,
+          CntPageScaffold(lead: [box('a')], body: [box('b'), box('c')]),
+          width: width,
+          compact: compact,
+        );
+        await tester.pumpAndSettle();
+        final gap = CntDensity(compact: compact).sectionGap;
+        expect(rect(tester, 'a').left, margin, reason: '$width');
+        expect(rect(tester, 'a').width, content, reason: '$width');
+        expect(rect(tester, 'b').top - rect(tester, 'a').bottom, gap);
+        expect(rect(tester, 'c').top - rect(tester, 'b').bottom, gap);
+      }
+    }
+  });
+
+  testWidgets('A coluna lateral desce abaixo de 1200 e guarda o estado', (
+    tester,
+  ) async {
+    final field = TextEditingController(text: 'busca');
+    addTearDown(field.dispose);
+    Widget page() => CntPageScaffold(
+      lead: [box('valor')],
+      body: [
+        box('corpo'),
+        const TextField(key: ValueKey('campo')),
+      ],
+      aside: [box('lado')],
+    );
+    await show(tester, page());
+    await tester.enterText(find.byType(TextField), 'PETR4');
+    expect(rect(tester, 'lado').top, rect(tester, 'corpo').top);
+    expect(rect(tester, 'lado').width, inInclusiveRange(320, 392));
+    expect(rect(tester, 'lado').right, 1300 - 24);
+    await show(tester, page(), width: 1199);
+    expect(rect(tester, 'lado').top, greaterThan(rect(tester, 'campo').bottom));
+    expect(rect(tester, 'lado').width, 1199 - 48);
+    expect(find.text('PETR4'), findsOneWidget);
+  });
+
+  testWidgets('As abas ficam presas e o divisor aparece ao rolar', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      CntPageScaffold(
+        tabs: box('abas', height: 48),
+        controls: const SizedBox(key: ValueKey('ano'), width: 90, height: 40),
+        body: [for (var i = 0; i < 12; i++) box('s$i', height: 200)],
+      ),
+    );
+    double divider() => tester
+        .widget<Opacity>(
+          find.ancestor(
+            of: find.byType(CntDivider),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .opacity;
+    expect(divider(), 0);
+    expect(rect(tester, 'ano').left, greaterThan(rect(tester, 'abas').right));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(rect(tester, 'abas').top, 0);
+    expect(divider(), 1);
+
+    await show(
+      tester,
+      CntPageScaffold(
+        tabs: box('abas', height: 48),
+        controls: box('ano', height: 40),
+        body: [box('s0')],
+      ),
+      width: 390,
+    );
+    await tester.pumpAndSettle();
+    expect(rect(tester, 'ano').top, greaterThan(rect(tester, 'abas').bottom));
+  });
+
+  testWidgets('Todo estado ocupa a mesma área, sem rolagem', (tester) async {
+    Rect? area;
+    for (final status in CntPageStatus.values.skip(1)) {
+      Widget at(String name) => Text(name, key: ValueKey(name));
+      await show(
+        tester,
+        CntPageScaffold(
+          status: status,
+          tabs: box('abas', height: 48),
+          body: [box('dado')],
+          loading: at('loading'),
+          empty: at('empty'),
+          error: at('error'),
+          masked: at('masked'),
+        ),
+      );
+      expect(find.byKey(const ValueKey('dado')), findsNothing);
+      final now = tester.getRect(
+        find
+            .ancestor(
+              of: find.byKey(ValueKey(status.name)),
+              matching: find.byType(ConstrainedBox),
+            )
+            .first,
+      );
+      area ??= now;
+      expect(now, area);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      expect(position.maxScrollExtent, 0);
+    }
+    // Sem widget próprio, as seções continuam e cuidam da máscara.
+    await show(
+      tester,
+      CntPageScaffold(status: CntPageStatus.masked, body: [box('dado')]),
+    );
+    expect(find.byKey(const ValueKey('dado')), findsOneWidget);
+  });
+}

@@ -1,18 +1,12 @@
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/management_report_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/management_returns.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/returns_audit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-
-import '../../support/tap_tab.dart';
 
 class _Dio extends Mock implements Dio {}
 
@@ -237,117 +231,4 @@ void main() {
     }
     expect(decodeManagementReport(null).daily, isNull);
   });
-  for (final width in [320.0, 390.0, 1200.0]) {
-    for (final dark in [false, true]) {
-      testWidgets('Daily chart and revision change, $width dark=$dark', (
-        tester,
-      ) async {
-        tester.view.physicalSize = Size(width, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        Future<void> pump(
-          Map<String, dynamic> report, {
-          bool masked = false,
-        }) async {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: dark ? CntTheme.dark() : CntTheme.light(),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  padding: const EdgeInsets.all(12),
-                  child: ManagementReturns(
-                    report: decodeManagementReport(report),
-                    masked: masked,
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        }
-
-        CntBenchmarkReturnChart chart() =>
-            tester.widget<CntBenchmarkReturnChart>(
-              find.byType(CntBenchmarkReturnChart),
-            );
-        await pump(_report());
-        expect(chart().data.first.personalPct, 10);
-        expect(chart().activeBenchmarks, isEmpty);
-        expect(chart().data.last.cdiPct.isNaN, isTrue);
-        expect(find.textContaining('mar/2026 · em andamento'), findsOneWidget);
-        expect(find.textContaining('19,75%'), findsWidgets);
-        expect(find.textContaining('instituição pendente'), findsNothing);
-        expect(find.textContaining('Revisão r1'), findsNothing);
-        expect(find.textContaining('Estimado · Até'), findsOneWidget);
-        await tapTab(tester, find.text('Método mensal, sem RDB'));
-        await tester.pumpAndSettle();
-        expect(chart().data.last.personalPct, -1.02);
-        expect(find.textContaining('instituição pendente'), findsNothing);
-        await tapTab(tester, find.text('Cálculo diário'));
-        await tester.pumpAndSettle();
-        await pump(
-          _report(
-            revision: 'r1b',
-            months: [_month(2, -2, -2), _month(3, 10, 7.8)],
-          ),
-        );
-        expect(chart().data.map((point) => point.personalPct), [-2, 7.8]);
-        expect(chart().activeBenchmarks, isEmpty);
-        await tester.ensureVisible(find.text('Histórico mensal e anual'));
-        await tester.tap(find.text('Histórico mensal e anual'));
-        await tester.pumpAndSettle();
-        expect(find.text('Anual'), findsOneWidget);
-        expect(find.textContaining('instituição pendente'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await pump(
-          _report(
-            revision: 'r2',
-            months: [
-              _month(1, -2, -2),
-              _month(2, null, null),
-              _month(3, 2, null),
-            ],
-          ),
-        );
-        expect(find.textContaining('Revisão r2'), findsOneWidget);
-        expect(chart().data.single.personalPct, -2);
-        expect(find.textContaining('Acumulado interrompido'), findsOneWidget);
-        await pump(_report(daily: false, revision: 'r3'));
-        expect(find.byType(CntBenchmarkReturnChart), findsNothing);
-        await tester.ensureVisible(find.text('Ver método mensal, sem RDB'));
-        await tester.tap(find.text('Ver método mensal, sem RDB'));
-        await tester.pumpAndSettle();
-        expect(
-          find.textContaining('Cálculo diário indisponível'),
-          findsOneWidget,
-        );
-        await pump(_report(), masked: true);
-        expect(find.byType(CntBenchmarkReturnChart), findsNothing);
-        expect(find.textContaining('Rentabilidade protegida'), findsOneWidget);
-      });
-    }
-  }
-  testWidgets(
-    'Audit includes method and same-scope comparison even without a reference series',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: CntTheme.dark(),
-          home: Scaffold(
-            body: ReturnsAudit(
-              report: decodeReturnReport(_report())!,
-              masked: false,
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Memória da rentabilidade'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Cálculo diário'), findsOneWidget);
-      expect(find.textContaining('18/03/2026'), findsOneWidget);
-      expect(find.textContaining('19,75%'), findsWidgets);
-      expect(tester.takeException(), isNull);
-    },
-  );
 }

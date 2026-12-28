@@ -1,7 +1,7 @@
 part of 'overview_sections.dart';
 
 /// Up to three risk signals. The full set stays in Risco e metas, except for
-/// the loss in a bad month, which only appears here.
+/// the monthly VaR, which only appears here.
 class PortfolioHealthRiskCard extends StatelessWidget {
   final RiskReport? report;
   final ReturnReport? returnReport;
@@ -18,20 +18,6 @@ class PortfolioHealthRiskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CntSectionCard(
-      embedded: true,
-      title: 'Saúde e risco da carteira',
-      subtitle: 'Como o dinheiro está distribuído e quanto costuma variar',
-      action: CntActionLink(
-        label: 'Ver risco',
-        onTap: () => context.go(AppDestination.risco.path),
-      ),
-      child: _metrics(context),
-    );
-  }
-
-  Widget _metrics(BuildContext context) {
-    final c = context.cnt;
     final estimate = report?.portfolio?.volatility?.value == null
         ? estimateVolatility(returnReport)
         : null;
@@ -41,130 +27,61 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       report: report,
       estimate: estimate,
     );
-
-    final cells = [
-      _RiskMetricCell(
-        loading: summary == null,
-        term: CntTerm.diversificacao,
-        value: PortfolioRiskMetrics.diversification(metrics.hhi),
-        caption: metrics.hhi <= 0
-            ? 'Sem saldo para calcular'
-            : 'As 3 maiores somam ${CntFormat.percent(metrics.topThreePct, decimals: 1)}',
-        detail: PortfolioRiskMetrics.diversificationDetail(metrics.hhi),
-        valueColor: metrics.hhi <= 0
-            ? c.textSecondary
-            : metrics.hhi >= 2500
-            ? c.warning
-            : c.textPrimary,
-      ),
-      _RiskMetricCell(
-        loading: summary == null,
-        term: CntTerm.oscilacao,
-        value: metrics.volatilityPct == null
-            ? '—'
-            : CntFormat.percent(metrics.volatilityPct!, decimals: 1),
-        caption: estimate == null
-            ? PortfolioRiskMetrics.portfolioCaption(report, 'volatility')
-            : 'Estimado · ${estimate.months} meses analisados',
-        valueColor: c.textPrimary,
-      ),
-      _RiskMetricCell(
-        loading: summary == null,
-        term: CntTerm.perdaMesRuim,
-        value: metrics.volatilityPct == null
-            ? '—'
-            : '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
-        caption: metrics.volatilityPct == null
-            ? 'Depende da oscilação anual'
-            : 'Pode passar em 5 de cada 100 meses',
-        maskedPlaceholder: r'R$ •••',
-        valueColor: metrics.volatilityPct == null
-            ? c.textSecondary
-            : c.negative,
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final columns = switch (width) {
-          >= 560 => 3,
-          >= 320 => 2,
-          _ => 1,
-        };
-        final border = BorderSide(
-          color: c.highContrast ? c.borderStrong : c.borderSubtle,
-        );
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.elevated.withValues(alpha: .34),
-            borderRadius: CntRadius.panels,
-            border: Border.fromBorderSide(border),
-          ),
-          child: Column(
-            children: [
-              for (var start = 0; start < cells.length; start += columns)
-                CntEqualHeightRow(
-                  gap: 0,
-                  children: [
-                    for (
-                      var i = 0;
-                      i < columns && start + i < cells.length;
-                      i++
-                    )
-                      Container(
-                        decoration: BoxDecoration(
-                          border: Border(
-                            left: i > 0 ? border : BorderSide.none,
-                            top: start > 0 ? border : BorderSide.none,
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        child: cells[start + i],
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _RiskMetricCell extends StatelessWidget {
-  const _RiskMetricCell({
-    required this.term,
-    required this.loading,
-    required this.value,
-    required this.caption,
-    required this.valueColor,
-    this.maskedPlaceholder = '•••',
-    this.detail,
-  });
-
-  final CntTerm term;
-  final bool loading;
-  final String value;
-  final String caption;
-  final Color valueColor;
-  final String maskedPlaceholder;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
-    return CntMetric(
+    final volatility = metrics.volatilityPct;
+    CntMetric metric(
+      CntTerm term, {
+      required Widget value,
+      required String caption,
+      CntTone? tone,
+      String? detail,
+    }) => CntMetric(
+      // Neighbours of slightly different width keep one baseline.
       tone: CntCardTone.inset,
       term: term,
-      helpDetail: masked ? null : detail,
-      valueColor: valueColor,
-      value: loading
-          ? null
-          : CntMaskedValue(value, placeholder: maskedPlaceholder),
-      caption: masked ? null : Text(caption),
+      loadingArea: SkeletonArea.overview,
+      helpDetail: detail,
+      valueTone: tone,
+      value: summary == null ? null : value,
+      caption: summary == null ? null : Text(caption),
+    );
+    return CntSectionCard(
+      title: 'Risco',
+      action: CntActionLink(
+        label: 'Ver risco',
+        onTap: () => context.go(AppDestination.risco.path),
+      ),
+      child: CntStatStrip(
+        children: [
+          metric(
+            CntTerm.diversificacao,
+            value: Text(PortfolioRiskMetrics.diversification(metrics.hhi)),
+            caption: metrics.hhi <= 0
+                ? 'Sem saldo para calcular'
+                : 'Top 3: ${CntFormat.percent(metrics.topThreePct, decimals: 1)}',
+            detail: PortfolioRiskMetrics.diversificationDetail(metrics.hhi),
+            tone: metrics.hhi >= 2500 ? CntTone.warning : null,
+          ),
+          metric(
+            CntTerm.oscilacao,
+            value: volatility == null
+                ? const CntAmount(null)
+                : Text(CntFormat.percent(volatility, decimals: 1)),
+            caption: estimate == null
+                ? PortfolioRiskMetrics.portfolioCaption(report, 'volatility')
+                : 'Estimado · ${estimate.months} meses analisados',
+          ),
+          metric(
+            CntTerm.perdaMesRuim,
+            value: CntAmount(
+              volatility == null ? null : -metrics.varMonthly95Brl,
+              tone: true,
+            ),
+            caption: volatility == null
+                ? 'Depende da volatilidade anual'
+                : '95% de confiança',
+          ),
+        ],
+      ),
     );
   }
 }

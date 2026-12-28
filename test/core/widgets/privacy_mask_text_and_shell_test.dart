@@ -7,16 +7,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/privacy_mask_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late SharedPreferences prefs;
-
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -73,8 +68,8 @@ void main() {
         await privacyCubit.setMasked(true);
         await tester.pump();
 
-        expect(find.text('R\$ •••'), findsOneWidget);
-        expect(find.bySemanticsLabel('Valor protegido'), findsOneWidget);
+        expect(find.text('R\$ •••••'), findsOneWidget);
+        expect(find.bySemanticsLabel('valor oculto'), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('128.450')), findsNothing);
         expect(find.bySemanticsLabel('131.420 pts'), findsOneWidget);
         expect(find.text('R\$ 128.450,90'), findsNothing);

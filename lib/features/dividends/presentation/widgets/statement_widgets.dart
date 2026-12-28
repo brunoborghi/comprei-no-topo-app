@@ -3,13 +3,21 @@ import '../../domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
@@ -38,7 +46,6 @@ class StatementSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final StatementTotals(
       :totals,
       :counts,
@@ -50,14 +57,12 @@ class StatementSummary extends StatelessWidget {
     ) = summary;
     String count(TransactionType type, String one, String many) =>
         statementCount(counts[type] ?? 0, one, many);
-    Widget metric(String title, IconData icon, double amount, Widget caption) =>
-        CntMetric(
-          label: title,
-          loadingArea: SkeletonArea.ledger,
-          icon: icon,
-          value: loading ? null : CntMaskedValue(AppFormatters.brl(amount)),
-          caption: caption,
-        );
+    Widget metric(String title, double amount, String caption) => CntMetric(
+      label: title,
+      loadingArea: SkeletonArea.ledger,
+      value: loading ? null : CntAmount(amount),
+      caption: Text(caption),
+    );
     final metrics = [
       if (loading ||
           (!payerOnly &&
@@ -66,69 +71,32 @@ class StatementSummary extends StatelessWidget {
                   0))
         metric(
           'Aportes − retiradas',
-          LucideIcons.wallet,
           (totals[TransactionType.aporte] ?? 0) -
               (totals[TransactionType.retirada] ?? 0),
-          Text(
-            '${count(TransactionType.aporte, "aporte", "aportes")} · ${count(TransactionType.retirada, "retirada", "retiradas")}',
-          ),
+          '${count(TransactionType.aporte, "aporte", "aportes")} · ${count(TransactionType.retirada, "retirada", "retiradas")}',
         ),
       if (loading || payments > 0)
         metric(
           'Proventos recebidos',
-          LucideIcons.coins,
           received,
-          Text(statementCount(payments, 'pagamento', 'pagamentos')),
+          statementCount(payments, 'pagamento', 'pagamentos'),
         ),
       // The list groups the forecasts. They only lead when nothing else exists.
       if (forecasts > 0 && (payerOnly || settled.isEmpty))
         metric(
           'Proventos previstos',
-          LucideIcons.calendarClock,
           expected,
-          Text(statementCount(forecasts, 'previsão', 'previsões')),
+          statementCount(forecasts, 'previsão', 'previsões'),
         ),
       for (final type in [TransactionType.compra, TransactionType.venda])
         if (loading || (!payerOnly && (counts[type] ?? 0) > 0))
           metric(
             type == TransactionType.compra ? 'Compras' : 'Vendas',
-            type == TransactionType.compra
-                ? LucideIcons.arrowDownLeft
-                : LucideIcons.arrowUpRight,
             totals[type] ?? 0,
-            Text(count(type, 'operação', 'operações')),
+            count(type, 'operação', 'operações'),
           ),
     ];
-    if (metrics.isEmpty) return const SizedBox.shrink();
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        if (width < 760) {
-          return CntMetricGrid(
-            minWidth: width < 600 ? 134 : 170,
-            children: metrics,
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (index, child) in metrics.indexed) ...[
-              if (index > 0)
-                Container(
-                  width: 1,
-                  height: 64,
-                  color: c.borderSubtle,
-                  margin: const EdgeInsets.symmetric(
-                    vertical: 11,
-                    horizontal: 16,
-                  ),
-                ),
-              Expanded(child: child),
-            ],
-          ],
-        );
-      },
-    );
+    return CntStatStrip(minItemWidth: 150, children: metrics);
   }
 }
 
@@ -161,68 +129,46 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
     builder: (context, box) {
       final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
       final compact = width < 520;
-      final field = ValueListenableBuilder(
-        valueListenable: widget.controller,
-        builder: (context, value, _) => TextField(
-          controller: widget.controller,
-          scrollPadding: const EdgeInsets.only(bottom: 20),
-          textInputAction: TextInputAction.search,
-          style: context.cntText.body,
-          onSubmitted: (_) => _submit(),
-          onChanged: (text) {
-            cancelFilter();
-            if (text.trim().isEmpty) {
-              _submit();
-            } else {
-              debounceFilter(const Duration(milliseconds: 300), _submit);
-            }
-          },
-          decoration: cntSearchDecoration(
-            context,
-            hintText: compact
-                ? 'Buscar no extrato'
-                : 'Ticker, tipo, classe ou observação',
-            suffixIcon: value.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar busca',
-                    onPressed: () {
-                      widget.controller.clear();
-                      _submit();
-                    },
-                    icon: const Icon(LucideIcons.x, size: 18),
-                  ),
-          ),
-        ),
+      final field = CntSearchField(
+        controller: widget.controller,
+        hint: compact
+            ? 'Buscar no extrato'
+            : 'Ticker, tipo, classe ou observação',
+        onSubmitted: (_) => _submit(),
+        onChanged: (text) {
+          cancelFilter();
+          if (text.trim().isEmpty) {
+            _submit();
+          } else {
+            debounceFilter(CntMotion.debounce, _submit);
+          }
+        },
       );
-      final groups = ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: CntFilterMenu<TransactionGroup?>(
-          tooltip: 'Grupo da movimentação',
-          icon: LucideIcons.slidersHorizontal,
-          selected: widget.group,
-          active: widget.group != null,
-          compact: compact,
-          options: {
-            null: compact ? 'Todos' : 'Todos os grupos',
-            for (final item in TransactionGroup.values) item: item.label,
-          },
-          onSelected: (group) {
-            if (filterPending) _submit();
-            widget.onGroup(group);
-          },
-        ),
+      final groups = CntFilterMenu<TransactionGroup?>(
+        tooltip: 'Grupo da movimentação',
+        icon: LucideIcons.slidersHorizontal,
+        selected: widget.group,
+        active: widget.group != null,
+        compact: compact,
+        options: {
+          null: compact ? 'Todos' : 'Todos os grupos',
+          for (final item in TransactionGroup.values) item: item.label,
+        },
+        onSelected: (group) {
+          if (filterPending) _submit();
+          widget.onGroup(group);
+        },
       );
       if (width < 275 ||
           (width < 410 && (widget.group?.label.length ?? 0) > 6)) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
+          spacing: CntSpace.x2,
           children: [field, groups],
         );
       }
       return Row(
-        spacing: 8,
+        spacing: CntSpace.x2,
         children: [
           Expanded(child: field),
           groups,
@@ -232,8 +178,8 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
   );
 }
 
-/// Announced income, folded above what already happened.
-class StatementForecasts extends StatefulWidget {
+/// Anunciados, recolhidos acima do que já aconteceu.
+class StatementForecasts extends StatelessWidget {
   const StatementForecasts({
     super.key,
     required this.summary,
@@ -246,69 +192,22 @@ class StatementForecasts extends StatefulWidget {
   final ValueChanged<PortfolioTransactionEntity> onOpen;
 
   @override
-  State<StatementForecasts> createState() => _StatementForecastsState();
-}
-
-class _StatementForecastsState extends State<StatementForecasts> {
-  bool? _choice;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.cntText, c = context.cnt;
-    final StatementTotals(:upcoming, :settled, :expected, :forecasts) =
-        widget.summary;
-    // With nothing else to show, a folded group would look like an empty page.
-    final open = _choice ?? settled.isEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          expanded: open,
-          child: CntDataRow(
-            onTap: () => setState(() => _choice = !open),
-            inset: 6,
-            divider: !open,
-            child: Row(
-              spacing: 10,
-              children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('Previstos', style: t.bodySemiBold),
-                      Text(
-                        statementCount(forecasts, 'pagamento', 'pagamentos'),
-                        style: t.label,
-                      ),
-                    ],
-                  ),
-                ),
-                CntMaskedValue(
-                  AppFormatters.brl(expected),
-                  placeholder: 'R\$ •••',
-                  style: t.tableValue.copyWith(color: c.textPrimary),
-                ),
-                Icon(
-                  open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                  size: 16,
-                  color: c.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (open)
-          StatementList(
-            items: upcoming,
-            filterKey: '${widget.filterKey}|previstos',
-            soonestFirst: true,
-            onOpen: widget.onOpen,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => CntSectionCard(
+    child: CntDisclosure(
+      heading: true,
+      title: 'Previstos',
+      subtitle: statementCount(summary.forecasts, 'pagamento', 'pagamentos'),
+      summary: CntAmount(summary.expected, size: CntAmountSize.body),
+      // Sem mais nada na tela, recolhido pareceria uma página vazia.
+      initiallyExpanded: summary.settled.isEmpty,
+      child: StatementList(
+        items: summary.upcoming,
+        filterKey: '$filterKey|previstos',
+        soonestFirst: true,
+        onOpen: onOpen,
+      ),
+    ),
+  );
 }
 
 enum _Order { date, amount }
@@ -320,13 +219,17 @@ class StatementList extends StatefulWidget {
     required this.filterKey,
     required this.onOpen,
     this.soonestFirst = false,
+    this.footer,
   });
 
-  /// Matches the order of [items]. The default is newest first.
+  /// A ordem em que [items] chega. Padrão: do mais novo ao mais antigo.
   final bool soonestFirst;
   final List<PortfolioTransactionEntity> items;
   final String filterKey;
   final ValueChanged<PortfolioTransactionEntity> onOpen;
+
+  /// Linha de total, só quando todos os registros somam a mesma coisa.
+  final Widget? footer;
 
   @override
   State<StatementList> createState() => _StatementListState();
@@ -335,10 +238,32 @@ class StatementList extends StatefulWidget {
 class _StatementListState extends State<StatementList> {
   _Order _order = _Order.date;
   late bool _ascending = widget.soonestFirst;
+  late Map<String, StatementTotals> _months = _byMonth();
+
+  static String _month(PortfolioTransactionEntity tx) =>
+      tx.date.length < 7 ? tx.date : tx.date.substring(0, 7);
+
+  /// O mês inteiro, e não só a parte dele que está na página.
+  Map<String, StatementTotals> _byMonth() {
+    final groups = <String, List<PortfolioTransactionEntity>>{};
+    for (final tx in widget.items) {
+      (groups[_month(tx)] ??= []).add(tx);
+    }
+    final today = DateTime.now();
+    return {
+      for (final MapEntry(:key, :value) in groups.entries)
+        key: StatementTotals.calculate(value, today),
+    };
+  }
+
+  @override
+  void didUpdateWidget(StatementList old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.items, widget.items)) _months = _byMonth();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final masked = context.select((PrivacyCubit c) => c.state);
     final order = masked ? _Order.date : _order;
     final ascending = _ascending && _order == order;
@@ -353,11 +278,7 @@ class _StatementListState extends State<StatementList> {
           }));
     Widget heading(_Order field, String label) {
       if (field == _Order.amount && masked) {
-        return Text(
-          label,
-          style: CntTableHeader.style(context),
-          textAlign: TextAlign.end,
-        );
+        return Text(label, textAlign: TextAlign.end);
       }
       return CntSortHeading(
         label: label,
@@ -371,54 +292,162 @@ class _StatementListState extends State<StatementList> {
       );
     }
 
+    final paged = MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
+    final pageSize = watchPageSize(context);
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
         final wide = width >= 800;
         final date = heading(_Order.date, 'Data');
         final amount = heading(_Order.amount, 'Valor');
+        final header = CntTableHeader(
+          child: wide
+              ? _columns(
+                  date,
+                  const Text('Ativo'),
+                  const Text('Movimentação'),
+                  const Text('Grupo'),
+                  const Text('Situação'),
+                  amount,
+                )
+              : Row(
+                  children: [
+                    Expanded(child: date),
+                    Expanded(child: amount),
+                  ],
+                ),
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: DefaultTextStyle(
-                style: CntTableHeader.style(context),
-                child: wide
-                    ? _columns(
-                        date,
-                        const Text('Ativo'),
-                        const Text('Movimentação'),
-                        const Text('Grupo'),
-                        const Text('Situação'),
-                        amount,
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: date),
-                          Expanded(child: amount),
-                        ],
-                      ),
-              ),
-            ),
-            Divider(height: 1, color: c.borderSubtle),
+            // Abaixo de 768 px, a lista paginada não mostra o cabeçalho.
+            if (!paged) header,
             CntPagedList<PortfolioTransactionEntity>(
               items: items,
               filterKey: '${widget.filterKey}|$order|$ascending',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, tx, index) => CntDataRow(
-                onTap: () => widget.onOpen(tx),
-                inset: 6,
-                divider: index < items.length - 1,
-                child: StatementRecord(tx: tx, wide: wide),
-              ),
+              header: paged ? header : null,
+              footer: widget.footer,
+              itemBuilder: (context, tx, index) {
+                final row = CntDataRow(
+                  onTap: () => widget.onOpen(tx),
+                  divider: index < items.length - 1,
+                  child: StatementRecord(tx: tx, wide: wide),
+                );
+                final starts =
+                    order == _Order.date &&
+                    (index == 0 ||
+                        (paged && index % pageSize == 0) ||
+                        _month(items[index - 1]) != _month(tx));
+                return starts
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _MonthHeading(
+                            _month(tx),
+                            _months[_month(tx)],
+                            wide: wide,
+                          ),
+                          row,
+                        ],
+                      )
+                    : row;
+              },
             ),
           ],
         );
       },
     );
   }
+}
+
+/// Começo de um mês, com quantos registros ele tem e a soma dos proventos.
+/// Compras, vendas e aportes não se somam entre si.
+class _MonthHeading extends StatelessWidget {
+  const _MonthHeading(this.month, this.totals, {required this.wide});
+
+  /// Na tabela, o subtotal fica sob a coluna Valor, antes da seta.
+  final bool wide;
+  final String month;
+  final StatementTotals? totals;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText, c = context.cnt;
+    final note = t.caption.copyWith(color: c.textSecondary);
+    final data = totals;
+    final count = data == null ? 0 : data.settled.length + data.upcoming.length;
+    final income = data == null || data.payments + data.forecasts == 0
+        ? null
+        : data.payments > 0
+        ? data.received
+        : data.expected;
+    return Padding(
+      padding: const EdgeInsets.only(top: CntSpace.x4, bottom: CntSpace.x1),
+      child: Row(
+        spacing: CntSpace.x3,
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text.rich(
+                TextSpan(
+                  text: CntFormat.monthKey(month),
+                  style: t.labelStrong,
+                  children: [
+                    TextSpan(
+                      text:
+                          ' · ${statementCount(count, 'registro', 'registros')}',
+                      style: note,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (income != null)
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                spacing: CntSpace.x1_5,
+                children: [
+                  Text('Proventos', style: note),
+                  Flexible(
+                    child: CntAmount(income, size: CntAmountSize.caption),
+                  ),
+                ],
+              ),
+            ),
+          if (wide) const SizedBox(width: CntSize.iconSm),
+        ],
+      ),
+    );
+  }
+}
+
+/// Total de [totals] quando há um só tipo de registro, ou só proventos. Nos
+/// outros casos a soma misturaria entradas e saídas.
+Widget? statementTotal(StatementTotals totals) {
+  final settled = totals.settled;
+  if (settled.length < 2) return null;
+  final type = settled.first.type;
+  final (label, amount) = totals.payments == settled.length
+      ? ('Total recebido', totals.received)
+      : settled.every((tx) => tx.type == type)
+      ? ('Total · ${type.label}', totals.totals[type] ?? 0.0)
+      : (null, 0.0);
+  return label == null
+      ? null
+      : Padding(
+          padding: const EdgeInsets.symmetric(vertical: CntSpace.x3),
+          child: CntKeyValue(
+            label: label,
+            kind: CntKeyValueKind.emphasis,
+            value: CntAmount(amount),
+          ),
+        );
 }
 
 Widget _columns(
@@ -430,17 +459,33 @@ Widget _columns(
   Widget amount, {
   Widget? trailing,
 }) => Row(
-  spacing: 12,
+  spacing: CntSpace.x3,
   children: [
     Expanded(flex: 14, child: date),
     Expanded(flex: 20, child: asset),
     Expanded(flex: 23, child: type),
     Expanded(flex: 17, child: group),
     Expanded(flex: 15, child: status),
-    Expanded(flex: 19, child: amount),
-    SizedBox(width: 16, child: trailing),
+    Expanded(
+      flex: 19,
+      child: Align(alignment: Alignment.centerRight, child: amount),
+    ),
+    SizedBox(width: CntSize.iconSm, child: trailing),
   ],
 );
+
+CntBadge _statusBadge(String status) => switch (status.toLowerCase()) {
+  'cancelado' || 'cancelada' => CntBadge(status, tone: CntTone.warning),
+  'confirmado' ||
+  'confirmada' ||
+  'pago' ||
+  'paga' ||
+  'recebido' => CntBadge.status(CntStatus.confirmed, label: status),
+  'a receber' ||
+  'previsto' ||
+  'anunciado' => CntBadge.status(CntStatus.expected, label: status),
+  _ => CntBadge(status, variant: CntBadgeVariant.dot),
+};
 
 class StatementRecord extends StatelessWidget {
   const StatementRecord({super.key, required this.tx, this.wide = false});
@@ -455,10 +500,6 @@ class StatementRecord extends StatelessWidget {
     final ticker = tx.ticker?.trim() ?? '';
     final date = CntFormat.dateBr(tx.date);
     final status = statementStatus(tx.status);
-    final color = switch (status.toLowerCase()) {
-      'cancelado' || 'cancelada' => c.warning,
-      _ => c.textSecondary,
-    };
     final note = tx.notes.trim();
     final showNote =
         !masked &&
@@ -469,135 +510,85 @@ class StatementRecord extends StatelessWidget {
           ticker,
           status,
         ].any((value) => value.toLowerCase() == note.toLowerCase());
-    final logo = ticker.isNotEmpty
-        ? CntAssetMonogram(
-            ticker: ticker,
-            size: 32,
-            accentColor: c.assetClassColor(tx.assetClass.label),
-          )
-        : Icon(LucideIcons.arrowDownUp, color: c.textSecondary, size: 18);
-    final amount = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: CntMaskedValue(
-        AppFormatters.brl(tx.totalBrl),
-        placeholder: 'R\$ •••',
-        style: t.tableValue.copyWith(
-          color: !masked && tx.totalBrl < 0 ? c.negative : c.textPrimary,
-        ),
-      ),
+    final caption = t.caption.copyWith(color: c.textSecondary);
+    final amount = CntAmount(
+      tx.totalBrl,
+      size: CntAmountSize.body,
+      tone: tx.totalBrl < 0,
     );
-    final statusLabel = Text(
-      status.isEmpty ? '—' : status,
-      style: t.labelSemiBold.copyWith(color: color),
-    );
-    final observation = Tooltip(
+    final badge = status.isEmpty
+        ? Text(CntFormat.missing, style: caption)
+        : _statusBadge(status);
+    final type = CntBadge(tx.type.label);
+    final observation = CntTooltip(
       message: note,
       child: Text(
         note,
-        style: t.label,
+        style: caption,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
     );
+    final color = c.assetClassColor(tx.assetClass.label);
     if (wide) {
       return _columns(
-        Text(date, style: t.label.copyWith(color: c.textPrimary)),
-        Row(
-          spacing: 10,
-          children: [
-            SizedBox(width: 32, child: logo),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ticker.isEmpty ? '—' : ticker,
-                    style: t.tableValue,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (ticker.isNotEmpty)
-                    Text(tx.assetClass.label, style: t.micro),
-                ],
+        Text(date, style: t.body),
+        ticker.isEmpty
+            ? Text(CntFormat.missing, style: t.body)
+            : CntAssetCell(
+                ticker: ticker,
+                name: tx.assetClass.label,
+                accentColor: color,
               ),
-            ),
-          ],
-        ),
         Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(tx.type.label, style: t.tableValue),
-            if (showNote) observation,
-          ],
+          spacing: CntSpace.x1,
+          children: [type, if (showNote) observation],
         ),
         Text(tx.group.label, style: t.label),
-        Row(
-          spacing: 7,
-          children: [
-            if (status.isNotEmpty)
-              CircleAvatar(radius: 3, backgroundColor: color),
-            Flexible(child: statusLabel),
-          ],
-        ),
-        Align(alignment: Alignment.centerRight, child: amount),
-        trailing: Icon(
+        Align(alignment: Alignment.centerLeft, child: badge),
+        amount,
+        trailing: CntIcon(
           LucideIcons.chevronRight,
-          size: 15,
-          color: c.textSecondary,
+          size: CntIconSize.sm,
+          tone: CntTone.neutral,
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final identity = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  ticker.isEmpty ? tx.type.label : ticker,
-                  style: t.tableValue,
+    return CntRecord(
+      leading: ticker.isEmpty
+          ? SizedBox.square(
+              dimension: CntSize.logoMd,
+              child: Center(
+                child: CntIcon(
+                  LucideIcons.arrowDownUp,
+                  size: CntIconSize.md,
+                  tone: CntTone.neutral,
                 ),
-                if (ticker.isNotEmpty) Text(tx.type.label, style: t.label),
-              ],
-            ),
-            Text('$date · ${tx.group.label}', style: t.label),
-          ],
-        );
-        final figures = Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [amount, if (status.isNotEmpty) statusLabel],
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
-          children: [
-            if (width < 235) ...[
-              identity,
-              figures,
-            ] else
-              Row(
-                spacing: 10,
-                children: [
-                  if (width >= 315) SizedBox(width: 32, child: logo),
-                  Expanded(flex: 3, child: identity),
-                  Flexible(
-                    flex: 2,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: figures,
-                    ),
-                  ),
-                ],
               ),
-            if (showNote) observation,
-          ],
-        );
-      },
+            )
+          : CntAssetLogo(ticker: ticker, accentColor: color),
+      title: Wrap(
+        spacing: CntSpace.x1_5,
+        runSpacing: CntSpace.x1,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [if (ticker.isNotEmpty) Text(ticker), type],
+      ),
+      subtitle: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$date · ${tx.group.label}'),
+          if (showNote) observation,
+        ],
+      ),
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: CntSpace.x1,
+        children: [amount, if (status.isNotEmpty) badge],
+      ),
     );
   }
 }

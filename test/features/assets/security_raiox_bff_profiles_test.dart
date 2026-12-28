@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 
 import 'dart:async';
@@ -5,6 +8,7 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
@@ -184,7 +188,7 @@ void main() {
         expect(find.text('Resultados'), findsNothing);
         expect(find.textContaining('Score '), findsNothing);
         expect(find.textContaining('Qtd.'), findsNothing);
-        expect(find.text('Preço médio e atual'), findsNothing);
+        expect(find.text('Preço médio'), findsNothing);
       },
     );
 
@@ -228,31 +232,30 @@ void main() {
         final widget = tester.widget(
           find.byKey(const Key('raiox_twr_profitability')),
         );
-        return widget is Text
-            ? widget.data!
-            : tester
-                  .widget<Text>(
-                    find.descendant(
-                      of: find.byWidget(widget),
-                      matching: find.byType(Text),
-                    ),
-                  )
-                  .data!;
+        final text = widget is Text
+            ? widget
+            : tester.widget<Text>(
+                find.descendant(
+                  of: find.byWidget(widget),
+                  matching: find.byType(Text),
+                ),
+              );
+        return text.textSpan!.toPlainText();
       }
 
       final invalid = returnReasonLabel('invalid_rate');
-      for (final (assetClass, prefix, missing) in [
-        (AssetClass.cripto, 'Rentabilidade ', 'Rentabilidade indisponível'),
+      for (final (assetClass, suffix, missing) in [
+        (AssetClass.cripto, ' de rentabilidade', 'Rentabilidade indisponível'),
         (AssetClass.rendaFixa, '', 'Indisponível'),
       ]) {
         expect(
           await shown(asset(assetClass, pct: 12.34, quality: 'estimated')),
-          '$prefix+12,34% · Estimada',
+          '+12,34%$suffix · Estimada',
         );
         for (final quality in ['verified', null]) {
           expect(
             await shown(asset(assetClass, pct: 12.34, quality: quality)),
-            '$prefix+12,34%',
+            '+12,34%$suffix',
           );
         }
         expect(
@@ -266,7 +269,7 @@ void main() {
     });
 
     testWidgets(
-      'Tesouro Direto shows PU médio e atual and hides equity valuation tabs',
+      'Tesouro Direto shows PU médio and PU atual and hides equity valuation tabs',
       (tester) async {
         final ipca45 = PortfolioAssetEntity(
           id: 'TESOURO-IPCA45',
@@ -298,7 +301,8 @@ void main() {
         await tester.pumpWidget(wrap(SecurityRaioXPane(asset: ipca45)));
         await tester.pumpAndSettle();
 
-        expect(find.text('PU médio e atual'), findsOneWidget);
+        expect(find.text('PU médio'), findsOneWidget);
+        expect(find.text('PU atual'), findsOneWidget);
         expect(find.text('Movimentações'), findsOneWidget);
         expect(find.text('Análise'), findsNothing);
         expect(find.textContaining('Score '), findsNothing);
@@ -338,11 +342,14 @@ void main() {
               wrap(SecurityRaioXPane(asset: btc), dark: dark),
             );
             await tester.pumpAndSettle();
-            expect(find.text('Preço médio e atual'), findsOneWidget);
+            final average = find.textContaining(
+              RegExp('400'),
+              findRichText: true,
+            );
+            expect(average, findsWidgets);
             await privacyCubit.toggle();
             await tester.pumpAndSettle();
-            expect(find.text('Preço médio e atual'), findsNothing);
-            expect(find.textContaining('400.000'), findsNothing);
+            expect(average, findsNothing);
             expect(find.textContaining('Var.'), findsNothing);
             expect(find.textContaining('Histórico oculto'), findsOneWidget);
             expect(
@@ -351,11 +358,69 @@ void main() {
             );
             await privacyCubit.toggle();
             await tester.pumpAndSettle();
-            expect(find.text('Preço médio e atual'), findsOneWidget);
+            expect(average, findsWidgets);
           },
         );
       }
     }
+
+    testWidgets('a lente aparece só onde há negócio a analisar', (
+      tester,
+    ) async {
+      final lens = LensCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
+      addTearDown(lens.close);
+      final cvm = _MockCvmFinancialsBloc();
+      when(() => cvm.state).thenReturn(const CvmFinancialsState());
+      when(() => cvm.stream)
+          .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
+      when(() => cvm.close()).thenAnswer((_) async {});
+      getIt.registerFactory<CvmFinancialsBloc>(() => cvm);
+      addTearDown(() => getIt.unregister<CvmFinancialsBloc>());
+      for (final (kind, width, shown) in [
+        (AssetClass.acoesBr, 900.0, true),
+        (AssetClass.acoesBr, 360.0, true),
+        (AssetClass.fiis, 900.0, true),
+        (AssetClass.rendaFixa, 900.0, false),
+        (AssetClass.tesouro, 900.0, false),
+        (AssetClass.cripto, 900.0, false),
+      ]) {
+        await tester.binding.setSurfaceSize(Size(width, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final asset = PortfolioAssetEntity(
+          id: kind.name,
+          ownerId: 'uid-1',
+          ticker: 'ATIVO',
+          name: 'Ativo',
+          assetClass: kind,
+          sector: 'Outros',
+          currency: CurrencyCode.brl,
+          quantity: 1,
+          avgPrice: 10,
+          currentPrice: 12,
+          fxRate: 1,
+          balanceBrl: 12,
+          investedBrl: 10,
+          displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(kind),
+          createdAt: now,
+          updatedAt: now,
+        );
+        await tester.pumpWidget(
+          BlocProvider<LensCubit>.value(
+            value: lens,
+            child: wrap(SecurityRaioXPane(key: UniqueKey(), asset: asset)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(CntLensSwitch),
+          shown ? findsOneWidget : findsNothing,
+          reason: '$kind $width',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
 
     testWidgets('Cripto and ETF use lean profiles without Score or Valuation', (
       tester,
@@ -429,13 +494,60 @@ void main() {
           find.byKey(const Key('raiox_header_daily_change')),
           findsOneWidget,
         );
-        expect(find.textContaining('-2,60%'), findsOneWidget);
+        expect(find.textContaining('−2,60%'), findsOneWidget);
         // Native USD formatting in PM/Atual (never R$ 8,31 or R$ 11,76)
         expect(find.textContaining('US\$'), findsWidgets);
         expect(find.textContaining('R\$ 8,31'), findsNothing);
         expect(find.textContaining('R\$ 11,76'), findsNothing);
       },
     );
+
+    testWidgets('configurar curva pergunta antes de descartar o que mudou', (
+      tester,
+    ) async {
+      final rdb = PortfolioAssetEntity(
+        id: 'RDB',
+        ownerId: 'uid-1',
+        ticker: 'RDB',
+        name: 'RDB',
+        assetClass: AssetClass.rendaFixa,
+        sector: 'Outros',
+        currency: CurrencyCode.brl,
+        quantity: 1,
+        avgPrice: 1000,
+        currentPrice: 1000,
+        fxRate: 1,
+        balanceBrl: 1000,
+        investedBrl: 1000,
+        yieldCurve: const YieldCurveConfig(
+          curveType: YieldCurveType.pctCdi,
+          rateValue: 100,
+        ),
+        createdAt: now,
+        updatedAt: now,
+      );
+      await tester.pumpWidget(wrap(SecurityRaioXPane(asset: rdb)));
+      await tester.pumpAndSettle();
+      Future<void> open() async {
+        await tester.tap(find.byKey(const Key('configure_valuation_button')));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Taxa da curva'), findsNothing);
+
+      await open();
+      await tester.tap(find.text('Prefixado'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar alterações?'), findsOneWidget);
+      await tester.tap(find.text('Descartar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Taxa da curva'), findsNothing);
+    });
 
     testWidgets('BBAS3 sem perfil não inventa DY, P/L, Graham ou Bazin', (
       tester,
@@ -488,15 +600,28 @@ void main() {
 
       await tester.pumpWidget(wrap(SecurityRaioXPane(asset: bbas)));
       await tester.pump(const Duration(seconds: 6));
-      expect(find.byKey(const Key('cnt-list-skeleton')), findsNWidgets(2));
-      expect(find.text('Preço-teto pelo método de Bazin'), findsOneWidget);
-      expect(find.text('Valor justo pelo método de Graham'), findsOneWidget);
-      expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
+      for (final title in ['Bazin', 'Graham']) {
+        expect(
+          find.descendant(
+            of: find
+                .ancestor(
+                  of: find.textContaining('($title)'),
+                  matching: find.byType(CntCardSurface),
+                )
+                .first,
+            matching: find.byType(CntBone),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('Preço-teto (Bazin)'), findsOneWidget);
+      expect(find.text('Valor justo (Graham)'), findsOneWidget);
+      expect(find.textContaining('Análise indisponível'), findsNothing);
       pending.complete(const Err(NetworkFailure(message: 'perfil ausente')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
-      await tester.ensureVisible(find.text('Tentar novamente'));
-      await tester.tap(find.text('Tentar novamente'));
+      expect(find.byType(CntBone), findsNothing);
+      await tester.ensureVisible(find.text('Tentar de novo'));
+      await tester.tap(find.text('Tentar de novo'));
       await tester.pumpAndSettle();
       verify(() => market.fetchAssetProfile('BBAS3')).called(2);
       await tester.pumpAndSettle();
@@ -506,17 +631,14 @@ void main() {
       expect(find.textContaining('9,2'), findsNothing);
       expect(find.textContaining('1,38'), findsNothing);
       expect(find.textContaining('1.38'), findsNothing);
-      // Nothing to analyse, so the pane moves on to the first useful tab.
-      expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
+      // Os blocos ficam no lugar, e cada um diz o que falta.
+      expect(find.textContaining('Análise indisponível'), findsOneWidget);
       expect(find.text('—'), findsWidgets);
       expect(find.textContaining('8,5x'), findsNothing);
       expect(
         find.textContaining('Sem histórico de resultados'),
         findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Análise'));
-      await tester.tap(find.text('Análise'));
-      await tester.pumpAndSettle();
       expect(
         find.textContaining('lucro por ação, patrimônio por ação'),
         findsOneWidget,
