@@ -109,6 +109,7 @@ abstract final class CntSize {
   static const iconMd = 18.0;
   static const iconLg = 20.0;
   static const iconXl = 24.0;
+  static const logoXs = 20.0;
   static const logoSm = 24.0;
   static const logoMd = 32.0;
   static const logoLg = 44.0;
@@ -130,6 +131,10 @@ abstract final class CntSize {
   static const drawerMax = 960.0;
   static const dialog = 440.0;
   static const dialogWide = 580.0;
+
+  /// Bancada: altura da linha e painel ao lado da tabela.
+  static const benchRow = 32.0;
+  static const benchPanel = 480.0;
   static const contentMax = 1680.0;
   static const readingMax = 680.0;
 }

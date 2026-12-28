@@ -80,7 +80,9 @@ class PortfolioFilters extends StatelessWidget {
     required this.onSearch,
     required this.onApply,
     this.initiallyOpen = false,
+    this.searchFocus,
   });
+  final FocusNode? searchFocus;
   final FilterArea area;
   final TextEditingController controller;
   final PortfolioCriteria applied;
@@ -101,6 +103,7 @@ class PortfolioFilters extends StatelessWidget {
     onSearch: onSearch,
     onApply: onApply,
     initiallyOpen: initiallyOpen,
+    searchFocus: searchFocus,
     builder: _options,
   );
 

@@ -616,6 +616,7 @@
     "iconMd": 18,
     "iconLg": 20,
     "iconXl": 24,
+    "logoXs": 20,
     "logoSm": 24,
     "logoMd": 32,
     "logoLg": 44,
@@ -635,6 +636,8 @@
     "drawerMax": 960,
     "dialog": 440,
     "dialogWide": 580,
+    "benchRow": 32,
+    "benchPanel": 480,
     "contentMax": 1680,
     "readingMax": 680,
     "drawerFraction": 0.5

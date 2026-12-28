@@ -125,6 +125,7 @@ const sizeTokens = {
   'iconMd': CntSize.iconMd,
   'iconLg': CntSize.iconLg,
   'iconXl': CntSize.iconXl,
+  'logoXs': CntSize.logoXs,
   'logoSm': CntSize.logoSm,
   'logoMd': CntSize.logoMd,
   'logoLg': CntSize.logoLg,
@@ -144,6 +145,8 @@ const sizeTokens = {
   'drawerMax': CntSize.drawerMax,
   'dialog': CntSize.dialog,
   'dialogWide': CntSize.dialogWide,
+  'benchRow': CntSize.benchRow,
+  'benchPanel': CntSize.benchPanel,
   'contentMax': CntSize.contentMax,
   'readingMax': CntSize.readingMax,
 };

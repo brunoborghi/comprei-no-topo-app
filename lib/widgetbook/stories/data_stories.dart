@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -30,6 +31,14 @@ const _positions = [
   ('WEGE3', 'WEG', 'R\$ 18.420,00', 4.2),
   ('LUME11', 'Lume Logística', 'R\$ 9.310,50', -1.8),
   ('IVVB11', 'iShares S&P 500', 'R\$ 6.044,10', 0.0),
+];
+
+/// Código, nome, hoje, rendimento e saldo.
+const _bench = [
+  ('WEGE3', 'WEG', 4.2, 1.84, 1184200.0),
+  ('LUME11', 'Lume Logística', -1.8, 9.61, 65310.5),
+  ('IVVB11', 'iShares S&P 500', 0.0, 0.0, 28044.1),
+  ('ITUB4', 'Itaú Unibanco', .84, 6.84, 6835.8),
 ];
 
 /// Largura de uma coluna de tabela.
@@ -555,6 +564,93 @@ final dataStories = <CatalogStory>[
         ]),
       ),
     ],
+  ),
+  CatalogStory(
+    'CntDataGrid',
+    StoryFamily.data,
+    'Tabela densa do computador, com linhas de 32 px e uma parada de Tab.\n'
+        'Mostra as colunas que cabem. As demais ficam no aviso do cabeçalho.',
+    (_) {
+      CntDataGrid<(String, String, double, double, double)> grid({
+        bool masked = false,
+        bool loading = false,
+        String? selected,
+        bool wide = false,
+      }) => CntDataGrid(
+        label: 'Posições',
+        rows: _bench,
+        rowId: (row) => row.$1,
+        leadingLabel: 'Ativo',
+        leading: (context, row) => Text.rich(
+          TextSpan(
+            text: row.$1,
+            style: context.cntText.labelStrong,
+            children: [
+              TextSpan(text: '  ${row.$2}', style: context.cntText.label),
+            ],
+          ),
+        ),
+        leadingSpoken: (row) => '${row.$1}, ${row.$2}',
+        leadingTotal: const Text('4 ativos'),
+        columns: [
+          CntGridColumn(
+            id: 'hoje',
+            label: 'Hoje',
+            group: 'Preço',
+            width: 88,
+            cell: (context, row) => CntDelta(
+              row.$3,
+              variant: CntDeltaVariant.inline,
+              style: DefaultTextStyle.of(context).style,
+            ),
+            spoken: (row) => '${row.$3}',
+          ),
+          CntGridColumn(
+            id: 'rendimento',
+            label: 'Rendimento',
+            group: 'Negócio',
+            width: 112,
+            cell: (_, row) => Text(CntFormat.percent(row.$4)),
+            spoken: (row) => CntFormat.percent(row.$4),
+            bar: (row) => row.$4,
+            total: Text(CntFormat.percent(7.42)),
+          ),
+          if (wide)
+            for (final label in ['Custo', 'Proventos', 'Oscilação'])
+              CntGridColumn(
+                id: label,
+                label: label,
+                group: 'Posição',
+                width: 124,
+                cell: (_, _) => const CntGridMissing(),
+                spoken: (_) => 'sem dado',
+              ),
+          CntGridColumn(
+            id: 'saldo',
+            label: 'Saldo',
+            group: 'Posição',
+            width: 132,
+            cell: (_, row) => CntGridMoney(row.$5, masked: masked),
+            spoken: (row) => CntGridMoney.spoken(row.$5, masked: masked),
+            total: CntGridMoney(1284390.4, masked: masked),
+          ),
+        ],
+        sortedBy: 'saldo',
+        selectedId: selected,
+        loading: loading,
+        onSort: storyNoop,
+        onOpen: storyNoop,
+      );
+      Widget sized(Widget child) =>
+          SizedBox(height: CntSize.benchRow * 7, child: child);
+      return [
+        ('Com a linha aberta ao lado', sized(grid(selected: 'LUME11'))),
+        ('Valores ocultos', sized(grid(masked: true))),
+        ('Mais colunas do que cabem', sized(grid(wide: true))),
+        ('Carregando', sized(grid(loading: true))),
+      ];
+    },
+    covers: ['CntGridMoney', 'CntGridMissing'],
   ),
   CatalogStory(
     'CntDataRow',

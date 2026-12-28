@@ -20,11 +20,13 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 import '../widgets/asset_class_row.dart';
 import '../widgets/asset_perspectives.dart';
+import '../widgets/assets_bench.dart';
 import '../../domain/services/position_insights.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -124,6 +126,10 @@ class _AssetsPageState extends State<AssetsPage> {
   String? _selectedAssetId;
   String? _deepLinkTicker;
   bool _deepLinkOpened = false;
+  final _searchFocus = FocusNode(debugLabel: 'Positions search');
+
+  /// Aberto ao lado da bancada.
+  PortfolioAssetEntity? _panel;
 
   @override
   void initState() {
@@ -152,7 +158,14 @@ class _AssetsPageState extends State<AssetsPage> {
   }
 
   void _openRaioX(PortfolioAssetEntity asset) {
-    setState(() => _selectedAssetId = asset.id);
+    final beside =
+        AssetsBench.panelFits(context) &&
+        (context.read<BenchCubit?>()?.state.enabled ?? false);
+    setState(() {
+      _selectedAssetId = asset.id;
+      _panel = beside ? asset : null;
+    });
+    if (beside) return;
     openPortfolioPosition(context, asset, subtitle: _assetSubtitle(asset));
   }
 
@@ -160,6 +173,7 @@ class _AssetsPageState extends State<AssetsPage> {
   void dispose() {
     _mobileScroll.dispose();
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -343,6 +357,7 @@ class _AssetsPageState extends State<AssetsPage> {
     final filters = PortfolioFilters(
       area: FilterArea.assets,
       controller: _searchCtrl,
+      searchFocus: _searchFocus,
       applied: PortfolioCriteria(
         assetClass: _classFilter,
         flags: {
@@ -366,6 +381,17 @@ class _AssetsPageState extends State<AssetsPage> {
         _onlyDividendPayers = next.flags.contains(PortfolioFlag.payers);
       }),
     );
+    void clearFilter() => setState(() {
+      _showFirstResult();
+      _query = '';
+      _searchCtrl.clear();
+      _classFilter = null;
+      _onlyDiscounted = false;
+      _onlyDividendPayers = false;
+      _onlyPricingGaps = false;
+      _collapsedMatches.clear();
+    });
+    final bench = BenchToggle.openOf(context);
     final listKey = ValueKey((
       _query,
       _classFilter,
@@ -417,6 +443,7 @@ class _AssetsPageState extends State<AssetsPage> {
                     const SizedBox(width: CntSpace.x3),
                   ],
                   grouping,
+                  const BenchToggle(),
                 ],
               )
             : Column(
@@ -426,6 +453,7 @@ class _AssetsPageState extends State<AssetsPage> {
                     children: [
                       Expanded(child: grouping),
                       ?orderMenu,
+                      const BenchToggle(),
                     ],
                   ),
                   const SizedBox(height: CntSpace.x2),
@@ -440,16 +468,7 @@ class _AssetsPageState extends State<AssetsPage> {
               ? 'Altere os filtros ou mostre todas as posições.'
               : 'Tente outro ticker, empresa ou setor.',
           actionLabel: hasFilter ? 'Mostrar todas as posições' : 'Limpar busca',
-          onAction: () => setState(() {
-            _showFirstResult();
-            _query = '';
-            _searchCtrl.clear();
-            _classFilter = null;
-            _onlyDiscounted = false;
-            _onlyDividendPayers = false;
-            _onlyPricingGaps = false;
-            _collapsedMatches.clear();
-          }),
+          onAction: clearFilter,
         );
 
         WidgetBuilder position(PortfolioAssetEntity? asset) =>
@@ -561,6 +580,55 @@ class _AssetsPageState extends State<AssetsPage> {
           );
         }
 
+        final top = <Widget>[
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * .40),
+            child: SingleChildScrollView(primary: false, child: summary),
+          ),
+          const SizedBox(height: CntSpace.x4),
+          if (stale)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * .24),
+              child: const SingleChildScrollView(
+                child: PortfolioReadFailure(stale: true),
+              ),
+            ),
+        ];
+        if (bench) {
+          final opened = _panel;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...top,
+              Expanded(
+                child: AssetsBench(
+                  assets: filtered,
+                  insights: insights,
+                  quotes: readState.liveQuotes,
+                  report: readState.snapshot.returnReport,
+                  masked: isMasked,
+                  hydrating: hydratingTickers,
+                  loading: loading,
+                  filters: filters,
+                  searchFocus: _searchFocus,
+                  onClearFilter: showMatches ? clearFilter : null,
+                  empty: noResults(context),
+                  onOpen: _openRaioX,
+                  // A posição de agora, e não a do momento em que abriu. Um
+                  // ativo só consultado não está na carteira.
+                  panel: opened == null
+                      ? null
+                      : readState.snapshot.assets
+                                .where((asset) => asset.id == opened.id)
+                                .firstOrNull ??
+                            (opened.ownerId == 'explore' ? opened : null),
+                  onClosePanel: () => setState(() => _panel = null),
+                ),
+              ),
+            ],
+          );
+        }
+
         final positions = ListView.separated(
           key: listKey,
           primary: false,
@@ -573,18 +641,7 @@ class _AssetsPageState extends State<AssetsPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: box.maxHeight * .40),
-              child: SingleChildScrollView(primary: false, child: summary),
-            ),
-            const SizedBox(height: CntSpace.x4),
-            if (stale)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight * .24),
-                child: const SingleChildScrollView(
-                  child: PortfolioReadFailure(stale: true),
-                ),
-              ),
+            ...top,
             Flexible(
               child: LayoutBuilder(
                 builder: (context, area) => AssetSurface(

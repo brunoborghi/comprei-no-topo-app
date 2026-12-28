@@ -18,6 +18,7 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _density = 'comprei_no_topo_density_mode';
   static const _playful = 'comprei_no_topo_playful_tone';
   static const _lens = 'comprei_no_topo_lens';
+  static const _bench = 'comprei_no_topo_bench';
   static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
   static const _moments = 'comprei_no_topo_moments';
 
@@ -58,6 +59,15 @@ final class SharedDevicePreferences implements DevicePreferences {
   CntLens get lens => CntLens.fromStored(_value<String>(_lens));
 
   @override
+  bool get bench => _value<bool>(_bench) ?? false;
+
+  static String _columns(CntLens lens) => '${_bench}_columns_${lens.value}';
+
+  @override
+  List<String>? benchColumns(CntLens lens) =>
+      _value<List<Object?>>(_columns(lens))?.whereType<String>().toList();
+
+  @override
   bool get sidebarCollapsed => _value<bool>(_sidebar) ?? false;
 
   @override
@@ -93,6 +103,15 @@ final class SharedDevicePreferences implements DevicePreferences {
 
   @override
   Future<void> setLens(CntLens lens) => _store.setString(_lens, lens.value);
+
+  @override
+  Future<void> setBench(bool enabled) => _store.setBool(_bench, enabled);
+
+  @override
+  Future<void> setBenchColumns(CntLens lens, List<String>? columns) =>
+      columns == null
+      ? _store.remove(_columns(lens))
+      : _store.setStringList(_columns(lens), columns);
 
   @override
   Future<void> setSidebarCollapsed(bool collapsed) =>

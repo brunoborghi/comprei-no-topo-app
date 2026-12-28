@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/di/injection.config.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -139,6 +140,38 @@ void main() {
     }
     await store.setInt('comprei_no_topo_lens', 1);
     expect(SharedDevicePreferences(store).lens, CntLens.business);
+  });
+
+  test('a bancada fica no aparelho, com colunas por lente', () async {
+    SharedPreferences.setMockInitialValues({});
+    final services = await GetIt.asNewInstance().init();
+    addTearDown(services.reset);
+    final bench = services<BenchCubit>();
+    addTearDown(bench.close);
+    expect(bench.state, const BenchState());
+    await bench.setEnabled(true);
+    await bench.setColumns(CntLens.price, ['quote', 'balance']);
+    await bench.setColumns(CntLens.business, []);
+    final store = services<SharedPreferences>();
+    BenchState again() {
+      final cubit = BenchCubit(SharedDevicePreferences(store));
+      addTearDown(cubit.close);
+      return cubit.state;
+    }
+
+    expect(again(), bench.state);
+    expect(again().columns[CntLens.business], isEmpty);
+    // As outras duas densidades não mudam.
+    expect(
+      services<DevicePreferences>().density,
+      AppDensityPreference.confortavel,
+    );
+    await bench.setColumns(CntLens.price, null);
+    expect(again().columns.keys, [CntLens.business]);
+    // Um valor de outro tipo não derruba a abertura.
+    await store.setString('comprei_no_topo_bench', 'sim');
+    await store.setInt('comprei_no_topo_bench_columns_business', 1);
+    expect(again(), const BenchState());
   });
 
   test('absent privacy uses default, malformed privacy stays masked', () async {

@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -269,6 +270,22 @@ class _CntCommandBarState extends State<CntCommandBar> {
                   Navigator.of(context).pop();
                 },
               ),
+              if (context.read<BenchCubit?>() case final bench?
+                  when MediaQuery.sizeOf(context).width >=
+                      CntBreakpoint.desktop.min)
+                (
+                  icon: LucideIcons.table2,
+                  title: bench.state.enabled
+                      ? 'Sair da bancada'
+                      : 'Abrir a bancada',
+                  subtitle: 'Meus ativos em tabela densa, com atalhos',
+                  onTap: () {
+                    final open = !bench.state.enabled;
+                    bench.setEnabled(open);
+                    Navigator.of(context).pop();
+                    if (open) context.go(AppDestination.ativos.path);
+                  },
+                ),
               if (context.read<LensCubit?>() case final lenses?)
                 for (final lens in CntLens.values)
                   (
@@ -475,9 +492,9 @@ class _CntCommandBarState extends State<CntCommandBar> {
               spacing: CntSpace.x5,
               runSpacing: CntSpace.x2,
               children: [
-                _ShortcutHint(['↑', '↓'], 'navegar'),
-                _ShortcutHint(['Enter'], 'abrir'),
-                _ShortcutHint(['Esc'], 'fechar'),
+                CntKbdHint(['↑', '↓'], 'navegar'),
+                CntKbdHint(['Enter'], 'abrir'),
+                CntKbdHint(['Esc'], 'fechar'),
               ],
             ),
           ),
@@ -724,24 +741,6 @@ class _GroupLabel extends StatelessWidget {
         CntSpace.x1_5,
       ),
       child: Text(text, style: context.cntText.overline),
-    ),
-  );
-}
-
-class _ShortcutHint extends StatelessWidget {
-  const _ShortcutHint(this.keys, this.label);
-  final List<String> keys;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: CntSpace.x1,
-      children: [
-        for (final key in keys) CntKbd(key),
-        Text(label, style: context.cntText.caption),
-      ],
     ),
   );
 }

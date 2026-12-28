@@ -132,8 +132,12 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
     this.canApply,
     this.initiallyOpen = false,
     this.query,
+    this.searchFocus,
   });
   final TextEditingController controller;
+
+  /// Para um atalho levar à busca.
+  final FocusNode? searchFocus;
   final String placeholder;
   final double inlineMinWidth;
   final bool compactSearch;
@@ -173,6 +177,7 @@ class _CntFilterBarState<T extends Object>
     // O atraso fica aqui: uma aba escondida guarda a busca até voltar.
     final field = CntSearchField(
       controller: widget.controller,
+      focusNode: widget.searchFocus,
       hint: widget.placeholder,
       onSubmitted: submit,
       onChanged: (q) {

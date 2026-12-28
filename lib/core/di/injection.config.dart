@@ -31,6 +31,8 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
     as _i149;
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart'
+    as _i241;
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart'
     as _i268;
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart'
@@ -279,6 +281,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i1022.A11yCubit>(
       () => _i1022.A11yCubit(gh<_i510.DevicePreferences>()),
+    );
+    gh.lazySingleton<_i241.BenchCubit>(
+      () => _i241.BenchCubit(gh<_i510.DevicePreferences>()),
     );
     gh.lazySingleton<_i268.LensCubit>(
       () => _i268.LensCubit(gh<_i510.DevicePreferences>()),

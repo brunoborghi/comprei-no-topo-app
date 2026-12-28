@@ -399,3 +399,22 @@ class CntKbd extends StatelessWidget {
     );
   }
 }
+
+/// O que uma tecla faz, no pé de uma camada ou de uma tabela.
+class CntKbdHint extends StatelessWidget {
+  const CntKbdHint(this.keys, this.label, {super.key});
+  final List<String> keys;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: CntSpace.x1,
+      children: [
+        for (final key in keys) CntKbd(key),
+        Text(label, style: context.cntText.caption),
+      ],
+    ),
+  );
+}

@@ -1,0 +1,855 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/bench_positions.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/position_insights.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'asset_perspectives.dart';
+import 'quick_composer_sheet.dart';
+import 'security_raiox_pane.dart';
+
+/// Liga e desliga a bancada. Só aparece no computador.
+class BenchToggle extends StatelessWidget {
+  const BenchToggle({super.key});
+
+  /// A bancada existe nesta largura e está ligada.
+  static bool openOf(BuildContext context) =>
+      fits(context) &&
+      context.select<BenchCubit?, bool>((c) => c?.state.enabled ?? false);
+
+  static bool fits(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
+      context.read<BenchCubit?>() != null;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!fits(context)) return const SizedBox.shrink();
+    final open = openOf(context);
+    return CntIconButton(
+      icon: LucideIcons.table2,
+      tooltip: open ? 'Sair da bancada' : 'Abrir a bancada',
+      selected: open,
+      onPressed: () => context.read<BenchCubit>().setEnabled(!open),
+    );
+  }
+}
+
+enum _BenchKey { register, market, filter, columns, lens, help }
+
+class _KeyIntent extends Intent {
+  const _KeyIntent(this.key);
+  final _BenchKey key;
+}
+
+class _LeaveIntent extends Intent {
+  const _LeaveIntent();
+}
+
+const _shortcuts = <ShortcutActivator, Intent>{
+  SingleActivator(LogicalKeyboardKey.keyR): _KeyIntent(_BenchKey.register),
+  SingleActivator(LogicalKeyboardKey.keyG): _KeyIntent(_BenchKey.market),
+  SingleActivator(LogicalKeyboardKey.keyC): _KeyIntent(_BenchKey.columns),
+  SingleActivator(LogicalKeyboardKey.keyL): _KeyIntent(_BenchKey.lens),
+  // Pelo caractere: a tecla muda de lugar entre os teclados.
+  CharacterActivator('/', includeRepeats: false): _KeyIntent(_BenchKey.filter),
+  CharacterActivator('?', includeRepeats: false): _KeyIntent(_BenchKey.help),
+  SingleActivator(LogicalKeyboardKey.escape): _LeaveIntent(),
+};
+
+const _help = [
+  (['↑', '↓', 'J', 'K'], 'Mudar de linha'),
+  (['Enter'], 'Abrir o Raio-X'),
+  (['R'], 'Registrar movimentação'),
+  (['G'], 'Ver no Mercado'),
+  (['/'], 'Filtrar'),
+  (['C'], 'Escolher colunas'),
+  (['L'], 'Trocar de lente'),
+  (['Esc'], 'Fechar o painel ou limpar o filtro'),
+];
+
+/// O modo de trabalho de Meus ativos: tabela densa com as colunas da lente,
+/// atalhos e, em telas largas, o Raio-X ao lado.
+class AssetsBench extends StatefulWidget {
+  const AssetsBench({
+    super.key,
+    required this.assets,
+    required this.insights,
+    required this.quotes,
+    required this.report,
+    required this.masked,
+    required this.hydrating,
+    required this.loading,
+    required this.filters,
+    required this.searchFocus,
+    required this.onClearFilter,
+    required this.empty,
+    required this.onOpen,
+    required this.panel,
+    required this.onClosePanel,
+  });
+
+  /// Largura da janela a partir da qual o Raio-X abre ao lado.
+  static const panelMinWidth = 1440.0;
+
+  static bool panelFits(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= panelMinWidth;
+
+  /// Já filtradas.
+  final List<PortfolioAssetEntity> assets;
+  final PositionInsights insights;
+  final Map<String, LiveQuoteEntity> quotes;
+  final ReturnReport? report;
+  final bool masked, loading;
+  final Set<String> hydrating;
+  final Widget filters, empty;
+  final FocusNode searchFocus;
+
+  /// Nulo sem busca nem filtro.
+  final VoidCallback? onClearFilter;
+  final ValueChanged<PortfolioAssetEntity> onOpen;
+
+  /// O ativo aberto ao lado.
+  final PortfolioAssetEntity? panel;
+  final VoidCallback onClosePanel;
+
+  @override
+  State<AssetsBench> createState() => _AssetsBenchState();
+}
+
+class _AssetsBenchState extends State<AssetsBench> {
+  final _active = ValueNotifier<String?>(null);
+  final _grid = FocusNode(debugLabel: 'Bench');
+  VoidCallback? _toggleColumns, _toggleHelp;
+  bool _visible = true, _balloonByKey = false;
+
+  BenchColumn? _order = BenchColumn.balance;
+  bool _descending = true;
+  late BenchReport _report = BenchReport(widget.report, widget.assets);
+  late List<BenchRow> _rows = _read();
+  late Map<BenchColumn, BenchTotal?> _totals = _sum();
+
+  List<BenchRow> _read() => orderBench(
+    [
+      for (final asset in widget.assets)
+        BenchRow(asset, widget.insights, _report),
+    ],
+    _order,
+    descending: _descending,
+  );
+
+  Map<BenchColumn, BenchTotal?> _sum() => {
+    for (final column in BenchColumn.values) column: benchTotal(_rows, column),
+  };
+
+  @override
+  void didUpdateWidget(AssetsBench old) {
+    super.didUpdateWidget(old);
+    if (!_report.covers(widget.report, widget.assets)) {
+      _report = BenchReport(widget.report, widget.assets);
+    } else if (identical(old.quotes, widget.quotes) &&
+        listEquals(old.assets, widget.assets)) {
+      return;
+    }
+    _rows = _read();
+    _totals = _sum();
+  }
+
+  @override
+  void dispose() {
+    _active.dispose();
+    _grid.dispose();
+    super.dispose();
+  }
+
+  void _sort(String? id) => setState(() {
+    final next = id == null ? null : BenchColumn.values.byName(id);
+    _descending = next == _order ? !_descending : next != null;
+    _order = next;
+    _rows = _read();
+  });
+
+  PortfolioAssetEntity? get _target =>
+      _rows.where((row) => row.asset.id == _active.value).firstOrNull?.asset;
+
+  Future<void> _register(PortfolioAssetEntity asset) async {
+    _active.value = asset.id;
+    await QuickComposerSheet.show(
+      context,
+      initialTicker: asset.ticker,
+      initialAssetClass: asset.assetClass,
+    );
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      _grid.requestFocus();
+    }
+  }
+
+  void _press(_KeyIntent intent) {
+    switch (intent.key) {
+      case _BenchKey.register:
+        if (_target case final asset?) _register(asset);
+      case _BenchKey.market:
+        if (_target case final asset?
+            when asset.effectiveDisplayProfile.hasLiveChart) {
+          context.go(
+            '${AppDestination.mercado.path}'
+            '?symbol=${Uri.encodeComponent(asset.ticker)}',
+          );
+        }
+      case _BenchKey.filter:
+        widget.searchFocus.requestFocus();
+      case _BenchKey.columns:
+        _balloonByKey = true;
+        _toggleColumns?.call();
+      case _BenchKey.lens:
+        final lens = context.read<LensCubit?>();
+        lens?.setLens(
+          lens.state == CntLens.price ? CntLens.business : CntLens.price,
+        );
+      case _BenchKey.help:
+        _balloonByKey = true;
+        _toggleHelp?.call();
+    }
+  }
+
+  /// Aberto por uma tecla, o balão devolve o foco à tabela ao fechar. Se a
+  /// pessoa já foi a outro lugar, o foco fica onde está.
+  void _balloonChanged(bool open) {
+    if (open || !_balloonByKey) return;
+    _balloonByKey = false;
+    final left = FocusManager.instance.primaryFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && FocusManager.instance.primaryFocus == left) {
+        _grid.requestFocus();
+      }
+    });
+  }
+
+  void _closePanel() {
+    widget.onClosePanel();
+    _grid.requestFocus();
+  }
+
+  void _leave() {
+    if (widget.panel != null) return _closePanel();
+    widget.onClearFilter?.call();
+    _grid.requestFocus();
+  }
+
+  bool get _canLeave =>
+      _visible &&
+      (widget.panel != null || widget.onClearFilter != null || cntTyping());
+
+  static String _percent(double value, {int decimals = 2}) =>
+      CntFormat.percent(value, decimals: decimals);
+
+  CntGridColumn<BenchRow> _column(BenchColumn column) {
+    final masked = widget.masked;
+    final total = _totals[column];
+    Widget text(String Function(double value) show, BenchRow row) =>
+        switch (row.value(column)) {
+          null => const CntGridMissing(),
+          final value => Text(show(value)),
+        };
+    String said(String Function(double value) show, BenchRow row) =>
+        switch (row.value(column)) {
+          null => 'sem dado',
+          final value => show(value),
+        };
+    CntGridColumn<BenchRow> build({
+      required double width,
+      required Widget Function(BuildContext, BenchRow) cell,
+      required String Function(BenchRow) spoken,
+      String help = '',
+      bool bar = false,
+      Widget? foot,
+    }) => CntGridColumn(
+      id: column.name,
+      label: column.label,
+      group: column.group.label,
+      help: help,
+      width: width,
+      cell: cell,
+      spoken: spoken,
+      bar: bar ? (row) => row.value(column) : null,
+      total: foot,
+    );
+    CntGridColumn<BenchRow> money({
+      String help = '',
+      bool tone = false,
+      double width = 124,
+      CntCurrency Function(BenchRow row)? currency,
+      bool public = false,
+    }) {
+      CntCurrency of(BenchRow row) => currency?.call(row) ?? CntCurrency.brl;
+      return build(
+        width: width,
+        help: help,
+        cell: (_, row) => CntGridMoney(
+          row.value(column),
+          currency: of(row),
+          masked: masked && !public,
+          tone: tone,
+        ),
+        spoken: (row) => CntGridMoney.spoken(
+          row.value(column),
+          currency: of(row),
+          masked: masked && !public,
+        ),
+        foot: total == null
+            ? null
+            : CntGridMoney(total.value, masked: masked, tone: tone),
+      );
+    }
+
+    CntGridColumn<BenchRow> delta({String help = '', double width = 104}) =>
+        build(
+          width: width,
+          help: help,
+          cell: (context, row) => CntDelta(
+            row.value(column),
+            variant: CntDeltaVariant.inline,
+            style: DefaultTextStyle.of(context).style,
+          ),
+          spoken: (row) => said(
+            (value) => CntFormat.percent(value, showPlusSign: true),
+            row,
+          ),
+          foot: total == null
+              ? null
+              : _average(
+                  total,
+                  CntDelta(
+                    total.value,
+                    variant: CntDeltaVariant.inline,
+                    style: context.cntText.bodyStrong,
+                  ),
+                  exact: column == BenchColumn.variation,
+                ),
+        );
+    CntGridColumn<BenchRow> rate({
+      String help = '',
+      double width = 104,
+      int decimals = 2,
+      bool bar = false,
+    }) => build(
+      width: width,
+      help: help,
+      bar: bar,
+      cell: (_, row) =>
+          text((value) => _percent(value, decimals: decimals), row),
+      spoken: (row) =>
+          said((value) => _percent(value, decimals: decimals), row),
+      foot: total == null
+          ? null
+          : _average(
+              total,
+              Text(_percent(total.value, decimals: decimals)),
+              exact: column == BenchColumn.weight,
+            ),
+    );
+    CntCurrency listed(String code) =>
+        code == 'USD' ? CntCurrency.usd : CntCurrency.brl;
+    String below(double value) {
+      final text = _percent(value, decimals: 1);
+      return value > -.05 ? 'No topo' : text;
+    }
+
+    return switch (column) {
+      BenchColumn.quote => build(
+        width: 108,
+        help: 'Última cotação de mercado',
+        cell: (_, row) =>
+            row.quote == null &&
+                widget.hydrating.contains(row.asset.ticker.toUpperCase())
+            ? const SizedBox(
+                width: CntSpace.x12,
+                child: CntBone(1, CntSpace.x3),
+              )
+            : CntGridMoney(row.quote, currency: listed(row.quoteCurrency)),
+        spoken: (row) =>
+            CntGridMoney.spoken(row.quote, currency: listed(row.quoteCurrency)),
+      ),
+      BenchColumn.session => delta(
+        width: 88,
+        help: 'Variação sobre o fechamento anterior',
+      ),
+      BenchColumn.trend => build(
+        width: 80,
+        help: 'Últimos fechamentos, até cinco pregões',
+        cell: (_, row) => CntSparkline.hasData(row.history)
+            ? CntSparkline(values: row.history)
+            : const CntGridMissing(),
+        spoken: (row) =>
+            said((value) => CntFormat.percent(value, showPlusSign: true), row),
+      ),
+      BenchColumn.average => money(
+        help: 'Quanto você pagou em média por unidade',
+        width: 116,
+        currency: (row) => listed(row.asset.currency.code),
+      ),
+      BenchColumn.quantity => build(
+        width: 104,
+        cell: (_, row) => masked && row.value(column) != null
+            ? Builder(
+                builder: (context) => Text.rich(
+                  maskedSpan('•', DefaultTextStyle.of(context).style),
+                ),
+              )
+            : text(CntFormat.quantity, row),
+        spoken: (row) => masked && row.value(column) != null
+            ? maskedValueLabel
+            : said(CntFormat.quantity, row),
+      ),
+      BenchColumn.cost => money(help: 'Quanto você pagou pela posição'),
+      BenchColumn.result => money(
+        tone: true,
+        help: 'Resultado em aberto sobre o custo',
+      ),
+      BenchColumn.variation => delta(
+        width: 116,
+        help: CntTerm.resultadoSobreCusto.help,
+      ),
+      BenchColumn.profitability => delta(
+        width: 116,
+        help: CntTerm.rentabilidade.help,
+      ),
+      BenchColumn.summit => build(
+        width: 88,
+        help: 'Quanto o saldo está abaixo do maior fechamento mensal',
+        cell: (_, row) => text(below, row),
+        spoken: (row) => said(below, row),
+      ),
+      BenchColumn.volatility => rate(
+        width: 96,
+        decimals: 1,
+        help: CntTerm.oscilacao.help,
+      ),
+      BenchColumn.yield => rate(bar: true, help: CntTerm.rendimento12m.help),
+      BenchColumn.costYield => rate(
+        bar: true,
+        width: 116,
+        help: CntTerm.rendimentoSobreCusto.help,
+      ),
+      BenchColumn.income => money(help: 'Proventos recebidos até hoje'),
+      BenchColumn.weight => rate(
+        bar: true,
+        width: 80,
+        decimals: 1,
+        help: 'Parte da carteira',
+      ),
+      BenchColumn.balance => build(
+        width: 132,
+        help: 'Valor atual da posição',
+        cell: (context, row) => row.asset.lacksValuation
+            ? Text(
+                'Sem preço',
+                style: TextStyle(color: context.cnt.textSecondary),
+              )
+            : CntGridMoney(row.value(column), masked: masked),
+        spoken: (row) => row.asset.lacksValuation
+            ? 'sem preço'
+            : CntGridMoney.spoken(row.value(column), masked: masked),
+        foot: total == null ? null : CntGridMoney(total.value, masked: masked),
+      ),
+    };
+  }
+
+  /// Média com a base dela no tooltip.
+  Widget _average(BenchTotal total, Widget child, {bool exact = false}) =>
+      CntTooltip(
+        message:
+            '${exact ? 'Sobre' : 'Média ponderada pelo saldo de'} '
+            '${CntFormat.plural(total.counted, 'posição', 'posições')}',
+        child: child,
+      );
+
+  Widget _identity(BuildContext context, BenchRow row) {
+    final asset = row.asset;
+    final c = context.cnt, base = DefaultTextStyle.of(context).style;
+    final gap = asset.hasPricingGap;
+    return Row(
+      spacing: CntSpace.x2,
+      children: [
+        CntAssetLogo(
+          ticker: asset.ticker,
+          brandCode: asset.brandCode,
+          accentColor: c.assetClassColor(asset.assetClass.label),
+          size: CntSize.logoXs,
+        ),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: asset.ticker,
+                  style: context.cntText.labelStrong,
+                ),
+                TextSpan(
+                  text: '  ${_about(asset)}',
+                  style: base.copyWith(
+                    color: gap ? c.warning : c.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// O aviso de preço vem antes do nome: é o que explica o travessão.
+  String _about(PortfolioAssetEntity asset) {
+    final note = asset.pricingNote(widget.insights.quotesDay);
+    final name = asset.name.trim();
+    final known =
+        name.isNotEmpty && name.toUpperCase() != asset.ticker.toUpperCase();
+    return [
+      if (asset.hasPricingGap) ?note,
+      known ? name : asset.assetClass.label,
+      if (!asset.hasPricingGap) ?note,
+    ].join(' · ');
+  }
+
+  Widget _toolbar(BuildContext context, CntLens lens) {
+    final columns = CntPopover(
+      builder: (context, node, toggle, open) {
+        _toggleColumns = toggle;
+        return CntButton.secondary(
+          label: 'Colunas',
+          icon: LucideIcons.columns3,
+          trailingIcon: open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+          selected: open,
+          focusNode: node,
+          onPressed: toggle,
+        );
+      },
+      maxWidth: 400,
+      onOpenChanged: _balloonChanged,
+      content: (_) => _ColumnPicker(lens),
+    );
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: CntSpace.x3,
+      children: [columns, const CntLensSwitch(), const BenchToggle()],
+    );
+    return LayoutBuilder(
+      builder: (context, box) =>
+          box.maxWidth < MediaQuery.textScalerOf(context).scale(800)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x2,
+              children: [
+                widget.filters,
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: controls,
+                ),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x3,
+              children: [
+                Expanded(child: widget.filters),
+                controls,
+              ],
+            ),
+    );
+  }
+
+  Widget _hints(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      CntSpace.x4,
+      CntSpace.x1,
+      CntSpace.x2,
+      CntSpace.x1,
+    ),
+    child: Row(
+      children: [
+        const Expanded(
+          // Sem largura, somem as últimas: todas estão no balão.
+          child: SizedBox(
+            height: CntSpace.x6,
+            child: ClipRect(
+              child: Wrap(
+                spacing: CntSpace.x4,
+                runSpacing: CntSpace.x6,
+                children: [
+                  CntKbdHint(['↑', '↓'], 'linha'),
+                  CntKbdHint(['Enter'], 'Raio-X'),
+                  CntKbdHint(['R'], 'registrar'),
+                  CntKbdHint(['G'], 'mercado'),
+                  CntKbdHint(['/'], 'filtrar'),
+                  CntKbdHint(['C'], 'colunas'),
+                  CntKbdHint(['L'], 'lente'),
+                  CntKbdHint(['Esc'], 'fechar'),
+                ],
+              ),
+            ),
+          ),
+        ),
+        CntPopover(
+          announce: true,
+          builder: (context, node, toggle, open) {
+            _toggleHelp = toggle;
+            // Com texto, e não só o ícone: a dica do ícone, aberta pelo foco,
+            // ficaria com o primeiro Esc.
+            return CntButton.quiet(
+              label: 'Atalhos',
+              icon: LucideIcons.keyboard,
+              size: CntControlSize.sm,
+              selected: open,
+              focusNode: node,
+              onPressed: toggle,
+            );
+          },
+          onOpenChanged: _balloonChanged,
+          content: (context) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x2,
+            children: [
+              Text('Atalhos da bancada', style: context.cntText.sectionTitle),
+              for (final (keys, action) in _help)
+                MergeSemantics(
+                  child: Row(
+                    spacing: CntSpace.x4,
+                    children: [
+                      Expanded(
+                        child: Text(action, style: context.cntText.body),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: CntSpace.x1,
+                        children: [for (final key in keys) CntKbd(key)],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _panel(BuildContext context, PortfolioAssetEntity asset) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: 'Raio-X de ${asset.ticker}',
+    child: FocusTraversalGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x2,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text('Raio-X', style: context.cntText.sectionTitle),
+                ),
+              ),
+              CntIconButton(
+                icon: CntIcons.close,
+                tooltip: 'Fechar painel',
+                size: CntControlSize.sm,
+                tight: true,
+                onPressed: _closePanel,
+              ),
+            ],
+          ),
+          Expanded(
+            child: SecurityRaioXPane(
+              key: ValueKey(asset.id),
+              asset: asset,
+              marketOnly: asset.ownerId == 'explore',
+              embedInDrawer: true,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    _visible = TickerMode.valuesOf(context).enabled;
+    final lens =
+        context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
+        CntLens.business;
+    final stored = context.select<BenchCubit?, List<String>?>(
+      (cubit) => cubit?.state.columns[lens],
+    );
+    final panel = AssetsBench.panelFits(context) ? widget.panel : null;
+    final table = AssetSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Os filtros abertos rolam, para a tabela não sumir.
+          Flexible(
+            flex: 0,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .4,
+              ),
+              child: SingleChildScrollView(
+                primary: false,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CntSpace.x4,
+                  vertical: CntSpace.x3,
+                ),
+                child: _toolbar(context, lens),
+              ),
+            ),
+          ),
+          Expanded(
+            child: CntDataGrid<BenchRow>(
+              label: 'Posições',
+              rows: _rows,
+              rowId: (row) => row.asset.id,
+              leadingLabel: 'Ativo',
+              leading: _identity,
+              leadingSpoken: (row) =>
+                  '${row.asset.ticker}, ${_about(row.asset)}',
+              leadingTotal: Text(
+                CntFormat.plural(_rows.length, 'ativo', 'ativos'),
+              ),
+              columns: [
+                for (final column in BenchColumn.chosen(lens, stored))
+                  _column(column),
+              ],
+              sortedBy: _order?.name,
+              descending: _descending,
+              onSort: _sort,
+              onOpen: (row) => widget.onOpen(row.asset),
+              active: _active,
+              focusNode: _grid,
+              autofocus: true,
+              selectedId: panel?.id,
+              loading: widget.loading,
+              empty: widget.empty,
+              onMore: () => _toggleColumns?.call(),
+              action: CntGridAction(
+                icon: LucideIcons.plus,
+                label: (row) => 'Registrar movimentação · ${row.asset.ticker}',
+                onPressed: (row) => _register(row.asset),
+              ),
+            ),
+          ),
+          const CntDivider(),
+          _hints(context),
+        ],
+      ),
+    );
+    return Shortcuts(
+      shortcuts: _shortcuts,
+      child: Actions(
+        actions: {
+          _KeyIntent: CntKeyAction<_KeyIntent>(_press, when: () => _visible),
+          _LeaveIntent: CntKeyAction<_LeaveIntent>(
+            (_) => _leave(),
+            letter: false,
+            when: () => _canLeave,
+          ),
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x4,
+          children: [
+            Expanded(child: table),
+            if (panel != null)
+              SizedBox(
+                width: CntSize.benchPanel,
+                child: _panel(context, panel),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// As colunas da lente, com caixas de seleção. Cada mudança vale na hora.
+class _ColumnPicker extends StatelessWidget {
+  const _ColumnPicker(this.lens);
+  final CntLens lens;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<BenchCubit?>();
+    final stored = context.select<BenchCubit?, List<String>?>(
+      (cubit) => cubit?.state.columns[lens],
+    );
+    final chosen = BenchColumn.chosen(lens, stored).toSet();
+    void set(BenchColumn column, bool on) => cubit?.setColumns(lens, [
+      for (final item in BenchColumn.values)
+        if (item == column ? on : chosen.contains(item)) item.name,
+    ]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Colunas da lente ${lens.label}',
+          style: context.cntText.sectionTitle,
+        ),
+        for (final group in BenchGroup.values) ...[
+          const SizedBox(height: CntSpace.x3),
+          Text(group.label.toUpperCase(), style: context.cntText.overline),
+          LayoutBuilder(
+            builder: (context, box) => Wrap(
+              children: [
+                for (final column in BenchColumn.values)
+                  if (column.group == group)
+                    SizedBox(
+                      width: box.maxWidth / 2,
+                      child: CntCheckbox(
+                        label: column.label,
+                        value: chosen.contains(column),
+                        onChanged: (on) => set(column, on),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: CntSpace.x3),
+        CntButton.quiet(
+          label: 'Restaurar padrão da lente',
+          size: CntControlSize.sm,
+          onPressed: stored == null
+              ? null
+              : () => cubit?.setColumns(lens, null),
+        ),
+      ],
+    );
+  }
+}

@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -115,6 +116,9 @@ void main() {
           ),
           BlocProvider<A11yCubit>(
             create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<BenchCubit>(
+            create: (_) => BenchCubit(SharedDevicePreferences(prefs)),
           ),
           BlocProvider<LensCubit>(
             create: (_) => LensCubit(SharedDevicePreferences(prefs)),
@@ -311,6 +315,17 @@ void main() {
     await tester.tap(find.text('Compacta'));
     await tester.pumpAndSettle();
     expect(prefs.getString('comprei_no_topo_density_mode'), 'compacta');
+
+    // A bancada não vai para o perfil, e a densidade de antes fica guardada.
+    clearInteractions(authBloc);
+    await tester.tap(find.text('Bancada'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('comprei_no_topo_bench'), isTrue);
+    expect(prefs.getString('comprei_no_topo_density_mode'), 'compacta');
+    verifyNever(() => authBloc.add(any()));
+    await tester.tap(find.text('Compacta'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('comprei_no_topo_bench'), isFalse);
 
     clearInteractions(authBloc);
     await tester.ensureVisible(find.text('Tom descontraído'));

@@ -152,7 +152,15 @@ final actionStories = <CatalogStory>[
         'Tecla e combinação',
         storyRow(const [CntKbd('Esc'), CntKbd('/'), CntKbd.command('K')]),
       ),
+      (
+        'Com o que ela faz',
+        storyRow(const [
+          CntKbdHint(['↑', '↓'], 'linha'),
+          CntKbdHint(['Enter'], 'abrir'),
+        ]),
+      ),
     ],
+    covers: ['CntKbdHint'],
   ),
   CatalogStory(
     'CntActionLink',

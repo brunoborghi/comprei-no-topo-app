@@ -25,6 +25,13 @@ abstract interface class DevicePreferences {
   /// Lente das telas de análise. Só deste aparelho.
   CntLens get lens;
 
+  /// Bancada em Meus ativos, o nível mais denso. Só deste aparelho: o contrato
+  /// do perfil só conhece as outras duas densidades.
+  bool get bench;
+
+  /// Colunas da bancada escolhidas em cada lente. Nula, valem as da lente.
+  List<String>? benchColumns(CntLens lens);
+
   /// Barra lateral recolhida pela pessoa, no computador.
   bool get sidebarCollapsed;
 
@@ -40,6 +47,8 @@ abstract interface class DevicePreferences {
   Future<void> setDensity(AppDensityPreference density);
   Future<void> setPlayfulTone(bool enabled);
   Future<void> setLens(CntLens lens);
+  Future<void> setBench(bool enabled);
+  Future<void> setBenchColumns(CntLens lens, List<String>? columns);
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
 }

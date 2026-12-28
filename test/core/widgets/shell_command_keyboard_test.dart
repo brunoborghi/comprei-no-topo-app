@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -25,6 +26,7 @@ void main() {
     WidgetTester tester, {
     bool compact = false,
     LensCubit? lens,
+    BenchCubit? bench,
   }) async {
     tester.view.physicalSize = compact
         ? const Size(320, 568)
@@ -58,9 +60,12 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
-    Widget scope(Widget child) => lens == null
-        ? child
-        : BlocProvider<LensCubit>.value(value: lens, child: child);
+    Widget scope(Widget child) {
+      if (lens != null) child = BlocProvider.value(value: lens, child: child);
+      if (bench != null) child = BlocProvider.value(value: bench, child: child);
+      return child;
+    }
+
     await tester.pumpWidget(
       scope(
         AppPortfolioScope.value(
@@ -101,6 +106,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(lens.state, CntLens.price);
     expect(find.byType(CntCommandBar), findsNothing);
+  });
+
+  testWidgets('a bancada abre pela barra de comandos, em Meus ativos', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final bench = BenchCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
+    addTearDown(bench.close);
+    await openSearch(tester, bench: bench);
+    await tester.enterText(find.byType(TextField), 'bancada');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir a bancada'));
+    await tester.pumpAndSettle();
+    expect(bench.state.enabled, isTrue);
+    expect(find.text('Destino: Meus ativos'), findsOneWidget);
   });
 
   testWidgets('Setas mantêm o foco no campo e Enter abre a seção destacada', (

@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -39,6 +40,7 @@ class _CatalogScopeState extends State<CatalogScope> {
   late final PrivacyCubit _privacyCubit;
   late final A11yCubit _a11yCubit;
   late final LensCubit _lensCubit;
+  late final BenchCubit _benchCubit;
   late final AuthBloc _authBloc;
   var _ready = false;
   var _masked = false;
@@ -79,6 +81,7 @@ class _CatalogScopeState extends State<CatalogScope> {
     _privacyCubit = PrivacyCubit(prefs);
     _a11yCubit = A11yCubit(prefs);
     _lensCubit = LensCubit(prefs);
+    _benchCubit = BenchCubit(prefs);
     _authBloc = createCatalogAuthBloc();
     await _privacyCubit.setMasked(_masked);
     if (_compact) await _setDensity(true);
@@ -99,6 +102,7 @@ class _CatalogScopeState extends State<CatalogScope> {
       _privacyCubit.close();
       _a11yCubit.close();
       _lensCubit.close();
+      _benchCubit.close();
       _authBloc.close();
     }
     super.dispose();
@@ -125,6 +129,7 @@ class _CatalogScopeState extends State<CatalogScope> {
         BlocProvider<PrivacyCubit>.value(value: _privacyCubit),
         BlocProvider<A11yCubit>.value(value: _a11yCubit),
         BlocProvider<LensCubit>.value(value: _lensCubit),
+        BlocProvider<BenchCubit>.value(value: _benchCubit),
         BlocProvider<AuthBloc>.value(value: _authBloc),
       ],
       child: Theme(

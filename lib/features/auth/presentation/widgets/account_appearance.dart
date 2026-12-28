@@ -12,6 +12,13 @@ class _Appearance extends StatelessWidget {
     final a11y = context.read<A11yCubit>();
     final prefs = context.select((A11yCubit c) => c.state);
     final auth = context.read<AuthBloc>();
+    final bench = context.read<BenchCubit?>();
+    final desktop =
+        bench != null &&
+        MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min;
+    final benchOpen =
+        desktop &&
+        context.select<BenchCubit?, bool>((c) => c?.state.enabled ?? false);
     Widget group(String title, Widget control) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
@@ -54,15 +61,19 @@ class _Appearance extends StatelessWidget {
         ),
         group(
           'Densidade',
-          CntSegmentedTabs<AppDensityPreference>(
+          // O contrato do perfil só conhece as duas primeiras. A bancada fica
+          // neste aparelho, e o resto do app segue a densidade escolhida antes.
+          CntSegmentedTabs<AppDensityPreference?>(
             expand: true,
-            selected: prefs.density,
-            items: const [
+            selected: benchOpen ? null : prefs.density,
+            items: [
               (id: AppDensityPreference.confortavel, label: 'Confortável'),
               (id: AppDensityPreference.compacta, label: 'Compacta'),
+              if (desktop) (id: null, label: 'Bancada'),
             ],
             onChanged: (density) {
-              if (density == prefs.density) return;
+              bench?.setEnabled(density == null);
+              if (density == null || density == prefs.density) return;
               a11y.setDensity(density);
               auth.add(
                 AuthPreferencesRequested(ownerId: ownerId, density: density),
@@ -70,6 +81,11 @@ class _Appearance extends StatelessWidget {
             },
           ),
         ),
+        if (benchOpen)
+          Text(
+            'A bancada vale para Meus ativos, neste aparelho.',
+            style: context.cntText.caption,
+          ),
         if (context.read<LensCubit?>() != null)
           group('Lente das análises', const CntLensSwitch(expand: true)),
         const CntDivider(),
