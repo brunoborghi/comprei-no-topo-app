@@ -1294,3 +1294,34 @@ Conferência visual em sete imagens geradas por teste, com fontes reais e dados 
 - **Bancada.** Aceita como está: a partir de 1200 px, lista única, sem coluna presa, com "Recente" no lugar de "30 dias" (a cotação traz até cinco fechamentos). O responsável revê os itens de "confirmar" da seção do PR 10D.
 - **Onda 9 em duas etapas.** 9A, código: 9.1 a 9.4, a remoção aprovada na 8.9 e as pendências de componente anotadas nos blocos anteriores. 9B, medição, documentos e aceite: 9.5, 9.6 na Web, 9.8, 9.10 sem o arquivamento, os textos das especificações e a conferência do app compilado.
 - **Ficam abertas, com motivo:** 0.1 e 9.7 (aparelho Android e iOS), a parte de Android da 9.6, 9.9 (teste com cinco pessoas) e o arquivamento da 9.10 (depois do merge).
+
+### Onda 9, etapa 9A
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 9.1 | Os números já rolavam nas três áreas. Entrou só o teste. Nos quadros da rolagem nada se reconstrói; no fim, só o próprio número. Patrimônio e cartões de índice são testados no widget da tela; a cotação, com os dois componentes que o Raio-X e o Mercado usam, e não nas telas inteiras | Nenhum |
+| 9.2 | Importação concluída aparece dentro da própria tela de conclusão, e não como aviso flutuante: o aviso ficaria atrás do véu da gaveta. A arte passa a ser `novoTopo` e a onda toca uma vez por arquivo enviado | Corrigir [componentes.md](componentes.md) |
+| 9.2 | O primeiro registro espera o aviso "Compra de ... registrada" fechar, para não levar o "Desfazer". Não aparece se a pessoa desfizer ou se outro aviso tomar o lugar | Nenhum |
+| 9.2 | Correção em `CntToast`: o aviso que estava saindo ouvia o seguinte e o fechava | Nenhum |
+| 9.3 | [padroes.md](padroes.md) 5.3 diz "linha" em `light` na tabela e em `selection` no texto. Valeu `selection` | Corrigir o texto |
+| 9.3 | O nível vem do componente: aviso de sucesso em `medium`, aviso de erro, campo recusado e botão de perigo em `heavy`. As mensagens de conclusão da carteira, que apareciam como informação, viraram aviso de sucesso | Nenhum |
+| 9.4 | `CntChartReference` ficou: `portfolio_return_comparison.dart` o usa | Nenhum |
+| Bases dos gráficos | `CntChartItems` e `ChartCellBoard` não foram unificadas. A leitura do código mostra duas navegações (uma lista e uma grade com colunas presas e rolagem) e duas tabelas de desenho diferente. Juntar mudaria imagens | Decidir se vale outra mudança |
+| Visão geral | Em Negócio com "Tudo", o indicador do bloco passa a dizer o retorno do mês, com "Em mês/ano" embaixo, e o gráfico diz o acumulado. Nos outros períodos volta o acumulado. O rótulo é "Rentabilidade" nos dois casos | Confirmar |
+| `CntReturnsTable` | O tracejado do mês em andamento usa a tinta do número da célula | Nenhum |
+| Foco do Material | Saíram o tema de caixa, opção e interruptor e `cntSearchDecoration`, sem uso. `CntFieldWell` mantém a borda `primary` com halo, que é o que [componentes.md](componentes.md) pede para campo. O tema de campo do Material continua para o calendário em modo de digitação | Nenhum |
+| Troca de lente | A Visão geral e o Raio-X já esmaeciam. Faltava a bancada. A opacidade única virou `CntLensFade` | Nenhum |
+| Painel da bancada | Entra em 320 ms e sai em 220. A largura da tabela muda de uma vez, na abertura e no fim da saída, para as linhas não se refazerem a cada quadro | Nenhum |
+| Roda sobre as velas | Limitação do iframe na Web: o evento fica no documento de dentro e não chega ao Flutter. Conclusão pela leitura do código, sem medir no navegador. Não foi contornada | Nenhum |
+| CI | O job `integration` passa a rodar `test/file_drop_web_test.dart` e `tv_chart_check.cjs`, com Node 22. Exercitado só no Windows | Conferir no primeiro PR |
+| 9.8 | A nota fica na Visão geral, abaixo dos indicadores, até fechar ou até a próxima abertura. Quem abre o app sem carteira não a recebe depois. O título entrou em `CntVoice` e não está na lista de [assinatura.md](assinatura.md) 7 | Acrescentar à lista |
+
+**O que sobra nos inventários.** Material: zero. Literais, com o motivo:
+
+- Prova do portão de direção (`direcao_cume*`), com tema próprio: todas as cores, opacidades e tamanhos de ícone, e parte dos demais.
+- PDF (`tax_document`): três tamanhos de fonte, dois raios e oito espaços. [telas.md](telas.md) manda manter.
+- Desenho calculado: a fonte de `cnt_pin_chart`, que não muda, o raio por barra de `cnt_chart_plot` e o do logotipo em `cnt_primitives`.
+- Durações que não são movimento: espera de rede em `dio_client`, digitação em `market_search_bloc` (350 ms, e não os 300 de [tokens.md](tokens.md)) e o prazo de 1 ms de `quote_freshness`.
+- Medidas de um componente: osso de `cnt_area_skeleton`, ficha de `cnt_quote_tile`, campo de `cnt_slider_field` e as larguras de demonstração do catálogo. `cnt_stat_strip` é falso positivo.
+
+**Para a etapa 9B:** vibração e gestos não foram vistos em aparelho, nem as animações no navegador. `openspec/antigravity/reference/cnt_tradingview_chart.dart` ainda cita `CntTradingViewHeightHelper`, que saiu. `openspec validate` avisa que o arquivamento recusaria a mudança: o cabeçalho "Temas grafite sóbrio e claro neutro" não existe na especificação de `shell-and-design-system`.
