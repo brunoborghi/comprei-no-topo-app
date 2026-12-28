@@ -339,7 +339,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 
 `CntAssetCell`: logo, código em `bodyStrong`, nome em `caption` com corte e tooltip. Variantes `sm` (logo 24, uma linha), `md` (logo 32, duas linhas) e `lg` (logo 44, para o cabeçalho do Raio-X). Substitui `_identity` (`explore_screener.dart:255`) e as montagens de monograma e texto espalhadas.
 
-`CntAssetLogo`: quadrado de raio `control` com borda `borderFaint` e fundo `elevated`. Sem logo, mostra o monograma de até quatro letras em `caption` de peso 600, na cor da classe sobre a mesma cor a 14%. A imagem entra com esmaecimento em `fast`. `CntAssetMonogram` passa a ser um apelido.
+`CntAssetLogo`: quadrado de raio `control`. A imagem fica sobre branco nos dois temas, com borda `borderSubtle`, porque os logotipos são feitos para fundo claro. Sem logo, mostra o monograma de até quatro letras em `caption` de peso 600, na cor da classe sobre a mesma cor a 14%, em fundo `elevated`. A imagem entra com esmaecimento em `fast`. `CntAssetMonogram` passa a ser um apelido.
 
 ### CntBadge — Novo
 
@@ -415,7 +415,7 @@ Diz de quando é o dado. Reúne `_QuoteTime` (`portfolio_overview_page.dart:440`
 
 ### CntMaskedValue — Refino
 
-Passa a ter largura estável: a máscara ocupa a largura de um valor típico do mesmo estilo, para a tela não saltar ao ocultar. Ao revelar, o valor aparece com esmaecimento em `fast`. Texto de leitor de tela: "valor oculto".
+Passa a ter largura estável: a máscara são cinco pontos na largura de cinco algarismos do mesmo estilo, sempre, para a tela não saltar ao ocultar. Ao revelar, o valor aparece com esmaecimento em `fast`. Texto de leitor de tela: "valor oculto".
 
 ### CntUserAvatar — Refino
 

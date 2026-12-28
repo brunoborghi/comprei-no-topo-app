@@ -124,14 +124,14 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 
 **PR 3C. Superfície, retorno e marca**
 
-- [ ] 3.17 `CntCardSurface` (tons `outline` e `danger`, `onTap`, `selected`), `CntSectionCard` (`collapsible`, rodapé), `CntLinkCard`.
-- [ ] 3.18 `CntDisclosure` e `CntDisclosureGroup` (F4). `CntDivider` (E7).
-- [ ] 3.19 `CntPageScaffold` com a grade de [padroes.md](padroes.md) 1 e as regiões de estado.
-- [ ] 3.20 Extrair `cnt_pin_story.dart` e `cnt_pin_marks.dart` de `cnt_pin_chart.dart`, sem mudar o desenho da ilustração (teste de imagem antes e depois). `CntPin`, `CntEndDot`, `CntPinArt` (quatro variantes, três tamanhos) e `CntIcon` com o vocabulário.
-- [ ] 3.21 `CntNotice` (faixa lateral, título, fechar, tamanho `sm`), `CntBanner` (F8) e o aviso flutuante novo.
-- [ ] 3.22 `CntEmptyState` (F10) e a remontagem de `CntEmptyPortfolioState`, `CntClosedPortfolioState` e `CntPagedEmptyState` sobre ele. `CntLoadFailure` em três tamanhos.
-- [ ] 3.23 Esqueletos: pulso único de 1600 ms, formas por tipo, regra dos 300 ms. `CntTopProgress`.
-- [ ] 3.24 `CntMoment`, com o registro de "já mostrado" e o teste de execução única.
+- [x] 3.17 `CntCardSurface` (tons `outline` e `danger`, `onTap`, `selected`), `CntSectionCard` (`collapsible`, rodapé), `CntLinkCard`.
+- [x] 3.18 `CntDisclosure` e `CntDisclosureGroup` (F4). `CntDivider` (E7).
+- [x] 3.19 `CntPageScaffold` com a grade de [padroes.md](padroes.md) 1 e as regiões de estado.
+- [x] 3.20 Extrair `cnt_pin_story.dart` e `cnt_pin_marks.dart` de `cnt_pin_chart.dart`, sem mudar o desenho da ilustração (teste de imagem antes e depois). `CntPin`, `CntEndDot`, `CntPinArt` (quatro variantes, três tamanhos) e `CntIcon` com o vocabulário.
+- [x] 3.21 `CntNotice` (faixa lateral, título, fechar, tamanho `sm`), `CntBanner` (F8) e o aviso flutuante novo.
+- [x] 3.22 `CntEmptyState` (F10) e a remontagem de `CntEmptyPortfolioState`, `CntClosedPortfolioState` e `CntPagedEmptyState` sobre ele. `CntLoadFailure` em três tamanhos.
+- [x] 3.23 Esqueletos: pulso único de 1600 ms, formas por tipo, regra dos 300 ms. `CntTopProgress`.
+- [x] 3.24 `CntMoment`, com o registro de "já mostrado" e o teste de execução única.
 
 **PR 3D. Camadas e navegação**
 
@@ -480,3 +480,31 @@ As telas não foram alteradas, fora o hífen trocado pelo sinal de menos em quat
 - **Fundo do logotipo.** Confirmado: branco sob a imagem nos dois temas, com borda `borderSubtle`. Os logotipos das empresas são feitos para fundo claro. O monograma segue em `elevated`. Corrigir o texto de componentes.md no PR 3C.
 - **"Como calculamos" na ajuda.** `CntTerm` ganha um campo opcional com esse texto e o balão só mostra a seção quando ele existe. O conteúdo entra com a origem dos números, na onda 10 (PR 10B).
 - **Commit `8d2b6ae`.** Ficou com um teste falhando, corrigido em `91d66aa`. Os dois entram juntos em qualquer revisão ou reversão.
+
+### Onda 3, PR 3C (28/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 3.17 | A seleção tem borda de 2 px e mantém o fundo `primarySoft`. A borda extra fica por fora, para o conteúdo não se mover | Nenhum |
+| 3.17 | `CntSectionCard` recebe as ações num só widget. O limite de duas está na documentação, e não no tipo | Onda 8 |
+| 3.18 | `gap` de `CntDivider` é o espaço total ocupado, como em `Divider`, e aceita 0. Os `Divider` das telas continuam | Ondas 8 e 9 |
+| 3.19 | Nenhuma tela usa `CntPageScaffold` ainda. A coluna lateral tem 29% da largura, entre 320 e 392 px, e a página com ela não é lista preguiçosa | Conferir o desempenho na onda 8 |
+| 3.20 | O traço dos ícones é o da fonte Lucide, de 2 em 24. A espessura de `CntStroke` pediria outra fonte de ícones | Confirmar |
+| 3.20 | O nível do topo na arte usa 24% de `textPrimary` nos dois temas, como em componentes.md. O token `topLevel` tem 30% no claro | Confirmar |
+| 3.21 | Só a Web tem aviso que interrompe a leitura. No Android e no iOS, atenção e erro usam a região viva comum, porque o Flutter não oferece outra | Nenhum |
+| 3.21 | O aviso flutuante é `CntToast`, uma subclasse de `SnackBar`. Assim `cntSnackBar` mantém a assinatura e as telas não mudam. A pausa e o "um por vez" são dele | Nenhum |
+| 3.21 | Com leitor de tela ligado, o aviso com ação não expira | Nenhum |
+| 3.22 | componentes.md pede arte de 160 e de 72, mas `CntPinArt` tem 96, 160 e 240. `page` usa 160 e `section` usa 96 | Confirmar |
+| 3.22 | A frase da falha, a hora do último dado e a espera do botão existem em `CntLoadFailure` (`cause`, `staleSince` e `retrying`), mas nenhuma tela as passa | Onda 8 |
+| 3.22 | As telas com botão próprio ainda dizem "Tentar novamente". O componente diz "Tentar de novo" | Onda 8 |
+| 3.22 | O guia de `CntEmptyPortfolioState` continua em `Dialog`, sem a arte | 3.26 |
+| 3.23 | `elevated` sobre `canvas` no claro quase não aparece (`#F0F0F3` sobre `#F5F5F8`), e o pulso o reduz mais. Está como especificado. Acontece nas listas fora de card | Decidir a cor |
+| 3.23 | Dentro de card `inset`, que já é `elevated`, o bloco usa `overlay`. Em alto contraste, usa `textSecondary` a 36% | Confirmar |
+| 3.23 | Os 400 ms mínimos valem em `CntPending` e no que o usa: indicador, seção, cotação e lista paginada. As telas que trocam `CntAreaSkeleton` pelo conteúdo só têm a espera de 300 ms | Onda 8 |
+| 3.23 | Com outro esqueleto à vista, o novo aparece sem esperar 300 ms, para a carga em etapas não piscar | Nenhum |
+| 3.23 | tokens.md 11 fala em 4800 ms na barra do topo. O código usa um ciclo de 1500 ms, mantido porque a especificação pede o mesmo comportamento | Corrigir tokens.md |
+| 3.23 | As formas de gráfico existem (`CntShapedSkeleton`), mas os gráficos ainda não as usam. Falta a grade do mapa | 5.6 |
+| 3.24 | Nenhum dos quatro momentos é disparado. Quem chama `showCntMoment` passa `DevicePreferences` e um nome de evento com o titular e sem valor. Ficam os 200 últimos | Onda 8 |
+| 3.16 | `CntTerm.calculation` existe sem texto, com um aviso do analisador silenciado na linha | 10B |
+
+As telas não foram alteradas, mas as que já usavam estes componentes mudam de aparência. Não houve conferência das telas reais, em aparelhos nem em `--profile`.
