@@ -153,7 +153,7 @@ void main() {
         StatementForecasts(summary: totals, filterKey: '', onOpen: (_) {}),
       );
       expect(find.text('2 pagamentos'), findsOneWidget);
-      expect(find.text(AppFormatters.brl(50)), findsOneWidget);
+      expect(_amount(50), findsOneWidget);
       expect(find.byType(StatementRecord), findsNothing);
       await tester.tap(find.text('Previstos'));
       await tester.pumpAndSettle();
@@ -215,7 +215,7 @@ void main() {
         'Oscila menos que o Ibovespa',
         'Rendeu acima do CDI',
       ]) {
-        expect(find.text(text), findsOneWidget);
+        expect(find.textContaining(text), findsOneWidget);
       }
       final context = tester.element(find.text('0,78'));
       expect(DefaultTextStyle.of(context).style.color, context.cnt.textPrimary);

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_month_strip.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -11,6 +13,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   final now = DateTime.utc(2026, 5, 15);
@@ -170,6 +176,8 @@ void main() {
       ]) {
         expect(find.textContaining(value), findsNothing);
       }
+      expect(find.textContaining('60,00'), findsNothing);
+      expect(find.byType(CntMonthStrip), findsNothing);
     },
   );
 
@@ -189,7 +197,7 @@ void main() {
       await tap(tester, 'Ver todas as classes');
       expect(find.text('2 meses'), findsOneWidget);
       expect(find.text('04/06/2026'), findsOneWidget);
-      expect(find.text(AppFormatters.brl(50)), findsOneWidget);
+      expect(_amount(50), findsOneWidget);
       await tap(tester, 'ACAO3');
       expect(opened?.totalBrl, 50);
       expect(opened?.sharePct, 100);

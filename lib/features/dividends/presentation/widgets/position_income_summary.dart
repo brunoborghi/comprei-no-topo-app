@@ -3,7 +3,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/services/income_by_position.dart';
 
@@ -22,113 +26,87 @@ class PositionIncomeSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    String money(double amount) =>
-        amount == 0 && !complete ? 'N/D' : AppFormatters.brl(amount);
-    Widget metric(
-      String label,
-      String value,
-      String note, {
-      bool featured = false,
-    }) => CntMetric(
-      label: label,
-      value: Text(value),
-      caption: Text(note),
-      tone: featured ? CntCardTone.featured : CntCardTone.standard,
-    );
-    final received = metric(
-      filtered ? 'Recebido na seleção' : 'Recebido em $year',
-      report.rows.isEmpty ? '—' : money(report.total),
-      CntFormat.plural(report.payers, 'ativo pagador', 'ativos pagadores'),
-      featured: true,
-    );
-    final average = metric(
-      'Média mensal',
-      report.elapsed == 0 || report.rows.isEmpty
-          ? '—'
-          : money(report.average(report.total)),
-      report.elapsed == 0
-          ? 'Ano futuro'
-          : 'Base de ${CntFormat.plural(report.elapsed, "mês", "meses")}',
-    );
-    final split = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          filtered
-              ? 'Carteira em $year · ${money(report.yearTotal)}'
-              : 'Origem dos recebimentos em $year',
-          style: t.label,
-        ),
-        const SizedBox(height: 8),
-        if (report.yearTotal > 0 &&
-            report.heldTotal >= 0 &&
-            report.outside >= 0)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: report.heldTotal / report.yearTotal,
-              backgroundColor: c.borderStrong,
-              color: c.primary,
-              minHeight: 7,
-            ),
-          ),
-        const SizedBox(height: 6),
-        SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            spacing: 16,
-            runSpacing: 6,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              for (final part in [
-                ('Posições atuais', report.heldTotal, c.primary),
-                ('Fora da carteira', report.outside, c.borderStrong),
-              ])
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(radius: 4, backgroundColor: part.$3),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '${part.$1}  ${money(part.$2)}',
-                        style: t.labelSemiBold,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-    Widget rule() => Container(
-      width: 1,
-      height: 54,
-      color: c.borderSubtle,
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-    );
+    final masked = context.select((PrivacyCubit cubit) => cubit.state);
+    Widget money(double amount) =>
+        amount == 0 && !complete ? const Text('N/D') : CntAmount(amount);
+    String text(double amount) => masked
+        ? 'R\$ •••••'
+        : amount == 0 && !complete
+        ? 'N/D'
+        : AppFormatters.brl(amount);
     return LayoutBuilder(
       builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        if (width >= 935) {
+        final strip = CntStatStrip(
+          minItemWidth: 155,
+          children: [
+            CntMetric(
+              label: filtered ? 'Recebido na seleção' : 'Recebido em $year',
+              value: report.rows.isEmpty
+                  ? const Text(CntFormat.missing)
+                  : money(report.total),
+              caption: Text(
+                CntFormat.plural(
+                  report.payers,
+                  'ativo pagador',
+                  'ativos pagadores',
+                ),
+              ),
+            ),
+            CntMetric(
+              label: 'Média mensal',
+              value: report.elapsed == 0 || report.rows.isEmpty
+                  ? const Text(CntFormat.missing)
+                  : money(report.average(report.total)),
+              caption: Text(
+                report.elapsed == 0
+                    ? 'Ano futuro'
+                    : 'Base de ${CntFormat.plural(report.elapsed, "mês", "meses")}',
+              ),
+            ),
+          ],
+        );
+        final split = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: CntSpace.x3,
+          children: [
+            Text(
+              filtered
+                  ? 'Carteira em $year · ${text(report.yearTotal)}'
+                  : 'Origem dos recebimentos em $year',
+              style: t.label,
+            ),
+            CntSplitBar(
+              parts: [
+                CntSplitPart(
+                  label: 'Posições atuais',
+                  value: report.heldTotal,
+                  color: c.primary,
+                  text: text(report.heldTotal),
+                ),
+                CntSplitPart(
+                  label: 'Fora da carteira',
+                  value: report.outside,
+                  color: c.borderStrong,
+                  text: text(report.outside),
+                ),
+              ],
+            ),
+          ],
+        );
+        if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(935)) {
           return Row(
+            spacing: CntSpace.x8,
             children: [
-              Expanded(flex: 3, child: received),
-              rule(),
-              Expanded(flex: 3, child: average),
-              rule(),
-              Expanded(flex: 6, child: split),
+              Expanded(child: strip),
+              Expanded(child: split),
             ],
           );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CntMetricGrid(minWidth: 155, children: [received, average]),
-            const SizedBox(height: 18),
-            split,
-          ],
+          spacing: CntSpace.x5,
+          children: [strip, split],
         );
       },
     );

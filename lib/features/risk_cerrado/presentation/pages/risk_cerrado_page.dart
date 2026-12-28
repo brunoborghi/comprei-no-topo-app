@@ -1,3 +1,21 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_meter.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_correlation_matrix.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 
@@ -9,11 +27,9 @@ import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 
@@ -27,15 +43,12 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,10 +73,10 @@ enum _StressScenario {
 }
 
 const _riskTabs = [
-  (id: _Tab.risk, label: 'Risco', count: null),
-  (id: _Tab.targets, label: 'Metas', count: null),
-  (id: _Tab.notes, label: 'Notas por ativo', count: null),
-  (id: _Tab.stress, label: 'Simulações', count: null),
+  (id: _Tab.risk, label: 'Risco'),
+  (id: _Tab.targets, label: 'Metas'),
+  (id: _Tab.notes, label: 'Notas por ativo'),
+  (id: _Tab.stress, label: 'Simulações'),
 ];
 
 class RiskKpiStrip extends StatelessWidget {
@@ -75,7 +88,6 @@ class RiskKpiStrip extends StatelessWidget {
     final summary = this.summary;
     final fallback = summary?.weightedVolatilityPct == null ? estimate : null;
     final volatility = summary?.weightedVolatilityPct ?? fallback?.pct;
-    final c = context.cnt;
     final masked =
         summary != null && context.select<PrivacyCubit, bool>((c) => c.state);
     Widget metric({
@@ -83,13 +95,9 @@ class RiskKpiStrip extends StatelessWidget {
       required String? value,
       required String caption,
       String? reading,
-      String? detail,
       bool percentage = false,
-      Color? color,
     }) => CntMetric(
       term: term,
-      helpDetail: masked ? null : detail,
-      valueColor: masked ? c.textSecondary : color,
       value: value == null
           ? null
           : CntMaskedValue(
@@ -99,55 +107,93 @@ class RiskKpiStrip extends StatelessWidget {
             ),
       caption: masked
           ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (reading != null)
-                  Text(
-                    reading,
-                    style: CntMetric.captionStyle(context).copyWith(
-                      color: c.textPrimary,
-                      fontWeight: FontWeight.w600,
+          : Text.rich(
+              TextSpan(
+                children: [
+                  if (reading != null)
+                    TextSpan(
+                      text: '$reading\n',
+                      style: context.cntText.labelStrong,
                     ),
-                  ),
-                Text(caption),
-              ],
+                  TextSpan(text: caption),
+                ],
+              ),
             ),
     );
     String? number(double? value, {bool percent = false}) => summary == null
         ? null
         : value == null
-        ? '—'
+        ? CntFormat.missing
         : percent
         ? CntFormat.percent(value, decimals: 1)
         : CntFormat.decimal(value, decimals: 2);
     final hhi = summary?.hhi ?? 0;
-    final groups = [
-      (
-        question: 'Onde está o risco?',
-        metrics: [
-          metric(
-            term: CntTerm.diversificacao,
-            value: summary == null
-                ? null
-                : PortfolioRiskMetrics.diversification(hhi),
-            detail: PortfolioRiskMetrics.diversificationDetail(hhi),
-            caption: hhi <= 0
-                ? 'Sem saldo para calcular'
-                : 'Conforme o peso de cada posição',
-            color: hhi >= 2500 ? c.warning : null,
+    final t = context.cntText;
+    final meter = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(CntTerm.diversificacao.label, style: t.label)),
+            const CntTermHelpButton(CntTerm.diversificacao),
+          ],
+        ),
+        CntMeter(
+          hhi <= 0 ? null : hhi,
+          label: CntTerm.diversificacao.label,
+          loading: summary == null,
+          private: true,
+          size: 176,
+          bands: const [
+            (label: 'Diversificada', end: 1500),
+            (label: 'Moderada', end: 2500),
+            (label: 'Concentrada', end: 10000),
+          ],
+        ),
+        if (!masked)
+          Text(
+            hhi <= 0
+                ? summary == null
+                      ? ''
+                      : 'Sem saldo para calcular'
+                : 'Índice pelo peso de cada posição, até 10.000. Quanto menor, mais espalhada a carteira.',
+            style: t.caption,
+            textAlign: TextAlign.center,
           ),
-          metric(
-            term: CntTerm.pesoTresMaiores,
-            percentage: true,
-            value: number(summary?.top3ConcentrationPct, percent: true),
-            caption: 'Soma das três maiores posições',
-          ),
-        ],
+      ],
+    );
+    final top = metric(
+      term: CntTerm.pesoTresMaiores,
+      percentage: true,
+      value: number(summary?.top3ConcentrationPct, percent: true),
+      caption: 'Soma das três maiores posições',
+    );
+    final where = CntSectionCard(
+      title: 'Onde está o risco?',
+      child: LayoutBuilder(
+        builder: (context, box) =>
+            box.maxWidth >= MediaQuery.textScalerOf(context).scale(480)
+            ? Row(
+                spacing: CntSpace.x6,
+                children: [
+                  Expanded(flex: 3, child: meter),
+                  Expanded(flex: 2, child: top),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CntSpace.x5,
+                children: [meter, const CntDivider(), top],
+              ),
       ),
-      (
-        question: 'Quanto oscila?',
-        metrics: [
+    );
+    final swings = CntSectionCard(
+      embedded: true,
+      title: 'Quanto oscila?',
+      child: CntStatStrip(
+        minItemWidth: 138,
+        children: [
           metric(
             term: CntTerm.oscilacao,
             percentage: true,
@@ -166,9 +212,13 @@ class RiskKpiStrip extends StatelessWidget {
           ),
         ],
       ),
-      (
-        question: 'Compensa?',
-        metrics: [
+    );
+    final worth = CntSectionCard(
+      embedded: true,
+      title: 'Compensa?',
+      child: CntStatStrip(
+        minItemWidth: 138,
+        children: [
           metric(
             term: CntTerm.retornoPeloRisco,
             value: number(summary?.estimatedSharpe),
@@ -179,62 +229,33 @@ class RiskKpiStrip extends StatelessWidget {
           ),
         ],
       ),
-    ];
-    Widget group(int index) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            groups[index].question,
-            style: context.cntText.bodySemiBold,
-          ),
-        ),
-        const SizedBox(height: 12),
-        CntMetricGrid(minWidth: 138, children: groups[index].metrics),
-      ],
+    );
+    // Uma superfície só: as duas perguntas são curtas ao lado do medidor.
+    final readings = CntSectionCard(
+      child: LayoutBuilder(
+        builder: (context, box) =>
+            box.maxWidth >= MediaQuery.textScalerOf(context).scale(660)
+            ? CntEqualHeightRow(
+                gap: CntSpace.x8,
+                flexes: const [2, 1],
+                children: [swings, worth],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CntSpace.x5,
+                children: [swings, const CntDivider(), worth],
+              ),
+      ),
     );
     return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        if (width >= 900) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 32,
-            children: [
-              Expanded(flex: 2, child: group(0)),
-              Expanded(flex: 2, child: group(1)),
-              // Same width as the metrics beside it, so the numbers match.
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: group(2),
-                ),
-              ),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 28,
-          children: [
-            group(0),
-            if (width >= 620)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 24,
-                children: [
-                  Expanded(flex: 2, child: group(1)),
-                  Expanded(child: group(2)),
-                ],
-              )
-            else ...[
-              group(1),
-              group(2),
-            ],
-          ],
-        );
-      },
+      builder: (context, box) =>
+          box.maxWidth >= MediaQuery.textScalerOf(context).scale(1040)
+          ? CntEqualHeightRow(gap: CntSpace.x6, children: [where, readings])
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: context.cntDensity.sectionGap,
+              children: [where, readings],
+            ),
     );
   }
 }
@@ -242,12 +263,6 @@ class RiskKpiStrip extends StatelessWidget {
 /// Portfolio-owned panels supplied by the app. Risk retains its tabs,
 /// focus and privacy controls without taking ownership of target writes.
 typedef RiskAllocationPanels = ({
-  Widget Function({
-    required PortfolioSummaryEntity summary,
-    required Map<AssetClass, double> targets,
-    required VoidCallback onOpen,
-  })
-  gaps,
   Widget Function({
     required Key key,
     required PortfolioSummaryEntity summary,
@@ -289,10 +304,7 @@ class RiskCerradoPage extends StatelessWidget {
         listener: (context, portfolio) => context.read<RiskCerradoBloc>().add(
           RiskPortfolioChanged.from(portfolio),
         ),
-        child: ColoredBox(
-          color: context.cnt.card,
-          child: _RiskCerradoView(allocation, openTargets: openTargets),
-        ),
+        child: _RiskCerradoView(allocation, openTargets: openTargets),
       ),
     );
   }
@@ -313,15 +325,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     if (mounted) setState(update);
   }
 
-  final TextEditingController _contributionCtrl = TextEditingController(
-    text: '5.000,00',
-  );
+  /// Aporte das notas. Nulo com o campo vazio. Vale ao trocar de aba.
+  double? _contribution = 5000;
 
   late _Tab _tab = widget.openTargets ? _Tab.targets : _Tab.risk;
   late bool _goalsOpened = widget.openTargets;
-  (int, int)? _pair;
-  bool _matrixOpen = false;
-  bool _samplesOpen = false;
   final _tickerFilter = TextEditingController();
   final _scroll = ScrollController();
 
@@ -355,7 +363,6 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     _stress.dispose();
     _scroll.dispose();
     _tickerFilter.dispose();
-    _contributionCtrl.dispose();
     super.dispose();
   }
 

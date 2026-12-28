@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_heat_grid.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
@@ -239,13 +241,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('•••% vs. '), findsOneWidget);
-    expect(find.textContaining(RegExp(r'\d% vs\.')), findsNothing);
+    // Sem comparação calculada não há variação a esconder, só o motivo.
+    expect(find.text('Comparação com 2025'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d%')), findsNothing);
 
     await tester.tap(find.text('Mapa anual'));
     await tester.pumpAndSettle();
-    expect(find.text('150'), findsNothing);
-    expect(find.text('•••'), findsWidgets);
+    expect(tester.widget<CntHeatGrid>(find.byType(CntHeatGrid)).masked, isTrue);
+    expect(find.textContaining('150'), findsNothing);
+    expect(find.textContaining('•••••'), findsWidgets);
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -300,7 +304,11 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('R\$ •••••'), findsWidgets);
+    expect(
+      find.byWidgetPredicate((w) => w is CntAmount && w.masked != false),
+      findsWidgets,
+    );
+    expect(find.textContaining(RegExp(r'\d,\d\d')), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('•••••%'), findsAtLeastNWidgets(2));
     expect(find.text(asset.ticker), findsNothing);

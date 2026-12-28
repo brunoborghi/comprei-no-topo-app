@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+
 import 'dart:ui' show Tristate;
 
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -11,6 +13,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -75,20 +81,22 @@ void main() {
         width: width,
         scale: width == 320 ? 2 : 1,
       );
-      expect(find.text(AppFormatters.brl(1254.78)), findsOneWidget);
+      expect(_amount(1254.78), findsOneWidget);
+      expect(find.textContaining('1.254'), findsOneWidget);
       await tester.tap(find.text('Ocultar valores'));
       await tester.pumpAndSettle();
-      expect(find.text(AppFormatters.brl(1254.78)), findsNothing);
+      expect(find.textContaining('1.254'), findsNothing);
       expect(find.text(AppFormatters.brl(0)), findsNothing);
-      expect(find.text(AppFormatters.brl(-27.5)), findsNothing);
+      expect(find.textContaining('27,50'), findsNothing);
       expect(find.text('Saldo negativo'), findsNothing);
       expect(find.text('Previsto'), findsOneWidget);
       expect(find.text('Recebido'), findsWidgets);
-      expect(find.text('Sem registros neste mês.'), findsOneWidget);
-      expect(find.text(r'R$ •••••'), findsNWidgets(4));
+      expect(find.text('Sem registros neste mês'), findsOneWidget);
+      expect(find.textContaining('•••••'), findsNWidgets(4));
       await tester.tap(find.text('Mostrar valores'));
       await tester.pumpAndSettle();
-      expect(find.text(AppFormatters.brl(1254.78)), findsOneWidget);
+      expect(_amount(1254.78), findsOneWidget);
+      expect(find.textContaining('1.254'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

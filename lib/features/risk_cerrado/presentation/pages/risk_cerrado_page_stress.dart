@@ -1,127 +1,119 @@
 part of 'risk_cerrado_page.dart';
 
 class _RiskObservations extends StatelessWidget {
-  const _RiskObservations({
-    required this.summary,
-    required this.open,
-    required this.onToggle,
-  });
+  const _RiskObservations({required this.summary});
   final RiskMetricsSummary summary;
-  final bool open;
-  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
     final report = summary.report;
     final rows = report?.rows ?? const <RiskRow>[];
-    String period(String? value) => CntFormat.monthKey(value ?? '—');
+    String period(String? value) =>
+        CntFormat.monthKey(value ?? CntFormat.missing);
 
     String metric(RiskMetric? m, {bool percent = false}) {
       final value = PortfolioRiskMetrics.read(m);
       final text = value == null
-          ? '—'
+          ? CntFormat.missing
           : percent
           ? CntFormat.percent(value.toDouble(), decimals: 2)
           : CntFormat.decimal(value.toDouble(), decimals: 2);
       final n = m?.n ?? 0;
-      return '$text · $n ${n == 1 ? 'mês' : 'meses'}';
+      return '$text · ${CntFormat.plural(n, 'mês', 'meses')}';
     }
 
-    return _RiskDetails(
+    void open(RiskRow row) {
+      final samples = [
+        for (final k in ['sharpe', 'beta'])
+          (
+            title:
+                (k == 'beta' ? 'Reação à bolsa · ' : 'Retorno pelo risco · ') +
+                metric(row.metric(k)),
+            note: RiskMetricsSummary.sampleCaption(row.metric(k)),
+          ),
+        if (row.scope == 'instrument')
+          for (final p in (report?.pairs ?? const <RiskPair>[]).where(
+            (p) =>
+                p.scope == 'instrument' &&
+                p.left != p.right &&
+                (p.left == row.key || p.right == row.key),
+          ))
+            (
+              title:
+                  'Correlação com ${p.left == row.key ? p.right : p.left} · ${metric(p.correlation)}',
+              note: RiskMetricsSummary.sampleCaption(p.correlation),
+            ),
+      ];
+      showCntRightDrawer<void>(
+        context: context,
+        title: row.key.toString(),
+        subtitle: 'Oscilação anual · ${metric(row.volatility, percent: true)}',
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, sample) in samples.indexed)
+              CntDataRow(
+                divider: i < samples.length - 1,
+                child: CntRecord(
+                  title: Text(sample.title),
+                  subtitle: Text(sample.note),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final t = context.cntText;
+    final series = CntFormat.plural(rows.length, 'série', 'séries');
+    return CntSectionCard(
       title: 'Amostras por classe e ativo',
-      label: 'amostras',
+      collapsible: report != null,
+      initiallyExpanded: false,
+      rememberAs: 'risco-amostras',
       subtitle: report == null
           ? 'Sem série mensal verificada.'
-          : '${period(report.from)} a ${period(report.through)} · ${rows.length} ${rows.length == 1 ? 'série' : 'séries'}',
-      onToggle: report == null ? null : onToggle,
-      open: open,
-      child: !open
+          : '${period(report.from)} a ${period(report.through)} · $series',
+      child: report == null
           ? const SizedBox.shrink()
           : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x3,
               children: [
-                const Text(
+                Text(
                   'Oscilação anual, retorno pelo risco (comparado ao CDI) e reação à bolsa (comparada ao Ibovespa). Cada indicador precisa de pelo menos 12 meses em comum.',
+                  style: t.label,
                 ),
-                for (final row in rows)
-                  CntDataRow(
-                    onTap: () => showCntRightDrawer<void>(
-                      context: context,
-                      title: row.key.toString(),
-                      subtitle:
-                          'Oscilação anual · ${metric(row.volatility, percent: true)}',
-                      body: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final k in ['sharpe', 'beta'])
-                            ListTile(
-                              title: Text(
-                                (k == 'beta'
-                                        ? 'Reação à bolsa · '
-                                        : 'Retorno pelo risco · ') +
-                                    metric(row.metric(k)),
-                              ),
-                              subtitle: Text(
-                                RiskMetricsSummary.sampleCaption(row.metric(k)),
-                              ),
-                            ),
-                          if (row.scope == 'instrument')
-                            for (final p
-                                in (report?.pairs ?? const <RiskPair>[]).where(
-                                  (p) =>
-                                      p.scope == 'instrument' &&
-                                      p.left != p.right &&
-                                      (p.left == row.key || p.right == row.key),
-                                ))
-                              ListTile(
-                                title: Text(
-                                  'Correlação com ${p.left == row.key ? p.right : p.left} · ${metric(p.correlation)}',
-                                ),
-                                subtitle: Text(
-                                  RiskMetricsSummary.sampleCaption(
-                                    p.correlation,
-                                  ),
-                                ),
-                              ),
-                        ],
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                row.key.toString(),
-                                style: context.cntText.labelSemiBold,
-                              ),
-                              Text(
-                                'Oscilação anual · ${metric(row.volatility, percent: true)}',
-                                style: context.cntText.label,
-                              ),
-                            ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, row) in rows.indexed)
+                      CntDataRow(
+                        divider: i < rows.length - 1,
+                        onTap: () => open(row),
+                        child: CntRecord(
+                          title: Text(row.key.toString()),
+                          subtitle: Text(
+                            'Oscilação anual · ${metric(row.volatility, percent: true)}',
+                          ),
+                          trailing: const CntIcon(
+                            LucideIcons.chevronRight,
+                            size: CntIconSize.sm,
+                            tone: CntTone.neutral,
                           ),
                         ),
-                        Icon(
-                          LucideIcons.chevronRight,
-                          size: 16,
-                          color: context.cnt.textSecondary,
-                        ),
-                      ],
-                    ),
+                      ),
+                  ],
+                ),
+                if (report.revision != null)
+                  SelectableText(
+                    'Revisão · ${report.revision}',
+                    style: t.caption,
                   ),
-                if (report?.revision != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: SelectableText(
-                      'Revisão · ${report!.revision}',
-                      style: context.cntText.micro,
-                    ),
-                  ),
-                if ((report?.omittedInstruments ?? 0) > 0)
+                if ((report.omittedInstruments ?? 0) > 0)
                   Text(
-                    'Limite de 20 ativos. Fora da matriz · ${report!.omittedInstruments}',
+                    'Limite de 20 ativos. Fora da matriz · ${report.omittedInstruments}',
+                    style: t.label,
                   ),
               ],
             ),
@@ -159,121 +151,146 @@ class _StressTestCard extends StatelessWidget {
     final fraction = totalBalanceBrl > 0
         ? simulation.projected / totalBalanceBrl
         : 0.0;
-    Widget metric(String title, double amount, {Color? color}) => CntMetric(
+    Widget metric(String title, double amount, {CntTone? tone}) => CntMetric(
       label: title,
-      valueColor: color ?? c.textPrimary,
-      value: CntMaskedValue(AppFormatters.brl(amount), placeholder: r'R$ •••'),
+      valueTone: tone,
+      value: CntAmount(amount, tone: tone == CntTone.negative),
     );
+    final rates = summary.report?.rates ?? const <RateExposure>[];
     return CntSectionCard(
-      embedded: true,
       title: 'Simulador de estresse',
       subtitle: 'Cenários hipotéticos sobre o saldo atual. As demais classes permanecem constantes.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x6,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final scenario in _StressScenario.values)
-                CntFilterChip(
-                  label: scenario.label,
-                  selected: this.scenario == scenario,
-                  onTap: () => onScenarioChanged(scenario),
-                ),
-            ],
+          CntChoiceChips<_StressScenario>(
+            label: 'Cenário',
+            value: scenario,
+            options: {for (final s in _StressScenario.values) s: s.label},
+            onChanged: onScenarioChanged,
           ),
-          const SizedBox(height: 26),
-          CntMetricGrid(
-            minWidth: 220,
+          if (fixed)
+            CntSliderField(
+              label: 'Duração assumida',
+              min: 0,
+              max: 10,
+              divisions: 20,
+              value: duration,
+              format: (v) => '${CntFormat.decimal(v, decimals: 1)} anos',
+              onChangeEnd: onDurationChanged,
+            ),
+          CntStatStrip(
+            minItemWidth: 200,
             children: [
               metric('Saldo exposto', simulation.exposed),
               metric(
                 'Impacto estimado',
                 simulation.impact,
-                color: simulation.impact < 0 ? c.negative : null,
+                tone: simulation.impact < 0 ? CntTone.negative : null,
               ),
-              metric(
-                'Patrimônio pós-choque',
-                simulation.projected,
-                color: c.primary,
+              metric('Patrimônio pós-choque', simulation.projected),
+            ],
+          ),
+          if (simulation.exposed == 0)
+            const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              size: CntStateSize.inline,
+              title: 'Sem posições nas classes afetadas por este cenário',
+            )
+          else if (totalBalanceBrl > 0)
+            CntSplitBar(
+              parts: [
+                CntSplitPart(
+                  label: 'Saldo restante',
+                  value: fraction,
+                  color: c.primary,
+                  text: CntFormat.percent(fraction * 100, decimals: 2),
+                ),
+                CntSplitPart(
+                  label: 'Perda',
+                  value: math.max(0, 1 - fraction),
+                  color: c.negative,
+                  text: CntFormat.percent((1 - fraction) * 100, decimals: 2),
+                ),
+              ],
+            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x1_5,
+            children: [
+              Text('Como o cenário é calculado', style: t.bodyStrong),
+              Text(
+                fixed
+                    ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'
+                    : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
+                style: t.label,
               ),
             ],
           ),
-          if (totalBalanceBrl > 0) ...[
-            const SizedBox(height: 20),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: Row(
-                children: [
-                  if (fraction > 0)
-                    Expanded(
-                      flex: (fraction * 10000).round().clamp(1, 10000),
-                      child: ColoredBox(
-                        color: c.primary,
-                        child: const SizedBox(height: 10),
+          if (fixed)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CntKeyValueList(
+                  children: [
+                    CntKeyValue(
+                      label: 'Cobertura de duração observada',
+                      value: Text(
+                        simulation.exposed > 0
+                            ? CntFormat.percent(
+                                100 * simulation.covered / simulation.exposed,
+                                decimals: 1,
+                              )
+                            : 'Sem exposição a juros',
                       ),
                     ),
-                  if (fraction < 1)
-                    Expanded(
-                      flex: ((1 - fraction) * 10000).round().clamp(1, 10000),
-                      child: ColoredBox(
-                        color: c.negative,
-                        child: const SizedBox(height: 10),
+                    if (simulation.covered > 0)
+                      CntKeyValue(
+                        label: 'Impacto na parcela coberta',
+                        value: CntAmount(simulation.observedImpact),
                       ),
+                  ],
+                ),
+                for (final (i, rate) in rates.indexed)
+                  CntDataRow(
+                    divider: i < rates.length - 1,
+                    child: CntRecord(
+                      title: Text(rate.key.toString()),
+                      subtitle: Text(_rateDetails(rate)),
+                      trailing:
+                          rate.duration != null && rate.impact200Bp != null
+                          ? Text(
+                              'Choque de +2 p.p. · ${CntFormat.percent(-2 * rate.duration!, decimals: 2)}',
+                            )
+                          : null,
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              'Saldo restante · ${CntFormat.percent(fraction * 100, decimals: 2)}   /   Perda · ${CntFormat.percent((1 - fraction) * 100, decimals: 2)}',
-              style: t.label,
-            ),
-          ],
-
-          const SizedBox(height: 26),
-          Text('Como o cenário é calculado', style: t.bodySemiBold),
-          const SizedBox(height: 6),
-          Text(
-            fixed
-                ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'
-                : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
-            style: t.label,
-          ),
-          if (fixed) ...[
-            const SizedBox(height: 14),
-            Text(
-              'Duração assumida · ${CntFormat.decimal(duration, decimals: 1)} anos',
-              style: t.labelSemiBold,
-            ),
-            CntSlider(
-              min: 0,
-              max: 10,
-              divisions: 20,
-              semanticFormatterCallback: (v) =>
-                  '${CntFormat.decimal(v, decimals: 1)} anos',
-              value: duration,
-              onChanged: onDurationChanged,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              simulation.exposed > 0
-                  ? 'Cobertura de duração observada · ${CntFormat.percent(100 * simulation.covered / simulation.exposed, decimals: 1)}'
-                  : 'Sem exposição a juros',
-            ),
-            if (simulation.covered > 0)
-              Text(
-                'Impacto na parcela coberta · ${AppFormatters.brl(simulation.observedImpact)}',
-                style: t.labelSemiBold,
-              ),
-            for (final r in summary.report?.rates ?? const <RateExposure>[])
-              _RateExposure(rate: r),
-          ],
-          if (simulation.exposed == 0)
-            const Text('Sem posições nas classes afetadas por este cenário.'),
         ],
       ),
     );
   }
+}
+
+String _rateDetails(RateExposure rate) {
+  final indexer = rate.indexer;
+  final curve = YieldCurveType.values
+      .where((type) => type.contractValue == indexer)
+      .firstOrNull;
+  final duration = rate.duration;
+  return [
+    curve?.label ?? indexer ?? 'Indexador não informado',
+    if (rate.maturity != null)
+      'Vencimento em ${CntFormat.dateBr(rate.maturity!)}'
+    else
+      'Vencimento não informado',
+    if (duration != null)
+      'Duração de ${CntFormat.decimal(duration, decimals: 2)} anos'
+    else
+      'Sem duração observada',
+    ?rate.vertex,
+    ?rate.source,
+  ].join(' · ');
 }

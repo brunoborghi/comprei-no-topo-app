@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_correlation_matrix.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
@@ -432,20 +434,14 @@ void main() {
           expect(find.text('Maiores exposições'), findsOneWidget);
           expect(find.text('Diferença da meta'), findsOneWidget);
           expect(find.text('+75,0 p.p.'), findsOneWidget);
-          expect(find.textContaining('Selecione um par'), findsNothing);
-          final matrix = find.text('Ver matriz');
-          await tester.ensureVisible(matrix);
-          await tester.pumpAndSettle();
-          await tester.tap(matrix);
-          await tester.pumpAndSettle();
-          expect(find.textContaining('Selecione um par'), findsOneWidget);
-          await tester.tap(find.text('Ocultar matriz'));
-          await tester.pumpAndSettle();
+          // Uma classe só: não há par, e a grade não aparece vazia.
+          expect(find.byType(CntCorrelationMatrix), findsNothing);
+          expect(find.text('Sem pares para comparar'), findsOneWidget);
           expect(find.textContaining('jan/2025 a dez/2025'), findsOneWidget);
           expect(find.textContaining('rev-1'), findsNothing);
-          await tester.ensureVisible(find.text('Ver amostras'));
+          await tester.ensureVisible(find.text('Amostras por classe e ativo'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Ver amostras'));
+          await tester.tap(find.text('Amostras por classe e ativo'));
           await tester.pumpAndSettle();
           expect(find.textContaining('12,50% · 12 meses'), findsOneWidget);
           await tester.ensureVisible(find.text('Ver metas'));

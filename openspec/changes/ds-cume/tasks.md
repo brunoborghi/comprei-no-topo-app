@@ -218,8 +218,8 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 
 - [x] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
 - [ ] 8.2 **PR 8.2** Raio-X e Registro.
-- [ ] 8.3 **PR 8.3** Proventos e Extrato.
-- [ ] 8.4 **PR 8.4** Risco e metas.
+- [x] 8.3 **PR 8.3** Proventos e Extrato.
+- [x] 8.4 **PR 8.4** Risco e metas.
 - [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
@@ -826,3 +826,42 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 **Para a base.** Em `CntStatStrip` com três colunas, as do meio têm menos largura útil que as das pontas. Perto de 215 px, só elas reservam duas linhas para o rótulo e o valor desce. Pela conta das larguras, isso acontece na revisão com a janela entre cerca de 731 e 767 px e entre 801 e 861 px. Em `showCntDialog`, se o botão focado some, o foco vai para fora do diálogo e Esc deixa de fechar. Aqui um `FocusScope` resolve. Os outros diálogos não foram verificados.
 
 Conferência visual em imagens geradas por teste, com as fontes reais, em 390, 800 e 1440 px, nos dois temas. A área de soltar só existe na Web e não aparece nelas. Não houve conferência em aparelhos.
+
+### Onda 8, PR 8.3
+
+| Região | O que ficou diferente | Destino |
+|---|---|---|
+| Mapa anual | Frequência e média por mês ficam numa seção recolhível, "Frequência e média por mês", abaixo da grade e com os mesmos ativos da página. A linha da grade só tem um segundo texto, que é a classe | Nenhum |
+| Mapa anual | A escala e os totais por mês consideram todas as linhas filtradas, e não só a página: trocar de página não muda a cor de um valor | Nenhum |
+| Mapa anual | No celular a grade rola na horizontal, em vez de quebrar os meses em linhas. Abre no mês corrente | Nenhum |
+| Mapa anual | Ordenação e escala seguem ocultas com valores ocultos. O resumo do ano passou a aparecer, mascarado | Nenhum |
+| Proventos por mês | A divisão por classe não entra: o domínio não divide o mês por classe | Depende do domínio |
+| Proventos | A cobertura parcial usa `CntNotice`, e não `CntBanner`: o aviso não tem ação, e o `CntBanner` exige uma | Corrigir telas.md 6 |
+| Quem mais pagou | A faixa de meses e a contagem somem com valores ocultos, como na tela anterior | Confirmar |
+| Extrato | `CntDateRange` não entra: a página filtra por mês pelo endereço e o bloc não tem intervalo. O intervalo de datas continua no painel "Escolher período" | Depende do bloc |
+| Extrato | `CntFilterBar` não entra: há um só filtro na página, com efeito imediato. O painel do histórico já a usa | Corrigir telas.md 7 |
+| Extrato | O valor não leva sinal de entrada ou saída: o domínio não o define. Só um valor negativo fica em vermelho | Confirmar |
+| Extrato | A linha de total só aparece quando os registros são todos do mesmo tipo ou todos proventos. Somar compras com aportes não tem leitura | Confirmar |
+| Extrato | O cabeçalho do mês traz a contagem e o subtotal de proventos do mês inteiro. Não fica preso ao rolar, e repete no começo de cada página | Confirmar |
+| Histórico | O período mantém `LedgerDateRange`, com `CntTextField`. O `CntDateRange` não avisa a tela quando a data digitada é inválida, e aqui isso bloqueia "Aplicar filtros" | Onda 9 |
+| Histórico | A paginação não usa `CntPager`: a consulta é por cursor e não informa o total de páginas | Nenhum |
+| Código | `DividendKpiCard` só é usado no catálogo. Ficou, por ser assinatura pública | Onda 9 |
+
+Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.3/`. Os painéis de detalhe, o histórico, a conferência com o arquivo e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.
+
+### Onda 8, PR 8.4
+
+| Região | O que ficou diferente | Destino |
+|---|---|---|
+| Metas | O formulário (`allocation_goals_card.dart`) não foi alterado aqui: é da pasta de `portfolio` e está em mudança no PR 8.1. A aba passou para a moldura e o card. Deslizante editável, soma no rodapé e `CntActionBar` dependem daquele PR. Sem ele, o topo ainda é a rosca, e não `CntAllocationBar.withTarget` | 8.1, conferir na junção |
+| Metas | `AllocationGaps` saiu da aba Risco, trocado por `CntDriftChart`. A classe continua, porque a Visão geral a usa | 8.1 |
+| Onde está o risco? | O medidor mostra o índice de concentração, de 0 a 10.000, nas faixas que a tela já usava (1.500 e 2.500). As duas primeiras ocupam só um quarto do arco | Confirmar |
+| Quanto oscila? e Compensa? | As duas perguntas ficam numa superfície só. Em três cards, dois ficariam quase vazios ao lado do medidor | Nenhum |
+| Correlação | A matriz fica sempre à vista, sem "Ver matriz". Classes sem nenhum par saem da grade e são citadas abaixo dela | Nenhum |
+| Correlação | Vira lista quando a célula teria menos de 44 px | Nenhum |
+| Correlação | Continua oculta com valores ocultos, como toda a composição na tela. A decisão após o 6B permite mostrá-la | Confirmar |
+| Notas por ativo | A lista passou a ter páginas. As barras de peso são relativas ao maior peso, atual ou ideal | Nenhum |
+| Simulações | O cálculo da duração roda ao soltar o deslizante, e não a cada passo | Nenhum |
+| Núcleo | `CntTermHelp` e o toque de `CntMetric` recortavam o conteúdo com o raio de card, o que comia a primeira letra da legenda. Passaram a `CntRadius.tags` | Nenhum |
+
+Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.4/`. A gaveta de amostras, a edição de notas e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.
