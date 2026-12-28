@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_business_years.dart';
@@ -208,6 +209,18 @@ void main() {
     );
     expect(find.text('Indisponível'), findsNWidgets(4));
     expect(text('ao ano em 1 ano'), findsWidgets);
+    await show(
+      tester,
+      const CntSmallMultiples(
+        years: [
+          CntBusinessYear(2024, revenue: 10e9, ebitda: 2e9),
+          CntBusinessYear(2025, revenue: 10e9, ebitda: 2.5e9),
+        ],
+      ),
+    );
+    // De 20% para 25% são cinco pontos, não 25% de crescimento.
+    expect(text('+5,0'), findsOneWidget);
+    expect(text('25,0% ao ano'), findsNothing);
     await show(tester, const CntSmallMultiples(years: []));
     expect(
       text('Demonstrativos indisponíveis para este ativo.'),
@@ -283,7 +296,7 @@ void main() {
   testWidgets('Quanto custa: formato, prejuízo e motivo', (tester) async {
     await privacy.setMasked(true);
     await show(tester, _strip());
-    for (final value in ['8,4x', '1,3x', '6,8%', '72,4']) {
+    for (final value in ['8,4x', '1,31x', '6,8%', '72,4']) {
       expect(text(value), findsWidgets, reason: value);
     }
     await tester.tap(find.text('—'));
@@ -295,6 +308,25 @@ void main() {
     await show(tester, _strip(pl: -3));
     expect(find.text('Prejuízo nos últimos 12 meses'), findsOneWidget);
     expect(text('−3'), findsNothing);
+
+    // Sem a situação do dado, a métrica não promete origem. O que a fonte não
+    // traz sai da faixa.
+    await show(tester, const SizedBox());
+    await show(
+      tester,
+      const CntValuationStrip(
+        priceEarnings: 8.42,
+        priceBook: .96,
+        evEbitda: null,
+        dividendYieldPct: 6.84,
+        marketCap: null,
+        without: {CntTerm.valorSobreEbitda},
+      ),
+    );
+    expect(text('0,96x'), findsOneWidget);
+    expect(find.text('Sem dado na fonte'), findsOneWidget);
+    expect(find.text('EV/EBITDA'), findsNothing);
+    expect(find.byType(CntProvenance), findsNothing);
   });
 
   testWidgets('Número mágico: falta, máscara, alcançado e fora da carteira', (
@@ -318,10 +350,14 @@ void main() {
     await privacy.setMasked(true);
     await tester.pump();
     expect(text('33'), findsNothing);
-    expect(find.byType(CntProgress), findsOneWidget);
+    // As cotas necessárias são públicas: 67% diria quantas a pessoa tem.
+    expect(text('67'), findsNothing);
+    expect(find.byType(CntProgress), findsNothing);
+    expect(text('do caminho'), findsOneWidget);
     await magic();
     expect(text('São necessárias 100 cotas'), findsOneWidget);
     expect(find.byType(CntProgress), findsNothing);
+    await privacy.setMasked(false);
     await magic(held: 100);
     expect(text('já compra uma cota por mês'), findsOneWidget);
     expect(find.bySemanticsLabel('100% do caminho'), findsOneWidget);

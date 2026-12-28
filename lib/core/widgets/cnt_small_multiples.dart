@@ -155,18 +155,33 @@ class _MultiplesState extends State<_Multiples> {
         '${measure.label} ${measure.isRate ? CntFormat.percent(value, decimals: 1) : CntFormat.moneySpoken(value, currency: widget.chart.currency)}',
   ].join(', ').replaceAll(CntFormat.minus, 'menos ');
 
-  /// O que os quadros mostram ao lado do valor.
+  /// O que os quadros mostram ao lado do valor. A margem muda em pontos.
   String _growth(List<CntBusinessYear> window) {
     final rates = [
       for (final measure in CntBusinessMeasure.values)
-        if (recentGrowth([for (final year in window) measure.of(year)]) case (
-          pct: final pct?,
-          years: final years,
-        ))
-          '${measure.label} ${CntFormat.percent(pct, decimals: 1)} em '
-              '${CntFormat.plural(years, 'ano', 'anos')}',
+        if (!measure.isRate)
+          if (recentGrowth([for (final year in window) measure.of(year)]) case (
+            pct: final pct?,
+            years: final years,
+          ))
+            '${measure.label} ${CntFormat.percent(pct, decimals: 1)} em '
+                '${CntFormat.plural(years, 'ano', 'anos')}',
     ].join(', ').replaceAll(CntFormat.minus, 'menos ');
-    return rates.isEmpty ? '' : ' Crescimento ao ano: $rates.';
+    final points = [
+      for (final measure in CntBusinessMeasure.values)
+        if (measure.isRate)
+          if (recentChange([for (final year in window) measure.of(year)]) case (
+            points: final points?,
+            years: final years,
+          ))
+            '${measure.label}: '
+                '${CntFormat.decimal(points, decimals: 1)} pontos percentuais '
+                'em ${CntFormat.plural(years, 'ano', 'anos')}',
+    ].join(', ').replaceAll(CntFormat.minus, 'menos ');
+    return [
+      if (rates.isNotEmpty) ' Crescimento ao ano: $rates.',
+      if (points.isNotEmpty) ' $points.',
+    ].join();
   }
 
   @override
@@ -228,7 +243,8 @@ class _MultiplesState extends State<_Multiples> {
           ),
         ),
         Text(
-          'De $span. O crescimento é composto, em até 5 anos.',
+          'De $span. O crescimento é composto, em até 5 anos. '
+          'A margem muda em pontos percentuais.',
           style: context.cntText.caption.copyWith(
             color: context.cnt.textSecondary,
           ),
@@ -275,22 +291,29 @@ class _Frame extends StatelessWidget {
       );
     }
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
-    final growth = recentGrowth(values);
+    final growth = recentGrowth(values), change = recentChange(values);
     final delta = Align(
       alignment: stacked ? Alignment.centerLeft : Alignment.centerRight,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: CntDelta(
-          growth.pct,
-          decimals: 1,
-          // Dever mais não é ganho.
-          neutral: measure == CntBusinessMeasure.netDebt,
-          period: growth.pct == null
-              ? null
-              : growth.years == 5
-              ? 'ao ano'
-              : 'ao ano em ${CntFormat.plural(growth.years, 'ano', 'anos')}',
-        ),
+        child: measure.isRate
+            ? CntDelta.points(
+                change.points,
+                period: change.points == null
+                    ? null
+                    : 'em ${CntFormat.plural(change.years, 'ano', 'anos')}',
+              )
+            : CntDelta(
+                growth.pct,
+                decimals: 1,
+                // Dever mais não é ganho.
+                neutral: measure == CntBusinessMeasure.netDebt,
+                period: growth.pct == null
+                    ? null
+                    : growth.years == 5
+                    ? 'ao ano'
+                    : 'ao ano em ${CntFormat.plural(growth.years, 'ano', 'anos')}',
+              ),
       ),
     );
     final ink = ChartInk(context);

@@ -43,6 +43,15 @@ void main() {
     }
   });
 
+  test('uma taxa muda em pontos, com ponta negativa ou zero também', () {
+    final (:points, :years) = recentChange([1, 20, null, 1, 1, 1, 24.5]);
+    expect(points, closeTo(4.5, 1e-9));
+    expect(years, 5);
+    expect(recentChange([-2, 3]).points, 5);
+    expect(recentChange([null, 3]).points, isNull);
+    expect(recentChange(const []).years, 0);
+  });
+
   test('frase: some quando há quadros mas a receita não se compara', () {
     expect(
       businessReadout(const [])!.text,

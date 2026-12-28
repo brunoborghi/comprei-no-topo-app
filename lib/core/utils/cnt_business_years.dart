@@ -94,6 +94,17 @@ List<CntBusinessYear> businessWindow(
   );
 }
 
+/// Quanto uma taxa mudou nos últimos [span] anos com dado, em pontos
+/// percentuais. Crescimento composto de uma margem se confunde com pontos.
+({double? points, int years}) recentChange(
+  List<double?> values, {
+  int span = 5,
+}) {
+  final (from, to) = _ends(values, span);
+  if (to <= from) return (points: null, years: 0);
+  return (points: values[to]! - values[from]!, years: to - from);
+}
+
 /// A frase da receita e do lucro. Nula quando a receita não tem duas pontas
 /// comparáveis e os quadros respondem sozinhos.
 CntReadout? businessReadout(List<CntBusinessYear> window, {int span = 5}) {

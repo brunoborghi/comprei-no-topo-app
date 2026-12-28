@@ -112,6 +112,20 @@ final lensBStories = <CatalogStory>[
         ),
       ),
       (
+        'Sem a situação do dado e sem EV/EBITDA na fonte',
+        _card(
+          const CntValuationStrip(
+            priceEarnings: 8.42,
+            priceBook: .96,
+            evEbitda: null,
+            dividendYieldPct: 6.84,
+            marketCap: null,
+            without: {CntTerm.valorSobreEbitda},
+            freshness: _collected,
+          ),
+        ),
+      ),
+      (
         'Fundo imobiliário',
         _card(
           CntValuationStrip.fund(
@@ -284,7 +298,7 @@ final lensBStories = <CatalogStory>[
     'CntMagicNumber',
     StoryFamily.data,
     'Quantas cotas faltam para o rendimento de um mês comprar mais uma.\n'
-        'A quantidade some com os valores ocultos. A barra fica.',
+        'A quantidade e a barra somem com os valores ocultos.',
     (_) => [
       (
         'Faltam cotas',

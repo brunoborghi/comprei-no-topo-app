@@ -19,8 +19,9 @@ class CntValuationStrip extends StatelessWidget {
     required this.marketCap,
     this.loss = false,
     this.currency = CntCurrency.brl,
-    required this.origin,
+    this.origin,
     this.origins = const {},
+    this.without = const {},
     this.freshness,
     this.loading = false,
   }) : vacancyPct = null,
@@ -34,8 +35,9 @@ class CntValuationStrip extends StatelessWidget {
     required this.vacancyPct,
     required this.ffoYieldPct,
     required this.dividendYieldPct,
-    required this.origin,
+    this.origin,
     this.origins = const {},
+    this.without = const {},
     this.freshness,
     this.loading = false,
   }) : priceEarnings = null,
@@ -58,9 +60,14 @@ class CntValuationStrip extends StatelessWidget {
   final bool loss;
   final CntCurrency currency;
 
-  /// De onde vêm os números que não estão em [origins].
-  final CntOrigin origin;
+  /// De onde vêm os números que não estão em [origins]. Nula quando a fonte não
+  /// diz a situação do dado: a fonte e a data vão em [freshness].
+  final CntOrigin? origin;
   final Map<CntTerm, CntOrigin> origins;
+
+  /// O que a fonte da tela nunca traz. Não aparece, em vez de ficar sempre em
+  /// travessão.
+  final Set<CntTerm> without;
 
   /// Um `CntFreshness` com a data da coleta.
   final Widget? freshness;
@@ -80,8 +87,10 @@ class CntValuationStrip extends StatelessWidget {
         children: _fund
             ? [
                 _multiple(CntTerm.precoPatrimonio, priceBook, _noEquity),
-                _rate(CntTerm.vacancia, vacancyPct),
-                _rate(CntTerm.rendimentoFfo, ffoYieldPct),
+                if (!without.contains(CntTerm.vacancia))
+                  _rate(CntTerm.vacancia, vacancyPct),
+                if (!without.contains(CntTerm.rendimentoFfo))
+                  _rate(CntTerm.rendimentoFfo, ffoYieldPct),
                 _rate(CntTerm.rendimento12m, dividendYieldPct),
               ]
             : [
@@ -91,11 +100,12 @@ class CntValuationStrip extends StatelessWidget {
                   'Prejuízo nos últimos 12 meses',
                 ),
                 _multiple(CntTerm.precoPatrimonio, priceBook, _noEquity),
-                _multiple(
-                  CntTerm.valorSobreEbitda,
-                  evEbitda,
-                  'EBITDA ou valor da empresa negativo',
-                ),
+                if (!without.contains(CntTerm.valorSobreEbitda))
+                  _multiple(
+                    CntTerm.valorSobreEbitda,
+                    evEbitda,
+                    'EBITDA ou valor da empresa negativo',
+                  ),
                 _rate(CntTerm.rendimento12m, dividendYieldPct),
                 _metric(
                   CntTerm.valorMercado,
@@ -127,7 +137,14 @@ class CntValuationStrip extends StatelessWidget {
         : _metric(
             term,
             known,
-            (value) => Text(CntFormat.multiple(value, decimals: 1)),
+            // Com uma casa, 0,96 de P/VP viraria 1,0 e esconderia que está
+            // abaixo do patrimônio.
+            (value) => Text(
+              CntFormat.multiple(
+                value,
+                decimals: term == CntTerm.precoPatrimonio ? 2 : 1,
+              ),
+            ),
           );
   }
 
@@ -145,6 +162,15 @@ class CntValuationStrip extends StatelessWidget {
   }) {
     if (loading) return CntMetric(term: term, value: null);
     final from = origins[term] ?? origin;
+    if (from == null) {
+      return CntMetric(
+        term: term,
+        value: value == null
+            ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
+            : show!(value),
+        caption: value != null ? null : Text(reason ?? 'Sem dado na fonte'),
+      );
+    }
     return CntMetric.withProvenance(
       term: term,
       value: value == null ? const Text(CntFormat.missing) : show!(value),

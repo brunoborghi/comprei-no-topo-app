@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/magic_number.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -76,7 +77,14 @@ class CntMagicNumber extends StatelessWidget {
             many: many,
           ),
         ),
-        if (needed != null && owned)
+        // As cotas necessárias são públicas: a proporção diria quantas a pessoa
+        // tem.
+        if (needed != null && owned && masked)
+          const CntMaskedValue(
+            'Caminho oculto',
+            placeholder: '••••• do caminho',
+          )
+        else if (needed != null && owned)
           Semantics(
             container: true,
             // Para baixo: "100%" só quando chegou.
