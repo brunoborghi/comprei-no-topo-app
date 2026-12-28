@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/cnt_format.dart';
 import '../../../../core/widgets/cnt_card.dart';
+import '../../../../core/widgets/cnt_disclosure.dart';
+import '../../../../core/widgets/cnt_key_value.dart';
+import '../../../../core/widgets/cnt_numbers.dart';
 import '../../../../core/theme/cnt_theme.dart';
 import '../../domain/services/stock_income.dart';
 
@@ -26,49 +29,52 @@ class StockIncomeCard extends StatelessWidget {
       if (gross.isNotEmpty) '${dollar(usd)} brutos estimados',
       if (paid.isEmpty && gross.isEmpty) 'Sem pagamentos identificados',
     ].join('  ·  ');
-    final style = context.cntText.label;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: CntCardSurface(
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 10),
-          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          title: Text(
-            'Proventos de stocks · $year',
-            style: context.cntText.tableValue,
-          ),
-          subtitle: Text(title, style: style),
+    final t = context.cntText;
+    return CntCardSurface(
+      child: CntDisclosure(
+        heading: true,
+        title: 'Proventos de stocks · $year',
+        subtitle: title,
+        rememberAs: 'proventos-stocks-$year',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x3,
           children: [
             if (paid.isNotEmpty) ...[
-              Text(
-                'Incluídos nos recebidos',
-                style: context.cntText.tableValue,
+              Text('Incluídos nos recebidos', style: t.bodyStrong),
+              CntKeyValueList(
+                children: [
+                  for (final p in paid)
+                    CntKeyValue(
+                      label:
+                          '${CntFormat.dateBr(p.date)} · ${p.ticker}${p.id.startsWith("ref-stock:") ? " · Arquivo importado" : ""}',
+                      value: CntAmount(p.totalBrl, masked: false),
+                    ),
+                ],
               ),
-              for (final p in paid)
-                Text(
-                  '${CntFormat.dateBr(p.date)} · ${p.ticker} · ${CntFormat.brl(p.totalBrl)}${p.id.startsWith("ref-stock:") ? " · Arquivo importado" : ""}',
-                ),
             ],
             if (gross.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                'Bruto antes de impostos e taxas',
-                style: context.cntText.tableValue,
-              ),
+              Text('Bruto antes de impostos e taxas', style: t.bodyStrong),
               Text(
                 'Estimativa pela posição anterior à data ex. Pode corresponder aos mesmos pagamentos acima. Não soma ao recebido. Conversão pelo dólar oficial de venda quando disponível.',
-                style: style,
+                style: t.label,
               ),
-              for (final g in gross)
-                Text(
-                  '${CntFormat.dateBr(g.day)} · ${g.ticker} · ${dollar(g.usd)} · ${g.brl == null ? "Sem PTAX" : CntFormat.brl(g.brl!)}',
-                ),
+              CntKeyValueList(
+                children: [
+                  for (final g in gross)
+                    CntKeyValue(
+                      label: '${CntFormat.dateBr(g.day)} · ${g.ticker}',
+                      value: Text(
+                        '${dollar(g.usd)} · ${g.brl == null ? "Sem PTAX" : CntFormat.brl(g.brl!)}',
+                      ),
+                    ),
+                ],
+              ),
             ],
             if (paid.isEmpty && gross.isEmpty)
               Text(
                 'Ainda não há dados suficientes para confirmar os créditos desse ano.',
-                style: style,
+                style: t.label,
               ),
           ],
         ),

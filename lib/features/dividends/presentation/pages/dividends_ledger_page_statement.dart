@@ -14,120 +14,121 @@ extension _Statement on _DividendsLedgerViewState {
         const StatementTotals();
     final filterKey =
         '${ledgerState.selectedGroup?.name}|${ledgerState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final filtered =
+        ledgerState.selectedGroup != null ||
+        ledgerState.searchQuery.isNotEmpty ||
+        _selectedMonthIdx != null;
+    void clear() {
+      _searchCtrl.clear();
+      bloc
+        ..add(const DividendGroupChanged(null))
+        ..add(const DividendSearchChanged(''));
+      _removeLedgerFilter(clearMonth: true);
+    }
+
+    final gap = SizedBox(height: context.cntDensity.sectionGap);
+    return CntSearchRegion(
+      query: ledgerState.searchQuery,
       children: [
-        CntSearchRegion(
-          query: ledgerState.searchQuery,
-          children: [
-            StatementFilters(
-              controller: _searchCtrl,
-              group: ledgerState.selectedGroup,
-              onSearch: (query) {
-                bloc.add(DividendSearchChanged(query));
-                if (query.isEmpty && widget.initialSearch != null) {
-                  GoRouter.maybeOf(context)
-                      ?.go(_ledgerPath(_selectedMonthIdx, _incomeTicker));
-                }
-              },
-              onGroup: (group) => bloc.add(DividendGroupChanged(group)),
-            ),
-            if (_selectedMonthIdx != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (_incomeTicker != null)
-                      CntFilterChip(
-                        label: 'Proventos · $_incomeTicker',
-                        selected: true,
-                        removeTooltip: 'Remover filtro de pagador',
-                        onTap: () => _removeLedgerFilter(clearMonth: false),
-                      ),
-                    if (ledgerState.selectedGroup != null)
-                      CntFilterChip(
-                        label:
-                            '${_DividendsLedgerViewState._months[_selectedMonthIdx!]}/$_year',
-                        selected: true,
-                        removeTooltip: 'Remover mês',
-                        onTap: () => _removeLedgerFilter(clearMonth: true),
-                      ),
-                    TextButton.icon(
-                      onPressed: () {
-                        bloc.add(const DividendGroupChanged(null));
-                        _removeLedgerFilter(clearMonth: true);
-                      },
-                      icon: const Icon(LucideIcons.x, size: 15),
-                      label: const Text('Limpar filtros'),
-                    ),
-                  ],
-                ),
-              ),
-            // Below the search, so an empty result never moves the field.
-            if (loading || filteredTransactions.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              StatementSummary(
-                summary: totals,
-                payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
-                loading: loading,
-              ),
-              _sectionBreak(context),
-            ],
-            if (loading)
-              const CntAreaSkeleton.custom(
-                area: SkeletonArea.ledger,
-                label: 'Carregando extrato',
-                child: Column(
-                  spacing: 18,
-                  children: [
-                    CntBone(1, 44),
-                    CntBone(1, 44),
-                    CntBone(1, 44),
-                    CntBone(1, 44),
-                  ],
-                ),
-              )
-            else if (filteredTransactions.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 28),
-                child: Text(
-                  allTransactions.isEmpty
-                      ? 'Seu extrato ainda não tem movimentações.'
-                      : 'Nenhuma movimentação corresponde aos filtros selecionados.',
-                  textAlign: TextAlign.center,
-                  style: context.cntText.label,
-                ),
-              )
-            else ...[
-              if (totals.upcoming.isNotEmpty)
-                StatementForecasts(
-                  key: ValueKey(filterKey),
-                  summary: totals,
-                  filterKey: filterKey,
-                  onOpen: (tx) => _transactionDetail(context, tx),
-                ),
-              if (totals.settled.isNotEmpty) ...[
-                if (totals.upcoming.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 24, 6, 8),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Realizados',
-                        style: context.cntText.bodySemiBold,
-                      ),
-                    ),
+        StatementFilters(
+          controller: _searchCtrl,
+          group: ledgerState.selectedGroup,
+          onSearch: (query) {
+            bloc.add(DividendSearchChanged(query));
+            if (query.isEmpty && widget.initialSearch != null) {
+              GoRouter.maybeOf(context)
+                  ?.go(_ledgerPath(_selectedMonthIdx, _incomeTicker));
+            }
+          },
+          onGroup: (group) => bloc.add(DividendGroupChanged(group)),
+        ),
+        if (_selectedMonthIdx case final month?)
+          Padding(
+            padding: const EdgeInsets.only(top: CntSpace.x2),
+            child: Wrap(
+              spacing: CntSpace.x2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (_incomeTicker != null)
+                  CntFilterChip(
+                    label: 'Proventos · $_incomeTicker',
+                    selected: true,
+                    removeTooltip: 'Remover filtro de pagador',
+                    onTap: () => _removeLedgerFilter(clearMonth: false),
                   ),
-                StatementList(
-                  items: totals.settled,
-                  filterKey: filterKey,
-                  onOpen: (tx) => _transactionDetail(context, tx),
+                CntFilterChip(
+                  label: '${_DividendsLedgerViewState._months[month]}/$_year',
+                  selected: true,
+                  removeTooltip: 'Remover mês',
+                  onTap: () => _removeLedgerFilter(clearMonth: true),
+                ),
+                CntButton.ghost(
+                  label: 'Limpar filtros',
+                  icon: LucideIcons.x,
+                  size: CntControlSize.sm,
+                  onPressed: () {
+                    bloc.add(const DividendGroupChanged(null));
+                    _removeLedgerFilter(clearMonth: true);
+                  },
                 ),
               ],
-            ],
-          ],
+            ),
+          ),
+        // Abaixo da busca: um resultado vazio nunca move o campo.
+        if (loading || filteredTransactions.isNotEmpty) ...[
+          const SizedBox(height: CntSpace.x6),
+          StatementSummary(
+            summary: totals,
+            payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
+            loading: loading,
+          ),
+        ],
+        gap,
+        CntPending(
+          loading: loading,
+          area: SkeletonArea.ledger,
+          label: 'Carregando extrato',
+          placeholder: const CntCardSurface(
+            child: CntShapedSkeleton.table(columns: [3, 3, 2, 2], rows: 6),
+          ),
+          child: loading
+              ? const SizedBox.shrink()
+              : filteredTransactions.isEmpty
+              ? filtered
+                    ? CntEmptyState(
+                        kind: CntEmptyKind.filtered,
+                        title: 'Nenhuma movimentação corresponde aos filtros',
+                        message: 'Confira a busca, o grupo e o mês escolhidos.',
+                        actionLabel: 'Mostrar todas',
+                        onAction: clear,
+                      )
+                    : const CntEmptyState(
+                        title: 'Seu extrato ainda não tem movimentações',
+                        message: 'Registre uma compra ou importe seu histórico para começar.',
+                      )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: context.cntDensity.sectionGap,
+                  children: [
+                    if (totals.upcoming.isNotEmpty)
+                      StatementForecasts(
+                        key: ValueKey(filterKey),
+                        summary: totals,
+                        filterKey: filterKey,
+                        onOpen: (tx) => _transactionDetail(context, tx),
+                      ),
+                    if (totals.settled.isNotEmpty)
+                      CntSectionCard(
+                        title: 'Realizados',
+                        child: StatementList(
+                          items: totals.settled,
+                          filterKey: filterKey,
+                          footer: statementTotal(totals),
+                          onOpen: (tx) => _transactionDetail(context, tx),
+                        ),
+                      ),
+                  ],
+                ),
         ),
       ],
     );
@@ -138,23 +139,10 @@ extension _Statement on _DividendsLedgerViewState {
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
         final compact = width < 620;
-        final search = TextField(
+        final search = CntSearchField(
           controller: _mapSearch,
+          hint: 'Buscar ativo ou empresa',
           onChanged: _changeMapQuery,
-          decoration: cntSearchDecoration(
-            context,
-            hintText: 'Buscar ativo ou empresa',
-            suffixIcon: _mapSearch.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar busca',
-                    onPressed: () {
-                      _mapSearch.clear();
-                      _changeMapQuery('');
-                    },
-                    icon: const Icon(LucideIcons.x, size: 17),
-                  ),
-          ),
         );
         final positions = CntFilterMenu<bool>(
           tooltip: 'Filtrar posições',
@@ -196,7 +184,7 @@ extension _Statement on _DividendsLedgerViewState {
         );
         if (width >= 930 || (masked && !compact)) {
           return Row(
-            spacing: 12,
+            spacing: CntSpace.x3,
             children: [
               Expanded(child: search),
               positions,
@@ -206,12 +194,12 @@ extension _Statement on _DividendsLedgerViewState {
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
+          spacing: CntSpace.x2,
           children: [
             search,
             if (compact && width >= 255 && !masked) ...[
               Row(
-                spacing: 8,
+                spacing: CntSpace.x2,
                 children: [
                   Expanded(child: positions),
                   Expanded(child: sort),
@@ -220,8 +208,8 @@ extension _Statement on _DividendsLedgerViewState {
               colors,
             ] else
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: CntSpace.x2,
+                runSpacing: CntSpace.x2,
                 children: [
                   positions,
                   if (!masked) ...[sort, colors],

@@ -218,7 +218,7 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 
 - [ ] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
 - [ ] 8.2 **PR 8.2** Raio-X e Registro.
-- [ ] 8.3 **PR 8.3** Proventos e Extrato.
+- [x] 8.3 **PR 8.3** Proventos e Extrato.
 - [ ] 8.4 **PR 8.4** Risco e metas.
 - [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
@@ -774,3 +774,25 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 - **8.8, mapa de posições na Visão geral.** Sem o teste de compreensão, entra como alternativa: as listas de altas e baixas seguem como padrão e o mapa é uma segunda visão a partir de 1040 px. O responsável revê depois.
 - **8.9, código sem uso.** Nada é removido sem o aceite do responsável. Cada PR da onda 8 só confirma, na sua área, se os itens da lista continuam sem uso.
 - **Onda 8 em quatro frentes:** 8.1 e 8.2 na pasta principal; 8.3 e 8.4, 8.5 e 8.6, e 8.7 em árvores próprias.
+
+### Onda 8, PR 8.3
+
+| Região | O que ficou diferente | Destino |
+|---|---|---|
+| Mapa anual | Frequência e média por mês ficam numa seção recolhível, "Frequência e média por mês", abaixo da grade e com os mesmos ativos da página. A linha da grade só tem um segundo texto, que é a classe | Nenhum |
+| Mapa anual | A escala e os totais por mês consideram todas as linhas filtradas, e não só a página: trocar de página não muda a cor de um valor | Nenhum |
+| Mapa anual | No celular a grade rola na horizontal, em vez de quebrar os meses em linhas. Abre no mês corrente | Nenhum |
+| Mapa anual | Ordenação e escala seguem ocultas com valores ocultos. O resumo do ano passou a aparecer, mascarado | Nenhum |
+| Proventos por mês | A divisão por classe não entra: o domínio não divide o mês por classe | Depende do domínio |
+| Proventos | A cobertura parcial usa `CntNotice`, e não `CntBanner`: o aviso não tem ação, e o `CntBanner` exige uma | Corrigir telas.md 6 |
+| Quem mais pagou | A faixa de meses e a contagem somem com valores ocultos, como na tela anterior | Confirmar |
+| Extrato | `CntDateRange` não entra: a página filtra por mês pelo endereço e o bloc não tem intervalo. O intervalo de datas continua no painel "Escolher período" | Depende do bloc |
+| Extrato | `CntFilterBar` não entra: há um só filtro na página, com efeito imediato. O painel do histórico já a usa | Corrigir telas.md 7 |
+| Extrato | O valor não leva sinal de entrada ou saída: o domínio não o define. Só um valor negativo fica em vermelho | Confirmar |
+| Extrato | A linha de total só aparece quando os registros são todos do mesmo tipo ou todos proventos. Somar compras com aportes não tem leitura | Confirmar |
+| Extrato | O cabeçalho do mês traz a contagem e o subtotal de proventos do mês inteiro. Não fica preso ao rolar, e repete no começo de cada página | Confirmar |
+| Histórico | O período mantém `LedgerDateRange`, com `CntTextField`. O `CntDateRange` não avisa a tela quando a data digitada é inválida, e aqui isso bloqueia "Aplicar filtros" | Onda 9 |
+| Histórico | A paginação não usa `CntPager`: a consulta é por cursor e não informa o total de páginas | Nenhum |
+| Código | `DividendKpiCard` só é usado no catálogo. Ficou, por ser assinatura pública | Onda 9 |
+
+Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.3/`. Os painéis de detalhe, o histórico, a conferência com o arquivo e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.

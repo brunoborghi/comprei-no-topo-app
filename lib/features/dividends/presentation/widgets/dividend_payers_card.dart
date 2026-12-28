@@ -3,7 +3,13 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_month_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
@@ -77,13 +83,11 @@ class DividendPayersCard extends StatelessWidget {
     final data = summary;
     if (data == null) {
       return const CntSectionCard(
-        embedded: true,
         title: 'Quem mais pagou',
-        loadingPlaceholder: CntBone(1, 186),
+        loadingPlaceholder: CntShapedSkeleton.table(columns: [4, 3, 2, 2]),
         child: SizedBox.shrink(),
       );
     }
-    final t = context.cntText;
     final masked = context.select((PrivacyCubit c) => c.state);
     final positions = {for (final a in assets) a.ticker.toUpperCase(): a};
     final activity = <String, _Activity>{};
@@ -111,6 +115,10 @@ class DividendPayersCard extends StatelessWidget {
         if (assetClass == null || assetClass == p.assetClass) p,
     ];
     final total = payers.fold<double>(0, (sum, p) => sum + p.totalBrl);
+    final top = payers.fold<double>(
+      0,
+      (most, p) => p.totalBrl > most ? p.totalBrl : most,
+    );
     double? share(DividendPayerRank p) =>
         total > 0 ? p.totalBrl / total * 100 : null;
     final available = {
@@ -142,87 +150,51 @@ class DividendPayersCard extends StatelessWidget {
     });
 
     final count = CntFormat.plural(payers.length, 'pagador', 'pagadores');
-    final amount = masked ? 'R\$ •••' : AppFormatters.brl(total);
+    final amount = masked ? 'R\$ •••••' : AppFormatters.brl(total);
     final subtitle = payers.isEmpty
         ? '$year'
         : '$year  ·  $count  ·  $amount ${announced ? "anunciados" : "recebidos"}';
-    return CntSectionCard(
-      embedded: true,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final width =
-              box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-          final wide = width >= 800 + (available.length - 3) * 92;
-          final title = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Quem mais pagou', style: t.sectionTitle),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: t.label.copyWith(fontFeatures: CntTheme.tabular),
-              ),
-            ],
-          );
-          final controls = _controls(
-            context,
-            wide,
-            width,
-            available,
-            order,
-            increasing,
-          );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (wide)
-                Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(child: title),
-                    controls,
-                  ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width =
+            (box.maxWidth - 2 * context.cntDensity.cardPadding) /
+            MediaQuery.textScalerOf(context).scale(1);
+        final wide = width >= 800 + (available.length - 3) * 92;
+        return CntSectionCard(
+          title: 'Quem mais pagou',
+          subtitle: subtitle,
+          action: _controls(context, wide, width, available, order, increasing),
+          child: payers.isEmpty
+              ? CntEmptyState(
+                  kind: assetClass == null
+                      ? CntEmptyKind.unavailable
+                      : CntEmptyKind.filtered,
+                  size: CntStateSize.inline,
+                  title:
+                      'Nenhum provento ${announced ? "anunciado" : "recebido"} em $year${assetClass == null ? "" : " para ${assetClass!.label}"}',
+                  actionLabel: 'Ver todas as classes',
+                  onAction: assetClass == null
+                      ? null
+                      : () => onClassChanged(null),
                 )
-              else ...[
-                title,
-                const SizedBox(height: 12),
-                controls,
-              ],
-              const SizedBox(height: 12),
-              if (payers.isEmpty)
-                Wrap(
-                  spacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Nenhum provento ${announced ? "anunciado" : "recebido"} encontrado em $year${assetClass == null ? "" : " para ${assetClass!.label}"}.',
-                      style: t.label,
-                    ),
-                    if (assetClass != null)
-                      TextButton(
-                        onPressed: () => onClassChanged(null),
-                        child: const Text('Ver todas as classes'),
-                      ),
-                  ],
-                )
-              else ...[
-                if (wide)
-                  CntTableHeader(
-                    inset: 8,
-                    child: _header(context, available, order, increasing),
-                  ),
-                CntPagedList<DividendPayerRank>(
+              : CntPagedList<DividendPayerRank>(
                   items: payers,
                   filterKey:
                       '$year|${assetClass?.name}|$announced|${order.name}|$increasing',
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
                   physics: const NeverScrollableScrollPhysics(),
+                  header: wide
+                      ? CntTableHeader(
+                          inset: CntSpace.x2,
+                          child: _header(context, available, order, increasing),
+                        )
+                      : null,
                   itemBuilder: (context, payer, index) {
                     final item = activity[payer.ticker] ?? _Activity();
                     return CntDataRow(
-                      index: wide ? index : null,
-                      inset: wide ? 8 : 0,
+                      inset: wide ? CntSpace.x2 : 0,
+                      divider: index < payers.length - 1,
                       onTap: () => onOpen(payer, item.events),
                       child: _row(
                         context,
@@ -231,6 +203,7 @@ class DividendPayersCard extends StatelessWidget {
                         payer,
                         positions[payer.ticker],
                         share(payer),
+                        top,
                         item,
                         masked,
                         wide,
@@ -239,11 +212,8 @@ class DividendPayersCard extends StatelessWidget {
                     );
                   },
                 ),
-              ],
-            ],
-          );
-        },
-      ),
+        );
+      },
     );
   }
 
@@ -280,7 +250,7 @@ class DividendPayersCard extends StatelessWidget {
     if (wide) {
       return Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 16,
+        spacing: CntSpace.x4,
         children: [status, classes],
       );
     }
@@ -294,8 +264,8 @@ class DividendPayersCard extends StatelessWidget {
     );
     if (!compact) {
       return Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: CntSpace.x2,
+        runSpacing: CntSpace.x2,
         children: [status, classes, ordering],
       );
     }
@@ -303,12 +273,16 @@ class DividendPayersCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         status,
-        const SizedBox(height: 8),
+        const SizedBox(height: CntSpace.x2),
         if (width < 248)
-          Wrap(spacing: 8, runSpacing: 8, children: [classes, ordering])
+          Wrap(
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x2,
+            children: [classes, ordering],
+          )
         else
           Row(
-            spacing: 8,
+            spacing: CntSpace.x2,
             children: [
               Expanded(flex: 3, child: classes),
               Expanded(flex: 2, child: ordering),
@@ -326,7 +300,7 @@ class DividendPayersCard extends StatelessWidget {
     Widget? yoc,
     required Widget share,
     required Widget amount,
-    required Widget trailing,
+    Widget? trailing,
   }) {
     Widget cell(int flex, Widget value, {bool left = false}) => Expanded(
       flex: flex,
@@ -336,7 +310,7 @@ class DividendPayersCard extends StatelessWidget {
       ),
     );
     return Row(
-      spacing: 12,
+      spacing: CntSpace.x3,
       children: [
         cell(24, payer, left: true),
         cell(24, months, left: true),
@@ -345,7 +319,7 @@ class DividendPayersCard extends StatelessWidget {
         if (yoc != null) cell(12, yoc),
         cell(18, share),
         cell(20, amount),
-        trailing,
+        SizedBox(width: CntSize.iconSm, child: trailing),
       ],
     );
   }
@@ -369,7 +343,7 @@ class DividendPayersCard extends StatelessWidget {
         PayerSort.valor =>
           'Total ${announced ? "anunciado" : "recebido"} em $year',
       };
-      return Tooltip(
+      return CntTooltip(
         message:
             '$description\nOrdenar do ${active && !increasing ? "menor para o maior" : "maior para o menor"}',
         child: CntSortHeading(
@@ -387,7 +361,10 @@ class DividendPayersCard extends StatelessWidget {
     return _columns(
       payer: Row(
         children: [
-          SizedBox(width: 34, child: Text('#', style: style)),
+          SizedBox(
+            width: _rank,
+            child: Text('#', style: style),
+          ),
           Text('Ativo', style: style),
         ],
       ),
@@ -400,9 +377,11 @@ class DividendPayersCard extends StatelessWidget {
       yoc: available.contains(PayerSort.yoc) ? heading(PayerSort.yoc) : null,
       share: heading(PayerSort.participacao),
       amount: heading(PayerSort.valor),
-      trailing: const SizedBox(width: 16),
     );
   }
+
+  /// Lugar do número de ordem.
+  static const _rank = 28.0;
 
   Widget _row(
     BuildContext context,
@@ -411,6 +390,7 @@ class DividendPayersCard extends StatelessWidget {
     DividendPayerRank payer,
     PortfolioAssetEntity? asset,
     double? share,
+    double top,
     _Activity item,
     bool masked,
     bool wide,
@@ -421,206 +401,152 @@ class DividendPayersCard extends StatelessWidget {
     final months = item.months;
     final events = item.events;
     final date = masked
-        ? '•••'
+        ? '•••••'
         : events.isEmpty
-        ? '—'
+        ? CntFormat.missing
         : CntFormat.dateBr(announced ? events.last.date : events.first.date);
     final count = CntFormat.plural(events.length, 'registro', 'registros');
-    final style = t.tableValue.copyWith(
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-    );
+    final note = t.caption.copyWith(color: c.textSecondary);
     final identity = Row(
       children: [
         if (wide || width >= 380)
-          SizedBox(width: 34, child: Text('${index + 1}', style: t.micro)),
-        if (width >= 250) ...[
-          CntAssetMonogram(ticker: payer.ticker, accentColor: color, size: 34),
-          const SizedBox(width: 10),
-        ],
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(payer.ticker, style: t.labelSemiBold.copyWith(fontSize: 14)),
-              Text(payer.assetClass.label, style: t.micro),
-            ],
+          SizedBox(
+            width: _rank,
+            child: Text('${index + 1}', style: note),
+          ),
+        Expanded(
+          child: CntAssetCell(
+            ticker: payer.ticker,
+            name: payer.assetClass.label,
+            accentColor: color,
           ),
         ),
       ],
     );
-    final amount = CntMaskedValue(
-      AppFormatters.brl(payer.totalBrl),
-      placeholder: 'R\$ •••',
-      style: t.tableValue.copyWith(color: c.textPrimary),
-      maxLines: null,
-    );
-    final chevron = Icon(
+    final amount = CntAmount(payer.totalBrl, size: CntAmountSize.body);
+    final chevron = CntIcon(
       LucideIcons.chevronRight,
-      color: c.textSecondary,
-      size: 16,
+      size: CntIconSize.sm,
+      tone: CntTone.neutral,
     );
     String percent(double? value, {int decimals = 2}) => masked
-        ? '•••'
+        ? '•••••'
         : value == null
-        ? '—'
+        ? CntFormat.missing
         : CntFormat.percent(value, decimals: decimals);
     final frequency = masked
-        ? '•••'
+        ? '•••••'
         : months.isEmpty
-        ? '—'
+        ? CntFormat.missing
         : CntFormat.plural(months.length, 'mês', 'meses');
     final dy = percent(asset?.dy12m), yoc = percent(asset?.yoc12m);
     final weight = percent(share, decimals: 1);
+    final strip = masked || months.isEmpty
+        ? null
+        : CntMonthStrip(
+            inline: true,
+            paid: announced ? const {} : months.toSet(),
+            expected: announced ? months.toSet() : const {},
+            color: color,
+          );
     if (wide) {
       return _columns(
         payer: identity,
         months: Row(
-          spacing: 10,
+          spacing: CntSpace.x3,
           children: [
-            if (!masked && months.isNotEmpty)
-              Flexible(child: _calendar(context, months, color)),
-            Text(frequency, style: t.micro),
+            if (strip != null)
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: strip,
+                ),
+              ),
+            Text(frequency, style: note),
           ],
         ),
         date: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(date, style: style),
-            if (!masked && events.isNotEmpty) Text(count, style: t.micro),
+            Text(date, style: t.tableValue),
+            if (!masked && events.isNotEmpty) Text(count, style: note),
           ],
         ),
-        dy: available.contains(PayerSort.dy) ? Text(dy, style: style) : null,
-        yoc: available.contains(PayerSort.yoc) ? Text(yoc, style: style) : null,
+        dy: available.contains(PayerSort.dy)
+            ? Text(dy, style: t.tableValue)
+            : null,
+        yoc: available.contains(PayerSort.yoc)
+            ? Text(yoc, style: t.tableValue)
+            : null,
         share: Row(
           mainAxisAlignment: MainAxisAlignment.end,
-          spacing: 10,
+          spacing: CntSpace.x3,
           children: [
             if (!masked && share != null)
               Flexible(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 132),
-                  child: ClipRRect(
-                    borderRadius: CntRadius.controls,
-                    child: LinearProgressIndicator(
-                      minHeight: 5,
-                      value: (share / 100).clamp(0.0, 1.0),
-                      color: color,
-                      backgroundColor: color.withValues(alpha: .10),
-                    ),
+                  child: CntProgress.weight(
+                    payer.totalBrl,
+                    max: top,
+                    text: '$weight dos pagadores à vista',
+                    color: color,
+                    mini: true,
                   ),
                 ),
               ),
-            Text(weight, style: style),
+            Text(weight, style: t.tableValue),
           ],
         ),
         amount: amount,
         trailing: chevron,
       );
     }
-    final totals = Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        amount,
-        Text('$weight do total', style: t.micro),
-      ],
-    );
+    final portion = Text('$weight do total', style: note);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
       children: [
-        if (width < 250) ...[
-          Row(
-            children: [
-              Expanded(child: identity),
-              chevron,
-            ],
-          ),
-          const SizedBox(height: 6),
-          amount,
-          Text('$weight do total', style: t.micro),
-        ] else
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(child: identity),
+        Row(
+          spacing: CntSpace.x2,
+          children: [
+            Expanded(child: identity),
+            if (width >= 250)
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth:
-                      width * .50 * MediaQuery.textScalerOf(context).scale(1),
+                      width * .5 * MediaQuery.textScalerOf(context).scale(1),
                 ),
-                child: totals,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [amount, portion],
+                ),
               ),
-              chevron,
-            ],
-          ),
+            chevron,
+          ],
+        ),
+        if (width < 250) ...[amount, portion],
         if (!masked) ...[
-          const SizedBox(height: 8),
+          ?strip,
           Wrap(
-            spacing: 14,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: CntSpace.x3,
+            runSpacing: CntSpace.x1,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 5,
-                children: [
-                  Icon(LucideIcons.calendarDays, color: color, size: 14),
-                  Text(frequency, style: t.micro),
-                ],
-              ),
+              Text(frequency, style: note),
               if (events.isNotEmpty)
                 Text(
                   '${announced ? "Próximo" : "Último"} em $date',
-                  style: t.micro,
+                  style: note,
                 ),
-              if (asset?.dy12m != null) Text('Rend. 12m  $dy', style: t.micro),
+              if (asset?.dy12m != null) Text('Rend. 12m  $dy', style: note),
               if (asset?.yoc12m != null)
-                Text('Sobre o custo  $yoc', style: t.micro),
+                Text('Sobre o custo  $yoc', style: note),
             ],
           ),
         ],
       ],
-    );
-  }
-
-  Widget _calendar(BuildContext context, List<int> months, Color color) {
-    const names = [
-      'Jan',
-      'Fev',
-      'Mar',
-      'Abr',
-      'Mai',
-      'Jun',
-      'Jul',
-      'Ago',
-      'Set',
-      'Out',
-      'Nov',
-      'Dez',
-    ];
-    final label = months.map((m) => names[m - 1]).join(', ');
-    return Tooltip(
-      message: '$year · $label',
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 130),
-        child: Row(
-          spacing: 3,
-          children: [
-            for (var m = 1; m <= 12; m++)
-              Expanded(
-                child: Container(
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: months.contains(m)
-                        ? color
-                        : context.cnt.borderSubtle,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

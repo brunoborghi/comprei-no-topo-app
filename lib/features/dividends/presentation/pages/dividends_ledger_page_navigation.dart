@@ -13,7 +13,6 @@ extension _Navigation on _DividendsLedgerViewState {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final compact = width < 540;
         final stacked = width < (hasHistory ? 348 : 285);
         return Row(
           children: [
@@ -29,7 +28,7 @@ extension _Navigation on _DividendsLedgerViewState {
                             'movimentação',
                             'movimentações',
                           ),
-                    style: t.tableValue.copyWith(fontSize: compact ? 15 : 18),
+                    style: t.sectionTitle,
                     children: [
                       if (count != null)
                         TextSpan(
@@ -50,7 +49,7 @@ extension _Navigation on _DividendsLedgerViewState {
                     ? null
                     : _selectedMonthIdx! + 1,
                 instrument: _incomeTicker,
-                compact: compact,
+                compact: width < 540,
               ),
           ],
         );
@@ -58,42 +57,14 @@ extension _Navigation on _DividendsLedgerViewState {
     );
   }
 
-  Widget _navigation(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final tabs = CntUnderlineTabs<_DividendsSubTab>.labels(
-          selected: _subTab,
-          onChanged: _showIncome,
-          items: const [
-            (id: _DividendsSubTab.analise, label: 'Análise'),
-            (id: _DividendsSubTab.mapa, label: 'Mapa anual'),
-          ],
-        );
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            tabs,
-            _yearSelector(context, compact: width < 620),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _sectionBreak(BuildContext context) {
-    final c = context.cnt;
-    return Divider(
-      height: context.cntDensity.compact ? 29 : 41,
-      thickness: 1,
-      color: c.highContrast
-          ? c.borderSubtle
-          : c.borderSubtle.withValues(alpha: c.borderSubtle.a * .6),
-    );
-  }
+  Widget _pageTabs() => CntUnderlineTabs<_DividendsSubTab>.labels(
+    selected: _subTab,
+    onChanged: _showIncome,
+    items: const [
+      (id: _DividendsSubTab.analise, label: 'Análise'),
+      (id: _DividendsSubTab.mapa, label: 'Mapa anual'),
+    ],
+  );
 
   void _showIncome(_DividendsSubTab tab) {
     if (_subTab == tab) return;

@@ -1,6 +1,33 @@
 part of 'dividends_ledger_page.dart';
 
 extension _Heatmap on _DividendsLedgerViewState {
+  IncomeByPosition _mapReport(
+    DividendsSummaryEntity? summary,
+    List<PortfolioAssetEntity> assets, {
+    required bool masked,
+  }) => IncomeByPosition(
+    summary: summary,
+    assets: assets,
+    year: _year,
+    query: _mapSearch.text,
+    onlyHeld: _onlyHeld,
+    frequencyFirst: _frequencyFirst && !masked,
+  );
+
+  List<Widget> _mapLead(
+    DividendsSummaryEntity? summary,
+    List<PortfolioAssetEntity> assets,
+    DividendCoverage coverage,
+  ) => [
+    if (summary != null && (assets.isNotEmpty || summary.mapRows.isNotEmpty))
+      PositionIncomeSummary(
+        report: _mapReport(summary, assets, masked: false),
+        year: _year,
+        complete: coverage.canConfirmAbsence,
+        filtered: _onlyHeld || _mapSearch.text.trim().isNotEmpty,
+      ),
+  ];
+
   Widget _buildHeatmapTab(
     BuildContext context, {
     required DividendsSummaryEntity? summary,
@@ -8,19 +35,11 @@ extension _Heatmap on _DividendsLedgerViewState {
     required DividendCoverage coverage,
     required bool isMasked,
   }) {
-    final c = context.cnt;
     final t = context.cntText;
-
-    final report = IncomeByPosition(
-      summary: summary,
-      assets: assets,
-      year: _year,
-      query: _mapSearch.text,
-      onlyHeld: _onlyHeld,
-      frequencyFirst: _frequencyFirst && !isMasked,
-    );
+    final report = _mapReport(summary, assets, masked: isMasked);
     final allRows = report.rows;
-    final usePager = MediaQuery.sizeOf(context).width >= 768;
+    final usePager =
+        MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
     final pageSize = watchPageSize(context);
     final totalPages = allRows.isEmpty
         ? 0
@@ -30,128 +49,100 @@ extension _Heatmap on _DividendsLedgerViewState {
         ? allRows.skip((safePage - 1) * pageSize).take(pageSize).toList()
         : allRows.take(_heatmapLots * pageSize).toList();
     final assetByTicker = {for (final a in assets) a.ticker.toUpperCase(): a};
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (summary != null &&
-            !isMasked &&
-            (assets.isNotEmpty || summary.mapRows.isNotEmpty)) ...[
-          PositionIncomeSummary(
-            report: report,
-            year: _year,
-            complete: coverage.canConfirmAbsence,
-            filtered: _onlyHeld || _mapSearch.text.trim().isNotEmpty,
-          ),
-          _sectionBreak(context),
-        ],
-        _mapControls(context, masked: isMasked),
-        const SizedBox(height: 20),
-        if (summary == null)
-          CntAreaSkeleton.custom(
+    final searching = _mapSearch.text.trim().isNotEmpty;
+    return CntSectionCard(
+      title: 'Proventos por ativo e mês · $_year',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x5,
+        children: [
+          _mapControls(context, masked: isMasked),
+          CntPending(
+            loading: summary == null,
             label: 'Carregando mapa de recebimentos',
-            child: const Column(
-              spacing: 8,
-              children: [
-                CntBone(1, 44),
-                CntBone(1, 44),
-                CntBone(1, 44),
-                CntBone(1, 44),
-              ],
-            ),
-          )
-        else if (rows.isEmpty)
-          Text(
-            _mapSearch.text.isEmpty
-                ? 'Não há dados suficientes para confirmar os recebimentos deste ano.'
-                : 'Nenhum ativo encontrado.',
-            style: t.label,
-          )
-        else ...[
-          IncomeHeatmap(
-            summary: summary,
-            report: report,
-            rows: rows,
-            classes: {
-              for (final p in summary.topPayers) p.ticker: p.assetClass,
-              for (final a in assets) a.ticker.toUpperCase(): a.assetClass,
-            },
-            byAsset: _heatmapScale == _HeatmapScale.row,
-            masked: isMasked,
-            complete: coverage.canConfirmAbsence,
-            onOpen: (row, i, income) => _openHeatmapCellAudit(
-              context,
-              ticker: row.ticker,
-              asset: assetByTicker[row.ticker],
-              monthIdx: i,
-              amountBrl: row.monthlyValues[i],
-              annualTotalBrl: row.annualTotalBrl,
-              income: income,
-              coverage: coverage,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (usePager && totalPages > 0)
-            CntPager(
-              page: safePage,
-              totalPages: totalPages,
-              totalItems: allRows.length,
-              pageSize: pageSize,
-              onPageSizeChanged: (size) {
-                context.read<PageSizeCubit?>()?.setPageSize(size);
-                _updateView(_resetMapPage);
-              },
-              onPageChanged: (page) => _updateView(() => _heatmapPage = page),
-            )
-          else if (rows.length < allRows.length)
-            TextButton(
-              onPressed: () => _updateView(() => _heatmapLots++),
-              child: const Text('Carregar mais'),
-            ),
-          const SizedBox(height: 14),
-          if (isMasked)
-            Text(
-              'Modo privacidade ativo. Valores e intensidade das cores estão ocultos.',
-              style: t.micro,
-            )
-          else ...[
-            Wrap(
-              spacing: 12,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Text('Menor', style: t.micro),
-                    for (final color in c.sequential)
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(3),
+            placeholder: CntShapedSkeleton.grid(rows: 6, height: 320),
+            child: summary == null
+                ? const SizedBox.shrink()
+                : rows.isEmpty
+                ? CntEmptyState(
+                    kind: searching || _onlyHeld
+                        ? CntEmptyKind.filtered
+                        : CntEmptyKind.unavailable,
+                    title: searching || _onlyHeld
+                        ? 'Nenhum ativo encontrado'
+                        : 'Sem recebimentos confirmados neste ano',
+                    message: searching || _onlyHeld
+                        ? 'Confira a busca ou mostre todas as posições.'
+                        : 'Não há dados suficientes para confirmar os recebimentos deste ano.',
+                    onAction: searching || _onlyHeld
+                        ? () {
+                            _mapSearch.clear();
+                            _updateView(() => _onlyHeld = false);
+                            _changeMapQuery('');
+                          }
+                        : null,
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CntSpace.x3,
+                    children: [
+                      IncomeHeatmap(
+                        summary: summary,
+                        report: report,
+                        rows: rows,
+                        classes: {
+                          for (final p in summary.topPayers)
+                            p.ticker: p.assetClass,
+                          for (final a in assets)
+                            a.ticker.toUpperCase(): a.assetClass,
+                        },
+                        byAsset: _heatmapScale == _HeatmapScale.row,
+                        masked: isMasked,
+                        complete: coverage.canConfirmAbsence,
+                        currentMonth: _year == _today.year
+                            ? _today.month - 1
+                            : null,
+                        onOpen: (row, i, income) => _openHeatmapCellAudit(
+                          context,
+                          ticker: row.ticker,
+                          asset: assetByTicker[row.ticker],
+                          monthIdx: i,
+                          amountBrl: row.monthlyValues[i],
+                          annualTotalBrl: row.annualTotalBrl,
+                          income: income,
+                          coverage: coverage,
                         ),
                       ),
-                    Text('Maior', style: t.micro),
-                  ],
-                ),
-                Text(
-                  _heatmapScale == _HeatmapScale.global
-                      ? 'A cor compara todos os ativos da seleção.'
-                      : 'A cor compara os meses de cada ativo.',
-                  style: t.micro,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Valores em reais, arredondados. Selecione um mês para ver os registros. Prev. indica previsão e * indica previsão além do recebido. O traço indica um mês sem registros. N/D indica cobertura incompleta ou não confirmada.',
-              style: t.micro,
-            ),
-          ],
+                      Text(
+                        isMasked
+                            ? 'Modo privacidade ativo. Valores e intensidade das cores estão ocultos.'
+                            : 'Valores em reais, arredondados. Selecione um mês para ver os registros. O traço indica um mês sem registros. N/D indica cobertura incompleta ou não confirmada.',
+                        style: t.caption,
+                      ),
+                      if (usePager && totalPages > 0)
+                        CntPager(
+                          page: safePage,
+                          totalPages: totalPages,
+                          totalItems: allRows.length,
+                          pageSize: pageSize,
+                          onPageSizeChanged: (size) {
+                            context.read<PageSizeCubit?>()?.setPageSize(size);
+                            _updateView(_resetMapPage);
+                          },
+                          onPageChanged: (page) =>
+                              _updateView(() => _heatmapPage = page),
+                        )
+                      else if (rows.length < allRows.length)
+                        CntButton.ghost(
+                          label: 'Carregar mais',
+                          expand: true,
+                          onPressed: () => _updateView(() => _heatmapLots++),
+                        ),
+                    ],
+                  ),
+          ),
         ],
-      ],
+      ),
     );
   }
 
@@ -183,50 +174,29 @@ extension _Heatmap on _DividendsLedgerViewState {
             expectedBrl: income.expectedBrl,
             expectedCount: income.expected.length,
             coverage: coverage,
+            yearShare: annualTotalBrl > 0 && income.received.isNotEmpty
+                ? amountBrl / annualTotalBrl * 100
+                : null,
             onOpenLedger: () {
               Navigator.of(context, rootNavigator: true).pop();
               _openLedger(monthIndex: monthIdx, ticker: ticker);
             },
           ),
-          if (annualTotalBrl > 0 && income.received.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text('Peso no ano do ativo', style: t.label),
-            CntMaskedValue(
-              CntFormat.percent(
-                amountBrl / annualTotalBrl * 100,
-                decimals: 1,
-                showPlusSign: false,
-              ),
-              style: t.tableValue,
-            ),
-          ],
           for (final (label, events) in [
             ('Recebidos', income.received),
             ('Previstos', income.expected),
           ])
             if (events.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Text('$label (${events.length})', style: t.labelSemiBold),
-              for (final ev in events)
-                CntPressable(
+              const SizedBox(height: CntSpace.x5),
+              Text('$label (${events.length})', style: t.labelStrong),
+              for (final (i, ev) in events.indexed)
+                CntDataRow(
+                  divider: i < events.length - 1,
                   onTap: () => _transactionDetail(context, ev, nested: true),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 6,
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${ev.type.label} · ${CntFormat.dateBr(ev.date)}',
-                          style: t.label,
-                        ),
-                        CntMaskedValue(
-                          AppFormatters.brl(ev.totalBrl),
-                          style: t.tableValue,
-                        ),
-                      ],
-                    ),
+                  child: CntRecord(
+                    title: Text(ev.type.label),
+                    subtitle: Text(CntFormat.dateBr(ev.date)),
+                    trailing: CntAmount(ev.totalBrl, size: CntAmountSize.body),
                   ),
                 ),
             ],
@@ -234,16 +204,10 @@ extension _Heatmap on _DividendsLedgerViewState {
       ),
       footer: asset == null
           ? null
-          : Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _showAsset(context, asset),
-                    icon: const Icon(LucideIcons.search, size: 15),
-                    label: Text('Abrir Raio-X de $ticker'),
-                  ),
-                ),
-              ],
+          : CntButton.secondary(
+              label: 'Abrir Raio-X de $ticker',
+              icon: LucideIcons.search,
+              onPressed: () => _showAsset(context, asset),
             ),
     );
   }

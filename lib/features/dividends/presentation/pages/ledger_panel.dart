@@ -4,8 +4,12 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
-import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -15,7 +19,6 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../../domain/entities/ledger.dart';
 import '../bloc/ledger_bloc.dart';
@@ -62,10 +65,9 @@ class _LauncherState extends State<LedgerPanel> {
     try {
       await showCntRightDrawer<void>(
         context: context,
-        useCardSurface: true,
         title: 'Histórico da carteira',
         subtitle: 'Movimentos, renda e direitos têm consultas separadas. Os filtros daqui não alteram o extrato.',
-        width: 700,
+        size: CntPanelSize.lg,
         body: BlocProvider.value(
           value: bloc,
           child: _History(session: session),
@@ -89,13 +91,17 @@ class _LauncherState extends State<LedgerPanel> {
 
   @override
   Widget build(BuildContext context) {
-    const icon = Icon(LucideIcons.history, size: 17);
+    const icon = LucideIcons.history;
     return widget.compact
-        ? IconButton(tooltip: 'Escolher período', onPressed: open, icon: icon)
-        : TextButton.icon(
-            onPressed: open,
+        ? CntIconButton(
             icon: icon,
-            label: const Text('Escolher período'),
+            tooltip: 'Escolher período',
+            onPressed: open,
+          )
+        : CntButton.ghost(
+            label: 'Escolher período',
+            icon: icon,
+            onPressed: open,
           );
   }
 }
@@ -139,7 +145,6 @@ class _LedgerPanelState extends State<_History> {
     'source': 'Origem',
     'status': 'Status',
   };
-  final money = NumberFormat.simpleCurrency(locale: 'pt_BR');
 
   @override
   void initState() {
@@ -190,35 +195,30 @@ class _LedgerPanelState extends State<_History> {
     String amount(num? n) => n == null
         ? 'Sem cobertura'
         : state.masked
-        ? '••••'
-        : money.format(n);
-    Widget recordTile(LedgerRow? row) => CntDataRow(
+        ? '•••••'
+        : CntFormat.brl(n.toDouble());
+    Widget recordTile(LedgerRow row, {required bool last}) => CntDataRow(
+      divider: !last,
       child: CntRecord(
-        title: row == null
-            ? const CntBone(.8, 16)
-            : Text(
-                [
-                  row.instrument,
-                  row.type,
-                ].where((part) => part.trim().isNotEmpty).join(' · '),
-              ),
-        subtitle: row == null
-            ? const CntBone(.55, 14)
-            : Text(
-                [
-                  CntFormat.dateBr(row.date.split('T').first),
-                  row.source,
-                  row.status,
-                ].where((part) => part.trim().isNotEmpty).join(' · '),
-              ),
-        trailing: row == null
-            ? const SizedBox(width: 72, child: CntBone(1, 16))
-            : Text(amount(row.amountBrl)),
+        title: Text(
+          [
+            row.instrument,
+            row.type,
+          ].where((part) => part.trim().isNotEmpty).join(' · '),
+        ),
+        subtitle: Text(
+          [
+            CntFormat.dateBr(row.date.split('T').first),
+            row.source,
+            row.status,
+          ].where((part) => part.trim().isNotEmpty).join(' · '),
+        ),
+        trailing: Text(amount(row.amountBrl)),
       ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+      spacing: CntSpace.x3,
       children: [
         CntUnderlineTabs<String>(
           selected: view,
@@ -242,7 +242,6 @@ class _LedgerPanelState extends State<_History> {
             reset();
           },
         ),
-        const SizedBox(height: 14),
         CntFilterBar<Map<String, String>>(
           key: ValueKey(view),
           controller: search,
@@ -263,8 +262,8 @@ class _LedgerPanelState extends State<_History> {
           },
           builder: (context, draft, edit, compact) => LayoutBuilder(
             builder: (context, box) => Wrap(
-              spacing: 12,
-              runSpacing: 16,
+              spacing: CntSpace.x3,
+              runSpacing: CntSpace.x4,
               children: [
                 LedgerDateRange(draft: draft, onChanged: edit),
                 for (final entry in labels.entries.where(
@@ -274,21 +273,19 @@ class _LedgerPanelState extends State<_History> {
                     width: box.maxWidth < 420
                         ? box.maxWidth
                         : (box.maxWidth - 12) / 2,
-                    child: CntFieldWell(
+                    child: _DraftField(
+                      key: ValueKey(entry.key),
                       label: entry.value,
-                      child: _DraftField(
-                        key: ValueKey(entry.key),
-                        value: draft[entry.key] ?? '',
-                        onChanged: (s) {
-                          final next = {...draft};
-                          if (s.trim().isEmpty) {
-                            next.remove(entry.key);
-                          } else {
-                            next[entry.key] = s.trim();
-                          }
-                          edit(next);
-                        },
-                      ),
+                      value: draft[entry.key] ?? '',
+                      onChanged: (s) {
+                        final next = {...draft};
+                        if (s.trim().isEmpty) {
+                          next.remove(entry.key);
+                        } else {
+                          next[entry.key] = s.trim();
+                        }
+                        edit(next);
+                      },
                     ),
                   ),
               ],
@@ -296,36 +293,22 @@ class _LedgerPanelState extends State<_History> {
           ),
         ),
         if (busy && result == null)
-          CntAreaSkeleton.custom(
+          const CntAreaSkeleton.custom(
             label: 'Consultando movimentações',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 16),
-                const CntBone(.55, 16),
-                const SizedBox(height: 12),
-                const CntBone(.75, 16),
-                for (int i = 0; i < 4; i++) recordTile(null),
-              ],
-            ),
+            child: CntShapedSkeleton.table(columns: [4, 2], rows: 6),
           ),
         if (error != null)
           CntNotice(
             type: CntNoticeType.error,
             message: error,
-            action: TextButton(
+            action: CntButton.ghost(
+              label: 'Tentar de novo',
+              size: CntControlSize.sm,
               onPressed: request,
-              child: const Text('Reiniciar'),
             ),
           ),
         if (result != null) ...[
-          if (busy)
-            const CntRefreshMark(
-              label: 'Atualizando consulta',
-              child: SizedBox(height: 16),
-            )
-          else
-            const SizedBox(height: 16),
+          if (busy) const CntRefreshMark(label: 'Atualizando consulta'),
           Text(
             '${count == 1 ? "1 registro conhecido" : "${CntFormat.decimal(count.toDouble(), decimals: 0)} registros conhecidos"}${result.coverageStart == null ? "" : " · Desde ${CntFormat.dateBr(result.coverageStart.toString().split("T").first)}"}',
           ),
@@ -361,20 +344,23 @@ class _LedgerPanelState extends State<_History> {
               onChanged: (v) => setState(() => monthly = v),
             ),
           if (monthly && result.months.isNotEmpty)
-            for (final m in result.months)
+            for (final (i, m) in result.months.indexed)
               CntDataRow(
+                divider: i < result.months.length - 1,
                 child: CntRecord(
                   title: Text(CntFormat.monthKey(m.month)),
                   trailing: Text(amount(m.amountBrl)),
                 ),
               )
           else if (result.rows.isEmpty)
-            const CntNotice(
-              type: CntNoticeType.info,
-              message: 'Nenhum registro para os filtros selecionados.',
+            const CntEmptyState(
+              kind: CntEmptyKind.filtered,
+              size: CntStateSize.inline,
+              title: 'Nenhum registro para os filtros selecionados',
             )
           else
-            for (final row in result.rows) recordTile(row),
+            for (final (i, row) in result.rows.indexed)
+              recordTile(row, last: i == result.rows.length - 1),
           if (filters.isNotEmpty)
             Text(
               'Filtros aplicados · ${filters.entries.map((entry) => "${labels[entry.key]} ${entry.value}").join(" · ")}',
@@ -384,31 +370,26 @@ class _LedgerPanelState extends State<_History> {
               'CSV indisponível no modo privacidade. Mostre os valores no extrato para exportar.',
             ),
           Wrap(
+            spacing: CntSpace.x3,
+            runSpacing: CntSpace.x2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (!monthly &&
-                  (state.number > 1 || result.nextCursor != null)) ...[
-                IconButton(
-                  tooltip: 'Anterior',
-                  onPressed: busy || state.number < 2
+              if (!monthly && (state.number > 1 || result.nextCursor != null))
+                _CursorPager(
+                  page: state.number,
+                  onPrevious: busy || state.number < 2
                       ? null
                       : () => bloc.add(const LedgerPrevious()),
-                  icon: const Icon(LucideIcons.chevronLeft),
-                ),
-                Text('Página ${state.number}'),
-                IconButton(
-                  tooltip: 'Próxima',
-                  onPressed: busy || result.nextCursor == null
+                  onNext: busy || result.nextCursor == null
                       ? null
                       : () => bloc.add(const LedgerNext()),
-                  icon: const Icon(LucideIcons.chevronRight),
                 ),
-              ],
-              TextButton(
+              CntButton.secondary(
+                label: 'Exportar consulta em CSV',
+                icon: LucideIcons.download,
                 onPressed: state.canExport
                     ? () => bloc.add(const LedgerExport())
                     : null,
-                child: const Text('Exportar consulta em CSV'),
               ),
             ],
           ),
@@ -418,9 +399,47 @@ class _LedgerPanelState extends State<_History> {
   }
 }
 
+/// A consulta pagina por cursor e não informa quantas páginas há, então
+/// `CntPager` não serve: ele mostra o total.
+class _CursorPager extends StatelessWidget {
+  const _CursorPager({
+    required this.page,
+    required this.onPrevious,
+    required this.onNext,
+  });
+  final int page;
+  final VoidCallback? onPrevious, onNext;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: CntSpace.x1,
+    children: [
+      CntIconButton(
+        icon: LucideIcons.chevronLeft,
+        tooltip: 'Página anterior',
+        size: CntControlSize.sm,
+        onPressed: onPrevious,
+      ),
+      Text('Página $page', style: context.cntText.labelStrong),
+      CntIconButton(
+        icon: LucideIcons.chevronRight,
+        tooltip: 'Próxima página',
+        size: CntControlSize.sm,
+        onPressed: onNext,
+      ),
+    ],
+  );
+}
+
 class _DraftField extends StatefulWidget {
-  const _DraftField({super.key, required this.value, required this.onChanged});
-  final String value;
+  const _DraftField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+  final String label, value;
   final ValueChanged<String> onChanged;
   @override
   State<_DraftField> createState() => _DraftFieldState();
@@ -441,9 +460,10 @@ class _DraftFieldState extends State<_DraftField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => CntTextField(
+    label: widget.label,
     controller: controller,
-    decoration: CntFieldWell.innerDecoration(context),
+    reserveMessage: false,
     onChanged: widget.onChanged,
   );
 }

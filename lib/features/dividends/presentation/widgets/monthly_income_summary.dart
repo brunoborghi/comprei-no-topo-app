@@ -2,13 +2,18 @@ import '../../domain/services/dividend_ledger_service.dart';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 class MonthlyIncomeSummary extends StatelessWidget {
   const MonthlyIncomeSummary({
@@ -21,6 +26,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
     required this.expectedCount,
     required this.coverage,
     required this.onOpenLedger,
+    this.yearShare,
   });
 
   final String ticker, period;
@@ -29,72 +35,68 @@ class MonthlyIncomeSummary extends StatelessWidget {
   final DividendCoverage coverage;
   final VoidCallback onOpenLedger;
 
+  /// Percentual do mês no total do ano do ativo.
+  final double? yearShare;
+
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final c = context.cnt;
     final masked = context.select((PrivacyCubit c) => c.state);
-    Widget metric(String label, double value) => CntMetric(
-      label: label,
-      valueColor: !masked && value < 0 ? c.negative : c.textPrimary,
-      value: CntMaskedValue(
-        AppFormatters.brl(value),
-        overflow: TextOverflow.visible,
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
       children: [
         Text('$ticker · $period', style: t.sectionTitle),
         if (!coverage.canConfirmAbsence)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(LucideIcons.triangleAlert, size: 18, color: c.warning),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    coverage == DividendCoverage.partial
-                        ? 'Cobertura parcial. Alguns pagamentos podem faltar.'
-                        : 'Cobertura não confirmada. Confira os registros disponíveis.',
-                    style: t.label.copyWith(color: c.textPrimary),
-                  ),
-                ),
-              ],
-            ),
+          CntNotice(
+            type: CntNoticeType.warning,
+            message: coverage == DividendCoverage.partial
+                ? 'Cobertura parcial. Alguns pagamentos podem faltar.'
+                : 'Cobertura não confirmada. Confira os registros disponíveis.',
           ),
-        const SizedBox(height: 12),
         if (receivedCount == 0 && expectedCount == 0)
-          Text(
-            coverage.canConfirmAbsence
-                ? 'Sem registros neste mês.'
-                : 'Nenhum registro disponível para conferir.',
-            style: t.body,
+          CntEmptyState(
+            kind: coverage.canConfirmAbsence
+                ? CntEmptyKind.done
+                : CntEmptyKind.unavailable,
+            size: CntStateSize.inline,
+            title: coverage.canConfirmAbsence
+                ? 'Sem registros neste mês'
+                : 'Nenhum registro disponível para conferir',
           )
         else
-          CntMetricGrid(
-            minWidth: 154,
+          CntStatStrip(
+            minItemWidth: 154,
             children: [
               if (receivedCount > 0)
-                metric(
-                  masked
+                CntMetric(
+                  label: masked || receivedBrl > 0
                       ? 'Recebido'
                       : receivedBrl < 0
                       ? 'Saldo negativo'
-                      : receivedBrl == 0
-                      ? 'Saldo líquido'
-                      : 'Recebido',
-                  receivedBrl,
+                      : 'Saldo líquido',
+                  valueTone: !masked && receivedBrl < 0
+                      ? CntTone.negative
+                      : null,
+                  value: CntAmount(receivedBrl, tone: receivedBrl < 0),
                 ),
-              if (expectedCount > 0) metric('Previsto', expectedBrl),
+              if (expectedCount > 0)
+                CntMetric(label: 'Previsto', value: CntAmount(expectedBrl)),
+              if (yearShare case final share?)
+                CntMetric(
+                  label: 'Peso no ano do ativo',
+                  value: CntMaskedValue(
+                    CntFormat.percent(share, decimals: 1),
+                    placeholder: '•••%',
+                  ),
+                ),
             ],
           ),
-        const SizedBox(height: 16),
-        OutlinedButton(
+        CntButton.secondary(
+          label: 'Conferir no extrato',
+          icon: LucideIcons.receiptText,
+          expand: true,
           onPressed: onOpenLedger,
-          child: const Text('Conferir no extrato'),
         ),
       ],
     );
