@@ -94,3 +94,29 @@ O relatório de retornos MUST incluir `managementScope.classes`, com o acumulado
 - **GIVEN** uma conversão entre dois ativos da mesma classe
 - **WHEN** o relatório é construído
 - **THEN** a conversão não é fluxo da classe
+
+### Requirement: Rentabilidade do ativo encadeada nos negócios
+A rentabilidade gerencial de um ativo com quantidade e preço por negócio SHALL avaliar a posição em cada compra ou venda pelo valor do próprio negócio e encadear os trechos.
+
+#### Scenario: Compra grande depois de uma alta
+- **GIVEN** um ativo comprado a 10, que vale 20 quando o titular compra quatro vezes a posição no fim do mês
+- **WHEN** o resumo gerencial é calculado
+- **THEN** a taxa do mês reflete a alta de 10 para 20 e a variação posterior, sem diluição pelo aporte
+
+#### Scenario: Ativo sem cotação mensal
+- **GIVEN** um ativo com os meses marcados a custo e duas compras em preços diferentes
+- **WHEN** o resumo gerencial é calculado
+- **THEN** a variação entre as duas compras entra no mês da segunda compra
+
+### Requirement: Histórico do código anterior
+A linha de um ativo que sucedeu outro por mudança de código catalogada SHALL encadear o histórico do antecessor e declarar a estimativa `predecessor`.
+
+#### Scenario: Troca no mesmo dia
+- **GIVEN** um par do catálogo, com a venda que zera o antecessor e a primeira compra do sucessor no mesmo dia
+- **WHEN** o resumo gerencial é calculado
+- **THEN** a rentabilidade do sucessor começa no primeiro mês do antecessor
+
+#### Scenario: Par fora do catálogo
+- **GIVEN** a venda total de um ativo e a compra de outro no mesmo dia, sem par no catálogo
+- **WHEN** o resumo gerencial é calculado
+- **THEN** os dois ativos seguem separados

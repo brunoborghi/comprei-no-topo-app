@@ -148,6 +148,31 @@ Tolerâncias de aceite, em pontos percentuais de acumulado:
 
 Stocks EUA: a referência publica em dólar. A comparação é feita contra a variação em dólar derivada do nosso livro, não contra o nosso número em reais. O que ficar fora da tolerância é listado com a causa em `validacao.md`.
 
+## D8. Encadeamento por negócio e código anterior (Onda 8)
+
+Arquivos: `Dom/ObservedReturns.cs`, `Dom/ManagementInstruments.cs`, novo `Dom/TickerSuccessions.cs`.
+
+Causa. A taxa mensal do ativo pondera o aporte pelos dias (Dietz modificado). Uma compra várias vezes maior que a posição, perto do fim do mês e depois de uma variação de preço, distorce o mês inteiro. Ativo com meses marcados a custo (`split_cost`, `ledger_cost`, `conversion_cost`) perde toda a variação entre o primeiro negócio e a marcação final. Ativo que mudou de código começa do zero.
+
+### D8.1 Taxa do mês encadeada nos negócios
+- `ObservedReturns` entrega, por ativo, uma âncora por compra ou venda: data, quantidade antes, quantidade depois e valor unitário em reais (o mesmo valor que entra no fluxo, sem taxas). Perna de conversão e negócio sem valor em reais geram âncora sem valor unitário. As âncoras não são persistidas nem entram no contrato.
+- `ManagementInstruments` mantém o último valor conhecido da posição. Em cada âncora com valor: fator = quantidade antes × valor unitário / último valor, quando os dois são positivos; o último valor passa a ser quantidade depois × valor unitário. No fim do mês com saldo de mercado: fator = saldo / último valor; o último valor passa a ser o saldo. Âncora sem valor apaga o último valor, sem fator.
+- Taxa do mês = produto dos fatores − 1 + renda / base. A base da renda é a de hoje; se não for positiva, o maior valor da posição no mês.
+- Vale para ativo com quantidade e preço por negócio. Contrato de curva segue em `daily_curve`. Ativo sem âncoras segue como hoje.
+- Mês sem negócio dá o mesmo número de hoje. A linha (`ManagementRow`) mantém saldo inicial, saldo, fluxo e fluxo ponderado: a classe continua somando os membros.
+
+### D8.2 Meses marcados a custo
+Fim de mês com marca `split_cost`, `ledger_cost` ou `conversion_cost` não é avaliação: não gera fator nem altera o último valor. A variação entre negócios entra nos meses dos negócios e a do último trecho no mês da marcação final (`position_mark`).
+
+Limite: a classe soma saldos, então continua recebendo a variação desses ativos só no mês da marcação final.
+
+### D8.3 Código anterior
+- `TickerSuccessions`: catálogo de pares (de, para, documento). Entrada inicial: IRCP para IRS, incorporação aprovada em 23/12/2021 (formulário 6-K da SEC com as resoluções da assembleia).
+- O par vale quando o livro tem, no mesmo dia, a venda que zera o antecessor e a primeira compra do sucessor. Nada é inferido de preço ou de data sem o catálogo.
+- A linha do sucessor encadeia os meses do antecessor antes dos seus e ganha a estimativa `predecessor`. `from` é o primeiro mês do antecessor. Antecessor com mês bloqueado é ignorado.
+- Não altera custo, classe, série estrita nem imposto.
+- As mudanças de código de fundos do catálogo fiscal (`TaxConversion`) não entram agora: a referência não encadeia esses casos. Decisão do titular.
+
 ## Riscos
 
 - **JCP contado como dividendo** (D3.2) superestima a renda de ações brasileiras cobertas só pelo Yahoo. Mitigação: estimativa visível e D1 reduz os casos, porque a B3 passa a ser preservada.

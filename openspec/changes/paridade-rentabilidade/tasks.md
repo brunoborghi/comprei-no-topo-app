@@ -75,6 +75,17 @@ Depende das Ondas 3 e 5.
 - [x] 6.6 App: rótulos novos em `return_reasons.dart`, com teste.
 - [x] 6.7 Aceite comum do app.
 
+## 8. Encadeamento por negócio e código anterior
+
+Achados da validação (Onda 7). Depende da Onda 6. Só API.
+
+- [ ] 8.1 Testes de D8.1 em `ManagementInstrumentsTests`: compra grande no fim do mês depois de uma alta; posição aberta e fechada no mês com lucro; mês sem negócio igual ao de hoje.
+- [ ] 8.2 Âncoras por negócio em `ObservedReturns` e taxa do mês encadeada em `ManagementInstruments` (D8.1).
+- [ ] 8.3 Teste e regra de D8.2: ativo com meses marcados a custo usa os negócios e a marcação final.
+- [ ] 8.4 Teste e regra de D8.3: catálogo de mudança de código e histórico do antecessor na linha do sucessor.
+- [ ] 8.5 Rótulo `predecessor` no app (`return_reasons.dart`), com teste.
+- [ ] 8.6 Aceite comum da API e do app.
+
 ## 7. Validação
 
 - [ ] 7.1 `tool/parity/compare.cjs` e entrada ignorada pelo Git (D7), com teste em `node --test`.
