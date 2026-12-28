@@ -1013,3 +1013,7 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2580 testes verd
 - **Explorar.** Sem mapa de calor: [telas.md](telas.md) 11 não descreve nenhum. Barra do alerta pela faixa de 52 semanas.
 - **Fora por falta de dado no contrato:** variação do dia da carteira, "p.p. acima do CDI", mapa por mês e 12 meses, vencimento, "na curva" e "a mercado", resultado da venda, curvas de juros anteriores, meta de inflação no Focus, idade no simulador, tema "Sistema", intervalo de datas no Extrato, sinal de entrada e saída no Extrato.
 - **Onda 10.** 10A e 10B em paralelo; depois 10C e 10D. As decisões 10.3 e 10.9 já foram delegadas: lente padrão Negócio; regra da compra perto da máxima aprovada como proposta.
+
+### Decisão do responsável: código sem uso (28/12/2026)
+
+Aprovada a remoção, na onda 9, de nove itens sem uso fora do próprio arquivo, do catálogo ou de testes: `AllocationTargetsDialog`, `ReturnsAudit`, `PortfolioPricingGaps`, `CandlestickChartWidget`, `CntTradingViewHeightHelper`, `CntDensityListRow`, `CntPagedEmptyState`, `DividendKpiCard` e `test/widgetbook/phase2_capture.dart`, com as histórias, imagens e testes que só existem por causa deles. `ManagementReturns` fica: `portfolio_issues_page.dart` ainda o cita. Antes de apagar cada um, conferir de novo que não ganhou uso nas ondas 8 e 10.
