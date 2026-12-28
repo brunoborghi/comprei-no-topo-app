@@ -343,6 +343,100 @@ async function main() {
       await shot('alto-contraste');
     });
 
+    // Um pixel do gráfico, por cor. Junta os canvas que a biblioteca empilha.
+    const inkAt = (x, y, color, reach = 6) => run(`(() => {
+      const shot = win.last.takeScreenshot(true, false), k = shot.width / win.document.getElementById('chart').clientWidth;
+      const size = ${reach} * 2 * k;
+      const px = shot.getContext('2d').getImageData((${x} - ${reach}) * k, (${y} - ${reach}) * k, size, size).data;
+      const want = ${JSON.stringify(color)}.match(/[0-9a-f]{2}/gi).map((v) => parseInt(v, 16));
+      let n = 0;
+      for (let i = 0; i < px.length; i += 4) if (want.every((v, j) => Math.abs(v - px[i + j]) < 12)) n++;
+      return n;
+    })()`);
+    // Onde a vela está, em pixels do gráfico.
+    const barAt = (i) => run(`(() => { const c = win.last, s = c.panes()[0].getSeries()[0], b = s.data()[${i}];
+      return { x: c.timeScale().timeToCoordinate(b.time), high: s.priceToCoordinate(b.high), low: s.priceToCoordinate(b.low), floor: c.panes()[0].getHeight() }; })()`);
+    const PINK = '#FF7686', INK = '#EDEDF2', GREEN = '#4BDBA0';
+    const markers = [
+      { id: '0', time: bars[30].time, kind: 'purchase', color: PINK },
+      { id: '1', time: bars[60].time, kind: 'purchase', color: INK },
+      { id: '2', time: bars[90].time, kind: 'sale', color: INK },
+      { id: '3', time: bars[120].time, kind: 'income', color: GREEN },
+    ];
+    const average = [{ price: bars[60].close, title: 'PM', color: INK, labelColor: '#2A2A31', labelText: INK }];
+    const lineTitles = () => run(`win.last.panes()[0].getSeries()[0].priceLines().map((l) => l.options().title)`);
+
+    await check('sem os campos novos, nenhum marcador nem nível', async () => {
+      await send('render', { ...base, theme: dark, indicators: {} });
+      assert.deepEqual(await lineTitles(), ['']);
+      const sale = await barAt(90);
+      assert.equal(await inkAt(sale.x, sale.high - 12, INK), 0);
+    });
+
+    await check('setMarkers desenha compras, vendas e proventos sem recriar', async () => {
+      const before = await zoom();
+      await send('resetScale');
+      await send('setMarkers', markers);
+      const after = await state();
+      assert.equal(after.created, before.created);
+      const [near, plain, sale, income] = await Promise.all([30, 60, 90, 120].map(barAt));
+      assert(await inkAt(near.x, near.low + 12, PINK, 10) > 10, 'compra perto da máxima');
+      assert(await inkAt(plain.x, plain.low + 12, INK, 10) > 10, 'compra comum');
+      const ring = await inkAt(sale.x, sale.high - 12, INK), hole = await inkAt(sale.x, sale.high - 12, INK, 2);
+      assert(ring > 8 && hole === 0, `venda vazada: ${ring} no anel, ${hole} no centro`);
+      assert(await inkAt(income.x, income.floor - 6, GREEN, 4) > 4, 'provento na base');
+      await shot('marcadores');
+    });
+
+    await check('setPriceLines desenha o preço médio e o retira', async () => {
+      await send('setPriceLines', average);
+      assert.deepEqual((await lineTitles()).sort(), ['', 'PM']);
+      await shot('preco-medio');
+      await send('setPriceLines', []);
+      assert.deepEqual(await lineTitles(), ['']);
+      await send('setPriceLines', average);
+    });
+
+    await check('marcadores e nível atravessam a troca de tipo e de tema', async () => {
+      const full = { ...base, theme: dark, indicators: {}, markers, priceLines: average };
+      for (const chartStyle of ['line', 'candlestick']) {
+        await send('render', { ...full, chartStyle });
+        assert.deepEqual((await lineTitles()).sort(), ['', 'PM'], chartStyle);
+        const sale = await barAt(90);
+        const top = chartStyle === 'line' ? await run(`win.last.panes()[0].getSeries()[0].priceToCoordinate(${bars[90].close})`) : sale.high;
+        assert(await inkAt(sale.x, top - 12, INK) > 8, chartStyle);
+      }
+      await send('applyTheme', dark);
+      assert.deepEqual((await lineTitles()).sort(), ['', 'PM']);
+    });
+
+    await check('o ponteiro sobre um marcador avisa o Flutter uma vez, com o lugar', async () => {
+      const sent = () => run(`messages.filter((m) => m.type === 'marker').map((m) => m.data)`);
+      const move = (x, y) => call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
+      const [near, sale, income] = await Promise.all([30, 90, 120].map(barAt));
+      for (const [id, x, y] of [['0', near.x, near.low + 12], ['2', sale.x, sale.high - 12], ['3', income.x, income.floor - 6]]) {
+        const count = (await sent()).length;
+        await move(x, y);
+        await settle();
+        await move(x + 1, y);
+        await settle();
+        const now = await sent();
+        assert.equal(now.length, count + 1, `marcador ${id}: ${now.length - count} avisos`);
+        assert.equal(now.at(-1).id, id);
+        assert(Math.abs(now.at(-1).x - x) < 1 && Math.abs(now.at(-1).y - y) < 2, JSON.stringify(now.at(-1)));
+        await move(x, 4);
+        await settle();
+        assert.equal((await sent()).at(-1), null, 'sair do marcador também avisa');
+      }
+    });
+
+    await check('sem marcadores de novo, nada sobra', async () => {
+      await send('render', { ...base, theme: dark, indicators: {} });
+      assert.deepEqual(await lineTitles(), ['']);
+      const near = await barAt(30);
+      assert.equal(await inkAt(near.x, near.low + 12, PINK, 4), 0);
+    });
+
     await check('série sem velas limpa o gráfico e volta', async () => {
       await send('render', { ...base, bars: [], theme: dark });
       assert.equal(await run(`win.document.getElementById('chart').childElementCount`), 0);

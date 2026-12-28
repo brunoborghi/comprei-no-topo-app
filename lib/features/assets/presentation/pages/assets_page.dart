@@ -33,6 +33,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
 
 import '../widgets/open_portfolio_position.dart';
+import '../widgets/position_summit.dart';
 
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -518,6 +519,7 @@ class _AssetsPageState extends State<AssetsPage> {
           all: readState.snapshot.assets.length,
           onOpen: _openRaioX,
           quotedAt: quotedAt,
+          summit: loading ? null : walletSummit(readState),
         );
         if (mobile) {
           return CustomScrollView(

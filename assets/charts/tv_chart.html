@@ -49,6 +49,12 @@
       let mainStyle = null;
       let priceLine = null;
       let drawn = [];
+      let markers = [];
+      let priceLines = [];
+      let purchases = null;
+      let tradeLines = [];
+      let requestTrades = null;
+      let hoveredMarker = null;
       let parts = {};
       let lastBarsByTime = new Map();
       let lastRsiByTime = new Map();
@@ -319,6 +325,86 @@
         }],
       };
 
+      // Vendas e proventos do titular. As compras são os marcadores da
+      // biblioteca, que não tem círculo vazado nem ponto na base.
+      const MARK = { sale: 4.5, income: 2 };
+      function tradeSpots() {
+        if (!chart || !main || !LWC) return [];
+        const scale = chart.timeScale();
+        const floor = chart.panes()[0].getHeight() - 6;
+        return markers.flatMap((m) => {
+          const radius = MARK[m.kind], bar = lastBarsByTime.get(m.time);
+          if (!radius || !bar) return [];
+          const x = scale.timeToCoordinate(m.time);
+          const top = main.priceToCoordinate(mainStyle === 'candlestick' ? bar.high : bar.close);
+          if (x === null || top === null) return [];
+          return [{ ...m, x, y: m.kind === 'sale' ? top - 12 : floor, radius }];
+        });
+      }
+
+      const tradeDots = {
+        attached: ({ requestUpdate }) => { requestTrades = requestUpdate; },
+        detached: () => {},
+        hitTest: (x, y) => {
+          const spot = tradeSpots().find((s) => Math.hypot(s.x - x, s.y - y) <= 9);
+          return spot ? { externalId: spot.id, zOrder: 'top', cursorStyle: 'pointer' } : null;
+        },
+        paneViews: () => [{
+          zOrder: () => 'top',
+          renderer: () => ({
+            draw: (target) => target.useMediaCoordinateSpace(({ context }) => {
+              for (const { x, y, radius, kind, color } of tradeSpots()) {
+                context.beginPath();
+                context.arc(x, y, radius, 0, 2 * Math.PI);
+                context.fillStyle = kind === 'sale' ? theme.background : color;
+                context.fill();
+                if (kind !== 'sale') continue;
+                context.strokeStyle = color;
+                context.lineWidth = 1.5;
+                context.stroke();
+              }
+            }),
+          }),
+        }],
+      };
+
+      function syncMarkers() {
+        const own = markers
+          .filter((m) => m.kind === 'purchase' && lastBarsByTime.has(m.time))
+          .sort((a, b) => a.time - b.time)
+          .map(({ id, time, color }) => ({ id, time, color, position: 'belowBar', shape: 'circle' }));
+        if (purchases) purchases.setMarkers(own);
+        else if (own.length) purchases = LWC.createSeriesMarkers(main, own);
+        if (requestTrades) requestTrades();
+      }
+
+      function syncTradeLines() {
+        for (const line of tradeLines) main.removePriceLine(line);
+        tradeLines = priceLines.map((line) => main.createPriceLine({
+          price: line.price,
+          color: line.color || theme.text,
+          lineWidth: 1,
+          lineStyle: LWC.LineStyle.Dashed,
+          axisLabelVisible: true,
+          axisLabelColor: line.labelColor || '',
+          axisLabelTextColor: line.labelText || '',
+          title: line.title || '',
+        }));
+      }
+
+      // Diz ao Flutter qual marcador está sob o ponteiro, e onde. A etiqueta é
+      // dele.
+      function reportMarker(param) {
+        const id = (param && param.hoveredObjectId) || null;
+        const marker = id && markers.find((m) => m.id === id);
+        const next = marker ? marker.id : null;
+        if (next === hoveredMarker) return;
+        hoveredMarker = next;
+        postToFlutter('marker', marker
+          ? { id: marker.id, x: chart.timeScale().timeToCoordinate(marker.time) ?? param.point.x, y: param.point.y }
+          : null);
+      }
+
       function syncPriceLine() {
         if (priceLine) main.removePriceLine(priceLine);
         priceLine = null;
@@ -345,8 +431,11 @@
           }[style] || LWC.AreaSeries;
           mainStyle = style;
           priceLine = null;
+          purchases = null;
+          tradeLines = [];
           main = chart.addSeries(type, mainOptions(), 0);
           main.attachPrimitive(endDot);
+          main.attachPrimitive(tradeDots);
           main.setData(mainData());
           // A anterior sai depois: sem série, o painel do preço seria removido.
           if (previous) {
@@ -558,6 +647,10 @@
         mainStyle = null;
         priceLine = null;
         drawn = [];
+        purchases = null;
+        tradeLines = [];
+        requestTrades = null;
+        hoveredMarker = null;
         parts = {};
       }
 
@@ -574,6 +667,7 @@
         });
 
         chart.subscribeCrosshairMove((param) => {
+          reportMarker(param);
           if (!param || !param.time) {
             postToFlutter('hover', null);
             return;
@@ -586,6 +680,10 @@
         });
 
         chart.subscribeClick((param) => {
+          // No toque não há ponteiro parado, e o segundo toque no mesmo marcador
+          // também conta.
+          hoveredMarker = null;
+          reportMarker(param);
           if (!param || !param.point || !param.time) return;
           const price = main.coordinateToPrice(param.point.y);
           if (price !== null && price !== undefined) {
@@ -618,6 +716,8 @@
         flags = payload.indicators || { volume: true, ema9: true, ema21: true, rsi: true };
         drawings = Array.isArray(payload.drawings) ? payload.drawings : [];
         isIntraday = Boolean(payload.isIntraday);
+        markers = Array.isArray(payload.markers) ? payload.markers : [];
+        priceLines = Array.isArray(payload.priceLines) ? payload.priceLines : [];
         const before = JSON.stringify(theme);
         useTheme(payload.theme);
         const recolored = before !== JSON.stringify(theme);
@@ -637,6 +737,8 @@
         syncMain(style);
         syncIndicators(true);
         if (fresh || restyled || recolored || !sameDrawings) syncDrawings();
+        syncMarkers();
+        syncTradeLines();
         if (fresh) chart.timeScale().fitContent();
       }
 
@@ -657,13 +759,23 @@
         if (chart) keepRange(() => syncIndicators(false));
       }
 
+      function setMarkers(value) {
+        markers = Array.isArray(value) ? value : [];
+        if (chart) syncMarkers();
+      }
+
+      function setPriceLines(value) {
+        priceLines = Array.isArray(value) ? value : [];
+        if (chart) syncTradeLines();
+      }
+
       function resetScale() {
         if (!chart) return;
         chart.priceScale('right').applyOptions({ autoScale: true });
         chart.timeScale().fitContent();
       }
 
-      const actions = { render: renderCntChart, applyTheme, setIndicators, resetScale };
+      const actions = { render: renderCntChart, applyTheme, setIndicators, setMarkers, setPriceLines, resetScale };
 
       function cntChartCommand(action, payload) {
         if (typeof actions[action] !== 'function') return;

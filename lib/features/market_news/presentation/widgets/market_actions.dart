@@ -1,15 +1,26 @@
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/trade_mark.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/widgets.dart';
 
 /// Destinations owned by the application, including routes opened in overlays.
+/// Recebe os movimentos do titular, o preço médio e a etiqueta de cada um. O
+/// preço médio é nulo com valores ocultos.
+typedef TradesBuilder = Widget Function(
+  BuildContext context,
+  List<TradeMark> trades,
+  double? averagePrice,
+  Widget Function(BuildContext context, TradeMark mark)? label,
+);
+
 class MarketActions extends InheritedWidget {
   const MarketActions({
     super.key,
     required this.compose,
     required this.openDetails,
     required this.briefing,
+    this.trades,
     required super.child,
   });
 
@@ -32,6 +43,15 @@ class MarketActions extends InheritedWidget {
   })
   briefing;
 
+  /// As compras, vendas e proventos do titular em [symbol], e o preço médio
+  /// dele. O Mercado não lê a carteira por conta própria. Sem isto, o gráfico
+  /// não tem marcadores.
+  final Widget Function({
+    required String symbol,
+    required TradesBuilder builder,
+  })?
+  trades;
+
   static MarketActions of(BuildContext context) {
     final actions = context.dependOnInheritedWidgetOfExactType<MarketActions>();
     if (actions == null) {
@@ -44,5 +64,6 @@ class MarketActions extends InheritedWidget {
   bool updateShouldNotify(MarketActions oldWidget) =>
       compose != oldWidget.compose ||
       openDetails != oldWidget.openDetails ||
-      briefing != oldWidget.briefing;
+      briefing != oldWidget.briefing ||
+      trades != oldWidget.trades;
 }

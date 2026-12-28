@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/trade_mark.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart_mobile.dart';
@@ -66,6 +69,10 @@ class _Controller extends PlatformWebViewController {
 
   void panes(String data) => channel.onMessageReceived(
     JavaScriptMessage(message: '{"type":"panes","data":$data}'),
+  );
+
+  void marker(String data) => channel.onMessageReceived(
+    JavaScriptMessage(message: '{"type":"marker","data":$data}'),
   );
 
   void hover() => channel.onMessageReceived(
@@ -203,4 +210,99 @@ void main() {
     scale.resetScale();
     expect(controller.scripts, isEmpty);
   });
+
+  testWidgets('a etiqueta abre sobre o marcador e o quadro solta o ponteiro', (
+    tester,
+  ) async {
+    final day = DateTime.utc(2026, 3, 4);
+    Widget page({bool covered = false}) => MaterialApp(
+      theme: CntTheme.dark(),
+      home: Center(
+        child: SizedBox(
+          width: 600,
+          height: 400,
+          child: CntTradingViewChart(
+            bars: _bars,
+            chartStyle: CntTvChartStyle.candlestick,
+            indicators: const CntTvIndicatorFlags(),
+            isIntraday: false,
+            seriesKey: 'VALE3',
+            disablePointerEvents: covered,
+            trades: [
+              TradeMark(
+                kind: TradeKind.purchase,
+                date: day,
+                quantity: 10,
+                price: 9.3801,
+                nearTop: true,
+              ),
+            ],
+            averagePrice: 9.3801,
+            tradeLabel: (_, mark) => Text('compra de ${mark.quantity}'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page());
+    final controller = platform.controller;
+    controller.registered.complete();
+    await tester.pump();
+    controller.ready();
+    await tester.pump();
+    final sent = controller.scripts.last;
+    expect(sent, contains('"kind":"purchase","color":"#FF7686"'));
+    expect(sent, contains('"price":9.38,"title":"PM"'));
+
+    bool blocked() => tester
+        .widget<CntTradingViewChartImpl>(find.byType(CntTradingViewChartImpl))
+        .disablePointerEvents;
+    final label = find.text('compra de 10.0');
+    controller.marker('{"id":"7","x":300,"y":200}');
+    await tester.pump();
+    expect(label, findsNothing);
+    controller.marker('{"id":"0","x":300,"y":200}');
+    await tester.pump();
+    expect(label, findsOneWidget);
+    expect(blocked(), isTrue);
+    final box = tester.getRect(find.byType(CntTradingViewChart));
+    expect(tester.getRect(label).bottom, lessThan(box.top + 200));
+    // A página avisa que o ponteiro saiu dela. Quem fecha é o Flutter.
+    controller.marker('null');
+    await tester.pump();
+    expect(label, findsOneWidget);
+
+    await tester.tapAt(box.topLeft + const Offset(20, 20));
+    await tester.pump();
+    expect(label, findsNothing);
+    expect(blocked(), isFalse);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: box.topLeft + const Offset(300, 200));
+    addTearDown(mouse.removePointer);
+    controller.marker('{"id":"0","x":300,"y":200}');
+    await tester.pump();
+    await mouse.moveTo(box.topLeft + const Offset(304, 204));
+    await tester.pump();
+    expect(label, findsOneWidget);
+    await mouse.moveTo(box.topLeft + const Offset(340, 240));
+    await tester.pump();
+    expect(label, findsNothing);
+
+    controller.marker('{"id":"0","x":300,"y":200}');
+    await tester.pump();
+    await tester.pumpWidget(page(covered: true));
+    expect(label, findsNothing);
+  });
 }
+
+final _bars = [
+  for (final day in [2, 3, 4, 5])
+    CandleBarEntity(
+      time: DateTime.utc(2026, 3, day).millisecondsSinceEpoch ~/ 1000,
+      open: 9,
+      high: 10,
+      low: 8,
+      close: 9,
+      volume: 1,
+    ),
+];

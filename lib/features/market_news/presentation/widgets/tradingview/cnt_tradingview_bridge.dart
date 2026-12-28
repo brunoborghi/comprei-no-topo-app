@@ -1,8 +1,10 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/trade_mark.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 /// O campo `theme` da mensagem de desenho. A página não decide cor nenhuma
@@ -93,7 +95,57 @@ String tvColor(Color color, [double? opacity]) {
   return 'rgba(${rgb >> 16}, ${(rgb >> 8) & 0xFF}, ${rgb & 0xFF}, $alpha)';
 }
 
-typedef CntTvCommand = ({String action, Map<String, dynamic>? payload});
+/// [payload] é um mapa ou uma lista, no formato de JSON.
+typedef CntTvCommand = ({String action, Object? payload});
+
+/// Um movimento do titular na vela que começa em [time].
+final class CntTvMarker extends Equatable {
+  const CntTvMarker({
+    required this.id,
+    required this.time,
+    required this.kind,
+    required this.color,
+  });
+  final String id;
+  final int time;
+  final TradeKind kind;
+  final Color color;
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'time': time,
+    'kind': kind.name,
+    'color': tvColor(color),
+  };
+
+  @override
+  List<Object?> get props => [id, time, kind, color];
+}
+
+/// Nível tracejado com nome no eixo, como o preço médio.
+final class CntTvPriceLine extends Equatable {
+  const CntTvPriceLine({
+    required this.price,
+    required this.title,
+    required this.color,
+    required this.labelColor,
+    required this.labelText,
+  });
+  final double price;
+  final String title;
+  final Color color, labelColor, labelText;
+
+  Map<String, Object> toJson() => {
+    'price': price,
+    'title': title,
+    'color': tvColor(color),
+    'labelColor': tvColor(labelColor),
+    'labelText': tvColor(labelText),
+  };
+
+  @override
+  List<Object?> get props => [price, title, color, labelColor, labelText];
+}
 
 /// O que a página desenha.
 @immutable
@@ -106,6 +158,8 @@ final class CntTvChartData {
     this.seriesKey,
     this.theme,
     this.drawings = const [],
+    this.markers = const [],
+    this.priceLines = const [],
   });
 
   final List<CandleBarEntity> bars;
@@ -120,6 +174,11 @@ final class CntTvChartData {
   /// Sem ele, a página usa as cores antigas.
   final CntTvTheme? theme;
   final List<CntTvDrawing> drawings;
+  final List<CntTvMarker> markers;
+  final List<CntTvPriceLine> priceLines;
+
+  List<Object> get _markersJson => [for (final m in markers) m.toJson()];
+  List<Object> get _linesJson => [for (final l in priceLines) l.toJson()];
 
   CntTvCommand get render =>
       (action: 'render', payload: buildCntTradingViewPayloadMap(this));
@@ -140,6 +199,10 @@ final class CntTvChartData {
         (action: 'applyTheme', payload: theme.toJson()),
       if (indicators != old.indicators)
         (action: 'setIndicators', payload: indicators.toJson()),
+      if (!listEquals(markers, old.markers))
+        (action: 'setMarkers', payload: _markersJson),
+      if (!listEquals(priceLines, old.priceLines))
+        (action: 'setPriceLines', payload: _linesJson),
     ];
   }
 }
@@ -163,6 +226,8 @@ Map<String, dynamic> buildCntTradingViewPayloadMap(CntTvChartData data) => {
   'indicators': data.indicators.toJson(),
   'isIntraday': data.isIntraday,
   'drawings': [for (final d in data.drawings) d.toJson()],
+  if (data.markers.isNotEmpty) 'markers': data._markersJson,
+  if (data.priceLines.isNotEmpty) 'priceLines': data._linesJson,
 };
 
 /// Leva à página o que não é dado, como "Restaurar escala".
