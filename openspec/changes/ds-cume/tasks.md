@@ -159,15 +159,15 @@ Especificação em [graficos.md](graficos.md) 2 e 3.
 
 **PR 5A. Gramática**
 
-- [ ] 5.1 `CntChartTheme` e a ligação de `CntChartFrame` e `cnt_chart_plot.dart`: grade, eixo à direita, linha, área, barra, vão de empilhamento (G1, G2).
-- [ ] 5.2 Linha de leitura acima do desenho, com `CntAmount` e `CntDelta`.
-- [ ] 5.3 Rótulos no fim das séries, com afastamento e a troca com a legenda (G3).
-- [ ] 5.4 Cursor, etiqueta de data presa ao eixo, medição de intervalo e tooltip em camada (G4).
-- [ ] 5.5 Hachura e padrões de área. Traços por série.
-- [ ] 5.6 Estados: esqueleto por tipo, vazio, um ponto, lacuna, parcial, valores ocultos (G5).
-- [ ] 5.7 Regras de tamanho por largura e eixo dentro da área abaixo de 420 px.
-- [ ] 5.8 Entrada única por recorte e `lib/core/utils/cnt_downsample.dart` com teste. Medir quadros na Web com 24, 250 e 1000 pontos.
-- [ ] 5.9 Resumo em frase para o leitor de tela, gerado dos dados.
+- [x] 5.1 `CntChartTheme` e a ligação de `CntChartFrame` e `cnt_chart_plot.dart`: grade, eixo à direita, linha, área, barra, vão de empilhamento (G1, G2).
+- [x] 5.2 Linha de leitura acima do desenho, com `CntAmount` e `CntDelta`.
+- [x] 5.3 Rótulos no fim das séries, com afastamento e a troca com a legenda (G3).
+- [x] 5.4 Cursor, etiqueta de data presa ao eixo, medição de intervalo e tooltip em camada (G4).
+- [x] 5.5 Hachura e padrões de área. Traços por série.
+- [x] 5.6 Estados: esqueleto por tipo, vazio, um ponto, lacuna, parcial, valores ocultos (G5).
+- [x] 5.7 Regras de tamanho por largura e eixo dentro da área abaixo de 420 px.
+- [x] 5.8 Entrada única por recorte e `lib/core/utils/cnt_downsample.dart` com teste. Medir quadros na Web com 24, 250 e 1000 pontos.
+- [x] 5.9 Resumo em frase para o leitor de tela, gerado dos dados.
 
 **PR 5B. Cada gráfico**
 
@@ -551,3 +551,42 @@ As telas não foram conferidas em aparelhos nem em `--profile`.
 - **Trilho segmentado fora de card.** Borda `borderSubtle` confirmada, como já decidido para trilho `elevated` sobre `canvas`.
 - **Mais de cinco opções no segmentado.** A troca por `CntFilterMenu` é escolha da tela, na onda 8.
 - **Ondas 4, 5 a 6 e 7 em paralelo.** Cada uma numa árvore de trabalho e numa branch própria, saindo de `feat/ds-cume`. Cada onda escreve só na própria seção de desvios. Imagens de `test/golden` e inventários de `tool/design` são regravados depois da junção, nunca resolvidos à mão.
+
+### Onda 5, PR 5A
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 5.1 | `CntFormat.brl` e `brlCompact` continuam com espaço comum. O espaço fino entra só no número do eixo e no rótulo do fim da linha, montados na moldura. O tooltip, a legenda e a tabela seguem com espaço comum | Decidir com as telas, onda 8 |
+| 5.1 | O eixo diz "R$ 60 mil", "mi", "bi" e "tri". Eram "k", "mi", "bi" e "tri" | Nenhum |
+| 5.1 | A cor de uma série como texto (`labelInk`) recebe um pouco da tinta do tema quando não alcança 4,5:1. graficos.md pede a cor da série e o contraste | Confirmar |
+| 5.1 | graficos.md 4.2 dá três tracejados para os cinco índices de mesma cor. Nikkei e DAX ficam com 2-4 e 8-6, que já usavam, porque o teste exige cinco tracejados distintos | Completar a tabela |
+| 5.2 | O valor em destaque usa `CntAmount`, com espaço fino. Um teste de interação mudou a busca do texto, não o que verifica | Nenhum |
+| 5.2 | O patrimônio continua com "Escolha um ponto do gráfico" em repouso (`readOnExplore`), porque o saldo já abre a página e os testes exigem | 5.10 |
+| 5.2 | A variação desde o começo só aparece onde o gráfico pede (`change`). Hoje, só no patrimônio e sem cor, porque inclui aportes | 5B |
+| 5.3 | Abaixo de 420 px não há rótulo no fim das séries. A seção 2.4 fala só do valor nessa largura e a 2.7 manda a legenda para baixo. Valeu a 2.7 | Confirmar |
+| 5.3 | Com os nomes no fim das linhas, a legenda some em repouso e volta com o valor do ponto escolhido. O lugar dela fica reservado, para o desenho não se mover | Nenhum |
+| 5.3 | O valor sobre a barra em foco, ou sobre até seis barras, não foi feito | 5B |
+| 5.3 | `CntChartReference` ganhou `dash` e a marca da legenda: vazia quando desligada. `portfolio_return_comparison.dart` passa o tracejado, uma linha | 5.11 |
+| 5.4 | O tooltip aparece só com o ponteiro. No ponto fixado ficam o cursor, a data e a leitura, como o teste de interação exige | Confirmar |
+| 5.4 | "Diferença" só entra com duas séries, nenhuma de referência. "Total", só na pilha | 5B |
+| 5.4 | `Tooltip` do Material saiu dos gráficos do núcleo e de `position_sparkline.dart`. As telas ainda têm outros | Onda 9 |
+| 5.5 | O padrão por classe só aparece em alto contraste, na barra. A linha usa o tracejado sempre. A legenda mostra o tracejado e a hachura do previsto, mas não o padrão da classe | 5.12 |
+| 5.6 | A lacuna continua "Indisponível" ou "N/D", e não "Sem dado", porque os testes de integridade exigem | Unificar o texto |
+| 5.6 | A moldura não tem estado de falha: a tela mostra `CntLoadFailure` no lugar dela. `loading`, `partialFrom` e `freshness` existem, e nenhuma tela os passa | Onda 8 |
+| 5.7 | As telas que passam `height` continuam com a altura delas. A regra por largura vale para quem não passa | Onda 8 |
+| 5.7 | Abaixo de 420 px o eixo fica dentro da área, à esquerda. À direita, cobria o valor mais recente. O zero na base não tem número | Confirmar |
+| 5.7 | Com texto acima de 125%, a variação perde o "desde" para o valor não encolher | Nenhum |
+| 5.8 | A entrada roda uma vez por montagem. A Visão geral troca a chave do gráfico ao mudar o período, então ela roda de novo | Onda 8 |
+| 5.8 | Os tokens `minHeight` (190 e 260) foram publicados, mas só a tabela usa o de 260. Nenhum gráfico tem altura mínima imposta | Rever os tokens |
+| 5.8 | O primeiro quadro com mil pontos leva até 14 ms só de montagem (ver medição) | 10.14 |
+| 5.9 | O resumo fica em `cnt_chart_text.dart`, junto dos nomes do eixo. `cnt_readouts.dart` continua sendo da 10.11 | 10.11 |
+
+**Medição na Web (5.8).** Build `--release` com CanvasKit, Chrome sem janela, 1084 × 705, 60 Hz, NVIDIA RTX 4080 SUPER por ANGLE D3D11. Moldura de três séries com 320 de altura, escuro, duas rodadas depois de uma de aquecimento. Cada célula é mediana / percentil 95 / máximo em ms, da pior rodada.
+
+| Pontos | Entrada, montagem | Entrada, pintura | Cursor, montagem | Cursor, pintura |
+|---|---|---|---|---|
+| 24 | 1,3 / 1,7 / 10,0 | 1,6 / 1,7 / 1,8 | 0,3 / 2,6 / 3,9 | 0,6 / 0,8 / 1,5 |
+| 250 | 2,1 / 3,8 / 9,7 | 2,4 / 2,5 / 2,8 | 2,4 / 2,8 / 5,4 | 0,8 / 0,9 / 2,5 |
+| 1000 | 4,5 / 7,9 / 14,2 | 6,5 / 6,7 / 6,8 | 2,4 / 2,8 / 5,5 | 1,3 / 1,4 / 6,5 |
+
+A entrada manteve um quadro a cada 16,7 ms. No cursor, o intervalo médio foi de 16,7 ms em uma das seis passagens e de 22,2 ms nas outras. O trabalho por quadro não explica a diferença, e a causa não foi investigada: pode ser do roteiro de medição, que pede um quadro por vez. É uma máquina rápida. Não houve medição em celular, em `--profile` nem dentro das telas reais.
