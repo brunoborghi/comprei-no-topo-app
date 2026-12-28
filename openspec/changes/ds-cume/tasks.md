@@ -408,3 +408,10 @@ Não foi feita conferência visual nesta parte: a única mudança no app é a co
 A imagem de base registra defeitos atuais, que não foram corrigidos aqui: o hífen como sinal de menos em `CntInvestorFlowChart` (3.10), a máscara com três pontos nos gráficos em vez de cinco e a ilustração de montanha em `CntSummitPanel`.
 
 Conferência visual: todas as pranchas com texto real em um dos dois temas, as oito páginas de Fundamentos a 1000 px e o catálogo compilado para a Web, no navegador, a 390 px.
+
+### Decisões do planejador após o PR 2 (28/12/2026)
+
+- **Painel lateral (3.25).** Vale o código: metade da janela, de 560 a 960 px, com a largura pedida como mínimo. Os três tamanhos nomeados de [componentes.md](componentes.md) G passam a ser mínimos: `sm` 560, `md` 640, `lg` 720. Corrigir o texto de componentes.md na 3.25.
+- **`CntSummitPanel` (3.22).** Desenha montanhas, contra a direção da marca. Sai na 3.22: `CntEmptyPortfolioState` é remontado sobre `CntEmptyState` com `CntPinArt` `inicio`, e o arquivo `cnt_summit_panel.dart`, sua história e suas imagens são removidos.
+- **Máscara nos gráficos.** Cinco pontos, como no restante. Corrigir na 3.10 (componente) e na 5.1 (gráficos).
+- **Imagens de referência.** Dois temas e densidade confortável bastam como imagem. Alto contraste, compacta, valores ocultos e 200% ficam em teste de renderização, como o PR 2 deixou. [padroes.md](padroes.md) 8 passa a dizer isso.
