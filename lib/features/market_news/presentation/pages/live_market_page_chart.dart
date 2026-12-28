@@ -28,10 +28,17 @@ CandleSeriesEntity? _visibleSeries(LiveMarketState state) {
 
 /// Hovering a candle updates the readout independently of TradingView.
 class _OhlcvStrip extends StatelessWidget {
-  const _OhlcvStrip({required this.series, required this.hoveredBar});
+  const _OhlcvStrip({
+    required this.series,
+    required this.hoveredBar,
+    this.countdown,
+  });
 
   final CandleSeriesEntity? series;
   final ValueNotifier<CandleBarEntity?> hoveredBar;
+
+  /// Fora do construtor do cursor: mover sobre as velas não o refaz.
+  final Widget? countdown;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +54,8 @@ class _OhlcvStrip extends StatelessWidget {
 
     return ValueListenableBuilder<CandleBarEntity?>(
       valueListenable: hoveredBar,
-      builder: (_, hovered, _) {
+      child: countdown,
+      builder: (_, hovered, countdown) {
         final bar = hovered ?? (bars.isNotEmpty ? bars.last : null);
         if (bar == null) return const SizedBox.shrink();
 
@@ -116,6 +124,7 @@ class _OhlcvStrip extends StatelessWidget {
                   CntFormat.decimal(rsi14, decimals: 1),
                   color: rsiColor,
                 ),
+              ?countdown,
             ],
           ),
         );
@@ -125,10 +134,22 @@ class _OhlcvStrip extends StatelessWidget {
 }
 
 extension _Chart on _LiveMarketViewState {
+  Widget _ohlcv(LiveMarketState state) => _OhlcvStrip(
+    series: _visibleSeries(state),
+    hoveredBar: _hoveredBarNotifier,
+    countdown: state.chartStyle == CntTvChartStyle.candlestick
+        ? CntCandleCountdown(
+            label: CntLiveMarketHelpers.candleLabel(state.timeframe.label),
+            intervalSeconds: CntLiveMarketHelpers.timeframeIntervalSeconds(
+              state.timeframe.label,
+            ),
+          )
+        : null,
+  );
+
   Widget _buildTradingViewCanvas(
     BuildContext context,
     LiveMarketState state, {
-    required bool isDark,
     required bool isMobile,
     required bool disablePointerEvents,
     double? overrideHeight,
@@ -183,16 +204,11 @@ extension _Chart on _LiveMarketViewState {
             )
           : CntTradingViewChart(
               bars: series.bars,
-              isDark: isDark,
               chartStyle: state.chartStyle,
               indicators: state.indicators,
               isIntraday: series.isIntraday,
-              intervalSeconds: CntLiveMarketHelpers.timeframeIntervalSeconds(
-                state.timeframe.label,
-              ),
-              intervalLabel: CntLiveMarketHelpers.timeframeIntervalLabel(
-                state.timeframe.label,
-              ),
+              seriesKey: '${series.symbol}|${series.range}|${series.interval}',
+              controller: _chartController,
               drawings: state.activeDrawings,
               disablePointerEvents: disablePointerEvents,
               onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
@@ -204,7 +220,6 @@ extension _Chart on _LiveMarketViewState {
   Widget _buildFullscreenChart(
     BuildContext context,
     LiveMarketState state, {
-    required bool isDark,
     required bool isMobile,
     required bool disablePointerEvents,
   }) {
@@ -220,17 +235,13 @@ extension _Chart on _LiveMarketViewState {
           const SizedBox(height: 10),
           _buildToolbarRow(context, state, isMobile),
           const SizedBox(height: 8),
-          _OhlcvStrip(
-            series: _visibleSeries(state),
-            hoveredBar: _hoveredBarNotifier,
-          ),
+          _ohlcv(state),
           const SizedBox(height: 10),
           Expanded(
             child: LayoutBuilder(
               builder: (ctx, box) => _buildTradingViewCanvas(
                 ctx,
                 state,
-                isDark: isDark,
                 isMobile: isMobile,
                 disablePointerEvents: disablePointerEvents,
                 overrideHeight: box.maxHeight,

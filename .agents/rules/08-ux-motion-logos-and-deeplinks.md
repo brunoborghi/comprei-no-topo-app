@@ -75,7 +75,7 @@
 - Manter `Duration.zero` em todos os gráficos reativos e `RepaintBoundary` ao redor de cada gráfico.
 
 ### B. Tempo da Vela no Candlestick (`Mercado ao Vivo`)
-- Passar sempre `intervalSeconds` (`CntLiveMarketHelpers.timeframeIntervalSeconds(tf)`) e `intervalLabel` (`CntLiveMarketHelpers.timeframeIntervalLabel(tf)`) para `buildCntTradingViewPayload(...)` em `assets/charts/tv_chart.html`.
+- O tempo da vela é o `CntCandleCountdown`, na leitura da vela, com `CntLiveMarketHelpers.timeframeIntervalSeconds(tf)` e `candleLabel(tf)`. A página `assets/charts/tv_chart.html` não tem contador.
 - No modo `candlestick`, o próprio `tv_chart.html` renderiza o contador regressivo ao vivo (`Vela 5 min · 03:42`) em timer isolado de 1s (zero rebuild do gráfico!), além de emitir `rsi` + timestamp completo (`DD/MM · HH:mm`) no evento `hover` para a barra OHLCV.
 
 ---

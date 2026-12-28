@@ -1,0 +1,324 @@
+// Confere o comportamento de assets/charts/tv_chart.html num Chrome de verdade,
+// dentro de um iframe.srcdoc, como na Web. Não usa dependência externa.
+//   node tool/charts/tv_chart_check.cjs                 confere
+//   node tool/charts/tv_chart_check.cjs --shots <pasta>  também grava imagens
+// CHROME_PATH aponta outro executável. Pede Node 22, pelo WebSocket nativo.
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const charts = path.join(__dirname, '..', '..', 'assets', 'charts');
+const shotsAt = process.argv.indexOf('--shots');
+const shots = shotsAt > 0 ? path.resolve(process.argv[shotsAt + 1]) : null;
+const chrome = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+].find((file) => file && fs.existsSync(file));
+
+const dark = {
+  mode: 'dark', background: '#19191E', text: '#91919B', grid: 'rgba(255,255,255,0.07)',
+  border: 'rgba(255,255,255,0.12)', crosshair: 'rgba(255,255,255,0.22)', crosshairLabel: '#2A2A31',
+  priceLabel: '#7B3AEC', priceLabelText: '#FFFFFF',
+  up: '#4BDBA0', down: '#FF7686', volumeAlpha: 0.34, pin: '#FF7686',
+  line: '#AF97FF', areaTop: 'rgba(175,151,255,0.2)', areaBottom: 'rgba(175,151,255,0)',
+  indicators: {
+    ema9: '#6EE4FF', ema21: '#F8C829', sma50: '#AF97FF', sma200: '#D789C6',
+    bollinger: 'rgba(147,190,245,0.65)', bollingerSoft: 'rgba(147,190,245,0.45)',
+    rsi: '#AF97FF', rsiUpper: 'rgba(255,118,134,0.45)', rsiLower: 'rgba(75,219,160,0.45)',
+    macd: '#6EE4FF', macdSignal: '#F8C829', macdUp: 'rgba(75,219,160,0.55)', macdDown: 'rgba(255,118,134,0.55)',
+  },
+  drawing: { horizontal: '#F8C829', trend: '#6EE4FF' },
+  fontFamily: 'IBM Plex Mono', fontSize: 11, reducedMotion: false, highContrast: false,
+};
+const light = {
+  ...dark, mode: 'light', background: '#FFFFFF', text: '#6D6E77', grid: 'rgba(14,14,18,0.08)',
+  border: 'rgba(14,14,18,0.14)', crosshair: 'rgba(14,14,18,0.26)', crosshairLabel: '#FFFFFF',
+  priceLabel: '#6725CC', up: '#006D49', down: '#B3243E', line: '#5D25B8',
+  areaTop: 'rgba(93,37,184,0.14)', areaBottom: 'rgba(93,37,184,0)',
+};
+
+const bars = [];
+for (let i = 0, close = 30; i < 260; i++) {
+  const open = close;
+  close = open + Math.sin(i / 9) * 0.5 + Math.sin(i * 7.3) * 0.4;
+  bars.push({
+    time: 1750000000 - (1750000000 % 86400) + i * 86400, open, close,
+    high: Math.max(open, close) + 0.3, low: Math.min(open, close) - 0.3,
+    volume: 1e6 * (2 + Math.sin(i / 3)),
+  });
+}
+const base = {
+  seriesKey: 'VALE3|1y|1d', bars, chartStyle: 'candlestick', isIntraday: false, drawings: [],
+  indicators: { volume: true, ema9: true, ema21: true, rsi: true },
+};
+
+async function connect(port) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const page = pages.find((p) => p.type === 'page' && p.url.startsWith('file:'));
+      if (page) return page.webSocketDebuggerUrl;
+    } catch { /* o Chrome ainda não abriu a porta */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('O Chrome não abriu a porta de depuração.');
+}
+
+async function main() {
+  assert(chrome, 'Chrome não encontrado. Defina CHROME_PATH.');
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-chart-'));
+  const library = fs.readFileSync(path.join(charts, 'lightweight-charts.standalone.production.js'), 'utf8');
+  const tag = '<script src="./lightweight-charts.standalone.production.js"></script>';
+  const html = fs.readFileSync(path.join(charts, 'tv_chart.html'), 'utf8');
+  assert(html.includes(tag), 'A marca que a Web troca pela biblioteca mudou.');
+  const page = html.replace(tag, () => `<script>${library}</script>`);
+  const json = JSON.stringify(page).replaceAll('<', '\\u003c');
+  fs.writeFileSync(path.join(work, 'index.html'), `<!doctype html><meta charset="utf-8">
+<style>body{margin:0}iframe{border:0;width:900px;height:540px;display:block}</style><iframe id="f"></iframe>
+<script>
+  window.messages = [];
+  addEventListener('message', (e) => messages.push(e.data));
+  f.srcdoc = ${json};
+</script>`);
+
+  const child = spawn(chrome, [
+    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(work, 'profile')}`,
+    '--no-first-run', '--window-size=900,700', '--force-device-scale-factor=1', '--hide-scrollbars',
+    ...(process.env.CI ? ['--no-sandbox'] : []),
+    pathToFileURL(path.join(work, 'index.html')).href,
+  ], { stdio: 'ignore' });
+  let socket;
+  let failures = 0;
+  try {
+    const portFile = path.join(work, 'profile', 'DevToolsActivePort');
+    for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 100));
+    socket = new WebSocket(await connect(fs.readFileSync(portFile, 'utf8').split('\n')[0]));
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    let id = 0;
+    const waiting = new Map();
+    const errors = [];
+    socket.onmessage = ({ data }) => {
+      const message = JSON.parse(data);
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description);
+      waiting.get(message.id)?.(message);
+      waiting.delete(message.id);
+    };
+    const call = (method, params = {}) => new Promise((resolve) => {
+      waiting.set(++id, resolve);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    const run = async (expression) => {
+      const { result } = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description);
+      return result.result.value;
+    };
+    const settle = () => run('new Promise((r) => setTimeout(r, 150))');
+    const send = async (action, payload) => {
+      await run(`f.contentWindow.postMessage(${JSON.stringify({ target: 'cnt_tv_chart', action, payload })}, '*')`);
+      await settle();
+    };
+    const shot = async (name) => {
+      if (!shots) return;
+      fs.mkdirSync(shots, { recursive: true });
+      const { result } = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(result.data, 'base64'));
+    };
+    const state = () => run(`(() => {
+      const c = win.last; if (!c) return null;
+      const range = c.timeScale().getVisibleLogicalRange();
+      return {
+        created: win.created, from: range.from, to: range.to, options: c.options(),
+        body: getComputedStyle(win.document.body).backgroundColor,
+        panes: c.panes().map((p) => p.getSeries().map((s) => ({ type: s.seriesType(), options: s.options(), points: s.data().length }))),
+      };
+    })()`);
+    const check = async (name, body) => {
+      try {
+        await body();
+        assert.deepEqual(errors.splice(0), []);
+        console.log(`ok    ${name}`);
+      } catch (error) {
+        failures++;
+        console.error(`FALHA ${name}\n${error.message}`);
+      }
+    };
+    const near = (a, b, what) => assert(Math.abs(a - b) < 0.02, `${what}: ${a} em vez de ${b}`);
+    const zoom = async () => {
+      await run('win.last.timeScale().setVisibleLogicalRange({ from: 100, to: 160 })');
+      await settle();
+      return state();
+    };
+
+    await call('Runtime.enable');
+    await run(`new Promise((r) => { const t = setInterval(() => { if (messages.some((m) => m.type === 'ready')) { clearInterval(t); r(); } }, 20); })`);
+    // Conta quantas vezes a página cria o gráfico e guarda o último.
+    await run(`window.win = f.contentWindow; win.created = 0; (() => {
+      const real = win.LightweightCharts;
+      win.LightweightCharts = { ...real, createChart: (...a) => { win.created++; return win.last = real.createChart(...a); } };
+    })()`);
+
+    await check('a fonte embutida está carregada antes do primeiro desenho', async () => {
+      const faces = await run(`[...win.document.fonts].map((x) => [x.family.replace(/['"]/g, ''), x.status])`);
+      assert.deepEqual(faces, [['IBM Plex Mono', 'loaded']]);
+    });
+
+    await check('a página não tem mais contador nem botão', async () => {
+      assert.equal(await run(`win.document.querySelectorAll('button, #candle-timer').length`), 0);
+    });
+
+    await check('comando antes do primeiro desenho não falha', async () => {
+      await send('applyTheme', dark);
+      await send('setIndicators', { rsi: true });
+      await send('resetScale');
+      assert.equal(await state(), null);
+    });
+
+    await check('sem tema, usa as cores de antes', async () => {
+      const { seriesKey, ...old } = base;
+      await send('render', old);
+      const s = await state();
+      assert.equal(s.options.layout.background.color, '#12151C');
+      assert.equal(s.options.layout.textColor, '#9BA3B4');
+      assert.equal(s.options.grid.vertLines.visible, true);
+      assert.equal(s.body, 'rgb(18, 21, 28)');
+      const candle = s.panes[0].find((x) => x.type === 'Candlestick').options;
+      assert.deepEqual([candle.upColor, candle.downColor, candle.priceLineVisible], ['#22C55E', '#EF4444', true]);
+      assert.equal(s.panes.length, 2);
+      await shot('sem-tema');
+      await send('render', { ...old, theme: 'light' });
+      const l = await state();
+      assert.equal(l.options.layout.background.color, '#FFFFFF');
+      assert.equal(l.created, s.created + 1, 'sem seriesKey, cada desenho recria');
+    });
+
+    await check('com tema, nenhuma cor da página sobra', async () => {
+      await send('render', { ...base, theme: dark, chartStyle: 'candlestick', indicators: { volume: true, ema9: true, ema21: true, sma50: true, sma200: true, bollinger: true, rsi: true, macd: true },
+        drawings: [{ kind: 'horizontal', price: 30, label: 'S/R 30,00' }, { kind: 'trendline', p1: { time: bars[20].time, price: 31 }, p2: { time: bars[90].time, price: 34 } }] });
+      const s = await state();
+      const old = ['#12151C', '#9BA3B4', '#22C55E', '#EF4444', '#8B5CF6', '#38BDF8', '#F59E0B', '#A78BFA', '#EC4899', '99, 102, 241', '34, 197, 94', '239, 68, 68', '167, 139, 250'];
+      const all = JSON.stringify([s.options, s.panes]);
+      for (const color of old) assert(!all.includes(color), `sobrou ${color}`);
+      assert.equal(s.body, 'rgba(0, 0, 0, 0)');
+      assert.equal(s.options.grid.vertLines.visible, false);
+      assert.equal(s.panes.length, 3);
+      await shot('escuro-completo');
+    });
+
+    await check('applyTheme troca as cores sem recriar e mantém o trecho', async () => {
+      const before = await zoom();
+      await send('applyTheme', { ...light, fontSize: 16 });
+      const after = await state();
+      assert.equal(after.created, before.created);
+      near(after.from, before.from, 'início');
+      near(after.to, before.to, 'fim');
+      assert.equal(after.options.layout.background.color, '#FFFFFF');
+      assert.equal(after.options.layout.fontSize, 16);
+      assert.equal(after.panes[0].find((x) => x.type === 'Candlestick').options.upColor, light.up);
+      assert.deepEqual(after.panes.map((p) => p.length), before.panes.map((p) => p.length));
+      await shot('claro-completo-zoom');
+    });
+
+    await check('setIndicators liga e desliga sem recriar e mantém o trecho', async () => {
+      await send('render', { ...base, theme: dark, indicators: { volume: true } });
+      const before = await zoom();
+      for (const [flags, panes] of [
+        [{ volume: true, sma50: true }, 1],
+        [{ volume: true, sma50: true, macd: true }, 2],
+        [{ volume: true, sma50: true, macd: true, rsi: true }, 3],
+        [{ macd: true, rsi: true }, 3],
+        [{ rsi: true }, 2],
+        [{}, 1],
+      ]) {
+        await send('setIndicators', flags);
+        const after = await state();
+        const name = JSON.stringify(flags);
+        assert.equal(after.created, before.created, name);
+        near(after.from, before.from, `início ${name}`);
+        near(after.to, before.to, `fim ${name}`);
+        assert.equal(after.panes.length, panes, name);
+        if (flags.sma50) assert(after.panes[0].some((x) => x.options.color === dark.indicators.sma50));
+        if (flags.rsi) assert.equal(after.panes[1][0].options.color, dark.indicators.rsi, 'o RSI vem antes do MACD');
+      }
+    });
+
+    await check('a mesma série atualiza as velas sem recriar', async () => {
+      const before = await zoom();
+      const last = bars.at(-1);
+      const next = [...bars.slice(0, -1), { ...last, close: last.close + 1, high: last.high + 1 }, { ...last, time: last.time + 86400 }];
+      await send('render', { ...base, bars: next, theme: dark, indicators: {} });
+      const after = await state();
+      assert.equal(after.created, before.created);
+      near(after.from, before.from, 'início');
+      near(after.to, before.to, 'fim');
+      assert.equal(after.panes[0][0].points, next.length);
+    });
+
+    await check('trocar o tipo mantém o gráfico, os desenhos e o trecho', async () => {
+      const drawings = [{ kind: 'horizontal', price: 30, label: '' }];
+      await send('render', { ...base, theme: dark, drawings });
+      const before = await zoom();
+      for (const [chartStyle, type] of [['line', 'Line'], ['area', 'Area'], ['candlestick', 'Candlestick']]) {
+        await send('render', { ...base, theme: dark, drawings, chartStyle });
+        const after = await state();
+        assert.equal(after.created, before.created);
+        near(after.from, before.from, 'início');
+        assert.equal(after.panes.length, before.panes.length);
+        assert.equal(after.panes[0].length, before.panes[0].length);
+        assert.equal(after.panes[0][0].type, type, 'a série do preço fica no fundo');
+        await send('resetScale');
+        await shot(`escuro-${chartStyle}`);
+        await zoom();
+      }
+    });
+
+    await check('resetScale mostra o período inteiro', async () => {
+      await zoom();
+      await send('resetScale');
+      const s = await state();
+      assert(s.from <= 0.5 && s.to >= bars.length - 1.5, `${s.from} a ${s.to}`);
+    });
+
+    await check('outra série recria e mostra o período inteiro', async () => {
+      const before = await zoom();
+      await send('render', { ...base, seriesKey: 'PETR4|1y|1d', theme: light });
+      const after = await state();
+      assert.equal(after.created, before.created + 1);
+      assert(after.from <= 0.5 && after.to >= bars.length - 1.5);
+      await shot('claro-velas');
+    });
+
+    await check('alto contraste esvazia a vela de baixa e movimento reduzido para a rolagem', async () => {
+      await send('applyTheme', { ...dark, background: '#000000', highContrast: true, reducedMotion: true });
+      const s = await state();
+      const candle = s.panes[0].find((x) => x.type === 'Candlestick').options;
+      assert.deepEqual([candle.downColor, candle.borderVisible, candle.borderDownColor], ['#000000', true, dark.down]);
+      assert.equal(s.options.kineticScroll.touch, false);
+      await zoom();
+      await shot('alto-contraste');
+    });
+
+    await check('série sem velas limpa o gráfico e volta', async () => {
+      await send('render', { ...base, bars: [], theme: dark });
+      assert.equal(await run(`win.document.getElementById('chart').childElementCount`), 0);
+      await send('render', { ...base, theme: dark });
+      assert.equal((await state()).panes.length, 2);
+    });
+  } finally {
+    if (socket) socket.close();
+    const closed = new Promise((r) => child.once('exit', r));
+    child.kill();
+    await closed;
+    fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+  if (failures) process.exitCode = 1;
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

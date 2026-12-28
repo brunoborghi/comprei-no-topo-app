@@ -26,6 +26,30 @@ O gráfico do Mercado SHALL ligar e desligar indicadores e trocar de tema sem re
 - **WHEN** o usuário liga a média móvel de 50 períodos
 - **THEN** a linha aparece e o trecho visível continua o mesmo
 
+#### Scenario: Atualização automática com zoom aplicado
+
+- **GIVEN** o gráfico com zoom em um trecho do período
+- **WHEN** chegam velas novas do mesmo ativo, período e intervalo
+- **THEN** as velas são atualizadas sem recriar o gráfico
+- **AND** o trecho visível continua o mesmo
+
+### Requirement: Contador e escala fora da página do gráfico
+
+O tempo restante da vela e a ação "Restaurar escala" SHALL ser componentes do Flutter. A página do gráfico MUST NOT ter controles próprios.
+
+#### Scenario: Tempo restante da vela
+
+- **GIVEN** o gráfico em velas
+- **WHEN** a leitura da vela é exibida
+- **THEN** ela mostra o intervalo e o tempo restante, como "Vela diária · 05:56:40"
+- **AND** em linha e em área o tempo restante não aparece
+
+#### Scenario: Restaurar escala
+
+- **GIVEN** o gráfico com zoom em um trecho do período
+- **WHEN** a pessoa aciona "Restaurar escala"
+- **THEN** o período inteiro volta a aparecer, sem recriar o gráfico
+
 ### Requirement: Legenda igual ao desenho
 
 A legenda de indicadores SHALL usar a mesma cor da linha desenhada para cada indicador.

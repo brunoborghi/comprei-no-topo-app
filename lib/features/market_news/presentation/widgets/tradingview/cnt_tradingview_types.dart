@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -136,7 +134,7 @@ final class CntTvDrawing extends Equatable {
     required this.id,
     required this.price,
     required this.label,
-    this.color = '#F59E0B',
+    this.color,
   }) : kind = 'horizontal',
        p1 = null,
        p2 = null;
@@ -145,7 +143,7 @@ final class CntTvDrawing extends Equatable {
     required this.id,
     required this.p1,
     required this.p2,
-    this.color = '#38BDF8',
+    this.color,
   }) : kind = 'trendline',
        price = null,
        label = '';
@@ -156,7 +154,9 @@ final class CntTvDrawing extends Equatable {
   final String label;
   final CntTvClickPoint? p1;
   final CntTvClickPoint? p2;
-  final String color;
+
+  /// Sem ela, a página usa a cor de desenho do tema.
+  final String? color;
 
   Map<String, dynamic> toJson() {
     if (kind == 'horizontal') {
@@ -165,7 +165,7 @@ final class CntTvDrawing extends Equatable {
         'kind': 'horizontal',
         'price': price,
         'label': label,
-        'color': color,
+        'color': ?color,
       };
     }
     return {
@@ -173,71 +173,12 @@ final class CntTvDrawing extends Equatable {
       'kind': 'trendline',
       'p1': p1?.toJson(),
       'p2': p2?.toJson(),
-      'color': color,
+      'color': ?color,
     };
   }
 
   @override
   List<Object?> get props => [id, kind, price, label, p1, p2, color];
-}
-
-/// Builds the exact payload expected by `window.renderCntChart(payload)` in
-/// `assets/charts/tv_chart.html`.
-Map<String, dynamic> buildCntTradingViewPayloadMap({
-  required List<CandleBarEntity> bars,
-  required bool isDark,
-  required CntTvChartStyle chartStyle,
-  required CntTvIndicatorFlags indicators,
-  required bool isIntraday,
-  int intervalSeconds = 300,
-  String intervalLabel = '5 min',
-  List<CntTvDrawing> drawings = const [],
-}) {
-  return {
-    'bars': bars
-        .map(
-          (b) => {
-            'time': b.time,
-            'open': b.open,
-            'high': b.high,
-            'low': b.low,
-            'close': b.close,
-            'volume': b.volume,
-          },
-        )
-        .toList(growable: false),
-    'theme': isDark ? 'dark' : 'light',
-    'chartStyle': chartStyle.wireValue,
-    'indicators': indicators.toJson(),
-    'isIntraday': isIntraday,
-    'intervalSeconds': intervalSeconds,
-    'intervalLabel': intervalLabel,
-    'drawings': drawings.map((d) => d.toJson()).toList(growable: false),
-  };
-}
-
-String buildCntTradingViewPayloadJson({
-  required List<CandleBarEntity> bars,
-  required bool isDark,
-  required CntTvChartStyle chartStyle,
-  required CntTvIndicatorFlags indicators,
-  required bool isIntraday,
-  int intervalSeconds = 300,
-  String intervalLabel = '5 min',
-  List<CntTvDrawing> drawings = const [],
-}) {
-  return jsonEncode(
-    buildCntTradingViewPayloadMap(
-      bars: bars,
-      isDark: isDark,
-      chartStyle: chartStyle,
-      indicators: indicators,
-      isIntraday: isIntraday,
-      intervalSeconds: intervalSeconds,
-      intervalLabel: intervalLabel,
-      drawings: drawings,
-    ),
-  );
 }
 
 CandleBarEntity? parseTvHoverBar(Object? raw) {
@@ -301,7 +242,7 @@ final class CntLiveMarketHelpers {
   static final NumberFormat _dec2Br = NumberFormat('#,##0.00', 'pt_BR');
 
   /// Maps timeframe button IDs (`1D`, `5D`, `1M`, `3M`, `6M`, `1A`, `5A`)
-  /// to candlestick duration in seconds for `#candle-timer` in `tv_chart.html`.
+  /// to candlestick duration in seconds for `CntCandleCountdown`.
   static int timeframeIntervalSeconds(String timeframeId) =>
       switch (timeframeId.toUpperCase()) {
         '1D' => 300, // 5 min
@@ -311,13 +252,13 @@ final class CntLiveMarketHelpers {
         _ => 86400, // Diário
       };
 
-  static String timeframeIntervalLabel(String timeframeId) =>
+  static String candleLabel(String timeframeId) =>
       switch (timeframeId.toUpperCase()) {
-        '1D' => '5 min',
-        '5D' => '15 min',
-        '1M' => '1 hora',
-        '5A' => 'Semanal',
-        _ => 'Diário',
+        '1D' => 'Vela de 5 min',
+        '5D' => 'Vela de 15 min',
+        '1M' => 'Vela de 1 hora',
+        '5A' => 'Vela semanal',
+        _ => 'Vela diária',
       };
 
   /// Filters out non-exchange-traded instruments (Tesouro Direto, CDB, LCI, LCA, Previdência)

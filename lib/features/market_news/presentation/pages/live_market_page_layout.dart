@@ -4,7 +4,6 @@ extension _Layout on _LiveMarketViewState {
   Widget _content(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final isDark = context.select<ThemeCubit, bool>((th) => th.isDark);
     final width = MediaQuery.sizeOf(context).width;
     final isMobile = width < AppLayoutTokens.tabletMinWidth;
 
@@ -44,7 +43,6 @@ extension _Layout on _LiveMarketViewState {
               return _buildFullscreenChart(
                 context,
                 state,
-                isDark: isDark,
                 isMobile: isMobile,
                 disablePointerEvents: disableIframePointers,
               );
@@ -58,10 +56,7 @@ extension _Layout on _LiveMarketViewState {
                   const SizedBox(height: 12),
                   _buildToolbarRow(context, state, isMobile),
                   const SizedBox(height: 10),
-                  _OhlcvStrip(
-                    series: _visibleSeries(state),
-                    hoveredBar: _hoveredBarNotifier,
-                  ),
+                  _ohlcv(state),
                 ],
                 if (state.drawTool != CntTvDrawTool.cursor) ...[
                   const SizedBox(height: 8),
@@ -90,7 +85,6 @@ extension _Layout on _LiveMarketViewState {
                   child: _buildTradingViewCanvas(
                     context,
                     state,
-                    isDark: isDark,
                     isMobile: isMobile,
                     disablePointerEvents: disableIframePointers,
                   ),
@@ -99,10 +93,7 @@ extension _Layout on _LiveMarketViewState {
                   const SizedBox(height: 10),
                   _buildToolbarRow(context, state, isMobile),
                   const SizedBox(height: 10),
-                  _OhlcvStrip(
-                    series: _visibleSeries(state),
-                    hoveredBar: _hoveredBarNotifier,
-                  ),
+                  _ohlcv(state),
                 ],
               ],
             );

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart_mobile.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter/widgets.dart';
@@ -33,6 +34,7 @@ class _Controller extends PlatformWebViewController {
   final registered = Completer<void>();
   final removed = <String>[];
   final assets = <String>[];
+  final scripts = <String>[];
   late JavaScriptChannelParams channel;
 
   @override
@@ -53,10 +55,26 @@ class _Controller extends PlatformWebViewController {
   @override
   Future<void> loadFlutterAsset(String key) async => assets.add(key);
 
+  @override
+  Future<void> runJavaScript(String javaScript) async =>
+      scripts.add(javaScript);
+
+  void ready() => channel.onMessageReceived(
+    const JavaScriptMessage(message: '{"type":"ready","data":null}'),
+  );
+
   void hover() => channel.onMessageReceived(
     const JavaScriptMessage(message: '{"type":"hover","data":null}'),
   );
 }
+
+CntTvChartData data({String? line, bool macd = false}) => CntTvChartData(
+  bars: const [],
+  theme: line == null ? null : CntTvTheme({'line': line}),
+  chartStyle: CntTvChartStyle.line,
+  indicators: CntTvIndicatorFlags(macd: macd),
+  isIntraday: false,
+);
 
 void main() {
   late _Platform platform;
@@ -69,14 +87,8 @@ void main() {
     }
   });
 
-  Widget chart(VoidCallback hover) => CntTradingViewChartImpl(
-    bars: const [],
-    isDark: false,
-    chartStyle: CntTvChartStyle.line,
-    indicators: const CntTvIndicatorFlags(),
-    isIntraday: false,
-    onHoverBar: (_) => hover(),
-  );
+  Widget chart(VoidCallback hover) =>
+      CntTradingViewChartImpl(data: data(), onHoverBar: (_) => hover());
 
   testWidgets('remove o canal e ignora mensagens atrasadas', (tester) async {
     var updates = 0;
@@ -109,5 +121,45 @@ void main() {
     expect(controller.removed, ['CntChartBridge']);
     controller.hover();
     expect(updates, 0);
+  });
+
+  testWidgets('manda só o comando que a mudança pede', (tester) async {
+    final scale = CntTvChartController();
+    addTearDown(scale.dispose);
+    Widget chart(CntTvChartData data) =>
+        CntTradingViewChartImpl(data: data, controller: scale);
+    await tester.pumpWidget(chart(data(line: '#111111')));
+    final controller = platform.controller..registered.complete();
+    await tester.pump();
+    scale.resetScale();
+    expect(controller.scripts, isEmpty, reason: 'a página ainda não abriu');
+
+    controller.ready();
+    expect(
+      controller.scripts.single,
+      startsWith('window.cntChartCommand("render", {'),
+    );
+    controller.scripts.clear();
+
+    await tester.pumpWidget(chart(data(line: '#222222')));
+    expect(controller.scripts, [
+      'window.cntChartCommand("applyTheme", {"line":"#222222"});',
+    ]);
+    controller.scripts.clear();
+
+    await tester.pumpWidget(chart(data(line: '#222222', macd: true)));
+    expect(
+      controller.scripts.single,
+      startsWith('window.cntChartCommand("setIndicators", {"volume":true'),
+    );
+    controller.scripts.clear();
+
+    scale.resetScale();
+    expect(controller.scripts, ['window.cntChartCommand("resetScale", null);']);
+
+    await tester.pumpWidget(const SizedBox());
+    controller.scripts.clear();
+    scale.resetScale();
+    expect(controller.scripts, isEmpty);
   });
 }
