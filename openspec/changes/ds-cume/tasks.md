@@ -1180,3 +1180,16 @@ Tarefa 10.17. As cinco peças estão em `lib/core/widgets`, com história em `le
 - `CntMagicNumber`: `currentPrice`, `dy12m` e `quantity` de `PortfolioAssetEntity`. Os meses que faltam precisam sair dos eventos do perfil.
 
 Conferência visual em imagens geradas por teste, com fontes reais e dados fictícios: as cinco histórias a 800 px e na largura de celular (cada uma em um dos temas), o cursor pelo teclado, a tabela dos quadros e o número mágico com valores ocultos em 1000 px no claro, e os quadros a 200% em alto contraste. Não vistos: navegador, aparelhos, leitor de tela real, densidade compacta e `--profile`.
+
+### Decisões do planejador após as peças das lentes (28/12/2026)
+
+Junção das duas partes do PR 10C em `feat/ds-cume`, com `flutter analyze` limpo e 2783 testes verdes, imagens incluídas.
+
+- **Número mágico com valores ocultos.** A barra e "67% do caminho" ficam cobertos: o total de cotas necessárias sai de dados públicos, então a proporção revela a quantidade, que é dado sensível. Aplicar na 10.18. A frase omite a quantidade, como a 10B fez.
+- **Regra do número mágico.** Vale a regra que o app já tinha (1.200 ÷ rendimento em 12 meses), agora numa só função.
+- **P/VP.** Duas casas, como as telas atuais. Corrigir `CntValuationStrip` na 10.18.
+- **Lacuna nos demonstrativos.** `CvmFinancialsModel` transforma receita, lucro e caixa livre ausentes em zero. A 10.18 passa a distinguir ausente de zero no modelo, sem mudar o contrato, antes de ligar `CntSmallMultiples`. Sem isso, o bloco não entra.
+- **"Ibovespa" por extenso**, como o teste de textos exige. Corrigir [graficos.md](graficos.md) na onda 9.
+- **`contributionReadout`.** Fica a base nova (parte sobre a soma dos ganhos), porque frase e linhas precisam dar o mesmo número. O responsável revê o texto.
+- **Margem EBITDA.** A variação de uma margem é dita em pontos percentuais. Aplicar na 10.18.
+- **Telas nas lentes.** 10.18 (Raio-X) e 10.19 (Visão geral) em paralelo.
