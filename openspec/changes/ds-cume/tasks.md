@@ -264,10 +264,10 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 
 **PR 10D. Bancada.**
 
-- [ ] 10.20 `CntDataGrid` e o terceiro nível de densidade. Colunas por lente, seletor de colunas e gravação por lente.
-- [ ] 10.21 Teclado ([lentes.md](lentes.md) 4.2) com `Shortcuts` e `Actions`. Teste: nenhuma tecla de uma letra age com campo em foco.
-- [ ] 10.22 Painel lateral do Raio-X a partir de 1440 px.
-- [ ] 10.23 Medir quadros com 250 posições na Web e registrar.
+- [x] 10.20 `CntDataGrid` e o terceiro nível de densidade. Colunas por lente, seletor de colunas e gravação por lente.
+- [x] 10.21 Teclado ([lentes.md](lentes.md) 4.2) com `Shortcuts` e `Actions`. Teste: nenhuma tecla de uma letra age com campo em foco.
+- [x] 10.22 Painel lateral do Raio-X a partir de 1440 px.
+- [x] 10.23 Medir quadros com 250 posições na Web e registrar.
 
 ## 9. Movimento, acabamento e aceite
 
@@ -1262,3 +1262,29 @@ PR 10C completo em `feat/ds-cume`, com `flutter analyze` limpo e 2824 testes ver
 - **Sem dado no app:** fundamentos por posição (P/L, P/VP, rendimento), EV/EBITDA, vacância, rendimento do FFO, período do lucro por ação, situação do indicador, oscilação do CDI e do Ibovespa, tempo de recuperação da queda. `CntProvenance` e `CntPayoutBar` ficam sem uso em tela.
 - **Velas do Raio-X com alfinetes.** Não vistas em navegador. Conferir no app compilado para a Web na onda 9.
 - **PR 10D.** Bancada sem coluna presa, só rolagem vertical. Colunas de Negócio limitadas ao que o app lê hoje (`dy12m`, `yoc12m`). `overviewLens` sobe para `core` se a bancada precisar.
+
+### Onda 10, PR 10D
+
+Tarefas 10.20 a 10.23. A bancada é um modo de Meus ativos a partir de 1200 px, ligado em Conta, na barra de comandos ou no botão ao lado dos filtros. Desligada, ou em telas menores, a lista é a de antes. O estado e as colunas ficam no aparelho, em `BenchCubit`.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| lentes.md 4, lente Negócio | P/L e P/VP não entraram: `PortfolioAssetEntity` não tem os campos, e `/api/v1/portfolio/fundamentals` não tem modelo no app | Tarefa nova |
+| lentes.md 4, minigráfico de 30 dias | A cotação traz até cinco fechamentos (`LiveQuoteEntry.sparkline`). A coluna se chama "Recente" | Decidir |
+| lentes.md 4.2 e 5 | Ainda citam `TableView.builder` e a primeira coluna presa, recusados na 10.1. A grade é um `ListView.builder` de altura fixa | Corrigir lentes.md |
+| Densidade confortável | lentes.md diz 56, o código usa 52. Não mexi | Corrigir lentes.md |
+| Densidade em Conta | "Bancada" é a terceira opção, só a partir de 1200 px. Não vai para o perfil: o contrato só conhece as outras duas, e a escolhida antes fica guardada | Nenhum |
+| Um só ponto de tabulação | O corpo é um. Os títulos que ordenam são paradas à parte, para ordenar sem mouse | Confirmar |
+| Ordenação anunciada | Pelo valor do título ("Crescente" ou "Decrescente"), que muda com o foco nele. Não há aviso à parte | Conferir com leitor de tela |
+| Botão de registrar da linha | Fora da ordem de foco: a tecla é R. Só a linha sob o ponteiro monta o botão com dica. Nas outras fica o ícone, que também responde ao toque | Nenhum |
+| Rodapé | Média pelo saldo só em hoje, rendimento e rendimento sobre o custo. "Sobre o custo" é resultado ÷ custo. Rentabilidade, do topo e oscilação ficam sem total: a média não é o número da carteira | Confirmar |
+| Do topo | Sobre os fechamentos mensais do relatório, em texto neutro | Nenhum |
+| Seletor de colunas | `CntPopover` com caixas, e não `CntFilterMenu`, que é de escolha única | Nenhum |
+| Colunas que não cabem | Saem pela direita, mas o saldo fica sempre. O aviso "Mais N colunas" abre o seletor | Nenhum |
+| Classes | A bancada é uma lista única, sem "Por classe" | Confirmar |
+| Painel lateral | Não segue as setas: Enter troca o ativo. A 1440 px, com a barra lateral aberta, a tabela ao lado dele mostra três colunas | Confirmar |
+| Tokens | `CntSize.benchRow` 32, `benchPanel` 480 e `logoXs` 20 | Nenhum |
+
+**Para a onda 9:** a troca de lente e a abertura do painel não têm animação. No painel, a roda do mouse sobre as velas fica com o gráfico e não rola o painel. Uma dica aberta pelo ponteiro fica com o primeiro Esc, comportamento do Flutter. A leitura por leitor de tela real não foi feita.
+
+Conferência visual em sete imagens geradas por teste, com fontes reais e dados fictícios, em [evidencias/onda10/10d](evidencias/onda10/10d). Também no app compilado para a Web (`tool/ux_sim`), num Chrome sem janela, 1440 por 1000 no escuro: Ctrl K, setas, J, L, ?, C, Enter, /, Esc e G, e o começo das velas no painel. Não vistos: ⌘ no macOS, Conta no navegador, posição de outra moeda com valores ocultos, texto a 200% (só sem estouro, em teste) e aparelhos. Medidas em [medidas.md](evidencias/medidas.md).

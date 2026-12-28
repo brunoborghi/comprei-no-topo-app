@@ -76,3 +76,24 @@ Quadros por segundo em 28/12/2026, em modo profile: Flutter 3.50.3, Chrome 159 s
 | Horizontal, processador 4 vezes mais lento | 16 a 20 | — | — | — |
 
 Com o processador limitado nem a lista chega a 60. Celular e tablet reais não foram medidos: a bancada só existe a partir de 1200 px.
+
+## Bancada com 250 posições (tarefa 10.23)
+
+28/12/2026, `flutter build web --release`, Flutter 3.50.3, Chrome 159 sem janela, janela de 1440 por 900, Windows, Core i9-10900K. A tela é Meus ativos com a bancada ligada, sem a moldura do app, na lente Preço: sete colunas, 250 linhas de 32 px, nove visíveis, dados fictícios e logotipos em letras. Três execuções. O tempo vai do começo do quadro ao fim da pintura no Dart, sem o trabalho da GPU.
+
+| Situação | Quadros por segundo | Tempo p95 |
+|---|---|---|
+| Rolagem, 4 s, perto de 2.000 px/s | 59,5 · 59,7 · 59,8 | 4,9 · 4,2 · 4,4 ms |
+| Rolagem rápida, 1 s, perto de 8.000 px/s | 59,0 · 59,0 · 59,0 | 10,8 · 10,7 · 10,8 ms |
+| Ponteiro sobre a tabela, 2 s | 59,5 · 59,5 · 59,5 | 3,7 · 3,9 · 3,7 ms |
+| Linha ativa trocada a cada quadro, 2 s | 60,0 · 60,0 · 60,0 | 2,1 · 1,9 · 1,9 ms |
+| Ordenar a cada seis quadros, 1 s | 49,0 · 51,0 · 51,0 | 40,4 · 37,4 · 36,7 ms |
+| Trocar de lente a cada seis quadros, 1 s | 53,0 · 53,0 · 51,0 | 28,6 · 28,7 · 28,5 ms |
+
+- **A rolagem mantém 60.** Ordenar ou trocar de lente custa de dois a três quadros, uma vez por ação.
+- **Antes do ajuste** a rolagem rápida dava 44,3 · 49,2 · 49,2, com p95 de 20 a 22 ms. Mudaram duas coisas: só a linha sob o ponteiro monta o botão com dica, e a frase do leitor de tela só é montada quando há um. Com leitor de tela ligado, espere números perto dos de antes: não foi medido.
+- **Processador 4 vezes mais lento, uma execução:** 4,7 na rolagem e 3,6 na rápida. Não serve em máquina muito lenta. Na 10.1 a lista simples também ficou longe de 60.
+- **`RepaintBoundary`:** ficou o que o `ListView` já põe em cada linha. Sem ele não foi medido.
+- **Não medido:** a lista comum com 250 posições, porque a medida falhou na tela agrupada; logotipos reais; Safari e Firefox; e `--profile`.
+
+O roteiro foi temporário e não está no repositório.
