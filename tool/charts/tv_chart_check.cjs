@@ -155,7 +155,14 @@ async function main() {
     };
 
     await call('Runtime.enable');
-    await run(`new Promise((r) => { const t = setInterval(() => { if (messages.some((m) => m.type === 'ready')) { clearInterval(t); r(); } }, 20); })`);
+    // A porta abre antes de a página terminar de navegar, e o primeiro comando pode se perder.
+    for (let i = 0; ; i++) {
+      const probe = call('Runtime.evaluate', { expression: `window.messages?.some((m) => m.type === 'ready') ?? false`, returnByValue: true });
+      const { result } = await Promise.race([probe, new Promise((r) => setTimeout(r, 1000, {}))]);
+      if (result?.result?.value) break;
+      assert(i < 200, 'O gráfico não respondeu.');
+      await new Promise((r) => setTimeout(r, 50));
+    }
     // Conta quantas vezes a página cria o gráfico e guarda o último.
     await run(`window.win = f.contentWindow; win.created = 0; (() => {
       const real = win.LightweightCharts;
@@ -244,6 +251,40 @@ async function main() {
         if (flags.sma50) assert(after.panes[0].some((x) => x.options.color === dark.indicators.sma50));
         if (flags.rsi) assert.equal(after.panes[1][0].options.color, dark.indicators.rsi, 'o RSI vem antes do MACD');
       }
+    });
+
+    await check('informa onde está cada painel de indicador', async () => {
+      const last = () => run(`messages.filter((m) => m.type === 'panes').at(-1)?.data`);
+      const real = () => run(`(() => { const box = win.document.getElementById('chart').getBoundingClientRect();
+        return win.last.panes().map((p) => { const r = p.getHTMLElement().getBoundingClientRect(); return [r.top - box.top, r.height]; }); })()`);
+      await send('render', { ...base, theme: dark, indicators: { macd: true, rsi: true } });
+      const both = await last(), drawn = await real();
+      assert.deepEqual(both.map((p) => p.name), ['rsi', 'macd']);
+      both.forEach((p, i) => {
+        assert(Math.abs(p.top - drawn[i + 1][0]) <= 1, `topo de ${p.name}: ${p.top} em vez de ${drawn[i + 1][0]}`);
+        assert(Math.abs(p.height - drawn[i + 1][1]) <= 1, `altura de ${p.name}: ${p.height} em vez de ${drawn[i + 1][1]}`);
+      });
+      const count = await run('messages.length');
+      await send('applyTheme', dark);
+      assert.equal(await run('messages.length'), count, 'sem mudança, não repete a mensagem');
+
+      // O separador entre o preço e o RSI, arrastado 60 px para cima.
+      const at = both[0].top - 1;
+      const mouse = (type, y, buttons) => call('Input.dispatchMouseEvent', { type, x: 300, y, button: buttons || type === 'mouseReleased' ? 'left' : 'none', buttons, clickCount: 1 });
+      await mouse('mouseMoved', at, 0);
+      await mouse('mousePressed', at, 1);
+      await mouse('mouseMoved', at - 30, 1);
+      await mouse('mouseMoved', at - 60, 1);
+      await mouse('mouseReleased', at - 60, 0);
+      await settle();
+      const dragged = await last(), moved = await real();
+      assert(dragged[0].top < both[0].top - 30, `o arraste não chegou: ${dragged[0].top}`);
+      assert(Math.abs(dragged[0].top - moved[1][0]) <= 1);
+
+      await send('setIndicators', { macd: true });
+      assert.deepEqual((await last()).map((p) => p.name), ['macd']);
+      await send('setIndicators', {});
+      assert.deepEqual(await last(), []);
     });
 
     await check('a mesma série atualiza as velas sem recriar', async () => {

@@ -52,6 +52,8 @@
       let parts = {};
       let lastBarsByTime = new Map();
       let lastRsiByTime = new Map();
+      let panesFrame = 0;
+      let panesSent = '[]';
 
       function postToFlutter(type, data) {
         const msg = JSON.stringify({ type, data });
@@ -475,6 +477,27 @@
         });
       }
 
+      // Onde estão os painéis próprios, para o Flutter escrever o título de cada
+      // um por cima. A altura só vale depois que a biblioteca redesenha.
+      function reportPanes() {
+        if (panesFrame) return;
+        panesFrame = requestAnimationFrame(() => requestAnimationFrame(() => {
+          panesFrame = 0;
+          const own = [];
+          let top = 0;
+          (chart ? chart.panes() : []).forEach((pane, index) => {
+            const height = pane.getHeight();
+            const name = OWN_PANE.find((n) => parts[n] && parts[n][0].series.getPane().paneIndex() === index);
+            if (name) own.push({ name, top, height });
+            top += height + 1; // o separador
+          });
+          const next = JSON.stringify(own);
+          if (next === panesSent) return;
+          panesSent = next;
+          postToFlutter('panes', own);
+        }));
+      }
+
       function clearDrawings() {
         for (const item of drawn) {
           if (item.line) main.removePriceLine(item.line);
@@ -575,6 +598,7 @@
           const rect = entries[0].contentRect;
           if (rect.width > 0 && rect.height > 0) {
             chart.applyOptions({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+            reportPanes();
           }
         });
         resizeObserver.observe(host);
@@ -642,7 +666,9 @@
       const actions = { render: renderCntChart, applyTheme, setIndicators, resetScale };
 
       function cntChartCommand(action, payload) {
-        if (typeof actions[action] === 'function') actions[action](payload);
+        if (typeof actions[action] !== 'function') return;
+        actions[action](payload);
+        reportPanes();
       }
 
       // Android e iOS chamam por `runJavaScript`. A Web manda por `postMessage`.
@@ -653,6 +679,14 @@
           cntChartCommand(event.data.action, event.data.payload);
         }
       });
+
+      // Arrastar um separador muda a altura dos painéis, e a biblioteca não avisa.
+      for (const type of ['pointermove', 'pointerup', 'touchmove', 'touchend']) {
+        window.addEventListener(type, (event) => {
+          if (type.endsWith('move') && !event.buttons && !event.touches) return;
+          reportPanes();
+        }, { passive: true, capture: true });
+      }
 
       // O canvas não redesenha quando a fonte chega: só pede o desenho depois.
       const ready = () => postToFlutter('ready', { version: '5.4.0' });

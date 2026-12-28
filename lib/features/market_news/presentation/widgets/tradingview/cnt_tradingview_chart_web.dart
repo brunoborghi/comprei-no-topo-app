@@ -17,6 +17,7 @@ class CntTradingViewChartImpl extends StatefulWidget {
     required this.data,
     this.controller,
     this.disablePointerEvents = false,
+    this.onPanes,
     this.onHoverBar,
     this.onChartClick,
   });
@@ -24,6 +25,7 @@ class CntTradingViewChartImpl extends StatefulWidget {
   final CntTvChartData data;
   final CntTvChartController? controller;
   final bool disablePointerEvents;
+  final ValueChanged<List<CntTvPane>>? onPanes;
   final ValueChanged<CandleBarEntity?>? onHoverBar;
   final ValueChanged<CntTvClickPoint>? onChartClick;
 
@@ -103,6 +105,8 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
       _send(widget.data.render);
     } else if (type == 'hover') {
       widget.onHoverBar?.call(parseTvHoverBar(data));
+    } else if (type == 'panes') {
+      widget.onPanes?.call(parseTvPanes(data));
     } else if (type == 'click') {
       final pt = parseTvClickPoint(data);
       if (pt != null) widget.onChartClick?.call(pt);

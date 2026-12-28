@@ -44,133 +44,96 @@ extension _Toolbar on _LiveMarketViewState {
     );
   }
 
-  Widget _resetScaleButton(LiveMarketState state) => CntIconButton(
-    icon: LucideIcons.rotateCcw,
-    tooltip: 'Restaurar escala',
-    onPressed: _visibleSeries(state)?.bars.isNotEmpty == true
-        ? _chartController.resetScale
-        : null,
-  );
-
-  Widget _buildToolbarRow(
-    BuildContext context,
-    LiveMarketState state,
-    bool isMobile,
-  ) {
+  /// Uma linha só. Sem largura, ela rola para o lado.
+  Widget _buildToolbarRow(BuildContext context, LiveMarketState state) {
     final bloc = context.read<LiveMarketBloc>();
-
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CntSegmentedTabs<CntTvTimeframe>(
-            expand: true,
-            items: [
-              for (final tf in CntTvTimeframe.values) (id: tf, label: tf.label),
-            ],
-            selected: state.timeframe,
-            onChanged: (tf) => bloc.add(
-              LiveMarketSymbolRequested(symbol: state.symbol, timeframe: tf),
+    Widget draw(CntTvDrawTool tool, String label, IconData icon) =>
+        CntIconButton(
+          icon: icon,
+          tooltip: label,
+          size: CntControlSize.sm,
+          selected: state.drawTool == tool,
+          onPressed: () => bloc.add(
+            LiveMarketDrawToolChanged(
+              state.drawTool == tool ? CntTvDrawTool.cursor : tool,
             ),
           ),
-          const SizedBox(height: 8),
-          CntUnderlineTabs<CntTvChartStyle>.labels(
-            expand: true,
-            items: [
-              for (final s in CntTvChartStyle.values) (id: s, label: s.label),
-            ],
-            selected: state.chartStyle,
-            onChanged: (style) => bloc.add(LiveMarketStyleChanged(style)),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              CntFilterChip(
-                label: 'Indicadores (${state.indicators.activeCount})',
-                icon: LucideIcons.activity,
-                selected: state.indicators.activeCount > 0,
-                onTap: () => _openIndicators(context, bloc),
-              ),
-              _resetScaleButton(state),
-              _countdown(context),
-            ],
-          ),
-        ],
-      );
-    }
-
-    return Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        CntSegmentedTabs<CntTvTimeframe>(
-          items: [
-            for (final tf in CntTvTimeframe.values) (id: tf, label: tf.label),
-          ],
-          selected: state.timeframe,
-          onChanged: (tf) => bloc.add(
-            LiveMarketSymbolRequested(symbol: state.symbol, timeframe: tf),
-          ),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        );
+    return ScrollConfiguration(
+      // O mouse não tem roda lateral: arrastar vale para ele também.
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: PointerDeviceKind.values.toSet(),
+        scrollbars: false,
+      ),
+      child: SingleChildScrollView(
+        key: const Key('live-market-controls'),
+        scrollDirection: Axis.horizontal,
+        child: Row(
           children: [
-            CntUnderlineTabs<CntTvChartStyle>.labels(
+            CntSegmentedTabs<CntTvTimeframe>(
+              items: [
+                for (final tf in CntTvTimeframe.values)
+                  (id: tf, label: tf.label),
+              ],
+              selected: state.timeframe,
+              onChanged: (tf) => bloc.add(
+                LiveMarketSymbolRequested(symbol: state.symbol, timeframe: tf),
+              ),
+            ),
+            const SizedBox(width: CntSpace.x2),
+            CntSegmentedTabs<CntTvChartStyle>(
               items: [
                 for (final s in CntTvChartStyle.values) (id: s, label: s.label),
               ],
               selected: state.chartStyle,
               onChanged: (style) => bloc.add(LiveMarketStyleChanged(style)),
             ),
-            CntFilterChip(
-              label: 'Indicadores (${state.indicators.activeCount})',
+            const SizedBox(width: CntSpace.x2),
+            CntButton.secondary(
+              label: 'Indicadores',
               icon: LucideIcons.activity,
-              selected: state.indicators.activeCount > 0,
-              onTap: () => _openIndicators(context, bloc),
+              size: CntControlSize.sm,
+              trailing: CntCount(state.indicators.activeCount),
+              onPressed: () => _openIndicators(context, bloc),
             ),
-            CntFilterChip(
-              label: 'Linha horizontal',
-              icon: LucideIcons.minus,
-              selected: state.drawTool == CntTvDrawTool.horizontal,
-              onTap: () => bloc.add(
-                LiveMarketDrawToolChanged(
-                  state.drawTool == CntTvDrawTool.horizontal
-                      ? CntTvDrawTool.cursor
-                      : CntTvDrawTool.horizontal,
-                ),
-              ),
+            draw(
+              CntTvDrawTool.horizontal,
+              'Linha horizontal',
+              LucideIcons.minus,
             ),
-            CntFilterChip(
-              label: 'Linha de tendência',
-              icon: LucideIcons.trendingUp,
-              selected: state.drawTool == CntTvDrawTool.trendline,
-              onTap: () => bloc.add(
-                LiveMarketDrawToolChanged(
-                  state.drawTool == CntTvDrawTool.trendline
-                      ? CntTvDrawTool.cursor
-                      : CntTvDrawTool.trendline,
-                ),
-              ),
+            draw(
+              CntTvDrawTool.trendline,
+              'Linha de tendência',
+              LucideIcons.trendingUp,
             ),
             if (state.activeDrawings.isNotEmpty)
-              CntFilterChip(
-                label: 'Limpar (${state.activeDrawings.length})',
-                icon: LucideIcons.trash2,
-                selected: false,
-                onTap: () => bloc.add(const LiveMarketDrawingsCleared()),
+              CntIconButton(
+                icon: CntIcons.delete,
+                tooltip: 'Limpar desenhos (${state.activeDrawings.length})',
+                size: CntControlSize.sm,
+                badge: CntCount(state.activeDrawings.length),
+                onPressed: () => bloc.add(const LiveMarketDrawingsCleared()),
               ),
-            _resetScaleButton(state),
+            CntIconButton(
+              icon: LucideIcons.rotateCcw,
+              tooltip: 'Restaurar escala',
+              size: CntControlSize.sm,
+              onPressed: _visibleSeries(state)?.bars.isNotEmpty == true
+                  ? _chartController.resetScale
+                  : null,
+            ),
+            CntIconButton(
+              icon: _isFullscreen
+                  ? LucideIcons.minimize2
+                  : LucideIcons.maximize2,
+              tooltip: _isFullscreen ? 'Sair da tela cheia' : 'Tela cheia',
+              size: CntControlSize.sm,
+              onPressed: () =>
+                  _updateView(() => _isFullscreen = !_isFullscreen),
+            ),
           ],
         ),
-      ],
+      ),
     );
   }
 }

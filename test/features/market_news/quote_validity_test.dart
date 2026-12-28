@@ -1,7 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,7 +55,7 @@ void main() {
       Widget quote(DateTime trade) => MaterialApp(
         theme: CntTheme.light(),
         home: Scaffold(
-          body: QuoteStatusText(
+          body: QuoteFreshness(
             QuoteValidity.fromClock({
               ...data,
               'tradedAt': trade.toIso8601String(),
@@ -69,11 +69,11 @@ void main() {
           now.subtract(const Duration(hours: 23, minutes: 59, seconds: 59)),
         ),
       );
-      expect(find.text('Cotação vencida'), findsNothing);
+      expect(find.textContaining('Desatualizado desde'), findsNothing);
       await tester.pump(const Duration(seconds: 2));
-      expect(find.text('Cotação vencida'), findsOneWidget);
+      expect(find.textContaining('Desatualizado desde'), findsOneWidget);
       await tester.pumpWidget(quote(now));
-      expect(find.text('Cotação vencida'), findsNothing);
+      expect(find.textContaining('Desatualizado desde'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

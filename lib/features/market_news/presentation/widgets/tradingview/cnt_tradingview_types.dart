@@ -1,5 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/live_refresh_status.dart';
@@ -205,6 +207,41 @@ CandleBarEntity? parseTvHoverBar(Object? raw) {
     volume: vol is num ? vol.toDouble() : 0.0,
   );
 }
+
+/// Um painel de indicador abaixo do preço, em pixels do gráfico.
+final class CntTvPane extends Equatable {
+  const CntTvPane({
+    required this.name,
+    required this.top,
+    required this.height,
+  });
+
+  final String name;
+  final double top, height;
+
+  /// O mesmo nome curto em todo lugar, com os períodos do cálculo.
+  String get title => switch (name) {
+    'rsi' => 'RSI 14',
+    'macd' => 'MACD 12, 26, 9',
+    _ => name.toUpperCase(),
+  };
+
+  @override
+  List<Object?> get props => [name, top, height];
+}
+
+/// A lista vazia é um gráfico sem painel próprio. Um item incompleto é
+/// ignorado.
+List<CntTvPane> parseTvPanes(Object? raw) => [
+  if (raw is List)
+    for (final item in raw)
+      if (item case {
+        'name': final String name,
+        'top': final num top,
+        'height': final num height,
+      })
+        CntTvPane(name: name, top: top.toDouble(), height: height.toDouble()),
+];
 
 CntTvClickPoint? parseTvClickPoint(Object? raw) {
   if (raw is! Map) return null;
@@ -413,66 +450,29 @@ class _CntIsolatedLiveCountdownState
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    if (!widget.isPaused && widget.condition == LiveRefreshCondition.absent) {
+    final paused = widget.isPaused;
+    if (!paused && widget.condition == LiveRefreshCondition.absent) {
       return const SizedBox.shrink();
     }
-    final stale =
-        !widget.isPaused && widget.condition == LiveRefreshCondition.stale;
-    final current =
-        !widget.isPaused && widget.condition == LiveRefreshCondition.current;
-    final color = stale
-        ? c.warning
-        : current
-        ? c.positive
-        : c.textSecondary;
-    return Tooltip(
-      message: widget.isPaused
+    final stale = !paused && widget.condition == LiveRefreshCondition.stale;
+    return CntTooltip(
+      message: paused
           ? 'Retomar a atualização automática'
           : stale
-          ? 'Tentar novamente'
+          ? 'Tentar de novo'
           : 'Pausar a atualização automática',
-      child: CntPressable(
-        borderRadius: BorderRadius.circular(8),
-        haptic: CntHapticLevel.selection,
-        onTap: stale && widget.onRetry != null
+      child: CntButton(
+        kind: stale ? CntButtonKind.secondary : CntButtonKind.quiet,
+        size: CntControlSize.sm,
+        icon: paused
+            ? LucideIcons.play
+            : stale
+            ? CntIcons.refresh
+            : LucideIcons.pause,
+        label: paused ? 'Pausado · Retomar' : _label,
+        onPressed: stale && widget.onRetry != null
             ? widget.onRetry
             : widget.onTogglePause,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: current ? c.positiveSoft : c.elevated,
-            borderRadius: BorderRadius.circular(8),
-            border: c.highContrast ? Border.all(color: c.borderStrong) : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                widget.isPaused
-                    ? LucideIcons.play
-                    : stale
-                    ? LucideIcons.refreshCw
-                    : LucideIcons.pause,
-                size: 13,
-                color: color,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  widget.isPaused ? 'Pausado · Retomar' : _label,
-                  style: t.micro.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

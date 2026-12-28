@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:flutter/widgets.dart';
 
@@ -14,17 +13,11 @@ String candleRemaining(DateTime now, int intervalSeconds) {
   return left.inHours > 0 ? '${two(left.inHours)}:$tail' : tail;
 }
 
-/// Tempo restante da vela. Só este selo se redesenha a cada segundo, e só com
+/// Tempo restante da vela, ao lado do rótulo que diz qual é ela. Só este selo se redesenha a cada segundo, e só com
 /// a tela à vista.
 class CntCandleCountdown extends StatefulWidget {
-  const CntCandleCountdown({
-    super.key,
-    required this.label,
-    required this.intervalSeconds,
-  });
+  const CntCandleCountdown({super.key, required this.intervalSeconds});
 
-  /// "Vela diária", "Vela de 5 min".
-  final String label;
   final int intervalSeconds;
 
   @override
@@ -49,7 +42,6 @@ class _CntCandleCountdownState extends VisibleScreenState<CntCandleCountdown> {
   }
 
   @override
-  Widget build(BuildContext context) => CntBadge(
-    '${widget.label} · ${candleRemaining(clock.now(), widget.intervalSeconds)}',
-  );
+  Widget build(BuildContext context) =>
+      Text(candleRemaining(clock.now(), widget.intervalSeconds));
 }

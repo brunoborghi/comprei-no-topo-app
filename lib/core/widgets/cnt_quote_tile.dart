@@ -140,7 +140,11 @@ class CntQuoteTile extends StatelessWidget {
             alignment: _layout == _QuoteLayout.row
                 ? Alignment.centerRight
                 : Alignment.centerLeft,
-            child: CntRollingNumber(price, format: format),
+            child: CntRollingNumber(
+              price,
+              format: format,
+              flash: _layout == _QuoteLayout.tile,
+            ),
           );
   }
 

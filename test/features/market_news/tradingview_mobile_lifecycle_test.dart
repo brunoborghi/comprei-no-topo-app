@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart_mobile.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -61,6 +62,10 @@ class _Controller extends PlatformWebViewController {
 
   void ready() => channel.onMessageReceived(
     const JavaScriptMessage(message: '{"type":"ready","data":null}'),
+  );
+
+  void panes(String data) => channel.onMessageReceived(
+    JavaScriptMessage(message: '{"type":"panes","data":$data}'),
   );
 
   void hover() => channel.onMessageReceived(
@@ -121,6 +126,42 @@ void main() {
     expect(controller.removed, ['CntChartBridge']);
     controller.hover();
     expect(updates, 0);
+  });
+
+  testWidgets('o título de cada painel segue a posição que a página informa', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: const CntTradingViewChart(
+          bars: [],
+          chartStyle: CntTvChartStyle.line,
+          indicators: CntTvIndicatorFlags(),
+          isIntraday: false,
+        ),
+      ),
+    );
+    final controller = platform.controller..registered.complete();
+    await tester.pump();
+    controller.ready();
+    // Sem a mensagem, o gráfico fica como antes.
+    expect(find.text('RSI 14'), findsNothing);
+
+    controller.panes(
+      '[{"name":"rsi","top":300,"height":90},'
+      '{"name":"macd","top":391.5,"height":90},{"name":"rsi"}]',
+    );
+    await tester.pump();
+    final top = tester.getTopLeft(find.byType(CntTradingViewChart)).dy;
+    expect(tester.getTopLeft(find.text('RSI 14')).dy - top, 304);
+    expect(tester.getTopLeft(find.text('MACD 12, 26, 9')).dy - top, 395.5);
+
+    controller.panes('[]');
+    await tester.pump();
+    expect(find.text('RSI 14'), findsNothing);
+    controller.panes('null');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('manda só o comando que a mudança pede', (tester) async {
