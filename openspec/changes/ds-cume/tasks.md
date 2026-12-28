@@ -473,3 +473,10 @@ As telas não foram alteradas, mas as que já usavam estes componentes mudam de 
 | 3.16 | "Como calculamos" não aparece: `CntTerm` não tem esse texto | Precisa de conteúdo |
 
 As telas não foram alteradas, fora o hífen trocado pelo sinal de menos em quatro rótulos, mas as que já usavam estes componentes mudam de aparência. Não houve conferência das telas reais, em aparelhos nem em `--profile`.
+
+### Decisões do planejador após o PR 3B (28/12/2026)
+
+- **Máscara de valores.** Vale [assinatura.md](assinatura.md) 2: cinco pontos na largura de cinco algarismos, sempre. Corrigir o trecho "a largura de um valor típico" de [componentes.md](componentes.md) no PR 3C.
+- **Fundo do logotipo.** Confirmado: branco sob a imagem nos dois temas, com borda `borderSubtle`. Os logotipos das empresas são feitos para fundo claro. O monograma segue em `elevated`. Corrigir o texto de componentes.md no PR 3C.
+- **"Como calculamos" na ajuda.** `CntTerm` ganha um campo opcional com esse texto e o balão só mostra a seção quando ele existe. O conteúdo entra com a origem dos números, na onda 10 (PR 10B).
+- **Commit `8d2b6ae`.** Ficou com um teste falhando, corrigido em `91d66aa`. Os dois entram juntos em qualquer revisão ou reversão.
