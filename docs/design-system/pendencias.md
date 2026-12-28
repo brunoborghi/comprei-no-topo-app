@@ -1,6 +1,6 @@
 # Pendências do design system
 
-O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão está em [tasks.md](../../openspec/changes/ds-cume/tasks.md), na seção "Desvios". Os números estão em [medidas.md](../../openspec/changes/ds-cume/evidencias/medidas.md).
+O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão está em [tasks.md](../../openspec/changes/archive/2026-12-28-ds-cume/tasks.md), na seção "Desvios". Os números estão em [medidas.md](../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/medidas.md).
 
 ## Tarefas abertas
 
@@ -17,7 +17,7 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 
 - `ux-experiencia-clara` e `ds-cume` fazem a mesma troca: retiram "Temas grafite sóbrio e papel quente" e acrescentam "Temas grafite sóbrio e claro neutro". A que for arquivada depois precisa perder essa parte do delta. A ordem prevista é `ux-experiencia-clara` antes.
 - Os originais de `tokens.md`, `componentes.md`, `graficos.md`, `padroes.md` e `acessibilidade.md` continuam na pasta da mudança. Até o arquivamento, uma correção vale nos dois lugares.
-- Os endereços desta pasta para `openspec/changes/ds-cume/` mudam com o arquivamento.
+- Os endereços desta pasta para `openspec/changes/archive/2026-12-28-ds-cume/` mudam com o arquivamento.
 
 ## Defeitos e alvos não atingidos
 
@@ -105,3 +105,10 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 
 - O job `integration` com o Chrome foi exercitado só no Windows. Conferir no primeiro PR.
 - As imagens de referência foram geradas no Windows. Se o Linux do CI der diferença, versionar as do artefato `golden-diff`.
+
+## Depois do arquivamento (28/12/2026)
+
+- A mudança `ds-cume` foi arquivada em `openspec/changes/archive/2026-12-28-ds-cume/` com cinco tarefas abertas: 0.1 e 9.7 (aparelho Android e iOS), a parte de Android da 9.6, 9.9 (teste com cinco pessoas) e 9.10 (concluída por este arquivamento).
+- A mudança aberta `ux-experiencia-clara` perdeu o bloco `MODIFIED "Chrome grafite no tema claro"`: ele repunha a moldura grafite no tema claro, que a `ds-cume` trocou pela moldura clara por decisão do responsável, e passou a reprovar a validação. Ela ainda traz `ADDED "Temas grafite sóbrio e claro neutro"`, requisito que agora já existe na especificação: o arquivamento dela vai recusar esse delta até ele ser retirado ou virar `MODIFIED`.
+- `openspec validate --all --strict` reprova 21 itens que já reprovavam em `main` antes do arquivamento (especificações antigas sem o formato estrito). Nenhum vem desta mudança.
+- As imagens de referência em `test/golden` são as do Linux do CI. Em Windows, 83 delas diferem na suavização de borda.

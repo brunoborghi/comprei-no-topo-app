@@ -42,7 +42,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue: '../../openspec/changes/ds-cume/evidencias/onda8/8.5',
+  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda8/8.5',
 );
 
 class _Portfolio extends Mock implements PortfolioBloc {}

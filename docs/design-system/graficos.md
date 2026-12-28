@@ -133,7 +133,7 @@ A linha se revela da esquerda para a direita por um recorte sobre o `RepaintBoun
 
 ### 3.1 O topo (`CntSummitChart`)
 
-Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [assinatura.md](../../openspec/changes/ds-cume/assinatura.md) 1.1 e 1.2.
+Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [assinatura.md](../../openspec/changes/archive/2026-12-28-ds-cume/assinatura.md) 1.1 e 1.2.
 
 **Pergunta:** quanto tenho, como cheguei até aqui e quão longe estou do topo?
 
@@ -347,7 +347,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Algoritmo | Quadriculação (squarified) em Dart puro, em `lib/core/utils/cnt_treemap_layout.dart`, com teste de proporção e de estabilidade |
 | Máscara | A área é o peso relativo, então continua visível. O tooltip mostra só o percentual |
 | Celular | Altura de 280, e o toque abre uma folha com o detalhe |
-| Decisão pendente | Se substitui ou acompanha as listas de altas e quedas na Visão geral (pergunta 3 do [design.md](../../openspec/changes/ds-cume/design.md)) |
+| Decisão pendente | Se substitui ou acompanha as listas de altas e quedas na Visão geral (pergunta 3 do [design.md](../../openspec/changes/archive/2026-12-28-ds-cume/design.md)) |
 
 ### 4.11 CntReturnsTable
 
@@ -355,7 +355,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 
 | | |
 |---|---|
-| Desenho | As medidas de [lentes.md](../../openspec/changes/ds-cume/lentes.md) 5.1: anos nas linhas, doze meses, "Ano" e "CDI". Célula de 30 px, raio 4, vão de 2 |
+| Desenho | As medidas de [lentes.md](../../openspec/changes/archive/2026-12-28-ds-cume/lentes.md) 5.1: anos nas linhas, doze meses, "Ano" e "CDI". Célula de 30 px, raio 4, vão de 2 |
 | Cor | Escala `gainLoss` em sete passos, com o meio em `elevated`. Satura em −3% e +3%. "Ano" e "CDI" não têm cor |
 | Texto | `caption` em peso 600, com sinal e uma casa. Tinta escolhida pela luminância do fundo |
 | Mês em andamento | Borda tracejada 3-3 em `borderStrong`. Não entra em "Ano" nem na frase |
@@ -372,7 +372,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 
 | | |
 |---|---|
-| Desenho | As medidas de [lentes.md](../../openspec/changes/ds-cume/lentes.md) 5.2, em `ScatterChart` do `fl_chart` |
+| Desenho | As medidas de [lentes.md](../../openspec/changes/archive/2026-12-28-ds-cume/lentes.md) 5.2, em `ScatterChart` do `fl_chart` |
 | Rótulos | Diretos, em `caption`, afastados entre si. O que não couber fica sem rótulo e aparece no foco |
 | Eixos | "Oscilação em 12 meses" e "Rentabilidade em 12 meses", a partir de zero no X. Linha do zero do Y em `borderStrong` |
 | Frase | "Ações BR renderam mais que a carteira com oscilação maior." Fala da classe de maior peso |
@@ -433,7 +433,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 
 | | |
 |---|---|
-| Desenho | As medidas de [lentes.md](../../openspec/changes/ds-cume/lentes.md) 5.3: seis quadros de 120 px, com a mesma escala de tempo e cada um com a própria escala de valor, a partir do zero |
+| Desenho | As medidas de [lentes.md](../../openspec/changes/archive/2026-12-28-ds-cume/lentes.md) 5.3: seis quadros de 120 px, com a mesma escala de tempo e cada um com a própria escala de valor, a partir do zero |
 | Cabeçalho | Nome em `label`, último valor em `kpiSm`, crescimento composto de 5 anos em `CntDelta`. Se um dos extremos é negativo ou zero, não há crescimento: "—" |
 | Frase | "Receita cresceu 9% ao ano e o lucro, 12%, em 5 anos." |
 | Cursor | Um só para os seis. O quadro sob o ponteiro mostra o ano, e os seis trocam o último valor pelo do ano |

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Confere o arquivo embarcado, como em
-/// `openspec/changes/ds-cume/prova/fonte_test.dart`. Um recorte futuro da
+/// `openspec/changes/archive/2026-12-28-ds-cume/prova/fonte_test.dart`. Um recorte futuro da
 /// fonte precisa passar aqui sem mudança.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

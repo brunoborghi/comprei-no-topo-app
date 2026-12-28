@@ -41,3 +41,19 @@ O documento web de produção MUST declarar o viewport do dispositivo. O login e
 - **WHEN** o login ou o shell renderiza
 - **THEN** o layout usa a largura do dispositivo
 - **AND** o CTA de Google e a barra inferior permanecem alcançáveis
+
+### Requirement: Entrada com a linguagem Cume
+A tela de entrada e o painel de primeiro acesso MUST usar a fonte de display nos títulos. A ilustração do alfinete, a animação de abertura e o logotipo MUST NOT mudar de desenho.
+
+#### Scenario: Primeira pintura na Web
+- **WHEN** a página carrega antes do Flutter
+- **THEN** a cor de fundo inicial é a do canvas do tema ativo
+- **AND** não há troca perceptível de cor quando o Flutter assume
+
+#### Scenario: Entrada sem rede para fontes
+- **WHEN** a tela de entrada é exibida
+- **THEN** o título usa a fonte de display embarcada
+
+#### Scenario: Conta fora da lista de acesso
+- **WHEN** a pessoa entra com uma conta sem acesso
+- **THEN** a tela mostra a ilustração, o motivo, o e-mail usado e a ação "Entrar com outra conta"

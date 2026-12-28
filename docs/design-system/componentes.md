@@ -478,7 +478,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 
 ### CntDataGrid — Novo (onda 10)
 
-A bancada de Meus ativos. A tarefa 10.1 recusou o pacote de rolagem em dois eixos ([medidas](../../openspec/changes/ds-cume/evidencias/medidas.md)): não há coluna presa e a rolagem é só vertical.
+A bancada de Meus ativos. A tarefa 10.1 recusou o pacote de rolagem em dois eixos ([medidas](../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/medidas.md)): não há coluna presa e a rolagem é só vertical.
 
 | | |
 |---|---|
@@ -489,7 +489,7 @@ A bancada de Meus ativos. A tarefa 10.1 recusou o pacote de rolagem em dois eixo
 | Micro-barra | Peso e rendimento: 2 px sob o número, em `primary` a 40%, relativa ao maior da coluna |
 | Linha em foco | Fundo `hover`, contorno de foco de 2 px para dentro. A coluna sob o cursor ganha uma régua de 1 px em `borderSubtle` |
 | Rodapé | Total do saldo e médias ponderadas pelo peso, em `bodyStrong`. Presa |
-| Teclado | A tabela de [lentes.md](../../openspec/changes/ds-cume/lentes.md) 4.2. Um só ponto de tabulação para a tabela; as setas andam por dentro |
+| Teclado | A tabela de [lentes.md](../../openspec/changes/archive/2026-12-28-ds-cume/lentes.md) 4.2. Um só ponto de tabulação para a tabela; as setas andam por dentro |
 | Estados | Os da tabela comum. Esqueleto com a forma das colunas |
 | Valores ocultos | Dinheiro e quantidade em cinco pontos. Percentual e cotação continuam |
 | Acessibilidade | Cada linha é um item com o ativo primeiro e as colunas visíveis em ordem. A ordenação é anunciada |
@@ -723,7 +723,7 @@ Em nenhum outro lugar. Card, menu, título e navegação não levam alfinete.
 | Tamanhos | `inline` 96 por 48, `section` 160 por 80, `page` 240 por 120 |
 | Cores | Linha em `primary`; alfinete em `pin`; nível em `topLevel`, réguas em `textPrimary` a 5%. Em alto contraste, linha em `textPrimary` |
 | Regras | Estática. Nunca atrás de número ou tabela. Fora da árvore de leitura. Um recorte por região |
-| Desempenho | Pintada uma vez, dentro de `RepaintBoundary`. Provado em [prova/prova.png](../../openspec/changes/ds-cume/prova/prova.png) |
+| Desempenho | Pintada uma vez, dentro de `RepaintBoundary`. Provado em [prova/prova.png](../../openspec/changes/archive/2026-12-28-ds-cume/prova/prova.png) |
 
 ### CntPinChart — Mantido
 

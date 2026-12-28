@@ -127,21 +127,6 @@ Administration MUST appear only for authorized accounts.
 - **THEN** o cabeçalho usa o nome curto `Notícias` em uma linha
 - **AND** a rota continua `/noticias`
 
-### Requirement: Chrome grafite no tema claro
-No tema claro, sidebar, header e bottom bar MUST usar chrome grafite com texto, muted, acento e borda próprios. Conteúdo, drawers, command bar e sheets MUST permanecer em papel. O CTA `Lançar` no chrome MUST usar o roxo de CTA do tema escuro para separar-se do grafite.
-
-#### Scenario: Desktop claro com lombada e header grafite
-- **GIVEN** viewport `>= 768px` e tema claro
-- **WHEN** o shell renderiza
-- **THEN** sidebar e header usam chrome grafite com texto claro
-- **AND** a área de conteúdo permanece no branco do tema claro
-
-#### Scenario: Mobile claro emoldurado
-- **GIVEN** viewport `< 768px` e tema claro
-- **WHEN** o shell renderiza
-- **THEN** header e bottom bar usam chrome grafite
-- **AND** o sheet `Mais` e os demais overlays de conteúdo permanecem em papel
-
 ### Requirement: Preferências de acessibilidade no menu do usuário
 O menu `Conta, Nuvem & Preferências` MUST oferecer tamanho de texto (`100`, `115`, `130`, `150`, `200`), alto contraste, reduzir movimento e densidade (`confortavel`, `compacta`), além de tema e privacidade. A escala efetiva de texto MUST ser o máximo entre a escala do sistema e a escolha do menu. Reduzir movimento MUST valer se o menu ou o sistema pedirem. Alto contraste MUST modificar o tema ativo, sem criar um terceiro tema.
 
