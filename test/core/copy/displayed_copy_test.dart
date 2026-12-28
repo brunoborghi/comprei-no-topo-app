@@ -43,8 +43,6 @@ const _exceptions = <String, String>{
   'lib/core/widgets/cnt_analytical_charts.dart': 'código do índice',
   'lib/features/market_news/presentation/bloc/market_indices_bloc.dart':
       'código do índice',
-  'lib/features/market_news/presentation/widgets/market_indices_and_news_row.dart':
-      'código do índice',
   'lib/features/market_news/presentation/widgets/tradingview/':
       'código do índice',
   'lib/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart':

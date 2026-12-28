@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -98,4 +99,52 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('falha não vira lista vazia e a leitura pode ser refeita', (
+    tester,
+  ) async {
+    final repo = _Market();
+    var news = 0, focus = 0;
+    when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+        .thenAnswer((_) async {
+          focus++;
+          return const Err(NetworkFailure());
+        });
+    when(
+      () => repo.fetchNews(
+        read: any(named: 'read'),
+        portfolioTickers: any(named: 'portfolioTickers'),
+      ),
+    ).thenAnswer(
+      (_) async => ++news == 1
+          ? const Err(NetworkFailure())
+          : Success([_headline('Voltou')]),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MarketIndicesAndNewsRow(
+              repository: repo,
+              liveQuotes: const {},
+              isWide: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma notícia disponível no momento.'), findsNothing);
+    expect(find.textContaining('as notícias'), findsWidgets);
+    expect(find.textContaining('o Boletim Focus'), findsWidgets);
+
+    final retry = find.text('Tentar de novo').last;
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Voltou'), findsOneWidget);
+    expect((news, focus), (2, 1), reason: 'só a parte que falhou é refeita');
+    expect(tester.takeException(), isNull);
+  });
 }

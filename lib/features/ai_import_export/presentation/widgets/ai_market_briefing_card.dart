@@ -12,7 +12,13 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 
 /// Resumo do dia card embedded in `Notícias e Focus`.
 class AiMarketBriefingCard extends StatelessWidget {
@@ -96,53 +102,59 @@ class _AiMarketBriefingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-
+    final t = context.cntText;
     return BlocBuilder<AiAnalystBloc, AiAnalystState>(
       builder: (context, state) {
         final briefing = state.briefing;
         final isLoading = state.briefingStatus == AiLoadStatus.loading;
+        final error = state.briefingError;
 
-        return CntSectionCard(
-          embedded: true,
-          title: 'Resumo do dia',
-          action: OutlinedButton.icon(
-            onPressed: isLoading
-                ? null
-                : () => _trigger(context, forceRefresh: briefing != null),
-            icon: const Icon(LucideIcons.sparkles, size: 18),
-            label: Text(
-              isLoading
-                  ? 'Gerando...'
-                  : (briefing == null ? 'Gerar resumo' : 'Atualizar'),
-            ),
-          ),
+        return CntCardSurface(
+          tone: CntCardTone.featured,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: context.cntDensity.titleGap,
             children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: CntSpace.x3,
+                runSpacing: CntSpace.x2,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text('Resumo do dia', style: t.sectionTitle),
+                  ),
+                  CntButton.secondary(
+                    label: briefing == null ? 'Gerar resumo' : 'Atualizar',
+                    icon: LucideIcons.sparkles,
+                    size: CntControlSize.sm,
+                    loading: isLoading,
+                    loadingLabel: 'Gerando…',
+                    onPressed: () =>
+                        _trigger(context, forceRefresh: briefing != null),
+                  ),
+                ],
+              ),
               if (isLoading && briefing == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: AiReportLoading(briefing: true),
-                )
-              else if (state.briefingError != null) ...[
-                Text(
-                  state.briefingError!.message,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: c.negative),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: () => _trigger(context, forceRefresh: true),
-                  child: const Text('Tentar novamente'),
-                ),
-              ] else if (briefing == null)
-                Text(
-                  'Uma IA resume as manchetes do dia e o que elas podem mudar na sua carteira. $_sentToAi',
-                  style: Theme.of(context).textTheme.bodySmall,
-                )
-              else
-                AiBriefingContent(briefing),
+                const AiReportLoading(briefing: true)
+              else ...[
+                if (error != null)
+                  CntLoadFailure(
+                    subject: 'o resumo do dia',
+                    cause: error.message,
+                    stale: briefing != null,
+                    size: CntStateSize.inline,
+                    onRetry: () => _trigger(context, forceRefresh: true),
+                  ),
+                if (briefing != null)
+                  AiBriefingContent(briefing)
+                else if (error == null)
+                  Text(
+                    'Uma IA resume as manchetes do dia e o que elas podem mudar na sua carteira. $_sentToAi',
+                    style: t.body.copyWith(color: context.cnt.textSecondary),
+                  ),
+              ],
             ],
           ),
         );
@@ -163,75 +175,107 @@ class AiBriefingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.cntText;
-    Widget section(String title, List<String> lines) => Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
-        children: [
-          Text(title, style: t.labelSemiBold),
-          for (final line in lines) Text(line, style: t.body),
-        ],
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final c = context.cnt, t = context.cntText;
+    Widget section(String title, IconData icon, List<String> lines) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x1_5,
       children: [
-        Text(briefing.headline, style: t.bodySemiBold),
-        if (briefing.sentiment.trim().isNotEmpty)
-          Text('Tom do dia: ${briefing.sentiment}', style: t.label),
-        const SizedBox(height: 6),
-        Text(briefing.summary, style: t.body),
-        if (briefing.portfolioImpact.isNotEmpty)
-          section('Impacto na carteira', [briefing.portfolioImpact]),
-        if (briefing.watchToday.isNotEmpty)
-          section('O que acompanhar', [
-            for (final item in briefing.watchToday) '• $item',
-          ]),
-        if (briefing.macroHighlights.isNotEmpty)
-          section('Na economia', [
-            for (final item in briefing.macroHighlights) '• $item',
-          ]),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          icon: const Icon(LucideIcons.info, size: 16),
-          label: const Text('Sobre este resumo'),
-          onPressed: () => showCntRightDrawer<void>(
-            context: context,
-            title: 'Sobre este resumo',
-            body: Builder(
-              builder: (context) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (name, value) in [
-                    (
-                      'Gerado em',
-                      CntFormat.dateTimeBr(
-                        briefing.generatedAt.toIso8601String(),
-                      ),
-                    ),
-                    ('Modelo de IA', briefing.model),
-                    if (briefing.usedFallback)
-                      (
-                        'Modelo alternativo',
-                        'O principal não respondeu a tempo.',
-                      ),
-                    if (briefing.cached)
-                      ('Reaproveitado', 'É a resposta de um pedido recente.'),
-                    ('Dados enviados', _sentToAi),
-                  ]) ...[
-                    Text(name, style: context.cntText.label),
-                    const SizedBox(height: 2),
-                    Text(value, style: context.cntText.body),
-                    const SizedBox(height: 14),
-                  ],
-                  Text(
-                    'A IA pode errar. Confira as manchetes antes de decidir.',
-                    style: context.cntText.label,
-                  ),
-                ],
+        Text(title, style: t.bodyStrong),
+        for (final line in lines)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x2,
+            children: [
+              // Na primeira linha do texto, também com ele ampliado.
+              SizedBox(
+                height: MediaQuery.textScalerOf(context)
+                    .scale(t.body.fontSize! * t.body.height!),
+                child: Icon(icon, size: CntSize.iconSm, color: c.accent),
               ),
+              Expanded(child: Text(line, style: t.body)),
+            ],
+          ),
+      ],
+    );
+    final tone = briefing.sentiment.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CntSpace.x2,
+          children: [
+            Text(briefing.headline, style: t.bodyStrong),
+            if (tone.isNotEmpty) CntBadge('Tom do dia: $tone'),
+            Text(briefing.summary, style: t.body),
+          ],
+        ),
+        if (briefing.portfolioImpact.isNotEmpty)
+          section('Impacto na carteira', LucideIcons.briefcase, [
+            briefing.portfolioImpact,
+          ]),
+        if (briefing.watchToday.isNotEmpty)
+          section('O que acompanhar', LucideIcons.eye, briefing.watchToday),
+        if (briefing.macroHighlights.isNotEmpty)
+          section(
+            'Na economia',
+            LucideIcons.landmark,
+            briefing.macroHighlights,
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CntPopover(
+            announce: true,
+            builder: (context, node, toggle, open) => CntButton.quiet(
+              label: 'Sobre este resumo',
+              icon: CntIcons.info,
+              size: CntControlSize.sm,
+              focusNode: node,
+              selected: open,
+              onPressed: toggle,
+            ),
+            content: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: CntSpace.x3,
+              children: [
+                for (final (name, value) in [
+                  (
+                    'Gerado em',
+                    CntFormat.dateTimeBr(
+                      briefing.generatedAt.toIso8601String(),
+                    ),
+                  ),
+                  ('Modelo de IA', briefing.model),
+                  if (briefing.usedFallback)
+                    (
+                      'Modelo alternativo',
+                      'O principal não respondeu a tempo.',
+                    ),
+                  if (briefing.cached)
+                    ('Reaproveitado', 'É a resposta de um pedido recente.'),
+                  ('Dados enviados', _sentToAi),
+                ])
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: context.cntText.caption.copyWith(
+                          color: context.cnt.textSecondary,
+                        ),
+                      ),
+                      Text(value, style: context.cntText.body),
+                    ],
+                  ),
+                Text(
+                  'A IA pode errar. Confira as manchetes antes de decidir.',
+                  style: context.cntText.caption.copyWith(
+                    color: context.cnt.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
