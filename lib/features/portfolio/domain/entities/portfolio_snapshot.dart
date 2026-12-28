@@ -43,8 +43,9 @@ final class AssetClassPerformanceSummaryEntity extends Equatable {
   final double balanceBrl;
   final double investedBrl;
   final double weightPct;
-  final double variationPct;
-  final double profitabilityPct;
+  // Null when no position of the class is priced.
+  final double? variationPct;
+  final double? profitabilityPct;
 
   @override
   List<Object?> get props => [

@@ -140,7 +140,8 @@ final class PortfolioAssetEntity extends Equatable {
   bool get hasPricingGap =>
       pricing != null &&
       (pricing!['valueBrl'] == null || pricing!['costBrl'] == null);
-  bool get estimatedCost => pricing?['costSource'] == 'ptax';
+  bool get estimatedCost =>
+      pricing?['costSource'] == 'ptax' || pricing?['costEstimate'] == 'ptax';
   bool get estimatedValuation =>
       !hasPricingGap &&
       const {'curve', 'monthly_close'}.contains(pricing?['method']);

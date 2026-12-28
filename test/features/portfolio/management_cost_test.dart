@@ -132,5 +132,15 @@ void main() {
     final confirmed = (await client.fetchPortfolio()).assets.single;
     expect(confirmed.investedBrl, 290);
     expect(confirmed.estimatedCost, isFalse);
+    // The API now converts the cost itself and says so.
+    asset['pricing'] = {
+      'valueBrl': 330,
+      'costBrl': 290,
+      'costEstimate': 'ptax',
+    };
+    final converted = (await client.fetchPortfolio()).assets.single;
+    expect(converted.investedBrl, 290);
+    expect(converted.estimatedCost, isTrue);
+    expect(converted.pricingLabel, contains('dólar oficial'));
   });
 }

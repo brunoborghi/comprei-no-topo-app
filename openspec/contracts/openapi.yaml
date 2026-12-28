@@ -3119,6 +3119,7 @@ components:
     PricingBasis:
       type: object
       properties:
+        costEstimate: { type: [string, 'null'], description: "`ptax` quando o custo em reais foi convertido pela PTAX de venda da data de cada compra." }
         estimatedAfter: { type: [string, 'null'], format: date, description: Último CDI publicado antes do trecho estimado pela taxa anual de referência da curva. }
         model: { type: string }
         method: { type: string }
@@ -3174,8 +3175,8 @@ components:
         balanceBrl: { type: number }
         investedBrl: { type: number }
         weightPct: { type: number }
-        variationPct: { type: number }
-        profitabilityPct: { type: number }
+        variationPct: { type: [number, 'null'], description: Nulo quando nenhuma posição da classe tem preço. }
+        profitabilityPct: { type: [number, 'null'], description: Nulo quando nenhuma posição da classe tem preço. }
 
     MonthlyProfitabilityPoint:
       type: object
