@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 
@@ -639,7 +640,17 @@ class _AssetsPageState extends State<AssetsPage> {
   }) {
     final report = readState.snapshot.returnReport;
     double? classReturn = group.profitabilityPct;
-    if (report != null) {
+    String? note;
+    if (report?.classReturns != null) {
+      // The management summary is the only source once the API publishes it.
+      final summary = report!.classReturn(group.assetClass.label);
+      classReturn = summary?.linkedPct;
+      note = classReturnNote(
+        quality: summary?.linkedQuality,
+        blockedMonths: summary?.blockedMonths ?? 0,
+        blocker: summary?.blocker,
+      );
+    } else if (report != null) {
       classReturn = null;
       for (final series in report.classes) {
         if (series.key != group.assetClass.label) continue;
@@ -650,6 +661,7 @@ class _AssetsPageState extends State<AssetsPage> {
     return AssetClassRow(
       group: group,
       classReturn: classReturn,
+      returnNote: note,
       masked: isMasked,
       expanded: expanded,
       onToggle: onToggle,
