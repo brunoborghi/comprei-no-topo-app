@@ -180,20 +180,25 @@ Future<PrivacyCubit> _open(
 
 void main() {
   for (final playful in [true, false]) {
-    testWidgets('O aviso de novo topo segue o tom escolhido · $playful', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      getIt.registerSingleton<DevicePreferences>(
-        SharedDevicePreferences(await SharedPreferences.getInstance()),
-      );
-      addTearDown(() => getIt.unregister<DevicePreferences>());
-      await _open(tester, width: 1200, playful: playful, longHistory: true);
-      expect(
-        find.text(playful ? 'Novo topo. Desta vez ele é seu.' : 'Novo topo.'),
-        findsOneWidget,
-      );
-    });
+    testWidgets(
+      'O aviso de novo topo segue o tom e aparece uma vez · $playful',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        getIt.registerSingleton<DevicePreferences>(
+          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        );
+        addTearDown(() => getIt.unregister<DevicePreferences>());
+        final notice = find.text(
+          playful ? 'Novo topo. Desta vez ele é seu.' : 'Novo topo.',
+        );
+        await _open(tester, width: 1200, playful: playful, longHistory: true);
+        expect(notice, findsOneWidget);
+        // Outra abertura da tela, no mesmo mês de topo.
+        await tester.pumpWidget(const SizedBox());
+        await _open(tester, width: 1200, playful: playful, longHistory: true);
+        expect(notice, findsNothing);
+      },
+    );
   }
 
   testWidgets('a carteira recebe apenas alertas ativos do próprio titular', (

@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -203,6 +207,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SmartImportExportSheet), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('A importação concluída é festejada uma vez por arquivo', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.reset);
+    final portfolio = _Portfolio();
+    when(() => portfolio.state)
+        .thenReturn(const PortfolioState(ownerId: 'titular'));
+    getIt
+      ..registerSingleton<DevicePreferences>(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      )
+      ..registerFactory<FileExportBloc>(testFileExportBloc);
+    addTearDown(getIt.reset);
+
+    Future<bool> celebrates(SmartImportCompleted done) async {
+      final importer = _Import();
+      whenListen(
+        importer,
+        Stream<SmartImportState>.value(done),
+        initialState: const SmartImportIdle(),
+      );
+      when(importer.close).thenAnswer((_) async {});
+      await tester.pumpWidget(
+        AppPortfolioScope.value(
+          value: portfolio,
+          child: BlocProvider.value(
+            value: privacy,
+            child: MaterialApp(
+              theme: CntTheme.light(),
+              home: Scaffold(
+                body: SmartImportExportSheet(importFactory: () => importer),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Importação concluída'), findsOneWidget);
+      final wave = tester.widget<CntPinArt>(find.byType(CntPinArt)).ripple;
+      if (wave != null) expect(wave.value, 1);
+      await tester.pumpWidget(const SizedBox());
+      return wave != null;
+    }
+
+    SmartImportCompleted done(String? batch, {int count = 3}) =>
+        SmartImportCompleted(
+          importedCount: count,
+          ignoredCount: 0,
+          batch: batch,
+        );
+    expect(await celebrates(done('a')), isTrue);
+    expect(await celebrates(done('a')), isFalse);
+    expect(await celebrates(done('b')), isTrue);
+    // Já estava importado, ou nada entrou.
+    expect(await celebrates(done(null)), isFalse);
+    expect(await celebrates(done('c', count: 0)), isFalse);
+    addTearDown(privacy.close);
   });
 
   for (final width in [390.0, 1200.0]) {

@@ -116,6 +116,7 @@ class CntStateLayout extends StatelessWidget {
     this.detail,
     this.tone = CntTone.neutral,
     this.scene,
+    this.art,
     this.actions = const [],
   });
 
@@ -130,6 +131,9 @@ class CntStateLayout extends StatelessWidget {
   final IconData icon;
   final CntTone tone;
   final CntPinScene? scene;
+
+  /// No lugar de [scene], quando a arte se move.
+  final Widget? art;
   final List<Widget> actions;
 
   @override
@@ -183,7 +187,9 @@ class CntStateLayout extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (scene != null)
+              if (art != null)
+                art!
+              else if (scene != null)
                 CntPinArt(scene!, size: size.art!)
               else
                 CntIcon(icon, size: CntIconSize.xl, tone: tone),

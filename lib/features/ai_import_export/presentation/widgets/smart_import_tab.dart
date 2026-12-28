@@ -17,6 +17,9 @@ class _SmartImportTabState extends State<_SmartImportTab>
   /// A pessoa mudou a ação de alguma linha.
   bool _edited = false;
   bool _asking = false;
+
+  /// A onda do ponto de chegada, na conclusão que acabou de acontecer.
+  bool _celebrate = false;
   String? _dropError;
 
   @override
@@ -85,6 +88,9 @@ class _SmartImportTabState extends State<_SmartImportTab>
         if (state is! SmartImportReviewingProposal && _edited) {
           setState(() => _edited = false);
         }
+        if (state is SmartImportCompleted) {
+          _celebrate = _firstTime(state, origin.ownerId);
+        }
         if (state is SmartImportCompleted ||
             (state is SmartImportError && state.refresh)) {
           context.read<PortfolioRefresh>().reloadAfterImport(origin);
@@ -113,6 +119,20 @@ class _SmartImportTabState extends State<_SmartImportTab>
               ),
       ),
     );
+  }
+
+  /// Um dos quatro momentos: uma vez por arquivo enviado neste aparelho.
+  bool _firstTime(SmartImportCompleted state, String owner) {
+    final preferences = ScreenFactory.devicePreferences();
+    if (preferences == null ||
+        state.batch == null ||
+        state.importedCount == 0) {
+      return false;
+    }
+    final event = 'importacao/$owner/${state.batch}';
+    if (preferences.momentSeen(event)) return false;
+    unawaited(preferences.markMomentSeen(event));
+    return true;
   }
 
   Widget _stage(SmartImportState state) {
@@ -145,8 +165,10 @@ class _SmartImportTabState extends State<_SmartImportTab>
       ),
       SmartImportCompleted(:final importedCount, :final ignoredCount) => Column(
         children: [
-          CntEmptyState(
-            kind: CntEmptyKind.done,
+          CntStateLayout(
+            size: CntStateSize.section,
+            icon: CntIcons.success,
+            art: CntMomentArt(size: CntPinArtSize.inline, play: _celebrate),
             title: 'Importação concluída',
             message: '$importedCount importados · $ignoredCount ignorados',
           ),

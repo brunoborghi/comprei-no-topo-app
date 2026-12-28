@@ -385,6 +385,9 @@ class _ToastFrameState extends State<_ToastFrame> {
   late final _latest = CntToast._latest[widget.animation]!;
   Timer? _timer;
   bool _hovered = false, _focused = false;
+
+  /// Já está saindo: o que vier depois não é mais com este aviso.
+  bool _leaving = false;
   late final _curve = CurvedAnimation(
     parent: widget.animation,
     curve: CntMotion.enter,
@@ -395,6 +398,7 @@ class _ToastFrameState extends State<_ToastFrame> {
   void initState() {
     super.initState();
     _latest.addListener(_yield);
+    widget.animation.addStatusListener(_watch);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _run();
@@ -405,13 +409,18 @@ class _ToastFrameState extends State<_ToastFrame> {
   @override
   void dispose() {
     _latest.removeListener(_yield);
+    widget.animation.removeStatusListener(_watch);
     _timer?.cancel();
     _curve.dispose();
     super.dispose();
   }
 
+  void _watch(AnimationStatus status) {
+    if (!status.isForwardOrCompleted) _leaving = true;
+  }
+
   void _yield() {
-    if (_latest.value > widget.order) {
+    if (!_leaving && _latest.value > widget.order) {
       _hide(SnackBarClosedReason.remove);
     }
   }

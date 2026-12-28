@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
@@ -18,6 +20,9 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
@@ -178,36 +183,27 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               final txId = state.undoTransactionId;
               final ownerId = state.ownerId;
               final bloc = context.read<PortfolioBloc>();
-              _scaffoldMessengerKey.currentState
-                ?..hideCurrentSnackBar()
-                ..showSnackBar(
-                  cntSnackBar(
-                    state.readFailed
-                        ? 'Movimentação confirmada. Atualize a carteira para conferir os saldos.'
-                        : recordedMessage(
-                            state,
-                            masked: context.read<PrivacyCubit>().state,
-                          ),
-                    type: state.readFailed
-                        ? CntNoticeType.warning
-                        : CntNoticeType.success,
-                    action: txId == null
-                        ? null
-                        : SnackBarAction(
-                            label: 'Desfazer',
-                            onPressed: () {
-                              if (bloc.state.ownerId == ownerId &&
-                                  bloc.state.undoTransactionId == txId) {
-                                bloc.add(
-                                  PortfolioUndoLastTransactionRequested(
-                                    transactionId: txId,
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                  ),
-                );
+              final messenger = _scaffoldMessengerKey.currentState;
+              if (messenger == null) return;
+              announceRecord(
+                context,
+                messenger,
+                state,
+                masked: context.read<PrivacyCubit>().state,
+                preferences: ScreenFactory.devicePreferences(),
+                onUndo: txId == null
+                    ? null
+                    : () {
+                        if (bloc.state.ownerId == ownerId &&
+                            bloc.state.undoTransactionId == txId) {
+                          bloc.add(
+                            PortfolioUndoLastTransactionRequested(
+                              transactionId: txId,
+                            ),
+                          );
+                        }
+                      },
+              );
             },
           ),
           BlocListener<PortfolioBloc, PortfolioState>(
@@ -308,6 +304,59 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
       ),
     );
   }
+}
+
+/// O aviso do registro e, na primeira movimentação da conta, o destaque quando
+/// ele fecha. Um aviso novo toma o lugar do anterior, e aqui levaria junto o
+/// "Desfazer".
+void announceRecord(
+  BuildContext context,
+  ScaffoldMessengerState messenger,
+  PortfolioState state, {
+  required bool masked,
+  DevicePreferences? preferences,
+  VoidCallback? onUndo,
+}) {
+  CntHaptics.medium();
+  messenger.hideCurrentSnackBar();
+  final notice = messenger.showSnackBar(
+    cntSnackBar(
+      state.readFailed
+          ? 'Movimentação confirmada. Atualize a carteira para conferir os saldos.'
+          : recordedMessage(state, masked: masked),
+      type: state.readFailed ? CntNoticeType.warning : CntNoticeType.success,
+      action: onUndo == null
+          ? null
+          : SnackBarAction(label: 'Desfazer', onPressed: onUndo),
+    ),
+  );
+  final before = state.undoSnapshot;
+  if (preferences == null ||
+      state.readFailed ||
+      before == null ||
+      before.transactions.isNotEmpty ||
+      before.assets.isNotEmpty) {
+    return;
+  }
+  final event = 'primeiro-registro/${state.ownerId}';
+  unawaited(
+    notice.closed.then((reason) {
+      if (reason == SnackBarClosedReason.action ||
+          reason == SnackBarClosedReason.remove ||
+          !context.mounted ||
+          !messenger.mounted) {
+        return;
+      }
+      showCntMoment(
+        context,
+        messenger: messenger,
+        preferences: preferences,
+        event: event,
+        title: 'Seu primeiro registro',
+        message: 'A partir daqui, o app acompanha a sua carteira.',
+      );
+    }),
+  );
 }
 
 /// "Compra de 10 PETR4 registrada." Com valores ocultos, sem a quantidade.

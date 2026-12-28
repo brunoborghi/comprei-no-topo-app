@@ -218,10 +218,16 @@ final class SmartImportCompleted extends SmartImportState {
   const SmartImportCompleted({
     required this.importedCount,
     required this.ignoredCount,
+    this.batch,
   });
 
   final int importedCount;
   final int ignoredCount;
+
+  /// Identifica o arquivo que esta tela acabou de enviar, para o destaque
+  /// aparecer uma vez. Nulo quando ele já estava importado. Não diferencia dois
+  /// resultados.
+  final String? batch;
 
   @override
   List<Object?> get props => [importedCount, ignoredCount];
@@ -762,6 +768,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         SmartImportCompleted(
           importedCount: imported,
           ignoredCount: skippedByServer,
+          batch: _fileId,
         ),
       );
       return;
@@ -836,7 +843,11 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     }
 
     emit(
-      SmartImportCompleted(importedCount: imported, ignoredCount: ignoredCount),
+      SmartImportCompleted(
+        importedCount: imported,
+        ignoredCount: ignoredCount,
+        batch: _fileId,
+      ),
     );
   }
 

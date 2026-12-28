@@ -207,6 +207,7 @@ final feedbackStories = <CatalogStory>[
           ),
         ),
     ],
+    covers: ['CntMomentArt'],
   ),
   CatalogStory(
     'CntEmptyState',

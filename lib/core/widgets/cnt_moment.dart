@@ -24,11 +24,12 @@ bool showCntMoment(
   required String title,
   String? message,
   double? amount,
+  ScaffoldMessengerState? messenger,
 }) {
   if (preferences.momentSeen(event)) return false;
   // O registro vem antes, para duas chamadas seguidas não mostrarem duas vezes.
   unawaited(preferences.markMomentSeen(event));
-  ScaffoldMessenger.of(context).showSnackBar(
+  (messenger ?? ScaffoldMessenger.of(context)).showSnackBar(
     CntToast(
       duration: CntMoment.duration,
       content: CntMoment(title: title, message: message, amount: amount),
@@ -37,32 +38,34 @@ bool showCntMoment(
   return true;
 }
 
-/// Conteúdo do destaque. Abra com [showCntMoment].
-class CntMoment extends StatefulWidget {
-  const CntMoment({super.key, required this.title, this.message, this.amount});
+/// A arte do novo topo, com a onda única do ponto de chegada. Sem [play], e com
+/// movimento reduzido, fica parada.
+class CntMomentArt extends StatefulWidget {
+  const CntMomentArt({
+    super.key,
+    this.size = CntPinArtSize.section,
+    this.play = true,
+  });
 
-  static const duration = Duration(seconds: 6);
-
-  final String title;
-
-  /// Uma frase, sem valor: ela aparece também com os valores ocultos.
-  final String? message;
-
-  /// Completa o título ("Novo topo: R$ 189.400"). Some com valores ocultos.
-  final double? amount;
+  final CntPinArtSize size;
+  final bool play;
 
   @override
-  State<CntMoment> createState() => _CntMomentState();
+  State<CntMomentArt> createState() => _CntMomentArtState();
 }
 
-class _CntMomentState extends State<CntMoment>
+class _CntMomentArtState extends State<CntMomentArt>
     with SingleTickerProviderStateMixin {
   AnimationController? _ripple;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_ripple != null || MediaQuery.disableAnimationsOf(context)) return;
+    if (_ripple != null ||
+        !widget.play ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
     // Uma onda só, depois de o aviso chegar ao lugar.
     final CntMotion(:base, :ripple) = CntMotion.regular;
     _ripple = AnimationController(vsync: this, duration: base + ripple)
@@ -77,13 +80,10 @@ class _CntMomentState extends State<CntMoment>
 
   @override
   Widget build(BuildContext context) {
-    final t = context.cntText;
-    final masked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
     final CntMotion(:base, :ripple) = CntMotion.regular;
-    final amount = masked ? null : widget.amount;
-    final art = CntPinArt(
+    return CntPinArt(
       CntPinScene.novoTopo,
-      size: CntPinArtSize.inline,
+      size: widget.size,
       ripple: _ripple?.drive(
         CurveTween(
           curve: Interval(
@@ -93,6 +93,29 @@ class _CntMomentState extends State<CntMoment>
         ),
       ),
     );
+  }
+}
+
+/// Conteúdo do destaque. Abra com [showCntMoment].
+class CntMoment extends StatelessWidget {
+  const CntMoment({super.key, required this.title, this.message, this.amount});
+
+  static const duration = Duration(seconds: 6);
+
+  final String title;
+
+  /// Uma frase, sem valor: ela aparece também com os valores ocultos.
+  final String? message;
+
+  /// Completa o título ("Novo topo: R$ 189.400"). Some com valores ocultos.
+  final double? amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    final masked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
+    final amount = masked ? null : this.amount;
+    const art = CntMomentArt(size: CntPinArtSize.inline);
     final copy = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,11 +123,11 @@ class _CntMomentState extends State<CntMoment>
       children: [
         Text(
           amount == null
-              ? widget.title
-              : '${widget.title}: ${CntFormat.brl(amount, decimals: 0)}',
+              ? title
+              : '$title: ${CntFormat.brl(amount, decimals: 0)}',
           style: t.sectionTitle,
         ),
-        if (widget.message case final message?)
+        if (message case final message?)
           Text(
             message,
             style: t.body.copyWith(color: context.cnt.textSecondary),
