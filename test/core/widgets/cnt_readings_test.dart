@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_contribution.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_distribution.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_magic_number.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_period_returns.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_returns_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,6 +76,65 @@ void main() {
       handle.dispose();
     });
   }
+
+  // Janeiro de 2025 em diante; o último mês está em andamento.
+  List<CntMonthReturn> months(int count) => [
+    for (var i = 0; i < count; i++)
+      CntMonthReturn(
+        year: 2025 + i ~/ 12,
+        month: i % 12 + 1,
+        pct: i == 7 ? -3.1 : (i % 4 - 1) * .8,
+        open: i == count - 1,
+      ),
+  ];
+
+  testWidgets('meses positivos e pior mês ficam na tela sem a frase', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await show(tester, CntReturnsTable(months: months(16)));
+    expect(find.text('Meses positivos'), findsOneWidget);
+    expect(find.text('6 de 15'), findsOneWidget);
+    expect(find.text('Pior mês'), findsOneWidget);
+    expect(find.text('−3,1% · ago/25'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Pior mês\s+menos 3,1%, em agosto de 2025$'),
+      ),
+      findsOneWidget,
+    );
+    expect(text('meses positivos.'), findsNothing);
+    await show(tester, CntReturnsTable(months: months(16)), readings: true);
+    expect(
+      text('6 de 15 meses positivos. Pior mês: −3,1%, em agosto de 2025.'),
+      findsOneWidget,
+    );
+    expect(find.text('6 de 15'), findsOneWidget);
+    // Só o mês em andamento: não há o que contar.
+    await show(tester, CntReturnsTable(months: months(1)));
+    expect(find.text('Meses positivos'), findsNothing);
+    expect(find.text('Pior mês'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('a faixa central fica na tela sem a frase', (tester) async {
+    final handle = tester.ensureSemantics();
+    await show(tester, CntDistribution(months: months(16)));
+    expect(find.text('Faixa central (50%)'), findsOneWidget);
+    expect(find.text('−0,8% a +0,8%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Faixa central \(50%\)\s+menos 0,8% a \+0,8%$'),
+      ),
+      findsOneWidget,
+    );
+    expect(text('Metade dos meses'), findsNothing);
+    await show(tester, CntDistribution(months: months(16)), readings: true);
+    expect(text('Metade dos meses ficou entre −0,8% e +0,8%.'), findsOneWidget);
+    await show(tester, CntDistribution(months: months(12)));
+    expect(find.text('Faixa central (50%)'), findsNothing);
+    handle.dispose();
+  });
 
   testWidgets('dado que falta aparece sempre', (tester) async {
     for (final readings in [false, true]) {

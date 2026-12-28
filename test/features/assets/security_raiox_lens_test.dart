@@ -163,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     inOrder(tester, const [
       'Cotação',
-      'Operações',
+      'Compras',
       'Rentabilidade por período',
       'Risco',
       'Rentabilidade mensal',
@@ -174,6 +174,13 @@ void main() {
     expect(find.byType(CntPeriodReturns), findsOneWidget);
     expect(find.byType(CntReturnsTable), findsOneWidget);
     expect(find.byType(CntDistribution), findsOneWidget);
+    for (final label in [
+      'Meses positivos',
+      'Pior mês',
+      'Faixa central (50%)',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
     expect(find.byType(CntSummitChart), findsOneWidget);
     expect(find.byType(CntValuationStrip), findsNothing);
     expect(
@@ -311,6 +318,13 @@ void main() {
     );
     expect(find.byType(CntPeriodReturns), findsNothing);
     expect(find.byType(CntDistribution), findsNothing);
+    for (final label in [
+      'Meses positivos',
+      'Pior mês',
+      'Faixa central (50%)',
+    ]) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
     expect(find.text('Risco'), findsNothing);
     // Sem compra, as velas ainda vêm.
     expect(calls.candles, 1);
@@ -357,7 +371,7 @@ void main() {
     await show(tester, raioxAsset(raioxStock), marketOnly: true);
     expect(find.byType(PositionCandles), findsOneWidget);
     expect(find.text('Cotação'), findsOneWidget);
-    expect(find.text('Operações'), findsNothing);
+    expect(find.text('Compras'), findsNothing);
     expect(find.textContaining('Pontos: operações'), findsNothing);
     expect(find.byType(CntPeriodReturns), findsNothing);
     expect(find.byType(PositionSummit), findsNothing);

@@ -18,13 +18,23 @@ O rótulo de cada indicador MUST ser o termo ou a sigla usual do mercado, como D
 - **THEN** o rótulo é "Distância do topo", e não "Drawdown"
 
 ### Requirement: Leitura dos gráficos opcional
-A frase de um gráfico MUST aparecer na tela só com a preferência "Mostrar leitura dos gráficos", em Conta, guardada no aparelho e desligada por padrão. Sem a frase, o gráfico MUST NOT reservar o espaço dela.
+A frase de um gráfico MUST aparecer na tela só com a preferência "Mostrar leitura dos gráficos", em Conta, guardada no aparelho e desligada por padrão. Sem a frase, o gráfico MUST NOT reservar o espaço dela. A contagem de meses positivos, o pior mês e a faixa central dos meses MUST ficar na tela como indicadores, com o mesmo valor da frase, seja qual for a preferência.
 
 #### Scenario: Leitura desligada
 - **GIVEN** a preferência "Mostrar leitura dos gráficos" desligada
 - **WHEN** um gráfico com dados suficientes é exibido
 - **THEN** a frase não aparece na tela nem ocupa espaço
 - **AND** o leitor de tela a anuncia
+
+#### Scenario: Indicadores mensais sem a frase
+- **GIVEN** a preferência desligada e um ativo com 12 meses fechados ou mais
+- **WHEN** a rentabilidade mensal e a distribuição de retornos são exibidas
+- **THEN** "Meses positivos", "Pior mês" e "Faixa central (50%)" aparecem com rótulo e valor
+- **AND** continuam visíveis com valores ocultos
+
+#### Scenario: Indicadores mensais sem dado
+- **WHEN** não há mês fechado, ou há menos de 12 para a faixa central
+- **THEN** o indicador correspondente não aparece
 
 #### Scenario: Leitura ligada
 - **WHEN** a pessoa liga "Mostrar leitura dos gráficos" em Conta

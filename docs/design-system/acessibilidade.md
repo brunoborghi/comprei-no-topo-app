@@ -78,7 +78,7 @@ Resultado: `ok`, `falha` ou vazio quando não executado.
 |---|---|---|---|---|
 | Abrir pela lista | O painel anuncia o título, e o foco entra nele | Componente (`cnt_layers_test`) | Sim | |
 | Trocar a visão e a aba | Anuncia a escolhida. Cabeçalho e rolagem não mudam | Rolagem (`security_raiox_lens_test`) | Sim | |
-| Velas com as compras | Há outro caminho para as compras: aba Movimentações e "Operações" | Não | Sim. Ver a falha conhecida | |
+| Velas com as compras | Há outro caminho para as compras: aba Movimentações e "Compras" | Não | Sim. Ver a falha conhecida | |
 | Resultados em 10 anos | Uma frase por quadro. Setas andam no ano dos seis | Componente (`cnt_lens_b_test`) | Sim | |
 | Magic Number com valores ocultos | Não diz a quantidade nem a proporção | Sim | Sim | |
 

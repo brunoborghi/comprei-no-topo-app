@@ -7,12 +7,14 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_cells.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart'
@@ -75,7 +77,9 @@ class CntDistribution extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) {
         final closed = closedMonths(months);
-        final readout = distributionReadout([for (final m in closed) m.pct!]);
+        final returns = [for (final m in closed) m.pct!];
+        final readout = distributionReadout(returns);
+        final half = middleHalf(returns);
         if (box.maxWidth < 1) return const SizedBox.shrink();
         if (closed.length < monthsNeeded) return CntReadoutText(readout);
         return Column(
@@ -83,6 +87,7 @@ class CntDistribution extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x4,
           children: [
+            if (half != null) CntStatStrip(children: [_middle(half)]),
             ?CntReadoutText.optional(context, readout),
             _board(context, box.maxWidth, closed, readout),
           ],
@@ -90,6 +95,18 @@ class CntDistribution extends StatelessWidget {
       },
     ),
   );
+
+  static CntMetric _middle(({String low, String high}) half) {
+    final (:low, :high) = half;
+    final text = low == high ? low : '$low a $high';
+    return CntMetric(
+      label: 'Faixa central (50%)',
+      value: Text(
+        text,
+        semanticsLabel: text.replaceAll(CntFormat.minus, 'menos '),
+      ),
+    );
+  }
 
   Widget _board(
     BuildContext context,

@@ -16,10 +16,7 @@ void main() {
       'As classes trocaram de cor. O topo continua onde estava.',
     );
     expect(voice.purchasePin, 'Você comprou aqui');
-    expect(
-      voice.nearHigh,
-      'Perto da máxima de 52 semanas. Acontece nas melhores carteiras.',
-    );
+    expect(voice.nearHigh, 'Acontece nas melhores carteiras.');
     expect(CntSummitPhase.values.map(voice.moment), [
       'Novo topo',
       'Euforia',
@@ -34,7 +31,7 @@ void main() {
     expect(voice.emptyPortfolio, 'Sua carteira começa aqui.');
     expect(voice.newSummit, 'Novo topo.');
     expect(voice.classColors, 'As cores das classes mudaram.');
-    expect(voice.nearHigh, 'Perto da máxima de 52 semanas.');
+    expect(voice.nearHigh, isNull);
     expect(voice.purchasePin, isNull);
     expect(CntSummitPhase.values.map(voice.moment), everyElement(isNull));
     // A página não encontrada não muda.

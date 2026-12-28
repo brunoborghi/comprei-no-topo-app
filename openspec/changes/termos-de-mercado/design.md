@@ -60,7 +60,7 @@ Rótulos escritos fora de `CntTerm` seguem a mesma tabela. Outros a trocar onde 
 | Quanto custa | Valuation |
 | Quanto paga | Dividendos |
 | Negócio em 10 anos | Resultados (10 anos) |
-| Suas compras | Operações |
+| Suas compras | Compras |
 | Saúde e risco | Risco |
 | Mês a mês | Rentabilidade mensal |
 | Renda | Renda passiva |
@@ -78,6 +78,7 @@ O executor procura outros títulos de página, painel, seção e cartão em form
 - Nova preferência só no aparelho, no molde de `DevicePreferences`/`LensCubit`: "Mostrar leitura dos gráficos", em Conta, padrão desligado. Um `InheritedWidget` no molde de `CntVoice` leva o valor às peças; sem ele na árvore vale desligado.
 - Com a preferência desligada a peça não reserva a altura da frase.
 - Ficam visíveis sempre: avisos de estado (vazio, falha, pendente, dado parcial), o motivo de um valor ausente e as notas de estimativa ("Estimada"). Não são frase de leitura.
+- O dado que só a frase trazia vira indicador curto no próprio bloco, sempre na tela e da mesma conta da frase: "Meses positivos" e "Pior mês" em Rentabilidade mensal, "Faixa central (50%)" em Distribuição de retornos. Sem dado suficiente, o indicador não aparece.
 - Textos de apoio sob títulos de seção que só repetem o título ou descrevem o óbvio saem; o que explica uma regra ou um limite do dado fica. Cada remoção vai listada no relatório.
 
 ## 4. Lentes e tabela

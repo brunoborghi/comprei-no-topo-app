@@ -359,6 +359,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Cor | Escala `gainLoss` em sete passos, com o meio em `elevated`. Satura em −3% e +3%. "Ano" e "CDI" não têm cor |
 | Texto | `caption` em peso 600, com sinal e uma casa. Tinta escolhida pela luminância do fundo |
 | Mês em andamento | Borda tracejada 3-3 em `borderStrong`. Não entra em "Ano" nem na frase |
+| Indicadores | "Meses positivos" (19 de 24) e "Pior mês" (−3,1% · mar/26), sempre na tela, da mesma conta da frase |
 | Frase | "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026." |
 | Foco | Contorno `primary` de 2 px, cabeçalhos da linha e da coluna em `textPrimary`, leitura com o mês por extenso e o CDI do mês |
 | Teclado | Setas entre células; Início e Fim na linha |
@@ -407,6 +408,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Cor | Faixas acima de zero em `positive`, abaixo em `negative`, a do meio em `textTertiary` |
 | Marcas | Média em linha tracejada 3-3 com rótulo. Mês mais recente com ponto de chegada sobre a barra dele |
 | Rótulos | Quantidade de meses sobre cada barra; limites das faixas no eixo |
+| Indicador | "Faixa central (50%)" (−0,8% a +1,9%), sempre na tela, da mesma conta da frase |
 | Frase | "Metade dos meses ficou entre −0,8% e +1,9%." |
 | Sem dado | Com menos de 12 meses fechados, "Faltam N meses para mostrar a distribuição." |
 | Foco | A faixa inteira. Leitura com os limites e os meses que caíram nela |

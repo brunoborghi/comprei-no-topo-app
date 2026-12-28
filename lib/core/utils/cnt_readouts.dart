@@ -95,25 +95,49 @@ CntReadout returnReadout({
   );
 }
 
-/// "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026."
-///
-/// Só meses fechados. O que não tem retorno não conta.
-CntReadout returnsTableReadout(
+/// Quantos meses fecharam positivos e qual foi o pior, com o retorno já escrito
+/// como aparece na tela. Nulo sem mês com retorno.
+typedef MonthlyResults = ({
+  int gains,
+  int total,
+  String worst,
+  int worstYear,
+  int worstMonth,
+});
+
+/// Só meses fechados. O que não tem retorno não conta. Alimenta a frase de
+/// [returnsTableReadout] e os indicadores da tela.
+MonthlyResults? monthlyResults(
   Iterable<({int year, int month, double? pct})> months,
 ) {
   final known = [
     for (final m in months)
       if (_known(m.pct)) m,
   ];
-  if (known.isEmpty) return const CntReadout.notice('Ainda sem mês fechado.');
-  final gains = known.where((m) => m.pct! > 0).length;
+  if (known.isEmpty) return null;
   final worst = known.reduce((a, b) => b.pct! < a.pct! ? b : a);
+  return (
+    gains: known.where((m) => m.pct! > 0).length,
+    total: known.length,
+    worst: CntFormat.percent(worst.pct!, decimals: 1),
+    worstYear: worst.year,
+    worstMonth: worst.month,
+  );
+}
+
+/// "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026."
+CntReadout returnsTableReadout(
+  Iterable<({int year, int month, double? pct})> months,
+) {
+  final results = monthlyResults(months);
+  if (results == null) return const CntReadout.notice('Ainda sem mês fechado.');
+  final gains = results.gains;
   final lead =
-      '${gains == 0 ? 'Nenhum' : gains} de ${_months(known.length)} '
+      '${gains == 0 ? 'Nenhum' : gains} de ${_months(results.total)} '
       '${gains > 1 ? 'positivos' : 'positivo'}';
   return CntReadout(
-    '$lead. Pior mês: ${CntFormat.percent(worst.pct!, decimals: 1)}, em '
-    '${_monthName(worst.month)} de ${worst.year}.',
+    '$lead. Pior mês: ${results.worst}, em '
+    '${_monthName(results.worstMonth)} de ${results.worstYear}.',
     strong: lead,
   );
 }
@@ -238,22 +262,34 @@ CntReadout periodReturnsReadout(
   return CntReadout('$lead, $shown.', strong: shown);
 }
 
-/// "Metade dos meses ficou entre −0,8% e +1,9%."
-///
-/// [months] são os retornos dos meses fechados.
-CntReadout distributionReadout(List<double> months, {int monthsNeeded = 12}) {
-  if (months.length < monthsNeeded) {
-    return CntReadout.notice(
-      '${_missingMonths(monthsNeeded - months.length)} para mostrar a '
-      'distribuição.',
-    );
-  }
+/// A faixa em que caiu a metade central dos meses, do primeiro ao terceiro
+/// quartil, já escrita como aparece na tela. Nula com menos de [monthsNeeded].
+/// Alimenta a frase de [distributionReadout] e o indicador da tela.
+({String low, String high})? middleHalf(
+  List<double> months, {
+  int monthsNeeded = 12,
+}) {
+  if (months.length < monthsNeeded) return null;
   String shown(double part) => CntFormat.percent(
     quantile(months, part),
     decimals: 1,
     showPlusSign: true,
   );
-  final low = shown(.25), high = shown(.75);
+  return (low: shown(.25), high: shown(.75));
+}
+
+/// "Metade dos meses ficou entre −0,8% e +1,9%."
+///
+/// [months] são os retornos dos meses fechados.
+CntReadout distributionReadout(List<double> months, {int monthsNeeded = 12}) {
+  final half = middleHalf(months, monthsNeeded: monthsNeeded);
+  if (half == null) {
+    return CntReadout.notice(
+      '${_missingMonths(monthsNeeded - months.length)} para mostrar a '
+      'distribuição.',
+    );
+  }
+  final (:low, :high) = half;
   if (low == high) {
     return CntReadout('Metade dos meses ficou em $low.', strong: low);
   }

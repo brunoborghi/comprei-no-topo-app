@@ -21,10 +21,8 @@ final class CntVoiceCopy {
       ? 'As classes trocaram de cor. O topo continua onde estava.'
       : 'As cores das classes mudaram.';
 
-  /// Leitura de uma compra feita perto da máxima.
-  String get nearHigh => playful
-      ? 'Perto da máxima de 52 semanas. Acontece nas melhores carteiras.'
-      : 'Perto da máxima de 52 semanas.';
+  /// Comentário sobre compras perto da máxima. Nulo, fica só a contagem.
+  String? get nearHigh => playful ? 'Acontece nas melhores carteiras.' : null;
 
   /// Título da etiqueta do alfinete rosa. Nulo, a etiqueta traz só os dados.
   String? get purchasePin => playful ? 'Você comprou aqui' : null;

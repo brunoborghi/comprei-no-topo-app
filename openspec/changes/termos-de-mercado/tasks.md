@@ -12,6 +12,7 @@
 - [x] 3.1 Preferência "Mostrar leitura dos gráficos" (aparelho, padrão desligado), em Conta.
 - [x] 3.2 Peças de gráfico escondem a frase visível sem a preferência, mantendo-a no `Semantics` (teste por peça representativa e teste de que a altura não é reservada).
 - [x] 3.3 Retirar textos de apoio redundantes, listando cada um.
+- [x] 3.4 Meses positivos, pior mês e faixa central (50%) como indicadores fixos em Rentabilidade mensal e Distribuição de retornos, da mesma conta da frase (teste com a leitura desligada, sem dado e valor igual ao da frase).
 
 ## 4. Lentes, tabela e tom
 - [x] 4.1 Rótulos "Técnica", "Fundamentalista", "Visão"; valores gravados intactos (teste de leitura de preferência antiga).
@@ -38,10 +39,10 @@
 **Diferenças de aplicação**
 
 - "Renda possível" virou "Renda passiva estimada", como na tabela, mas o cálculo é saldo × taxa de retirada ÷ 12, e não soma de proventos. A ajuda explica.
-- "Operações" no Raio-X conta só compras, como antes ("Suas compras").
+- "Suas compras" virou "Compras", e não "Operações": o bloco lista só compras. A legenda de "Compras perto da máxima" deixou de repetir o rótulo e diz só o período, "52 semanas".
 - "Indicadores do fundo" virou "Valuation", por mostrar P/VP e DY.
 - As leituras de Beta e Sharpe ("Oscila menos que o Ibovespa", "Rendeu acima do CDI") foram para a ajuda do indicador. `ux-experiencia-clara` foi ajustada.
-- Sem a frase, três dados que só ela trazia ganharam lugar próprio: cotas necessárias e que faltam no Magic Number, crescimento ao ano dos dividendos e distância do topo na leitura do gráfico. Ficam só com a leitura ligada, na tela: a faixa em que caiu metade dos meses (distribuição de retornos), a contagem de meses positivos e o pior mês. Os meses estão na grade e na tabela do gráfico.
+- Sem a frase, os dados que só ela trazia ganharam lugar próprio: cotas necessárias e que faltam no Magic Number, crescimento ao ano dos dividendos, distância do topo na leitura do gráfico, meses positivos, pior mês e faixa central dos meses (tarefa 3.4). A Visão geral não tem o bloco Distribuição de retornos: a faixa central aparece só no Raio-X.
 - A busca acha o modo Tabela por "Bancada" e as visões por "Lente" na barra de comandos, e não em Meus ativos: como termo da página, o nome exato esconderia o comando.
 - A tabela de Meus ativos só existe a partir de 1200 px. Por isso as capturas dela são só de 1440 px.
 - As frases do cabeçalho das páginas ficaram, em forma de substantivo.

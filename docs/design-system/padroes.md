@@ -98,7 +98,7 @@ Todo número usa algarismos tabulares. Colunas de número alinham à direita e p
 
 O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a sigla de mercado (DY, YoC, P/L, Volatilidade, Beta, VaR), e a descrição leiga fica na ajuda e na busca. Se o termo de mercado não corresponde ao cálculo, fica o descritivo. Regras de forma:
 
-- Título é substantivo curto ("Valuation", "Operações", "Risco"), sem pergunta nem frase. Subtítulo só quando traz período, base ou fonte.
+- Título é substantivo curto ("Valuation", "Compras", "Risco"), sem pergunta nem frase. Subtítulo só quando traz período, base ou fonte.
 - A frase de leitura do gráfico fica sempre no rótulo do leitor de tela. Na tela, só com "Mostrar leitura dos gráficos" (`CntReadings`, desligada por padrão), e sem espaço reservado. O aviso de dado que falta aparece sempre.
 - O tom descontraído (`CntVoice`) vem desligado.
 
