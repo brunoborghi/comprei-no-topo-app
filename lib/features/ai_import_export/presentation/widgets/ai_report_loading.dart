@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,22 +23,22 @@ class AiReportLoading extends StatelessWidget {
           )
         else
           const CntBone(.38, 16),
-        const SizedBox(height: 8),
+        const SizedBox(height: CntSpace.x2),
         const CntBone(1, 12),
-        const SizedBox(height: 5),
+        const SizedBox(height: CntSpace.x1),
         const CntBone(.74, 12),
         for (var group = 0; group < (briefing ? 1 : 2); group++) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: CntSpace.x4),
           CntBone(briefing ? .78 : .3, 11),
-          const SizedBox(height: 8),
+          const SizedBox(height: CntSpace.x2),
           const Row(
             children: [
-              SizedBox(width: 8, child: CntBone(.7, 6)),
+              SizedBox(width: CntSpace.x2, child: CntBone(.7, 6)),
               Expanded(child: CntBone(.82, 12)),
             ],
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: CntSpace.x4),
         const CntBone(.35, 10),
       ],
     ),

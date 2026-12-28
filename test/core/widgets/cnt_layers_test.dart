@@ -59,6 +59,41 @@ void main() {
   Finder scrims(WidgetTester tester) =>
       find.byWidgetPredicate((w) => w is ModalBarrier && (w.color?.a ?? 0) > 0);
 
+  testWidgets(
+    'Esc fecha o diálogo depois que o foco é solto na troca de passo',
+    (tester) async {
+      await pump(
+        tester,
+        1200,
+        (context) => showCntDialog<void>(
+          context: context,
+          builder: (_) {
+            var step = 1;
+            return CntDialog(
+              child: StatefulBuilder(
+                builder: (context, update) => step == 1
+                    ? CntButton(
+                        label: 'Continuar',
+                        autofocus: true,
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          update(() => step = 2);
+                        },
+                      )
+                    : const Text('Segundo passo'),
+              ),
+            );
+          },
+        ),
+      );
+      await open(tester);
+      await key(tester, LogicalKeyboardKey.enter);
+      expect(find.text('Segundo passo'), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.escape);
+      expect(find.text('Segundo passo'), findsNothing);
+    },
+  );
+
   testWidgets('Cada tamanho é a largura mínima do painel', (tester) async {
     for (final (window, size, width) in [
       (1200.0, CntPanelSize.sm, 600.0),

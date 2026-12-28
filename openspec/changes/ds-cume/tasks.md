@@ -220,6 +220,11 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 - [ ] 8.2 **PR 8.2** Raio-X e Registro.
 - [x] 8.3 **PR 8.3** Proventos e Extrato.
 - [x] 8.4 **PR 8.4** Risco e metas.
+
+- [ ] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
+- [x] 8.2 **PR 8.2** Raio-X e Registro.
+- [ ] 8.3 **PR 8.3** Proventos e Extrato.
+- [ ] 8.4 **PR 8.4** Risco e metas.
 - [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
@@ -871,3 +876,41 @@ Conferência visual em imagens geradas por teste, com fontes reais, em `evidenci
 - **Percentual não é dado sensível.** Com valores ocultos, a máscara cobre só dinheiro e quantidade. Peso na carteira, variação em %, desvio da meta, correlação e a faixa de meses de pagamento ficam visíveis.
 - **Aplicar no acabamento da onda 8:** Meus ativos mostra o peso na legenda e nas linhas; Risco mostra a correlação; Proventos mostra a faixa de meses. Corrigir a especificação do shell, que mandava mascarar, e [tokens.md](tokens.md) 4.3.
 - **Continua oculto:** o preço médio no trilho de `CntRangeBar`, porque a posição entre dois preços públicos revela o valor.
+
+### Onda 8, PR 8.2
+
+| Tela | Desvio | O que falta |
+| --- | --- | --- |
+| Raio-X | O título do painel é "Raio-X": o código e o nome ficam no cabeçalho, com o `CntAssetCell` | Nenhum |
+| Raio-X | A minissérie não diz o período. O perfil entrega 12 fechamentos, e o intervalo depende da consulta | A API informar o período |
+| Raio-X | Renda fixa e Tesouro não têm vencimento no domínio. A barra do tempo até o vencimento não entrou | Decidir se o contrato ganha a data |
+| Raio-X | O domínio entrega um valor só, na curva ou informado. "Na curva" e "a mercado" não aparecem lado a lado | Idem |
+| Raio-X | No Tesouro a ação é "Informar saldo": a curva digitada ali já não era gravada | Nenhum |
+| Raio-X | "Configurar curva" ocupa o lugar de "Ver gráfico" quando o ativo não tem gráfico | Nenhum |
+| Raio-X | O cartão do valor patrimonial de FII não mostra margem: o domínio só a calcula para Bazin e Graham | Nenhum |
+| Raio-X | Sem ROE no perfil, o indicador sai da primeira grade das ações brasileiras. O valor aparece nos demonstrativos, logo abaixo | Nenhum |
+| Raio-X | Os demonstrativos da CVM não têm total, e não há linha de total. Eles continuam dentro de "Resultados" | Nenhum |
+| Raio-X | O gráfico de cinco anos usa a receita e o lucro da CVM. Ativo sem demonstrativo mostra o aviso | Nenhum |
+| Raio-X | `position_reference.dart` não mudou: a lista de Meus ativos também o usa | Nenhum |
+| Registro | O diálogo tem 580 px, e o resumo pede a partir de 760 px. O formulário fica em 580 e o resumo soma 260 ao lado. Com a janela abaixo de 936 px, só o total fica preso | Confirmar |
+| Registro | `showCntDialog` recomenda o painel lateral para formulário com mais de três campos. Seguiu `telas.md`, que pede diálogo | Acertar o texto |
+| Registro | A pergunta "Descartar alterações?" é da tela, porque `unsaved` só existe na folha e no painel | Nenhum |
+| Registro | São 11 tipos de movimentação. Compra e Venda ficam à vista, e "Outros" abre um seletor com os nove restantes | Nenhum |
+| Registro | A classe continua no formulário: é ela que define a moeda de um código fora da busca | Nenhum |
+| Registro | Quantidade, preço, total e taxas usam `CntTextField`. `CntNumberField` corta o preço em duas casas e não aceita controlador, e o registro guarda 12,346 | Decidir na onda 9 |
+| Registro | "Usar preço atual" fica abaixo do campo: dentro dele não sobraria lugar para o preço | Nenhum |
+| Registro | A revisão da venda não mostra o resultado. O cálculo pelo preço médio não existe no domínio | Decidir se entra uma regra nova |
+| Registro | O aviso cita a quantidade só em compra e venda. Com valores ocultos, sai "Compra de PETR4 registrada." | Nenhum |
+| Produtos sem código | O painel fecha antes de abrir o registro. Com um cadastro começado, pergunta antes | Nenhum |
+
+**Mudanças fora das pastas do PR.** `CntModalEscape` ganhou um `FocusScope` próprio. `lib/app/app.dart` monta o texto do aviso (`recordedMessage`). A prévia do resumo em `lib/widgetbook` acompanha os novos parâmetros de `ComposerSummary`.
+
+**Esc nas camadas.** O defeito descrito pelo 8.7 se repetiu na revisão da venda: ao soltar o foco na troca de passo, Esc deixava de fechar. A correção vale para diálogo, painel e folha, com teste em `cnt_layers_test.dart`. O contorno do 8.7 pode sair.
+
+**Colunas de `CntStatStrip`.** Com seis colunas, o painel de 960 px abreviava o saldo e cortava o custo. O Raio-X pede no mínimo 240 px por coluna no computador e fica com duas. O caso das três colunas não acontece aqui.
+
+**Percentual com valores ocultos.** O Raio-X ainda oculta o peso, o resultado em % e os proventos em % sobre o custo. A decisão de 28/12/2026 os deixa visíveis e entrou em `feat/ds-cume` depois da base deste PR. Falta aplicar no acabamento da onda 8.
+
+**Código sem uso.** Nenhum item da lista é usado em `lib/features/assets` nem em `lib/features/ai_import_export`.
+
+Conferência visual em imagens geradas por teste, com as fontes reais, em 390, 800 e 1440 px, nos dois temas, e a posição do Raio-X também em 1600 e 1920 px. Não houve conferência no navegador nem em aparelhos.
