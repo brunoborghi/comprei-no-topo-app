@@ -23,7 +23,10 @@ final class PresetMatched extends PresetDetectionOutcome {
 /// A registered preset recognized the file as an unsupported export type
 /// (e.g., positions-only or dividends-only CSV, violating Movimentações-Only).
 final class PresetRejectedFile extends PresetDetectionOutcome {
-  const PresetRejectedFile({required this.presetId, required this.reason});
+  const PresetRejectedFile({
+    required this.presetId,
+    required this.reason,
+  });
 
   final String presetId;
   final String reason;
