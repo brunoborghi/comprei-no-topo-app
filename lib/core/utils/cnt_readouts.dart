@@ -194,8 +194,11 @@ CntReadout contributionReadout(
 /// "Proventos por ação cresceram 8% ao ano em 5 anos."
 ///
 /// Um valor por ano fechado, do mais antigo ao mais novo. Conta a partir do
-/// primeiro ano com provento.
-CntReadout dividendLadderReadout(List<double?> perShareByYear) {
+/// primeiro ano com provento. [unit] troca "ação" por "cota".
+CntReadout dividendLadderReadout(
+  List<double?> perShareByYear, {
+  String unit = 'ação',
+}) {
   final years = perShareByYear
       .skipWhile((v) => !_known(v) || v! <= 0)
       .toList(growable: false);
@@ -212,7 +215,7 @@ CntReadout dividendLadderReadout(List<double?> perShareByYear) {
   }
   final rate = _rate(growth, 'cresceram', 'caíram', 'ficaram estáveis');
   return CntReadout(
-    'Proventos por ação ${rate.text} em ${_years(span)}.',
+    'Proventos por $unit ${rate.text} em ${_years(span)}.',
     strong: rate.strong,
   );
 }
@@ -267,12 +270,14 @@ CntReadout resultsReadout({
 
 /// "Faltam 38 cotas para o rendimento comprar uma cota por mês."
 ///
-/// [one] e [many] trocam "cota" por "ação".
+/// [one] e [many] trocam "cota" por "ação". Fora da carteira ([owned] falso), a
+/// frase diz o total, que é público: "São necessárias 112 cotas…".
 CntReadout magicNumberReadout({
   required double held,
   required int? needed,
   int monthsMissing = 0,
   bool masked = false,
+  bool owned = true,
   String one = 'cota',
   String many = 'cotas',
 }) {
@@ -284,6 +289,14 @@ CntReadout magicNumberReadout({
   if (needed == null || needed <= 0 || !held.isFinite) {
     return const CntReadout('Sem proventos para calcular.');
   }
+  final goal = 'para o rendimento comprar uma $one por mês.';
+  if (!owned) {
+    final total = CntFormat.plural(needed, one, many);
+    return CntReadout(
+      '${needed == 1 ? 'É necessária' : 'São necessárias'} $total $goal',
+      strong: total,
+    );
+  }
   final missing = (needed - held).ceil();
   if (missing <= 0) {
     return CntReadout(
@@ -291,7 +304,6 @@ CntReadout magicNumberReadout({
       strong: 'já compra uma $one',
     );
   }
-  final goal = 'para o rendimento comprar uma $one por mês.';
   if (masked) return CntReadout('Faltam $many $goal');
   final shown = CntFormat.plural(missing, one, many);
   return CntReadout(
