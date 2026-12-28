@@ -135,12 +135,12 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 
 **PR 3D. Camadas e navegação**
 
-- [ ] 3.25 `showCntRightDrawer` com os três tamanhos nomeados, cabeçalho e rodapé presos, foco preso e devolvido, pergunta ao fechar com alteração (E8). Conferir `cnt_panel_interactions_test.dart`.
-- [ ] 3.26 `showCntDialog` e `CntActionDialog` (F13). `showCntSheet` para a folha inferior.
-- [ ] 3.27 `CntTooltip` e `CntPopover`.
-- [ ] 3.28 `CntUnderlineTabs` (indicador que desliza, contagem, desabilitada, rolagem) e `CntSegmentedTabs` (polegar que desliza). Conferir `underline_tabs_test.dart`.
-- [ ] 3.29 `CntStepHeading` e `CntBreadcrumbs`.
-- [ ] 3.30 Migrar todos os desenhos de foco restantes para `CntFocusRing` (E1). Corrigir o estado desabilitado de `CntPressable` (E2).
+- [x] 3.25 `showCntRightDrawer` com os três tamanhos nomeados, cabeçalho e rodapé presos, foco preso e devolvido, pergunta ao fechar com alteração (E8). Conferir `cnt_panel_interactions_test.dart`.
+- [x] 3.26 `showCntDialog` e `CntActionDialog` (F13). `showCntSheet` para a folha inferior.
+- [x] 3.27 `CntTooltip` e `CntPopover`.
+- [x] 3.28 `CntUnderlineTabs` (indicador que desliza, contagem, desabilitada, rolagem) e `CntSegmentedTabs` (polegar que desliza). Conferir `underline_tabs_test.dart`.
+- [x] 3.29 `CntStepHeading` e `CntBreadcrumbs`.
+- [x] 3.30 Migrar todos os desenhos de foco restantes para `CntFocusRing` (E1). Corrigir o estado desabilitado de `CntPressable` (E2).
 
 ## 4. Moldura
 
@@ -519,3 +519,27 @@ As telas não foram alteradas, mas as que já usavam estes componentes mudam de 
 - **Aviso que interrompe a leitura.** Aceito: só na Web. Android e iOS usam a região viva comum.
 - **Mínimo de 400 ms do esqueleto.** As telas passam a `CntPending` na onda 8, junto com "Tentar de novo" nos botões próprios.
 - **Momentos.** Nenhuma tela dispara os quatro momentos ainda. Entram na onda 10 (PR 10A).
+
+### Onda 3, PR 3D
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 3.25 | Com `scrollBody: false`, a margem do corpo é 12. As telas que o usam trazem a própria margem | Onda 8 |
+| 3.25 | `useCardSurface` continua na assinatura e não tem efeito: a camada é sempre `floating` | Onda 9 |
+| 3.25 | No escuro, os cards dentro do painel ficam mais escuros que o fundo dele, porque a camada é `overlay`. É o que a rampa pede | Confirmar |
+| 3.25 | Nenhuma tela passa `unsaved` nem `size`. A pergunta ao fechar só aparece quando a tela informar a alteração | Onda 8 |
+| 3.25 | O realce de 1 px no topo das camadas não foi feito | 10.13 |
+| 3.26 | `showCntSheet` existe, mas a folha "Mais" e o "Ir para seção" ainda usam `showModalBottomSheet` e `showDialog` | 4.3 e 4.4 |
+| 3.26 | Os diálogos das telas continuam em `showDialog`, e `CntActionDialog` ainda aceita um widget em `primary` | Ondas 8 e 9 |
+| 3.27 | O tooltip no foco por teclado vem do tema, com `showOnFocus`, e vale também para os botões com tooltip. Pede `material_ui` 1.14, que já era a versão travada. O primeiro Esc fecha o tooltip, o segundo fecha o painel | Nenhum |
+| 3.27 | `Tooltip` do Material continua na moldura e nos gráficos | Ondas 4 e 5 |
+| 3.27 | O popover não é uma rota. Sobre o gráfico do TradingView, a tela precisa ligar `onOpenChanged` ao aviso do iframe. Nenhuma tela o usa ali hoje | Onda 7 |
+| 3.28 | A troca para `CntFilterMenu` com mais de cinco opções é escolha da tela. O componente quebra em linhas | Onda 8 |
+| 3.28 | O trilho segmentado ganha borda `borderSubtle` fora de card, onde o tom não basta | Confirmar |
+| 3.28 | As setas movem o foco entre as abas, e o Tab também passa por todas | Nenhum |
+| 3.29 | `CntStepHeading` e `CntBreadcrumbs` não são usados em nenhuma tela | Onda 8 |
+| 3.30 | Os campos, a caixa, a opção e o interruptor do Material mantêm o foco do tema. A barra de comandos desenha o próprio | Ondas 9 e 4 |
+| 3.30 | `CntPressable` esmaece só com `enabled: false`. Com `onTap` nulo é conteúdo, e não muda. O documento da CVM sem link deixou de ser um controle desabilitado | Nenhum |
+| 3.23 | `CntSunkenGround` virou `CntGround`, com três fundos. No escuro, o esqueleto sobre painel usa `elevated`, um degrau abaixo do fundo | Confirmar |
+
+As telas não foram conferidas em aparelhos nem em `--profile`.

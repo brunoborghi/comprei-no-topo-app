@@ -361,7 +361,7 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 | `exit` | `Cubic(0.2, 0, 1, 0.9)` | O que sai |
 | `expressive` | `Cubic(0.4, 0.14, 0.3, 1)` | Momentos de destaque e número rolando |
 
-Migração das durações em uso: 140 → `fast`. 160, 180, 200, 220 e 260 → `base`. 280 → `slow`. 420 → `deliberate`. 1200 (marca) fica como está: é a animação do logotipo. 4800 (esqueleto e barra do topo) → `skeleton` no esqueleto e mantém 4800 na barra do topo, que é uma estimativa de espera e não um ciclo. 300, 350 e 380 são espera de digitação e de tooltip e viram `CntMotion.debounce` (300) e `CntMotion.tooltipWait` (380).
+Migração das durações em uso: 140 → `fast`. 160, 180, 200, 220 e 260 → `base`. 280 → `slow`. 420 → `deliberate`. 1200 (marca) fica como está: é a animação do logotipo. 4800 (esqueleto) → `skeleton`. A barra do topo mantém o ciclo próprio de 1500. 300, 350 e 380 são espera de digitação e de tooltip e viram `CntMotion.debounce` (300) e `CntMotion.tooltipWait` (380).
 
 Opacidades (`CntOpacity`): `disabled` 0,4, `dimmed` 0,35 (barras não escolhidas), `hatch` 0,5, `areaTop` 0,20, `areaTopLight` 0,14, `glow` 0,18.
 

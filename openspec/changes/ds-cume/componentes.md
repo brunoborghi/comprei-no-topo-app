@@ -201,7 +201,7 @@ Chip de altura 32, raio `control`, borda `borderSubtle`. Escolhido: `primarySoft
 
 ### CntSegmentedTabs — Refino
 
-Trilho `elevated` de raio `panel` com preenchimento de 2. Polegar `card` com borda `borderSubtle` e raio `control`, que desliza em `base`. Altura 36 (32 na compacta), toque de 44. Texto `labelStrong` no escolhido e `label` nos demais. Ganha item desabilitado. Uso: trocar a visão do mesmo dado (período, Anual e Mensal, Velas e Linha). Mais de cinco opções ou largura insuficiente vira `CntFilterMenu`, como já faz a página de Proventos.
+Trilho `elevated` de raio `panel` com preenchimento de 2. Polegar `card` com borda `borderSubtle` e raio `control`, que desliza em `base`. Altura 36 (32 na compacta), toque de 44. Texto `labelStrong` no escolhido e `label` nos demais. Ganha item desabilitado. Uso: trocar a visão do mesmo dado (período, Anual e Mensal, Velas e Linha). Mais de cinco opções ou largura insuficiente vira `CntFilterMenu`, por escolha da tela, como já faz a página de Proventos. O trilho ganha borda `borderSubtle` fora de card, onde o tom não basta.
 
 ### CntPager — Refino
 
@@ -523,7 +523,7 @@ Não há um vazio genérico. Os vazios de hoje são textos soltos ou caixas com 
 | | |
 |---|---|
 | Anatomia | `CntPinArt`, título, uma frase e uma ação principal. Ação secundária opcional como link |
-| Tamanhos | `page` (arte de 160, título em `display`), `section` (arte de 72, título em `sectionTitle`), `inline` (sem arte, ícone de 18 e uma linha, para dentro de tabela e de card pequeno) |
+| Tamanhos | `page` (arte de 160, título em `display`), `section` (arte de 96, título em `sectionTitle`), `inline` (sem arte, ícone de 18 e uma linha, para dentro de tabela e de card pequeno) |
 | Tipos | `first` (ainda não há dados: convida a começar), `filtered` (o filtro escondeu tudo: "Limpar filtros"), `done` (nada pendente: tique e sem ação), `unavailable` (a fonte não tem esse dado), `masked` (valores ocultos: "Mostrar valores") |
 | Texto | Título diz o estado ("Nenhum provento neste período"). A frase diz o próximo passo |
 | Compatibilidade | `CntEmptyPortfolioState`, `CntClosedPortfolioState` e `CntPagedEmptyState` passam a ser montados sobre ele |
@@ -536,7 +536,7 @@ Três tamanhos como o vazio. `CntPinArt` na variante `queda`. Título "Não foi 
 
 | | |
 |---|---|
-| Aparência | Blocos em `elevated`, raio `tag` em linhas de texto e o raio do componente em blocos. Um só pulso, compartilhado por toda a tela, de opacidade 1 a 0,55 em `skeleton` (1600 ms). Sai o ciclo de 4800 ms |
+| Aparência | Blocos um degrau acima do fundo: `overlay` sobre `canvas` e sobre `inset`, `elevated` sobre `surface`. O fundo vem de `CntGround`, que cards e camadas declaram. Raio `tag` em linhas de texto e o raio do componente em blocos. Um só pulso, compartilhado por toda a tela, de opacidade 1 a 0,55 em `skeleton` (1600 ms). Sai o ciclo de 4800 ms |
 | Forma | O esqueleto tem a forma do conteúdo: linhas com a largura dos valores, colunas da tabela, curva do gráfico, anel da rosca |
 | Regra dos 300 ms | Carga mais rápida que 300 ms não mostra esqueleto. A partir daí, ele fica no mínimo 400 ms, para não piscar |
 | Atualização | Recarregar dados já exibidos não volta ao esqueleto: mostra `CntRefreshMark` e mantém o conteúdo |
@@ -562,14 +562,14 @@ Aviso flutuante maior: `CntPinArt` `novoTopo` no tamanho `inline`, com a onda ú
 | | |
 |---|---|
 | Camada | `floating`, raio `overlay` no lado esquerdo, borda `borderStrong` |
-| Largura | Três tamanhos nomeados: `narrow` 440, `standard` 560, `wide` 720. Sempre limitada a 50% da janela, com piso de 440. Hoje as telas passam 504, 520, 540, 560 e 700 à mão |
+| Largura | Metade da janela, de 560 a 960. Três tamanhos nomeados servem de largura mínima: `sm` 560, `md` 640, `lg` 720 (`CntPanelSize`). As larguras que as telas passam à mão saem na onda 8 |
 | Cabeçalho | Título em `pageTitle`, subtítulo em `caption`, fechar (`CntIconButton`). Preso ao topo, com divisor que só aparece quando o conteúdo rola |
-| Corpo | Preenchimento 24. Rolagem própria |
+| Corpo | Preenchimento 24, ou 16 na folha. Rolagem própria |
 | Rodapé | `CntActionBar` presa embaixo, com divisor |
 | Movimento | Entra da direita em `slow` com `enter`. O véu esmaece junto. Sai em `base` com `exit` |
-| Foco | Preso dentro do painel. Volta para quem abriu ao fechar. Esc fecha, a menos que haja alteração não salva: nesse caso pergunta |
+| Foco | Preso dentro do painel. Volta para quem abriu ao fechar. Esc, o véu e o fechar perguntam antes quando há alteração não salva, informada em `unsaved` |
 | Celular | Folha inferior, ver abaixo |
-| Empilhamento | No máximo dois níveis. O segundo painel cobre o primeiro e tem "Voltar" no lugar de fechar |
+| Empilhamento | No máximo dois níveis. O segundo painel cobre o primeiro, sem outro véu, e tem "Voltar" no lugar de fechar |
 
 ### showCntDialog e CntActionDialog — Novo e Refino
 
@@ -585,13 +585,13 @@ Não existe `showCntDialog`: nove lugares chamam `showDialog` direto, com raios 
 
 ### Folha inferior — Refino
 
-Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`. Altura pelo conteúdo, até 90% da tela. Arrastar para baixo fecha. Com o teclado aberto, a ação principal fica presa acima dele. A folha "Mais" e a do registro (hoje com raio 24 e 18 escritos à mão) passam a usar `showCntSheet`.
+Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`. Altura pelo conteúdo, até 90% da tela. Arrastar para baixo fecha. Com o teclado aberto, a ação principal fica presa acima dele. A folha "Mais" e a do registro (hoje com raio 24 e 18 escritos à mão) passam a usar `showCntSheet`. Detalhe e formulário usam `showCntRightDrawer`, que já vira folha abaixo de 768.
 
 ### CntTooltip e CntPopover — Novo
 
 `CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado.
 
-`CntPopover`: camada `raised`, raio `panel`, conteúdo livre, ancorado a um gatilho, com seta opcional. Fecha com clique fora e com Esc. Usado por `CntTermHelp`, pelo seletor de colunas e pelo menu de comparação de índices.
+`CntPopover`: camada `raised`, raio `panel`, conteúdo livre, ancorado a um gatilho, com seta opcional. Fecha com clique fora, com Esc e quando o foco sai dele. Não é uma rota: sobre o gráfico do TradingView na Web, a tela avisa o iframe por `onOpenChanged`. Usado por `CntTermHelp`, pelo seletor de colunas e pelo menu de comparação de índices.
 
 ### Calendário — Refino
 
@@ -619,7 +619,7 @@ Em nenhum outro lugar. Card, menu, título e navegação não levam alfinete.
 | O que é | Um recorte da história de `CntPinChart`, desenhado sobre a mesma série (`_Story`, que passa a ser pública em `cnt_pin_story.dart`). Sem eixo, sem código, sem número |
 | Variantes | `inicio` (de 0 a 30% da série: a linha começa a subir; vazio de primeiro uso), `queda` (de 18% a 56%: alfinete no topo, queda e fim tracejado; falha), `paciencia` (de 40% a 80%: o vale, com o nível do topo acima; sem conexão, nada encontrado, aguardando), `novoTopo` (de 50% a 100%: a linha cruza o nível; sucesso e conclusão) |
 | Tamanhos | `inline` 96 por 48, `section` 160 por 80, `page` 240 por 120 |
-| Cores | Linha em `primary`; alfinete em `pin`; nível e réguas em `textPrimary` a 24% e 5%. Em alto contraste, linha em `textPrimary` |
+| Cores | Linha em `primary`; alfinete em `pin`; nível em `topLevel`, réguas em `textPrimary` a 5%. Em alto contraste, linha em `textPrimary` |
 | Regras | Estática. Nunca atrás de número ou tabela. Fora da árvore de leitura. Um recorte por região |
 | Desempenho | Pintada uma vez, dentro de `RepaintBoundary`. Provado em [prova/prova.png](prova/prova.png) |
 
