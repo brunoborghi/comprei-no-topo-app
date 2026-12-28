@@ -387,7 +387,7 @@ void main() {
           );
           changes.add(current);
           await tester.pumpAndSettle();
-          expect(find.text('Tentar novamente'), findsOneWidget);
+          expect(find.text('Tentar de novo'), findsOneWidget);
           final snap = PortfolioSnapshot(
             assets: [asset('A'), asset('B')],
             returnReport: decodeReturnReport(

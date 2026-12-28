@@ -310,7 +310,10 @@ void main() {
             );
             await pump(UniqueKey(), assets: assets);
             expect(find.byType(CntAreaSkeleton), findsNothing);
-            expect(find.text('Tentar novamente'), findsOneWidget);
+            expect(
+              find.text(assets ? 'Tentar de novo' : 'Tentar novamente'),
+              findsOneWidget,
+            );
           }
           await pump(const ValueKey('failed'));
           await tester.pump();

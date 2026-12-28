@@ -1,6 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_summit_panel.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,9 +38,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.byType(CntSummitPanel),
-        width >= 920 ? findsOneWidget : findsNothing,
+        tester.widget<CntPinArt>(find.byType(CntPinArt)).scene,
+        CntPinScene.inicio,
       );
+      // Com largura, a arte fica ao lado das opções. No celular, acima.
+      final art = tester.getRect(find.byType(CntPinArt));
+      final option = tester.getRect(find.text('Registrar'));
+      expect(art.right < option.left, width >= 920);
+      expect(art.bottom < option.top, width < 920);
       expect(find.text('Registrar'), findsOneWidget);
       expect(find.text('Importar'), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -46,6 +46,10 @@ class CntNotice extends StatelessWidget {
 
   static const stripe = 3.0;
 
+  /// Anuncia [child] como este aviso é anunciado.
+  static Widget announce(CntNoticeType type, {required Widget child}) =>
+      _Announced(type, child: child);
+
   final CntNoticeType type;
   final String? title;
   final String message;

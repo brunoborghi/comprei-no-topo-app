@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
@@ -171,18 +172,127 @@ final feedbackStories = <CatalogStory>[
     ],
   ),
   CatalogStory(
+    'CntEmptyState',
+    StoryFamily.feedback,
+    'Lugar sem conteúdo. O título diz o estado e a frase, o próximo passo.\n'
+        'Uma ação principal. Nada pendente não tem ação.',
+    (_) => const [
+      (
+        'Página, ainda sem dados',
+        CntEmptyState(
+          size: CntStateSize.page,
+          title: 'Comece sua carteira',
+          message: 'Registre a primeira compra ou importe seu histórico.',
+          actionLabel: 'Registrar compra',
+          onAction: storyNoop,
+          secondaryLabel: 'Importar histórico',
+          onSecondary: storyNoop,
+        ),
+      ),
+      (
+        'Seção, filtro sem resultado',
+        CntEmptyState(
+          kind: CntEmptyKind.filtered,
+          title: 'Nenhum provento neste período',
+          message: 'Escolha outro ano ou limpe os filtros.',
+          onAction: storyNoop,
+        ),
+      ),
+      (
+        'Nada pendente',
+        CntEmptyState(
+          kind: CntEmptyKind.done,
+          title: 'Tudo certo com sua carteira',
+          message: 'Nenhum ativo precisa de correção.',
+        ),
+      ),
+      (
+        'Sem esse dado na fonte',
+        CntEmptyState(
+          kind: CntEmptyKind.unavailable,
+          title: 'Sem balanço para este ativo',
+          message: 'A CVM não publica balanço de BDR.',
+        ),
+      ),
+      (
+        'Valores ocultos',
+        CntEmptyState(
+          kind: CntEmptyKind.masked,
+          title: 'Valores ocultos',
+          message: 'O gráfico precisa dos valores à vista.',
+          onAction: storyNoop,
+        ),
+      ),
+      (
+        'Linha, dentro de tabela',
+        CntEmptyState(
+          size: CntStateSize.inline,
+          kind: CntEmptyKind.filtered,
+          title: 'Nenhum resultado',
+          onAction: storyNoop,
+        ),
+      ),
+      (
+        'Celular',
+        StoryPhone(
+          CntEmptyState(
+            size: CntStateSize.inline,
+            kind: CntEmptyKind.masked,
+            title: 'Valores ocultos',
+            message: 'Mostre para ver a evolução',
+            onAction: storyNoop,
+          ),
+        ),
+      ),
+    ],
+    covers: ['CntStateLayout'],
+  ),
+  CatalogStory(
     'CntLoadFailure',
     StoryFamily.feedback,
     'Falha ao carregar uma parte da tela, com nova tentativa.\n'
-        'Com dado anterior na tela, avise que ele é antigo.',
+        'Com dado anterior na tela, avise de quando ele é.',
     (_) => const [
-      ('Sem dado', CntLoadFailure(subject: 'os proventos', onRetry: storyNoop)),
+      (
+        'Página',
+        CntLoadFailure(
+          size: CntStateSize.page,
+          subject: 'a carteira',
+          cause: 'Você está sem conexão.',
+          onRetry: storyNoop,
+        ),
+      ),
+      (
+        'Seção',
+        CntLoadFailure(
+          subject: 'os proventos',
+          cause: 'O serviço demorou a responder.',
+          onRetry: storyNoop,
+        ),
+      ),
+      (
+        'Seção, tentando de novo',
+        CntLoadFailure(
+          subject: 'os proventos',
+          retrying: true,
+          onRetry: storyNoop,
+        ),
+      ),
+      (
+        'Linha',
+        CntLoadFailure(
+          size: CntStateSize.inline,
+          subject: 'a cotação',
+          onRetry: storyNoop,
+        ),
+      ),
       (
         'Com dado anterior',
         CntLoadFailure(
           subject: 'os proventos',
           onRetry: storyNoop,
           stale: true,
+          staleSince: '14:02',
         ),
       ),
     ],

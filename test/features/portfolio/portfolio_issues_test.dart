@@ -235,7 +235,7 @@ void main() {
       await show(const IssuesView(data: PortfolioSnapshot()));
       expect(find.text('Ir para Meus ativos'), findsOneWidget);
       await show(const IssuesView(data: PortfolioSnapshot(), failed: true));
-      expect(find.text('Tentar novamente'), findsOneWidget);
+      expect(find.text('Tentar de novo'), findsOneWidget);
       expect(find.text('Ir para Meus ativos'), findsNothing);
       expect(find.text('Nada para conferir agora'), findsNothing);
       await show(const IssuesView(data: PortfolioSnapshot(), uncertain: true));

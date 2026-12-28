@@ -103,7 +103,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 310));
         await tester.pumpAndSettle();
         expect(
-          find.text('Nenhum ativo atende a esses critérios.'),
+          find.text('Nenhum ativo atende a esses critérios'),
           findsOneWidget,
         );
         await tester.tap(find.text('Limpar filtros').last);
@@ -187,7 +187,7 @@ void main() {
             expect(find.text('ALFA3'), findsOneWidget);
           }
           if (mode == PilotMode.failed || mode == PilotMode.stale) {
-            await tester.tap(find.text('Tentar novamente'));
+            await tester.tap(find.text('Tentar de novo'));
             await tester.pumpAndSettle();
             expect(find.text('5 ativos encontrados'), findsOneWidget);
           }

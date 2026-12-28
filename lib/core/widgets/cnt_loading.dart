@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
@@ -342,35 +345,70 @@ class _CntRefreshMarkState extends State<CntRefreshMark> {
       Semantics(label: widget.label, child: const SizedBox.shrink());
 }
 
+/// Falha ao carregar. Com [stale], o conteúdo anterior continua na tela e só um
+/// aviso diz de quando ele é.
 class CntLoadFailure extends StatelessWidget {
   const CntLoadFailure({
     super.key,
     required this.subject,
     required this.onRetry,
     this.stale = false,
+    this.staleSince,
+    this.cause,
+    this.retrying = false,
+    this.size = CntStateSize.section,
   });
+
+  /// Com artigo: "os proventos".
   final String subject;
   final VoidCallback onRetry;
   final bool stale;
+
+  /// Hora do último dado, já escrita: "14:02".
+  final String? staleSince;
+
+  /// Uma frase, quando conhecida: "Você está sem conexão."
+  final String? cause;
+  final bool retrying;
+  final CntStateSize size;
+
   @override
   Widget build(BuildContext context) {
-    final notice = CntNotice(
-      type: stale ? CntNoticeType.warning : CntNoticeType.error,
-      message: stale
-          ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
-          : 'Não foi possível carregar $subject.',
-      action: OutlinedButton.icon(
-        onPressed: onRetry,
-        icon: const Icon(LucideIcons.refreshCw),
-        label: const Text('Tentar novamente'),
-      ),
+    final small = stale || size == CntStateSize.inline;
+    final retry = CntButton(
+      kind: small ? CntButtonKind.ghost : CntButtonKind.secondary,
+      size: small ? CntControlSize.sm : CntControlSize.md,
+      label: 'Tentar de novo',
+      icon: CntIcons.refresh,
+      loading: retrying,
+      onPressed: onRetry,
     );
+    final content = stale
+        ? CntNotice(
+            type: CntNoticeType.warning,
+            message:
+                'Falha ao atualizar $subject. '
+                '${staleSince == null ? 'Exibindo os últimos dados disponíveis.' : 'Exibindo os dados de $staleSince.'}',
+            action: retry,
+          )
+        : CntNotice.announce(
+            CntNoticeType.error,
+            child: CntStateLayout(
+              size: size,
+              title: 'Não foi possível carregar $subject',
+              message: cause,
+              icon: CntNoticeType.error.icon,
+              tone: CntNoticeType.error.tone,
+              scene: CntPinScene.queda,
+              actions: [retry],
+            ),
+          );
     // Full-page failures must leave retry reachable under large text.
     // Inside a feed the surrounding scroll view already owns this gesture.
     return LayoutBuilder(
       builder: (context, box) => box.hasBoundedHeight
-          ? SingleChildScrollView(primary: false, child: notice)
-          : notice,
+          ? SingleChildScrollView(primary: false, child: content)
+          : content,
     );
   }
 }

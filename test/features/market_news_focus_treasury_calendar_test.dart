@@ -321,7 +321,7 @@ void main() {
             final content = find.text(
               calendar ? 'Reunião do Copom' : 'Manchete preservada',
             );
-            final retry = find.text('Tentar novamente');
+            final retry = find.text('Tentar de novo');
             Future<void> resolve({
               bool failed = false,
               bool empty = false,

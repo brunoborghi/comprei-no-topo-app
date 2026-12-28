@@ -611,7 +611,7 @@ void main() {
             await emitState(PortfolioLoadStatus.failure);
             expect(skeleton, findsNothing);
             expect(find.text('Nenhuma posição na carteira'), findsNothing);
-            final retry = find.text('Tentar novamente');
+            final retry = find.text('Tentar de novo');
             await tester.ensureVisible(retry);
             await tester.pumpAndSettle();
             await tester.tap(retry);

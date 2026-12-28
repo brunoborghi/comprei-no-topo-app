@@ -5,10 +5,13 @@ import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,10 +51,10 @@ void main() {
               compact: compact,
             ),
           );
-          final notice = tester.widget<CntNotice>(find.byType(CntNotice));
+          expect(find.byType(CntNotice), stale ? findsOneWidget : findsNothing);
           expect(
-            notice.type,
-            stale ? CntNoticeType.warning : CntNoticeType.error,
+            find.text('Não foi possível carregar a carteira'),
+            stale ? findsNothing : findsOneWidget,
           );
           expect(
             find.textContaining('últimos dados disponíveis'),
@@ -61,9 +64,9 @@ void main() {
         }
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
-        expect(find.text('Tentar novamente').hitTestable(), findsOneWidget);
+        expect(find.text('Tentar de novo').hitTestable(), findsOneWidget);
         expect(
-          Focus.of(tester.element(find.text('Tentar novamente'))).hasFocus,
+          Focus.of(tester.element(find.text('Tentar de novo'))).hasFocus,
           isTrue,
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -93,6 +96,61 @@ void main() {
     });
   }
 
+  testWidgets('Vazio: arte por tamanho e ação por tipo', (tester) async {
+    var acted = 0;
+    for (final (kind, label) in [
+      (CntEmptyKind.filtered, 'Limpar filtros'),
+      (CntEmptyKind.masked, 'Mostrar valores'),
+    ]) {
+      for (final size in CntStateSize.values) {
+        await tester.pumpWidget(
+          page(
+            CntEmptyState(
+              title: 'Nada aqui',
+              kind: kind,
+              size: size,
+              onAction: () => acted++,
+            ),
+          ),
+        );
+        expect(
+          find.byType(CntPinArt),
+          size == CntStateSize.inline ? findsNothing : findsOneWidget,
+        );
+        await tester.tap(find.text(label));
+      }
+    }
+    expect(acted, 6);
+    await tester.pumpWidget(
+      page(const CntEmptyState(title: 'Tudo certo', kind: CntEmptyKind.done)),
+    );
+    expect(find.byType(CntPinArt), findsNothing);
+    expect(find.byType(CntButton), findsNothing);
+  });
+
+  testWidgets('Falha: causa, espera e hora do último dado', (tester) async {
+    var attempts = 0;
+    Future<void> show({bool stale = false, bool retrying = false}) =>
+        tester.pumpWidget(
+          page(
+            CntLoadFailure(
+              subject: 'os proventos',
+              cause: 'Você está sem conexão.',
+              stale: stale,
+              staleSince: '14:02',
+              retrying: retrying,
+              onRetry: () => attempts++,
+            ),
+          ),
+        );
+    await show(retrying: true);
+    expect(find.text('Você está sem conexão.'), findsOneWidget);
+    await tester.tap(find.byType(CntButton), warnIfMissed: false);
+    expect(attempts, 0);
+    await show(stale: true);
+    expect(find.textContaining('Exibindo os dados de 14:02'), findsOneWidget);
+  });
+
   testWidgets(
     'Atualização preserva o resultado e diferencia filtro vazio de falha',
     (tester) async {
@@ -119,10 +177,10 @@ void main() {
       await show(loading: true, failed: true);
       expect(tester.element(find.text('Resultado')), same(result));
       expect(find.byType(CntRefreshMark), findsOneWidget);
-      expect(find.text('Tentar novamente'), findsNothing);
+      expect(find.text('Tentar de novo'), findsNothing);
       await show(failed: true);
       expect(tester.element(find.text('Resultado')), same(result));
-      await tester.tap(find.text('Tentar novamente'));
+      await tester.tap(find.text('Tentar de novo'));
       await show(hasData: false);
       expect(find.text('Resultado'), findsNothing);
       await tester.tap(find.text('Limpar filtros'));

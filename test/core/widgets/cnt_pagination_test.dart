@@ -303,7 +303,7 @@ void main() {
 
     await tester.pumpWidget(list(error: 'os proventos'));
     expect(find.byType(CntLoadFailure), findsOneWidget);
-    await tester.tap(find.text('Tentar novamente'));
+    await tester.tap(find.text('Tentar de novo'));
     expect(retries, 1);
 
     await tester.pumpWidget(list(items: ['Item 1'], loading: true));

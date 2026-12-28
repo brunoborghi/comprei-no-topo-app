@@ -1,9 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum CntMarketUnit { brl, usd, multiple, percent }
@@ -100,43 +99,31 @@ class CntQueryPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (loading && !hasData) return child;
-    final message = failed
-        ? (hasData
-              ? 'Falha ao atualizar. Exibindo a consulta anterior.'
-              : 'Não foi possível carregar os ativos.')
-        : (onClear == null
-              ? 'Nenhum ativo disponível.'
-              : 'Nenhum ativo atende a esses critérios.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (loading) const CntRefreshMark(label: 'Atualizando ativos'),
-        if (!loading && (failed || !hasData)) ...[
-          CntNotice(
-            type: !failed
-                ? CntNoticeType.info
-                : hasData
-                ? CntNoticeType.warning
-                : CntNoticeType.error,
-            message: message,
-            action: OutlinedButton.icon(
-              onPressed: failed ? onRetry : onClear ?? onRetry,
-              icon: Icon(
-                !failed && onClear != null
-                    ? LucideIcons.listFilter
-                    : LucideIcons.refreshCw,
-              ),
-              label: Text(
-                failed
-                    ? 'Tentar novamente'
-                    : onClear != null
-                    ? 'Limpar filtros'
-                    : 'Atualizar lista',
-              ),
-            ),
+        if (!loading && failed) ...[
+          CntLoadFailure(
+            subject: 'os ativos',
+            stale: hasData,
+            onRetry: onRetry,
           ),
-          if (hasData) const SizedBox(height: 12),
+          if (hasData) const SizedBox(height: CntSpace.x3),
         ],
+        if (!loading && !failed && !hasData)
+          onClear == null
+              ? CntEmptyState(
+                  kind: CntEmptyKind.unavailable,
+                  title: 'Nenhum ativo disponível',
+                  actionLabel: 'Atualizar lista',
+                  onAction: onRetry,
+                )
+              : CntEmptyState(
+                  kind: CntEmptyKind.filtered,
+                  title: 'Nenhum ativo atende a esses critérios',
+                  onAction: onClear,
+                ),
         if (hasData) child,
       ],
     );

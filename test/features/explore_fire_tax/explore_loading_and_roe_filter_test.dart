@@ -494,9 +494,9 @@ void main() {
           expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
           funds.complete(const Err(NetworkFailure()));
           await tester.pumpAndSettle();
-          expect(find.text('Tentar novamente'), findsOneWidget);
+          expect(find.text('Tentar de novo'), findsOneWidget);
           funds = Completer();
-          await tap('Tentar novamente');
+          await tap('Tentar de novo');
           funds.complete(Success(pageOf([item('ALFA11')])));
           await tester.pumpAndSettle();
           expect(find.text('ALFA11'), findsWidgets);
@@ -534,7 +534,7 @@ void main() {
 
         await pumpExplore(tester, repo, dark: dark, width: width);
         final skeleton = find.byKey(const Key('cnt-list-skeleton'));
-        final retry = find.text('Tentar novamente');
+        final retry = find.text('Tentar de novo');
         final itemText = find.text('WEGE3');
         Future<void> resolve(Result<MarketCatalogPageEntity> result) async {
           pending.complete(result);
@@ -576,7 +576,7 @@ void main() {
         expect(skeleton, findsNothing);
         expect(retry, findsNothing);
         expect(itemText, findsNothing);
-        expect(find.text("Nenhum ativo disponível."), findsOneWidget);
+        expect(find.text("Nenhum ativo disponível"), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -601,7 +601,7 @@ void main() {
     await pumpExplore(tester, repo);
     await tester.pump();
 
-    expect(find.text('Nenhum ativo atende a esses critérios.'), findsNothing);
+    expect(find.text('Nenhum ativo atende a esses critérios'), findsNothing);
     expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
 
     pending.complete(Success(pageOf([item('WEGE3')])));

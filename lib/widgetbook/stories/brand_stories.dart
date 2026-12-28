@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_summit_panel.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,29 +117,6 @@ final brandStories = <CatalogStory>[
             ),
           ),
         ),
-    ],
-  ),
-  CatalogStory(
-    'CntSummitPanel',
-    StoryFamily.brand,
-    'Painel ilustrado da primeira carteira.\n'
-        'Arte anterior a esta direção, mantida até a tela ser refeita.',
-    (context) => [
-      (
-        'Normal',
-        CntSummitPanel(
-          sceneHeight: 200,
-          child: Padding(
-            padding: const EdgeInsets.all(CntSpace.x6),
-            child: Text(
-              'Comece sua carteira',
-              style: context.cntText.pageTitle.copyWith(
-                color: context.cnt.graphite.chromeText,
-              ),
-            ),
-          ),
-        ),
-      ),
     ],
   ),
 ];

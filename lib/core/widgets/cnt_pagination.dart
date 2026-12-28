@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -276,35 +277,14 @@ class CntPagedEmptyState extends StatelessWidget {
   final VoidCallback? onClearFilters;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: CntSpace.x6,
-        horizontal: CntSpace.x3,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: t.body.copyWith(color: c.textSecondary),
-          ),
-          if (onClearFilters != null) ...[
-            const SizedBox(height: CntSpace.x3),
-            CntButton.ghost(
-              label: 'Limpar filtros',
-              icon: LucideIcons.rotateCcw,
-              size: CntControlSize.sm,
-              onPressed: onClearFilters,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CntEmptyState(
+    size: CntStateSize.inline,
+    kind: onClearFilters == null
+        ? CntEmptyKind.unavailable
+        : CntEmptyKind.filtered,
+    title: message,
+    onAction: onClearFilters,
+  );
 }
 
 /// Adaptive paged list: numbered pager at `>= 768px`, lazy lots below that.

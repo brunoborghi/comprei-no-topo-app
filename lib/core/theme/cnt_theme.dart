@@ -205,9 +205,6 @@ class CntColors extends ThemeExtension<CntColors> {
 
   static const _otherClasses = 'Previdência / Outros';
 
-  /// Brilho da arte de entrada, fora das rampas.
-  static const summitGlow = Color(0xFFFFF6DA);
-
   /// Gradiente e ponto do logotipo. Não são usados fora da marca.
   static const Color brandGradStart = Color(0xFF8B5CF6);
   static const Color brandGradEnd = Color(0xFF5B21B6);
