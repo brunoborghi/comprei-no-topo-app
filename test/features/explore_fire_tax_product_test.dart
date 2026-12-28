@@ -11,6 +11,11 @@ import 'tax_response.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -260,18 +265,19 @@ void main() {
 
     await tester.tap(find.text('Comparar').first);
     await tester.pumpAndSettle();
-    expect(find.text('Comparar (1/4)'), findsOneWidget);
+    // A bandeja diz quantos e quais, e esvazia a comparação.
+    expect(find.text('1 de 4'), findsOneWidget);
     expect(find.text('CAT01'), findsNWidgets(2));
-    await tester.tap(find.text('CAT01').first);
+    await tester.tap(find.byTooltip('Esvaziar comparação'));
     await tester.pumpAndSettle();
-    expect(find.text('Comparar (1/4)'), findsNothing);
+    expect(find.text('1 de 4'), findsNothing);
     expect(find.text('CAT01'), findsOneWidget);
     await tester.tap(find.text('Comparar').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Comparar (1/4)'));
+    await tester.tap(find.text('Comparar').last);
     await tester.pumpAndSettle();
     expect(find.text('Comparar até 4 ativos'), findsOneWidget);
-    expect(find.text('Comparar (1/4)'), findsNothing);
+    expect(find.text('1 de 4'), findsNothing);
   });
 
   testWidgets('comparador começa vazio sem ITUB4 e BBAS3', (tester) async {
@@ -544,18 +550,28 @@ void main() {
             find.text('De onde vem o saldo no cenário base'),
             findsOneWidget,
           );
-          expect(find.text('Rendimento'), findsOneWidget);
+          expect(
+            tester
+                .widget<CntWaterfall>(find.byType(CntWaterfall))
+                .steps
+                .map((step) => step.label),
+            contains('Rendimento'),
+          );
           await tap('10 anos');
           expect(
             find.text('Resultado em ${DateTime.now().year + 10}'),
             findsOneWidget,
           );
+          // A última ocorrência é a do painel, por cima da página.
+          Finder field(String label) => find
+              .byWidgetPredicate((w) => w is CntNumberField && w.label == label)
+              .last;
           await tap('Editar valores');
-          await tester.enterText(find.byType(TextFormField).last, '0');
+          await tester.enterText(field('Renda mensal desejada'), '0');
           await tap('Simular');
           expect(find.text('A renda deve ser positiva'), findsOneWidget);
-          await tester.enterText(find.byType(TextFormField).last, '1.500,50');
-          await tester.enterText(find.byType(TextFormField).first, '9000');
+          await tester.enterText(field('Renda mensal desejada'), '1500,50');
+          await tester.enterText(field('Saldo inicial'), '9000');
           await tap('Simular');
           expect(find.text('Saldo simulado'), findsOneWidget);
           await tap('Restaurar padrões');
@@ -623,6 +639,80 @@ void main() {
       );
     }
   }
+  testWidgets('FIRE projeta ao soltar o deslizante e aceita o valor digitado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpFire(tester, assets: []);
+    await tester.pumpAndSettle();
+    final cubit = tester
+        .element(find.byType(FireKpiStrip))
+        .read<FireSimulatorCubit>();
+    final before = cubit.state.projection.yearsToFireBase;
+    final slider = find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is CntSliderField && w.label == 'Aporte mensal',
+      ),
+      matching: find.byType(CntSlider),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(slider));
+    await gesture.moveBy(const Offset(60, 0));
+    await tester.pump();
+    expect(cubit.state.projection.yearsToFireBase, before);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(cubit.state.monthlyContributionBrl, greaterThan(15000));
+    expect(cubit.state.projection.yearsToFireBase, lessThan(before!));
+
+    await tester.tap(find.text('8,5%'));
+    await tester.pumpAndSettle();
+    expect(cubit.state.expectedRealReturnPct, 8.5);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a meta alcançada pela carteira é comemorada uma vez só', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
+    if (getIt.isRegistered<DevicePreferences>()) {
+      await getIt.unregister<DevicePreferences>();
+    }
+    getIt.registerSingleton<DevicePreferences>(prefs);
+    addTearDown(() => getIt.unregister<DevicePreferences>());
+    final rich = [asset(ticker: 'VALE3', quantity: 100000, price: 62)];
+    const moment = 'Você alcançou sua meta de independência';
+
+    // Sem meta confirmada, a sugestão do app não vale como conquista.
+    await pumpFire(tester, assets: rich);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(moment), findsNothing);
+
+    Future<void> open() async {
+      await tester.pumpWidget(const SizedBox());
+      await pumpFire(
+        tester,
+        assets: rich,
+        fire: const {
+          'goal': {'monthlyIncomeBrl': 5000, 'swrPct': 5, 'revision': 7},
+        },
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await open();
+    expect(find.textContaining(moment), findsOneWidget);
+    await open();
+    expect(find.textContaining(moment), findsNothing);
+  });
+
   testWidgets('FII com histórico e DY nulo aparece no Número Mágico', (
     tester,
   ) async {
@@ -650,6 +740,35 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Faltam ativos com proventos'), findsNothing);
+  });
+
+  testWidgets('Cotas para mais uma por mês dizem quantas faltam', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpFire(
+      tester,
+      assets: [
+        for (final (ticker, quantity) in [
+          ('HGLG11', 82.0),
+          ('KNCR11', 119.0),
+          ('MXRF11', 200.0),
+        ])
+          asset(
+            ticker: ticker,
+            assetClass: AssetClass.fiis,
+            quantity: quantity,
+            price: 100,
+            dy12m: 10,
+          ),
+      ],
+    );
+    expect(find.text('Faltam 38 cotas'), findsOneWidget);
+    expect(find.text('Falta 1 cota'), findsOneWidget);
+    expect(find.text('Alcançado'), findsOneWidget);
+    expect(find.text('82 cotas de 120'), findsOneWidget);
   });
 
   testWidgets('Número Mágico mostra empty state sem cards zerados', (

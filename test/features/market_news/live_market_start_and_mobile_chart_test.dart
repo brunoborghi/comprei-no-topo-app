@@ -23,7 +23,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -225,14 +225,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('live-quote-validity')),
-        matching: find.text('Cotação vencida'),
+        matching: find.textContaining('Desatualizado desde'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byType(BrazilMarketStrip),
-        matching: find.text('Cotação vencida'),
+        matching: find.textContaining('Desatualizado desde'),
       ),
       findsWidgets,
     );
@@ -300,7 +300,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('live-quote-validity')),
-        matching: find.text('Cotação vencida'),
+        matching: find.textContaining('Desatualizado desde'),
       ),
       findsNothing,
     );
@@ -352,12 +352,12 @@ void main() {
         assets: [listed(ticker: 'VALE3', weightPct: 80)],
         size: Size(width, 900),
       );
-      expect(find.textContaining('Vela diária · '), findsOneWidget);
+      expect(find.text('Vela diária'), findsOneWidget);
       expect(find.byTooltip('Restaurar escala'), findsOneWidget);
       market.add(const LiveMarketStyleChanged(CntTvChartStyle.line));
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('Vela diária · '), findsNothing);
+      expect(find.text('Vela diária'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -444,20 +444,16 @@ void main() {
             step == -1 ? findsOneWidget : findsNothing,
           );
           expect(
-            find.text('—'),
-            findsNWidgets(
-              step == 0
-                  ? 2
-                  : step == 1
-                  ? 1
-                  : 0,
-            ),
+            find.text('Indisponível'),
+            step == 0 ? findsOneWidget : findsNothing,
           );
           expect(
             find.text('Atualizar índices'),
             step == 0 ? findsOneWidget : findsNothing,
           );
-          if (step > 0) expect(find.text('Cotação vencida'), findsOneWidget);
+          if (step > 0) {
+            expect(find.textContaining('Desatualizado desde'), findsOneWidget);
+          }
           if (step == 0) {
             await tester.tap(find.text('Atualizar índices'));
             verify(() => bloc.add(const LiveMarketIndicesRequested()))
@@ -495,10 +491,10 @@ void main() {
       expect(bloc.state.timeframe, CntTvTimeframe.d5);
       await tester.tap(find.byTooltip('Filtrar referências internacionais'));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Setores  ·'));
+      await tester.tap(find.textContaining('Setores ·'));
       await tester.pumpAndSettle();
       expect(find.text('Financeiro'), findsOneWidget);
-      await tester.tap(find.byTooltip('Próximas referências'));
+      await tester.tap(find.byTooltip('Próxima página'));
       await tester.pump();
       expect(find.text('Consumo cíclico'), findsOneWidget);
       expect(bloc.state.symbol, '^BR20');
@@ -604,7 +600,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(market.state.status, LiveMarketStatus.failure);
     expect(find.textContaining('Última vela'), findsNothing);
-    expect(find.text('Tentar novamente'), findsOneWidget);
+    expect(find.text('Tentar de novo'), findsOneWidget);
     expect(market.state.refreshFailed, isTrue);
     expect(find.textContaining('Atualiza a cada'), findsNothing);
     expect(find.textContaining('Sem atualização'), findsNothing);
@@ -632,8 +628,10 @@ void main() {
     expect(chart.height, greaterThan(200));
 
     final style = tester.getRect(find.text('Velas'));
-    final indicators = tester.getRect(find.textContaining('Indicadores ('));
-    expect(indicators.top, greaterThan(style.bottom));
+    final indicators = tester.getRect(find.text('Indicadores'));
+    expect(indicators.center.dy, closeTo(style.center.dy, 1));
+    expect(indicators.left, greaterThan(style.right));
+    expect(style.top, greaterThan(chart.bottom));
     final search = tester.getRect(find.byType(TextField));
     expect(search.top, greaterThan(chart.top));
     final refresh = find.text('Atualiza a cada 15 s');
@@ -666,7 +664,7 @@ void main() {
         assets: [listed(ticker: 'VALE3', weightPct: 100)],
         size: Size(width, 900),
       );
-      expect(find.byKey(const Key('live-quote-time')), findsOneWidget);
+      expect(find.textContaining('Preço de '), findsOneWidget);
       expect(find.textContaining('brapi'), findsNothing);
       expect(find.textContaining('consultada em'), findsNothing);
       expect(find.text('15s'), findsNothing);
@@ -683,7 +681,7 @@ void main() {
       expect(find.text('Atualiza a cada 30 s'), findsOneWidget);
 
       final series = market.state.series;
-      final indicators = find.textContaining('Indicadores (');
+      final indicators = find.text('Indicadores');
       await tester.ensureVisible(indicators);
       await tester.pumpAndSettle();
       await tester.tap(indicators);
@@ -696,6 +694,55 @@ void main() {
       expect(market.state.indicators.rsi, !before);
       expect(market.state.status, LiveMarketStatus.ready);
       expect(market.state.series, same(series));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a busca solta o ponteiro do gráfico e Enter abre o código', (
+    tester,
+  ) async {
+    await registerMarket();
+    final market = await pumpMarket(
+      tester,
+      assets: [listed(ticker: 'VALE3', weightPct: 100)],
+      size: const Size(1440, 1200),
+    );
+    bool covered() => tester
+        .widget<CntTradingViewChart>(find.byType(CntTradingViewChart))
+        .disablePointerEvents;
+    expect(covered(), isFalse);
+    await tester.enterText(find.byType(TextField), 'petr4');
+    await tester.pump();
+    await tester.pump();
+    expect(covered(), isTrue, reason: 'a lista aberta fica sobre o gráfico');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(market.state.symbol, 'PETR4');
+    expect(covered(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (width, scale) in [(320.0, 2.0), (390.0, 1.0), (1024.0, 1.5)]) {
+    testWidgets('Mercado cabe em $width com texto a $scale, e em tela cheia', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await registerMarket();
+      await pumpMarket(
+        tester,
+        assets: [listed(ticker: 'VALE3', weightPct: 100)],
+        size: Size(width, 1400),
+      );
+      expect(tester.takeException(), isNull);
+      final expand = find.byTooltip('Tela cheia');
+      await tester.ensureVisible(expand);
+      await tester.pumpAndSettle();
+      await tester.tap(expand);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Sair da tela cheia'), findsOneWidget);
+      expect(find.byType(LiveMarketMacroStrip), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

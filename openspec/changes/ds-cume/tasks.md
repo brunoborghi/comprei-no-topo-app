@@ -225,7 +225,7 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 - [x] 8.2 **PR 8.2** Raio-X e Registro.
 - [ ] 8.3 **PR 8.3** Proventos e Extrato.
 - [ ] 8.4 **PR 8.4** Risco e metas.
-- [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
+- [x] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
 - [x] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar. Nota do planejador: as listas de altas e baixas seguem como padrão e `CntTreemap` é a segunda visão, a partir de 1040 px, com alternância na própria seção. O responsável revê depois.
@@ -938,3 +938,67 @@ Pronto: cabeçalho com os anos, roteiro em três passos com estado, grade de mes
 | PDF | Só as cores mudaram de origem. Os literais de tamanho, raio e margem de `tax_document.dart` ficam, como telas.md 13 manda | Nenhum |
 
 Conferência visual em imagens geradas por teste, com fontes reais e dados fictícios, em `evidencias/onda8/8.6-ir/`. A simulação, a conferência de informes, a conferência já conciliada e as sanfonas abertas só têm teste ou não foram vistas. O PDF é gerado em teste, sem conferência visual. Não houve conferência no navegador nem em aparelhos.
+
+### Onda 8, PR 8.5
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| graficos.md 6.3 | A página envia a mensagem `panes` com nome, topo e altura de cada painel de indicador, também ao arrastar o separador. O Flutter escreve "RSI 14" e "MACD 12, 26, 9" por cima. Sem a mensagem nada muda | Registrar em graficos.md 6 |
+| graficos.md 6.4 | O tipo do gráfico não tem ícones: `CntSegmentedTabs` só aceita rótulo. O período tem sete opções em segmentado, como a 6.4 pede, embora o componente sugira até cinco | Decidir se o componente ganha ícone |
+| graficos.md 6.4 e telas.md 9 | Tela cheia fica só na faixa de controles, e não também junto de Registrar. O celular ganhou as ferramentas de desenho na faixa, e o grupo "Desenhar e ampliar" saiu das "Opções do gráfico" | Confirmar |
+| telas.md 9, OHLCV | A faixa tem também "Força relativa" e o tempo restante da vela. Sem largura para tudo, vira duas faixas no tablet e duas colunas no celular. O contador conta a partir da hora UTC, como antes | Confirmar |
+| telas.md 9, referências | `CntQuoteTile` não tinha `flash`: o tile passou a piscar sempre que o preço muda. A faixa de referências não tem minigráfico porque a cotação não traz série. O minigráfico está em "Brasil no exterior" | Nenhum |
+| telas.md 9, preço ausente | O travessão das referências virou "Indisponível", que é o texto do componente. Um preço vencido diz "Desatualizado desde", e um preço sem hora confirmada continua com o próprio aviso | Nenhum |
+| telas.md 9, carteira | `row` pede preço, e a lista lateral passou a mostrar o preço atual do ativo. O sufixo "dia" ou "fech." virou "Fechado" na linha e uma frase acima dos chips | Confirmar |
+| telas.md 9, preço | O preço em reais de um ativo segue sem "R$" no cabeçalho, como antes. A regra é de `formatBenchmarkPrice` | Decidir |
+| telas.md 9, busca | `CntCombobox` ganhou `onOpenChanged`, para o gráfico soltar o ponteiro na Web, e `onSubmitted`, para Enter abrir o código digitado | Registrar em componentes.md |
+| telas.md 9, "Sai" | `CandlestickChartWidget` e `CntTradingViewHeightHelper` ficam, pela decisão da 8.9. Seguem sem uso em telas | 8.9 |
+| telas.md 9, `_MacroStripTile` e `_ReferenceTile` | Os nomes continuam, só para ligar o dado ao `CntQuoteTile`. O desenho próprio saiu | Nenhum |
+| telas.md 10, curva de juros | Sem as curvas de uma semana e de um mês: a API não entrega. A leitura mantém pré, IPCA+ e implícita | API |
+| telas.md 10, Focus | Sem a faixa da meta de inflação: nenhuma fonte traz a meta | API |
+| telas.md 10, fluxo | `showAccumulated` desligado, como combinado | Nenhum |
+| telas.md 10, indicadores | As quatro taxas perderam a cor do índice. A situação "Referência" ou "Estimado" continua escrita na atualidade | Nenhum |
+| telas.md 10, resumo do dia | O arquivo é `ai_market_briefing_card.dart`, em `ai_import_export`. Só ele foi tocado fora da pasta da tarefa. O tom do dia é texto livre da IA e fica em selo neutro | Nenhum |
+| telas.md 10, falha de notícias | A falha escondida estava no bloco de mercado da Visão geral (`market_indices_and_news_row.dart`), que passou a mostrar `CntLoadFailure` em notícias e em Focus. O pedido de nova leitura ganhou `retry` no bloc de apresentação | 8.1 |
+
+Conferência visual em imagens geradas por teste, em 390, 800 e 1440 px. Nelas o gráfico do TradingView é só um texto no lugar. O título dos painéis foi conferido pela posição, em teste e no Chrome por `tv_chart_check.cjs`, e não numa captura do app. Leitor de tela, aparelhos e `--profile` não foram conferidos.
+
+### Onda 8, PR 8.6 (só Independência financeira)
+
+A tarefa 8.6 continua aberta. Entrou a Independência financeira. Explorar e Imposto de Renda não foram iniciados.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| telas.md 12, resposta | "Você chega lá em 2041" é a resposta. A frase com aporte e mês vem logo abaixo, porque explica o ano | Nenhum |
+| telas.md 12, ajuste | A projeção roda ao soltar o deslizante, e não durante o arraste, como pede `CntSliderField`. O número acompanha o dedo | Confirmar |
+| telas.md 12, ajuste | O número digitado no campo do deslizante é limitado à faixa dele. Aporte acima de R$ 30 mil ou renda acima de R$ 40 mil entram por "Editar valores" | Nenhum |
+| telas.md 12, ajuste | O interruptor é `CntPreferenceSwitch`, o `CntSwitch` com texto à vista. O painel usa `CntPanelSize.sm`, a menor largura: "narrow" não existe | Corrigir telas.md 12 |
+| telas.md 12, projeção | Sem a idade na chegada: o simulador não pergunta a idade | Decidir |
+| telas.md 12, progresso | `CntProgress`, e não `CntMeter`: a tela não tem faixas com nome | Nenhum |
+| telas.md 12, valores ocultos | O gráfico dá lugar a um aviso, como antes: a curva e o ano da chegada revelam o tamanho da carteira | Nenhum |
+| telas.md 12, momento | Só com o saldo real, a carteira lida sem falha e a meta confirmada pelo titular. A simulação e a meta sugerida não contam. Uma vez por revisão da meta, em cada aparelho | Confirmar |
+| telas.md 12, momento | `ScreenFactory.devicePreferences()` entrou em `lib/core/di/injection.dart`, para a tela ler o que já foi mostrado | Nenhum |
+| telas.md 12, cotas | O percentual passa de 100% quando o titular já tem mais cotas do que precisa. Antes parava em 100% | Nenhum |
+| `CntStatStrip` | Com três ou mais colunas, todas têm a mesma área útil. Antes, só as do meio reservavam duas linhas de rótulo e o valor delas descia | Registrar em componentes.md |
+
+Conferência visual em imagens geradas por teste: 390 px nos dois temas, 800 px no claro e 1440 px no escuro. Não vistos: o painel "Editar valores", os valores ocultos, o momento, leitor de tela, aparelhos e `--profile`.
+
+### Onda 8, PR 8.6, Explorar
+
+A tarefa 8.6 continua aberta: o Imposto de Renda é de outro PR. Entrou Explorar inteiro: busca e filtros, fundos imobiliários, bandeja, comparador e alertas.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| telas.md 11, heatmap | A seção não descreve um heatmap e a tela não tinha um. Nada entrou | Decidir |
+| telas.md 11, valor ausente | "N/D" nas tabelas, e "s/d" só no gráfico, pela decisão já tomada. A cor é a de `CntMarketValue`, `textSecondary`, e não `textTertiary` | Corrigir telas.md 11 |
+| telas.md 11, filtros | A contagem do rascunho vale para os ativos já carregados. Ao trocar a classe ela some, porque só uma nova consulta responde | Nenhum |
+| telas.md 11, filtros | No fim da faixa, P/VP e P/L mostram 10 e 40 no campo, com "Sem limite" abaixo do deslizante. No limite, o filtro deixa de valer, como antes | Confirmar |
+| `CntFilterBar` | "Aplicar filtros" confirma antes o número que ainda está no campo. Sem isso, o toque aplicava o valor anterior | Registrar em componentes.md |
+| telas.md 11, alertas | A barra mostra a faixa de 52 semanas com o preço atual e a marca do alvo. Do preço atual ao alvo não há progresso a medir: o alerta não guarda o preço de quando foi criado. Sem a faixa no catálogo carregado, não há barra | Decidir |
+| telas.md 11, alertas | Excluir agora pede confirmação. O botão fica ao lado do `CntLinkCard`, que não tem espaço para uma segunda ação | Confirmar |
+| telas.md 11, comparador | No celular continua um indicador por vez, com seletor. Os grupos em `CntDisclosure` são do tablet e do computador | Nenhum |
+| telas.md 11, comparador | O campo procura entre os ativos já carregados. Sem resultado, a ação leva a Buscar ativos com o mesmo texto | Nenhum |
+| telas.md 11, comparador | O gráfico pede dois ativos e pelo menos um valor. Rendimento ou ROE ausente aparece como "s/d" | Nenhum |
+| telas.md 11, listas | Buscar ativos e Fundos imobiliários usam a mesma lista (`explore_asset_list.dart`). Vacância e cap rate só têm coluna quando algum fundo traz o dado | Nenhum |
+
+Conferência visual em imagens geradas por teste, em 390, 800 e 1440 px, com dados fictícios e sem os logotipos reais. Não vistos em imagem: esqueletos, falhas, avisos de lista parcial ou vencida, sugestões abertas, confirmação de exclusão, texto ampliado, leitor de tela, aparelhos e `--profile`.

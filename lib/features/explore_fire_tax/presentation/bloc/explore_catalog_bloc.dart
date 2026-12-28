@@ -199,6 +199,13 @@ class ExploreCatalogBloc extends Bloc<ExploreCatalogEvent, ExploreState> {
         minRoe: criteria.minRoe,
       );
 
+  /// Quantos ativos já carregados atendem a [draft]. Outra classe ou outra
+  /// busca depende de nova consulta: nulo.
+  int? countFor(ExploreState draft) =>
+      draft.selectedClass != state.selectedClass || state.isLoading
+      ? null
+      : _filter(draft).length;
+
   Future<void> _catalog(
     CatalogRequested event,
     Emitter<ExploreState> emit,

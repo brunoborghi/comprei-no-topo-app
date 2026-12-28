@@ -35,6 +35,9 @@ class CntStatStrip extends StatelessWidget {
           final first = index % columns == 0;
           // Em uma coluna, o texto acompanha a margem de quem está em volta.
           final edge = columns == 1 ? 0.0 : CntSpace.x5;
+          // Com três ou mais, todas têm a mesma área útil. Senão, só as do meio
+          // reservam duas linhas de rótulo e o valor delas desce.
+          final slack = columns > 2 ? edge : 0.0;
           final stacked = columns < count;
           return Container(
             padding: c.highContrast
@@ -42,7 +45,11 @@ class CntStatStrip extends StatelessWidget {
                 : EdgeInsets.fromLTRB(
                     first ? 0 : edge,
                     stacked && index >= columns ? CntSpace.x3 : 0,
-                    index % columns == columns - 1 ? 0 : edge,
+                    index % columns == columns - 1
+                        ? slack
+                        : first
+                        ? edge + slack
+                        : edge,
                     stacked && index ~/ columns < (count - 1) ~/ columns
                         ? CntSpace.x3
                         : 0,

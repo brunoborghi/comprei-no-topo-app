@@ -300,7 +300,13 @@ class _CntFilterBarState<T extends Object>
               icon: LucideIcons.check,
               onPressed: widget.canApply?.call(state) == false
                   ? null
-                  : () => apply(state),
+                  : () {
+                      // Um número digitado só vale ao sair do campo.
+                      FocusManager.instance
+                        ..primaryFocus?.unfocus()
+                        ..applyFocusChangesIfNeeded();
+                      apply(draft ?? state);
+                    },
             ),
           ),
         ],

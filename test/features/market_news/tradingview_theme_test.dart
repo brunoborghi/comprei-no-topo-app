@@ -193,18 +193,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: CntTheme.dark(),
-          home: const Center(
-            child: CntCandleCountdown(
-              label: 'Vela de 5 min',
-              intervalSeconds: 300,
-            ),
-          ),
+          home: const Center(child: CntCandleCountdown(intervalSeconds: 300)),
         ),
       );
-      expect(find.text('Vela de 5 min · 01:40'), findsOneWidget);
+      expect(find.text('01:40'), findsOneWidget);
       now = now.add(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Vela de 5 min · 01:39'), findsOneWidget);
+      expect(find.text('01:39'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });

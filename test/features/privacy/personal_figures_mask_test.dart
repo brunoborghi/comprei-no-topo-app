@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
@@ -264,10 +265,14 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('R\$ •••••'), findsWidgets);
+    expect(find.byType(CntAmount), findsWidgets);
+    expect(
+      find.textContaining(RegExp(r'R\$ [0-9]'), findRichText: true),
+      findsNothing,
+    );
     expect(find.textContaining('Você já tem •••••%'), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
-    expect(find.bySemanticsLabel('Prazo protegido'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Prazo protegido')), findsWidgets);
     expect(find.textContaining('Projeção protegida'), findsOneWidget);
 
     await tester.pumpWidget(

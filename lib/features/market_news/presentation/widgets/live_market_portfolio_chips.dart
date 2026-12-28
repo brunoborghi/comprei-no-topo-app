@@ -1,12 +1,14 @@
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_session.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
-import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,10 +82,6 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
               (a) => selectedClass == null || a.assetClass == selectedClass,
             )
             .toList(growable: false);
-        final quotes = [
-          for (final asset in filtered)
-            (ticker: asset.ticker, change: asset.dailyChangePct),
-        ];
         final now = widget.nowUtc ?? DateTime.now().toUtc();
         void selectClass(AssetClass? next) {
           setState(() => _classFilter = next);
@@ -107,7 +105,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: chart),
-                  const SizedBox(width: 28),
+                  const SizedBox(width: CntSpace.x8),
                   SizedBox(
                     key: const Key('live-market-watchlist'),
                     width: scaler.scale(266),
@@ -117,8 +115,8 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                         Wrap(
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 6,
-                          runSpacing: 6,
+                          spacing: CntSpace.x2,
+                          runSpacing: CntSpace.x1,
                           children: [
                             heading,
                             CntFilterMenu<AssetClass?>(
@@ -135,28 +133,50 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: CntSpace.x2),
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxHeight: 660),
                           child: Scrollbar(
                             controller: _watchlistScroll,
                             child: ListView.builder(
                               controller: _watchlistScroll,
-                              padding: const EdgeInsets.only(right: 10),
+                              padding: const EdgeInsets.only(
+                                right: CntSpace.x2,
+                              ),
                               shrinkWrap: true,
-                              itemCount: quotes.length,
+                              itemCount: filtered.length,
                               itemBuilder: (_, i) {
-                                final quote = quotes[i];
-                                return _QuoteChip(
-                                  ticker: quote.ticker,
-                                  change: quote.change,
+                                final asset = filtered[i];
+                                return CntQuoteTile.row(
+                                  label: asset.ticker,
+                                  name: asset.name == asset.ticker
+                                      ? null
+                                      : asset.name,
+                                  price: asset.currentPrice > 0
+                                      ? asset.currentPrice
+                                      : null,
+                                  format: asset.currency == CurrencyCode.usd
+                                      ? CntFormat.usd
+                                      : CntFormat.brl,
+                                  change: asset.dailyChangePct,
+                                  freshness:
+                                      QuoteSessionClock.forTicker(
+                                            asset.ticker,
+                                            now,
+                                          ) ==
+                                          QuoteSession.closed
+                                      ? const CntFreshness.closed(
+                                          label: 'Fechado',
+                                          detail:
+                                              'Fora do pregão. A variação é a '
+                                              'do último.',
+                                        )
+                                      : null,
                                   selected:
                                       widget.selectedSymbol.toUpperCase() ==
-                                      quote.ticker.toUpperCase(),
-                                  nowUtc: now,
-                                  expanded: true,
+                                      asset.ticker.toUpperCase(),
                                   onTap: () =>
-                                      widget.onSelectSymbol(quote.ticker),
+                                      widget.onSelectSymbol(asset.ticker),
                                 );
                               },
                             ),
@@ -173,13 +193,13 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
               children: [
                 if (chart != null) ...[
                   chart,
-                  Divider(height: 40, color: context.cnt.borderSubtle),
+                  const CntDivider(gap: CntSpace.x6),
                 ],
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 6,
+                  spacing: CntSpace.x3,
+                  runSpacing: CntSpace.x1,
                   children: [
                     heading,
                     CntUnderlineTabs<AssetClass?>.labels(
@@ -193,9 +213,12 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: CntSpace.x2),
                 MarketQuoteStrip(
-                  quotes: quotes,
+                  quotes: [
+                    for (final asset in filtered)
+                      (ticker: asset.ticker, change: asset.dailyChangePct),
+                  ],
                   selectedSymbol: widget.selectedSymbol,
                   nowUtc: now,
                   onSelectSymbol: widget.onSelectSymbol,
@@ -225,104 +248,47 @@ class MarketQuoteStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.cnt, t = context.cntText;
+    final closed = [
+      for (final quote in quotes)
+        if (QuoteSessionClock.forTicker(quote.ticker, nowUtc) ==
+            QuoteSession.closed)
+          quote.ticker,
+    ];
     final chips = Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: CntSpace.x2,
+      runSpacing: CntSpace.x2,
       children: [
         for (final quote in quotes)
-          _QuoteChip(
-            ticker: quote.ticker,
+          CntQuoteTile.chip(
+            label: quote.ticker,
             change: quote.change,
             selected:
                 selectedSymbol.toUpperCase() == quote.ticker.toUpperCase(),
-            nowUtc: nowUtc,
             onTap: () => onSelectSymbol(quote.ticker),
           ),
       ],
     );
-    if (MediaQuery.sizeOf(context).width >= AppLayoutTokens.tabletMinWidth) {
-      return chips;
-    }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: chips,
-    );
-  }
-}
-
-class _QuoteChip extends StatelessWidget {
-  const _QuoteChip({
-    required this.ticker,
-    required this.change,
-    required this.selected,
-    required this.nowUtc,
-    required this.onTap,
-    this.expanded = false,
-  });
-
-  final bool expanded;
-  final String ticker;
-  final double? change;
-  final bool selected;
-  final DateTime nowUtc;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final session = QuoteSessionClock.forTicker(ticker, nowUtc);
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(8),
-      haptic: CntHapticLevel.selection,
-      onTap: onTap,
-      selected: selected,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? c.primarySoft
-              : expanded
-              ? null
-              : c.fieldWell,
-          borderRadius: BorderRadius.circular(8),
-          border: c.highContrast
-              ? Border.all(color: selected ? c.primary : c.borderStrong)
-              : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x1,
+      children: [
+        // O chip só tem código e variação: de que pregão ela é vem antes.
+        Text(
+          closed.isEmpty
+              ? 'Variação do dia'
+              : closed.length == quotes.length
+              ? 'Mercado fechado · variação do último pregão'
+              : 'Variação do dia · fora do pregão: '
+                    '${closed.take(3).join(', ')}'
+                    '${closed.length > 3 ? ' e mais ${closed.length - 3}' : ''}',
+          style: t.caption.copyWith(color: c.textSecondary),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              fit: expanded ? FlexFit.tight : FlexFit.loose,
-              child: Text(
-                ticker,
-                style: t.labelSemiBold.copyWith(
-                  color: selected ? c.accent : c.textPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              change == null ? '—' : AppFormatters.percent(change!),
-              style: t.labelSemiBold.copyWith(
-                color: change == null || change == 0
-                    ? c.textSecondary
-                    : change! > 0
-                    ? c.positive
-                    : c.negative,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              QuoteSessionClock.label(session),
-              style: t.micro.copyWith(color: c.textSecondary),
-            ),
-          ],
-        ),
-      ),
+        if (MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min)
+          chips
+        else
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: chips),
+      ],
     );
   }
 }

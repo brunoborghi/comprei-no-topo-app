@@ -245,10 +245,13 @@ void main() {
       final longTitle = tester.getTopLeft(
         find.text('Ibovespa fecha em alta com bancos e commodities no pregão'),
       );
-      final vehicle = tester.getTopLeft(find.text('Valor'));
+      final vehicle = tester.getTopLeft(find.textContaining('Valor · '));
       final tickerChip = tester.getTopLeft(find.text('PETR4'));
-      final openArticle = tester.getTopLeft(find.text('Ler matéria').first);
-      expect(shortTitle.dx, closeTo(longTitle.dx, 1));
+      final openArticle = tester.getTopLeft(
+        find.byTooltip('Ler na fonte').first,
+      );
+      // A primeira fica num card; as outras, na borda da página.
+      expect(shortTitle.dx - longTitle.dx, closeTo(CntSpace.x5, 2));
       expect(vehicle.dx, closeTo(shortTitle.dx, 2));
       expect(tickerChip.dx, greaterThanOrEqualTo(shortTitle.dx - 1));
       expect(openArticle.dx, greaterThanOrEqualTo(shortTitle.dx - 1));

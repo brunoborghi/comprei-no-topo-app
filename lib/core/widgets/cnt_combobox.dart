@@ -50,6 +50,8 @@ class CntCombobox<T> extends StatefulWidget {
     this.onRetry,
     this.emptyAction = 'Buscar no mercado',
     this.onEmptyAction,
+    this.onSubmitted,
+    this.onOpenChanged,
     this.controller,
     this.focusNode,
     this.helper,
@@ -71,6 +73,13 @@ class CntCombobox<T> extends StatefulWidget {
   /// Ação da lista sem resultado, que recebe o texto buscado.
   final String emptyAction;
   final ValueChanged<String>? onEmptyAction;
+
+  /// Enter sem sugestão percorrida, para quem já sabe o código.
+  final ValueChanged<String>? onSubmitted;
+
+  /// A lista abriu ou fechou. Ela não é uma rota: quem tem uma visão nativa
+  /// embaixo, como o gráfico do TradingView na Web, usa para soltar o ponteiro.
+  final ValueChanged<bool>? onOpenChanged;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final String? helper, error;
@@ -156,6 +165,7 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
   void _sync() {
     if (!mounted || _portal.isShowing == _open) return;
     _open ? _portal.show() : _portal.hide();
+    widget.onOpenChanged?.call(_portal.isShowing);
   }
 
   void _update(VoidCallback change) {
@@ -243,8 +253,12 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
               _at = -1;
             }),
             onSearch: widget.onSearch,
-            onSubmitted: (_) {
-              if (_open && _at >= 0) _choose(_at);
+            onSubmitted: (text) {
+              if (_open && _at >= 0) {
+                _choose(_at);
+              } else {
+                widget.onSubmitted?.call(text);
+              }
             },
             wrapWell: (well) => OverlayPortal.overlayChildLayoutBuilder(
               controller: _portal,
