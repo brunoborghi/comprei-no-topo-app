@@ -50,7 +50,7 @@ Para fluxos periódicos use [VisibleRefreshState](../lib/core/widgets/visible_re
 - Os gráficos analíticos usam `fl_chart` pelos componentes de [cnt_analytical_charts.dart](../lib/core/widgets/cnt_analytical_charts.dart). O gráfico de mercado usa o TradingView local. Não acrescente outra biblioteca.
 - Preserve a hierarquia de título, dado principal, período e ação. Diferencie indisponível, estimado e zero. Para ganhos e perdas, use sinal ou texto junto à cor. Respeite a máscara em cards, gráficos, tooltips, acessibilidade, prévias e transições.
 - Teste 390, 768, 1.200 e 1.440 px nos dois temas. Verifique foco por teclado, escala de texto, contraste, leitores de tela, movimento reduzido, toque, rolagem e ausência de sobreposição. Garanta ação acessível também nas telas vazias e de erro.
-- Ao mudar um componente reutilizável, atualize os casos do Widgetbook. Preserve a interface vigente durante refatorações. Use os testes de renderização e de interação para detectar alterações inadvertidas.
+- Ao mudar um componente reutilizável, atualize a história em `lib/widgetbook/stories` e as [imagens de referência](../tool/contracts/README.md#teste-de-imagem). `tool/design/catalog_check.cjs` exige as duas. Preserve a interface vigente durante refatorações. Use os testes de renderização e de interação para detectar alterações inadvertidas.
 
 ## Composição global da E07
 

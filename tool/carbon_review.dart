@@ -7,7 +7,7 @@ void main() {
   final target = Directory('build/widgetbook-pilot/revisao')
     ..createSync(recursive: true);
   final entries = <String>[];
-  for (int id = 1; id <= 40; id++) {
+  for (var id = 1; File('${source.path}/$id.txt').existsSync(); id++) {
     final title = File('${source.path}/$id.txt').readAsStringSync().trim();
     entries.add(title);
     for (final width in [390, 1200]) {
@@ -41,7 +41,7 @@ figure{background:#fff;margin:0;min-width:0;border:1px solid #ddd}figcaption{dis
 img{display:block;max-width:100%;height:auto;margin:auto}article{padding:14px;background:#dedee2}footer{font-size:14px;margin-top:18px}
 @media(max-width:820px){section,nav{grid-template-columns:1fr}main{padding:18px 12px}nav div{justify-content:space-between}article{padding:6px}figcaption{padding-left:8px}a{gap:6px}}
 </style>
-<header><strong>Comprei no Topo &nbsp; / &nbsp; Design System</strong><span>8 grupos · 40 exemplos · 160 capturas</span></header>
+<header><strong>Comprei no Topo &nbsp; / &nbsp; Design System</strong><span>Exemplos do catálogo em duas larguras e dois temas</span></header>
 <main>
 <nav><label>Grupo<select id="group"></select></label><label>Exemplo<select id="example"></select></label><div><button aria-label="Anterior" id="prev">←</button><button aria-label="Próximo" id="next">→</button></div></nav>
 <small id="count"></small><h1 id="heading" aria-live="polite"></h1>

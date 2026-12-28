@@ -30,6 +30,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/contracts/node_modules"
           node tool/architecture/check.cjs
           node tool/design/literals_check.cjs
+          node tool/design/catalog_check.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
           node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs
@@ -82,6 +83,57 @@ jobs:
         with:
           name: report-unit-${{ matrix.shard }}
           path: unit-${{ matrix.shard }}.json
+          retention-days: 1
+
+  # Fila própria para não atrasar os testes de unidade. Tolerância zero.
+  golden:
+    name: Reference Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Compare reference images
+        run: |
+          node tool/ci/test-shards.cjs list golden > "$RUNNER_TEMP/files.txt"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          flutter test --no-pub --tags golden --file-reporter json:golden.json "${files[@]}"
+
+      # As diferenças e as imagens como o CI as desenha. Quem revisa aprova uma
+      # a uma e versiona as aceitas.
+      - name: Collect the differences
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/golden"
+          if [ -d test/golden/failures ]; then mv test/golden/failures "$RUNNER_TEMP/golden/failures"; fi
+          flutter test --no-pub --update-goldens --tags golden test/golden
+          git add --intent-to-add test/golden
+          git diff --name-only -z -- test/golden | xargs -0 -r cp --parents -t "$RUNNER_TEMP/golden"
+
+      - name: Upload the differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-diff
+          path: ${{ runner.temp }}/golden
+          retention-days: 7
+
+      - name: Golden report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-golden
+          path: golden.json
           retention-days: 1
 
   integration:
@@ -138,7 +190,7 @@ jobs:
   # Check obrigatório no ruleset protect-main. Não renomear.
   ci:
     name: CI (Flutter Analyze & Test)
-    needs: [static, unit, integration, web]
+    needs: [static, unit, golden, integration, web]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -165,7 +217,8 @@ jobs:
       - name: Require the complete suite
         run: |
           for shard in 0 1 2 3; do node tool/contracts/check-reports.cjs "unit-$shard.json" integration.json; done
-          node tool/ci/test-shards.cjs check unit-*.json
+          node tool/contracts/check-reports.cjs golden.json integration.json
+          node tool/ci/test-shards.cjs check unit-*.json golden.json
 
       - name: Test reports
         uses: actions/upload-artifact@v4
@@ -173,4 +226,5 @@ jobs:
           name: flutter-tests-${{ github.sha }}
           path: |
             unit-*.json
+            golden.json
             integration.json

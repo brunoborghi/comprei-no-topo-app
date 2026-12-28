@@ -83,8 +83,8 @@
     "lib/features/portfolio/presentation/widgets/overview_sections_operations.dart": 1,
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_exposure.dart": 2,
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_stress.dart": 1,
-    "lib/widgetbook/component_library.dart": 1,
     "lib/widgetbook/direcao_cume_chart.dart": 1,
+    "lib/widgetbook/foundations.dart": 1,
     "lib/widgetbook/portfolio_journey_preview.dart": 1,
     "lib/widgetbook/skeleton_preview.dart": 1
   },
@@ -333,7 +333,7 @@
     "lib/shared/portfolio/portfolio_filters.dart": 1,
     "lib/widgetbook/catalog_fixtures.dart": 4,
     "lib/widgetbook/chart_gallery.dart": 3,
-    "lib/widgetbook/component_library.dart": 2,
+    "lib/widgetbook/component_library.dart": 1,
     "lib/widgetbook/direcao_cume.dart": 3,
     "lib/widgetbook/direcao_cume_chart.dart": 1,
     "lib/widgetbook/loading_page_preview.dart": 1,

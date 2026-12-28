@@ -76,6 +76,7 @@ dev_dependencies:
   test: ^1.32.0
   bloc_test: ^10.0.2
   mocktail: ^1.0.5
+  alchemist: ^0.15.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

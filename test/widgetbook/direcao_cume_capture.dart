@@ -1,5 +1,4 @@
-// Capturas da onda 0 de `ds-cume`. Fora do conjunto padrão, como
-// `phase2_capture.dart`:
+// Capturas da onda 0 de `ds-cume`. Fora do conjunto padrão:
 // flutter test --update-goldens test/widgetbook/direcao_cume_capture.dart
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';

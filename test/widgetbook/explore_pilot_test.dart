@@ -56,8 +56,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const CatalogApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('05 Visualização').first);
-    await tester.pumpAndSettle();
+    for (final folder in ['Padrões', 'Tabela que vira lista']) {
+      await tester.tap(find.text(folder).first);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Tabela e cartões').first);
     await tester.pumpAndSettle();
     expect(find.text('ALFA3'), findsOneWidget);

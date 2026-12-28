@@ -24,6 +24,8 @@ Executar da raiz com Node 22, js-yaml 5.6.1 resolvível no NODE_PATH e Flutter 3
 
 ```powershell
 node tool/architecture/check.cjs
+node tool/design/literals_check.cjs
+node tool/design/catalog_check.cjs
 node tool/contracts/check.cjs
 node tool/contracts/check.cjs --api
 node --test tool/contracts/check.test.cjs
@@ -36,6 +38,23 @@ node tool/contracts/check-reports.cjs build/unit.json build/integration.json
 O teste de integração usa os exemplos sintéticos revisados em `test/fixtures/e01`. Para testar uma nova captura, copiar `financial.json` da suíte unitária e `23-http.json`, `23-restore-2.json` e `23-restore-4.json` gerados pela suíte Recovery para `build` e acrescentar `--dart-define=ACCEPTANCE_23=true --dart-define=ACCEPTANCE_BACKUP=true`. O arquivo `financial.json` é produzido por FinancialContractTests da API. A suíte de integração exige oito testes aprovados. Usar somente exemplos sintéticos.
 
 O [teste fiscal da E07](../../test/features/e01_contract_test.dart) usa o campo `tax` de `financial.json`. Confere o ano de 2026, exercício 2027, revisão 19, corte em 12 de março, três meses e o vínculo do modelo. O relatório percorre o adaptador Dio e o BLoC com transporte simulado. O inventário de clientes das quatro operações fiscais aponta para o [repositório](../../lib/features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart). Métodos, políticas, caminhos e esquemas HTTP permanecem os mesmos.
+
+## Teste de imagem
+
+Cada componente de `lib/core/widgets` tem uma página no catálogo (`lib/widgetbook/stories`) e duas imagens de referência, no escuro e no claro, em `test/golden/<família>/<componente>/`. O texto aparece em blocos, para a imagem não mudar com o sistema. A comparação não tolera diferença: um pixel falha.
+
+```powershell
+node tool/design/catalog_check.cjs
+flutter test --tags golden test/golden
+flutter test --update-goldens --tags golden test/golden
+flutter test --update-goldens --dart-define=GOLDEN_TEXT=true --tags golden test/golden
+```
+
+O primeiro comando acusa componente sem história ou sem imagem, e imagem sem história. O terceiro regrava as referências depois de uma mudança intencional. O último também grava em `build/golden` as mesmas pranchas com o texto real, só para conferência. Versione apenas as imagens que mudaram de propósito e aprove-as uma a uma na revisão do PR.
+
+No CI, os testes de imagem têm fila própria (`node tool/ci/test-shards.cjs list golden`). Quando falham, o artefato `golden-diff` traz as diferenças e as imagens como o CI as desenha. Se a mudança é intencional e a imagem local difere da do CI, vale a do CI.
+
+Para criar um componente: escreva a história com `CatalogStory`, na família certa de `lib/widgetbook/stories`, rode o terceiro comando e confira a prancha. Peças sem desenho próprio entram na lista de exceções de `catalog_check.cjs`, com o motivo.
 
 ## Revisão conjunta
 

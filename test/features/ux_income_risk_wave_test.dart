@@ -106,7 +106,8 @@ void main() {
     await tester.tap(find.byTooltip('Ponto anterior'));
     await tester.pumpAndSettle();
     expect(find.text('Total de 2026'), findsNothing);
-    expect(find.text('Mês 250.0'), findsOneWidget);
+    // Rótulo do eixo e título da leitura.
+    expect(find.text('Mês 250.0'), findsNWidgets(2));
     expect(find.text(AppFormatters.brl(350)), findsNothing);
     expect(find.text(AppFormatters.brl(250)), findsOneWidget);
   });

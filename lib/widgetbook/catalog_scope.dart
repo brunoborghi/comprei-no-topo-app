@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_auth.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_settings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,12 +38,35 @@ class _CatalogScopeState extends State<CatalogScope> {
   late final A11yCubit _a11yCubit;
   late final AuthBloc _authBloc;
   var _ready = false;
+  var _masked = false;
+  var _compact = false;
 
   @override
   void initState() {
     super.initState();
     _bootstrap();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  /// Junta o que a história pede e os controles globais do catálogo.
+  void _sync() {
+    final settings = CatalogSettings.maybeOf(context);
+    final masked = widget.masked || (settings?.masked ?? false);
+    final compact = widget.compact || (settings?.compact ?? false);
+    if (_ready && masked != _masked) _privacyCubit.setMasked(masked);
+    if (_ready && compact != _compact) _setDensity(compact);
+    _masked = masked;
+    _compact = compact;
+  }
+
+  Future<void> _setDensity(bool compact) => _a11yCubit.setDensity(
+    compact ? AppDensityPreference.compacta : AppDensityPreference.confortavel,
+  );
 
   Future<void> _bootstrap() async {
     final prefs = SharedDevicePreferences(
@@ -52,10 +76,8 @@ class _CatalogScopeState extends State<CatalogScope> {
     _privacyCubit = PrivacyCubit(prefs);
     _a11yCubit = A11yCubit(prefs);
     _authBloc = createCatalogAuthBloc();
-    await _privacyCubit.setMasked(widget.masked);
-    if (widget.compact) {
-      await _a11yCubit.setDensity(AppDensityPreference.compacta);
-    }
+    await _privacyCubit.setMasked(_masked);
+    if (_compact) await _setDensity(true);
     if (!mounted) return;
     setState(() => _ready = true);
   }
@@ -63,9 +85,7 @@ class _CatalogScopeState extends State<CatalogScope> {
   @override
   void didUpdateWidget(covariant CatalogScope oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_ready && oldWidget.masked != widget.masked) {
-      _privacyCubit.setMasked(widget.masked);
-    }
+    _sync();
   }
 
   @override
@@ -102,7 +122,7 @@ class _CatalogScopeState extends State<CatalogScope> {
         BlocProvider<AuthBloc>.value(value: _authBloc),
       ],
       child: Theme(
-        data: CntTheme.withDensity(base, compact: widget.compact),
+        data: CntTheme.withDensity(base, compact: _compact),
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: widget.textScale == 1

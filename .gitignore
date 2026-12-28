@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Diferenças de um teste de imagem que falhou
+/test/golden/failures/
+
 # Symbolication related
 app.*.symbols
 

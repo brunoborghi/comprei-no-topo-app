@@ -1,5 +1,6 @@
 'use strict';
-// list <índice> <total>: arquivos de teste de um grupo.
+// list <índice> <total>: arquivos de teste de um grupo, sem os de imagem.
+// list golden: testes de imagem, que têm fila própria.
 // check <relatórios...>: exige que todo arquivo de teste conste em algum relatório.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,6 +10,7 @@ const testFiles = root => fs.readdirSync(root, { recursive: true })
   .map(name => path.join(root, name).split(path.sep).join('/'))
   .filter(name => name.endsWith('_test.dart') && !browserOnly(name))
   .sort();
+const isGolden = file => file.startsWith('test/golden/');
 const shard = (files, index, total) => files.filter((_, i) => i % total === index);
 
 function missing(files, reports) {
@@ -18,17 +20,19 @@ function missing(files, reports) {
   return files.filter(file => !seen.some(name => name === file || name.endsWith('/' + file)));
 }
 
-module.exports = { testFiles, shard, missing };
+module.exports = { testFiles, isGolden, shard, missing };
 if (require.main === module) {
   const [mode, ...args] = process.argv.slice(2);
   const files = testFiles('test');
-  if (mode === 'list') {
+  if (mode === 'list' && args[0] === 'golden') {
+    console.log(files.filter(isGolden).join('\n'));
+  } else if (mode === 'list') {
     const [index, total] = args.map(Number);
     if (!(index >= 0 && index < total)) throw new Error('Grupo inválido');
-    console.log(shard(files, index, total).join('\n'));
+    console.log(shard(files.filter(file => !isGolden(file)), index, total).join('\n'));
   } else if (mode === 'check' && args.length) {
     const absent = missing(files, args.map(file => fs.readFileSync(file, 'utf8')));
     if (absent.length) throw new Error('Arquivos de teste não executados:\n' + absent.join('\n'));
     console.log(files.length, 'arquivos de teste executados');
-  } else throw new Error('Use list <índice> <total> ou check <relatórios...>');
+  } else throw new Error('Use list <índice> <total>, list golden ou check <relatórios...>');
 }

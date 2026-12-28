@@ -1,0 +1,514 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _positions = [
+  ('WEGE3', 'WEG', 'R\$ 18.420,00', 4.2),
+  ('LUME11', 'Lume Logística', 'R\$ 9.310,50', -1.8),
+  ('IVVB11', 'iShares S&P 500', 'R\$ 6.044,10', 0.0),
+];
+
+/// Largura de uma coluna de tabela.
+const _column = 120.0;
+
+Widget _columns(List<Widget> cells) => Row(
+  children: [
+    for (final (i, cell) in cells.indexed)
+      Expanded(
+        flex: i == 0 ? 2 : 1,
+        child: Align(
+          alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
+          child: cell,
+        ),
+      ),
+  ],
+);
+
+Widget _record((String, String, String, double) position) => Builder(
+  builder: (context) => CntRecord(
+    leading: CntAssetLogo(ticker: position.$1),
+    title: Text(position.$1, style: context.cntText.bodyStrong),
+    subtitle: Text(position.$2, style: context.cntText.label),
+    trailing: CntMaskedValue(position.$3, style: context.cntText.bodyStrong),
+  ),
+);
+
+final dataStories = <CatalogStory>[
+  CatalogStory(
+    'CntMetric',
+    StoryFamily.data,
+    'Um número com nome e apoio, solto ou dentro de um card.\n'
+        'Sem dado, mostre um travessão. Valor nulo significa carregando.',
+    (context) {
+      final t = context.cntText;
+      return [
+        (
+          'Com apoio e ícone',
+          CntMetric(
+            label: 'Patrimônio',
+            icon: LucideIcons.wallet,
+            value: CntMaskedValue('R\$ 428.750,42', style: t.kpi),
+            caption: const Text('+0,68% hoje'),
+          ),
+        ),
+        (
+          'Com explicação do termo',
+          CntMetric(
+            term: CntTerm.rentabilidade,
+            value: Text('21,3%', style: t.kpi),
+            helpDetail: '21,3% em 12 meses.',
+          ),
+        ),
+        (
+          'Destaque',
+          CntMetric(
+            label: 'Renda em 12 meses',
+            tone: CntCardTone.featured,
+            value: CntMaskedValue('R\$ 29.840,00', style: t.kpi),
+          ),
+        ),
+        (
+          'Sem dado',
+          CntMetric(
+            label: 'Oscilação',
+            value: Text('—', style: t.kpi),
+          ),
+        ),
+        (
+          'Carregando',
+          const CntMetric(
+            label: 'Patrimônio',
+            value: null,
+            loadingArea: SkeletonArea.overview,
+          ),
+        ),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntKpiCard',
+    StoryFamily.data,
+    'CntMetric dentro do próprio card, para a fileira de indicadores.\n'
+        'Um destaque por fileira.',
+    (context) {
+      final t = context.cntText;
+      return [
+        for (final (label, tone, value) in <(String, CntCardTone, Widget?)>[
+          (
+            'Normal',
+            CntCardTone.standard,
+            CntMaskedValue('R\$ 361.200,00', style: t.kpi),
+          ),
+          (
+            'Destaque',
+            CntCardTone.featured,
+            CntMaskedValue('R\$ 428.750,42', style: t.kpi),
+          ),
+          ('Carregando', CntCardTone.standard, null),
+        ])
+          (
+            label,
+            CntKpiCard(
+              label: 'Valor investido',
+              icon: LucideIcons.landmark,
+              tone: tone,
+              value: value,
+              loadingArea: SkeletonArea.overview,
+              caption: const Text('18 ativos'),
+            ),
+          ),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntCardIcon',
+    StoryFamily.data,
+    'Ícone de apoio no canto de um card.\n'
+        'Não carrega sentido sozinho: o nome do card já diz tudo.',
+    (context) => [
+      (
+        'Normal, destaque, pequeno e com cor',
+        storyRow([
+          const CntCardIcon(LucideIcons.wallet),
+          const CntCardIcon(LucideIcons.wallet, featured: true),
+          const CntCardIcon(LucideIcons.wallet, small: true),
+          CntCardIcon(LucideIcons.wallet, color: context.cnt.positive),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntMetricChange',
+    StoryFamily.data,
+    'Dá a cor da variação ao texto. O sinal continua escrito.\n'
+        'Zero e ausência de dado ficam neutros.',
+    (_) => [
+      (
+        'Alta, queda, zero e sem dado',
+        storyRow(const [
+          CntMetricChange(change: 2.4, child: Text('+2,4%')),
+          CntMetricChange(change: -1.8, child: Text('−1,8%')),
+          CntMetricChange(change: 0, child: Text('0,0%')),
+          CntMetricChange(change: null, child: Text('—')),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntMetricGrid',
+    StoryFamily.data,
+    'Indicadores repetidos por linha no celular, sempre no mesmo ritmo.\n'
+        'A coluna sem dado continua no lugar.',
+    (context) {
+      final grid = CntMetricGrid(
+        children: [
+          for (final (label, value) in [
+            ('Saldo', 'R\$ 18.420'),
+            ('Resultado', '+4,2%'),
+            ('Peso', '12,1%'),
+            ('Renda', '—'),
+          ])
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: context.cntText.caption),
+                Text(value, style: context.cntText.bodyStrong),
+              ],
+            ),
+        ],
+      );
+      return [('Largo', grid), ('Celular', StoryPhone(grid))];
+    },
+  ),
+  CatalogStory(
+    'CntTableHeader',
+    StoryFamily.data,
+    'Cabeçalho de tabela, com o mesmo recuo das linhas.\n'
+        'Textos à esquerda, números à direita.',
+    (context) => [
+      (
+        'Três colunas',
+        CntTableHeader(
+          inset: CntSpace.x3,
+          child: _columns([
+            for (final label in ['Ativo', 'Saldo', 'Hoje'])
+              Text(label, style: CntTableHeader.style(context)),
+          ]),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntSortHeading',
+    StoryFamily.data,
+    'Título de coluna que ordena. O ícone fica do lado de dentro.\n'
+        'Só a coluna ativa mostra a direção.',
+    (_) => [
+      (
+        'Inativa, crescente, decrescente e com explicação',
+        storyRow([
+          for (final heading in const [
+            CntSortHeading(
+              label: 'Saldo',
+              active: false,
+              ascending: false,
+              onPressed: storyNoop,
+            ),
+            CntSortHeading(
+              label: 'Saldo',
+              active: true,
+              ascending: true,
+              onPressed: storyNoop,
+            ),
+            CntSortHeading(
+              label: 'Saldo',
+              active: true,
+              ascending: false,
+              onPressed: storyNoop,
+            ),
+            CntSortHeading(
+              label: 'Resultado',
+              term: CntTerm.resultadoSobreCusto,
+              active: false,
+              ascending: false,
+              onPressed: storyNoop,
+            ),
+          ])
+            SizedBox(width: _column, child: heading),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntDataRow',
+    StoryFamily.data,
+    'Linha de tabela com o recuo do cabeçalho.\n'
+        'A divisória fica dentro da linha, e a largura das colunas não muda.',
+    (context) {
+      final t = context.cntText;
+      Widget line(int i) => _columns([
+        Text(_positions[i].$1, style: t.bodyStrong),
+        CntMaskedValue(_positions[i].$3, style: t.bodyStrong),
+        CntMetricChange(
+          change: _positions[i].$4,
+          child: Text(['+4,2%', '−1,8%', '0,0%'][i]),
+        ),
+      ]);
+      return [
+        (
+          'Normal, selecionada e última',
+          Column(
+            children: [
+              for (final i in [0, 1, 2])
+                CntDataRow(
+                  index: i,
+                  inset: CntSpace.x3,
+                  selected: i == 1,
+                  divider: i < 2,
+                  onTap: storyNoop,
+                  child: line(i),
+                ),
+            ],
+          ),
+        ),
+        (
+          'Densa, sem clique',
+          Column(
+            children: [
+              for (final i in [0, 1])
+                CntDataRow(inset: CntSpace.x3, dense: true, child: line(i)),
+            ],
+          ),
+        ),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntRecord',
+    StoryFamily.data,
+    'Item de lista: imagem, nome, apoio e valor.\n'
+        'O valor desce de linha antes de espremer o nome.',
+    (context) => [
+      ('Completo', _record(_positions[0])),
+      ('Celular', StoryPhone(_record(_positions[1]))),
+      (
+        'Valor longo, sem espaço ao lado',
+        StoryPhone(
+          CntRecord(
+            minInlineWidth: 400,
+            title: Text(
+              'Juros sobre capital próprio',
+              style: context.cntText.bodyStrong,
+            ),
+            subtitle: Text('13 jun. 2025', style: context.cntText.label),
+            trailing: Text(
+              'R\$ 1.248.310,55',
+              style: context.cntText.bodyStrong,
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntPagedList',
+    StoryFamily.data,
+    'Lista longa: páginas a partir de 768 px e lotes no celular.\n'
+        'Filtro sem resultado mostra a saída, não uma lista vazia.',
+    (_) {
+      Widget list(List<int> items) => CntPagedList<int>(
+        items: items,
+        pageSize: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        onClearFilters: storyNoop,
+        itemBuilder: (_, i, _) =>
+            CntDensityListRow(child: _record(_positions[i % 3])),
+      );
+      final items = List.generate(8, (i) => i);
+      return [
+        ('Com páginas', list(items)),
+        ('Celular, com lotes', StoryPhone(list(items))),
+        ('Sem resultado', list(const [])),
+      ];
+    },
+    covers: ['CntDensityListRow'],
+  ),
+  CatalogStory(
+    'CntAssetLogo',
+    StoryFamily.data,
+    'Logotipo do ativo. Sem imagem, mostra as iniciais.\n'
+        'No catálogo não há rede, então só aparecem as iniciais.',
+    (context) => [
+      (
+        'Três tamanhos, com cor e renda fixa',
+        storyRow([
+          const CntAssetLogo(ticker: 'WEGE3', size: CntSize.logoSm),
+          const CntAssetLogo(ticker: 'WEGE3', size: CntSize.logoMd),
+          const CntAssetLogo(ticker: 'WEGE3', size: CntSize.logoLg),
+          CntAssetLogo(
+            ticker: 'LUME11',
+            accentColor: context.cnt.assetClassColor('FIIs'),
+          ),
+          const CntAssetLogo(ticker: 'CDB Banco Exemplo'),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntAssetMonogram',
+    StoryFamily.data,
+    'Nome antigo de CntAssetLogo, ainda usado em telas.\n'
+        'Em código novo, use CntAssetLogo.',
+    (_) => [
+      (
+        'Dois tamanhos',
+        storyRow(const [
+          CntAssetMonogram(ticker: 'WEGE3'),
+          CntAssetMonogram(ticker: 'WEGE3', size: CntSize.logoLg),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntMarketValue',
+    StoryFamily.data,
+    'Dado público de mercado, com a unidade certa.\n'
+        'Valor da carteira usa CntMaskedValue, que pode ser escondido.',
+    (_) => [
+      (
+        'Unidades e ausência',
+        storyRow(const [
+          CntMarketValue(
+            label: 'Preço',
+            value: 34.2,
+            unit: CntMarketUnit.brl,
+            showLabel: true,
+          ),
+          CntMarketValue(
+            label: 'Preço',
+            value: 512.38,
+            unit: CntMarketUnit.usd,
+            showLabel: true,
+          ),
+          CntMarketValue(
+            label: 'P/L',
+            value: 12.4,
+            unit: CntMarketUnit.multiple,
+            showLabel: true,
+          ),
+          CntMarketValue(
+            label: 'DY',
+            value: 6.8,
+            unit: CntMarketUnit.percent,
+            showLabel: true,
+          ),
+          CntMarketValue(
+            label: 'P/VP',
+            value: null,
+            unit: CntMarketUnit.multiple,
+            showLabel: true,
+          ),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntMaskedValue',
+    StoryFamily.data,
+    'Todo valor da carteira passa por aqui e some com os valores ocultos.\n'
+        'Use o controle global do catálogo para ver o estado oculto.',
+    (context) => [
+      (
+        'Texto comum e indicador',
+        storyRow([
+          const CntMaskedValue('R\$ 1.248,30'),
+          CntMaskedValue('R\$ 428.750,42', style: context.cntText.kpi),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntStatusText',
+    StoryFamily.data,
+    'Situação de um provento ou de um dado, só com texto e cor.\n'
+        'A palavra já explica: a cor é reforço.',
+    (_) => [
+      (
+        'Situações',
+        storyRow(const [
+          CntStatusText('Recebido'),
+          CntStatusText('Anunciado'),
+          CntStatusText('Estimado'),
+          CntStatusText('Referência'),
+          CntStatusText('Cancelado'),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntUserAvatar',
+    StoryFamily.data,
+    'Foto da conta Google ou iniciais.\n'
+        'As iniciais aparecem também quando a foto falha.',
+    (_) => [
+      (
+        'Pequeno, normal e grande',
+        storyRow(const [
+          CntUserAvatar(initials: 'BR', size: CntSize.avatarSm),
+          CntUserAvatar(initials: 'BR'),
+          CntUserAvatar(initials: 'M', size: CntSize.logoLg),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntTermHelp',
+    StoryFamily.data,
+    'Explica um termo no toque sobre o próprio indicador.\n'
+        'No cabeçalho de tabela, o alvo é só o ícone ao lado do título.',
+    (context) => [
+      (
+        'Indicador inteiro',
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CntTermHelp(
+            term: CntTerm.rendimento12m,
+            detail: '7,4% nos últimos 12 meses.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CntTermLabel(
+                  CntTerm.rendimento12m.label,
+                  style: context.cntText.label,
+                ),
+                Text('7,4%', style: context.cntText.kpi),
+              ],
+            ),
+          ),
+        ),
+      ),
+      (
+        'Ao lado de um título de coluna',
+        Row(
+          children: [
+            Text('Resultado', style: CntTableHeader.style(context)),
+            const CntTermHelpButton(CntTerm.resultadoSobreCusto),
+          ],
+        ),
+      ),
+    ],
+    covers: ['CntTermHelpButton', 'CntTermLabel'],
+  ),
+];

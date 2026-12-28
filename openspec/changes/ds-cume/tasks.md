@@ -46,7 +46,8 @@ As ondas 0 a 7 não tocam `features`, a não ser a ponte do TradingView, e podem
 
 - [ ] 0.1 Embarcar a Bricolage Grotesque variável do repositório oficial `google/fonts` (`ofl/bricolagegrotesque`), com o `OFL.txt`. Já provado em Flutter em 27/12/2026 com esse arquivo ([prova/fonte_test.dart](prova/fonte_test.dart)): `tnum`, eixos `wght`, `wdth` e `opsz`, acentos, menos tipográfico (U+2212) e espaço fino (U+2009). Setas não existem na fonte e são desenhadas. Todo estilo de display declara `FontVariation('opsz', …)`: o Flutter não ajusta o eixo sozinho. Conferir em um Android e um iOS reais e registrar em `evidencias/medidas.md`. **Parcial:** fonte e licença embarcadas e conferidas em teste. Falta ver em um Android e um iOS reais.
 - [x] 0.2 Só se o arquivo recortado da 0.3 perder `tnum`: registrar em "Desvios". O valor principal passa a IBM Plex Sans em peso 600 e a display fica só nos títulos (D3). *Não se aplica: o arquivo não foi recortado e mantém `tnum`.*
-- [x] 0.3 Recortar para latim e latim estendido, manter os três eixos e medir. O arquivo inteiro tem 408 KB. Rodar `fonte_test.dart` no arquivo recortado: ele precisa passar sem mudança. Alvo: 120 KB. Se passar de 180 KB, testar a remoção do eixo `wdth`, fixando a largura em 100, e registrar. **Pendente:** sem ferramenta de recorte na máquina, o arquivo entrou inteiro. Ver "Desvios". *Feito em 27/12/2026 com fontTools: 238.928 bytes, ver "Desvios".*
+- [x] 0.3 Recortar para latim e latim estendido, manter os três eixos e medir. O arquivo inteiro tem 408 KB. Rodar `fonte_test.dart` no arquivo recortado: ele precisa passar sem mudança. Alvo: 120 KB. Se passar de 180 KB, testar a remoção do eixo `wdth`, fixando a largura em 100, e registrar. **Pendente:** sem ferramenta de recorte na máquina, o arquivo entrou inteiro. Ver "Desvios".
+ *Feito em 27/12/2026 com fontTools: 238.928 bytes, ver "Desvios".*
 - [x] 0.4 Criar `lib/widgetbook/direcao_cume.dart` com a história "Direção Cume", com tema local, sem tocar `CntTheme`.
 - [x] 0.5 Montar nela a primeira dobra da Visão geral de [telas.md](telas.md) 1, com dados de `catalog_fixtures.dart`: valor principal, faixa de indicadores, gráfico com Topo, barra lateral nova.
 - [x] 0.6 Controles: chrome do tema claro (claro e grafite) e paleta de classes (atual e nova).
@@ -87,13 +88,13 @@ Muda valores e preserva nomes. Depois desta onda o app inteiro já tem a cor, a 
 
 **PR 2.**
 
-- [ ] 2.1 Acrescentar `alchemist` em `dev_dependencies`. Configurar fontes e temas em `test/flutter_test_config.dart`.
-- [ ] 2.2 Reorganizar o catálogo em Fundamentos, Componentes, Gráficos, Padrões e Telas ([padroes.md](padroes.md) 7). Remover a árvore atrás de `CATALOG_LEGACY`.
-- [ ] 2.3 Páginas de Fundamentos geradas a partir do tema: cores com contraste, rampas, dados com simulação de daltonismo, tipografia, espaço, raio, profundidade, movimento.
-- [ ] 2.4 Controles globais: tema, densidade, escala de texto, valores ocultos, movimento reduzido e largura.
-- [ ] 2.5 Histórias para os 14 componentes que não têm (E11) e imagem de referência de todos os componentes existentes, como linha de base antes da onda 3.
-- [ ] 2.6 Criar `tool/design/catalog_check.cjs` e ligar ao CI.
-- [ ] 2.7 Fila própria no CI (`tool/ci/test-shards.cjs`) e instruções em `tool/contracts/README.md`. Remover `test/widgetbook/phase2_capture.dart`.
+- [x] 2.1 Acrescentar `alchemist` em `dev_dependencies`. Configurar fontes e temas em `test/flutter_test_config.dart`.
+- [x] 2.2 Reorganizar o catálogo em Fundamentos, Componentes, Gráficos, Padrões e Telas ([padroes.md](padroes.md) 7). Remover a árvore atrás de `CATALOG_LEGACY`.
+- [x] 2.3 Páginas de Fundamentos geradas a partir do tema: cores com contraste, rampas, dados com simulação de daltonismo, tipografia, espaço, raio, profundidade, movimento.
+- [x] 2.4 Controles globais: tema, densidade, escala de texto, valores ocultos, movimento reduzido e largura.
+- [x] 2.5 Histórias para os 14 componentes que não têm (E11) e imagem de referência de todos os componentes existentes, como linha de base antes da onda 3.
+- [x] 2.6 Criar `tool/design/catalog_check.cjs` e ligar ao CI.
+- [x] 2.7 Fila própria no CI (`tool/ci/test-shards.cjs`) e instruções em `tool/contracts/README.md`. Remover `test/widgetbook/phase2_capture.dart`.
 
 ## 3. Componentes
 
@@ -387,3 +388,23 @@ Conferência visual parcial, por captura de teste: a prova e parte do catálogo,
 | 1.17 | O pacote Web cresceu 251.974 bytes sem compressão e 142.412 com gzip. O alvo de padroes.md 11 é "até +150 KB" e não diz qual das medidas vale | **Resolvido pelo planejador em 27/12/2026:** a medida é com gzip. Escrito em padroes.md 11. O pacote passa |
 
 Não foi feita conferência visual nesta parte: a única mudança no app é a cor de pressão do botão de perigo e o fundo da abertura.
+
+### Onda 2, PR 2 (28/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 2.1 | As fontes do produto são carregadas em todos os testes, e não só nos de imagem. Uma expectativa mudou em `ux_income_risk_wave_test.dart`: com a fonte real, o rótulo do mês cabe no eixo e aparece duas vezes. `alchemist` não compila para o Chrome, então a configuração usa import condicional | Nenhum |
+| 2.1 | `tradingview_web_lifecycle_test.dart` compila, mas não carrega no Chrome desta máquina. A falha é a mesma sem o `flutter_test_config.dart` | Conferir na fila de integração do CI |
+| 2.2 | A prova "Direção Cume" é a página Padrões, Primeira dobra. As páginas de Ícones e de Marca em Fundamentos, citadas em padroes.md 7, não estão na tarefa 2.3 e dependem de componentes futuros. `CntPinChart` e `CntBrandMark` estão em Componentes, Marca | Acrescentar com a 3.20 e com `CntPinArt` |
+| 2.3 | A conta do verificador de paleta e os nomes dos tokens foram para `lib/widgetbook/palette_math.dart` e `token_tables.dart`. Os arquivos de `tool/design` os reexportam | Token novo entra em `token_tables.dart` |
+| 2.5 | Uma prancha por componente, em dois temas e na densidade confortável: 77 histórias e 154 imagens, 2,4 MB em disco. padroes.md 8 pede quatro temas e duas densidades. Alto contraste, densidade compacta, valores ocultos e texto a 200% têm teste de renderização, sem imagem | Ampliar só se a revisão sentir falta |
+| 2.5 | Hover, pressão e foco não aparecem nas pranchas: dependem de interação | Avaliar com os componentes novos da onda 3 |
+| 2.5 | Os gráficos têm os estados normal, um ponto e vazio, e valores ocultos onde se aplica. As composições de Telas estão no catálogo, sem imagem de referência | 5.18 para os nove conjuntos. Telas, com a migração de cada uma |
+| 2.5 | Peças que só existem juntas dividem uma prancha, pelo campo `covers`: a moldura (barra lateral, cabeçalho e barra inferior), a ajuda de termos, os esqueletos e a linha de lista | Nenhum |
+| 2.5 | O nome da imagem repete o componente (`dados/cnt_metric/cnt_metric_claro.png`), porque as diferenças de um teste que falha vão todas para uma pasta só | Nenhum |
+| 2.5 | As referências foram geradas no Windows. viabilidade-flutter.md 7 pede geração só no Linux do CI, que não está disponível aqui | **Aberto:** a primeira execução do CI confirma. Se houver diferença, versionar as imagens do artefato `golden-diff` |
+| 2.6 | Nove peças sem desenho próprio estão na lista de exceções do verificador, cada uma com o motivo | Nenhum |
+
+A imagem de base registra defeitos atuais, que não foram corrigidos aqui: o hífen como sinal de menos em `CntInvestorFlowChart` (3.10), a máscara com três pontos nos gráficos em vez de cinco e a ilustração de montanha em `CntSummitPanel`.
+
+Conferência visual: todas as pranchas com texto real em um dos dois temas, as oito páginas de Fundamentos a 1000 px e o catálogo compilado para a Web, no navegador, a 390 px.

@@ -1,0 +1,172 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _tabs = [
+  (id: 0, label: 'Resumo', count: null),
+  (id: 1, label: 'Proventos', count: 12),
+  (id: 2, label: 'Movimentações', count: 148),
+];
+const _periods = [
+  (id: 0, label: '6 meses'),
+  (id: 1, label: '12 meses'),
+  (id: 2, label: 'Tudo'),
+];
+
+final navigationStories = <CatalogStory>[
+  CatalogStory(
+    'CntDesktopSidebar',
+    StoryFamily.navigation,
+    'Moldura do aplicativo: barra lateral, cabeçalho e barra inferior.\n'
+        'Barra lateral a partir de 768 px, barra inferior abaixo disso.',
+    (_) {
+      const app = CatalogShellPreview(body: SizedBox.expand());
+      return const [
+        ('Computador, 1200', StoryStage(size: Size(1200, 720), child: app)),
+        ('Tablet, 768', StoryStage(size: Size(768, 720), child: app)),
+        ('Celular, 390', StoryStage(size: Size(390, 720), child: app)),
+      ];
+    },
+    covers: ['CntTopHeader', 'CntMobileBottomBar'],
+  ),
+  CatalogStory(
+    'CntUnderlineTabs',
+    StoryFamily.navigation,
+    'Troca o conteúdo da tela. As abas ficam numa linha e rolam se não couberem.\n'
+        'Para período ou escala, use CntSegmentedTabs.',
+    (_) {
+      final tabs = StoryValue(
+        1,
+        (value, set) => CntUnderlineTabs<int>(
+          items: _tabs,
+          selected: value,
+          onChanged: set,
+        ),
+      );
+      return [
+        ('Com contagem', tabs),
+        (
+          'Com ícone',
+          StoryValue(
+            0,
+            (value, set) => CntUnderlineTabs<int>.labels(
+              items: _periods,
+              selected: value,
+              onChanged: set,
+              iconFor: (_) => LucideIcons.calendar,
+            ),
+          ),
+        ),
+        ('Celular', StoryPhone(tabs)),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntTabButton',
+    StoryFamily.navigation,
+    'Uma aba, com indicador e foco. Serve às abas e à barra inferior.\n'
+        'Em telas, use CntUnderlineTabs, que já alinha e rola.',
+    (context) => [
+      (
+        'Selecionada e normal',
+        storyRow([
+          for (final selected in [true, false])
+            CntTabButton(
+              selected: selected,
+              onTap: storyNoop,
+              child: Padding(
+                padding: const EdgeInsets.all(CntSpace.x3),
+                child: Text('Resumo', style: context.cntText.body),
+              ),
+            ),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntSegmentedTabs',
+    StoryFamily.navigation,
+    'Escolha curta dentro da aba atual: período, escala ou visão.\n'
+        'De duas a quatro opções de uma ou duas palavras.',
+    (_) {
+      Widget tabs(bool expand) => StoryValue(
+        1,
+        (value, set) => CntSegmentedTabs<int>(
+          items: _periods,
+          selected: value,
+          onChanged: set,
+          expand: expand,
+        ),
+      );
+      return [
+        ('Do tamanho do texto', storyNatural(tabs(false))),
+        ('Largura toda', tabs(true)),
+        ('Celular', StoryPhone(tabs(true))),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntPager',
+    StoryFamily.navigation,
+    'Páginas numeradas a partir de 768 px. No celular a lista carrega em lotes.\n'
+        'Diz sempre quais itens estão na tela e o total.',
+    (_) => [
+      for (final (label, page, pages, items) in [
+        ('Primeira página', 1, 5, 47),
+        ('No meio de muitas', 12, 40, 398),
+        ('Última página', 5, 5, 47),
+      ])
+        (
+          label,
+          CntPager(
+            page: page,
+            totalPages: pages,
+            totalItems: items,
+            pageSize: 10,
+            onPageSizeChanged: storyNoop,
+            onPageChanged: storyNoop,
+          ),
+        ),
+    ],
+  ),
+  CatalogStory(
+    'CntBreadcrumbs',
+    StoryFamily.navigation,
+    'Mostra onde a pessoa está e volta a um nível anterior.\n'
+        'O último item é a página atual e não é um link.',
+    (_) => [
+      (
+        'Três níveis',
+        CntBreadcrumbs(
+          path: ['Carteira', 'Meus ativos', 'WEGE3'],
+          onNavigate: storyNoop,
+        ),
+      ),
+      (
+        'Celular',
+        StoryPhone(
+          CntBreadcrumbs(
+            path: ['Carteira', 'Meus ativos', 'Fundo Horizonte Logística'],
+            onNavigate: storyNoop,
+          ),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntPortfolioBackLinks',
+    StoryFamily.navigation,
+    'Caminho de volta das telas de planejamento para a carteira.\n'
+        'Os atalhos funcionam no aplicativo, não no catálogo.',
+    (_) => const [
+      ('Largo', CntPortfolioBackLinks()),
+      ('Celular', StoryPhone(CntPortfolioBackLinks())),
+    ],
+  ),
+];
