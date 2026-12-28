@@ -798,3 +798,23 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 | telas.md 10, falha de notícias | A falha escondida estava no bloco de mercado da Visão geral (`market_indices_and_news_row.dart`), que passou a mostrar `CntLoadFailure` em notícias e em Focus. O pedido de nova leitura ganhou `retry` no bloc de apresentação | 8.1 |
 
 Conferência visual em imagens geradas por teste, em 390, 800 e 1440 px. Nelas o gráfico do TradingView é só um texto no lugar. O título dos painéis foi conferido pela posição, em teste e no Chrome por `tv_chart_check.cjs`, e não numa captura do app. Leitor de tela, aparelhos e `--profile` não foram conferidos.
+
+### Onda 8, PR 8.6 (só Independência financeira)
+
+A tarefa 8.6 continua aberta. Entrou a Independência financeira. Explorar e Imposto de Renda não foram iniciados.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| telas.md 12, resposta | "Você chega lá em 2041" é a resposta. A frase com aporte e mês vem logo abaixo, porque explica o ano | Nenhum |
+| telas.md 12, ajuste | A projeção roda ao soltar o deslizante, e não durante o arraste, como pede `CntSliderField`. O número acompanha o dedo | Confirmar |
+| telas.md 12, ajuste | O número digitado no campo do deslizante é limitado à faixa dele. Aporte acima de R$ 30 mil ou renda acima de R$ 40 mil entram por "Editar valores" | Nenhum |
+| telas.md 12, ajuste | O interruptor é `CntPreferenceSwitch`, o `CntSwitch` com texto à vista. O painel usa `CntPanelSize.sm`, a menor largura: "narrow" não existe | Corrigir telas.md 12 |
+| telas.md 12, projeção | Sem a idade na chegada: o simulador não pergunta a idade | Decidir |
+| telas.md 12, progresso | `CntProgress`, e não `CntMeter`: a tela não tem faixas com nome | Nenhum |
+| telas.md 12, valores ocultos | O gráfico dá lugar a um aviso, como antes: a curva e o ano da chegada revelam o tamanho da carteira | Nenhum |
+| telas.md 12, momento | Só com o saldo real, a carteira lida sem falha e a meta confirmada pelo titular. A simulação e a meta sugerida não contam. Uma vez por revisão da meta, em cada aparelho | Confirmar |
+| telas.md 12, momento | `ScreenFactory.devicePreferences()` entrou em `lib/core/di/injection.dart`, para a tela ler o que já foi mostrado | Nenhum |
+| telas.md 12, cotas | O percentual passa de 100% quando o titular já tem mais cotas do que precisa. Antes parava em 100% | Nenhum |
+| `CntStatStrip` | Com três ou mais colunas, todas têm a mesma área útil. Antes, só as do meio reservavam duas linhas de rótulo e o valor delas descia | Registrar em componentes.md |
+
+Conferência visual em imagens geradas por teste: 390 px nos dois temas, 800 px no claro e 1440 px no escuro. Não vistos: o painel "Editar valores", os valores ocultos, o momento, leitor de tela, aparelhos e `--profile`.
