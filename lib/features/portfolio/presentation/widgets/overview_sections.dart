@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -136,46 +137,61 @@ class ExecutiveKpiStrip extends StatelessWidget {
         : '$assetCount ativos · avaliação parcial';
     final router = GoRouter.maybeOf(context);
 
+    final hero = CntMetric.hero(
+      loadingArea: SkeletonArea.overview,
+      label: partial ? 'Patrimônio parcial' : 'Patrimônio total',
+      value: summary == null
+          ? null
+          : CntAmount(summary.totalBalanceBrl, rolling: true),
+      caption: summary == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x1,
+              children: [
+                Wrap(
+                  spacing: CntSpace.x3,
+                  runSpacing: CntSpace.x1,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      missing ??
+                          '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
+                    ),
+                    CntFreshness.delayed(
+                      quotedAt == null
+                          ? 'Cotações sem horário informado'
+                          : 'Cotações de $quotedAt',
+                    ),
+                    if (router != null &&
+                        (unpricedCount > 0 || (partial && uncosted > 0)))
+                      CntActionLink(
+                        label: 'Ver quais',
+                        onTap: () => router.go(AppDestination.pendencias.path),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
-        CntMetric.hero(
-          loadingArea: SkeletonArea.overview,
-          label: partial ? 'Patrimônio parcial' : 'Patrimônio total',
-          value: summary == null
-              ? null
-              : CntAmount(summary.totalBalanceBrl, rolling: true),
-          caption: summary == null
-              ? null
+        LayoutBuilder(
+          builder: (context, box) =>
+              box.maxWidth >= MediaQuery.textScalerOf(context).scale(600)
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x4,
+                  children: [
+                    Expanded(child: hero),
+                    const CntLensSwitch(),
+                  ],
+                )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: CntSpace.x1,
-                  children: [
-                    Wrap(
-                      spacing: CntSpace.x3,
-                      runSpacing: CntSpace.x1,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          missing ??
-                              '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
-                        ),
-                        CntFreshness.delayed(
-                          quotedAt == null
-                              ? 'Cotações sem horário informado'
-                              : 'Cotações de $quotedAt',
-                        ),
-                        if (router != null &&
-                            (unpricedCount > 0 || (partial && uncosted > 0)))
-                          CntActionLink(
-                            label: 'Ver quais',
-                            onTap: () =>
-                                router.go(AppDestination.pendencias.path),
-                          ),
-                      ],
-                    ),
-                  ],
+                  children: [hero, const CntLensSwitch()],
                 ),
         ),
         CntStatStrip(

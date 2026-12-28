@@ -1,4 +1,5 @@
 import 'app_density_preference.dart';
+import 'app_lens_preference.dart';
 
 /// Public display choices on this device. No credentials or portfolio data.
 abstract interface class DevicePreferences {
@@ -21,6 +22,9 @@ abstract interface class DevicePreferences {
   /// "Tom descontraído". Só deste aparelho: o perfil da conta não a guarda.
   bool get playfulTone;
 
+  /// Lente das telas de análise. Só deste aparelho.
+  CntLens get lens;
+
   /// Barra lateral recolhida pela pessoa, no computador.
   bool get sidebarCollapsed;
 
@@ -35,6 +39,7 @@ abstract interface class DevicePreferences {
   Future<void> setReduceMotion(bool enabled);
   Future<void> setDensity(AppDensityPreference density);
   Future<void> setPlayfulTone(bool enabled);
+  Future<void> setLens(CntLens lens);
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
 }

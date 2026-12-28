@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +17,7 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _motion = 'comprei_no_topo_reduce_motion';
   static const _density = 'comprei_no_topo_density_mode';
   static const _playful = 'comprei_no_topo_playful_tone';
+  static const _lens = 'comprei_no_topo_lens';
   static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
   static const _moments = 'comprei_no_topo_moments';
 
@@ -53,6 +55,9 @@ final class SharedDevicePreferences implements DevicePreferences {
   bool get playfulTone => _value<bool>(_playful) ?? true;
 
   @override
+  CntLens get lens => CntLens.fromStored(_value<String>(_lens));
+
+  @override
   bool get sidebarCollapsed => _value<bool>(_sidebar) ?? false;
 
   @override
@@ -85,6 +90,9 @@ final class SharedDevicePreferences implements DevicePreferences {
   @override
   Future<void> setPlayfulTone(bool enabled) =>
       _store.setBool(_playful, enabled);
+
+  @override
+  Future<void> setLens(CntLens lens) => _store.setString(_lens, lens.value);
 
   @override
   Future<void> setSidebarCollapsed(bool collapsed) =>

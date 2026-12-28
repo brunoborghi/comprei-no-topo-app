@@ -70,6 +70,8 @@ class _Appearance extends StatelessWidget {
             },
           ),
         ),
+        if (context.read<LensCubit?>() != null)
+          group('Lente das análises', const CntLensSwitch(expand: true)),
         const CntDivider(),
         Column(
           children: [

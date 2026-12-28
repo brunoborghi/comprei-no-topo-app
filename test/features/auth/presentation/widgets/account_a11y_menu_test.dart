@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -114,6 +115,9 @@ void main() {
           ),
           BlocProvider<A11yCubit>(
             create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<LensCubit>(
+            create: (_) => LensCubit(SharedDevicePreferences(prefs)),
           ),
           BlocProvider<AuthBloc>.value(value: authBloc),
           AppPortfolioScope.value(value: portfolioBloc),
@@ -313,6 +317,10 @@ void main() {
     await tester.tap(find.text('Tom descontraído'));
     await tester.pumpAndSettle();
     expect(prefs.getBool('comprei_no_topo_playful_tone'), isFalse);
+    await tester.ensureVisible(find.text('Lente das análises'));
+    await tester.tap(find.text('Preço'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('comprei_no_topo_lens'), 'price');
     // Fica no aparelho: o perfil da conta não tem este campo.
     verifyNever(() => authBloc.add(any()));
   });

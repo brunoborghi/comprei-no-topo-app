@@ -332,6 +332,9 @@ class _SecurityHeader extends StatelessWidget {
     final daily = asset.dailyChangePct;
     final low = market?.fiftyTwoWeekLow, high = market?.fiftyTwoWeekHigh;
     final trend = market?.sparkline ?? const <double>[];
+    // Sem negócio a analisar nem compra a ler nas velas, não há lente.
+    final lens =
+        !profile.isFixedIncome && !profile.isTreasury && !profile.isCrypto;
     final identity = CntAssetCell(
       ticker: asset.ticker,
       name: asset.name,
@@ -377,14 +380,24 @@ class _SecurityHeader extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            final beside =
+            final scaler = MediaQuery.textScalerOf(context);
+            final lensBeside = lens && box.maxWidth >= scaler.scale(480);
+            final sparkBeside =
                 spark != null &&
-                box.maxWidth >= MediaQuery.textScalerOf(context).scale(420);
-            return Row(
-              spacing: CntSpace.x4,
+                box.maxWidth >= scaler.scale(lensBeside ? 600 : 420);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x2,
               children: [
-                Expanded(child: identity),
-                if (beside) spark,
+                Row(
+                  spacing: CntSpace.x4,
+                  children: [
+                    Expanded(child: identity),
+                    if (sparkBeside) spark,
+                    if (lensBeside) const CntLensSwitch(),
+                  ],
+                ),
+                if (lens && !lensBeside) const CntLensSwitch(),
               ],
             );
           },

@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -19,7 +21,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Portfolio extends Mock implements PortfolioBloc {}
 
 void main() {
-  Future<void> openSearch(WidgetTester tester, {bool compact = false}) async {
+  Future<void> openSearch(
+    WidgetTester tester, {
+    bool compact = false,
+    LensCubit? lens,
+  }) async {
     tester.view.physicalSize = compact
         ? const Size(320, 568)
         : const Size(1200, 900);
@@ -52,18 +58,25 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
+    Widget scope(Widget child) => lens == null
+        ? child
+        : BlocProvider<LensCubit>.value(value: lens, child: child);
     await tester.pumpWidget(
-      AppPortfolioScope.value(
-        value: portfolio,
-        child: MaterialApp.router(
-          theme: compact ? CntTheme.light(highContrast: true) : CntTheme.dark(),
-          routerConfig: router,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(compact ? 2 : 1),
-              disableAnimations: compact,
+      scope(
+        AppPortfolioScope.value(
+          value: portfolio,
+          child: MaterialApp.router(
+            theme: compact
+                ? CntTheme.light(highContrast: true)
+                : CntTheme.dark(),
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(compact ? 2 : 1),
+                disableAnimations: compact,
+              ),
+              child: child!,
             ),
-            child: child!,
           ),
         ),
       ),
@@ -72,6 +85,23 @@ void main() {
     await tester.tap(find.text('Abrir busca'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a lente se troca pela barra de comandos', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final lens = LensCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
+    addTearDown(lens.close);
+    await openSearch(tester, lens: lens);
+    await tester.enterText(find.byType(TextField), 'lente');
+    await tester.pumpAndSettle();
+    expect(find.text('Lente Negócio'), findsOneWidget);
+    expect(find.text('Em uso nas telas de análise'), findsOneWidget);
+    await tester.tap(find.text('Lente Preço'));
+    await tester.pumpAndSettle();
+    expect(lens.state, CntLens.price);
+    expect(find.byType(CntCommandBar), findsNothing);
+  });
 
   testWidgets('Setas mantêm o foco no campo e Enter abre a seção destacada', (
     tester,

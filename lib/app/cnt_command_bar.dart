@@ -13,6 +13,8 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_po
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
@@ -267,6 +269,23 @@ class _CntCommandBarState extends State<CntCommandBar> {
                   Navigator.of(context).pop();
                 },
               ),
+              if (context.read<LensCubit?>() case final lenses?)
+                for (final lens in CntLens.values)
+                  (
+                    icon: lens == CntLens.price
+                        ? LucideIcons.chartCandlestick
+                        : LucideIcons.building2,
+                    title: 'Lente ${lens.label}',
+                    subtitle: lenses.state == lens
+                        ? 'Em uso nas telas de análise'
+                        : lens == CntLens.price
+                        ? 'Preço, retorno e risco primeiro'
+                        : 'Valor, resultados e proventos primeiro',
+                    onTap: () {
+                      lenses.setLens(lens);
+                      Navigator.of(context).pop();
+                    },
+                  ),
               (
                 icon: LucideIcons.settings,
                 title: 'Conta e preferências',

@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -63,6 +64,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
         BlocProvider<PrivacyCubit>.value(value: getIt<PrivacyCubit>()),
         BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
+        BlocProvider<LensCubit>.value(value: getIt<LensCubit>()),
         BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         AppPortfolioScope.value(value: getIt<PortfolioBloc>()),

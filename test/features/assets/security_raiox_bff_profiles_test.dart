@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 
 import 'dart:async';
@@ -6,6 +7,7 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
@@ -283,6 +285,64 @@ void main() {
         );
       }
     }
+
+    testWidgets('a lente aparece só onde há negócio a analisar', (
+      tester,
+    ) async {
+      final lens = LensCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
+      addTearDown(lens.close);
+      final cvm = _MockCvmFinancialsBloc();
+      when(() => cvm.state).thenReturn(const CvmFinancialsState());
+      when(() => cvm.stream)
+          .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
+      when(() => cvm.close()).thenAnswer((_) async {});
+      getIt.registerFactory<CvmFinancialsBloc>(() => cvm);
+      addTearDown(() => getIt.unregister<CvmFinancialsBloc>());
+      for (final (kind, width, shown) in [
+        (AssetClass.acoesBr, 900.0, true),
+        (AssetClass.acoesBr, 360.0, true),
+        (AssetClass.fiis, 900.0, true),
+        (AssetClass.rendaFixa, 900.0, false),
+        (AssetClass.tesouro, 900.0, false),
+        (AssetClass.cripto, 900.0, false),
+      ]) {
+        await tester.binding.setSurfaceSize(Size(width, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final asset = PortfolioAssetEntity(
+          id: kind.name,
+          ownerId: 'uid-1',
+          ticker: 'ATIVO',
+          name: 'Ativo',
+          assetClass: kind,
+          sector: 'Outros',
+          currency: CurrencyCode.brl,
+          quantity: 1,
+          avgPrice: 10,
+          currentPrice: 12,
+          fxRate: 1,
+          balanceBrl: 12,
+          investedBrl: 10,
+          displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(kind),
+          createdAt: now,
+          updatedAt: now,
+        );
+        await tester.pumpWidget(
+          BlocProvider<LensCubit>.value(
+            value: lens,
+            child: wrap(SecurityRaioXPane(key: UniqueKey(), asset: asset)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(CntLensSwitch),
+          shown ? findsOneWidget : findsNothing,
+          reason: '$kind $width',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
 
     testWidgets('Cripto and ETF use lean profiles without Score or Valuation', (
       tester,

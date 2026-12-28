@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.config.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -117,6 +119,27 @@ void main() {
       expect(next.masked, isTrue);
     },
   );
+
+  test('a lente nasce em Negócio e fica no aparelho', () async {
+    SharedPreferences.setMockInitialValues({});
+    final services = await GetIt.asNewInstance().init();
+    addTearDown(services.reset);
+    final lens = services<LensCubit>();
+    addTearDown(lens.close);
+    expect(lens.state, CntLens.business);
+    expect(services<LensCubit>(), same(lens));
+    await lens.setLens(CntLens.price);
+    expect(lens.state, CntLens.price);
+    final store = services<SharedPreferences>();
+    expect(store.getString('comprei_no_topo_lens'), 'price');
+    expect(SharedDevicePreferences(store).lens, CntLens.price);
+    for (final broken in ['outra', '']) {
+      await store.setString('comprei_no_topo_lens', broken);
+      expect(SharedDevicePreferences(store).lens, CntLens.business);
+    }
+    await store.setInt('comprei_no_topo_lens', 1);
+    expect(SharedDevicePreferences(store).lens, CntLens.business);
+  });
 
   test('absent privacy uses default, malformed privacy stays masked', () async {
     SharedPreferences.setMockInitialValues({});
