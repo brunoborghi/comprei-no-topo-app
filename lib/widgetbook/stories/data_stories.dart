@@ -324,7 +324,7 @@ final dataStories = <CatalogStory>[
       (
         'Sem dado',
         CntMetric(
-          label: 'Oscilação',
+          label: 'Volat.',
           value: CntAmount(null),
           caption: Text('Sem cotação'),
         ),
@@ -590,7 +590,7 @@ final dataStories = <CatalogStory>[
           CntGridColumn(
             id: 'rendimento',
             label: 'Rendimento',
-            group: 'Negócio',
+            group: 'Fundamentos',
             width: 112,
             cell: (_, row) => Text(CntFormat.percent(row.$4)),
             spoken: (row) => CntFormat.percent(row.$4),
@@ -598,7 +598,7 @@ final dataStories = <CatalogStory>[
             total: Text(CntFormat.percent(7.42)),
           ),
           if (wide)
-            for (final label in ['Custo', 'Proventos', 'Oscilação'])
+            for (final label in ['Custo', 'Proventos', 'Volat.'])
               CntGridColumn(
                 id: label,
                 label: label,

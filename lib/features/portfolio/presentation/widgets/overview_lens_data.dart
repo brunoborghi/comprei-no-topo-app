@@ -41,7 +41,7 @@ final class OverviewLensData {
   /// Valor atual menos custo, por classe. Cada posição sem preço entra nula.
   final List<CntContributionPart> contribution;
 
-  /// A mesma oscilação de "Saúde e risco da carteira".
+  /// A mesma volatilidade do card "Risco".
   final ({double? pct, String caption}) volatility;
 
   static ({double? pct, String caption}) _volatility(ReturnReport? report) {

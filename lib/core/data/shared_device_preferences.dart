@@ -17,6 +17,7 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _motion = 'comprei_no_topo_reduce_motion';
   static const _density = 'comprei_no_topo_density_mode';
   static const _playful = 'comprei_no_topo_playful_tone';
+  static const _readings = 'comprei_no_topo_chart_readings';
   static const _lens = 'comprei_no_topo_lens';
   static const _bench = 'comprei_no_topo_bench';
   static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
@@ -53,7 +54,10 @@ final class SharedDevicePreferences implements DevicePreferences {
       AppDensityPreference.fromContract(_value<String>(_density));
 
   @override
-  bool get playfulTone => _value<bool>(_playful) ?? true;
+  bool get playfulTone => _value<bool>(_playful) ?? false;
+
+  @override
+  bool get chartReadings => _value<bool>(_readings) ?? false;
 
   @override
   CntLens get lens => CntLens.fromStored(_value<String>(_lens));
@@ -100,6 +104,10 @@ final class SharedDevicePreferences implements DevicePreferences {
   @override
   Future<void> setPlayfulTone(bool enabled) =>
       _store.setBool(_playful, enabled);
+
+  @override
+  Future<void> setChartReadings(bool enabled) =>
+      _store.setBool(_readings, enabled);
 
   @override
   Future<void> setLens(CntLens lens) => _store.setString(_lens, lens.value);

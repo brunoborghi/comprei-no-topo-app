@@ -819,7 +819,7 @@ class _Book {
         'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda';
     chapter(
       'ANEXO  /  MÉTODO',
-      'Como o imposto foi calculado',
+      'Metodologia do cálculo',
       'Comprei no Topo   /   ${report["assessment"]?["rules"] ?? "Apuração indisponível"}   /   Carteira de pessoa física residente no Brasil',
       [
         table(['Etapa', 'Procedimento'], [1.7, 6], [

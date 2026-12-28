@@ -55,14 +55,26 @@ List<CntDividendYear> dividendYears(
   ];
 }
 
+/// O crescimento composto por ano da frase de [dividendYearsReadout].
+({double? pct, int years}) dividendGrowth(Iterable<CntDividendYear> years) {
+  final closed = _closedTotals(years).skipWhile((v) => v == null || v <= 0);
+  final span = closed.length - 1;
+  return (
+    pct: span < 1 ? null : annualGrowth(closed.first, closed.last, span),
+    years: span,
+  );
+}
+
+List<double?> _closedTotals(Iterable<CntDividendYear> years) => [
+  for (final year in dividendYears(years.where((y) => !y.open), count: 6))
+    year.known ? year.total : null,
+];
+
 /// A frase do crescimento, só com anos fechados: até cinco intervalos.
 CntReadout dividendYearsReadout(
   Iterable<CntDividendYear> years, {
   String unit = 'ação',
-}) => dividendLadderReadout([
-  for (final year in dividendYears(years.where((y) => !y.open), count: 6))
-    year.known ? year.total : null,
-], unit: unit);
+}) => dividendLadderReadout(_closedTotals(years), unit: unit);
 
 /// Parte de [earnings] que virou [dividends], em porcento, os dois por ação.
 /// Nula com prejuízo ou sem um dos dois.

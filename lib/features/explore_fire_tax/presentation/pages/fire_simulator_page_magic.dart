@@ -32,7 +32,7 @@ class _FireMagicNumbers extends StatelessWidget {
           ? Text('Valores ocultos', style: context.cntText.body)
           : assets.isEmpty
           ? Text(
-              'Faltam ativos com proventos. O cálculo precisa de um histórico de pagamento ou do rendimento em 12 meses.',
+              'Faltam ativos com proventos. O cálculo precisa do histórico de pagamentos ou do DY.',
               style: context.cntText.body,
             )
           : Column(
@@ -114,12 +114,12 @@ class _MagicCard extends StatelessWidget {
           Text(
             known
                 ? [
-                    'Rende ${CntFormat.percent(a.dy12m!)} em 12 meses',
-                    'cerca de ${CntFormat.brl(yearly)} por ano',
+                    'DY ${CntFormat.percent(a.dy12m!)}',
+                    '${CntFormat.brl(yearly)} por ano, estimado',
                     if (a.pricing?['asOf'] case final Object day)
                       'preço de ${CntFormat.dateBr(day)}',
                   ].join(' · ')
-                : 'Rendimento ou preço indisponível',
+                : 'DY ou preço indisponível',
             style: t.caption,
           ),
           if (!known)

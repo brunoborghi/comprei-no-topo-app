@@ -55,7 +55,7 @@ class CntRiskReference {
   final double? volatilityPct, returnPct;
 }
 
-/// O risco que corro está sendo pago? Oscilação na horizontal, rentabilidade na
+/// O risco que corro está sendo pago? Volatilidade na horizontal, rentabilidade na
 /// vertical e peso no tamanho. Acima da linha tracejada, o risco foi mais bem
 /// pago que o da carteira. Não há dinheiro: nada some com os valores ocultos.
 class CntRiskReturnScatter extends StatefulWidget {
@@ -65,8 +65,8 @@ class CntRiskReturnScatter extends StatefulWidget {
     this.assets = const [],
     required this.portfolio,
     this.benchmarks = const [],
-    this.title = 'Risco e retorno',
-    this.volatilityLabel = 'Oscilação em 12 meses',
+    this.title = 'Risco × retorno',
+    this.volatilityLabel = 'Volatilidade em 12 meses',
     this.loading = false,
   });
 
@@ -82,7 +82,7 @@ class CntRiskReturnScatter extends StatefulWidget {
   /// Para o leitor de tela.
   final String title;
 
-  /// O eixo horizontal. A oscilação do servidor é anual e pode usar mais de 12
+  /// O eixo horizontal. A volatilidade do servidor é anual e pode usar mais de 12
   /// meses de histórico.
   final String volatilityLabel;
   final bool loading;
@@ -215,14 +215,14 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
     final (one, many) = _byAsset ? ('ativo', 'ativos') : ('classe', 'classes');
     final note = context.cntText.caption.copyWith(color: c.textSecondary);
     return [
-      CntReadoutText(readout),
+      ?CntReadoutText.optional(context, readout),
       ?tabs,
       CntChartData(
         columns: [
           _byAsset ? 'Ativo' : 'Classe',
-          'Oscilação',
+          'Volatilidade',
           'Rentabilidade',
-          'Peso',
+          '% da carteira',
         ],
         rows: [
           for (final m in marks)
@@ -257,11 +257,10 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
               spacing: CntSpace.x4,
               runSpacing: CntSpace.x1,
               children: [
-                Text('O tamanho é o peso na carteira', style: note),
+                Text('Tamanho: % da carteira', style: note),
                 if (rest >= 0)
                   Text(
-                    'Acima da linha tracejada, o risco foi mais bem pago que o '
-                    'da carteira',
+                    'Linha tracejada: risco × retorno da carteira',
                     style: note,
                   ),
                 if (out > 0)
@@ -308,7 +307,7 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
         months: months[1],
       );
     }
-    return CntReadout(
+    return CntReadout.notice(
       points.length < 2
           ? 'É preciso ter ${_byAsset ? 'dois ativos' : 'duas classes'} para '
                 'comparar.'
@@ -318,7 +317,7 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
 
   static String _describe(_Mark m) => [
     m.label,
-    'oscilação de ${CntFormat.percent(m.x, decimals: 1)}',
+    'volatilidade de ${CntFormat.percent(m.x, decimals: 1)}',
     'rentabilidade de '
         '${CntFormat.percent(m.y, decimals: 1).replaceAll(CntFormat.minus, 'menos ')}',
     if (m.weight case final weight?) '${shortPercent(weight)} da carteira',
@@ -333,7 +332,7 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
       value: [CntDelta(m.y, decimals: 1, style: t.kpiSm)],
       detail: [
         Text(
-          'Oscilação de ${CntFormat.percent(m.x, decimals: 1)}',
+          'Volatilidade de ${CntFormat.percent(m.x, decimals: 1)}',
           style: t.caption.copyWith(color: context.cnt.textSecondary),
         ),
       ],

@@ -95,7 +95,7 @@ class _DividendMetrics extends StatelessWidget {
           caption: summary == null
               ? null
               : Text(
-                  '${CntFormat.percent(summary.averageDyPct, decimals: 2)} do preço atual · últimos 12 meses',
+                  'DY ${CntFormat.percent(summary.averageDyPct, decimals: 2)} · 12 meses',
                 ),
         ),
       ],
@@ -135,8 +135,7 @@ class _MonthlyIncomeChart extends StatelessWidget {
       loadingPlaceholder: loading
           ? const CntShapedSkeleton.columns(height: _chartSkeleton)
           : null,
-      title: 'Evolução mensal dos proventos · $year',
-      subtitle: 'Selecione um mês para conferir os registros.',
+      title: 'Proventos mensais · $year',
       child: CntStackedDividendsChart(
         data: monthlyBars,
         isMasked: isMasked,
@@ -178,11 +177,11 @@ extension _Income on _DividendsLedgerViewState {
             )
           : null,
       title: _yoyMode == _YoyChartMode.anual
-          ? 'Evolução anual dos proventos'
+          ? 'Proventos anuais'
           : 'Comparativo mensal · $_year',
       subtitle: _yoyMode == _YoyChartMode.anual
-          ? 'Total recebido em $_compareYear e $_year.'
-          : 'Recebimentos mensais em $_compareYear e $_year.',
+          ? 'Recebido · $_compareYear e $_year'
+          : 'Recebido · $_compareYear e $_year',
       action: Wrap(
         spacing: CntSpace.x2,
         runSpacing: CntSpace.x2,

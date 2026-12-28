@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -15,6 +16,7 @@ void main() {
     WidgetTester tester,
     Widget chart, {
     double width = 600,
+    bool readings = true,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -23,7 +25,10 @@ void main() {
           body: SingleChildScrollView(
             child: Align(
               alignment: Alignment.topLeft,
-              child: SizedBox(width: width, child: chart),
+              child: SizedBox(
+                width: width,
+                child: CntReadings(shown: readings, child: chart),
+              ),
             ),
           ),
         ),

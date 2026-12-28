@@ -61,7 +61,7 @@ class _Appearance extends StatelessWidget {
         ),
         group(
           'Densidade',
-          // O contrato do perfil só conhece as duas primeiras. A bancada fica
+          // O contrato do perfil só conhece as duas primeiras. A tabela fica
           // neste aparelho, e o resto do app segue a densidade escolhida antes.
           CntSegmentedTabs<AppDensityPreference?>(
             expand: true,
@@ -69,7 +69,7 @@ class _Appearance extends StatelessWidget {
             items: [
               (id: AppDensityPreference.confortavel, label: 'Confortável'),
               (id: AppDensityPreference.compacta, label: 'Compacta'),
-              if (desktop) (id: null, label: 'Bancada'),
+              if (desktop) (id: null, label: 'Tabela'),
             ],
             onChanged: (density) {
               bench?.setEnabled(density == null);
@@ -83,11 +83,11 @@ class _Appearance extends StatelessWidget {
         ),
         if (benchOpen)
           Text(
-            'A bancada vale para Meus ativos, neste aparelho.',
+            'Tabela vale para Meus ativos, neste aparelho.',
             style: context.cntText.caption,
           ),
         if (context.read<LensCubit?>() != null)
-          group('Lente das análises', const CntLensSwitch(expand: true)),
+          group('Visão das análises', const CntLensSwitch(expand: true)),
         const CntDivider(),
         Column(
           children: [
@@ -125,6 +125,13 @@ class _Appearance extends StatelessWidget {
               subtitle: 'Oculta seus dados pessoais e saldos.',
               value: masked,
               onChanged: privacy.setMasked,
+            ),
+            CntPreferenceSwitch(
+              icon: LucideIcons.captions,
+              title: 'Mostrar leitura dos gráficos',
+              subtitle: 'O resumo de cada gráfico em uma frase.',
+              value: prefs.chartReadings,
+              onChanged: a11y.setChartReadings,
             ),
             CntPreferenceSwitch(
               icon: LucideIcons.smile,

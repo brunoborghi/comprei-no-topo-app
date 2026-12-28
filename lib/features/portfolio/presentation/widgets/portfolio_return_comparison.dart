@@ -176,7 +176,7 @@ class PortfolioReturnComparison extends StatelessWidget {
         else if (refresh != null) ...[
           if (available.any((key) => key.symbol != null))
             Text(
-              'Carteira em BRL · Índices em moeda local, sem conversão cambial. A comparação com a bolsa usa meses fechados em comum.',
+              'Carteira em BRL, índices em moeda local · meses fechados em comum',
               style: context.cntText.label,
             ),
           if (missing.isNotEmpty)

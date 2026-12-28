@@ -134,10 +134,10 @@ void main() {
     tester,
   ) async {
     const business = [
-      'Quanto custa',
+      'Valuation',
       'Preço-teto',
-      'Quanto paga',
-      'O negócio em 10 anos',
+      'Dividendos',
+      'Resultados (10 anos)',
       'Qualidade',
       'Checklist fundamentalista',
       'Documentos',
@@ -155,33 +155,40 @@ void main() {
     expect(find.text('1,31x'), findsOneWidget);
     expect(find.textContaining('EV/EBITDA'), findsNothing);
     expect(
-      tester.getTopLeft(tab('Negócio')).dx,
-      lessThan(tester.getTopLeft(tab('Preço')).dx),
+      tester.getTopLeft(tab('Fundamentos')).dx,
+      lessThan(tester.getTopLeft(tab('Técnica')).dx),
     );
 
     await lens.setLens(CntLens.price);
     await tester.pumpAndSettle();
     inOrder(tester, const [
-      'Preço e minhas compras',
-      'Suas compras',
-      'Retorno por período',
+      'Cotação',
+      'Compras',
+      'Rentabilidade por período',
       'Risco',
-      'Rentabilidade mês a mês',
-      'Distribuição dos meses',
+      'Rentabilidade mensal',
+      'Distribuição de retornos',
       'Valor da posição',
     ]);
     expect(find.byType(PositionCandles), findsOneWidget);
     expect(find.byType(CntPeriodReturns), findsOneWidget);
     expect(find.byType(CntReturnsTable), findsOneWidget);
     expect(find.byType(CntDistribution), findsOneWidget);
+    for (final label in [
+      'Meses positivos',
+      'Pior mês',
+      'Faixa central (50%)',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
     expect(find.byType(CntSummitChart), findsOneWidget);
     expect(find.byType(CntValuationStrip), findsNothing);
     expect(
-      tester.getTopLeft(tab('Preço')).dx,
-      lessThan(tester.getTopLeft(tab('Negócio')).dx),
+      tester.getTopLeft(tab('Técnica')).dx,
+      lessThan(tester.getTopLeft(tab('Fundamentos')).dx),
     );
     // O mesmo dado continua a um toque.
-    await open(tester, 'Negócio');
+    await open(tester, 'Fundamentos');
     expect(find.byType(CntValuationStrip), findsOneWidget);
   });
 
@@ -190,17 +197,19 @@ void main() {
   ) async {
     await show(tester, raioxAsset(raioxFund));
     inOrder(tester, const [
-      'Indicadores do fundo',
+      'Valuation',
       'Preço-teto',
-      'Quanto paga',
-      'Número mágico',
+      'Dividendos',
+      'Magic Number',
     ]);
     expect(find.text('0,96x'), findsOneWidget);
     expect(find.byType(CntSmallMultiples), findsNothing);
     expect(find.text('Qualidade'), findsNothing);
     expect(find.text('Vacância'), findsNothing);
     // 1200 / 9,2 = 131 cotas, e a carteira tem 67.
-    expect(find.textContaining('Faltam 64 cotas'), findsOneWidget);
+    expect(find.text('Cotas necessárias'), findsOneWidget);
+    expect(find.text('131'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
     expect(calls.statements, 0);
   });
 
@@ -232,8 +241,8 @@ void main() {
       );
       await show(tester, asset);
       expect(find.byType(CntLensSwitch), findsNothing, reason: '$kind');
-      expect(tab('Preço'), findsNothing);
-      expect(tab('Negócio'), findsNothing);
+      expect(tab('Técnica'), findsNothing);
+      expect(tab('Fundamentos'), findsNothing);
       expect(tab('Movimentações'), findsOneWidget);
       // O gráfico do saldo continua junto da posição.
       expect(find.byType(PositionSummit), findsOneWidget);
@@ -281,9 +290,10 @@ void main() {
     await show(tester, raioxAsset(raioxFund));
     expect(find.byType(CntProgress), findsNothing);
     expect(find.textContaining('do caminho'), findsOneWidget);
-    expect(find.textContaining('Faltam 64'), findsNothing);
+    expect(find.text('Faltam'), findsOneWidget);
+    expect(find.text('64'), findsNothing);
     expect(find.text('0,96x'), findsOneWidget);
-    await open(tester, 'Preço');
+    await open(tester, 'Técnica');
     expect(find.byType(CntPeriodReturns), findsOneWidget);
     expect(find.textContaining('R\$ 139'), findsNothing);
     await open(tester, 'Movimentações');
@@ -302,9 +312,19 @@ void main() {
       raioxAsset(raioxStock),
       snapshot: PortfolioSnapshot(assets: [raioxAsset(raioxStock)]),
     );
-    expect(find.textContaining('Sem retorno mensal deste ativo'), findsOneWidget);
+    expect(
+      find.textContaining('Sem retorno mensal deste ativo'),
+      findsOneWidget,
+    );
     expect(find.byType(CntPeriodReturns), findsNothing);
     expect(find.byType(CntDistribution), findsNothing);
+    for (final label in [
+      'Meses positivos',
+      'Pior mês',
+      'Faixa central (50%)',
+    ]) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
     expect(find.text('Risco'), findsNothing);
     // Sem compra, as velas ainda vêm.
     expect(calls.candles, 1);
@@ -341,7 +361,7 @@ void main() {
     );
     expect(ladder.years, isEmpty);
     expect(ladder.yieldPct, 6.84);
-    expect(find.textContaining('sem dizer de que ano são'), findsOneWidget);
+    expect(find.textContaining('a fonte não informa o ano'), findsOneWidget);
   });
 
   testWidgets('consulta de mercado: velas e negócio, nada da carteira', (
@@ -350,11 +370,13 @@ void main() {
     await lens.setLens(CntLens.price);
     await show(tester, raioxAsset(raioxStock), marketOnly: true);
     expect(find.byType(PositionCandles), findsOneWidget);
-    expect(find.text('Preço e minhas compras'), findsNothing);
+    expect(find.text('Cotação'), findsOneWidget);
+    expect(find.text('Compras'), findsNothing);
+    expect(find.textContaining('Pontos: operações'), findsNothing);
     expect(find.byType(CntPeriodReturns), findsNothing);
     expect(find.byType(PositionSummit), findsNothing);
     expect(calls.benchmarks, 0);
-    await open(tester, 'Negócio');
+    await open(tester, 'Fundamentos');
     expect(find.text('Rendimento sobre o meu custo'), findsNothing);
   });
 

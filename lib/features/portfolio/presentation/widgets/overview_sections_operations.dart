@@ -80,19 +80,19 @@ class OperationalTriad extends StatelessWidget {
       icon: LucideIcons.calendarClock,
       title: announced || summary == null
           ? 'Próximos proventos'
-          : 'Renda mensal',
+          : 'Renda passiva mensal',
       subtitle: summary == null
           ? null
           : credit != null
-          ? '${credit.ticker} paga ${AppFormatters.brl(credit.netTotalBrl)} em ${CntFormat.dateBr(credit.date)}${partial ? ' · Dados parciais' : ''}'
+          ? '${credit.ticker} · ${AppFormatters.brl(credit.netTotalBrl)} · ${CntFormat.dateBr(credit.date)}${partial ? ' · Dados parciais' : ''}'
           : announced
           ? (partial
                 ? 'Total anunciado · dados parciais'
                 : 'Total anunciado a receber')
           : hasAverage
-          ? 'Média recebida nos últimos 12 meses'
+          ? 'Média de 12 meses'
           : known
-          ? 'Estimativa mensal com base nos proventos dos últimos 12 meses'
+          ? 'Estimada pelos últimos 12 meses'
           : 'Sem previsão de recebimentos',
       value: summary == null
           ? loading('Carregando próximos proventos')
@@ -119,8 +119,8 @@ class OperationalTriad extends StatelessWidget {
             subtitle: progress == null
                 ? null
                 : isMasked
-                ? 'Regra dos $rate% a.a.'
-                : 'Meta de ${CntFormat.brlWords(goal.capital)}, para ${CntFormat.brlWords(goal.income)} por mês com retirada de $rate% a.a.',
+                ? 'Taxa de retirada: $rate% a.a.'
+                : 'Alvo: ${CntFormat.brlWords(goal.capital)} · ${CntFormat.brlWords(goal.income)} por mês · retirada $rate% a.a.',
             value: progress == null
                 ? loading('Carregando progresso FIRE')
                 : Text(

@@ -231,9 +231,11 @@ class PurchaseReadingStrip extends StatelessWidget {
   String _nearCaption(CntVoiceCopy voice) {
     if (reading.assessed == 0) return 'Sem preços da época para comparar';
     return [
+      // O rótulo não diz de que período é a máxima.
+      '52 semanas',
       if (reading.assessed < reading.total)
         '${reading.assessed} de ${reading.total} avaliadas',
-      if (reading.nearTop > 0) voice.nearHigh,
+      if (reading.nearTop > 0) ?voice.nearHigh,
     ].join(' · ');
   }
 
@@ -255,7 +257,7 @@ class PurchaseReadingStrip extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text('Suas compras', style: context.cntText.sectionTitle),
+          child: Text('Compras', style: context.cntText.sectionTitle),
         ),
         if (averagePrice case final average?
             when average > 0 && low != null && high != null && low < high)
@@ -263,10 +265,7 @@ class PurchaseReadingStrip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x1,
             children: [
-              Text(
-                'Preço médio na faixa de 52 semanas',
-                style: context.cntText.label,
-              ),
+              Text('Preço médio · 52 semanas', style: context.cntText.label),
               CntRangeBar(
                 value: price,
                 min: low,
@@ -290,7 +289,7 @@ class PurchaseReadingStrip extends StatelessWidget {
                           ? CntFormat.missing
                           : '${reading.nearTop} de ${reading.assessed}',
                     ),
-              caption: loading || near.isEmpty ? null : Text(near),
+              caption: loading ? null : Text(near),
             ),
             if (best != null && worst != null)
               if (identical(best, worst))

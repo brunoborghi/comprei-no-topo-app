@@ -12,9 +12,13 @@ import 'package:equatable/equatable.dart';
 /// Com valores ocultos, só dinheiro e quantidade saem da frase. Percentual não é
 /// dado sensível: a função sem `masked` não tem nada a esconder.
 final class CntReadout extends Equatable {
-  const CntReadout(this.text, {this.strong});
+  const CntReadout(this.text, {this.strong}) : notice = false;
+
+  /// O que falta para haver resposta. Não é leitura: aparece sempre.
+  const CntReadout.notice(this.text) : strong = null, notice = true;
 
   final String text;
+  final bool notice;
 
   /// O dado principal, um trecho de [text].
   final String? strong;
@@ -25,7 +29,7 @@ final class CntReadout extends Equatable {
       .replaceAll(CntFormat.minus, 'menos ');
 
   @override
-  List<Object?> get props => [text, strong];
+  List<Object?> get props => [text, strong, notice];
 }
 
 /// "2,7% abaixo do topo de R$ 189,4 mil, há 61 dias."
@@ -39,7 +43,7 @@ CntReadout summitReadout({
   bool masked = false,
 }) {
   if (!_known(current) || !_known(peak) || peak! <= 0) {
-    return const CntReadout('Ainda sem histórico para medir o topo.');
+    return const CntReadout.notice('Ainda sem histórico para medir o topo.');
   }
   if (current! >= peak) {
     return CntReadout(
@@ -73,7 +77,9 @@ CntReadout returnReadout({
   String than = 'do CDI',
 }) {
   if (!_known(pct) || months < 1) {
-    return const CntReadout('A comparação começa com o primeiro mês fechado.');
+    return const CntReadout.notice(
+      'A comparação começa com o primeiro mês fechado.',
+    );
   }
   final shown = CntFormat.percent(pct!, decimals: 1);
   final apart = _known(benchmarkPct)
@@ -89,30 +95,54 @@ CntReadout returnReadout({
   );
 }
 
-/// "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026."
-///
-/// Só meses fechados. O que não tem retorno não conta.
-CntReadout returnsTableReadout(
+/// Quantos meses fecharam positivos e qual foi o pior, com o retorno já escrito
+/// como aparece na tela. Nulo sem mês com retorno.
+typedef MonthlyResults = ({
+  int gains,
+  int total,
+  String worst,
+  int worstYear,
+  int worstMonth,
+});
+
+/// Só meses fechados. O que não tem retorno não conta. Alimenta a frase de
+/// [returnsTableReadout] e os indicadores da tela.
+MonthlyResults? monthlyResults(
   Iterable<({int year, int month, double? pct})> months,
 ) {
   final known = [
     for (final m in months)
       if (_known(m.pct)) m,
   ];
-  if (known.isEmpty) return const CntReadout('Ainda sem mês fechado.');
-  final gains = known.where((m) => m.pct! > 0).length;
+  if (known.isEmpty) return null;
   final worst = known.reduce((a, b) => b.pct! < a.pct! ? b : a);
+  return (
+    gains: known.where((m) => m.pct! > 0).length,
+    total: known.length,
+    worst: CntFormat.percent(worst.pct!, decimals: 1),
+    worstYear: worst.year,
+    worstMonth: worst.month,
+  );
+}
+
+/// "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026."
+CntReadout returnsTableReadout(
+  Iterable<({int year, int month, double? pct})> months,
+) {
+  final results = monthlyResults(months);
+  if (results == null) return const CntReadout.notice('Ainda sem mês fechado.');
+  final gains = results.gains;
   final lead =
-      '${gains == 0 ? 'Nenhum' : gains} de ${_months(known.length)} '
+      '${gains == 0 ? 'Nenhum' : gains} de ${_months(results.total)} '
       '${gains > 1 ? 'positivos' : 'positivo'}';
   return CntReadout(
-    '$lead. Pior mês: ${CntFormat.percent(worst.pct!, decimals: 1)}, em '
-    '${_monthName(worst.month)} de ${worst.year}.',
+    '$lead. Pior mês: ${results.worst}, em '
+    '${_monthName(results.worstMonth)} de ${results.worstYear}.',
     strong: lead,
   );
 }
 
-/// "Ações BR renderam mais que a carteira com oscilação maior."
+/// "Ações BR renderam mais que a carteira com volatilidade maior."
 ///
 /// [plural] é o número do nome. Sem ele, vale o da primeira palavra: "Ações BR"
 /// é plural, "Cripto" e um código não.
@@ -127,8 +157,8 @@ CntReadout riskReturnReadout({
   bool? plural,
 }) {
   if (months < monthsNeeded) {
-    return CntReadout(
-      '${_missingMonths(monthsNeeded - months)} para medir a oscilação.',
+    return CntReadout.notice(
+      '${_missingMonths(monthsNeeded - months)} para medir a volatilidade.',
     );
   }
   if (![
@@ -137,7 +167,7 @@ CntReadout riskReturnReadout({
     portfolioReturnPct,
     portfolioVolatilityPct,
   ].every(_known)) {
-    return const CntReadout('Sem dados para comparar com a carteira.');
+    return const CntReadout.notice('Sem dados para comparar com a carteira.');
   }
   final verb = plural ?? _isPlural(name) ? 'renderam' : 'rendeu';
   // A comparação vale para o número mostrado, com uma casa.
@@ -152,7 +182,7 @@ CntReadout riskReturnReadout({
     _ => 'igual',
   };
   return CntReadout(
-    '$name $verb $gain a carteira com oscilação $swing.',
+    '$name $verb $gain a carteira com volatilidade $swing.',
     strong: name,
   );
 }
@@ -168,7 +198,9 @@ CntReadout contributionReadout(
     for (final p in parts)
       if (p.value.isFinite && p.value != 0) p,
   ];
-  if (known.isEmpty) return const CntReadout('Sem resultado no período.');
+  if (known.isEmpty) {
+    return const CntReadout.notice('Sem resultado no período.');
+  }
   final total = known.fold<double>(0, (sum, p) => sum + p.value);
   final loss = total < 0;
   final lead = known.reduce(
@@ -215,7 +247,9 @@ CntReadout periodReturnsReadout(
       if (_known(w.pct) && (w.months ?? 13) <= 12) w,
   ];
   if (known.isEmpty) {
-    return const CntReadout('A comparação começa com o primeiro mês fechado.');
+    return const CntReadout.notice(
+      'A comparação começa com o primeiro mês fechado.',
+    );
   }
   final best = known.reduce((a, b) => b.months! > a.months! ? b : a);
   final lead = 'Em ${_months(best.months!)}';
@@ -228,22 +262,34 @@ CntReadout periodReturnsReadout(
   return CntReadout('$lead, $shown.', strong: shown);
 }
 
-/// "Metade dos meses ficou entre −0,8% e +1,9%."
-///
-/// [months] são os retornos dos meses fechados.
-CntReadout distributionReadout(List<double> months, {int monthsNeeded = 12}) {
-  if (months.length < monthsNeeded) {
-    return CntReadout(
-      '${_missingMonths(monthsNeeded - months.length)} para mostrar a '
-      'distribuição.',
-    );
-  }
+/// A faixa em que caiu a metade central dos meses, do primeiro ao terceiro
+/// quartil, já escrita como aparece na tela. Nula com menos de [monthsNeeded].
+/// Alimenta a frase de [distributionReadout] e o indicador da tela.
+({String low, String high})? middleHalf(
+  List<double> months, {
+  int monthsNeeded = 12,
+}) {
+  if (months.length < monthsNeeded) return null;
   String shown(double part) => CntFormat.percent(
     quantile(months, part),
     decimals: 1,
     showPlusSign: true,
   );
-  final low = shown(.25), high = shown(.75);
+  return (low: shown(.25), high: shown(.75));
+}
+
+/// "Metade dos meses ficou entre −0,8% e +1,9%."
+///
+/// [months] são os retornos dos meses fechados.
+CntReadout distributionReadout(List<double> months, {int monthsNeeded = 12}) {
+  final half = middleHalf(months, monthsNeeded: monthsNeeded);
+  if (half == null) {
+    return CntReadout.notice(
+      '${_missingMonths(monthsNeeded - months.length)} para mostrar a '
+      'distribuição.',
+    );
+  }
+  final (:low, :high) = half;
   if (low == high) {
     return CntReadout('Metade dos meses ficou em $low.', strong: low);
   }
@@ -265,15 +311,15 @@ CntReadout dividendLadderReadout(
       .skipWhile((v) => !_known(v) || v! <= 0)
       .toList(growable: false);
   if (years.length < 2) {
-    return const CntReadout('Menos de dois anos de proventos.');
+    return const CntReadout.notice('Menos de dois anos de proventos.');
   }
   if ((years.last ?? 0) <= 0) {
-    return const CntReadout('Sem proventos no último ano.');
+    return const CntReadout.notice('Sem proventos no último ano.');
   }
   final span = years.length - 1;
   final growth = annualGrowth(years.first, years.last, span);
   if (growth == null) {
-    return const CntReadout('Menos de dois anos de proventos.');
+    return const CntReadout.notice('Menos de dois anos de proventos.');
   }
   final rate = _rate(growth, 'cresceram', 'caíram', 'ficaram estáveis');
   return CntReadout(
@@ -295,7 +341,9 @@ CntReadout resultsReadout({
       ? null
       : annualGrowth(revenue.first, revenue.last, span);
   if (growth == null) {
-    return const CntReadout('Demonstrativos indisponíveis para este ativo.');
+    return const CntReadout.notice(
+      'Demonstrativos indisponíveis para este ativo.',
+    );
   }
   final sales = _rate(growth, 'cresceu', 'caiu', 'ficou estável');
   final period = 'em ${_years(span)}';
@@ -344,12 +392,12 @@ CntReadout magicNumberReadout({
   String many = 'cotas',
 }) {
   if (monthsMissing > 0) {
-    return CntReadout(
+    return CntReadout.notice(
       '${_missingMonths(monthsMissing)} de proventos para calcular.',
     );
   }
   if (needed == null || needed <= 0 || !held.isFinite) {
-    return const CntReadout('Sem proventos para calcular.');
+    return const CntReadout.notice('Sem proventos para calcular.');
   }
   final goal = 'para o rendimento comprar uma $one por mês.';
   if (!owned) {
@@ -381,7 +429,7 @@ CntReadout correlationReadout(
   double? value, {
   int monthsMissing = 0,
 }) => monthsMissing > 0
-    ? CntReadout('${_missingMonths(monthsMissing)} em comum.')
+    ? CntReadout.notice('${_missingMonths(monthsMissing)} em comum.')
     : CntReadout(
         '${correlationSentence(a, b, value)}.',
         strong: _known(value) ? '$a e $b' : null,
@@ -401,7 +449,7 @@ CntReadout projectionReadout({
 }) {
   if (reached) return const CntReadout('Você já chegou lá.');
   if (!hasContribution && year == null) {
-    return const CntReadout('Informe o aporte mensal para projetar.');
+    return const CntReadout.notice('Informe o aporte mensal para projetar.');
   }
   if (year == null) {
     return CntReadout(

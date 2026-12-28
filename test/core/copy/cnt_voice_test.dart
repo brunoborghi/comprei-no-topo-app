@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('com o tom descontraído, os textos da marca', () {
-    const voice = CntVoiceCopy();
+  test('ligado o tom descontraído, os textos da marca', () {
+    const voice = CntVoiceCopy(playful: true);
     expect(
       voice.emptyPortfolio,
       'Sua carteira começa aqui. O topo vem depois.',
@@ -16,10 +16,7 @@ void main() {
       'As classes trocaram de cor. O topo continua onde estava.',
     );
     expect(voice.purchasePin, 'Você comprou aqui');
-    expect(
-      voice.nearHigh,
-      'Perto da máxima de 52 semanas. Acontece nas melhores carteiras.',
-    );
+    expect(voice.nearHigh, 'Acontece nas melhores carteiras.');
     expect(CntSummitPhase.values.map(voice.moment), [
       'Novo topo',
       'Euforia',
@@ -29,16 +26,16 @@ void main() {
     ]);
   });
 
-  test('desligado, só o fato', () {
-    const voice = CntVoiceCopy(playful: false);
+  test('por padrão, só o fato', () {
+    const voice = CntVoiceCopy();
     expect(voice.emptyPortfolio, 'Sua carteira começa aqui.');
     expect(voice.newSummit, 'Novo topo.');
     expect(voice.classColors, 'As cores das classes mudaram.');
-    expect(voice.nearHigh, 'Perto da máxima de 52 semanas.');
+    expect(voice.nearHigh, isNull);
     expect(voice.purchasePin, isNull);
     expect(CntSummitPhase.values.map(voice.moment), everyElement(isNull));
     // A página não encontrada não muda.
-    expect(CntVoiceCopy.missingPage, 'Nada por aqui. Nem topo, nem fundo.');
+    expect(CntVoiceCopy.missingPage, 'Página não encontrada.');
   });
 
   testWidgets('o texto muda na hora e, sem preferência, vale o padrão', (
@@ -51,8 +48,9 @@ void main() {
       ),
     );
     await tester.pumpWidget(text);
-    expect(find.text('Novo topo. Desta vez ele é seu.'), findsOneWidget);
+    expect(find.text('Novo topo.'), findsOneWidget);
     await tester.pumpWidget(CntVoice(playful: true, child: text));
+    expect(find.text('Novo topo. Desta vez ele é seu.'), findsOneWidget);
     await tester.pumpWidget(CntVoice(playful: false, child: text));
     expect(find.text('Novo topo.'), findsOneWidget);
   });

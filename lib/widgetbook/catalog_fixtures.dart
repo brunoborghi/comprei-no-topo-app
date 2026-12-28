@@ -290,7 +290,7 @@ class _CatalogSectionBody extends StatelessWidget {
       ),
       CatalogSection.fire => const CntEmptyPortfolioState(
         title: 'Sem patrimônio para projetar o FIRE',
-        message: 'Importe a carteira ou lance a primeira posição para calcular o progresso FIRE.',
+        message: 'Importe a carteira ou registre a primeira posição para calcular o progresso FIRE.',
       ),
       CatalogSection.ir => const CntSectionCard(
         title: 'Renda variável',
@@ -585,7 +585,7 @@ class _CatalogAssetRow extends StatelessWidget {
                 style: t.bodyStrong,
               ),
               Text(
-                'Sobre o custo ${CntFormat.percent(position.variationPct)}',
+                'Resultado ${CntFormat.percent(position.variationPct)}',
                 style: t.labelStrong.copyWith(
                   color: variationPositive ? c.positive : c.negative,
                 ),
@@ -930,7 +930,7 @@ class _FireFixture extends StatelessWidget {
           runSpacing: 12,
           children: [
             _CatalogKpi(
-              label: 'Quanto você precisa juntar',
+              label: 'Patrimônio alvo',
               value: CntMaskedValue(AppFormatters.brl(2400000), style: t.kpiSm),
               caption: Text(
                 'Progresso FIRE ${CntFormat.percent(17.9, decimals: 1)}',

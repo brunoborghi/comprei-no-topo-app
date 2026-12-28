@@ -10,7 +10,8 @@ final class A11yState extends Equatable {
     this.highContrast = false,
     this.reduceMotion = false,
     this.density = AppDensityPreference.confortavel,
-    this.playfulTone = true,
+    this.playfulTone = false,
+    this.chartReadings = false,
   });
 
   static const List<int> textScaleSteps = DevicePreferences.textScales;
@@ -20,6 +21,7 @@ final class A11yState extends Equatable {
   final bool reduceMotion;
   final AppDensityPreference density;
   final bool playfulTone;
+  final bool chartReadings;
 
   double get userTextScaleFactor => textScale / 100;
 
@@ -29,6 +31,7 @@ final class A11yState extends Equatable {
     bool? reduceMotion,
     AppDensityPreference? density,
     bool? playfulTone,
+    bool? chartReadings,
   }) {
     return A11yState(
       textScale: textScale ?? this.textScale,
@@ -36,6 +39,7 @@ final class A11yState extends Equatable {
       reduceMotion: reduceMotion ?? this.reduceMotion,
       density: density ?? this.density,
       playfulTone: playfulTone ?? this.playfulTone,
+      chartReadings: chartReadings ?? this.chartReadings,
     );
   }
 
@@ -46,6 +50,7 @@ final class A11yState extends Equatable {
     reduceMotion,
     density,
     playfulTone,
+    chartReadings,
   ];
 }
 
@@ -59,6 +64,7 @@ class A11yCubit extends Cubit<A11yState> {
           reduceMotion: _prefs.reduceMotion,
           density: _prefs.density,
           playfulTone: _prefs.playfulTone,
+          chartReadings: _prefs.chartReadings,
         ),
       );
 
@@ -93,6 +99,12 @@ class A11yCubit extends Cubit<A11yState> {
     if (state.playfulTone == enabled) return;
     emit(state.copyWith(playfulTone: enabled));
     await _prefs.setPlayfulTone(enabled);
+  }
+
+  Future<void> setChartReadings(bool enabled) async {
+    if (state.chartReadings == enabled) return;
+    emit(state.copyWith(chartReadings: enabled));
+    await _prefs.setChartReadings(enabled);
   }
 
   Future<void> syncFromProfile({

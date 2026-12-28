@@ -93,9 +93,9 @@ Future<void> showCntTermsHelp(
         for (final (i, term) in terms.indexed) ...[
           if (i > 0) const SizedBox(height: CntSpace.x5),
           Text(
-            term.shortLabel == term.technical
-                ? '${term.label} (${term.technical})'
-                : term.label,
+            term.label.contains(term.shortLabel)
+                ? term.label
+                : '${term.label} (${term.shortLabel})',
             style: context.cntText.bodyStrong,
           ),
           const SizedBox(height: CntSpace.x1),

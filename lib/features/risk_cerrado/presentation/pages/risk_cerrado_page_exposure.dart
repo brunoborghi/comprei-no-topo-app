@@ -23,7 +23,7 @@ extension _Exposure on _RiskCerradoViewState {
     final shown = largest.take(5).toList();
     return CntSectionCard(
       title: 'Maiores exposições',
-      subtitle: 'Peso na carteira · barras em relação à maior posição',
+      subtitle: '% da carteira',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -100,7 +100,7 @@ extension _Exposure on _RiskCerradoViewState {
       title: 'Correlação entre classes',
       subtitle: closest == null
           ? 'Ainda não há duas classes com 12 meses em comum para comparar.'
-          : '${classes[closest.left].label} e ${classes[closest.right].label} foram as classes que mais andaram juntas: ${CntFormat.decimal(closest.value, decimals: 2)}. Em 1,00, subiriam e cairiam sempre juntas.',
+          : 'Maior correlação: ${classes[closest.left].label} e ${classes[closest.right].label}, ${CntFormat.decimal(closest.value, decimals: 2)}',
       child: closest == null
           ? const CntEmptyState(
               kind: CntEmptyKind.unavailable,

@@ -26,10 +26,10 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 | Peso do pacote Web | +255 KB com gzip, contra o alvo de +150 KB. A fonte soma 134 KB e o código, 112 KB. Decidir se o alvo muda ou o que sai |
 | Velas com leitor de tela ligado, na Web | O ponteiro não chega ao gráfico: cursor e etiquetas dos alfinetes não respondem ao mouse. Visto no Chrome |
 | Roda do mouse sobre as velas, no painel | O evento fica com o gráfico, e o painel não rola. Medido no Chrome |
-| Velas na entrada do painel da bancada | A área do gráfico fica vazia enquanto o painel desliza e só aparece perto do fim, em cerca de 320 ms |
+| Velas na entrada do painel da Tabela | A área do gráfico fica vazia enquanto o painel desliza e só aparece perto do fim, em cerca de 320 ms |
 | Abertura do Raio-X | O maior quadro foi de 61 a 65 ms para 109 a 150 ms |
 | Proventos | Um quadro de 40 a 46 ms por passada, quando um bloco entra na tela pela primeira vez |
-| Lista de Meus ativos por classe | O título "Peso na carteira" fica à direita e o valor, à esquerda, depois da barra |
+| Lista de Meus ativos por classe | O título "% da carteira" fica à direita e o valor, à esquerda, depois da barra |
 | Resultados em 10 anos | "Dívida líquida" sai com duas casas ("R$ 630,00 mi") e os outros quadros, com uma |
 | Carteira do Mercado | O preço diminui quando é largo, e o BTC fica menor que os outros |
 | Título do Mercado | Mostra o símbolo cru "^BVSP". Pode ser do catálogo da simulação. Conferir com a API real |
@@ -40,7 +40,7 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 
 **Campos que a API tem e o app não lê**
 
-- Fundamentos por posição (`/api/v1/portfolio/fundamentals`): P/L, P/VP e rendimento em Maiores posições e na bancada.
+- Fundamentos por posição (`/api/v1/portfolio/fundamentals`): P/L, P/VP e rendimento em Maiores posições e na Tabela.
 - EV/EBITDA, vacância e rendimento do FFO no perfil do ativo.
 - Situação, período e publicação de cada indicador (`OfficialIndicators`). `CntProvenance` espera por eles. O único valor visto em `status` é "calculated": falta a lista da API.
 
@@ -52,29 +52,29 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 - O período da minissérie do perfil.
 - Vencimento, valor na curva e valor a mercado de renda fixa e Tesouro.
 - Variação do dia da carteira, diferença pronta para o CDI e variação por posição no mês e em 12 meses.
-- Oscilação do CDI e do Ibovespa, e tempo de recuperação da pior queda.
+- Volatilidade do CDI e do Ibovespa, e tempo de recuperação da drawdown máximo.
 - Curvas de juros de uma semana e de um mês atrás, e a meta de inflação.
 - Sinal de entrada e saída e intervalo de datas no Extrato.
 - Resultado da venda antes de registrar.
 - Fórmula dos indicadores que chegam prontos, para o "Como calculamos".
-- Campos de perfil para lente, bancada e "Tom descontraído", hoje guardados só no aparelho. Tema "Sistema" e idade do investidor também não existem.
+- Campos de perfil para visão, Tabela, leitura dos gráficos e "Tom descontraído", hoje guardados só no aparelho. Tema "Sistema" e idade do investidor também não existem.
 
 ## Decisões do planejador que o responsável ainda não reviu
 
-**Leitura e lentes**
+**Leitura e visões**
 
-- Raio-X: preço-teto com um método só; pior queda sobre o retorno acumulado, e não sobre o saldo; saída das barras de cinco anos e da telha de crescimento; "Ver no Mercado"; nome "Checklist fundamentalista".
-- Visão geral: patrimônio e rentabilidade em blocos separados; metas ao lado da alocação; mercado na coluna lateral a partir de 1200 px; o indicador vira "retorno do mês" em Negócio com "Tudo".
-- Oscilação anual, de 12 a 36 meses, no gráfico de risco e retorno.
+- Raio-X: preço-teto com um método só; drawdown máximo sobre o retorno acumulado, e não sobre o saldo; saída das barras de cinco anos e da telha de crescimento; "Ver no Mercado"; nome "Checklist fundamentalista".
+- Visão geral: patrimônio e rentabilidade em blocos separados; metas ao lado da alocação; mercado na coluna lateral a partir de 1200 px; o indicador vira "retorno do mês" em Fundamentos com "Tudo".
+- Volatilidade anual, de 12 a 36 meses, no gráfico de risco e retorno.
 - Frase da contribuição sobre a soma dos ganhos, e não sobre o saldo.
-- Nem todo gráfico abre com frase: barras, rosca, cascata, mapa e faixas têm só o resumo para leitor de tela.
+- Nem todo gráfico tem frase, mesmo com a leitura ligada: barras, rosca, cascata, mapa e faixas têm só o resumo para leitor de tela.
 - Mapa de posições como segunda visão a partir de 1040 px, sem o teste de compreensão.
 
-**Bancada**
+**Tabela**
 
 - Lista única, sem "Por classe". Coluna "Recente" no lugar de "30 dias".
 - O painel não segue as setas: Enter troca o ativo. Com a barra lateral aberta em 1440 px, sobram três colunas.
-- Rodapé com média ponderada só em hoje, rendimento e rendimento sobre o custo.
+- Rodapé com média ponderada só em hoje, DY e YoC.
 - Os títulos que ordenam são paradas de teclado à parte.
 
 **Telas**

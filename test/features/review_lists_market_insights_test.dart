@@ -146,8 +146,8 @@ void main() {
     );
     await tester.pump();
 
-    final sharpe = tester.getTopLeft(find.text('Retorno pelo risco'));
-    final vol = tester.getTopLeft(find.text('Oscilação anual'));
+    final sharpe = tester.getTopLeft(find.text('Índice de Sharpe'));
+    final vol = tester.getTopLeft(find.text('Volat.'));
     expect((sharpe.dy - vol.dy).abs(), lessThan(8));
     expect(sharpe.dx, greaterThan(vol.dx + 40));
   });

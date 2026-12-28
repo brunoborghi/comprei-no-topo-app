@@ -4,9 +4,11 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/magic_number.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,7 +48,7 @@ class CntMagicNumber extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CntPending(
     loading: loading,
-    label: 'Carregando número mágico',
+    label: 'Carregando Magic Number',
     placeholder: const CntShapedSkeleton.lines(count: 2),
     child: Builder(builder: _content),
   );
@@ -61,22 +63,43 @@ class CntMagicNumber extends StatelessWidget {
     String money(double value) => currency == CntCurrency.usd
         ? CntFormat.usd(value)
         : CntFormat.brl(value);
+    final missing = needed == null ? 0 : (needed - units).ceil();
+    final readout = magicNumberReadout(
+      held: units,
+      needed: needed,
+      monthsMissing: monthsMissing,
+      masked: masked,
+      owned: owned,
+      one: one,
+      many: many,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x3,
       children: [
-        CntReadoutText(
-          magicNumberReadout(
-            held: units,
-            needed: needed,
-            monthsMissing: monthsMissing,
-            masked: masked,
-            owned: owned,
-            one: one,
-            many: many,
+        ?CntReadoutText.optional(context, readout),
+        if (needed != null)
+          CntStatStrip(
+            minItemWidth: 120,
+            children: [
+              CntMetric(
+                label:
+                    '${many[0].toUpperCase()}${many.substring(1)} necessárias',
+                value: Text('$needed'),
+              ),
+              if (owned)
+                CntMetric(
+                  label: 'Faltam',
+                  // Quantas faltam diria quantas a pessoa tem.
+                  value: missing <= 0
+                      ? const Text('Nenhuma')
+                      : masked
+                      ? CntMaskedValue('$missing', placeholder: '•••••')
+                      : Text('$missing'),
+                ),
+            ],
           ),
-        ),
         // As cotas necessárias são públicas: a proporção diria quantas a pessoa
         // tem.
         if (needed != null && owned && masked)

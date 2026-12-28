@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,13 @@ import 'package:material_ui/material_ui.dart';
 /// destaque. O desenho vem depois, como evidência.
 class CntReadoutText extends StatelessWidget {
   const CntReadoutText(this.readout, {super.key, this.maxLines});
+
+  /// A frase da tela, ou nada quando a pessoa não a quer: quem usa não reserva o
+  /// espaço dela e a leva ao leitor de tela. O aviso do que falta aparece sempre.
+  static CntReadoutText? optional(BuildContext context, CntReadout readout) =>
+      readout.notice || CntReadings.of(context)
+      ? CntReadoutText(readout)
+      : null;
 
   final CntReadout readout;
   final int? maxLines;

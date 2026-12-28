@@ -141,7 +141,7 @@ Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [ass
 |---|---|
 | Séries | Patrimônio (linha `primary` de 2 px, com área). Total investido (linha tracejada 6-4 em `textTertiary`, sem área) |
 | Topo | Nível do topo tracejado (4 e 5, 1 px, `textPrimary` a 24%) do maior valor até a borda direita, distância hachurada entre o nível e a série, e o rótulo "TOPO" em `overline` e "R$ 189,4 mil · out 26" em `caption`. Se o maior valor é o último ponto, o rótulo vira "Novo topo" e o ponto do fim da linha é o próprio Topo. Se a série é plana ou tem menos de três pontos, não há Topo |
-| Frase | Acima do desenho: "2,7% abaixo do topo de R$ 189,4 mil, há 61 dias.", "No topo desde 12 de dezembro." com o selo "Novo topo", ou "Ainda sem histórico para medir o topo." |
+| Frase | Com a leitura ligada, acima do desenho: "2,7% abaixo do topo de R$ 189,4 mil, há 61 dias.", "No topo desde 12 de dezembro." com o selo "Novo topo", ou "Ainda sem histórico para medir o topo." |
 | Período | Cortar o período corta o desenho, não o topo: a frase é sempre sobre a série inteira. Com o topo fora do período, não há nível, hachura nem fase |
 | Fases | Com o tom descontraído, o cursor diz a fase do ponto ao lado da data |
 | Alfinetes | Só no gráfico de uma posição, um por compra. `pin` quando a compra foi perto da máxima, `textPrimary` nas demais. Acima de 24, os vizinhos se juntam |
@@ -359,6 +359,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Cor | Escala `gainLoss` em sete passos, com o meio em `elevated`. Satura em −3% e +3%. "Ano" e "CDI" não têm cor |
 | Texto | `caption` em peso 600, com sinal e uma casa. Tinta escolhida pela luminância do fundo |
 | Mês em andamento | Borda tracejada 3-3 em `borderStrong`. Não entra em "Ano" nem na frase |
+| Indicadores | "Meses positivos" (19 de 24) e "Pior mês" (−3,1% · mar/26), sempre na tela, da mesma conta da frase |
 | Frase | "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026." |
 | Foco | Contorno `primary` de 2 px, cabeçalhos da linha e da coluna em `textPrimary`, leitura com o mês por extenso e o CDI do mês |
 | Teclado | Setas entre células; Início e Fim na linha |
@@ -374,12 +375,12 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 |---|---|
 | Desenho | As medidas de [lentes.md](../../openspec/changes/archive/2026-12-28-ds-cume/lentes.md) 5.2, em `ScatterChart` do `fl_chart` |
 | Rótulos | Diretos, em `caption`, afastados entre si. O que não couber fica sem rótulo e aparece no foco |
-| Eixos | "Oscilação em 12 meses" e "Rentabilidade em 12 meses", a partir de zero no X. Linha do zero do Y em `borderStrong` |
-| Frase | "Ações BR renderam mais que a carteira com oscilação maior." Fala da classe de maior peso |
+| Eixos | "Volatilidade anual" e "Rentabilidade em 12 meses", a partir de zero no X. Linha do zero do Y em `borderStrong` |
+| Frase | "Ações BR renderam mais que a carteira com volatilidade maior." Fala da classe de maior peso |
 | Foco | O círculo mais próximo do ponteiro, num raio de 24 px. Os demais a 35%. Leitura com as duas medidas e o peso |
 | Teclado | Setas percorrem do maior para o menor peso |
-| Sem dado | Com menos de duas classes medidas, "Faltam N meses para medir a oscilação." e nenhum desenho |
-| Tabela | Classe, oscilação, rentabilidade e peso |
+| Sem dado | Com menos de duas classes medidas, "Faltam N meses para medir a volatilidade." e nenhum desenho |
+| Tabela | Classe, volatilidade, rentabilidade e % da carteira |
 | Valores ocultos | Nada some: não há dinheiro no gráfico |
 
 ### 4.13 CntContribution
@@ -407,6 +408,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Cor | Faixas acima de zero em `positive`, abaixo em `negative`, a do meio em `textTertiary` |
 | Marcas | Média em linha tracejada 3-3 com rótulo. Mês mais recente com ponto de chegada sobre a barra dele |
 | Rótulos | Quantidade de meses sobre cada barra; limites das faixas no eixo |
+| Indicador | "Faixa central (50%)" (−0,8% a +1,9%), sempre na tela, da mesma conta da frase |
 | Frase | "Metade dos meses ficou entre −0,8% e +1,9%." |
 | Sem dado | Com menos de 12 meses fechados, "Faltam N meses para mostrar a distribuição." |
 | Foco | A faixa inteira. Leitura com os limites e os meses que caíram nela |
@@ -420,11 +422,11 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 |---|---|
 | Desenho | Cinco barras, uma por ano, de proventos por ação. Largura máxima de 40, raio 4 no topo, `primary`. O ano corrente é cheio até o recebido e hachurado no previsto |
 | Rótulos | Valor por ação sobre a barra; ano abaixo |
-| Ao lado | Dois `CntMetric`: rendimento sobre o preço de hoje e **rendimento sobre o meu custo**. O segundo só com posição e preço médio conhecido |
+| Ao lado | `CntMetric` de DY, **YoC** e crescimento ao ano. O YoC só com posição e preço médio conhecido |
 | Frase | "Proventos por ação cresceram 8% ao ano em 5 anos." O ano corrente não entra no crescimento |
 | Ano sem provento | Traço de 2 px na base, com "0,00". Ano sem dado: vão e "s/d" |
 | Sem dado | "Menos de dois anos de proventos." |
-| Valores ocultos | O provento por ação é dado público e fica. O rendimento sobre o custo é percentual e fica |
+| Valores ocultos | O provento por ação é dado público e fica. O YoC é percentual e fica |
 | Celular | As métricas vão para baixo do desenho |
 
 ### 4.16 CntSmallMultiples

@@ -63,7 +63,7 @@ class _ComparisonTab extends StatelessWidget {
         if (!waiting && items.isNotEmpty) ...[
           _indicators(context, items, metrics),
           CntSectionCard(
-            title: 'Rendimento em 12 meses e ROE',
+            title: 'DY e ROE',
             child: items.length < 2
                 ? const CntEmptyState(
                     kind: CntEmptyKind.unavailable,
@@ -74,7 +74,7 @@ class _ComparisonTab extends StatelessWidget {
                 ? const CntEmptyState(
                     kind: CntEmptyKind.unavailable,
                     size: CntStateSize.inline,
-                    title: 'Nenhum destes ativos tem rendimento ou ROE',
+                    title: 'Nenhum destes ativos tem DY ou ROE',
                   )
                 : CntFundamentalsBarChart.compare(
                     assets: [for (final item in items) item.ticker],
@@ -147,8 +147,8 @@ class _ComparisonTab extends StatelessWidget {
   ) => CntSectionCard(
     title: 'Indicadores',
     subtitle:
-        '${metrics.filled} de ${metrics.total} com dados. O destaque compara '
-        'ativos da mesma classe. N/D é dado indisponível.',
+        '${metrics.filled} de ${metrics.total} com dados · destaque só na '
+        'mesma classe',
     action: Wrap(
       spacing: CntSpace.x1,
       children: [

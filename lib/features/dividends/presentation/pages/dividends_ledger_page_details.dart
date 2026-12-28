@@ -26,7 +26,7 @@ extension _Details on _DividendsLedgerViewState {
 
     return CntSectionCard(
       title: 'Proventos por classe',
-      subtitle: 'Renda recebida no ano selecionado',
+      subtitle: 'Recebido · $_year',
       loadingPlaceholder: summary == null
           ? const CntShapedSkeleton.ring(height: 208)
           : null,

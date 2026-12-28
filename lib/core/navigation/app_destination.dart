@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,8 +40,14 @@ enum AppDestination {
     path: '/visao-geral',
     label: 'Visão geral',
     mobileLabel: 'Início',
-    subtitle: 'Quanto você tem e como está indo',
+    subtitle: 'Patrimônio, resultado e alocação',
     searchTerms: ['patrimonio'],
+    terms: [
+      CntTerm.resultadoSobreCusto,
+      CntTerm.rentabilidade,
+      CntTerm.metodoMensal,
+      CntTerm.valorInvestido,
+    ],
     group: AppNavGroup.carteira,
     icon: LucideIcons.layoutDashboard,
     isMobilePrimary: true,
@@ -50,8 +57,8 @@ enum AppDestination {
     path: '/ativos',
     label: 'Meus ativos',
     mobileLabel: 'Ativos',
-    subtitle: 'O que você tem, quanto vale e quanto rendeu',
-    searchTerms: ['Raio-X'],
+    subtitle: 'Posições, cotações e resultado',
+    searchTerms: ['Raio-X', 'Drawdown', 'Pior queda'],
     group: AppNavGroup.carteira,
     icon: LucideIcons.layers,
     isMobilePrimary: true,
@@ -61,7 +68,7 @@ enum AppDestination {
     path: '/proventos',
     label: 'Proventos',
     mobileLabel: 'Proventos',
-    subtitle: 'O que você recebeu e o que ainda vai cair',
+    subtitle: 'Recebidos, a receber e projetados',
     searchTerms: [
       'Dividendos',
       'JCP',
@@ -69,6 +76,12 @@ enum AppDestination {
       'DY',
       'Yield on cost',
       'YoC',
+    ],
+    terms: [
+      CntTerm.rendimento12m,
+      CntTerm.rendimentoSobreCusto,
+      CntTerm.proventosEstimados,
+      CntTerm.proventosAnunciados,
     ],
     group: AppNavGroup.carteira,
     icon: LucideIcons.coins,
@@ -90,7 +103,7 @@ enum AppDestination {
     path: '/risco',
     label: 'Risco e metas',
     mobileLabel: 'Risco',
-    subtitle: 'Concentração da carteira e distância das metas',
+    subtitle: 'Volatilidade, concentração e metas de alocação',
     searchTerms: [
       'HHI',
       'Sharpe',
@@ -101,6 +114,14 @@ enum AppDestination {
       'Alocação',
       'Correlação',
       'Cerrado',
+    ],
+    terms: [
+      CntTerm.diversificacao,
+      CntTerm.pesoTresMaiores,
+      CntTerm.oscilacao,
+      CntTerm.reacaoBolsa,
+      CntTerm.retornoPeloRisco,
+      CntTerm.perdaMesRuim,
     ],
     group: AppNavGroup.carteira,
     icon: LucideIcons.shieldCheck,
@@ -139,8 +160,18 @@ enum AppDestination {
     path: '/explorar',
     label: 'Explorar ativos',
     mobileLabel: 'Explorar',
-    subtitle: 'Pesquise, compare e crie alertas de preço',
-    searchTerms: ['Buscador', 'FIIs', 'Comparador', 'Fundamentos'],
+    subtitle: 'Busca, comparação e alertas de preço',
+    searchTerms: ['Buscador', 'FIIs', 'Comparador', 'Fundamentos', 'Valuation'],
+    terms: [
+      CntTerm.precoLucro,
+      CntTerm.precoPatrimonio,
+      CntTerm.valorSobreEbitda,
+      CntTerm.valorMercado,
+      CntTerm.rendimentoFfo,
+      CntTerm.retornoPatrimonio,
+      CntTerm.vacancia,
+      CntTerm.rendaImoveis,
+    ],
     group: AppNavGroup.mercadoENoticias,
     icon: LucideIcons.compass,
     isMobilePrimary: false,
@@ -150,12 +181,21 @@ enum AppDestination {
     path: '/fire',
     label: 'Simulador FIRE',
     mobileLabel: 'FIRE',
-    subtitle: 'Quanto juntar para viver de renda e em quanto tempo',
+    subtitle: 'Patrimônio alvo, prazo e renda passiva',
     searchTerms: [
       'Independência financeira',
       'Número mágico',
       'Bola de Neve',
       'SWR',
+    ],
+    terms: [
+      CntTerm.valorNecessario,
+      CntTerm.prazoIndependencia,
+      CntTerm.cenarios,
+      CntTerm.rendaPossivel,
+      CntTerm.retornoReal,
+      CntTerm.retiradaAnual,
+      CntTerm.cotasMaisUma,
     ],
     group: AppNavGroup.planejamento,
     icon: LucideIcons.flame,
@@ -166,7 +206,7 @@ enum AppDestination {
     path: '/ir',
     label: 'Imposto de Renda',
     mobileLabel: 'IR',
-    subtitle: 'Confira vendas, bens e rendimentos antes de declarar',
+    subtitle: 'Vendas, bens e rendimentos para a declaração',
     searchTerms: ['DARF', 'IRRF', 'IRPF', 'Declaração'],
     group: AppNavGroup.planejamento,
     icon: LucideIcons.receiptText,
@@ -177,7 +217,7 @@ enum AppDestination {
     path: '/pendencias',
     label: 'Pendências',
     mobileLabel: 'Pendências',
-    subtitle: 'O que conferir e o que está em atualização',
+    subtitle: 'Dados a conferir e em atualização',
     group: AppNavGroup.carteira,
     icon: LucideIcons.listChecks,
     isMobilePrimary: false,
@@ -205,6 +245,7 @@ enum AppDestination {
     required this.isMobilePrimary,
     this.adminOnly = false,
     this.searchTerms = const [],
+    this.terms = const [],
   });
 
   final String id;
@@ -219,6 +260,16 @@ enum AppDestination {
 
   /// Former names and technical terms that must still find this screen.
   final List<String> searchTerms;
+
+  /// Os indicadores que a tela mostra.
+  final List<CntTerm> terms;
+
+  /// Tudo que a busca global aceita: os nomes acima e, de cada indicador, o
+  /// termo de mercado, a sigla e o nome leigo.
+  Iterable<String> get searchNames => [
+    ...searchTerms,
+    for (final term in terms) ...[term.label, term.shortLabel, term.technical],
+  ];
 
   /// Long names would wrap in the phone header.
   String titleFor({required bool compact}) =>

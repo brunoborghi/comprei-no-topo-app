@@ -245,9 +245,9 @@ TaxData _origin(TaxData row) => row['origin'] as TaxData? ?? const {};
 Widget _amount(Object? value) =>
     value is num ? CntAmount(value.toDouble()) : const Text('A conferir');
 const _stepTitles = [
-  'Confira os meses',
-  'Confira bens e rendimentos',
-  'Gere o resumo',
+  'Apuração mensal',
+  'Bens e rendimentos',
+  'Resumo para a declaração',
 ];
 const _monthNames = [
   'Janeiro',
@@ -752,7 +752,7 @@ class _WorkspaceState extends State<_Workspace> {
             number: 1,
             title: _stepTitles[0],
             state: state(0),
-            summary: 'Escolha um mês para ver as vendas e o cálculo. Eventos como desdobramentos ficam separados.',
+            summary: 'Vendas e cálculo por mês. Desdobramentos e outros eventos ficam separados.',
             child: months(context),
           ),
         CntStepHeading(
@@ -760,8 +760,8 @@ class _WorkspaceState extends State<_Workspace> {
           title: _stepTitles[1],
           state: state(at),
           summary: widget.onDocuments != null
-              ? 'Compare os registros da carteira com os informes das instituições.'
-              : 'Neste ano, compare os registros com os documentos das instituições.',
+              ? 'Carteira × informes das instituições'
+              : 'Carteira × documentos das instituições',
           child: review(context, current: active == at),
         ),
         CntStepHeading(
@@ -769,7 +769,7 @@ class _WorkspaceState extends State<_Workspace> {
           title: _stepTitles[2],
           state: state(at + 1),
           last: true,
-          summary: 'Leve para a declaração os valores conferidos e os textos de cada bem.',
+          summary: 'Valores conferidos e textos de cada bem',
           child: _ExportGuide(
             report: widget.report,
             current: active == at + 1,

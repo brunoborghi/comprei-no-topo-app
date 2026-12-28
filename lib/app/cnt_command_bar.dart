@@ -100,6 +100,13 @@ class CntCommandBar extends StatefulWidget {
   State<CntCommandBar> createState() => _CntCommandBarState();
 }
 
+/// Nomes antigos dos comandos, que a busca ainda aceita.
+final _formerNames = {
+  LucideIcons.table2: 'Bancada',
+  LucideIcons.chartCandlestick: 'Lente Preço',
+  LucideIcons.building2: 'Lente Negócio',
+};
+
 String _searchKey(String value) => value
     .trim()
     .toLowerCase()
@@ -188,7 +195,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
               _searchKey(d.mobileLabel).contains(q) ||
               d.id == q ||
               _searchKey(d.subtitle).contains(q) ||
-              d.searchTerms.any((term) => _searchKey(term).contains(q)) ||
+              d.searchNames.any((term) => _searchKey(term).contains(q)) ||
               _searchKey(d.group.label).contains(q);
         })
         .toList(growable: false);
@@ -201,7 +208,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
                 d.id,
                 _searchKey(d.label),
                 _searchKey(d.mobileLabel),
-                for (final term in d.searchTerms) _searchKey(term),
+                for (final term in d.searchNames) _searchKey(term),
               ].contains(q),
         )
         .firstOrNull;
@@ -276,9 +283,9 @@ class _CntCommandBarState extends State<CntCommandBar> {
                 (
                   icon: LucideIcons.table2,
                   title: bench.state.enabled
-                      ? 'Sair da bancada'
-                      : 'Abrir a bancada',
-                  subtitle: 'Meus ativos em tabela densa, com atalhos',
+                      ? 'Fechar a tabela'
+                      : 'Abrir a tabela',
+                  subtitle: 'Todas as colunas de Meus ativos, com atalhos',
                   onTap: () {
                     final open = !bench.state.enabled;
                     bench.setEnabled(open);
@@ -292,7 +299,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
                     icon: lens == CntLens.price
                         ? LucideIcons.chartCandlestick
                         : LucideIcons.building2,
-                    title: 'Lente ${lens.label}',
+                    title: 'Visão ${lens.label}',
                     subtitle: lenses.state == lens
                         ? 'Em uso nas telas de análise'
                         : lens == CntLens.price
@@ -315,7 +322,8 @@ class _CntCommandBarState extends State<CntCommandBar> {
             .where((act) {
               if (q.isEmpty) return true;
               return _searchKey(act.title).contains(q) ||
-                  _searchKey(act.subtitle).contains(q);
+                  _searchKey(act.subtitle).contains(q) ||
+                  _searchKey(_formerNames[act.icon] ?? '').contains(q);
             })
             .toList(growable: false);
 

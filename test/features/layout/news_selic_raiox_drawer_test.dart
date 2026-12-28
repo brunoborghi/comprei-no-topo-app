@@ -230,7 +230,7 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('13,25%'), findsNothing);
-    expect(find.text('Retorno pelo risco'), findsWidgets);
+    expect(find.text('Índice de Sharpe'), findsWidgets);
     expect(find.textContaining('11,75%'), findsNothing);
   });
 

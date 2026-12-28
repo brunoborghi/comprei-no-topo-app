@@ -31,7 +31,7 @@ class _BusinessView extends StatelessWidget {
         if (profile.hasMultiples)
           CntSectionCard(
             embedded: true,
-            title: isFii ? 'Indicadores do fundo' : 'Quanto custa',
+            title: 'Valuation',
             child: _Cost(data, reported: reported),
           ),
         if (profile.hasValuation)
@@ -152,14 +152,13 @@ class _Dividends extends StatelessWidget {
     final unproven =
         years.isEmpty && (market?.annualDps5y.any((v) => v > 0) ?? false);
     final note = years.isNotEmpty
-        ? 'Cada ano soma os proventos pela data ex.'
+        ? 'Soma anual por data ex.'
         : unproven
-        ? 'A fonte manda os totais anuais sem dizer de que ano são. Por isso o '
-              'gráfico por ano não aparece.'
+        ? 'Sem gráfico anual: a fonte não informa o ano de cada total.'
         : null;
     return CntSectionCard(
       embedded: true,
-      title: 'Quanto paga',
+      title: 'Dividendos',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x3,
@@ -196,7 +195,7 @@ class _MagicNumber extends StatelessWidget {
     final market = data.market;
     return CntSectionCard(
       embedded: true,
-      title: 'Número mágico',
+      title: 'Magic Number',
       child: CntMagicNumber(
         price: data.profile.assessment.price,
         dividendYield12m: data.profile.assessment.dy,

@@ -3,9 +3,9 @@ import 'package:flutter/widgets.dart';
 
 /// Os lugares em que o humor do nome aparece (`assinatura.md` 7 da mudança
 /// `ds-cume`). Fora deles o tom é seco. A preferência "Tom descontraído", em
-/// Conta, escolhe entre as duas versões.
+/// Conta, escolhe entre as duas versões e começa desligada.
 final class CntVoiceCopy {
-  const CntVoiceCopy({this.playful = true});
+  const CntVoiceCopy({this.playful = false});
 
   final bool playful;
 
@@ -21,10 +21,8 @@ final class CntVoiceCopy {
       ? 'As classes trocaram de cor. O topo continua onde estava.'
       : 'As cores das classes mudaram.';
 
-  /// Leitura de uma compra feita perto da máxima.
-  String get nearHigh => playful
-      ? 'Perto da máxima de 52 semanas. Acontece nas melhores carteiras.'
-      : 'Perto da máxima de 52 semanas.';
+  /// Comentário sobre compras perto da máxima. Nulo, fica só a contagem.
+  String? get nearHigh => playful ? 'Acontece nas melhores carteiras.' : null;
 
   /// Título da etiqueta do alfinete rosa. Nulo, a etiqueta traz só os dados.
   String? get purchasePin => playful ? 'Você comprou aqui' : null;
@@ -33,10 +31,10 @@ final class CntVoiceCopy {
   String? moment(CntSummitPhase? phase) => playful ? phase?.label : null;
 
   /// Não depende da preferência.
-  static const missingPage = 'Nada por aqui. Nem topo, nem fundo.';
+  static const missingPage = 'Página não encontrada.';
 }
 
-/// Leva a preferência às telas. Sem ele, vale o padrão: tom descontraído.
+/// Leva a preferência às telas. Sem ele, vale o padrão: só o fato.
 class CntVoice extends InheritedWidget {
   const CntVoice({super.key, required this.playful, required super.child});
 
@@ -44,7 +42,8 @@ class CntVoice extends InheritedWidget {
 
   static CntVoiceCopy of(BuildContext context) => CntVoiceCopy(
     playful:
-        context.dependOnInheritedWidgetOfExactType<CntVoice>()?.playful ?? true,
+        context.dependOnInheritedWidgetOfExactType<CntVoice>()?.playful ??
+        false,
   );
 
   @override

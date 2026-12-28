@@ -39,10 +39,7 @@ class _FireIncome extends StatelessWidget {
                 ),
             ],
           ),
-          Text(
-            'O histórico considera o direito de cada pagamento. Valores anunciados não entram no saldo inicial.',
-            style: t.caption,
-          ),
+          Text('Anunciados não entram no saldo inicial.', style: t.caption),
           Wrap(
             spacing: CntSpace.x2,
             children: [

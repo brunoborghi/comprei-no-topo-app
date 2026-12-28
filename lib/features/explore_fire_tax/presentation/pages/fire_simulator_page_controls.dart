@@ -27,8 +27,8 @@ class _FireControls extends StatelessWidget {
     final t = context.cntText;
     return CntSectionCard(
       embedded: true,
-      title: 'Ajuste a simulação',
-      subtitle: 'As mudanças valem só enquanto esta tela estiver aberta.',
+      title: 'Parâmetros',
+      subtitle: 'Valem enquanto a tela estiver aberta',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x5,
@@ -164,7 +164,7 @@ class _FireControls extends StatelessWidget {
               onChangeEnd: (v) => onChanged(draft.copyWith(swrPct: v)),
             ),
             CntPreferenceSwitch(
-              title: 'Mostrar os 3 cenários no gráfico',
+              title: '3 cenários no gráfico',
               value: compare,
               onChanged: onCompare,
             ),

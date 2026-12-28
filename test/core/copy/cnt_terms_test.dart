@@ -131,4 +131,25 @@ void main() {
     expect(find('YoC'), 'Proventos');
     expect(find('Independência financeira'), 'Simulador FIRE');
   });
+
+  test('a busca encontra o nome de mercado, a sigla e o nome antigo', () {
+    List<String> find(String name) => [
+      for (final d in AppDestination.values)
+        if (d.searchNames.contains(name)) d.label,
+    ];
+    for (final (names, label) in [
+      (['Beta', 'Reação à bolsa'], 'Risco e metas'),
+      (['Índice de Sharpe', 'Retorno pelo risco'], 'Risco e metas'),
+      (['VaR mensal', 'Perda em mês ruim'], 'Risco e metas'),
+      (['Yield on Cost', 'YoC', 'Rendimento sobre o custo'], 'Proventos'),
+      (['Dividend Yield (12m)', 'DY', 'Rendimento em 12 meses'], 'Proventos'),
+      (['Patrimônio alvo', 'Quanto você precisa juntar'], 'Simulador FIRE'),
+      (['Magic Number', 'Número mágico'], 'Simulador FIRE'),
+      (['Drawdown', 'Pior queda'], 'Meus ativos'),
+    ]) {
+      for (final name in names) {
+        expect(find(name), contains(label), reason: name);
+      }
+    }
+  });
 }

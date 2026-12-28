@@ -605,7 +605,7 @@ void main() {
           find.descendant(
             of: find
                 .ancestor(
-                  of: find.textContaining('método de $title'),
+                  of: find.textContaining('($title)'),
                   matching: find.byType(CntCardSurface),
                 )
                 .first,
@@ -614,9 +614,9 @@ void main() {
           findsOneWidget,
         );
       }
-      expect(find.text('Preço-teto pelo método de Bazin'), findsOneWidget);
-      expect(find.text('Valor justo pelo método de Graham'), findsOneWidget);
-      expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
+      expect(find.text('Preço-teto (Bazin)'), findsOneWidget);
+      expect(find.text('Valor justo (Graham)'), findsOneWidget);
+      expect(find.textContaining('Análise indisponível'), findsNothing);
       pending.complete(const Err(NetworkFailure(message: 'perfil ausente')));
       await tester.pumpAndSettle();
       expect(find.byType(CntBone), findsNothing);
@@ -632,7 +632,7 @@ void main() {
       expect(find.textContaining('1,38'), findsNothing);
       expect(find.textContaining('1.38'), findsNothing);
       // Os blocos ficam no lugar, e cada um diz o que falta.
-      expect(find.textContaining('Ainda não dá para analisar'), findsOneWidget);
+      expect(find.textContaining('Análise indisponível'), findsOneWidget);
       expect(find.text('—'), findsWidgets);
       expect(find.textContaining('8,5x'), findsNothing);
       expect(

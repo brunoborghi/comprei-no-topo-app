@@ -109,10 +109,10 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           children: [
             CntSectionCard(
               embedded: true,
-              title: 'O negócio em 10 anos',
+              title: 'Resultados (10 anos)',
               subtitle: data == null
-                  ? 'Demonstrativos anuais entregues à CVM'
-                  : '${data.companyName} · demonstrativos anuais entregues à CVM',
+                  ? 'Demonstrativos anuais · CVM'
+                  : '${data.companyName} · demonstrativos anuais · CVM',
               child: switch (state) {
                 _ when loading => _business(context, null),
                 _ when state.failure != null && data == null => CntLoadFailure(
@@ -146,7 +146,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
               CntSectionCard(
                 embedded: true,
                 title: 'Documentos',
-                subtitle: 'Entregues à CVM. Abrem fora do app',
+                subtitle: 'CVM · abrem fora do app',
                 child: reported == null
                     ? CntAreaSkeleton.custom(
                         label: 'Carregando documentos',

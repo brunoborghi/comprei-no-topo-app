@@ -189,7 +189,7 @@ class _OwnedPositionState extends State<_OwnedPosition> {
         caption: _return(labelled: true),
       ),
       CntMetric(
-        label: 'Peso na carteira',
+        label: '% da carteira',
         value: Text(CntFormat.percent(asset.weightPct, decimals: 1)),
       ),
       CntSummitMetric(_summit, masked: masked),
@@ -201,9 +201,7 @@ class _OwnedPositionState extends State<_OwnedPosition> {
               : CntAmount(asset.totalDividendsBrl),
           caption: asset.yoc12m == null
               ? null
-              : Text(
-                  '${CntFormat.percent(asset.yoc12m!)} sobre o custo em 12 meses',
-                ),
+              : Text('YoC ${CntFormat.percent(asset.yoc12m!)}'),
         ),
     ];
   }
@@ -263,7 +261,7 @@ class _OwnedPositionState extends State<_OwnedPosition> {
         ),
       ],
       CntKeyValue(
-        label: 'Peso na carteira',
+        label: '% da carteira',
         value: Text(CntFormat.percent(asset.weightPct, decimals: 1)),
       ),
       CntKeyValue(

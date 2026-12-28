@@ -201,7 +201,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
         child: CntSectionCard(
           embedded: true,
           title: 'Metas e rebalanceamento',
-          subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
+          subtitle: 'Simulação. Salvar metas não executa operações.',
           footer: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x3,

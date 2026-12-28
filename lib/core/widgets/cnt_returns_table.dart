@@ -8,11 +8,13 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_cells.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart'
@@ -27,7 +29,7 @@ class CntReturnsTable extends StatelessWidget {
   const CntReturnsTable({
     super.key,
     required this.months,
-    this.title = 'Rentabilidade mês a mês',
+    this.title = 'Rentabilidade mensal',
     this.loading = false,
     this.freshness,
   });
@@ -61,24 +63,47 @@ class CntReturnsTable extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) {
         final years = returnYears(months);
-        final readout = returnsTableReadout([
+        final closed = [
           for (final m in closedMonths(months))
             (year: m.year, month: m.month, pct: m.pct),
-        ]);
+        ];
+        final readout = returnsTableReadout(closed);
+        final results = monthlyResults(closed);
         if (box.maxWidth < 1) return const SizedBox.shrink();
-        if (closedMonths(months).isEmpty) return CntReadoutText(readout);
+        if (results == null) return CntReadoutText(readout);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x4,
           children: [
-            CntReadoutText(readout),
+            CntStatStrip(children: _metrics(results)),
+            ?CntReadoutText.optional(context, readout),
             _board(context, box.maxWidth, years, readout),
           ],
         );
       },
     ),
   );
+
+  static List<CntMetric> _metrics(MonthlyResults results) {
+    final month = monthNames[results.worstMonth - 1];
+    final year = '${results.worstYear % 100}'.padLeft(2, '0');
+    return [
+      CntMetric(
+        label: 'Meses positivos',
+        value: Text('${results.gains} de ${results.total}'),
+      ),
+      CntMetric(
+        label: 'Pior mês',
+        value: Text(
+          '${results.worst} · ${month.substring(0, 3)}/$year',
+          semanticsLabel:
+              '${results.worst.replaceAll(CntFormat.minus, 'menos ')}, em '
+              '$month de ${results.worstYear}',
+        ),
+      ),
+    ];
+  }
 
   Widget _board(
     BuildContext context,

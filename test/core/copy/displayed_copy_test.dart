@@ -11,7 +11,7 @@ final _forbidden = <String, RegExp>{
     caseSensitive: false,
   ),
   'sigla ou método sem explicação': RegExp(
-    r'\b(TWR|Dietz|YoC|YoY|HHI|Sharpe|VaR|Beta|IBOV|PTAX|DY|Yield on Cost)\b'
+    r'\b(TWR|YoY|HHI|IBOV|PTAX)\b'
     r'|\bn=',
   ),
   'nome antigo da ação': RegExp(
@@ -34,8 +34,6 @@ const _exceptions = <String, String>{
   'lib/app/pages/foundation_overview_page.dart': 'tela técnica de diagnóstico',
   'lib/features/ai_import_export/domain/services/investidor10_preset_detector.dart':
       'formato do arquivo reconhecido',
-  'lib/features/ai_import_export/domain/services/portfolio_export_service.dart':
-      'cabeçalho do arquivo exportado',
   'lib/features/dividends/domain/services/payment_reconciliation.dart':
       'observação interna, não exibida',
   'lib/features/dividends/domain/services/stock_income.dart':
@@ -110,7 +108,7 @@ void main() {
 
   test('a verificação reconhece o texto e ignora chaves e comentários', () {
     expect(_violations('a.dart', "Text('Aportar em \$ticker')"), hasLength(1));
-    expect(_violations('a.dart', "label: 'YoC'"), hasLength(1));
+    expect(_violations('a.dart', "label: 'YoY'"), hasLength(1));
     expect(_violations('a.dart', "json['snapshot']"), isEmpty);
     expect(_violations('a.dart', "// 'Lançar'"), isEmpty);
   });

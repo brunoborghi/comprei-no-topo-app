@@ -62,35 +62,29 @@ _ChecklistResult _buildChecklist(
     passed: checks.passed,
     items: [
       _ChecklistItem(
-        label: 'Rendimento em 12 meses',
-        why:
-            'Rendeu ${CntFormat.percent(dy, decimals: 1)}. '
-            'O critério pede 5% ou mais.',
+        label: 'Dividend Yield (12m)',
+        why: '${CntFormat.percent(dy, decimals: 1)} · mínimo 5%',
         passed: checks.yieldOk,
       ),
       _ChecklistItem(
-        label: 'Preço abaixo do teto de Bazin',
-        why: 'Custa $price e o teto é ${money(valuation.bazinPrice)}.',
+        label: 'Preço abaixo do teto (Bazin)',
+        why: 'Preço $price · teto ${money(valuation.bazinPrice)}',
         passed: checks.bazinOk,
       ),
       _ChecklistItem(
-        label: 'Preço abaixo do valor justo de Graham',
-        why: 'Custa $price e o valor justo é ${money(valuation.grahamPrice)}.',
+        label: 'Preço abaixo do valor justo (Graham)',
+        why: 'Preço $price · valor justo ${money(valuation.grahamPrice)}',
         passed: checks.grahamOk,
       ),
       _ChecklistItem(
         label: 'Resultado da posição',
         why:
-            'A posição está em '
-            '${CntFormat.percent(asset.profitPct, showPlusSign: true)} '
-            'sobre o custo. O critério pede zero ou mais.',
+            '${CntFormat.percent(asset.profitPct, showPlusSign: true)} · mínimo 0%',
         passed: checks.profitOk,
       ),
       _ChecklistItem(
-        label: 'Peso na carteira',
-        why:
-            'Pesa ${CntFormat.percent(asset.weightPct, decimals: 1)}. '
-            'O critério aceita até 15%.',
+        label: '% da carteira',
+        why: '${CntFormat.percent(asset.weightPct, decimals: 1)} · máximo 15%',
         passed: checks.concentrationOk,
       ),
     ],

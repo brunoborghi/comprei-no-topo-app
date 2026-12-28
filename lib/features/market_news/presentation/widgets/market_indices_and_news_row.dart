@@ -186,7 +186,6 @@ class _MarketPulseFocusCard extends StatelessWidget {
     return CntSectionCard(
       embedded: true,
       title: 'Mercado hoje e Boletim Focus',
-      subtitle: 'Referências macro e índices globais',
       action: CntActionLink(
         label: 'Gráficos',
         onTap: () => context.go(AppDestination.mercado.path),
@@ -258,7 +257,6 @@ class _RecentNewsPreviewCard extends StatelessWidget {
     return CntSectionCard(
       embedded: true,
       title: 'Últimas notícias',
-      subtitle: 'Monitoramento contínuo da sua carteira e macroeconomia',
       action: CntActionLink(
         label: 'Notícias',
         onTap: () => context.go(AppDestination.noticias.path),

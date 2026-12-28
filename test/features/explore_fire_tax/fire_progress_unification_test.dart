@@ -131,7 +131,7 @@ void main() {
     expect(find.text('35,5%'), findsOneWidget);
 
     await pump(const FireSimulatorPage());
-    expect(find.text('Você já tem 35,5%'), findsOneWidget);
-    expect(find.textContaining('35,5% do caminho'), findsOneWidget);
+    expect(find.text('35,5% alcançado'), findsOneWidget);
+    expect(find.textContaining(' · 35,5%'), findsOneWidget);
   });
 }

@@ -9,30 +9,30 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_hi
 enum BenchGroup {
   price('Preço'),
   position('Posição'),
-  business('Negócio');
+  business('Fundamentos');
 
   const BenchGroup(this.label);
   final String label;
 }
 
-/// As colunas da bancada, na ordem em que aparecem. O nome de cada uma é o que
+/// As colunas da tabela, na ordem em que aparecem. O nome de cada uma é o que
 /// fica gravado no aparelho.
 enum BenchColumn {
   quote('Cotação', BenchGroup.price),
   session('Hoje', BenchGroup.price),
-  trend('Recente', BenchGroup.price),
+  trend('5 dias', BenchGroup.price),
   average('Preço médio', BenchGroup.position),
   quantity('Quantidade', BenchGroup.position),
   cost('Custo', BenchGroup.position),
   result('Resultado', BenchGroup.position),
-  variation('Sobre o custo', BenchGroup.position),
+  variation('Resultado %', BenchGroup.position),
   profitability('Rentabilidade', BenchGroup.position),
   summit('Do topo', BenchGroup.position),
-  volatility('Oscilação', BenchGroup.position),
-  yield('Rendimento', BenchGroup.business),
-  costYield('Rend. s/ custo', BenchGroup.business),
+  volatility('Volat.', BenchGroup.position),
+  yield('DY', BenchGroup.business),
+  costYield('YoC', BenchGroup.business),
   income('Proventos', BenchGroup.business),
-  weight('Peso', BenchGroup.position),
+  weight('% da carteira', BenchGroup.position),
   balance('Saldo', BenchGroup.position);
 
   const BenchColumn(this.label, this.group);
@@ -60,7 +60,7 @@ enum BenchColumn {
   };
 
   /// As colunas gravadas, na ordem da tabela. Um nome que o app não conhece
-  /// mais sai. Se nenhum sobra, valem as da lente.
+  /// mais sai. Se nenhum sobra, valem as da visão.
   static List<BenchColumn> chosen(CntLens lens, List<String>? stored) {
     if (stored == null) return defaults(lens);
     final known = [

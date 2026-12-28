@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
@@ -7,6 +8,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_summit_text.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -131,9 +133,9 @@ class _CntSummitChartState extends State<CntSummitChart> {
     }
   }
 
-  /// "2,7% abaixo do topo · R$ 25,9 mil acima do investido". No último ponto a
-  /// distância já está na frase acima do gráfico.
-  String? _note(int i) {
+  /// "2,7% abaixo do topo · R$ 25,9 mil acima do investido". Com a frase
+  /// acima do gráfico ([told]), o último ponto não repete a distância.
+  String? _note(int i, {required bool told}) {
     final high = _high;
     final WealthPoint(:wealth, :invested) = widget.data[i];
     if (wealth == null) return null;
@@ -142,7 +144,10 @@ class _CntSummitChartState extends State<CntSummitChart> {
     return [
       for (final pin in widget.pins)
         if (pin.index == i) pin.spoken,
-      if (high != null && i > high.peak && i < high.last && wealth < high.top)
+      if (high != null &&
+          i > high.peak &&
+          (!told || i < high.last) &&
+          wealth < high.top)
         '${summitDistance(high.below(wealth))} abaixo do topo',
       if (gain.abs() >= .005)
         widget.isMasked
@@ -156,7 +161,12 @@ class _CntSummitChartState extends State<CntSummitChart> {
   @override
   Widget build(BuildContext context) {
     final CntSummitChart(:data, :isMasked, :loading) = widget;
-    final sentence = loading
+    final told = CntReadings.of(context);
+    final readout = highWaterReadout(_told, masked: isMasked);
+    final atTop = _told?.atTop ?? false;
+    final sentence = loading && !told
+        ? null
+        : loading
         ? CntAreaSkeleton.custom(
             label: 'Carregando ${widget.title}',
             child: CntBone(
@@ -166,21 +176,26 @@ class _CntSummitChartState extends State<CntSummitChart> {
           )
         : data.isEmpty
         ? null
-        : _Readout(_told, masked: isMasked);
+        : !told && !readout.notice && !atTop
+        ? null
+        : _Readout(readout, atTop: atTop);
     final plot = widget._compact
         ? _CompactSummit(
             data: data,
             high: _high,
             loading: loading,
-            label: chartSummary(
-              title: widget.title,
-              labels: [for (final p in data) p.label],
-              value: (i) => data[i].wealth,
-              format: CntFormat.brlWords,
-              masked: isMasked,
-            ),
+            label: [
+              if (!told && data.isNotEmpty) readout.spoken,
+              chartSummary(
+                title: widget.title,
+                labels: [for (final p in data) p.label],
+                value: (i) => data[i].wealth,
+                format: CntFormat.brlWords,
+                masked: isMasked,
+              ),
+            ].join(' '),
           )
-        : _frame(context);
+        : _frame(context, told ? null : readout, told: told);
     return LayoutBuilder(
       builder: (context, box) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -195,7 +210,11 @@ class _CntSummitChartState extends State<CntSummitChart> {
     );
   }
 
-  Widget _frame(BuildContext context) {
+  Widget _frame(
+    BuildContext context,
+    CntReadout? readout, {
+    required bool told,
+  }) {
     final c = context.cnt, voice = CntVoice.of(context);
     final CntSummitChart(:data, :isMasked, :loading) = widget;
     final high = _high;
@@ -216,7 +235,10 @@ class _CntSummitChartState extends State<CntSummitChart> {
             dash: CntChartTheme.investedDash,
           ),
       ],
-      note: (i) => i == null ? null : _note(i),
+      // Fora da tela, a frase vai ao leitor de tela com o desenho.
+      readout: readout,
+      showReadout: false,
+      note: (i) => i == null ? null : _note(i, told: told),
       moment: high == null ? null : (i) => voice.moment(high.phases[i]),
       celebrate: widget.celebrate && (_told?.atTop ?? false),
       marks: [
@@ -240,9 +262,9 @@ class _CntSummitChartState extends State<CntSummitChart> {
 
 /// A frase do topo, com o selo de novo topo.
 class _Readout extends StatelessWidget {
-  const _Readout(this.high, {required this.masked});
-  final CntHighWater? high;
-  final bool masked;
+  const _Readout(this.readout, {required this.atTop});
+  final CntReadout readout;
+  final bool atTop;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -250,9 +272,8 @@ class _Readout extends StatelessWidget {
     runSpacing: CntSpace.x1,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      CntReadoutText(highWaterReadout(high, masked: masked)),
-      if (high?.atTop ?? false)
-        const CntBadge('Novo topo', tone: CntTone.brand),
+      ?CntReadoutText.optional(context, readout),
+      if (atTop) const CntBadge('Novo topo', tone: CntTone.brand),
     ],
   );
 }

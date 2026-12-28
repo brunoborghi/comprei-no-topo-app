@@ -30,7 +30,7 @@ class CntContribution extends StatefulWidget {
   const CntContribution({
     super.key,
     required this.parts,
-    this.title = 'De onde veio o resultado',
+    this.title = 'Atribuição de resultado',
     this.heading = 'Classe',
     this.loading = false,
     this.onOpen,
@@ -142,7 +142,7 @@ class _CntContributionState extends State<CntContribution> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x3,
       children: [
-        CntReadoutText(readout),
+        ?CntReadoutText.optional(context, readout),
         CntChartData(
           table: _table,
           columns: [widget.heading, 'Resultado', 'Parte'],

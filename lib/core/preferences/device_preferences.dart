@@ -22,14 +22,17 @@ abstract interface class DevicePreferences {
   /// "Tom descontraído". Só deste aparelho: o perfil da conta não a guarda.
   bool get playfulTone;
 
-  /// Lente das telas de análise. Só deste aparelho.
+  /// "Mostrar leitura dos gráficos". Só deste aparelho.
+  bool get chartReadings;
+
+  /// Visão das telas de análise. Só deste aparelho.
   CntLens get lens;
 
-  /// Bancada em Meus ativos, o nível mais denso. Só deste aparelho: o contrato
+  /// A "Tabela" de Meus ativos, o nível mais denso. Só deste aparelho: o contrato
   /// do perfil só conhece as outras duas densidades.
   bool get bench;
 
-  /// Colunas da bancada escolhidas em cada lente. Nula, valem as da lente.
+  /// Colunas da tabela escolhidas em cada visão. Nula, valem as da visão.
   List<String>? benchColumns(CntLens lens);
 
   /// Barra lateral recolhida pela pessoa, no computador.
@@ -46,6 +49,7 @@ abstract interface class DevicePreferences {
   Future<void> setReduceMotion(bool enabled);
   Future<void> setDensity(AppDensityPreference density);
   Future<void> setPlayfulTone(bool enabled);
+  Future<void> setChartReadings(bool enabled);
   Future<void> setLens(CntLens lens);
   Future<void> setBench(bool enabled);
   Future<void> setBenchColumns(CntLens lens, List<String>? columns);

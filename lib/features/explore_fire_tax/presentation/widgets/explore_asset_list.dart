@@ -23,7 +23,7 @@ enum MarketColumn {
   price('Preço', ScreenerMetric.price),
   pl('P/L', ScreenerMetric.pl, CntTerm.precoLucro),
   pvp('P/VP', ScreenerMetric.pvp, CntTerm.precoPatrimonio),
-  dy('Rend. 12m', ScreenerMetric.dy, CntTerm.rendimento12m),
+  dy('DY', ScreenerMetric.dy, CntTerm.rendimento12m),
   roe('ROE', ScreenerMetric.roe, CntTerm.retornoPatrimonio);
 
   const MarketColumn(this.label, this.metric, [this.term]);

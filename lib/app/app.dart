@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
@@ -287,7 +288,10 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                               child: AppMarketActions(
                                 child: CntVoice(
                                   playful: a11y.playfulTone,
-                                  child: themed,
+                                  child: CntReadings(
+                                    shown: a11y.chartReadings,
+                                    child: themed,
+                                  ),
                                 ),
                               ),
                             ),

@@ -130,18 +130,17 @@ class _PositionPriceViewState extends State<PositionPriceView> {
     ]) {
       final sample = row?.metric(key);
       final value = PortfolioRiskMetrics.read(sample);
-      final caption = [
-        ?reading?.call(value),
-        row == null
-            ? 'Fora do relatório de risco'
-            : PortfolioRiskMetrics.sampleCaption(sample),
-      ];
       return CntMetric(
         term: term,
         value: value == null
             ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
             : Text(show(value)),
-        caption: Text(caption.join(' · ')),
+        helpDetail: reading?.call(value),
+        caption: Text(
+          row == null
+              ? 'Fora do relatório de risco'
+              : PortfolioRiskMetrics.sampleCaption(sample),
+        ),
       );
     }
 
@@ -165,7 +164,7 @@ class _PositionPriceViewState extends State<PositionPriceView> {
         PortfolioRiskMetrics.sharpeReading,
       ),
       CntMetric(
-        label: 'Pior queda',
+        label: 'Drawdown máximo',
         value: water == null
             ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
             : Text(CntFormat.percent(-water.worst, decimals: 1)),
@@ -210,7 +209,7 @@ class _PositionPriceViewState extends State<PositionPriceView> {
           else ...[
             CntSectionCard(
               embedded: true,
-              title: 'Retorno por período',
+              title: 'Rentabilidade por período',
               subtitle: 'Em meses fechados',
               child: BlocBuilder<BenchmarkMonthsCubit, Map<String, double>>(
                 builder: (context, ibov) =>
@@ -224,13 +223,13 @@ class _PositionPriceViewState extends State<PositionPriceView> {
             ),
             CntSectionCard(
               embedded: true,
-              title: 'Rentabilidade mês a mês',
+              title: 'Rentabilidade mensal',
               child: CntReturnsTable(months: _months),
             ),
             if (closed >= CntDistribution.monthsNeeded)
               CntSectionCard(
                 embedded: true,
-                title: 'Distribuição dos meses',
+                title: 'Distribuição de retornos',
                 child: CntDistribution(months: _months),
               ),
           ],

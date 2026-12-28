@@ -181,7 +181,10 @@ void main() {
     ], _series().bars);
     await pump(
       tester,
-      PurchaseReadingStrip(reading: reading, averagePrice: 12),
+      CntVoice(
+        playful: true,
+        child: PurchaseReadingStrip(reading: reading, averagePrice: 12),
+      ),
     );
     expect(find.text('2 de 2'), findsOneWidget);
     expect(find.textContaining('2 de 3 avaliadas'), findsOneWidget);
@@ -196,10 +199,10 @@ void main() {
       tester,
       CntVoice(playful: false, child: PurchaseReadingStrip(reading: reading)),
     );
-    expect(
-      find.textContaining('Perto da máxima de 52 semanas.'),
-      findsOneWidget,
-    );
+    expect(find.text('Compras'), findsOneWidget);
+    // O rótulo já diz "perto da máxima": a legenda só dá o período.
+    expect(find.text('52 semanas · 2 de 3 avaliadas'), findsOneWidget);
+    expect(find.textContaining('Perto da máxima'), findsNothing);
     expect(find.textContaining('melhores carteiras'), findsNothing);
     expect(find.byType(CntRangeBar), findsNothing);
   });

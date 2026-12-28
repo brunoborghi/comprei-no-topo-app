@@ -27,7 +27,7 @@ class MissingPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Página não encontrada. O endereço pode ter mudado ou estar incompleto.',
+                'O endereço pode ter mudado ou estar incompleto.',
                 style: context.cntText.body,
                 textAlign: TextAlign.center,
               ),

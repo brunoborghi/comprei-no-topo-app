@@ -76,26 +76,23 @@ void main() {
     test('responde com aporte, valor necessário e mês', () {
       expect(
         _answer().headline,
-        'Investindo ${CntFormat.brl(3000)} por mês, você chega a R\$ 2,4 milhões em out/2048',
+        'Patrimônio alvo R\$ 2,4 milhões · aporte ${CntFormat.brl(3000)} por mês · out/2048',
       );
       expect(_answer().advice, isNull);
-      expect(
-        _answer(contribution: 0).headline,
-        startsWith('Sem novos aportes, você chega'),
-      );
+      expect(_answer(contribution: 0).headline, contains(' · sem aportes · '));
     });
 
     test('a resposta curta separa o ano', () {
-      expect(_answer().verdict, ('Você chega lá em', '2048'));
-      expect(_answer(years: 0).verdict, ('Você já chegou lá', null));
-      expect(_answer(years: null).verdict.$1, contains('não chega lá em 30'));
+      expect(_answer().verdict, ('Prazo estimado:', '2048'));
+      expect(_answer(years: 0).verdict, ('Meta alcançada', null));
+      expect(_answer(years: null).verdict.$1, contains('não alcançada em 30'));
     });
 
     test('fora do prazo, diz isso e o que ajustar', () {
       final answer = _answer(years: null);
       expect(
         answer.headline,
-        endsWith('você não chega a R\$ 2,4 milhões em 30 anos'),
+        'Patrimônio alvo R\$ 2,4 milhões · aporte ${CntFormat.brl(3000)} por mês',
       );
       expect(answer.advice, contains('prazo maior'));
       expect(
@@ -105,10 +102,10 @@ void main() {
     });
 
     test('valor já alcançado distingue carteira e simulação', () {
-      expect(_answer(years: 0).headline, startsWith('Sua carteira já alcança'));
+      expect(_answer(years: 0).headline, isNot(contains('simulado')));
       expect(
         _answer(years: 0, simulated: true).headline,
-        startsWith('O saldo simulado já alcança'),
+        endsWith('saldo simulado'),
       );
     });
 
@@ -133,12 +130,12 @@ void main() {
       expect(find.textContaining('2048'), findsNothing);
       expect(find.textContaining('17,9%'), findsNothing);
       expect(find.byType(CntProgress), findsNothing);
-      expect(find.textContaining('6,5% ao ano'), findsOneWidget);
+      expect(find.textContaining('6,5% a.a.'), findsOneWidget);
     });
 
     testWidgets('cabe em 320 px a 200%', (tester) async {
       await pump(tester, FireAnswerPanel(_answer()), width: 320, scale: 2);
-      expect(find.textContaining('17,9% do caminho'), findsOneWidget);
+      expect(find.textContaining('17,9%'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

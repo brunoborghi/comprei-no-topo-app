@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -13,34 +14,39 @@ Future<PrivacyCubit> testPrivacy() async {
   );
 }
 
-/// Um componente no canto da tela, com a largura dada.
+/// Um componente no canto da tela, com a largura dada. Com [readings], os
+/// gráficos mostram a leitura em frase.
 Widget cntApp(
   Widget child, {
   required PrivacyCubit privacy,
   double width = 600,
   double scale = 1,
   bool still = false,
+  bool readings = false,
   ThemeData? theme,
   Size screen = const Size(1200, 800),
 }) => BlocProvider<PrivacyCubit>.value(
   value: privacy,
-  child: MaterialApp(
-    theme: theme ?? CntTheme.dark(),
-    builder: (context, app) => MediaQuery(
-      data: MediaQueryData(
-        size: screen,
-        textScaler: TextScaler.linear(scale),
-        disableAnimations: still,
+  child: CntReadings(
+    shown: readings,
+    child: MaterialApp(
+      theme: theme ?? CntTheme.dark(),
+      builder: (context, app) => MediaQuery(
+        data: MediaQueryData(
+          size: screen,
+          textScaler: TextScaler.linear(scale),
+          disableAnimations: still,
+        ),
+        child: app!,
       ),
-      child: app!,
-    ),
-    home: Scaffold(
-      body: SingleChildScrollView(
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: width,
-            child: Align(alignment: Alignment.topLeft, child: child),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: Align(alignment: Alignment.topLeft, child: child),
+            ),
           ),
         ),
       ),

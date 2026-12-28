@@ -114,12 +114,12 @@ void main() {
         }
       }
       final y = tester.getTopLeft(find.text('Diversificação')).dy;
-      for (final label in ['Oscilação anual', 'Perda em mês ruim']) {
+      for (final label in ['Volatilidade anual', 'VaR mensal']) {
         expect(tester.getTopLeft(find.text(label)).dy, closeTo(y, .5));
       }
       // The other signals stay in Risco e metas.
-      expect(find.text('Retorno pelo risco'), findsNothing);
-      expect(find.text('Reação à bolsa'), findsNothing);
+      expect(find.text('Índice de Sharpe'), findsNothing);
+      expect(find.text('Beta'), findsNothing);
       await privacy.setMasked(true);
       await tester.pump();
       expect(find.textContaining('•', findRichText: true), findsWidgets);
@@ -353,7 +353,7 @@ void main() {
             if (!assets) {
               expect(find.text('Resumo da carteira'), findsOneWidget);
               expect(find.text('Evolução do patrimônio'), findsOneWidget);
-              expect(find.text('Saúde e risco da carteira'), findsOneWidget);
+              expect(find.text('Risco'), findsOneWidget);
               expect(find.text('Patrimônio total'), findsOneWidget);
               expect(find.text('Rentabilidade'), findsWidgets);
               expect(find.byType(LinearProgressIndicator), findsNothing);

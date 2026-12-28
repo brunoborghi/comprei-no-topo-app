@@ -61,21 +61,20 @@ class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
     if (offersMap && _map) {
       return CntSectionCard(
         title: 'Mapa de posições',
-        subtitle: 'O tamanho é o peso na carteira e a cor, a variação do dia.',
+        subtitle: 'Tamanho: % da carteira · cor: variação do dia',
         action: view,
         child: _treemap(context),
       );
     }
     const movers = CntSectionCard(
       embedded: true,
-      title: 'Maiores altas e quedas da carteira',
-      subtitle: 'Variação desde o último fechamento, na moeda do ativo.',
+      title: 'Maiores altas e quedas',
+      subtitle: 'Variação do dia, na moeda do ativo',
       child: SizedBox.shrink(),
     );
     const positions = CntSectionCard(
       embedded: true,
       title: '5 maiores posições',
-      subtitle: 'Maior representatividade patrimonial',
       child: SizedBox.shrink(),
     );
     final all = CntActionLink(
@@ -134,7 +133,7 @@ class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
         child: Row(
           spacing: CntSpace.x2,
           children: [
-            Expanded(child: Text('Ativo e peso')),
+            Expanded(child: Text('Ativo · % da carteira')),
             Expanded(child: Text('Saldo e retorno', textAlign: TextAlign.end)),
           ],
         ),

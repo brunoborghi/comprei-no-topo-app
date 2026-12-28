@@ -230,7 +230,7 @@ final surfaceStories = <CatalogStory>[
       (
         'Com ação própria',
         CntDisclosure(
-          title: 'Como conferir',
+          title: 'Conferência',
           subtitle: 'Quatro passos',
           action: CntActionLink(label: 'Conferir', onTap: storyNoop),
           child: _text,

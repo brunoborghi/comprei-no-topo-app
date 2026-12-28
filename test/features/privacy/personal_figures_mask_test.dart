@@ -149,8 +149,8 @@ void main() {
       expect(find.textContaining('20,00%'), findsWidgets);
       expect(find.textContaining('31,3%'), findsWidgets);
       expect(find.textContaining('•%', findRichText: true), findsNothing);
-      expect(find.textContaining('Sobre o custo'), findsWidgets);
-      expect(find.textContaining('do patrimônio'), findsWidgets);
+      expect(find.textContaining('Resultado %'), findsWidgets);
+      expect(find.textContaining(RegExp(r'DY \d')), findsWidgets);
       expect(find.textContaining('da meta'), findsNothing);
     },
   );
@@ -281,7 +281,7 @@ void main() {
       find.textContaining(RegExp(r'R\$ [0-9]'), findRichText: true),
       findsNothing,
     );
-    expect(find.textContaining(RegExp(r'Você já tem \d+,\d%')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d+,\d% alcançado')), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
     expect(find.bySemanticsLabel(RegExp('Prazo protegido')), findsWidgets);
     expect(find.textContaining('Projeção protegida'), findsOneWidget);

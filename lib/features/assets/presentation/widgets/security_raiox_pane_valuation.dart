@@ -21,14 +21,14 @@ class _PriceCeiling extends StatelessWidget {
     if (!pending && !known) {
       return CntEmptyState(
         kind: CntEmptyKind.unavailable,
-        title: 'Ainda não dá para analisar este ativo',
+        title: 'Análise indisponível',
         message: _missingAnalysis([
           if (price == null) 'preço atual',
           if (lpa == null && !isFii) 'lucro por ação',
           if (vpa == null)
             isFii ? 'valor patrimonial por cota' : 'patrimônio por ação',
           if (avgDps5y == null) 'proventos dos últimos 5 anos',
-          if (dy == null) 'rendimento em 12 meses',
+          if (dy == null) 'dividend yield',
         ]),
       );
     }
@@ -37,17 +37,17 @@ class _PriceCeiling extends StatelessWidget {
         ? CntFormat.usd(value)
         : CntFormat.brl(value);
     final bazin = _MethodCard(
-      title: 'Preço-teto pelo método de Bazin',
+      title: 'Preço-teto (Bazin)',
       explanation: avgDps5y == null
-          ? 'Provento médio de 5 anos dividido pelo rendimento desejado.'
-          : 'Provento médio de 5 anos, ${money(avgDps5y)}, dividido pelo rendimento desejado.',
+          ? 'Provento médio (5 anos) ÷ DY desejado'
+          : 'Provento médio (5 anos) ${money(avgDps5y)} ÷ DY desejado',
       controls: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: CntSpace.x1,
         children: [
-          Text('Rendimento desejado', style: context.cntText.label),
+          Text('DY desejado', style: context.cntText.label),
           CntChoiceChips<int>(
-            label: 'Rendimento desejado',
+            label: 'DY desejado',
             options: const {6: '6%', 7: '7%', 8: '8%', 10: '10%'},
             value: data.profile.desiredDyPct,
             onChanged: onDesiredYield,
@@ -65,12 +65,12 @@ class _PriceCeiling extends StatelessWidget {
     final graham = _MethodCard(
       title: isFii
           ? 'Valor patrimonial (P/VP de 1,00)'
-          : 'Valor justo pelo método de Graham',
+          : 'Valor justo (Graham)',
       explanation: !isFii
-          ? 'Raiz de 22,5 × lucro por ação × patrimônio por ação.'
+          ? 'Raiz de 22,5 × LPA × VPA'
           : pvp == null
-          ? 'Patrimônio do fundo dividido pelas cotas.'
-          : 'Patrimônio do fundo dividido pelas cotas. P/VP de ${CntFormat.decimal(pvp)}.',
+          ? 'Patrimônio do fundo ÷ cotas'
+          : 'Patrimônio do fundo ÷ cotas · P/VP ${CntFormat.decimal(pvp)}',
       target: isFii ? vpa : valuation?.grahamPrice,
       targetName: isFii ? 'valor patrimonial' : 'valor justo',
       price: price,
