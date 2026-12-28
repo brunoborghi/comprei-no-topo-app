@@ -65,6 +65,7 @@ class ChartCellBoard extends StatefulWidget {
     this.freshness,
     this.first = 0,
     this.reveal,
+    this.rowOf,
     this.onTap,
     this.tapHint,
   });
@@ -99,6 +100,10 @@ class ChartCellBoard extends StatefulWidget {
 
   /// Célula à vista na abertura, quando o desenho rola.
   final int? reveal;
+
+  /// Linha de cada célula. Com ela, Home e End vão às pontas da linha, e não do
+  /// gráfico.
+  final int Function(int cell)? rowOf;
   final ValueChanged<int>? onTap;
 
   /// O que o toque faz: "Abrir o Raio-X".
@@ -178,6 +183,18 @@ class _ChartCellBoardState extends State<ChartCellBoard> {
     return null;
   }
 
+  /// A primeira célula para o lado de [step], na linha de [at] ou no gráfico.
+  int _edge(int? at, int step) {
+    final row = widget.rowOf, last = widget.cells.length - 1;
+    if (row == null) return step < 0 ? 0 : last;
+    var edge = at ?? widget.first;
+    final own = row(edge);
+    while (edge + step >= 0 && edge + step <= last && row(edge + step) == own) {
+      edge += step;
+    }
+    return edge;
+  }
+
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final at = _cell.pinned;
@@ -200,9 +217,9 @@ class _ChartCellBoardState extends State<ChartCellBoard> {
     }
     switch (event.logicalKey) {
       case LogicalKeyboardKey.home:
-        _step(0);
+        _step(_edge(at, -1));
       case LogicalKeyboardKey.end:
-        _step(widget.cells.length - 1);
+        _step(_edge(at, 1));
       case LogicalKeyboardKey.enter when at != null && widget.onTap != null:
         widget.onTap!(at);
       case LogicalKeyboardKey.escape when at != null:

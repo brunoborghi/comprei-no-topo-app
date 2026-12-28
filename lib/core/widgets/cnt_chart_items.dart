@@ -123,6 +123,7 @@ class CntChartData extends StatefulWidget {
     required this.columns,
     required this.rows,
     required this.child,
+    this.table,
   });
 
   /// Nome da primeira coluna e das demais.
@@ -130,28 +131,44 @@ class CntChartData extends StatefulWidget {
   final List<CntChartRow> rows;
   final Widget child;
 
+  /// Verdadeiro mostra a tabela. Só para o gráfico que também a abre por uma
+  /// linha, como "Outros".
+  final ValueNotifier<bool>? table;
+
   @override
   State<CntChartData> createState() => _CntChartDataState();
 }
 
 class _CntChartDataState extends State<CntChartData> {
   static const _name = 128.0, _cell = 104.0;
-  bool _table = false;
+  late final _own = ValueNotifier(false);
+  ValueNotifier<bool> get _shown => widget.table ?? _own;
 
   @override
-  Widget build(BuildContext context) => Column(
+  void dispose() {
+    _own.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _shown,
+    builder: (context, table, _) => _content(context, table),
+  );
+
+  Widget _content(BuildContext context, bool table) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _table ? _data(context) : widget.child,
+      table ? _data(context) : widget.child,
       // O mesmo botão nos dois modos: o foco do teclado não se perde.
       Align(
         alignment: AlignmentDirectional.centerEnd,
         child: CntIconButton(
-          tooltip: _table ? 'Voltar ao gráfico' : 'Ver dados do gráfico',
-          icon: _table ? LucideIcons.chartColumn : LucideIcons.table,
-          selected: _table,
-          onPressed: () => setState(() => _table = !_table),
+          tooltip: table ? 'Voltar ao gráfico' : 'Ver dados do gráfico',
+          icon: table ? LucideIcons.chartColumn : LucideIcons.table,
+          selected: table,
+          onPressed: () => _shown.value = !table,
         ),
       ),
     ],

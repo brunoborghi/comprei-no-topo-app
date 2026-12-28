@@ -235,7 +235,8 @@ class CntColors extends ThemeExtension<CntColors> {
   /// Cor da série de referência, pela chave ou pelo nome exibido.
   Color benchmarkColor(String key) {
     final id = key.toLowerCase();
-    return benchmark[id == 's&p 500' ? 'sp500' : id] ?? textSecondary;
+    const names = {'s&p 500': 'sp500', 'ibovespa': 'ibov'};
+    return benchmark[names[id] ?? id] ?? textSecondary;
   }
 
   static Map<String, Color> _benchmarks(Map<String, Color> classes) => {

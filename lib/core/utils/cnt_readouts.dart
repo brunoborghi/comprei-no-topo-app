@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_cells.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
 import 'package:equatable/equatable.dart';
 
 /// A resposta de um gráfico em uma frase, tirada dos mesmos dados do desenho
@@ -174,9 +175,16 @@ CntReadout contributionReadout(
     (a, b) => (loss ? b.value < a.value : b.value > a.value) ? b : a,
   );
   final many = plural ?? _isPlural(lead.name);
-  final share = total == 0 ? double.infinity : lead.value / total * 100;
-  // Ganhos e perdas se compensam: uma parte pode passar do todo.
-  if (share > 100) {
+  // Com ganhos e perdas juntos, a parte é sobre a soma dos ganhos, como na linha
+  // do gráfico. Sobre o saldo dos dois, passaria do todo.
+  final mixed = mixedSigns(known.map((p) => p.value));
+  final share = mixed
+      ? lead.value /
+            known.fold(0.0, (sum, p) => sum + math.max(0, p.value)) *
+            100
+      : lead.value / total * 100;
+  // Um só ganho, ou a carteira no prejuízo com algum ganho: a parte não diz nada.
+  if (mixed && (loss || share >= 100)) {
     return CntReadout(
       '${lead.name} ${many ? 'tiveram' : 'teve'} '
       '${loss ? 'a maior perda' : 'o maior ganho'} do período.',
@@ -186,8 +194,62 @@ CntReadout contributionReadout(
   final shown = CntFormat.percent(share, decimals: 0);
   return CntReadout(
     '${lead.name} ${many ? 'responderam' : 'respondeu'} por $shown '
-    '${loss ? 'da perda' : 'do resultado'}.',
+    '${mixed
+        ? 'dos ganhos'
+        : loss
+        ? 'da perda'
+        : 'do resultado'}.',
     strong: shown,
+  );
+}
+
+/// "Em 12 meses, 5,8 p.p. acima do CDI."
+///
+/// [windows] são as janelas com o número de meses, nulo em "Desde a primeira
+/// compra". Vale a mais longa com dado, até 12 meses.
+CntReadout periodReturnsReadout(
+  Iterable<({int? months, double? pct, double? cdiPct})> windows,
+) {
+  final known = [
+    for (final w in windows)
+      if (_known(w.pct) && (w.months ?? 13) <= 12) w,
+  ];
+  if (known.isEmpty) {
+    return const CntReadout('A comparação começa com o primeiro mês fechado.');
+  }
+  final best = known.reduce((a, b) => b.months! > a.months! ? b : a);
+  final lead = 'Em ${_months(best.months!)}';
+  final apart = pointsApart(best.pct, best.cdiPct, 'do CDI', decimals: 1);
+  if (apart == null) {
+    final shown = CntFormat.percent(best.pct!, decimals: 1);
+    return CntReadout('$lead, rentabilidade de $shown.', strong: shown);
+  }
+  final shown = apart.replaceFirst('Igual', 'igual');
+  return CntReadout('$lead, $shown.', strong: shown);
+}
+
+/// "Metade dos meses ficou entre −0,8% e +1,9%."
+///
+/// [months] são os retornos dos meses fechados.
+CntReadout distributionReadout(List<double> months, {int monthsNeeded = 12}) {
+  if (months.length < monthsNeeded) {
+    return CntReadout(
+      '${_missingMonths(monthsNeeded - months.length)} para mostrar a '
+      'distribuição.',
+    );
+  }
+  String shown(double part) => CntFormat.percent(
+    quantile(months, part),
+    decimals: 1,
+    showPlusSign: true,
+  );
+  final low = shown(.25), high = shown(.75);
+  if (low == high) {
+    return CntReadout('Metade dos meses ficou em $low.', strong: low);
+  }
+  return CntReadout(
+    'Metade dos meses ficou entre $low e $high.',
+    strong: '$low e $high',
   );
 }
 
