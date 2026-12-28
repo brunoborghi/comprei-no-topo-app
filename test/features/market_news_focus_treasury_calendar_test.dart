@@ -1221,7 +1221,7 @@ void main() {
     expect(find.text('Provento ITUB4'), findsOneWidget);
 
     await tester.tap(find.text('Filtros'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Somente minha carteira'));
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
@@ -1315,7 +1315,7 @@ void main() {
     expect(find.text('Provento WEGE3'), findsOneWidget);
 
     await tester.tap(find.text('Filtros'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Fed'));
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));

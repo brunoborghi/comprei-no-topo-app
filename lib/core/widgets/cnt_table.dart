@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -195,7 +197,6 @@ class _CntDataRowState extends State<CntDataRow> {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final density = context.cntDensity;
-    final motion = CntMotion.of(context);
     final CntDataRow(:inset, :onTap, :detail, :expanded) = widget;
     final line = BorderSide(
       color: c.highContrast ? c.borderStrong : c.borderFaint,
@@ -211,16 +212,7 @@ class _CntDataRowState extends State<CntDataRow> {
           ? widget.child
           : Row(
               children: [
-                AnimatedRotation(
-                  turns: expanded ? .25 : 0,
-                  duration: motion.fast,
-                  curve: CntMotion.standard,
-                  child: Icon(
-                    LucideIcons.chevronRight,
-                    size: CntSize.iconXs,
-                    color: c.textSecondary,
-                  ),
-                ),
+                CntDisclosureArrow(expanded, size: CntIconSize.xs),
                 const SizedBox(width: CntSpace.x2),
                 Expanded(child: widget.child),
               ],
@@ -280,20 +272,16 @@ class _CntDataRowState extends State<CntDataRow> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 row,
-                AnimatedSize(
-                  duration: motion.base,
-                  curve: CntMotion.standard,
-                  alignment: Alignment.topCenter,
-                  child: expanded
-                      ? Container(
-                          color: c.elevated,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: math.max(inset, CntSpace.x3),
-                            vertical: CntSpace.x3,
-                          ),
-                          child: detail,
-                        )
-                      : const SizedBox(width: double.infinity),
+                CntDisclosureBody(
+                  expanded: expanded,
+                  child: Container(
+                    color: c.elevated,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: math.max(inset, CntSpace.x3),
+                      vertical: CntSpace.x3,
+                    ),
+                    child: detail,
+                  ),
                 ),
               ],
             ),

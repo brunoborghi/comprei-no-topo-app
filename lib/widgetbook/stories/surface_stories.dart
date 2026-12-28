@@ -1,9 +1,13 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _text = Text('Conteúdo do card, com duas ou três linhas de texto.');
@@ -19,6 +23,8 @@ final surfaceStories = <CatalogStory>[
         ('Normal', CntCardTone.standard),
         ('Destaque', CntCardTone.featured),
         ('Recuado', CntCardTone.inset),
+        ('Contorno', CntCardTone.outline),
+        ('Zona de risco', CntCardTone.danger),
       ])
         (
           label,
@@ -28,6 +34,23 @@ final surfaceStories = <CatalogStory>[
             child: _text,
           ),
         ),
+      (
+        'Clicável, com escolha',
+        StoryValue(
+          0,
+          (value, set) => CntEqualHeightRow(
+            children: [
+              for (final (i, label) in ['Escuro', 'Claro', 'Sistema'].indexed)
+                CntCardSurface(
+                  onTap: () => set(i),
+                  selected: value == i,
+                  tone: i == 2 ? CntCardTone.inset : CntCardTone.standard,
+                  child: Text(label),
+                ),
+            ],
+          ),
+        ),
+      ),
     ],
   ),
   CatalogStory(
@@ -45,6 +68,34 @@ final surfaceStories = <CatalogStory>[
           child: _text,
         ),
       ),
+      (
+        'Com contagem e rodapé',
+        CntSectionCard(
+          title: 'Pendências',
+          count: 4,
+          footer: CntActionLink(label: 'Ver todas', onTap: storyNoop),
+          child: _text,
+        ),
+      ),
+      (
+        'Que abre e fecha',
+        CntSectionCard(
+          title: 'Detalhes do risco',
+          subtitle: 'Volatilidade e correlação',
+          collapsible: true,
+          child: _text,
+        ),
+      ),
+      (
+        'Fechado',
+        CntSectionCard(
+          title: 'Detalhes do risco',
+          count: 3,
+          collapsible: true,
+          initiallyExpanded: false,
+          child: _text,
+        ),
+      ),
       ('Sem cabeçalho', CntSectionCard(child: _text)),
       (
         'Dentro de outra superfície',
@@ -58,6 +109,156 @@ final surfaceStories = <CatalogStory>[
             subtitle: 'Pagamentos previstos para junho',
             action: CntActionLink(label: 'Ver agenda', onTap: storyNoop),
             child: CntSkeleton(),
+          ),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntLinkCard',
+    StoryFamily.surface,
+    'Leva a outro lugar: ícone, título, apoio, valor e seta.\n'
+        'Como card, ou como linha dentro de outra superfície.',
+    (_) => [
+      (
+        'Card',
+        const CntLinkCard(
+          icon: LucideIcons.calendarDays,
+          title: 'Próximos proventos',
+          subtitle: '3 pagamentos em junho',
+          value: CntAmount(1240.5),
+          onTap: storyNoop,
+        ),
+      ),
+      (
+        'Recuado, sem valor',
+        const CntLinkCard(
+          icon: LucideIcons.flame,
+          title: 'Independência financeira',
+          subtitle: '42% da meta',
+          tone: CntCardTone.inset,
+          onTap: storyNoop,
+        ),
+      ),
+      (
+        'Linhas dentro de um card',
+        CntCardSurface(
+          child: Column(
+            children: [
+              for (final (icon, title) in [
+                (LucideIcons.fileUp, 'Importar planilha'),
+                (LucideIcons.fileDown, 'Exportar carteira'),
+              ])
+                CntLinkCard(
+                  icon: icon,
+                  title: title,
+                  subtitle: 'CSV, XLSX ou JSON',
+                  flat: true,
+                  onTap: storyNoop,
+                ),
+            ],
+          ),
+        ),
+      ),
+      (
+        'Celular, com texto longo',
+        const StoryPhone(
+          CntLinkCard(
+            icon: LucideIcons.bell,
+            title: 'Alerta de preço do Banco do Brasil',
+            subtitle: 'Avisar quando passar de R\$ 32,00',
+            value: CntAmount(123456.78),
+            onTap: storyNoop,
+          ),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntDisclosure',
+    StoryFamily.surface,
+    'Um cabeçalho que abre e fecha o conteúdo, com o resumo à vista.\n'
+        'Em grupo, abrir uma pode fechar as outras.',
+    (_) => const [
+      (
+        'Fechada e aberta',
+        CntDisclosureGroup(
+          children: [
+            CntDisclosure(
+              title: 'Vendas de ações',
+              summary: Text('Isento'),
+              child: _text,
+            ),
+            CntDisclosure(
+              title: 'Fundos imobiliários',
+              count: 2,
+              summary: Text('R\$ 128,40'),
+              initiallyExpanded: true,
+              child: _text,
+            ),
+          ],
+        ),
+      ),
+      (
+        'Uma por vez',
+        CntDisclosureGroup(
+          single: true,
+          children: [
+            CntDisclosure(
+              title: 'Cotações',
+              summary: Text('Há 3 min'),
+              initiallyExpanded: true,
+              child: _text,
+            ),
+            CntDisclosure(
+              title: 'Proventos',
+              summary: Text('Hoje, 9h12'),
+              child: _text,
+            ),
+          ],
+        ),
+      ),
+      (
+        'Com ação própria',
+        CntDisclosure(
+          title: 'Como conferir',
+          subtitle: 'Quatro passos',
+          action: CntActionLink(label: 'Conferir', onTap: storyNoop),
+          child: _text,
+        ),
+      ),
+    ],
+    covers: ['CntDisclosureGroup', 'CntDisclosureBody', 'CntDisclosureArrow'],
+  ),
+  CatalogStory(
+    'CntDivider',
+    StoryFamily.surface,
+    'Linha de 1 px entre itens, com o espaço em três medidas.\n'
+        'Com nome no meio, separa grupos de um formulário.',
+    (_) => [
+      for (final gap in [0.0, CntSpace.x4, CntSpace.x6, CntSpace.x8])
+        (
+          'Espaço de ${gap.toInt()} px',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Antes'),
+              CntDivider(gap: gap),
+              const Text('Depois'),
+            ],
+          ),
+        ),
+      ('Com nome', const CntDivider(gap: CntSpace.x6, label: 'Custos')),
+      (
+        'Vertical',
+        const SizedBox(
+          height: CntSpace.x10,
+          child: Row(
+            children: [
+              Text('Antes'),
+              CntDivider.vertical(gap: CntSpace.x6),
+              Text('Depois'),
+            ],
           ),
         ),
       ),

@@ -130,6 +130,75 @@ void main() {
     });
   });
 
+  testWidgets('O card clicável é um botão e a seleção não muda o tamanho', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final privacy = await testPrivacy();
+    addTearDown(privacy.close);
+    for (final tone in CntCardTone.values) {
+      var taps = 0;
+      Future<void> show({required bool selected}) => tester.pumpWidget(
+        cntApp(
+          CntCardSurface(
+            tone: tone,
+            selected: selected,
+            onTap: () => taps++,
+            child: const Text('Tema'),
+          ),
+          privacy: privacy,
+        ),
+      );
+      await show(selected: false);
+      final card = tester.getRect(find.byType(CntCardSurface));
+      final text = tester.getRect(find.text('Tema'));
+      expect(
+        tester.getSemantics(find.text('Tema')),
+        isSemantics(label: 'Tema', isButton: true, hasTapAction: true),
+      );
+      await show(selected: true);
+      expect(tester.getRect(find.byType(CntCardSurface)), card);
+      expect(tester.getRect(find.text('Tema')), text);
+      expect(
+        tester.getSemantics(find.text('Tema')),
+        isSemantics(isSelected: true),
+      );
+      await tester.tap(find.text('Tema'));
+      expect(taps, 1);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('O atalho lê título, apoio e valor num só botão', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final privacy = await testPrivacy();
+    addTearDown(privacy.close);
+    for (final flat in [false, true]) {
+      await tester.pumpWidget(
+        cntApp(
+          CntLinkCard(
+            icon: LucideIcons.wallet,
+            title: 'Proventos',
+            subtitle: 'Em junho',
+            value: const Text('Três'),
+            flat: flat,
+            onTap: () {},
+          ),
+          privacy: privacy,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text('Proventos')),
+        isSemantics(
+          label: 'Proventos\nEm junho\nTrês',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+    }
+    semantics.dispose();
+  });
+
   for (final dark in [false, true]) {
     testWidgets(
       'Contraste das variações sobre fundos coloridos · escuro=$dark',
@@ -159,7 +228,11 @@ void main() {
           final tint = (badge.decoration as BoxDecoration).color!;
           for (final surface in [
             for (final tone in CntCardTone.values)
-              CntCardSurface.decoration(c, tone: tone).color!,
+              // O tom de contorno deixa ver o fundo da tela.
+              Color.alphaBlend(
+                CntCardSurface.decoration(c, tone: tone).color!,
+                c.canvas,
+              ),
             CntCardSurface.decoration(c, selected: true).color!,
           ]) {
             final background = Color.alphaBlend(tint, surface);

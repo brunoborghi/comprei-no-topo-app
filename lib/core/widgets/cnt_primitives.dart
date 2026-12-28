@@ -1,7 +1,10 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
@@ -470,49 +473,111 @@ class _CntBrandMarkPainter extends CustomPainter {
       animation != oldDelegate.animation || loop != oldDelegate.loop;
 }
 
-/// Calm Premium Flat Bordered Surface Card (1:1 with `CntSectionCard` in `DesignSystem.tsx`).
+/// Seção de uma tela: título, apoio, ações, conteúdo e rodapé.
 class CntSectionCard extends StatelessWidget {
   const CntSectionCard({
     super.key,
     this.title,
     this.subtitle,
+    this.count,
     this.action,
     required this.child,
+    this.footer,
     this.padding,
     this.loadingPlaceholder,
     this.embedded = false,
-  });
+    this.collapsible = false,
+    this.initiallyExpanded = true,
+    this.rememberAs,
+  }) : assert(!collapsible || title != null);
 
-  /// Reuse the section header and loading state in an existing surface.
+  /// Só o cabeçalho e o conteúdo, sobre uma superfície que já existe.
   final bool embedded;
   final String? title;
   final String? subtitle;
+
+  /// Quantos itens a seção tem, junto do título.
+  final int? count;
+
+  /// No máximo duas ações à vista. As demais ficam em `CntActionMenu`.
   final Widget? action;
   final Widget child;
+
+  /// "Ver todos" ou o total, depois de um divisor.
+  final Widget? footer;
   final Widget? loadingPlaceholder;
   final EdgeInsetsGeometry? padding;
+
+  /// O cabeçalho abre e fecha o conteúdo.
+  final bool collapsible, initiallyExpanded;
+
+  /// Nome com que o estado de [collapsible] fica guardado na página.
+  final String? rememberAs;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
     final density = context.cntDensity;
+    Widget body = child;
+    if (loadingPlaceholder case final placeholder?) {
+      body = CntAreaSkeleton.custom(
+        label: title == null ? 'Carregando' : 'Carregando $title',
+        child: placeholder,
+      );
+    }
+    if (footer case final footer?) {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          body,
+          SizedBox(height: density.titleGap),
+          const CntDivider(),
+          const SizedBox(height: CntSpace.x3),
+          footer,
+        ],
+      );
+    }
+    Widget surface(Widget content) => embedded
+        ? content
+        : CntCardSurface(
+            padding:
+                padding ??
+                EdgeInsets.all(width < 640 ? CntSpace.x4 : density.cardPadding),
+            child: content,
+          );
+    if (collapsible) {
+      return surface(
+        CntDisclosure(
+          title: title!,
+          subtitle: subtitle,
+          count: count,
+          action: action,
+          heading: true,
+          initiallyExpanded: initiallyExpanded,
+          rememberAs: rememberAs,
+          child: body,
+        ),
+      );
+    }
 
+    final heading = title == null
+        ? null
+        : Semantics(header: true, child: Text(title!, style: t.sectionTitle));
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x1,
       children: [
-        if (title != null)
-          Semantics(header: true, child: Text(title!, style: t.sectionTitle)),
-        if (subtitle != null) ...[
-          if (title != null) const SizedBox(height: 5),
-          Text(
-            subtitle!,
-            style: t.label.copyWith(
-              height: 1.4,
-              fontFeatures: CntTheme.tabular,
-            ),
-          ),
-        ],
+        if (heading != null)
+          count == null
+              ? heading
+              : Wrap(
+                  spacing: CntSpace.x2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [heading, CntCount(count!)],
+                ),
+        if (subtitle != null) Text(subtitle!, style: t.caption),
       ],
     );
 
@@ -524,50 +589,37 @@ class CntSectionCard extends StatelessWidget {
                 MediaQuery.textScalerOf(context).scale(14) > 18) &&
             action != null;
 
-        final content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (title != null || subtitle != null || action != null) ...[
-              if (stackHeader) ...[
-                if (title != null || subtitle != null) ...[
-                  titleBlock,
-                  const SizedBox(height: 12),
-                ],
-                action!,
-              ] else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(child: titleBlock),
-                    if (action != null) ...[
-                      const SizedBox(width: 12),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: constraints.maxWidth * .56,
-                        ),
-                        child: action!,
-                      ),
-                    ],
+        return surface(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title != null || subtitle != null || action != null) ...[
+                if (stackHeader) ...[
+                  if (title != null || subtitle != null) ...[
+                    titleBlock,
+                    const SizedBox(height: CntSpace.x3),
                   ],
-                ),
-              SizedBox(height: density.titleGap),
+                  action!,
+                ] else
+                  Row(
+                    spacing: CntSpace.x3,
+                    children: [
+                      Expanded(child: titleBlock),
+                      if (action != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * .56,
+                          ),
+                          child: action!,
+                        ),
+                    ],
+                  ),
+                SizedBox(height: density.titleGap),
+              ],
+              body,
             ],
-            if (loadingPlaceholder case final placeholder?)
-              CntAreaSkeleton.custom(
-                label: title == null ? 'Carregando' : 'Carregando $title',
-                child: placeholder,
-              )
-            else
-              child,
-          ],
-        );
-        if (embedded) return content;
-        return CntCardSurface(
-          padding:
-              padding ??
-              EdgeInsets.all(width < 640 ? CntSpace.x4 : density.cardPadding),
-          child: content,
+          ),
         );
       },
     );

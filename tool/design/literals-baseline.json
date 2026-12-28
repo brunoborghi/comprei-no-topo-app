@@ -234,7 +234,6 @@
     "lib/core/widgets/cnt_chart_frame.dart": 4,
     "lib/core/widgets/cnt_empty_portfolio_state.dart": 2,
     "lib/core/widgets/cnt_loading.dart": 1,
-    "lib/core/widgets/cnt_primitives.dart": 1,
     "lib/core/widgets/cnt_quote_tile.dart": 1,
     "lib/core/widgets/cnt_slider_field.dart": 1,
     "lib/features/admin/presentation/pages/admin_panel_page.dart": 2,

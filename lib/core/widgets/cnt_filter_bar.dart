@@ -2,6 +2,8 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
@@ -254,7 +256,12 @@ class _CntFilterBarState<T extends Object>
                   ),
                 ],
               ),
-            if (open) panel(context, draft!, box.maxWidth >= 670 * scale),
+            CntDisclosureBody(
+              expanded: open,
+              child: open
+                  ? panel(context, draft!, box.maxWidth >= 670 * scale)
+                  : null,
+            ),
           ],
         );
       },
@@ -277,7 +284,7 @@ class _CntFilterBarState<T extends Object>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           widget.builder(context, state, edit, wide),
-          Divider(height: CntSpace.x8, color: c.borderSubtle),
+          const CntDivider(gap: CntSpace.x8),
           CntActionBar(
             leading: CntButton.quiet(
               label: 'Redefinir',
