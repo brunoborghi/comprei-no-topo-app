@@ -438,3 +438,9 @@ Conferência visual: todas as pranchas com texto real em um dos dois temas, as o
 | 3.9 | O verificador também entrou em `ci-pr.yml`, ao lado dos outros dois | Nenhum |
 
 As telas não foram alteradas, mas as que já usavam estes componentes mudam de aparência. Não houve conferência das telas reais, em aparelhos nem em `--profile`. O arraste de `CntFileDrop` foi conferido no catálogo compilado para a Web, com eventos simulados.
+
+### Decisões do planejador após o PR 3A (28/12/2026)
+
+- **Menu, seleção e filtro em `PopupRoute`.** Confirmado. O voltar do Android, o foco e o aviso de camada aberta ao iframe do TradingView pesam mais que o `OverlayPortal`. `OverlayPortal` fica só para o que não prende foco (sugestões do `CntCombobox`, tooltip, popover). Corrigir [viabilidade-flutter.md](viabilidade-flutter.md) 5 na 3.27.
+- **Campo de 40 px no computador.** Confirmado: com ponteiro, 40 px atende. Em telas de toque (abaixo de 768 px ou densidade confortável no celular) a altura mínima é 48, como em [tokens.md](tokens.md) 6.
+- **`CntActionBar`.** Vale a especificação: ação principal primeiro na leitura.
