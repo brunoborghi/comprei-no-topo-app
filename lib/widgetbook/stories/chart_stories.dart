@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,10 +67,23 @@ final chartStories = <CatalogStory>[
         'As telas usam os gráficos prontos, não esta moldura.',
     (context) {
       final c = context.cnt;
-      Widget frame(CntPlotKind kind) => CntChartFrame(
+      Widget frame(
+        CntPlotKind kind, {
+        int points = 12,
+        bool loading = false,
+        int? partialFrom,
+        int? selected,
+        Widget? freshness,
+      }) => CntChartFrame(
         height: 220,
+        title: 'Rentabilidade da carteira',
         kind: kind,
-        labels: _months,
+        loading: loading,
+        partialFrom: partialFrom,
+        selected: selected,
+        freshness: freshness,
+        change: CntReadingChange.gain,
+        labels: _months.take(points).toList(),
         axisSuffix: '%',
         format: (value) => '${value.toStringAsFixed(1)}%',
         zeroBaseline: kind != CntPlotKind.line,
@@ -79,13 +93,27 @@ final chartStories = <CatalogStory>[
             'CDI',
             c.benchmarkColor('cdi'),
             (i) => i * .93,
-            dash: const [6, 4],
+            dash: BenchmarkSeriesKey.cdi.dash,
+            hatched: kind != CntPlotKind.line,
           ),
         ],
       );
       return [
         ('Linha', frame(CntPlotKind.line)),
-        ('Colunas, com negativo', frame(CntPlotKind.columns)),
+        ('Colunas, com negativo e previsto', frame(CntPlotKind.columns)),
+        ('Ponto escolhido', frame(CntPlotKind.line, selected: 7)),
+        (
+          'Fim parcial e dado atrasado',
+          frame(
+            CntPlotKind.line,
+            partialFrom: 10,
+            freshness: const CntFreshness.stale('24/07, 11h32'),
+          ),
+        ),
+        ('Um ponto', frame(CntPlotKind.line, points: 1)),
+        ('Sem dados', frame(CntPlotKind.line, points: 0)),
+        ('Carregando linha', frame(CntPlotKind.line, loading: true)),
+        ('Carregando colunas', frame(CntPlotKind.columns, loading: true)),
       ];
     },
   ),
@@ -389,14 +417,15 @@ final chartStories = <CatalogStory>[
         'Ligado com valor, ligado e desligado',
         storyRow([
           for (final (key, value, selected) in [
-            ('cdi', '+10,2%', true),
-            ('ibov', null, true),
-            ('ifix', null, false),
+            (BenchmarkSeriesKey.cdi, '+10,2%', true),
+            (BenchmarkSeriesKey.ibov, null, true),
+            (BenchmarkSeriesKey.ifix, null, false),
           ])
             CntChartReference(
-              label: key.toUpperCase(),
+              label: key.label,
               value: value,
-              color: context.cnt.benchmarkColor(key),
+              color: key.colorFor(context.cnt),
+              dash: key.dash,
               selected: selected,
               onTap: storyNoop,
             ),

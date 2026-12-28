@@ -100,6 +100,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('dez/2026'), findsWidgets);
+    // O eixo encurta a data. O ano aparece no cursor e na tabela.
+    expect(find.text('dez'), findsOneWidget);
   });
 }

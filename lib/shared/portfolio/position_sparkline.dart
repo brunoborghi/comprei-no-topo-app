@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -39,7 +40,7 @@ class PositionSparkline extends StatelessWidget {
       width: width,
     );
     if (history.length < 2) return chart;
-    return Tooltip(
+    return CntTooltip(
       message: '$ticker · ${history.length} cotações diárias recentes',
       child: chart,
     );

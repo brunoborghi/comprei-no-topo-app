@@ -265,12 +265,15 @@ void main() {
       );
       expect(find.text('Indisponível'), findsNWidgets(2));
       expect(find.text(AppFormatters.brl(400)), findsNWidgets(2));
-      expect(find.text(AppFormatters.brl(310)), findsNothing);
+      expect(find.textContaining('310,00'), findsNothing);
+      // O rótulo no fim da linha tem o último valor. A leitura e o tooltip, não.
       expect(find.text(AppFormatters.brl(540)), findsNothing);
+      expect(find.text('R\$\u2009540,00'), findsNothing);
       await mouse.moveTo(Offset.zero);
       await tester.pump();
       expect(tooltip, findsNothing);
-      expect(find.text(AppFormatters.brl(310)), findsOneWidget);
+      // A leitura em destaque usa o espaço fino do `CntAmount`.
+      expect(find.text('R\$\u2009310,00'), findsOneWidget);
     },
   );
 

@@ -386,6 +386,7 @@ class _ChartGalleryState extends State<ChartGallery> {
                           CntChartReference(
                             label: b.label,
                             color: b.colorFor(c),
+                            dash: b.dash,
                             selected: benchmarks.contains(b),
                             onTap: () => setState(() {
                               if (!benchmarks.remove(b)) benchmarks.add(b);

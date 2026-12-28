@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,6 +67,9 @@ enum BenchmarkSeriesKey {
 
   Color colorFor(CntColors c) => c.benchmarkColor(name);
 
+  /// O traço da série no gráfico e na legenda.
+  List<int> get dash => CntChartTheme.benchmarkDash[name]!;
+
   double extract(BenchmarkReturnPoint p) => switch (this) {
     BenchmarkSeriesKey.cdi => p.cdiPct,
     BenchmarkSeriesKey.ipca => p.ipcaPct,
@@ -96,17 +101,19 @@ class CntWealthEvolutionChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.isMasked,
-    this.height = 250,
+    this.height,
   });
 
   final List<WealthPoint> data;
   final bool isMasked;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Evolução do patrimônio',
+      change: CntReadingChange.neutral,
       height: height,
       labels: [for (final p in data) p.label],
       series: [
@@ -115,7 +122,7 @@ class CntWealthEvolutionChart extends StatelessWidget {
           'Valor investido',
           c.textSecondary,
           (i) => data[i].invested,
-          dash: const [6, 4],
+          dash: CntChartTheme.investedDash,
         ),
       ],
       missing: 'Indisponível',
@@ -133,17 +140,18 @@ class CntBenchmarkReturnChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.activeBenchmarks,
-    this.height = 250,
+    this.height,
   });
 
   final List<BenchmarkReturnPoint> data;
   final Set<BenchmarkSeriesKey> activeBenchmarks;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Rentabilidade da carteira',
       height: height,
       labels: [for (final p in data) p.label],
       series: [
@@ -158,14 +166,7 @@ class CntBenchmarkReturnChart extends StatelessWidget {
               legendLabel: b == BenchmarkSeriesKey.nasdaq
                   ? 'Nasdaq · USD'
                   : null,
-              dash: switch (b) {
-                BenchmarkSeriesKey.nasdaq => const [8, 4, 2, 4],
-                BenchmarkSeriesKey.dow => const [4, 4],
-                BenchmarkSeriesKey.ftse => const [12, 4, 4, 4],
-                BenchmarkSeriesKey.nikkei => const [2, 4],
-                BenchmarkSeriesKey.dax => const [8, 6],
-                _ => [3 + b.index * 2, 4],
-              },
+              dash: b.dash,
             ),
       ],
       zeroBaseline: true,
@@ -210,7 +211,7 @@ class _CntAllocationDonutChartState extends State<CntAllocationDonutChart> {
       for (var i = 0; i < slices.length; i++)
         if (slices[i].percentage > 0 && slices[i].percentage.isFinite) i,
     ];
-    if (visible.isEmpty) return _emptyPlot(context, size);
+    if (visible.isEmpty) return cntChartEmpty(context, size);
     final selectedIndex = _hover ?? widget.selectedIndex;
     final hasValidSelection = visible.contains(selectedIndex);
     final activeSlice = hasValidSelection ? slices[selectedIndex!] : null;
@@ -319,7 +320,7 @@ class _CntAllocationDonutChartState extends State<CntAllocationDonutChart> {
                                 ? activeSlice.valueBrl
                                 : widget.totalBrl,
                           ),
-                          placeholder: 'R\$ •••',
+                          placeholder: CntChartFrame.maskedAmount,
                           style: t.label,
                         ),
                       ],
@@ -358,7 +359,7 @@ class CntMicroSparkline extends StatelessWidget {
         width: width,
         height: height,
         child: Center(
-          child: Tooltip(
+          child: CntTooltip(
             message: 'Histórico insuficiente',
             child: Text('—', style: context.cntText.label),
           ),
@@ -517,7 +518,7 @@ class CntStackedDividendsChart extends StatelessWidget {
     this.selectedMonthIndex,
     this.onMonthTapped,
     this.totalLabel,
-    this.height = 250,
+    this.height,
   });
 
   /// Leads with the year's total until a month is chosen.
@@ -526,12 +527,13 @@ class CntStackedDividendsChart extends StatelessWidget {
   final bool isMasked;
   final int? selectedMonthIndex;
   final ValueChanged<int?>? onMonthTapped;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Proventos por mês',
       height: height,
       labels: [for (final p in data) p.monthLabel],
       kind: CntPlotKind.stacked,
@@ -539,7 +541,12 @@ class CntStackedDividendsChart extends StatelessWidget {
         CntSeries('Recebido', c.primary, (i) => data[i].received),
         CntSeries('Anunciado', c.info, (i) => data[i].announced),
         if (data.any((p) => p.estimated != 0))
-          CntSeries('Estimado', c.textSecondary, (i) => data[i].estimated),
+          CntSeries(
+            'Estimado',
+            c.textSecondary,
+            (i) => data[i].estimated,
+            hatched: true,
+          ),
       ],
       selected: selectedMonthIndex,
       totalLabel: totalLabel,
@@ -576,19 +583,20 @@ class CntAnnualDividendsChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.isMasked,
-    this.height = 250,
+    this.height,
     this.otherLabel = 'Stocks EUA',
   });
 
   final List<AnnualDividendBarPoint> data;
   final bool isMasked;
-  final double height;
+  final double? height;
   final String otherLabel;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Proventos por ano e classe',
       height: height,
       labels: [for (final p in data) p.yearLabel],
       kind: CntPlotKind.stacked,
@@ -598,11 +606,17 @@ class CntAnnualDividendsChart extends StatelessWidget {
           c.assetClassColor('Ações BR'),
           (i) => data[i].acoesBr,
         ),
-        CntSeries('FIIs', c.assetClassColor('FIIs'), (i) => data[i].fiis),
+        CntSeries(
+          'FIIs',
+          c.assetClassColor('FIIs'),
+          (i) => data[i].fiis,
+          pattern: CntChartTheme.classPattern['FIIs']!,
+        ),
         CntSeries(
           otherLabel,
           c.assetClassColor('Stocks EUA'),
           (i) => data[i].stocksEua,
+          pattern: CntChartTheme.classPattern['Stocks EUA']!,
         ),
       ],
       masked: isMasked,
@@ -621,17 +635,18 @@ class CntMonthlyComparisonBarChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.isMasked,
-    this.height = 250,
+    this.height,
   });
 
   final List<MonthlyDividendBarPoint> data;
   final bool isMasked;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Proventos por mês, em dois períodos',
       height: height,
       labels: [for (final p in data) p.monthLabel],
       kind: CntPlotKind.columns,
@@ -668,19 +683,20 @@ class CntFundamentalsBarChart extends StatelessWidget {
     required this.primaryLabel,
     this.secondaryLabel,
     this.valueSuffix = '',
-    this.height = 190,
+    this.height,
   });
 
   final List<FundamentalBarItem> data;
   final String primaryLabel;
   final String? secondaryLabel;
   final String valueSuffix;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: '$primaryLabel por período',
       height: height,
       labels: [for (final p in data) p.label],
       kind: CntPlotKind.columns,
@@ -722,17 +738,18 @@ class CntFocusHistoryChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.unitSuffix,
-    this.height = 230,
+    this.height,
   });
 
   final List<FocusHistoryPoint> data;
   final String unitSuffix;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Expectativas do Focus',
       height: height,
       labels: [for (final p in data) p.label],
       series: [
@@ -782,19 +799,20 @@ class CntFireProjectionChart extends StatelessWidget {
     required this.fireTargetBrl,
     required this.isMasked,
     required this.showScenarios,
-    this.height = 280,
+    this.height,
   });
 
   final List<FireChartPoint> data;
   final double fireTargetBrl;
   final bool isMasked;
   final bool showScenarios;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Projeção do patrimônio',
       height: height,
       labels: [for (final p in data) p.yearLabel],
       series: [
@@ -832,13 +850,6 @@ class CntFireProjectionChart extends StatelessWidget {
 String _reading(double value, String unit) =>
     '${value.toStringAsFixed(2).replaceAll('.', ',')}$unit';
 
-Widget _emptyPlot(BuildContext context, double height) => SizedBox(
-  height: height,
-  child: Center(
-    child: Text('Sem dados para este período', style: context.cntText.body),
-  ),
-);
-
 /// Annualized spot rates by term. Labels are supplied by the market feed.
 typedef CntYieldPoint = ({
   String label,
@@ -854,6 +865,7 @@ class CntYieldCurveChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Curva de juros',
       height: 260,
       labels: [for (final row in data) row.label],
       series: [
@@ -892,6 +904,7 @@ class CntInvestorFlowChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Fluxo de investidores',
       height: 248,
       labels: [for (final row in data) row.date],
       kind: CntPlotKind.columns,

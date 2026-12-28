@@ -132,6 +132,7 @@ class PortfolioReturnComparison extends StatelessWidget {
                 CntChartReference(
                   label: b.displayLabel,
                   color: b.colorFor(context.cnt),
+                  dash: b.dash,
                   selected: selected.contains(b),
                   value: points.isNotEmpty && b.extract(points.last).isFinite
                       ? AppFormatters.percent(b.extract(points.last))
