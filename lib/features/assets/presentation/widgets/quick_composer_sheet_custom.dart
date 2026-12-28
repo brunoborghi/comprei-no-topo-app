@@ -3,6 +3,9 @@ part of 'quick_composer_sheet.dart';
 /// Opção do seletor que abre um cadastro em branco.
 const _newProduct = '';
 
+/// Preço e quantidade de cripto passam de oito casas.
+const _unitDecimals = 12;
+
 extension _Custom on _QuickComposerSheetState {
   static const _categories = {
     'VGBL': 'VGBL',
@@ -11,6 +14,48 @@ extension _Custom on _QuickComposerSheetState {
     'Fundo': 'Fundo',
     'Outro': 'Outro',
   };
+
+  /// Um valor do registro. O texto do controlador continua a ser a origem: é
+  /// dele que sai a conta exata. Os totais em centavos ficam com duas casas.
+  Widget _amount(
+    TextEditingController text, {
+    Key? key,
+    required String label,
+    required VoidCallback onChanged,
+    CntNumberKind kind = CntNumberKind.money,
+    String currency = 'R\$',
+    String? hint,
+    String? helper,
+    String? suffix,
+    bool cents = true,
+  }) => ListenableBuilder(
+    listenable: text,
+    builder: (context, _) => CntNumberField(
+      key: key,
+      label: label,
+      kind: kind,
+      currency: currency,
+      decimals: cents ? null : _unitDecimals,
+      hint: hint,
+      helper: helper,
+      suffix: suffix,
+      reserveMessage: false,
+      value: cents
+          ? OrderAmounts.brl(text.text)
+          : OrderAmounts.number(text.text),
+      focusNode: _fieldFocus[text],
+      textInputAction: TextInputAction.next,
+      onChanged: (value) {
+        text.text = value == null
+            ? ''
+            : OrderAmounts.plain(value)
+                  .replaceFirst(RegExp(r'\.0$'), '')
+                  .replaceFirst('.', ',');
+        onChanged();
+      },
+      error: _showErrors ? _validate(text) : null,
+    ),
+  );
 
   void _revalidate(String _) {
     if (_showErrors) _updateView(() {});
@@ -136,19 +181,11 @@ extension _Custom on _QuickComposerSheetState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x2,
           children: [
-            CntTextField(
+            _amount(
+              _totalCtrl,
               label: 'Valor do aporte',
-              prefix: 'R\$',
               hint: '1.000,00',
-              reserveMessage: false,
-              controller: _totalCtrl,
-              focusNode: _fieldFocus[_totalCtrl],
-              textInputAction: TextInputAction.next,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: _revalidate,
-              error: _showErrors ? _validate(_totalCtrl) : null,
+              onChanged: () => _revalidate(''),
             ),
             ValueListenableBuilder(
               valueListenable: _totalCtrl,

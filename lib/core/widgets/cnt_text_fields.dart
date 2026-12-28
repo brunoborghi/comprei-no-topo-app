@@ -234,18 +234,56 @@ double? parsePastedNumber(String raw) {
 }
 
 /// Aceita só o que forma um número. Vírgula e ponto digitados viram a vírgula
-/// decimal; um valor colado é lido por [parsePastedNumber].
+/// decimal; um valor colado é lido por [parsePastedNumber]. Um ponto digitado
+/// volta a ser milhar quando a digitação seguinte mostra isso, como em
+/// "1.250,50".
 class _NumberFormatter extends TextInputFormatter {
-  _NumberFormatter(this.decimals, {required bool signed})
-    : _shape = RegExp(
-        '^${signed ? '−?' : ''}\\d*${decimals > 0 ? '(,\\d{0,$decimals})?' : ''}\$',
-      );
+  _NumberFormatter(
+    this.decimals, {
+    required bool signed,
+    this.dotIsDecimal = false,
+  }) : _shape = RegExp(
+         '^${signed ? '−?' : ''}\\d*${decimals > 0 ? '(,\\d{0,$decimals})?' : ''}\$',
+       );
 
   final int decimals;
   final RegExp _shape;
 
+  /// Num valor colado, o ponto sozinho é sempre decimal: "12.346" num campo de
+  /// muitas casas não é doze mil.
+  final bool dotIsDecimal;
+  static final _dotDecimal = RegExp(r'^\d+\.\d+$');
+
+  /// A vírgula no texto veio da tecla de ponto.
+  bool _dotted = false;
+
+  /// Parte inteira já lida com ponto de milhar.
+  String _whole = '';
+
+  static final _group = RegExp(r'^−?[1-9]\d{0,2},\d{3}$');
+  bool _grouped(String text) =>
+      _group.hasMatch(text) ||
+      (_whole.isNotEmpty &&
+          text.startsWith('$_whole,') &&
+          text.length == _whole.length + 4);
+
+  /// Meio centavo vai para o par, como no registro. As casas que o número não
+  /// tem não aparecem: 123456,789 com doze casas não traz o resto do binário.
   static String plain(double value, int decimals) {
-    var text = value.toStringAsFixed(decimals);
+    var text = value.toString();
+    final cut = text.contains('e') || !text.contains('.')
+        ? null
+        : text.length - text.indexOf('.') - 1 - decimals;
+    if (cut == 1 && text.endsWith('5')) {
+      final kept = double.parse(
+        text.substring(0, text.length - (decimals == 0 ? 2 : 1)),
+      );
+      final digit = text.codeUnitAt(text.length - (decimals == 0 ? 3 : 2));
+      final step = digit.isEven ? 0 : math.pow(10, -decimals) * value.sign;
+      text = (kept + step).toStringAsFixed(decimals);
+    } else if (cut == null || cut > 0) {
+      text = value.toStringAsFixed(decimals);
+    }
     if (text.contains('.')) text = text.replaceFirst(RegExp(r'\.?0+$'), '');
     return text.replaceFirst('.', ',').replaceFirst('-', '−');
   }
@@ -256,6 +294,8 @@ class _NumberFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final before = oldValue.text, after = newValue.text;
+    if (!before.contains(',')) _dotted = false;
+    if (!before.startsWith(_whole)) _whole = '';
     final most = math.min(before.length, after.length);
     var start = 0, end = 0;
     while (start < most && before[start] == after[start]) {
@@ -267,16 +307,48 @@ class _NumberFormatter extends TextInputFormatter {
     }
     var added = after.substring(start, after.length - end);
     if (added.length > 1) {
+      // Um valor inteiro por cima de outro pode começar igual ao anterior.
+      final number = dotIsDecimal && _dotDecimal.hasMatch(after)
+          ? double.tryParse(after)
+          : parsePastedNumber(after);
+      if (number != null) {
+        final text = plain(number, decimals);
+        return _shape.hasMatch(text)
+            ? TextEditingValue(
+                text: text,
+                selection: TextSelection.collapsed(
+                  offset: math.max(0, text.length - end),
+                ),
+              )
+            : oldValue;
+      }
       final value = parsePastedNumber(added);
       if (value == null) return oldValue;
       added = plain(value, decimals);
     } else {
+      if (added == '.' && !before.contains(',')) _dotted = true;
       added = added.replaceFirst('.', ',').replaceFirst('-', '−');
     }
     final text =
         before.substring(0, start) +
         added +
         after.substring(after.length - end);
+    if (_dotted && end == 0 && added.length == 1) {
+      final next = added == ',' && _grouped(before)
+          ? before
+          : decimals < 3 && _grouped(text)
+          ? text
+          : null;
+      if (next != null) {
+        _whole = next.replaceFirst(',', '');
+        final whole = _whole + (added == ',' ? ',' : '');
+        _dotted = added == ',' && after.endsWith('.');
+        return TextEditingValue(
+          text: whole,
+          selection: TextSelection.collapsed(offset: whole.length),
+        );
+      }
+    }
     if (!_shape.hasMatch(text)) return oldValue;
     return TextEditingValue(
       text: text,
@@ -298,6 +370,7 @@ class CntNumberField extends StatefulWidget {
     this.kind = CntNumberKind.money,
     this.currency = 'R\$',
     this.step = 1,
+    this.decimals,
     this.stepper = false,
     this.min = 0,
     this.max,
@@ -329,6 +402,9 @@ class CntNumberField extends StatefulWidget {
   final String currency;
   final double step;
 
+  /// Máximo de casas. Padrão: as de [kind]. O dinheiro mostra ao menos duas.
+  final int? decimals;
+
   /// Botões de menos e mais dentro do poço.
   final bool stepper;
 
@@ -353,6 +429,14 @@ class _CntNumberFieldState extends State<CntNumberField> {
   late final _own = FocusNode();
   late FocusNode _node = widget.focusNode ?? _own;
 
+  int get _decimals => widget.decimals ?? widget.kind.decimals;
+  late var _formatter = _newFormatter();
+  _NumberFormatter _newFormatter() => _NumberFormatter(
+    _decimals,
+    signed: _signed,
+    dotIsDecimal: (widget.decimals ?? 0) > 2,
+  );
+
   bool get _signed => widget.min == null || widget.min! < 0;
   bool get _editable =>
       widget.enabled && !widget.readOnly && widget.onChanged != null;
@@ -361,12 +445,25 @@ class _CntNumberFieldState extends State<CntNumberField> {
   double? get _typed => double.tryParse(
     _text.text
         .replaceAll('.', '')
+        .replaceFirst(RegExp(r',$'), '')
         .replaceFirst(',', '.')
         .replaceFirst('−', '-'),
   );
 
-  String _formatted(double? value) =>
-      value == null ? '' : widget.kind.format(value);
+  String _formatted(double? value) {
+    if (value == null) return '';
+    if (widget.decimals == null) return widget.kind.format(value);
+    final parts = _NumberFormatter.plain(value, _decimals).split(',');
+    final least = widget.kind == CntNumberKind.quantity
+        ? 0
+        : math.min(_decimals, widget.kind.decimals);
+    final rest = (parts.length > 1 ? parts.last : '').padRight(least, '0');
+    final whole = parts.first.replaceAllMapped(
+      RegExp(r'\d(?=(\d{3})+$)'),
+      (match) => '${match[0]}.',
+    );
+    return rest.isEmpty ? whole : '$whole,$rest';
+  }
 
   @override
   void initState() {
@@ -382,9 +479,13 @@ class _CntNumberFieldState extends State<CntNumberField> {
       _node.removeListener(_onFocus);
       _node = node..addListener(_onFocus);
     }
+    if (_decimals != _formatter.decimals || widget.min != old.min) {
+      _formatter = _newFormatter();
+    }
     if (widget.value != _typed) {
       _write(widget.value);
-    } else if (widget.kind != old.kind && !_node.hasFocus) {
+    } else if ((widget.kind != old.kind || widget.decimals != old.decimals) &&
+        !_node.hasFocus) {
       _text.text = _formatted(widget.value);
     }
   }
@@ -401,7 +502,7 @@ class _CntNumberFieldState extends State<CntNumberField> {
     final text = value == null
         ? ''
         : _node.hasFocus
-        ? _NumberFormatter.plain(value, widget.kind.decimals)
+        ? _NumberFormatter.plain(value, _decimals)
         : _formatted(value);
     if (text == _text.text) return;
     _text.value = TextEditingValue(
@@ -426,7 +527,7 @@ class _CntNumberFieldState extends State<CntNumberField> {
       widget.min ?? double.negativeInfinity,
       widget.max ?? double.infinity,
     );
-    final value = double.parse(next.toStringAsFixed(widget.kind.decimals));
+    final value = double.parse(next.toStringAsFixed(_decimals));
     if (value == _typed) return;
     CntHaptics.selection();
     _write(value);
@@ -453,10 +554,10 @@ class _CntNumberFieldState extends State<CntNumberField> {
       textAlign: TextAlign.end,
       textInputAction: widget.textInputAction,
       keyboardType: TextInputType.numberWithOptions(
-        decimal: kind.decimals > 0,
+        decimal: _decimals > 0,
         signed: _signed,
       ),
-      inputFormatters: [_NumberFormatter(kind.decimals, signed: _signed)],
+      inputFormatters: [_formatter],
       onChanged: (_) => widget.onChanged?.call(_typed),
       onSubmitted: (_) => widget.onSubmitted?.call(),
       onBlur: widget.onBlur,

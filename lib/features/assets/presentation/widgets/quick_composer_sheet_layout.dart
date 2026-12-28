@@ -380,17 +380,11 @@ extension _Layout on _QuickComposerSheetState {
           }),
           onCleared: () => _updateView(_dateCtrl.clear),
         ),
-        second: CntTextField(
+        second: _amount(
+          _feesCtrl,
           label: 'Taxas',
-          prefix: 'R\$',
           hint: '0,00',
-          reserveMessage: false,
-          controller: _feesCtrl,
-          focusNode: _fieldFocus[_feesCtrl],
-          textInputAction: TextInputAction.next,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: _revalidate,
-          error: _showErrors ? _validate(_feesCtrl) : null,
+          onChanged: () => _revalidate(''),
         ),
       ),
       CntTextField(

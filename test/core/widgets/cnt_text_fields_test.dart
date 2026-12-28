@@ -119,6 +119,83 @@ void main() {
     expect(text(tester), '');
   });
 
+  testWidgets('Casas decimais escolhidas, sem cortar nem inventar', (
+    tester,
+  ) async {
+    double? value = 12.346;
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    Future<void> field({int? decimals = 12, CntNumberKind? kind}) => show(
+      tester,
+      StatefulBuilder(
+        builder: (context, set) => CntNumberField(
+          label: 'Preço',
+          kind: kind ?? CntNumberKind.money,
+          decimals: decimals,
+          value: value,
+          focusNode: node,
+          onChanged: (next) => set(() => value = next),
+        ),
+      ),
+    );
+    Future<void> leave() async {
+      node.unfocus();
+      await tester.pump();
+    }
+
+    await field();
+    expect(text(tester), '12,346');
+    for (final (keys, read, shown) in [
+      ('12.346', 12.346, '12,346'),
+      ('0,0000123456', .0000123456, '0,0000123456'),
+      ('123456,789', 123456.789, '123.456,789'),
+      ('1.250,50', 1250.5, '1.250,50'),
+      ('1.250.000,5', 1250000.5, '1.250.000,50'),
+      ('7,', 7.0, '7,00'),
+    ]) {
+      node.requestFocus();
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText), '');
+      await type(tester, keys);
+      expect(value, read, reason: keys);
+      await leave();
+      expect(text(tester), shown, reason: keys);
+    }
+
+    value = 1234;
+    await field(kind: CntNumberKind.quantity);
+    await leave();
+    expect(text(tester), '1.234');
+
+    // Em centavos, o ponto antes de três algarismos é milhar.
+    await field(decimals: null);
+    for (final (keys, read) in [
+      ('1.000', 1000.0),
+      ('1.250,50', 1250.5),
+      ('12.5', 12.5),
+      ('1,256', 1.25),
+    ]) {
+      node.requestFocus();
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText), '');
+      await type(tester, keys);
+      expect(value, read, reason: keys);
+      await leave();
+    }
+    // Colado, o meio centavo vai para o par.
+    for (final (pasted, read) in [
+      ('0,125', .12),
+      ('0,135', .14),
+      ('1,005', 1.0),
+      ('0,126', .13),
+      ('30,8649', 30.86),
+    ]) {
+      await tester.enterText(find.byType(EditableText), '');
+      await tester.enterText(find.byType(EditableText), pasted);
+      expect(value, read, reason: pasted);
+    }
+  });
+
   testWidgets('Setas somam um passo, com Shift dez, e respeitam o mínimo', (
     tester,
   ) async {

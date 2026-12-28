@@ -848,7 +848,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<TextField>(field('Preço unitário')).controller!.text,
-        '160.25',
+        '160,25',
       );
       await tester.tap(find.text('Trocar'));
       await tester.pumpAndSettle();

@@ -129,43 +129,32 @@ extension _Standard on _QuickComposerSheetState {
           children: [
             CntFieldPair(
               minFieldWidth: 150,
-              first: CntTextField(
+              first: _amount(
+                _qtyCtrl,
                 key: const Key('composer_quantity'),
                 label: 'Quantidade',
+                kind: CntNumberKind.quantity,
                 suffix: 'un',
-                reserveMessage: false,
-                controller: _qtyCtrl,
-                focusNode: _fieldFocus[_qtyCtrl],
-                textInputAction: TextInputAction.next,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (_) => _updateView(_recalcTotal),
-                error: _showErrors ? _validate(_qtyCtrl) : null,
+                cents: false,
+                onChanged: () => _updateView(_recalcTotal),
               ),
               second: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CntTextField(
+                  _amount(
+                    _unitPriceCtrl,
                     key: const Key('composer_unit_price'),
                     label: 'Preço unitário',
-                    prefix: usd ? 'US\$' : 'R\$',
+                    currency: usd ? 'US\$' : 'R\$',
                     hint: '0,00',
                     helper: matchedAsset != null && quote == null
                         ? 'Informe o preço da operação.'
                         : null,
-                    reserveMessage: false,
-                    controller: _unitPriceCtrl,
-                    focusNode: _fieldFocus[_unitPriceCtrl],
-                    textInputAction: TextInputAction.next,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (text) {
+                    cents: false,
+                    onChanged: () {
                       _recalcTotal();
-                      _revalidate(text);
+                      _revalidate('');
                     },
-                    error: _showErrors ? _validate(_unitPriceCtrl) : null,
                   ),
                   if (quote != null && quote > 0)
                     Align(
@@ -199,18 +188,12 @@ extension _Standard on _QuickComposerSheetState {
             ),
           ],
         ),
-        CntTextField(
+        _amount(
+          _totalCtrl,
           label: 'Total da operação (BRL)',
-          prefix: 'R\$',
           hint: 'Ex.: 1.250,50',
           helper: usd ? 'Informe o total em reais da nota da corretora.' : null,
-          reserveMessage: false,
-          controller: _totalCtrl,
-          focusNode: _fieldFocus[_totalCtrl],
-          textInputAction: TextInputAction.next,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: _revalidate,
-          error: _showErrors ? _validate(_totalCtrl) : null,
+          onChanged: () => _revalidate(''),
         ),
       ],
     );

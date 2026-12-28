@@ -430,9 +430,16 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     final usd = order.currency == CurrencyCode.usd;
     final fees = order.fees;
     String localized(String raw) {
-      final value = raw.trim();
-      if (OrderAmounts.number(value) == null) return '';
-      return value.contains(',') ? value : value.replaceAll('.', ',');
+      final value = OrderAmounts.number(raw);
+      if (value == null) return '';
+      final parts = OrderAmounts.plain(value).split('.');
+      final whole = parts.first.replaceAllMapped(
+        RegExp(r'\d(?=(\d{3})+$)'),
+        (match) => '${match[0]}.',
+      );
+      return parts.last == '0' || parts.length == 1
+          ? whole
+          : '$whole,${parts.last}';
     }
 
     final price = localized(order.priceText);
