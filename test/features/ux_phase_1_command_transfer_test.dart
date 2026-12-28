@@ -84,7 +84,7 @@ void main() {
       tester.view.physicalSize = const Size(432, 532);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Selecionar arquivo'), findsOneWidget);
+      expect(find.text('Escolher arquivo'), findsOneWidget);
     });
     testWidgets(
       'V04 baseline reproducer: initial sale quantity is empty $dark',

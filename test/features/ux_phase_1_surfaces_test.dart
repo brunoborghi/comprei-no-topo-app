@@ -384,29 +384,29 @@ void main() {
           await tester.tap(find.text('Abrir arquivos'));
           await tester.pumpAndSettle();
           expect(
-            find.textContaining('Importação indisponível'),
+            find.textContaining('carregar a importação'),
             findsOneWidget,
           );
           await tester.tap(find.text('Exportar').first);
           await tester.pumpAndSettle();
           expect(
-            find.text('Escolha o formato de exportação local'),
+            find.text('Escolha o formato'),
             findsOneWidget,
           );
           await tester.tap(find.text('Importar').first);
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Tentar novamente'));
-          await tester.tap(find.text('Tentar novamente'));
+          await tester.ensureVisible(find.text('Tentar de novo'));
+          await tester.tap(find.text('Tentar de novo'));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Selecionar arquivo'));
-          expect(find.text('Selecionar arquivo'), findsOneWidget);
+          await tester.ensureVisible(find.text('Escolher arquivo'));
+          expect(find.text('Escolher arquivo'), findsOneWidget);
           tester.view.physicalSize = Size(
             viewport.width == 1200 ? 432 : 1200,
             532,
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('Selecionar arquivo'), findsOneWidget);
+          expect(find.text('Escolher arquivo'), findsOneWidget);
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
           expect(find.text('Arquivos da carteira'), findsNothing);

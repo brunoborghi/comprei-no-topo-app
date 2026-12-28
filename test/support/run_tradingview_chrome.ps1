@@ -1,5 +1,6 @@
 # Flutter 3.50.3 on Windows checks a backslash path against "canvaskit/".
 # Provide the four assets through the runner's fallback static test directory.
+param([string]$Test = 'test/tradingview_web_lifecycle_test.dart')
 $ErrorActionPreference = 'Stop'
 $flutter = (Get-Command flutter.bat -CommandType Application | Select-Object -First 1).Source
 $sdk = Split-Path -Parent (Split-Path -Parent $flutter)
@@ -21,7 +22,7 @@ try {
     }
     Push-Location -LiteralPath (Split-Path -Parent $tests)
     try {
-        & $flutter test --platform chrome --no-pub -r expanded test/tradingview_web_lifecycle_test.dart
+        & $flutter test --platform chrome --no-pub -r expanded $Test
         $result = $LASTEXITCODE
     } finally {
         Pop-Location
