@@ -206,7 +206,7 @@ class _MultiplesState extends State<_Multiples> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
       children: [
-        if (readout != null) CntReadoutText(readout),
+        if (readout != null) ?CntReadoutText.optional(context, readout),
         CntChartData(
           columns: [
             'Ano',
@@ -243,8 +243,7 @@ class _MultiplesState extends State<_Multiples> {
           ),
         ),
         Text(
-          'De $span. O crescimento é composto, em até 5 anos. '
-          'A margem muda em pontos percentuais.',
+          'De $span. Crescimento composto em até 5 anos, e margem em p.p.',
           style: context.cntText.caption.copyWith(
             color: context.cnt.textSecondary,
           ),

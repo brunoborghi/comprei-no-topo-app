@@ -61,7 +61,7 @@ class OverviewHorizonTabs extends StatelessWidget {
 }
 
 /// Rentabilidade contra índices. Começa contra o CDI. O período e os índices
-/// são deste bloco e ficam ao trocar a lente.
+/// são deste bloco e ficam ao trocar a visão.
 class OverviewReturnsCard extends StatefulWidget {
   const OverviewReturnsCard({
     super.key,
@@ -77,7 +77,7 @@ class OverviewReturnsCard extends StatefulWidget {
   final double height;
   final Future<BenchmarkHistory> Function()? load;
 
-  /// O acumulado, que na lente Preço já está na faixa do topo.
+  /// O acumulado, que na visão Técnica já está na faixa do topo.
   final Widget accumulated;
 
   /// No lugar do acumulado quando o gráfico já o diz: o retorno do mês.
@@ -147,8 +147,7 @@ class OverviewMonthlyReturnsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final months = this.months;
     return CntSectionCard(
-      title: 'Rentabilidade mês a mês',
-      subtitle: 'Quanto a carteira rendeu em cada mês, em porcento.',
+      title: 'Rentabilidade mensal',
       child: months == null && !loading
           ? const CntEmptyState(
               kind: CntEmptyKind.unavailable,
@@ -174,8 +173,9 @@ class OverviewRiskReturnCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = this.data;
     return CntSectionCard(
-      title: 'Risco e retorno por classe',
-      subtitle: 'Oscilação anual, com até 36 meses de histórico, e rentabilidade dos últimos 12 meses fechados.',
+      title: 'Risco × retorno por classe',
+      subtitle:
+          'Volatilidade em até 36 meses · rentabilidade em 12 meses fechados',
       action: CntActionLink(
         label: 'Ver risco',
         onTap: () => context.go(AppDestination.risco.path),
@@ -187,7 +187,7 @@ class OverviewRiskReturnCard extends StatelessWidget {
               title: 'O risco de cada classe não está disponível.',
             )
           : CntRiskReturnScatter(
-              title: 'Risco e retorno por classe',
+              title: 'Risco × retorno por classe',
               volatilityLabel: CntTerm.oscilacao.label,
               classes: data?.classes ?? const [],
               portfolio:
@@ -214,14 +214,14 @@ class OverviewContributionCard extends StatelessWidget {
 
   final List<CntContributionPart> parts;
 
-  /// Na lente Negócio já estão na faixa do topo.
+  /// Na visão Fundamentalista já estão na faixa do topo.
   final Widget invested, result;
   final bool loading;
 
   @override
   Widget build(BuildContext context) => CntSectionCard(
-    title: 'De onde veio o resultado',
-    subtitle: 'Valor atual menos o custo das posições de hoje, sem contar os proventos.',
+    title: 'Atribuição de resultado por classe',
+    subtitle: 'Posições atuais, sem proventos',
     action: CntActionLink(
       label: 'Ver ativos',
       onTap: () => context.go(AppDestination.ativos.path),
@@ -277,8 +277,8 @@ class OverviewAllocation extends StatelessWidget {
       CntSectionCard(
         title: 'Metas por classe',
         subtitle: partial
-            ? 'As três mais distantes, sem contar ativos sem preço'
-            : 'As três classes mais distantes do que você definiu',
+            ? '3 maiores desvios, sem ativos sem preço'
+            : '3 maiores desvios',
         action: CntActionLink(
           label: 'Ajustar metas',
           onTap: () => context.go('${AppDestination.risco.path}?tab=metas'),
@@ -331,9 +331,8 @@ class OverviewMonthlyIncomeCard extends StatelessWidget {
     final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     return CntSectionCard(
       title: income == null
-          ? 'Proventos por mês'
-          : 'Proventos por mês · ${income.year}',
-      subtitle: 'O que você recebeu e o que já foi anunciado.',
+          ? 'Proventos mensais'
+          : 'Proventos mensais · ${income.year}',
       action: _toIncome(context),
       child: income == null && !loading
           ? const CntEmptyState(
@@ -390,7 +389,7 @@ class OverviewIncomeCard extends StatelessWidget {
 
   final OverviewIncome? income;
 
-  /// Na lente Negócio já está na faixa do topo.
+  /// Na visão Fundamentalista já está na faixa do topo.
   final Widget projected;
   final Widget yieldOnCost;
   final bool loading;
@@ -406,8 +405,7 @@ class OverviewIncomeCard extends StatelessWidget {
           caption: loading || caption == null ? null : Text(caption),
         );
     return CntSectionCard(
-      title: 'Renda',
-      subtitle: 'O que a carteira pagou nos últimos 12 meses.',
+      title: 'Renda passiva',
       action: _toIncome(context),
       child: CntStatStrip(
         children: [

@@ -10,7 +10,7 @@ class _FireResult extends StatelessWidget {
   Widget build(BuildContext context) => CntSectionCard(
     embedded: true,
     title: 'Resultado em ${outcome.lastYear}',
-    subtitle: 'Estimativa com o aporte e o retorno escolhidos.',
+    subtitle: 'Estimativa',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,7 +46,7 @@ class _FireResult extends StatelessWidget {
           spacing: CntSpace.x2,
           children: [
             CntButton.ghost(
-              label: 'O que muda nos cenários',
+              label: 'Cenários',
               icon: LucideIcons.circleQuestionMark,
               size: CntControlSize.sm,
               onPressed: () => showCntTermHelp(context, CntTerm.cenarios),
@@ -67,8 +67,8 @@ class _FireResult extends StatelessWidget {
     ),
   );
 
-  static const _origin = 'De onde vem o saldo no cenário base';
+  static const _origin = 'Composição do saldo · cenário base';
 
   static const _premises =
-      'Valor necessário = renda mensal × 12 ÷ retirada por ano. A renda possível aplica a mesma retirada ao saldo final e divide por 12.\n\nOs valores são de hoje. O retorno anual acima da inflação vira uma taxa mensal equivalente. O aporte entra no fim de cada mês. O gráfico mostra um ponto por ano e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em 2 pontos percentuais. O saldo continua crescendo depois de alcançar o valor necessário. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.';
+      'Patrimônio alvo = renda mensal × 12 ÷ taxa de retirada. A renda passiva estimada aplica a mesma taxa ao saldo final e divide por 12.\n\nOs valores são de hoje. O retorno real anual vira uma taxa mensal equivalente. O aporte entra no fim de cada mês. O gráfico mostra um ponto por ano e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em 2 pontos percentuais. O saldo continua crescendo depois de alcançar o patrimônio alvo. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.';
 }

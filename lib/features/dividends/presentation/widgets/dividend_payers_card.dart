@@ -27,8 +27,8 @@ enum PayerSort {
   valor('Valor'),
   participacao('Participação'),
   meses('Meses'),
-  dy('Rend. 12m'),
-  yoc('Sobre o custo');
+  dy('DY'),
+  yoc('YoC');
 
   const PayerSort(this.label);
   final String label;
@@ -83,7 +83,7 @@ class DividendPayersCard extends StatelessWidget {
     final data = summary;
     if (data == null) {
       return const CntSectionCard(
-        title: 'Quem mais pagou',
+        title: 'Maiores pagadores',
         loadingPlaceholder: CntShapedSkeleton.table(columns: [4, 3, 2, 2]),
         child: SizedBox.shrink(),
       );
@@ -161,7 +161,7 @@ class DividendPayersCard extends StatelessWidget {
             MediaQuery.textScalerOf(context).scale(1);
         final wide = width >= 800 + (available.length - 3) * 92;
         return CntSectionCard(
-          title: 'Quem mais pagou',
+          title: 'Maiores pagadores',
           subtitle: subtitle,
           action: _controls(context, wide, width, available, order, increasing),
           child: payers.isEmpty
@@ -335,9 +335,8 @@ class DividendPayersCard extends StatelessWidget {
       final months = key == PayerSort.meses;
       final description = switch (key) {
         PayerSort.meses => 'Meses com registros de janeiro a dezembro',
-        PayerSort.dy => 'Dividend yield dos últimos 12 meses',
-        PayerSort.yoc =>
-          'Rendimento sobre o custo da posição nos últimos 12 meses',
+        PayerSort.dy => 'Dividend Yield dos últimos 12 meses',
+        PayerSort.yoc => 'Yield on Cost dos últimos 12 meses',
         PayerSort.participacao => 'Parcela do total dos pagadores filtrados',
         PayerSort.valor =>
           'Total ${announced ? "anunciado" : "recebido"} em $year',
@@ -528,8 +527,8 @@ class DividendPayersCard extends StatelessWidget {
             Text(frequency, style: note),
             if (events.isNotEmpty)
               Text('${announced ? "Próximo" : "Último"} em $date', style: note),
-            if (asset?.dy12m != null) Text('Rend. 12m  $dy', style: note),
-            if (asset?.yoc12m != null) Text('Sobre o custo  $yoc', style: note),
+            if (asset?.dy12m != null) Text('DY  $dy', style: note),
+            if (asset?.yoc12m != null) Text('YoC  $yoc', style: note),
           ],
         ),
       ],

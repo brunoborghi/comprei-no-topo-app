@@ -48,7 +48,7 @@ class ExploreFilters extends StatelessWidget {
     final tags = <String, ExploreState>{
       if (a.selectedClass != null)
         a.selectedClass!.label: a.copyWith(clearClass: true),
-      if (a.minDy > 0) 'Rendimento ≥ ${pct(a.minDy)}': a.copyWith(minDy: 0),
+      if (a.minDy > 0) 'DY ≥ ${pct(a.minDy)}': a.copyWith(minDy: 0),
       if (a.maxPvp < 50)
         'P/VP ≤ ${CntFormat.multiple(a.maxPvp, decimals: 1)}': a.copyWith(
           maxPvp: 50,
@@ -83,7 +83,7 @@ class ExploreFilters extends StatelessWidget {
     final matches = count?.call(state);
     final metrics = <Widget>[
       CntSliderField(
-        label: 'Rendimento mínimo em 12 meses',
+        label: 'DY mínimo (12m)',
         help: const CntTermHelpButton(CntTerm.rendimento12m),
         format: pct,
         value: state.minDy.clamp(0, 14),

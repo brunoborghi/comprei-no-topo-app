@@ -255,7 +255,7 @@ class PurchaseReadingStrip extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text('Suas compras', style: context.cntText.sectionTitle),
+          child: Text('Operações', style: context.cntText.sectionTitle),
         ),
         if (averagePrice case final average?
             when average > 0 && low != null && high != null && low < high)
@@ -263,10 +263,7 @@ class PurchaseReadingStrip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x1,
             children: [
-              Text(
-                'Preço médio na faixa de 52 semanas',
-                style: context.cntText.label,
-              ),
+              Text('Preço médio · 52 semanas', style: context.cntText.label),
               CntRangeBar(
                 value: price,
                 min: low,

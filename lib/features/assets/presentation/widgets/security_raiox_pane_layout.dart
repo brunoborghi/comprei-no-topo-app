@@ -12,7 +12,7 @@ String _missingAnalysis(List<String> missing) {
 CntCurrency _currencyOf(PortfolioAssetEntity asset) =>
     asset.currency == CurrencyCode.usd ? CntCurrency.usd : CntCurrency.brl;
 
-/// Sem negócio a analisar nem compra a ler nas velas, não há lente.
+/// Sem negócio a analisar nem compra a ler nas velas, não há visão.
 bool _hasLens(PortfolioAssetEntity asset) {
   final profile = asset.effectiveDisplayProfile;
   return !profile.isFixedIncome && !profile.isTreasury && !profile.isCrypto;
@@ -98,7 +98,7 @@ extension _Layout on _SecurityRaioXPaneState {
                   masked: privatePosition,
                   report: report,
                   transactions: transactions,
-                  // Com lente, o gráfico e as compras ficam na aba do preço.
+                  // Com visão, o gráfico e as compras ficam na aba do preço.
                   summit: !_hasLens(asset),
                   rangeShown: data.rangeShown,
                 ),
@@ -267,7 +267,7 @@ class _SecurityHeader extends StatelessWidget {
         ),
       if (profile.hasDividends && asset.dy12m != null)
         CntBadge(
-          'Rendeu ${CntFormat.percent(asset.dy12m!)} em 12 meses',
+          'DY ${CntFormat.percent(asset.dy12m!)}',
           variant: CntBadgeVariant.outline,
         ),
       if (asset.currency == CurrencyCode.usd && asset.fxRate > 0)

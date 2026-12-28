@@ -95,15 +95,8 @@ class RiskKpiStrip extends StatelessWidget {
     }) => CntMetric(
       term: term,
       value: value == null ? null : Text(value),
-      caption: Text.rich(
-        TextSpan(
-          children: [
-            if (reading != null)
-              TextSpan(text: '$reading\n', style: context.cntText.labelStrong),
-            TextSpan(text: caption),
-          ],
-        ),
-      ),
+      helpDetail: reading,
+      caption: Text(caption),
     );
     String? number(double? value, {bool percent = false}) => summary == null
         ? null
@@ -141,7 +134,7 @@ class RiskKpiStrip extends StatelessWidget {
               ? summary == null
                     ? ''
                     : 'Sem saldo para calcular'
-              : 'Índice pelo peso de cada posição, até 10.000. Quanto menor, mais espalhada a carteira.',
+              : 'Índice pelo peso das posições, de 0 a 10.000',
           style: t.caption,
           textAlign: TextAlign.center,
         ),
@@ -150,10 +143,10 @@ class RiskKpiStrip extends StatelessWidget {
     final top = metric(
       term: CntTerm.pesoTresMaiores,
       value: number(summary?.top3ConcentrationPct, percent: true),
-      caption: 'Soma das três maiores posições',
+      caption: 'Três maiores posições',
     );
     final where = CntSectionCard(
-      title: 'Onde está o risco?',
+      title: 'Concentração',
       child: LayoutBuilder(
         builder: (context, box) =>
             box.maxWidth >= MediaQuery.textScalerOf(context).scale(480)
@@ -173,7 +166,7 @@ class RiskKpiStrip extends StatelessWidget {
     );
     final swings = CntSectionCard(
       embedded: true,
-      title: 'Quanto oscila?',
+      title: 'Volatilidade',
       child: CntStatStrip(
         minItemWidth: 138,
         children: [
@@ -197,7 +190,7 @@ class RiskKpiStrip extends StatelessWidget {
     );
     final worth = CntSectionCard(
       embedded: true,
-      title: 'Compensa?',
+      title: 'Retorno ajustado ao risco',
       child: CntStatStrip(
         minItemWidth: 138,
         children: [
@@ -212,7 +205,7 @@ class RiskKpiStrip extends StatelessWidget {
         ],
       ),
     );
-    // Uma superfície só: as duas perguntas são curtas ao lado do medidor.
+    // Uma superfície só: os dois blocos são curtos ao lado do medidor.
     final readings = CntSectionCard(
       child: LayoutBuilder(
         builder: (context, box) =>

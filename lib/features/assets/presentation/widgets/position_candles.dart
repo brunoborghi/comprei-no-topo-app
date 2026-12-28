@@ -1,4 +1,3 @@
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -35,7 +34,7 @@ enum _Span {
   final int? months;
 }
 
-/// Preço e minhas compras: as velas diárias com um ponto por movimento e a linha
+/// As velas diárias com um ponto por movimento e a linha
 /// do preço médio. Fica sob um `PurchaseReadingHost`, que guarda as velas.
 class PositionCandles extends StatefulWidget {
   const PositionCandles({super.key, required this.ticker, this.owned = true});
@@ -89,10 +88,9 @@ class _PositionCandlesState extends State<PositionCandles> {
   Widget build(BuildContext context) {
     final chart = context.read<PositionChartBuilder?>();
     if (chart == null) return const SizedBox.shrink();
-    final masked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
     return CntSectionCard(
       embedded: true,
-      title: widget.owned ? 'Preço e minhas compras' : 'Preço',
+      title: 'Cotação',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x3,
@@ -113,12 +111,8 @@ class _PositionCandlesState extends State<PositionCandles> {
               final state = context.watch<PurchaseReadingCubit>().state;
               final series = state.series;
               final marks = [
-                if (widget.owned && trades.isNotEmpty)
-                  masked
-                      ? 'Cada ponto é um movimento seu. Toque para ver a data.'
-                      : 'Cada ponto é um movimento seu. Toque para ver a data '
-                            'e o preço.',
-                if (averagePrice != null) 'A linha PM é o seu preço médio.',
+                if (widget.owned && trades.isNotEmpty) 'Pontos: operações',
+                if (averagePrice != null) 'PM: preço médio',
               ];
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -155,7 +149,7 @@ class _PositionCandlesState extends State<PositionCandles> {
                   ),
                   if (series != null && marks.isNotEmpty)
                     Text(
-                      marks.join(' '),
+                      marks.join(' · '),
                       style: context.cntText.caption.copyWith(
                         color: context.cnt.textSecondary,
                       ),

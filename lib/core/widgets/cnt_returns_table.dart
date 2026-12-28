@@ -27,7 +27,7 @@ class CntReturnsTable extends StatelessWidget {
   const CntReturnsTable({
     super.key,
     required this.months,
-    this.title = 'Rentabilidade mês a mês',
+    this.title = 'Rentabilidade mensal',
     this.loading = false,
     this.freshness,
   });
@@ -72,7 +72,7 @@ class CntReturnsTable extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x4,
           children: [
-            CntReadoutText(readout),
+            ?CntReadoutText.optional(context, readout),
             _board(context, box.maxWidth, years, readout),
           ],
         );

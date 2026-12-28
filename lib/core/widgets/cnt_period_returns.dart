@@ -168,22 +168,26 @@ class CntPeriodReturns extends StatelessWidget {
               ),
           ],
         );
+        final readout = periodReturnsReadout([
+          for (final r in rows)
+            (months: r.months, pct: r.pct, cdiPct: r.cdiPct),
+        ]);
+        final sentence = CntReadoutText.optional(context, readout);
         Text head(String text) => Text(text, textAlign: TextAlign.end);
         return Semantics(
           container: true,
           explicitChildNodes: true,
-          label: loading ? 'Carregando $title' : title,
+          label: loading
+              ? 'Carregando $title'
+              : sentence == null
+              ? '$title. ${readout.spoken}'
+              : title,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!loading) ...[
-                CntReadoutText(
-                  periodReturnsReadout([
-                    for (final r in rows)
-                      (months: r.months, pct: r.pct, cdiPct: r.cdiPct),
-                  ]),
-                ),
+              if (!loading && sentence != null) ...[
+                sentence,
                 const SizedBox(height: CntSpace.x3),
               ],
               if (wide)

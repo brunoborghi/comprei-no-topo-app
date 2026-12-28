@@ -19,7 +19,7 @@ class CntLensSwitch extends StatelessWidget {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: 'Lente',
+      label: 'Visão',
       child: CntSegmentedTabs<CntLens>(
         expand: expand,
         selected: lens,

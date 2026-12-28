@@ -24,7 +24,11 @@ extension on _CntChartFrameState {
     // Uma frase tem perto de sessenta letras.
     final rows = (CntChartTheme.mediumWidth * scale / width).ceil().clamp(1, 4);
     final total = resting && widget.totalLabel != null;
-    final answer = widget.showReadout ? widget.readout : null;
+    final answer =
+        widget.showReadout &&
+            ((widget.readout?.notice ?? false) || CntReadings.of(context))
+        ? widget.readout
+        : null;
     final lineStyle = answer == null ? t.label : t.body;
     final span = hover == null ? _measured.value : null;
     final i = hover ?? span?.to ?? index;

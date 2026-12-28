@@ -261,7 +261,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                                   if (balances.any(
                                     (p) => p.contribution != null,
                                   ))
-                                    'As marcas na base são os meses com aporte',
+                                    'Marcas na base: aportes',
                                 ].join(' · '),
                                 style: note,
                               ),

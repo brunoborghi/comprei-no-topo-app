@@ -63,16 +63,16 @@ class CntDividendLadder extends StatelessWidget {
         final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
         final wide = box.maxWidth >= _wide * scale;
         final metrics = [
-          _metric(
-            CntTerm.rendimento12m,
-            'Rendimento sobre o preço de hoje',
-            yieldPct,
-          ),
+          _metric(CntTerm.rendimento12m, yieldPct),
           if (costYieldPct?.isFinite == true)
-            _metric(
-              CntTerm.rendimentoSobreCusto,
-              'Rendimento sobre o meu custo',
-              costYieldPct,
+            _metric(CntTerm.rendimentoSobreCusto, costYieldPct),
+          if (_growth() case (:final pct?, :final years))
+            CntMetric(
+              label: 'Crescimento ao ano',
+              value: Text(
+                CntFormat.percent(pct, decimals: 1, showPlusSign: true),
+              ),
+              caption: Text('Em ${CntFormat.plural(years, 'ano', 'anos')}'),
             ),
         ];
         final shown = dividendYears(years);
@@ -110,9 +110,11 @@ class CntDividendLadder extends StatelessWidget {
     ),
   );
 
-  Widget _metric(CntTerm term, String label, double? value) => CntMetric(
+  /// O número da frase, que pode estar escondida. Só com anos fechados.
+  ({double? pct, int years}) _growth() => dividendGrowth(years);
+
+  Widget _metric(CntTerm term, double? value) => CntMetric(
     term: term,
-    label: label,
     value: value?.isFinite == true
         ? Text(CntFormat.percent(value!, decimals: 1))
         : const Text(CntFormat.missing, semanticsLabel: 'sem dado'),
@@ -173,7 +175,7 @@ class CntDividendLadder extends StatelessWidget {
       canvas: Size(width, height),
       describe: (i) => _describe(shown[i]),
       // Os valores já estão sobre as barras.
-      reading: (_, _) => CntReadoutText(readout),
+      reading: (context, _) => CntReadoutText.optional(context, readout),
       table: () => (
         columns: [
           'Ano',

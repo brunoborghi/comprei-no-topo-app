@@ -82,7 +82,7 @@ class _DocumentsState extends State<_Documents> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!editing) ...[
-          Text('Como deseja conferir?', style: t.sectionTitle),
+          Text('Forma de conferência', style: t.sectionTitle),
           const SizedBox(height: CntSpace.x2),
           Text(
             'Compare os saldos de abertura e fechamento, rendimentos e IRRF com os documentos de cada instituição. As divergências aparecem em Pendências.',

@@ -90,7 +90,7 @@ class AssetClassRow extends StatelessWidget {
                 ),
                 child: label('Classe de ativo'),
               ),
-              label('Peso na carteira'),
+              label('% da carteira'),
               label(CntTerm.resultadoSobreCusto.shortLabel),
               label(CntTerm.rentabilidade.shortLabel),
               label('Saldo'),
@@ -108,7 +108,7 @@ class AssetClassRow extends StatelessWidget {
             ? '$gaps de ${data.assetCount} sem custo'
             : null;
         final dy = data.weightedDy12mPct > 0
-            ? 'Rend. 12m ${CntFormat.percent(data.weightedDy12mPct, decimals: 1)}'
+            ? 'DY ${CntFormat.percent(data.weightedDy12mPct, decimals: 1)}'
             : null;
         final name = Row(
           children: [

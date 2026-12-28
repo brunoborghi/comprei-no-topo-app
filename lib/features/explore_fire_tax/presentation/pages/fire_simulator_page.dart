@@ -208,7 +208,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
         preferences: preferences,
         event: 'independencia/${widget.ownerId}/${widget.goal.revision}',
         title: 'Você alcançou sua meta de independência',
-        message: 'Sua carteira já chega ao valor necessário.',
+        message: 'Sua carteira já chega ao patrimônio alvo.',
       );
     });
   }
@@ -345,14 +345,14 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                         ? 'Consultando a carteira'
                         : widget.goal.revision == null
                         ? 'Meta inicial sugerida'
-                        : 'Sua meta de renda',
+                        : 'Meta de renda',
                     icon: LucideIcons.target,
                   ),
                 ],
               ),
               const SizedBox(height: CntSpace.x1),
               Text(
-                'Valores de hoje, já descontada a inflação. Mudar os números aqui não altera sua meta.',
+                'Valores de hoje, descontada a inflação. A simulação não altera sua meta.',
                 style: t.label,
               ),
               if (widget.notice case final notice?) ...[

@@ -66,7 +66,7 @@ class _LauncherState extends State<LedgerPanel> {
       await showCntRightDrawer<void>(
         context: context,
         title: 'Histórico da carteira',
-        subtitle: 'Movimentos, renda e direitos têm consultas separadas. Os filtros daqui não alteram o extrato.',
+        subtitle: 'Os filtros daqui não alteram o extrato',
         size: CntPanelSize.lg,
         body: BlocProvider.value(
           value: bloc,

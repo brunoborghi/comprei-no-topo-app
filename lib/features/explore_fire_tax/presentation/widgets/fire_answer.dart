@@ -60,25 +60,25 @@ class FireAnswer {
     final years = this.years;
     if (years != null && years <= 0) {
       return simulatedBalance
-          ? 'O saldo simulado já alcança os $needed necessários'
-          : 'Sua carteira já alcança os $needed necessários';
+          ? 'Patrimônio alvo $needed · saldo simulado'
+          : 'Patrimônio alvo $needed';
     }
     final start = contributionBrl > 0
-        ? 'Investindo ${CntFormat.brl(contributionBrl)} por mês'
-        : 'Sem novos aportes';
+        ? 'aporte ${CntFormat.brl(contributionBrl)} por mês'
+        : 'sem aportes';
     return years == null
-        ? '$start, você não chega a $needed em $horizonYears anos'
-        : '$start, você chega a $needed em ${CntFormat.month(_arrival(now, years))}';
+        ? 'Patrimônio alvo $needed · $start'
+        : 'Patrimônio alvo $needed · $start · ${CntFormat.month(_arrival(now, years))}';
   }
 
   /// A resposta curta, com o ano à parte para ganhar destaque.
   (String, String?) get verdict {
     final years = this.years;
     if (years == null) {
-      return ('Você ainda não chega lá em $horizonYears anos', null);
+      return ('Meta não alcançada em $horizonYears anos', null);
     }
-    if (years <= 0) return ('Você já chegou lá', null);
-    return ('Você chega lá em', '${_arrival(now, years).year}');
+    if (years <= 0) return ('Meta alcançada', null);
+    return ('Prazo estimado:', '${_arrival(now, years).year}');
   }
 
   /// What can change the outcome, only when the target is out of reach.
@@ -89,7 +89,7 @@ class FireAnswer {
       : 'Aumente o aporte ou reduza a renda desejada.';
 
   String get premises =>
-      'Considera retorno de ${CntFormat.percent(realReturnPct, decimals: 1, showPlusSign: false)} ao ano acima da inflação e retirada de ${CntFormat.percent(withdrawalPct, decimals: 1, showPlusSign: false)} do patrimônio por ano.';
+      'Retorno real ${CntFormat.percent(realReturnPct, decimals: 1, showPlusSign: false)} a.a. · taxa de retirada ${CntFormat.percent(withdrawalPct, decimals: 1, showPlusSign: false)} a.a.';
 }
 
 class FireAnswerPanel extends StatelessWidget {
@@ -123,7 +123,7 @@ class FireAnswerPanel extends StatelessWidget {
         spacing: CntSpace.x2,
         children: [
           Text(
-            'Mostre os valores para ver quando você chega lá',
+            'Mostre os valores para ver o prazo estimado',
             style: t.display,
             textScaler: scaler,
           ),
@@ -161,10 +161,10 @@ class FireAnswerPanel extends StatelessWidget {
         const SizedBox(height: CntSpace.x2),
         CntProgress(
           answer.progressPct / 100,
-          label: 'Quanto você já tem',
+          label: 'Patrimônio acumulado',
           target: 1,
           detail: Text(
-            '${CntFormat.brlWords(answer.balanceBrl)} de ${CntFormat.brlWords(answer.neededBrl)} · $progress do caminho',
+            '${CntFormat.brlWords(answer.balanceBrl)} de ${CntFormat.brlWords(answer.neededBrl)} · $progress',
           ),
         ),
       ],

@@ -35,7 +35,7 @@ class FireKpiStrip extends StatelessWidget {
           caption: data == null
               ? null
               : Text(
-                  'Você já tem ${CntFormat.percent(data.progressPct, decimals: 1)}',
+                  '${CntFormat.percent(data.progressPct, decimals: 1)} alcançado',
                   maxLines: 2,
                 ),
         ),
@@ -43,22 +43,16 @@ class FireKpiStrip extends StatelessWidget {
           label: CntTerm.prazoIndependencia.label,
           term: CntTerm.prazoIndependencia,
           value: data == null ? null : _FireDeadline(data.baseTimeLabel),
-          caption: arrival(
-            data?.baseMonth,
-            'Com o aporte e o retorno escolhidos',
-          ),
+          caption: arrival(data?.baseMonth, 'Cenário base'),
         ),
         CntMetric(
-          label: 'No cenário otimista',
+          label: 'Prazo otimista',
           term: CntTerm.cenarios,
           value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
-          caption: arrival(
-            data?.optimisticMonth,
-            'Retorno 2 pontos maior por ano',
-          ),
+          caption: arrival(data?.optimisticMonth, 'Retorno +2 p.p. ao ano'),
         ),
         CntMetric(
-          label: 'Renda possível em $years anos',
+          label: 'Renda passiva estimada ($years anos)',
           term: CntTerm.rendaPossivel,
           value: data == null
               ? null
@@ -66,7 +60,7 @@ class FireKpiStrip extends StatelessWidget {
                   '${CntFormat.brl(data.finalMonthlyIncome)}/mês',
                   placeholder: r'R$ •••/mês',
                 ),
-          caption: const Text('No cenário base, em valores de hoje'),
+          caption: const Text('Cenário base, valores de hoje'),
         ),
       ],
     );

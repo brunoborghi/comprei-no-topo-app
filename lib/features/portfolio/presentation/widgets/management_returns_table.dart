@@ -72,8 +72,8 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
     }
     final labels = [
       annual ? 'Ano' : 'Mês',
-      w.daily ? 'Rentabilidade' : 'Método mensal',
-      if (w.daily) 'Método mensal',
+      w.daily ? 'Rentabilidade' : 'Dietz',
+      if (w.daily) 'Dietz',
       'Acumulado',
     ];
     return Column(
@@ -99,14 +99,14 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
           spacing: CntSpace.x4,
           children: [
             Text(
-              'Abra os períodos marcados com uma seta para conferir o cálculo.',
+              'Abra um período para ver o cálculo',
               style: t.caption.copyWith(color: c.textSecondary),
             ),
             CntPopover(
               announce: true,
               maxWidth: 400,
               builder: (_, node, toggle, _) => CntButton.ghost(
-                label: 'Como ler os resultados',
+                label: 'Metodologia',
                 icon: LucideIcons.info,
                 size: CntControlSize.sm,
                 focusNode: node,
@@ -427,12 +427,12 @@ Widget _guide(
       ),
       if (w.daily)
         Text(
-          'A rentabilidade combina os retornos de cada dia. O método mensal considera quanto tempo cada aporte ou resgate afetou o saldo. Os dois incluem os RDBs.',
+          'A rentabilidade combina os retornos de cada dia. Dietz modificado, mensal, considera quanto tempo cada aporte ou resgate afetou o saldo. Os dois incluem os RDBs.',
           style: t.label,
         ),
-      Text('Como ler as estimativas', style: t.bodyStrong),
+      Text('Estimativas', style: t.bodyStrong),
       Text(
-        'Quando falta uma cotação, o cálculo pode usar o último preço ou o custo da compra. Algumas oscilações podem ficar de fora. Proventos conhecidos são os pagamentos já registrados.',
+        'Quando falta uma cotação, o cálculo pode usar o último preço ou o custo da compra. Algumas variações podem ficar de fora. Proventos conhecidos são os pagamentos já registrados.',
         style: t.label,
       ),
       Text(

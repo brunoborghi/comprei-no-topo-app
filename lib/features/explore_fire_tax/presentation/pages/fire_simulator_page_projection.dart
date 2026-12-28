@@ -19,7 +19,6 @@ class _FireProjection extends StatelessWidget {
   Widget build(BuildContext context) => CntSectionCard(
     embedded: true,
     title: 'Projeção do patrimônio',
-    subtitle: 'Escolha o prazo para comparar o saldo com o valor necessário.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,

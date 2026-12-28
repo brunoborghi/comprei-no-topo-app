@@ -129,7 +129,7 @@ class IssuesView extends StatelessWidget {
                   Semantics(
                     header: true,
                     child: Text(
-                      'Para você conferir',
+                      'A conferir',
                       style: context.cntText.sectionTitle,
                     ),
                   ),
@@ -174,7 +174,7 @@ class IssuesView extends StatelessWidget {
         ? null
         : CntSectionCard(
             title: 'Atualizações automáticas',
-            subtitle: 'Estes avisos não exigem nenhuma ação da sua parte.',
+            subtitle: 'Sem ação da sua parte',
             child: CntDisclosureGroup(
               children: [
                 for (final kind in automatic)
@@ -194,7 +194,6 @@ class IssuesView extends StatelessWidget {
         if (daily != null && daily.months.isNotEmpty)
           CntSectionCard(
             title: 'Histórico de rentabilidade',
-            subtitle: 'Veja o retorno por mês ou ano e quais valores são estimativas.',
             collapsible: true,
             initiallyExpanded: false,
             child: ManagementReturnsTable(window: daily, masked: false),
@@ -245,7 +244,7 @@ Widget _review(
       Text(kind.effect, style: t.body.copyWith(color: c.textSecondary)),
       const SizedBox(height: CntSpace.x3),
       CntDisclosure(
-        title: 'Como conferir',
+        title: 'Conferência',
         initiallyExpanded: first,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -27,8 +27,7 @@ class _RiskObservations extends StatelessWidget {
         for (final k in ['sharpe', 'beta'])
           (
             title:
-                (k == 'beta' ? 'Reação à bolsa · ' : 'Retorno pelo risco · ') +
-                metric(row.metric(k)),
+                (k == 'beta' ? 'Beta · ' : 'Sharpe · ') + metric(row.metric(k)),
             note: RiskMetricsSummary.sampleCaption(row.metric(k)),
           ),
         if (row.scope == 'instrument')
@@ -47,7 +46,8 @@ class _RiskObservations extends StatelessWidget {
       showCntRightDrawer<void>(
         context: context,
         title: row.key.toString(),
-        subtitle: 'Oscilação anual · ${metric(row.volatility, percent: true)}',
+        subtitle:
+            'Volatilidade anual · ${metric(row.volatility, percent: true)}',
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -81,7 +81,7 @@ class _RiskObservations extends StatelessWidget {
               spacing: CntSpace.x3,
               children: [
                 Text(
-                  'Oscilação anual, retorno pelo risco (comparado ao CDI) e reação à bolsa (comparada ao Ibovespa). Cada indicador precisa de pelo menos 12 meses em comum.',
+                  'Volatilidade anual, Sharpe (contra o CDI) e Beta (contra o Ibovespa), com 12 meses em comum ou mais.',
                   style: t.label,
                 ),
                 Column(
@@ -94,7 +94,7 @@ class _RiskObservations extends StatelessWidget {
                         child: CntRecord(
                           title: Text(row.key.toString()),
                           subtitle: Text(
-                            'Oscilação anual · ${metric(row.volatility, percent: true)}',
+                            'Volatilidade anual · ${metric(row.volatility, percent: true)}',
                           ),
                           trailing: const CntIcon(
                             LucideIcons.chevronRight,
@@ -220,7 +220,7 @@ class _StressTestCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x1_5,
             children: [
-              Text('Como o cenário é calculado', style: t.bodyStrong),
+              Text('Metodologia', style: t.bodyStrong),
               Text(
                 fixed
                     ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'

@@ -34,11 +34,11 @@ import 'asset_perspectives.dart';
 import 'quick_composer_sheet.dart';
 import 'security_raiox_pane.dart';
 
-/// Liga e desliga a bancada. Só aparece no computador.
+/// Liga e desliga a tabela. Só aparece no computador.
 class BenchToggle extends StatelessWidget {
   const BenchToggle({super.key});
 
-  /// A bancada existe nesta largura e está ligada.
+  /// A tabela existe nesta largura e está ligada.
   static bool openOf(BuildContext context) =>
       fits(context) &&
       context.select<BenchCubit?, bool>((c) => c?.state.enabled ?? false);
@@ -53,7 +53,7 @@ class BenchToggle extends StatelessWidget {
     final open = openOf(context);
     return CntIconButton(
       icon: LucideIcons.table2,
-      tooltip: open ? 'Sair da bancada' : 'Abrir a bancada',
+      tooltip: open ? 'Fechar a tabela' : 'Abrir a tabela',
       selected: open,
       onPressed: () => context.read<BenchCubit>().setEnabled(!open),
     );
@@ -89,11 +89,11 @@ const _help = [
   (['G'], 'Ver no Mercado'),
   (['/'], 'Filtrar'),
   (['C'], 'Escolher colunas'),
-  (['L'], 'Trocar de lente'),
+  (['L'], 'Trocar de visão'),
   (['Esc'], 'Fechar o painel ou limpar o filtro'),
 ];
 
-/// O modo de trabalho de Meus ativos: tabela densa com as colunas da lente,
+/// O modo de trabalho de Meus ativos: tabela densa com as colunas da visão,
 /// atalhos e, em telas largas, o Raio-X ao lado.
 class AssetsBench extends StatefulWidget {
   const AssetsBench({
@@ -608,7 +608,7 @@ class _AssetsBenchState extends State<AssetsBench> {
                   CntKbdHint(['G'], 'mercado'),
                   CntKbdHint(['/'], 'filtrar'),
                   CntKbdHint(['C'], 'colunas'),
-                  CntKbdHint(['L'], 'lente'),
+                  CntKbdHint(['L'], 'visão'),
                   CntKbdHint(['Esc'], 'fechar'),
                 ],
               ),
@@ -636,7 +636,7 @@ class _AssetsBenchState extends State<AssetsBench> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x2,
             children: [
-              Text('Atalhos da bancada', style: context.cntText.sectionTitle),
+              Text('Atalhos da tabela', style: context.cntText.sectionTitle),
               for (final (keys, action) in _help)
                 MergeSemantics(
                   child: Row(
@@ -889,7 +889,7 @@ class _PanelSlotState extends State<_PanelSlot>
   }
 }
 
-/// As colunas da lente, com caixas de seleção. Cada mudança vale na hora.
+/// As colunas da visão, com caixas de seleção. Cada mudança vale na hora.
 class _ColumnPicker extends StatelessWidget {
   const _ColumnPicker(this.lens);
   final CntLens lens;
@@ -910,7 +910,7 @@ class _ColumnPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Colunas da lente ${lens.label}',
+          'Colunas da visão ${lens.label.toLowerCase()}',
           style: context.cntText.sectionTitle,
         ),
         for (final group in BenchGroup.values) ...[
@@ -935,7 +935,7 @@ class _ColumnPicker extends StatelessWidget {
         ],
         const SizedBox(height: CntSpace.x3),
         CntButton.quiet(
-          label: 'Restaurar padrão da lente',
+          label: 'Restaurar padrão',
           size: CntControlSize.sm,
           onPressed: stored == null
               ? null

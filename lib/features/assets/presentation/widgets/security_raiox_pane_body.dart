@@ -30,8 +30,8 @@ class _RaioXData {
 }
 
 enum _RaioXTab {
-  price('Preço'),
-  business('Negócio'),
+  price('Técnica'),
+  business('Fundamentalista'),
   income('Proventos'),
   movements('Movimentações');
 
@@ -39,7 +39,7 @@ enum _RaioXTab {
   final String label;
 }
 
-/// A parte da tela que muda com a lente. O cabeçalho e a posição ficam fora: a
+/// A parte da tela que muda com a visão. O cabeçalho e a posição ficam fora: a
 /// troca não os reconstrói nem mexe na rolagem.
 class _RaioXBody extends StatefulWidget {
   const _RaioXBody(this.data, {required this.onDesiredYield});
@@ -70,7 +70,7 @@ class _RaioXBodyState extends State<_RaioXBody> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data, asset = data.asset;
-    // Sem o cubit acima, vale a lente padrão.
+    // Sem o cubit acima, vale a visão padrão.
     final lens = _hasLens(asset)
         ? context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
               CntLens.business
@@ -103,7 +103,7 @@ class _RaioXBodyState extends State<_RaioXBody> {
   }
 }
 
-/// As abas de uma lente, a começar pela dela. A troca de lente volta a ela.
+/// As abas de uma visão, a começar pela dela. A troca de visão volta a ela.
 class _RaioXTabs extends StatefulWidget {
   const _RaioXTabs({
     super.key,

@@ -125,7 +125,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
               CntSectionCard(
                 embedded: true,
                 title: 'Curva de juros',
-                subtitle: 'Prefixado, juro real e inflação implícita por prazo. A curva pode incluir valores de referência.',
+                subtitle: 'Prefixado, juro real e inflação implícita · pode incluir valores de referência',
                 loadingPlaceholder: macro == null
                     ? const CntBone(1, 260)
                     : null,

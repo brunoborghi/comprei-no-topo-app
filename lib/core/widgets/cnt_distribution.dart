@@ -83,7 +83,7 @@ class CntDistribution extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x4,
           children: [
-            CntReadoutText(readout),
+            ?CntReadoutText.optional(context, readout),
             _board(context, box.maxWidth, closed, readout),
           ],
         );

@@ -91,8 +91,8 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
           children: [
             Text(
               charts.length == 1
-                  ? 'Das vendas à base · ${_modeTabs[chosen]}'
-                  : 'Das vendas à base',
+                  ? 'Composição da base · ${_modeTabs[chosen]}'
+                  : 'Composição da base',
               style: context.cntText.bodyStrong,
             ),
             if (charts.length > 1)
@@ -105,7 +105,7 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
               ),
           ],
         ),
-        CntWaterfall(title: 'Das vendas à base, $name', steps: steps),
+        CntWaterfall(title: 'Composição da base, $name', steps: steps),
         if (balance['estimate'] case final num estimate)
           Text(
             'Imposto estimado sobre a base: ${_money(estimate)}.',

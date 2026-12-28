@@ -85,8 +85,8 @@ class ChartCellBoard extends StatefulWidget {
   /// Uma célula por extenso, para o leitor de tela.
   final String Function(int cell) describe;
 
-  /// Nulo é o repouso.
-  final Widget Function(BuildContext context, int? cell) reading;
+  /// Nulo é o repouso. Sem leitura, não ocupa espaço.
+  final Widget? Function(BuildContext context, int? cell) reading;
   final ChartTable Function() table;
   final ChartLead? lead;
 
@@ -247,15 +247,22 @@ class _ChartCellBoardState extends State<ChartCellBoard> {
         else ...[
           ListenableBuilder(
             listenable: _cell,
-            builder: (context, _) => widget.reading(context, _cell.current),
+            builder: (context, _) =>
+                switch (widget.reading(context, _cell.current)) {
+                  final reading? => Padding(
+                    padding: const EdgeInsets.only(bottom: CntSpace.x3),
+                    child: reading,
+                  ),
+                  null => const SizedBox.shrink(),
+                },
           ),
           if (widget.controls case final controls?)
             Padding(
-              padding: const EdgeInsets.only(top: CntSpace.x3),
+              padding: const EdgeInsets.only(bottom: CntSpace.x3),
               child: Align(alignment: Alignment.centerLeft, child: controls),
             ),
         ],
-        const SizedBox(height: CntSpace.x3),
+        if (_table) const SizedBox(height: CntSpace.x3),
         if (_table)
           _ChartTableView(widget.table(), height: widget.canvas.height)
         else ...[

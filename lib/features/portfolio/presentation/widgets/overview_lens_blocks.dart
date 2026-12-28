@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Os blocos da Visão geral que mudam de lugar com a lente.
+/// Os blocos da Visão geral que mudam de lugar com a visão.
 enum OverviewBlock {
   returns,
   monthlyReturns,
@@ -17,8 +17,8 @@ enum OverviewBlock {
   positions,
   health;
 
-  /// Os seis primeiros são os da lente (`lentes.md` 3). Os demais vêm depois: a
-  /// lente muda a ordem e não esconde nada.
+  /// Os seis primeiros são os da visão (`lentes.md` 3). Os demais vêm depois: a
+  /// visão muda a ordem e não esconde nada.
   static List<OverviewBlock> order(CntLens lens) => switch (lens) {
     CntLens.price => const [
       returns,
@@ -45,12 +45,12 @@ enum OverviewBlock {
   };
 }
 
-/// A lente da tela. Sem [LensCubit] acima, vale a padrão.
+/// A visão da tela. Sem [LensCubit] acima, vale a padrão.
 CntLens overviewLens(BuildContext context) =>
     context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
     CntLens.business;
 
-/// Põe os blocos na ordem da lente. Só ele se reconstrói na troca: cada bloco
+/// Põe os blocos na ordem da visão. Só ele se reconstrói na troca: cada bloco
 /// muda de lugar com a mesma chave e o mesmo estado.
 class OverviewLensBlocks extends StatelessWidget {
   const OverviewLensBlocks({super.key, required this.blocks});

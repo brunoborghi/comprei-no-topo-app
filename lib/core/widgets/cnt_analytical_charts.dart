@@ -239,7 +239,7 @@ class CntStackedDividendsChart extends StatelessWidget {
         '${CntFormat.brl(expected)} previstos';
     final average = averageBrl;
     return CntChartFrame(
-      title: 'Proventos por mês',
+      title: 'Proventos mensais',
       height: height,
       loading: loading,
       labels: [for (final p in data) p.monthLabel],
@@ -359,7 +359,7 @@ class CntAnnualDividendsChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
-      title: 'Proventos por ano',
+      title: 'Proventos anuais',
       height: height,
       loading: loading,
       labels: [for (final p in data) p.yearLabel],
@@ -428,7 +428,7 @@ class CntMonthlyComparisonBarChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
-      title: 'Proventos por mês, em dois períodos',
+      title: 'Proventos mensais, em dois períodos',
       height: height,
       loading: loading,
       labels: [for (final p in data) p.monthLabel],
@@ -758,7 +758,7 @@ class CntFireProjectionChart extends StatelessWidget {
           ),
         ],
         CntSeries(
-          'Valor necessário',
+          'Patrimônio alvo',
           c.textSecondary,
           (_) => fireTargetBrl,
           legendLabel: 'Meta',

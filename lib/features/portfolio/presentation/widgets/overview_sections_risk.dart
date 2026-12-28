@@ -1,7 +1,7 @@
 part of 'overview_sections.dart';
 
 /// Up to three risk signals. The full set stays in Risco e metas, except for
-/// the loss in a bad month, which only appears here.
+/// the monthly VaR, which only appears here.
 class PortfolioHealthRiskCard extends StatelessWidget {
   final RiskReport? report;
   final ReturnReport? returnReport;
@@ -45,8 +45,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       caption: summary == null ? null : Text(caption),
     );
     return CntSectionCard(
-      title: 'Saúde e risco da carteira',
-      subtitle: 'Como o dinheiro está distribuído e quanto costuma variar',
+      title: 'Risco',
       action: CntActionLink(
         label: 'Ver risco',
         onTap: () => context.go(AppDestination.risco.path),
@@ -58,7 +57,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
             value: Text(PortfolioRiskMetrics.diversification(metrics.hhi)),
             caption: metrics.hhi <= 0
                 ? 'Sem saldo para calcular'
-                : 'As 3 maiores somam ${CntFormat.percent(metrics.topThreePct, decimals: 1)}',
+                : 'Top 3: ${CntFormat.percent(metrics.topThreePct, decimals: 1)}',
             detail: PortfolioRiskMetrics.diversificationDetail(metrics.hhi),
             tone: metrics.hhi >= 2500 ? CntTone.warning : null,
           ),
@@ -78,8 +77,8 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               tone: true,
             ),
             caption: volatility == null
-                ? 'Depende da oscilação anual'
-                : 'Pode passar em 5 de cada 100 meses',
+                ? 'Depende da volatilidade anual'
+                : '95% de confiança',
           ),
         ],
       ),

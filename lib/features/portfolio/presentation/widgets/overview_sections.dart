@@ -122,7 +122,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
 
   int get _count => summary?.costBasis?.count ?? (partial ? 0 : assetCount);
 
-  /// Os indicadores da faixa também aparecem num bloco, na lente em que a faixa
+  /// Os indicadores da faixa também aparecem num bloco, na visão em que a faixa
   /// não os traz.
   Widget get investedMetric => CntMetric(
     loadingArea: SkeletonArea.overview,
@@ -186,7 +186,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
           : noProjection
           ? const Text('Projeção indisponível')
           : announcedOnly
-          ? const Text('Já anunciados, ainda não pagos')
+          ? const Text('Já anunciados')
           : Wrap(
               spacing: CntSpace.x1,
               children: [
@@ -196,7 +196,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                   maxLines: null,
                 ),
                 Text(
-                  '${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
+                  'DY ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)}',
                 ),
               ],
             ),
@@ -342,7 +342,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                   children: [hero, const CntLensSwitch()],
                 ),
         ),
-        // Só a faixa acompanha a lente. O valor principal é o mesmo nas duas.
+        // Só a faixa acompanha a visão. O valor principal é o mesmo nas duas.
         Builder(
           builder: (context) => CntStatStrip(
             children: switch (overviewLens(context)) {
