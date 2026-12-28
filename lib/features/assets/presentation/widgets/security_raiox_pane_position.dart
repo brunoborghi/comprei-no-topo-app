@@ -55,10 +55,13 @@ class _OwnedPosition extends StatelessWidget {
                   ].join(' · '),
           )
         else ...[
-          CntStatStrip(
-            // Quatro colunas encurtariam os valores no painel.
-            minItemWidth: fixed ? 200 : 136,
-            children: fixed ? _bond(context) : _listed(context),
+          LayoutBuilder(
+            // Colunas estreitas abreviam o saldo no painel largo. No celular,
+            // duas colunas ainda cabem com os valores inteiros.
+            builder: (context, box) => CntStatStrip(
+              minItemWidth: fixed || box.maxWidth > 400 ? 240 : 136,
+              children: fixed ? _bond(context) : _listed(context),
+            ),
           ),
           if (fixed) CntKeyValueList(children: _contract(context)),
         ],
