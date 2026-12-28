@@ -195,10 +195,10 @@ Especificação em [graficos.md](graficos.md) 4. Cada um com tabela de dados, te
 
 **PR 6B**
 
-- [ ] 6.6 `CntCorrelationMatrix`, com a frase de leitura e a variante em lista (G7, M6).
-- [ ] 6.7 `CntHeatGrid`.
-- [ ] 6.8 `CntWaterfall`.
-- [ ] 6.9 `CntTreemap` e `lib/core/utils/cnt_treemap_layout.dart`, com teste de proporção e de estabilidade.
+- [x] 6.6 `CntCorrelationMatrix`, com a frase de leitura e a variante em lista (G7, M6).
+- [x] 6.7 `CntHeatGrid`.
+- [x] 6.8 `CntWaterfall`.
+- [x] 6.9 `CntTreemap` e `lib/core/utils/cnt_treemap_layout.dart`, com teste de proporção e de estabilidade.
 
 ## 7. TradingView no tema
 
@@ -732,3 +732,29 @@ Os gráficos foram vistos em imagens com a fonte real, nos dois temas, em alto c
 | 6.5 | Não mostra valor, então não há o que mascarar. As iniciais usam `axis`, de 11 px, para caber em 128 px. Sem largura, pulam de dois em dois ou mais | Confirmar os 11 px |
 
 Conferência visual: as cinco histórias com texto real, por captura de teste, em 800 px no escuro, 390 px no claro a 100% e a 200%, 390 px no escuro com alto contraste, densidade compacta e valores ocultos, e três delas em 1200 px no claro com os mesmos ajustes. Hover, foco e tabela só foram conferidos em teste. Não houve conferência no navegador, em aparelhos, em 768 e 1440 px nem medida de quadros.
+
+### Onda 6, PR 6B
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 6.6 a 6.9 | Os arquivos ficam em `lib/core/widgets`, e não em `lib/core/widgets/charts`, junto dos demais. Leitura, foco, teclado, rolagem e tabela são de `ChartCellBoard`, em `cnt_chart_cells.dart`. As contas estão em `lib/core/utils` | Corrigir graficos.md 4 |
+| 6.6 a 6.9 | O tooltip só existe no mapa de posições, como a seção 4 pede. Nos outros, a leitura acima do desenho segue o ponteiro com o mesmo dado | Confirmar |
+| 6.6 a 6.9 | Não há entrada animada nem medição de intervalo: a seção 2 as descreve para linha e barra no tempo | Confirmar |
+| 6.6 | O coeficiente continua à vista com valores ocultos: não é dinheiro. tokens.md 4.3 diz que toda célula fica em `elevated` | Corrigir tokens.md 4.3 |
+| 6.6 | Os nomes das colunas ficam embaixo do triângulo, encostados nas células. Sem o número, a célula negativa tem hachura e a legenda explica | Nenhum |
+| 6.6 | A lista é escolha da tela (`layout`), e não troca sozinha pela largura | 8.4 |
+| 6.7 | O número do previsto fica sobre a cor lisa, com a hachura em volta: sobre as linhas ele perderia contraste | Nenhum |
+| 6.7 | Os totais somam só o realizado, como na tela atual. Mês com recebido e previsto usa a cor do recebido e um asterisco | Nenhum |
+| 6.7 | A frequência e a média por mês do mapa atual não têm lugar na grade. A linha tem só uma segunda linha de texto (`detail`) | Decidir na 8.3 |
+| 6.7 | O cabeçalho dos meses não fica preso na rolagem vertical | Nenhum |
+| 6.8 | A lista vale abaixo de 420 px ou quando cada passo tem menos de 84 px. O total é calculado, e um total no meio é subtotal. O começo usa a cor das parcelas que somam | Nenhum |
+| 6.8 | Na lista, a linha de ligação para no texto, para não o cortar | Nenhum |
+| 6.9 | A área do grupo, com o nome dentro, é proporcional ao saldo. Dentro do grupo a proporção é exata. Entre grupos, o nome e os vãos tiram alguns pontos | Nenhum |
+| 6.9 | Uma posição pequena sozinha não vira "Outros", e "Outros" pode ficar menor que 24 px: somar mais uma esconderia uma posição que cabe. A lista abre pelo teclado e os itens estão na tabela | Confirmar |
+| 6.9 | Duas posições de saldo quase igual podem trocar de lugar de um dia para o outro | Nenhum |
+| 6.9 | O texto só aparece quando o código e a variação cabem. Sem texto, a queda tem hachura | Nenhum |
+| 6.9 | BDRs no tema claro (`#2C8396`) dá 4,38:1 com branco e menos com a tinta escura. No modo classe, a célula recebe de 2% em 2% a tinta do texto até 4,5:1. A legenda mantém a cor do token | Decidir se o token muda |
+| 6.9 | A variação de "Outros" não é mostrada. A ponta da escala é 3% por padrão, e a tela passa outra para o mês e para 12 meses (`changeRange`) | 8.1 |
+| 6.9 | O nome da classe não vai em maiúsculas: "FIIs" viraria "FIIS" | Nenhum |
+
+Conferência visual em imagens geradas por teste com o texto real: 800 px nos dois temas, 390 px a 200% no escuro e 1200 px em alto contraste no claro, além de foco, tooltip e tabela. A densidade compacta e os valores ocultos só têm teste. Não houve conferência no navegador, em aparelhos nem em `--profile`, e as telas não foram alteradas.

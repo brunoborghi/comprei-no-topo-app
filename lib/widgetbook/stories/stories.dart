@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/widgetbook/stories/action_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/brand_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/chart_new_a_stories.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/chart_new_b_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/chart_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/data_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/feedback_stories.dart';
@@ -21,4 +22,5 @@ final catalogStories = <CatalogStory>[
   ...brandStories,
   ...chartStories,
   ...chartNewAStories,
+  ...chartNewBStories,
 ];
