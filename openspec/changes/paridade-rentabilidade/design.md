@@ -229,3 +229,16 @@ Limite: a classe soma saldos, então continua recebendo a variação desses ativ
 - No app, `classReturns` é uma lista tipada com busca por rótulo: a regra de arquitetura não aceita `Map` de objetos na entidade.
 - O rótulo de `ptax_cost` é "Custo convertido pelo dólar oficial": o teste de textos exibidos não aceita a sigla.
 - Sem evidência visual da linha da classe; o teste de widget cobre 320, 390 e 1440.
+
+### Onda 7
+- A comparação registrada em `validacao.md` foi feita à mão, com os números lidos das duas telas. `tool/parity/compare.cjs` existe e tem teste, mas não foi usado na rodada.
+- O script não compara Stocks EUA: sai como "moeda diferente". A comparação em dólar derivada do livro foi feita à parte, só com preço.
+- Três defeitos achados na validação foram corrigidos fora das ondas (API #71): provento parcelado contado em dobro, preço do Tesouro sem snapshot recente e mês com posição aberta e fechada.
+- O item 7.4 foi conferido pela resposta da API, não na tela do app.
+
+### Onda 8
+- Mês com perna de conversão segue no cálculo anterior.
+- A base da renda de um mês sem base positiva é o maior valor da posição no mês.
+- O bloqueio `invalid_rate` deixa de ocorrer em ativo encadeado: o fator nunca é negativo. O teste que o esperava foi trocado pelo da perda real.
+- O mês da troca de código tem uma linha em cada código e conta como um mês só.
+- O catálogo tem só IRCP para IRS.

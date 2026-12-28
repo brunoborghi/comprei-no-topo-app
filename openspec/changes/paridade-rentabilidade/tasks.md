@@ -79,16 +79,16 @@ Depende das Ondas 3 e 5.
 
 Achados da validação (Onda 7). Depende da Onda 6. Só API.
 
-- [ ] 8.1 Testes de D8.1 em `ManagementInstrumentsTests`: compra grande no fim do mês depois de uma alta; posição aberta e fechada no mês com lucro; mês sem negócio igual ao de hoje.
-- [ ] 8.2 Âncoras por negócio em `ObservedReturns` e taxa do mês encadeada em `ManagementInstruments` (D8.1).
-- [ ] 8.3 Teste e regra de D8.2: ativo com meses marcados a custo usa os negócios e a marcação final.
-- [ ] 8.4 Teste e regra de D8.3: catálogo de mudança de código e histórico do antecessor na linha do sucessor.
-- [ ] 8.5 Rótulo `predecessor` no app (`return_reasons.dart`), com teste.
-- [ ] 8.6 Aceite comum da API e do app.
+- [x] 8.1 Testes de D8.1 em `ManagementInstrumentsTests`: compra grande no fim do mês depois de uma alta; posição aberta e fechada no mês com lucro; mês sem negócio igual ao de hoje.
+- [x] 8.2 Âncoras por negócio em `ObservedReturns` e taxa do mês encadeada em `ManagementInstruments` (D8.1).
+- [x] 8.3 Teste e regra de D8.2: ativo com meses marcados a custo usa os negócios e a marcação final.
+- [x] 8.4 Teste e regra de D8.3: catálogo de mudança de código e histórico do antecessor na linha do sucessor.
+- [x] 8.5 Rótulo `predecessor` no app (`return_reasons.dart`), com teste.
+- [x] 8.6 Aceite comum da API e do app.
 
 ## 7. Validação
 
-- [ ] 7.1 `tool/parity/compare.cjs` e entrada ignorada pelo Git (D7), com teste em `node --test`.
-- [ ] 7.2 Deploy da API e do app; `POST /api/v1/portfolio/reconcile` (titular).
-- [ ] 7.3 Rodar a comparação e escrever `validacao.md`: grupos dentro e fora da tolerância, com a causa de cada exceção, sem valores do titular.
+- [x] 7.1 `tool/parity/compare.cjs` e entrada ignorada pelo Git (D7), com teste em `node --test`.
+- [x] 7.2 Deploy da API e do app; `POST /api/v1/portfolio/reconcile` (titular).
+- [x] 7.3 Rodar a comparação e escrever `validacao.md`: grupos dentro e fora da tolerância, com a causa de cada exceção, sem valores do titular.
 - [ ] 7.4 Conferir no app: toda classe com posição mostra rentabilidade ou o motivo; nenhum ativo dos EUA com custo ausente; Tesouro com saldo.
