@@ -51,6 +51,9 @@ void main() {
     await show(tester, overcomeCloses);
     expect(find.text('10/07/2025'), findsOneWidget);
     expect(find.text('Superada em 14 meses'), findsOneWidget);
+    // O nome é só para o leitor de tela: o indicador acima já o mostra.
+    expect(find.text('Compras perto da máxima'), findsNothing);
+    expect(find.bySemanticsLabel('Compras perto da máxima'), findsOneWidget);
   });
 
   testWidgets('em travessia, com o tempo decorrido', (tester) async {

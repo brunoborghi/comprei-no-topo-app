@@ -112,9 +112,10 @@ void main() {
             line: journeyLineSource,
             tops: journeyTopsSource,
             history: journeyHistory,
+            onReevaluate: journeyReevaluate,
             notices: {
-              JourneyTab.line: journeyLineNotice,
-              JourneyTab.tops: journeyTopsNotice,
+              JourneyTab.line: journeyPricesNotice,
+              JourneyTab.tops: journeyPricesNotice,
             },
           ),
         ),
@@ -138,7 +139,11 @@ void main() {
     expect(find.text('1 superado.'), findsOneWidget);
     // O alto conta a mesma avaliação.
     expect(find.text('topo superado'), findsOneWidget);
-    expect(find.text('Reavaliar'), findsOneWidget);
+    // No rodapé, abaixo das peças.
+    expect(
+      tester.getTopLeft(find.text('Reavaliar')).dy,
+      greaterThan(tester.getBottomLeft(find.byType(CntCrossingFrame)).dy),
+    );
     await tester.tap(find.byType(CntCrossingFrame));
     expect(opened, ['WEGE3']);
     expect(tester.takeException(), isNull);

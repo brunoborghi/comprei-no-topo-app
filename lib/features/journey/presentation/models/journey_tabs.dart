@@ -93,6 +93,7 @@ class JourneySources {
     this.notices = const {},
     this.note,
     this.steps,
+    this.onReevaluate,
     this.onEditSteps,
     this.onCloseMonth,
   }) : assert(income == null || onEditSteps != null),
@@ -119,6 +120,9 @@ class JourneySources {
 
   /// No máximo dois, do mais ao menos importante.
   final List<JourneyStepLink> Function(BuildContext context)? steps;
+
+  /// A ação do rodapé de Topos que pede os preços de novo. Nula, não aparece.
+  final VoidCallback? Function(BuildContext context)? onReevaluate;
 
   /// Abre o editor de degraus.
   final void Function(BuildContext context)? onEditSteps;

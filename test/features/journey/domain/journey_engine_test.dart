@@ -175,17 +175,46 @@ void main() {
             (month: '2024-01', total: 10),
             (month: '2024-06', total: 50),
             (month: '2024-07', total: 50),
-            (month: '2024-08', total: 51),
+            (month: '2024-08', total: 60),
             (month: '2024-09', total: 0),
-            (month: '2025-02', total: 60),
+            (month: '2025-02', total: 72),
           ],
         ),
         JourneyKind.incomeRecord,
       );
       expect(found.map((p) => (p.id, p.date, p.amountBrl)), [
-        ('income-record/2024-08', day(2024, 8, 31), 51.0),
-        ('income-record/2025-02', day(2025, 2, 28), 60.0),
+        ('income-record/2024-08', day(2024, 8, 31), 60.0),
+        ('income-record/2025-02', day(2025, 2, 28), 72.0),
       ]);
+    });
+
+    /// Os meses com marco, com o primeiro provento um ano antes.
+    List<String> records(List<double> totals) => [
+      for (final pin in pins(
+        journeyInput(
+          incomeMonths: [
+            (month: '2023-01', total: 100),
+            for (final (i, total) in totals.indexed)
+              (month: '2024-0${i + 1}', total: total),
+          ],
+        ),
+        JourneyKind.incomeRecord,
+      ))
+        pin.id.split('/').last,
+    ];
+
+    test('19% acima do recorde anterior não marca; 20% marca', () {
+      expect(records([119]), isEmpty);
+      expect(records([119.99]), isEmpty);
+      expect(records([120]), ['2024-01']);
+    });
+
+    test('a comparação é com o maior mês, tenha virado marco ou não', () {
+      // Altas de 10%: nenhuma marca, mesmo passando de 120.
+      expect(records([110, 121, 133]), isEmpty);
+      // 150 é 50% acima do primeiro mês, e só 13% acima do maior.
+      expect(records([110, 121, 133, 150]), isEmpty);
+      expect(records([110, 121, 133, 90, 160]), ['2024-05']);
     });
 
     test('no mês corrente, a data não passa de hoje; o futuro não conta', () {

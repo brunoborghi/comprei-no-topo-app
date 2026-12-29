@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -14,12 +15,20 @@ import 'package:material_ui/material_ui.dart';
 /// A aba Topos, o museu: as compras perto da máxima, em travessia e superadas.
 /// É um sliver, para `CntPageScaffold.slivers`.
 class JourneyTopsTab extends StatefulWidget {
-  const JourneyTopsTab(this.view, {super.key, required this.onOpen});
+  const JourneyTopsTab(
+    this.view, {
+    super.key,
+    required this.onOpen,
+    this.onReevaluate,
+  });
 
   final JourneyTopsView view;
 
   /// Abre o Raio-X do ativo.
   final ValueChanged<String> onOpen;
+
+  /// Pede os preços de novo. Nula, a ação não aparece no rodapé.
+  final VoidCallback? onReevaluate;
 
   static const _gap = CntSpace.x4, _frameMin = 300.0;
 
@@ -77,7 +86,10 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
               sliver: _grid(items, from),
             ),
           ],
-        if (crossing.isNotEmpty || overcome.isNotEmpty || notEvaluated > 0)
+        if (crossing.isNotEmpty ||
+            overcome.isNotEmpty ||
+            notEvaluated > 0 ||
+            widget.onReevaluate != null)
           SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,7 +101,19 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
                     'entram compras feitas perto da máxima.',
                     style: t.label,
                   ),
-                if (notEvaluated > 0) _NotEvaluated(notEvaluated),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: CntSpace.x3,
+                  children: [
+                    if (notEvaluated > 0) _NotEvaluated(notEvaluated),
+                    if (widget.onReevaluate case final onReevaluate?)
+                      CntButton.quiet(
+                        label: 'Reavaliar',
+                        size: CntControlSize.sm,
+                        onPressed: onReevaluate,
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

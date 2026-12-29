@@ -59,7 +59,7 @@ JourneyTabState<JourneyTopsView> journeyTopsSource(BuildContext context) =>
     );
 
 /// O andamento da avaliação e o que não pôde ser avaliado.
-Widget? journeyLineNotice(BuildContext context) {
+Widget? journeyPricesNotice(BuildContext context) {
   final cubit = context.watch<JourneyTopsCubit>();
   return switch (cubit.state) {
     JourneyTopsEvaluating(:final done, :final total) => Text(
@@ -83,22 +83,17 @@ Widget? journeyLineNotice(BuildContext context) {
   };
 }
 
-/// O mesmo, e a ação de pedir os preços de novo.
-Widget? journeyTopsNotice(BuildContext context) {
-  final cubit = context.watch<JourneyTopsCubit>();
-  return switch (cubit.state) {
-    JourneyTopsEvaluated(failed: 0) => Align(
-      alignment: Alignment.centerRight,
-      child: CntButton.ghost(
-        label: 'Reavaliar',
-        icon: CntIcons.refresh,
-        size: CntControlSize.sm,
-        onPressed: cubit.reevaluate,
-      ),
-    ),
-    _ => journeyLineNotice(context),
-  };
-}
+/// Pede os preços de novo, depois de todos avaliados. Com falha, o aviso já tem
+/// a ação dele.
+VoidCallback? journeyReevaluate(BuildContext context) =>
+    context.select(
+      (JourneyTopsCubit cubit) => switch (cubit.state) {
+        JourneyTopsEvaluated(failed: 0) => true,
+        _ => false,
+      },
+    )
+    ? context.read<JourneyTopsCubit>().reevaluate
+    : null;
 
 JourneyTabState<JourneyIncomeView> journeyIncomeSource(BuildContext context) {
   final voice = CntVoice.of(context);
