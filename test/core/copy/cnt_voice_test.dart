@@ -38,6 +38,45 @@ void main() {
     expect(CntVoiceCopy.missingPage, 'Página não encontrada.');
   });
 
+  test('marcos da Travessia, nas duas vozes', () {
+    List<String> texts(CntVoiceCopy voice) => [
+      voice.journeyStart,
+      voice.firstIncome,
+      voice.wealthSummit(1),
+      voice.wealthSummit(3),
+      voice.incomeRecord,
+      voice.investingYears(1),
+      voice.investingYears(3),
+      voice.everyMonth,
+      voice.quietYear,
+    ];
+    final dry = texts(const CntVoiceCopy());
+    final playful = texts(const CntVoiceCopy(playful: true));
+    expect(dry, [
+      'Primeira compra',
+      'Primeiro provento recebido',
+      'Novo topo do patrimônio',
+      '3 meses seguidos de novo topo',
+      'Mês recorde de proventos',
+      '1 ano investindo',
+      '3 anos investindo',
+      'Aportes em todos os meses.',
+      'Nenhum marco neste ano',
+    ]);
+    expect(playful, [
+      'Onde tudo começou. Provavelmente no topo',
+      'O primeiro pingou. Guarde o comprovante',
+      'Novo topo. Desta vez ele é seu',
+      '3 meses seguidos no topo. Não se acostume',
+      'Recorde de proventos. O boleto agradece',
+      '1 ano. E ainda aqui',
+      '3 anos. E ainda aqui',
+      'Doze de doze. Nem a academia viu isso.',
+      'Ano calmo. Acontece',
+    ]);
+    expect([...dry, ...playful].join(), isNot(contains(r'R$')));
+  });
+
   testWidgets('o texto muda na hora e, sem preferência, vale o padrão', (
     tester,
   ) async {

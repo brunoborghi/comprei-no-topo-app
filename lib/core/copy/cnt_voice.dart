@@ -30,6 +30,39 @@ final class CntVoiceCopy {
   /// O nome do momento no cursor do gráfico do topo. Nulo, o cursor não nomeia.
   String? moment(CntSummitPhase? phase) => playful ? phase?.label : null;
 
+  // Marcos da Travessia. Nenhum cita valor em reais.
+  String get journeyStart =>
+      playful ? 'Onde tudo começou. Provavelmente no topo' : 'Primeira compra';
+
+  String get firstIncome => playful
+      ? 'O primeiro pingou. Guarde o comprovante'
+      : 'Primeiro provento recebido';
+
+  /// [months] seguidos que terminaram em novo topo.
+  String wealthSummit(int months) => switch ((months, playful)) {
+    (1, true) => 'Novo topo. Desta vez ele é seu',
+    (1, false) => 'Novo topo do patrimônio',
+    (_, true) => '$months meses seguidos no topo. Não se acostume',
+    (_, false) => '$months meses seguidos de novo topo',
+  };
+
+  String get incomeRecord => playful
+      ? 'Recorde de proventos. O boleto agradece'
+      : 'Mês recorde de proventos';
+
+  String investingYears(int years) {
+    final span = years == 1 ? '1 ano' : '$years anos';
+    return playful ? '$span. E ainda aqui' : '$span investindo';
+  }
+
+  /// Aporte em cada um dos doze meses do ano.
+  String get everyMonth => playful
+      ? 'Doze de doze. Nem a academia viu isso.'
+      : 'Aportes em todos os meses.';
+
+  String get quietYear =>
+      playful ? 'Ano calmo. Acontece' : 'Nenhum marco neste ano';
+
   /// Não depende da preferência.
   static const missingPage = 'Página não encontrada.';
 }
