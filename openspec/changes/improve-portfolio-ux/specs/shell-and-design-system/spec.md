@@ -50,14 +50,14 @@ O catálogo local SHALL reproduzir sem produção os estados críticos dos compo
 
 #### Scenario: Cobertura isolada de temas e escalas
 - **WHEN** a equipe abre o catálogo de componentes
-- **THEN** consegue reproduzir dados ausentes, zero, falha, máscara e escrita incerta em grafite, papel e respectivas variantes de alto contraste com os cinco passos de texto do produto
+- **THEN** consegue reproduzir dados ausentes, zero, falha, máscara e escrita incerta nos temas grafite sóbrio e claro neutro e nas respectivas variantes de alto contraste com os cinco passos de texto do produto
 
 
 ### Requirement: Busca e filtros responsivos
 O aplicativo SHALL compartilhar a barra de busca e filtros entre Explorar Ativos, Meus Ativos, Proventos e Extrato, Notícias e Calendário, preservando os critérios específicos de cada consulta.
 
 #### Scenario: Espaçamento de rótulos e ajuda
-- **WHEN** o painel está aberto em 390 ou 1200 dp, em Papel quente ou Grafite sóbrio
+- **WHEN** o painel está aberto em 390 ou 1200 dp, no tema claro neutro ou grafite sóbrio
 - **THEN** reservar 10 dp entre o título do grupo e suas opções, 8 dp entre linhas de opções, 20 dp entre grupos empilhados ou 32 dp entre colunas e 32 dp para o divisor antes das ações
 - **AND** no Calendário a explicação dos eventos macroeconômicos ocupa linha própria abaixo da seleção de carteira, com altura de linha de 1,5 e sem sobreposição
 
@@ -77,7 +77,7 @@ O aplicativo SHALL compartilhar a barra de busca e filtros entre Explorar Ativos
 
 #### Scenario: Navegação e densidade na aplicação completa
 - **WHEN** a aplicação autenticada oferece as abas de Notícias, Extrato ou Explorar em largura inferior a 768 dp
-- **THEN** os destinos quebram em linhas e a aba ativa permanece identificável sem rolagem lateral
+- **THEN** as abas ficam em uma linha, rolam na horizontal quando não cabem e a aba ativa permanece identificável
 - **AND** a barra reserva 48 dp para busca e abertura dos filtros, e os botões do painel mantêm pelo menos 44 dp de altura independentemente da densidade do navegador
 - **AND** com 840 dp úteis no Buscador e escala padrão, a consulta é apresentada em tabela mesmo com a navegação lateral aberta
 

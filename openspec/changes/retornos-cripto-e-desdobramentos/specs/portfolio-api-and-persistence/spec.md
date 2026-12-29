@@ -30,6 +30,6 @@ Quando o contexto de mercado declara que os fechamentos mensais são ajustados p
 - **AND** os meses a partir do lançamento são calculados sem `split_basis`
 
 #### Scenario: Evento não conciliado
-- **GIVEN** um evento de mercado com a posição aberta sem lançamento correspondente no livro, ou um lançamento no livro sem evento de mercado
+- **GIVEN** um evento de mercado com a posição aberta sem lançamento correspondente no livro, ou um lançamento no livro, dentro da faixa coberta pelo feed do ticker, sem evento de mercado
 - **WHEN** o relatório é construído
 - **THEN** todos os meses do ativo com fechamento de mercado têm saldo nulo e motivo `split_basis`, inclusive os anteriores ao evento

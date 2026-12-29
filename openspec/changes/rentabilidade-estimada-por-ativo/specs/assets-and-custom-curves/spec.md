@@ -1,6 +1,6 @@
 # Spec Delta: assets-and-custom-curves
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: Origem da rentabilidade por ativo
 `Meus ativos` e o Raio-X MUST exibir a rentabilidade do ativo a partir de `managementScope.instruments` quando o relatório trouxer o bloco, e a partir do acumulado da série estrita quando não trouxer. O app MUST NOT recalcular a rentabilidade nem substituí-la pela variação sobre o custo.
@@ -15,8 +15,6 @@
 - **GIVEN** um relatório sem `managementScope.instruments`
 - **WHEN** a carteira é lida
 - **THEN** a rentabilidade por ativo é a mesma de antes desta mudança
-
-## ADDED Requirements
 
 ### Requirement: Qualidade e motivo da rentabilidade no Raio-X
 O Raio-X MUST indicar quando a rentabilidade do ativo é estimada e, quando ela está indisponível, MUST informar o motivo recebido da API.

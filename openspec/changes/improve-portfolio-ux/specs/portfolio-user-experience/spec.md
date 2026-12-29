@@ -193,11 +193,7 @@ A aplicação SHALL manter as opções alcançáveis por toque e teclado, com es
 - **THEN** o foco é visível, a seleção tem sinal adicional à cor de fundo e é anunciada por tecnologia assistiva
 
 ### Requirement: Escopo administrativo visível
-A área administrativa SHALL diferenciar monitoramento e alteração de dados globais sem ampliar permissões.
-
-#### Scenario: V12 consulta e revisão
-- **WHEN** um administrador inicia a revisão de uma operação global em ambiente de teste
-- **THEN** o escopo, ambiente e efeito aparecem antes da confirmação e cancelar mantém os dados intactos
+A área administrativa SHALL ser oferecida só a administradores, sem ampliar permissões.
 
 #### Scenario: V12 perfil comum
 - **WHEN** um usuário sem privilégio administrativo abre Mais ou a busca

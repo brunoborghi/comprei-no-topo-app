@@ -1,16 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Independência financeira começa pela resposta
-A tela MUST abrir com o prazo, o valor necessário e o aporte considerado em uma frase. O valor necessário MUST NOT ser nomeado como patrimônio da pessoa. As premissas MUST permanecer visíveis junto da projeção.
+O Simulador FIRE MUST abrir com o patrimônio alvo, o prazo estimado e a renda passiva estimada, antes do gráfico e das premissas. O patrimônio alvo MUST NOT ser apresentado como o patrimônio atual da pessoa. As premissas MUST permanecer visíveis junto da projeção.
 
 #### Scenario: Meta alcançável no horizonte
-- **GIVEN** aporte de R$ 3.000,00 e meta de R$ 2.400.000,00
-- **WHEN** a projeção alcança a meta em outubro de 2048
-- **THEN** a frase inicial informa o aporte, o valor necessário e `out/2048`
+- **WHEN** a projeção alcança a meta dentro do horizonte
+- **THEN** os indicadores iniciais mostram o patrimônio alvo com o percentual alcançado e o prazo com o mês de chegada
 
 #### Scenario: Meta fora do horizonte
 - **WHEN** a projeção não alcança a meta no prazo escolhido
-- **THEN** a frase informa isso e indica o que pode ser ajustado
+- **THEN** o prazo informa isso, sem mês de chegada
 
 ### Requirement: Ações nomeadas em Explorar
 Cada ativo em Explorar MUST ter uma ação com texto e reunir as demais em um menu com nomes. Os indicadores do cabeçalho MUST abrir a ajuda.
@@ -30,11 +29,11 @@ O Imposto de Renda MUST destacar o ano dos fatos e informar o ano da declaraçã
 ## MODIFIED Requirements
 
 ### Requirement: Número Mágico a partir do histórico real de proventos
-O card `Cotas para comprar mais uma por mês`, conhecido como número mágico, MUST incluir ativos listados com histórico de proventos ou DY disponível. A ajuda MUST citar o nome `número mágico`. O corte rígido `DY > 2` MUST NOT excluir um pagador que já tenha histórico. Se não houver DY nem histórico, o ativo MUST ficar de fora e a UI MUST mostrar empty state honesto, sem inventar rendimento.
+O card `Magic Number` MUST incluir ativos listados com histórico de proventos ou DY disponível. A ajuda MUST explicar o termo como a quantidade de cotas para comprar mais uma por mês. O corte rígido `DY > 2` MUST NOT excluir um pagador que já tenha histórico. Se não houver DY nem histórico, o ativo MUST ficar de fora e a UI MUST mostrar empty state honesto, sem inventar rendimento.
 
 #### Scenario: Pagador com histórico e DY ausente
 - **GIVEN** um FII da carteira já recebeu proventos e `dy12m` está nulo
-- **WHEN** a tela de independência financeira renderiza o card
+- **WHEN** o Simulador FIRE renderiza o card
 - **THEN** o ativo aparece no grid com o cálculo baseado no histórico disponível
 
 #### Scenario: Sem pagadores elegíveis

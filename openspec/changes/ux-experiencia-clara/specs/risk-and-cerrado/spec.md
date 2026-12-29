@@ -28,14 +28,6 @@ Risco e metas MUST agrupar os indicadores em concentração, volatilidade e reto
 - **WHEN** o indicador exige doze
 - **THEN** a tela informa quantos meses existem e quantos são necessários, sem `n=7`
 
-### Requirement: Correlação sob demanda
-A matriz de correlação MUST iniciar fechada, com um resumo em linguagem comum, e MUST manter a consulta por par.
-
-#### Scenario: Abrir a matriz
-- **WHEN** a pessoa abre a aba Risco
-- **THEN** vê o resumo e a ação para abrir a matriz
-- **AND** ao abrir, a seleção de pares continua disponível
-
 ### Requirement: Leitura em palavras sob privacidade
 Com valores ocultos, a leitura em palavras derivada da carteira MUST ficar oculta na tela e na semântica.
 

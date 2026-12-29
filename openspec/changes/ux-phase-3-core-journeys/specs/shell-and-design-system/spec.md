@@ -1,12 +1,5 @@
 ## ADDED Requirements
 
-### Requirement: Revisão de escopo administrativo
-A interface SHALL diferenciar consulta e alteração global.
-
-#### Scenario: Ação restrita
-- **WHEN** o perfil comum consulta a área ou o administrador cancela uma ação
-- **THEN** permissões são preservadas e o cancelamento não altera dados
-
 ### Requirement: Estados independentes da conta
 A interface SHALL separar autenticação, permissão, disponibilidade da API, leitura da carteira e horário das cotações.
 
@@ -25,24 +18,6 @@ A interface SHALL separar autenticação, permissão, disponibilidade da API, le
 - **THEN** o envio fica bloqueado e os campos só são limpos após a inclusão confirmada
 - **WHEN** a carteira está em leitura, com erro ou com lançamento pendente ou incerto
 - **THEN** a exclusão fica bloqueada e o backup retornado anteriormente continua disponível na sessão
-
-### Requirement: Diagnóstico e atualização global
-A área administrativa SHALL proteger mudanças compartilhadas e distinguir falha, espera e resposta vazia.
-
-#### Scenario: Consulta de fontes
-- **WHEN** o administrador cancela ou muda o ticker
-- **THEN** a resposta anterior não pode habilitar gravação nem substituir o novo diagnóstico
-- **AND** o carregamento utiliza o skeleton oficial e a falha permite uma nova consulta manual
-
-#### Scenario: Escopo de gravação
-- **WHEN** o administrador envia um arquivo ou solicita atualização global
-- **THEN** uma confirmação identifica o impacto coletivo e permite cancelar
-- **AND** a conciliação exige fonte elegível e prévia correspondente ao ticker e à fonte
-
-#### Scenario: Alinhamento da consulta administrativa
-- **WHEN** o diagnóstico está disponível, em espera ou com falha
-- **THEN** o botão termina na base do campo de ticker, excluindo o rótulo e a mensagem de erro
-- **AND** com menos de 500 dp úteis ou texto de 14 dp ampliado além de 20 dp o botão ocupa a linha seguinte com intervalo de 12 dp
 
 ### Requirement: Busca transversal com retorno à origem
 A busca SHALL diferenciar a posição da carteira de uma consulta ao catálogo de mercado.

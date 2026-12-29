@@ -17,7 +17,7 @@ A superfície SHALL distinguir espera e atualização em notícias, agenda e cot
 - **AND** restaurar a janela completa com escala automática sem mudar ativo ou intervalo
 
 ### Requirement: Consulta independente de notícias, indicadores e eventos
-O app SHALL identificar o contexto temporal, a cobertura e as limitações dos dados nas cinco abas de Notícias e Calendário.
+O app SHALL identificar o contexto temporal, a cobertura e as limitações dos dados nas abas de Panorama de mercado.
 
 #### Scenario: Fontes em velocidades diferentes
 - **WHEN** uma das consultas demora ou falha

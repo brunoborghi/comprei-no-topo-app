@@ -245,6 +245,6 @@ A API SHALL publicar em consolidatedSummary.returns.managementScope uma série i
 
 #### Scenario: Gráfico principal e comparação por período
 - **WHEN** o investidor abre a Visão Geral
-- **THEN** o Flutter SHALL exibir um único card com toda a largura disponível, abas Evolução Patrimonial e Rentabilidade, filtro de período interno e cards inferiores preservados
+- **THEN** o Flutter SHALL exibir a evolução do patrimônio e a rentabilidade em blocos separados, cada um com o próprio período
 - **AND** manter o TWR diário automático e permitir CDI e IPCA no último intervalo comum consecutivo, recompondo as três séries a partir da mesma origem
 - **AND** informar o intervalo e impedir que o IPCA de um mês completo represente um mês parcial

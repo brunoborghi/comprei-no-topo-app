@@ -1,18 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: Visão geral em ordem de prioridade
-A Visão geral MUST apresentar primeiro o patrimônio, depois o resultado, os avisos que exigem ação e a evolução. O patrimônio MUST NOT se repetir em destaque na mesma tela. Risco e metas MUST aparecer como resumo com acesso à tela completa.
+A Visão geral MUST apresentar o patrimônio e os indicadores da carteira antes do gráfico de evolução, e os avisos que exigem ação antes deles. O patrimônio MUST NOT se repetir em destaque na mesma tela. Depois do gráfico, a ordem dos blocos MUST seguir `Visão geral ordenada pela lente`. Risco e metas MUST aparecer como resumo com acesso à tela completa.
 
 #### Scenario: Primeira tela no celular
 - **GIVEN** uma largura de `390px` e texto a 100%
 - **WHEN** a carteira termina de carregar
-- **THEN** patrimônio, resultado e aviso pendente aparecem antes do gráfico
-- **AND** o gráfico só destaca um valor quando a pessoa escolhe um ponto
+- **THEN** aviso pendente, patrimônio e resultado aparecem antes do gráfico
 
 #### Scenario: Resumo de risco e metas
 - **WHEN** a pessoa chega ao resumo de risco e metas
-- **THEN** vê até três sinais de risco e os três maiores desvios da meta
-- **AND** a edição das metas abre em Risco e metas
+- **THEN** vê os sinais de risco e os desvios da meta, com o caminho para Risco e metas
 
 ### Requirement: Patrimônio parcial explicado
 Quando houver ativo sem preço, a Visão geral MUST informar junto do valor quantos ativos ficaram de fora e MUST comparar patrimônio e valor investido na mesma base.
@@ -26,16 +24,16 @@ Quando houver ativo sem preço, a Visão geral MUST informar junto do valor quan
 ## MODIFIED Requirements
 
 ### Requirement: Faixa de 4 KPIs Executivos
-The Overview screen MUST display a 4-KPI summary band using the shared vocabulary:
+The Overview screen MUST display a summary band using the shared vocabulary, with market terms as labels. The selected reading view (Técnica or Fundamentos) MAY choose which other indicators join the band:
 1. **Patrimônio** (BRL, masked when privacy is active) + valor investido.
-2. **Resultado sobre o custo** (BRL e percentual).
-3. **Proventos estimados em 12 meses** + rendimento em 12 meses.
+2. **Resultado** sobre o custo (BRL e percentual).
+3. **Proventos projetados (12m)** + Dividend Yield, or **Proventos a receber** when only announced payments are known.
 4. **Rentabilidade** acumulada, com o período de referência.
 
 #### Scenario: Grade 2x2 no mobile para reduzir rolagem
 - GIVEN the user opens the Overview screen on a mobile viewport (`< 768px`)
-- WHEN the 4-KPI summary band renders
-- THEN patrimônio e resultado MUST lead the band and the other KPIs MUST share a two-column row with legible typography and zero text truncation or overflow
+- WHEN the summary band renders
+- THEN patrimônio e resultado MUST lead the band and the other indicators MUST follow with legible typography and zero text truncation or overflow
 - AND the wealth evolution chart MUST become reachable with minimal vertical scrolling.
 
 #### Scenario: Recálculo dinâmico com cotações ao vivo

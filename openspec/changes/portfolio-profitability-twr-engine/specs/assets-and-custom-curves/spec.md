@@ -3,12 +3,12 @@
 ## ADDED Requirements
 
 ### Requirement: Exibição simultânea de Variação e Rentabilidade (TWR) na Carteira e no Raio-X
-A tela `Meus Ativos` e o `SecurityRaioXPane` no Flutter MUST exibir tanto **Variação (`Var.`)** quanto **Rentabilidade (`Rent.`)** diretamente a partir dos campos calculados pelo BFF (`variationPct` e `profitabilityPct`), sem recomputar TWR no cliente.
+`Meus ativos` e o Raio-X MUST exibir o resultado sobre o custo e a rentabilidade como números distintos, a partir dos campos calculados pela API, sem recalcular TWR no cliente. A origem da rentabilidade de cada ativo MUST seguir `Origem da rentabilidade por ativo`, e a de cada classe, `Rentabilidade da classe pelo resumo gerencial`.
 
-#### Scenario: Cabeçalho de grupo de classe e linhas de ativo em Meus Ativos
-- **WHEN** o usuário visualiza a lista agrupada por classe (ex.: `Renda Fixa`) em `Meus Ativos`
-- **THEN** o cabeçalho do grupo exibe o saldo total da classe junto com **Variação** e **Rentabilidade** (vindos de `classSummaries`), e cada linha de ativo exibe o saldo com `Var.` e `Rent.` claramente diferenciados
+#### Scenario: Cabeçalho de classe e linhas de ativo
+- **WHEN** o usuário visualiza a lista agrupada por classe em `Meus ativos`
+- **THEN** o cabeçalho do grupo e cada linha mostram o saldo, o resultado sobre o custo e a rentabilidade, claramente diferenciados
 
-#### Scenario: Métricas de Variação e Rentabilidade no Raio-X do ativo
-- **WHEN** o usuário abre o Raio-X de qualquer ativo (Renda Fixa, Previdência, Tesouro, Renda Variável ou Cripto)
-- **THEN** o painel exibe explicitamente a **Variação** sobre o capital alocado e a **Rentabilidade acumulada (TWR)** retornada pelo BFF
+#### Scenario: Métricas no Raio-X do ativo
+- **WHEN** o usuário abre o Raio-X de qualquer ativo
+- **THEN** o painel mostra o resultado sobre o custo e a rentabilidade acumulada recebidos da API

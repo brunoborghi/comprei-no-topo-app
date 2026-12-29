@@ -80,26 +80,13 @@ Abas de conteúdo MUST permanecer em uma linha com texto a 100% e rolar horizont
 - **WHEN** o Raio-X mostra três abas
 - **THEN** elas ocupam uma única linha
 
-### Requirement: Temas grafite sóbrio e claro neutro
-O sistema MUST oferecer tema escuro grafite sóbrio (padrão) e tema claro neutro. O roxo MUST permanecer como marca: BrandMark, CTA, seleção, foco e série principal dos gráficos. Superfícies de conteúdo MUST NOT ser lavadas de violeta.
-
-#### Scenario: Tema escuro sóbrio
-- **WHEN** o tema escuro está ativo
-- **THEN** canvas, surface, card e elevated usam grafite quase neutro
-- **AND** o roxo aparece só como acento, CTA, seleção, foco ou série principal
-
-#### Scenario: Tema claro neutro
-- **WHEN** o tema claro está ativo
-- **THEN** canvas, surface e card usam branco, separados por borda, e elevated usa cinza claro
-- **AND** texto principal usa tinta escura e o CTA de conteúdo usa o roxo do tema claro
-
 ## MODIFIED Requirements
 
 ### Requirement: Navegação em 9 Seções e 3 Grupos
-The system MUST organize the 11 investor destinations into 3 groups, with sentence-case labels and unchanged public routes:
+The system MUST organize the 12 investor destinations into 3 groups, with sentence-case labels and unchanged public routes:
 - **Carteira**: Visão geral, Meus ativos, Proventos, Extrato, Risco e metas, Pendências.
-- **Mercado e notícias**: Mercado, Notícias e economia, Explorar ativos.
-- **Planejamento**: Independência financeira, Imposto de Renda.
+- **Mercado e notícias**: Mercado, Panorama de mercado, Explorar ativos.
+- **Planejamento**: Simulador FIRE, Travessia, Imposto de Renda.
 
 Administration MUST appear only for authorized accounts.
 
@@ -118,33 +105,14 @@ Administration MUST appear only for authorized accounts.
 - THEN it MUST render a persistent left sidebar grouped by the 3 semantic categories, expanding content fluidly to full available width on viewports `> 1440px`.
 
 #### Scenario: Nome antigo na busca
-- **WHEN** a pessoa busca por `Simulador FIRE` ou `Panorama de Mercado`
+- **WHEN** a pessoa busca por `Independência financeira` ou `Notícias`
 - **THEN** a busca encontra o destino com o nome atual e a rota existente
 
 #### Scenario: Título no celular
 - **GIVEN** uma largura menor que `768px` e texto a 100%
-- **WHEN** a pessoa abre Notícias e economia
-- **THEN** o cabeçalho usa o nome curto `Notícias` em uma linha
+- **WHEN** a pessoa abre Panorama de mercado
+- **THEN** o cabeçalho usa o nome curto `Panorama` em uma linha
 - **AND** a rota continua `/noticias`
-
-### Requirement: Preferências de acessibilidade no menu do usuário
-O menu `Conta, Nuvem & Preferências` MUST oferecer tamanho de texto (`100`, `115`, `130`, `150`, `200`), alto contraste, reduzir movimento e densidade (`confortavel`, `compacta`), além de tema e privacidade. A escala efetiva de texto MUST ser o máximo entre a escala do sistema e a escolha do menu. Reduzir movimento MUST valer se o menu ou o sistema pedirem. Alto contraste MUST modificar o tema ativo, sem criar um terceiro tema.
-
-#### Scenario: Menu completo no desktop e no mobile
-- **WHEN** o usuário abre `Conta, Nuvem & Preferências`
-- **THEN** vê tema, privacidade, tamanho de texto, alto contraste, reduzir movimento e densidade
-- **AND** no mobile o mesmo conjunto aparece a partir de `Mais` e `Conta e Nuvem`
-
-#### Scenario: Alto contraste reforça o tema ativo
-- **GIVEN** tema claro neutro
-- **WHEN** o usuário liga alto contraste
-- **THEN** muted, bordas e foco ficam mais fortes sobre o mesmo papel e o mesmo chrome grafite
-
-#### Scenario: Densidade compacta preserva alvo de toque
-- **GIVEN** densidade `compacta`
-- **WHEN** listas e cards renderizam
-- **THEN** padding e altura de linha diminuem
-- **AND** alvos interativos permanecem com pelo menos `44x44dp`
 
 ### Requirement: Copy vigente e nomes semânticos únicos
 A interface MUST usar a identidade grafite sóbrio e o tema claro neutro. Conta, command bar e login MUST NOT dizer `Modo Visitante`, `Obsidian Dark` ou `Editorial Light`. Cada controle MUST expor um único nome acessível, sem repetir o mesmo rótulo no leitor de tela.
@@ -159,9 +127,3 @@ A interface MUST usar a identidade grafite sóbrio e o tema claro neutro. Conta,
 - **WHEN** um leitor de tela foca a busca do header
 - **THEN** o controle anuncia um único nome
 - **AND** não repete `Buscar ativo ou seção` duas vezes
-
-## REMOVED Requirements
-
-### Requirement: Temas grafite sóbrio e papel quente
-**Reason**: O tema claro publicado nos tokens e usado no app é branco.
-**Migration**: Substituído por `Temas grafite sóbrio e claro neutro`. O visual do app não muda.
