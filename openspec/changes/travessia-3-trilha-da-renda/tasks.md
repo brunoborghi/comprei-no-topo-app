@@ -9,29 +9,29 @@
 
 ## 1. Contrato e regras (antes de qualquer tela)
 - [ ] 1.1 No repositório da API: permitir, nas regras do Firestore, a escrita do campo `journey` de `/users/{uid}` pelo próprio titular, com os limites de `design.md` 5. Se este executor não tiver acesso a esse repositório, **parar aqui** e avisar o responsável. Não contornar com gravação local.
-- [ ] 1.2 `openspec/contracts/firestore-contract.json`: campo `journey`. Rodar `node tool/contracts/check.cjs` e `node --test tool/contracts/check.test.cjs`.
+- [x] 1.2 `openspec/contracts/firestore-contract.json`: campo `journey`. Rodar `node tool/contracts/check.cjs` e `node --test tool/contracts/check.test.cjs`.
 - [ ] 1.3 Prova de escrita e leitura do campo no ambiente de teste, com conta de teste, antes da interface.
 
 ## 2. Domínio
-- [ ] 2.1 `income_trail.dart`: média de 12 meses, situações dos degraus, próximo degrau. Testes: menos de 12 meses de história, mês corrente parcial, renda que cai depois de cobrir, degrau igual à média.
-- [ ] 2.2 `IncomeStep`, escada padrão a partir de `FireGoal`, validação dos degraus próprios (12, rótulo duplicado, valor não positivo).
-- [ ] 2.3 `JourneyKind.incomeStep` no motor (testes: primeira vez, degrau criado hoje com marco no passado, degrau apagado).
-- [ ] 2.4 Leituras da bola de neve sobre `MagicNumberService`, sem recalcular (teste de igualdade com o valor exibido em Independência).
+- [x] 2.1 `income_trail.dart`: média de 12 meses, situações dos degraus, próximo degrau. Testes: menos de 12 meses de história, mês corrente parcial, renda que cai depois de cobrir, degrau igual à média.
+- [x] 2.2 `IncomeStep`, escada padrão a partir de `FireGoal`, validação dos degraus próprios (12, rótulo duplicado, valor não positivo).
+- [x] 2.3 `JourneyKind.incomeStep` no motor (testes: primeira vez, degrau criado hoje com marco no passado, degrau apagado).
+- [x] 2.4 Leituras da bola de neve sobre `MagicNumberService`, sem recalcular (teste de igualdade com o valor exibido em Independência).
 
 ## 3. Dados
-- [ ] 3.1 `JourneySettingsRepository`, o adaptador Firestore e o repositório com conferência de titular e geração. Testes: transação preserva outras chaves, item inválido descartado, conta A → troca durante a gravação → conta B.
-- [ ] 3.2 Registro na DI e regeneração dos arquivos gerados.
+- [x] 3.1 `JourneySettingsRepository`, o adaptador Firestore e o repositório com conferência de titular e geração. Testes: transação preserva outras chaves, item inválido descartado, conta A → troca durante a gravação → conta B.
+- [x] 3.2 Registro na DI e regeneração dos arquivos gerados.
 
 ## 4. Interface
 - [ ] 4.1 Aba Renda: cabeçalho, trilha, bola de neve e os estados de `design.md` 6.
-- [ ] 4.2 Editor de degraus (teste: falha de gravação mantém a edição e não mostra sucesso).
+- [x] 4.2 Editor de degraus (teste: falha de gravação mantém a edição e não mostra sucesso).
 - [ ] 4.3 Cartão "Próximo degrau" em Proventos pela composição de `lib/app`.
-- [ ] 4.4 Textos nas duas vozes; valores ocultos e `Semantics`.
-- [ ] 4.5 Testes de widget em 390, 768, 1200 e 1440 px, nos dois temas.
+- [x] 4.4 Textos nas duas vozes; valores ocultos e `Semantics`.
+- [x] 4.5 Testes de widget em 390, 768, 1200 e 1440 px, nos dois temas.
 
 ## 5. Especificação e verificação
-- [ ] 5.1 `openspec validate travessia-3-trilha-da-renda --strict` válido.
-- [ ] 5.2 `docs/arquitetura-e-design.md`: a gravação de `journey` na seção "Sessão e dados".
+- [x] 5.1 `openspec validate travessia-3-trilha-da-renda --strict` válido.
+- [x] 5.2 `docs/arquitetura-e-design.md`: a gravação de `journey` na seção "Sessão e dados".
 - [ ] 5.3 Comandos de `tool/contracts/README.md`, todos verdes.
 - [ ] 5.4 Capturas em `evidencias/` e conferência manual: a renda média bate com a soma dos 12 meses em Proventos dividida por 12.
 
@@ -52,3 +52,19 @@ Etapa 0:
 - **Ajuda da altura.** É uma frase sempre visível abaixo da escada, e não um balão.
 - **Todos os degraus cobertos.** `design.md` 8 não tem esse texto. Ficou "Todos os degraus cobertos", igual nas duas vozes.
 - **Capturas.** Mostram só o conteúdo, sem a moldura do app, as abas e o cabeçalho da Travessia. As de 1188 px são a largura do conteúdo numa janela de 1440 px com a barra lateral aberta. O cartão não muda com os valores ocultos: só tem percentual.
+
+Motor (seções 1 a 5):
+
+- **Regras do Firestore (1.1 e 1.3): pendentes, e bloqueiam a publicação.** `tools/firestore/named.rules`, no repositório da API, ainda recusa o campo: `journey` falta na lista de chaves de `isValidUserProfile` e em `affectedKeys` da atualização. O código do app foi escrito antes disso, a pedido da coordenação. Até as regras saírem, ler funciona, e gravar um degrau mostra a falha e mantém a edição. A prova de escrita e leitura com conta de teste não foi feita.
+- **Ligação na página (4.1).** `JourneyIncomePane` está pronto, com todos os estados, mas não está em `JourneyPage`. Para os marcos dos degraus próprios, a página precisa passar `ownSteps` a `journeyReading`. Os marcos dos degraus da meta já saem da leitura da carteira.
+- **Ligação em Proventos (4.3).** `AppJourneyNextStep` (`lib/app/journey_income.dart`) está pronto, mas a página de Proventos ainda não tem o espaço para ele.
+- **Texto seco nos degraus da meta.** O domínio, os marcos e a situação na escada respeitam. A frase do próximo degrau depende de os widgets lerem `JourneyNextStep.fromGoal`. O texto descontraído "Chegou. Pode avisar o chefe" de `design.md` 8 não é usado, pela decisão da seção 9 da direção visual.
+- **Já coberto, no tom descontraído.** A situação na escada é "Já pagou. Deu uma escorregada · n%": a especificação exige o percentual de hoje.
+- **Dois aparelhos.** A gravação aplica só o que mudou desde a leitura, sobre o que está no servidor. Se o resultado passar de 12 degraus ou repetir um nome, é conflito e nada é gravado.
+- **`read` e `changes`.** O repositório guarda a leitura da sessão, aceita `refresh` e avisa as outras telas abertas, para o cartão de Proventos acompanhar a edição.
+- **Nome reservado.** Um degrau próprio não pode repetir o nome de um degrau da meta.
+- **Mês corrente.** O marco de um degrau coberto no mês corrente leva a data de hoje, como o recorde de proventos.
+- **Bola de neve.** Fica de fora o ativo elegível sem rendimento, preço ou saldo conhecido: não há Magic Number a mostrar. Com a lista de proventos cortada em 500, o total recebido por ativo é o que a API informa.
+- **Edição com valores ocultos.** O formulário não mostra os valores: oferece "Mostrar valores".
+- **Contrato.** A referência em `tool/contracts/reference.json` mudou só em `users` e `store`. `campos.csv` não foi regravado: já estava defasado em campos de outras mudanças.
+- **5.3 e 5.4.** Faltam a suíte de integração, o modo `--api`, as capturas com a página ligada e a conferência com uma carteira real.
