@@ -60,3 +60,31 @@ O app MUST mostrar `pricing.method: plan_quote` como cota do plano, com a data d
 - **GIVEN** uma posição com `plan_quote` e `estimatedAfter` preenchido
 - **WHEN** ela é exibida
 - **THEN** o app avisa que a cota está desatualizada e mostra a data dela
+
+### Requirement: Imposto estimado do que o contrato paga
+O app MUST mostrar `fixedIncome.payments` como estimativa, com principal e rendimento separados, e MUST NOT somar esse imposto ao do saldo. A ausência do campo MUST NOT ser lida como imposto zero.
+
+#### Scenario: Amortização acima do principal
+- **GIVEN** um pagamento de R$ 500,00 com `principalBrl` 400, `incomeBrl` 100, `estimatedIrBrl` 15 e `estimatedIofBrl` 0
+- **WHEN** ele é exibido
+- **THEN** aparecem R$ 400,00 de principal e R$ 100,00 de rendimento
+- **AND** o IR de R$ 15,00 aparece como estimado
+
+#### Scenario: Contrato sem pagamento
+- **GIVEN** uma posição de renda fixa sem `payments`
+- **WHEN** ela é exibida
+- **THEN** o bloco de pagamentos não aparece
+
+### Requirement: Aviso de liquidez
+O app MUST mostrar `liquidityNotices` na posição correspondente, com a data de `redeemableFrom`, e MUST NOT bloquear lançamento por causa dele. Um motivo desconhecido MUST NOT quebrar a leitura.
+
+#### Scenario: Carência em curso
+- **GIVEN** um aviso com `reason` `grace_period` e `redeemableFrom` `2027-06-30`
+- **WHEN** a posição é exibida
+- **THEN** aparece "Resgate a partir de 30/06/2027"
+- **AND** o lançamento de venda continua disponível
+
+#### Scenario: Leitura sem aviso
+- **GIVEN** uma resposta sem `liquidityNotices`
+- **WHEN** a carteira é lida
+- **THEN** nenhum aviso aparece, nem o de uma leitura anterior
