@@ -67,6 +67,7 @@ final class ManagementMonth extends Equatable {
     List<String> missingCdiDates = const [],
     Map<String, int> estimates = const {},
     Map<String, int> blockers = const {},
+    Map<String, int> evidence = const {},
     this.returnPct,
     this.linkedPct,
     this.dietzLinkedPct,
@@ -80,7 +81,8 @@ final class ManagementMonth extends Equatable {
     this.deferredRdb,
   }) : missingCdiDates = List.unmodifiable(missingCdiDates),
        estimates = Map<String, int>.unmodifiable(estimates),
-       blockers = Map<String, int>.unmodifiable(blockers);
+       blockers = Map<String, int>.unmodifiable(blockers),
+       evidence = Map<String, int>.unmodifiable(evidence);
 
   ManagementMonth.gap(String month)
     : this(
@@ -100,6 +102,10 @@ final class ManagementMonth extends Equatable {
   final String? linkedQuality;
   final bool provisional;
   final Map<String, int> estimates, blockers;
+
+  /// Documents behind the figures, counted like [estimates]. They never make the
+  /// month an estimate. Empty when the API does not publish them.
+  final Map<String, int> evidence;
   final double? returnPct, linkedPct, dietzPct, dietzLinkedPct;
   bool get available =>
       returnPct != null && quality != 'unavailable' && blockers.isEmpty;
@@ -116,6 +122,7 @@ final class ManagementMonth extends Equatable {
     missingCdiDates,
     estimates,
     blockers,
+    evidence,
     returnPct,
     linkedPct,
     dietzLinkedPct,
