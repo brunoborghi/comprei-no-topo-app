@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/crossing_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/data_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/feedback_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/income_stories.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/habit_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/input_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/journey_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/layer_stories.dart';
@@ -35,4 +36,5 @@ final catalogStories = <CatalogStory>[
   ...journeyStories,
   ...crossingStories,
   ...incomeStories,
+  ...habitStories,
 ];
