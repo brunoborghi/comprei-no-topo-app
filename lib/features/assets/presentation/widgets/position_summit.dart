@@ -30,7 +30,10 @@ List<WealthPoint> positionPoints(Iterable<MonthBalance> months) => [
       date: p.date,
       wealth: p.wealth,
       invested: p.invested,
-      contribution: p.contribution,
+      contribution: switch (p.contribution) {
+        final value? when value > 0 => value,
+        _ => null,
+      },
     ),
 ];
 
