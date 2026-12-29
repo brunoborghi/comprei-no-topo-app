@@ -17,7 +17,7 @@
 
 ## Falta, e pede decisão
 
-- [ ] 10. Remover `CntColors.brandGradStart`, `brandGradEnd` e `brandPeakDot`, que ficaram sem uso, e republicar o contrato (`flutter test tool/design/publish_tokens.dart`).
+- [x] 10. Remover `CntColors.brandGradStart`, `brandGradEnd` e `brandPeakDot`, que ficaram sem uso, e republicar o contrato (`flutter test tool/design/publish_tokens.dart`).
 - [ ] 11. Ícone adaptativo do Android (primeiro plano, fundo e versão de uma cor), hoje inexistente.
 - [ ] 12. Assinatura com o nome alinhada pela tipografia (`design.md`).
-- [ ] 13. Trocar em `AGENTS.md` a frase "O gradiente fica restrito ao logotipo".
+- [x] 13. Trocar em `AGENTS.md` a frase "O gradiente fica restrito ao logotipo".
