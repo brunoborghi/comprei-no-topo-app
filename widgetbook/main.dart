@@ -22,6 +22,8 @@ import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/services/journey_next.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_nota.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_topos.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_renda.dart';
@@ -405,7 +407,14 @@ List<WidgetbookNode> get _screens => [
         'Sem próximos passos',
         const CatalogJourneyNote(key: ValueKey('no-steps'), withSteps: false),
       ),
-      _case('Sua travessia, no boletim', const CatalogBriefingJourneyNote()),
+      _case(
+        'Sem nota, aporte e topo',
+        const CatalogJourneySteps([
+          NextContribution(),
+          NextTop(ticker: 'WEGE3', distancePct: 3),
+        ]),
+      ),
+      _case('Sua travessia, no boletim', const CatalogBriefingWithNote()),
     ],
   ),
 ];
