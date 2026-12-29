@@ -261,8 +261,8 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
             showContributions: true,
             pins: daily.pins,
             readout: daily.readout,
-            investedLabel: ('Saldo inicial e aportes', 'Aportado'),
-            gainOver: 'do saldo inicial com aportes',
+            investedLabel: OverviewDaily.investedLabel,
+            gainOver: OverviewDaily.gainOver,
           ),
         if (!widget.loading) ...[
           const SizedBox(height: CntSpace.x2),
