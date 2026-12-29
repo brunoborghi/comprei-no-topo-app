@@ -1030,9 +1030,11 @@ class _CatalogKpi extends StatelessWidget {
   final Widget value;
   final Widget caption;
 
+  static const _width = 220.0;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 220,
+    width: _width,
     child: CntKpiCard(label: label, value: value, caption: caption),
   );
 }

@@ -3,8 +3,11 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
+import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
@@ -101,6 +104,25 @@ final surfaceStories = <CatalogStory>[
       (
         'Dentro de outra superfície',
         CntSectionCard(title: 'Alocação', embedded: true, child: _text),
+      ),
+      (
+        'Em destaque',
+        CntSectionCard(
+          title: 'Próximo aporte',
+          tone: CntCardTone.featured,
+          child: _text,
+        ),
+      ),
+      (
+        'Área estreita: a ação desce',
+        StoryPhone(
+          CntSectionCard(
+            title: 'Próximos proventos',
+            minInlineWidth: 400,
+            action: CntActionLink(label: 'Ver agenda', onTap: storyNoop),
+            child: _text,
+          ),
+        ),
       ),
       (
         'Celular, carregando',
@@ -274,36 +296,69 @@ final surfaceStories = <CatalogStory>[
     ],
   ),
   CatalogStory(
+    'CntFlowGrid',
+    StoryFamily.surface,
+    'Blocos em tantas colunas quantas couberem na área, na ordem de leitura.\n'
+        'Diga a largura mínima do item. A janela não entra na conta.',
+    (_) {
+      Widget grid({int count = 3, double min = 220, bool fill = false}) =>
+          CntFlowGrid(
+            minItemWidth: min,
+            fillLastRow: fill,
+            children: [
+              for (final title in const [
+                'Alocação',
+                'Proventos',
+                'Risco',
+                'Metas',
+                'Notícias',
+              ].take(count))
+                CntSectionCard(title: title, child: _text),
+            ],
+          );
+      return [
+        ('Três colunas', grid()),
+        ('Duas colunas, com sobra', grid(min: 320)),
+        ('A sobra divide a linha', grid(count: 5, fill: true)),
+        ('Uma coluna, no celular', StoryPhone(grid(count: 2))),
+      ];
+    },
+  ),
+  CatalogStory(
     'CntPageScaffold',
     StoryFamily.surface,
     'Margens, largura máxima, ritmo e uma só rolagem por tela.\n'
         'Valor principal, corpo e coluna lateral a partir de 1200 px.',
     (_) {
-      Widget page({CntPageStatus status = CntPageStatus.ready}) =>
-          CntPageScaffold(
-            status: status,
-            tabs: CntSegmentedTabs<int>(
-              items: const [
-                (id: 0, label: 'Resumo'),
-                (id: 1, label: 'Desempenho'),
-              ],
-              selected: 0,
-              onChanged: storyNoop,
-            ),
-            controls: const Text('2026'),
-            lead: const [
-              CntMetric.hero(label: 'Patrimônio', value: CntAmount(184213.56)),
-            ],
-            body: const [
-              CntSectionCard(title: 'Posições', child: _text),
-              CntSectionCard(
-                title: 'Leitura',
-                child: CntReadingWidth(child: _text),
-              ),
-            ],
-            aside: const [CntSectionCard(title: 'Atalhos', child: _text)],
-            loading: const CntSkeleton(height: 200),
-          );
+      Widget page({
+        CntPageStatus status = CntPageStatus.ready,
+        bool fill = false,
+        List<Widget> after = const [],
+        Widget? notice,
+      }) => CntPageScaffold(
+        status: status,
+        fill: fill,
+        after: after,
+        notice: notice,
+        tabs: CntSegmentedTabs<int>(
+          items: const [(id: 0, label: 'Resumo'), (id: 1, label: 'Desempenho')],
+          selected: 0,
+          onChanged: storyNoop,
+        ),
+        controls: const Text('2026'),
+        lead: const [
+          CntMetric.hero(label: 'Patrimônio', value: CntAmount(184213.56)),
+        ],
+        body: const [
+          CntSectionCard(title: 'Posições', child: _text),
+          CntSectionCard(
+            title: 'Leitura',
+            child: CntReadingWidth(child: _text),
+          ),
+        ],
+        aside: const [CntSectionCard(title: 'Atalhos', child: _text)],
+        loading: const CntSkeleton(height: 200),
+      );
       return [
         (
           'Computador, 1280 px',
@@ -320,6 +375,40 @@ final surfaceStories = <CatalogStory>[
             child: page(status: CntPageStatus.loading),
           ),
         ),
+        for (final (label, size) in const [
+          ('1280', Size(1280, 700)),
+          ('2560', Size(2560, 900)),
+        ]) ...[
+          (
+            '$label px, de margem a margem',
+            StoryStage(size: size, child: page(fill: true)),
+          ),
+          (
+            '$label px, com seção na largura toda depois da coluna lateral',
+            StoryStage(
+              size: size,
+              child: page(
+                fill: true,
+                after: const [
+                  CntSectionCard(title: 'Movimentações', child: _text),
+                ],
+              ),
+            ),
+          ),
+          (
+            '$label px, sem conexão',
+            StoryStage(
+              size: size,
+              child: ConnectionScope(
+                signal: const FixedConnection(offline: true),
+                child: page(
+                  fill: true,
+                  notice: const CntOfflineNotice(onRetry: storyNoop),
+                ),
+              ),
+            ),
+          ),
+        ],
       ];
     },
     covers: ['CntReadingWidth'],

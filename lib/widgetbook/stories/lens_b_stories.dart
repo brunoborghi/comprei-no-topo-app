@@ -289,6 +289,15 @@ final lensBStories = <CatalogStory>[
         'Com lacuna e medidas indisponíveis',
         _card(CntSmallMultiples(years: _partial)),
       ),
+      (
+        'Seis quadros numa linha, em área larga',
+        StoryStage(
+          size: const Size(1600, 340),
+          child: SingleChildScrollView(
+            child: _card(CntSmallMultiples(years: _years)),
+          ),
+        ),
+      ),
       ('No celular', StoryPhone(_card(CntSmallMultiples(years: _years)))),
       ('Sem dado', _card(const CntSmallMultiples(years: []))),
       ('Carregando', _card(const CntSmallMultiples(years: [], loading: true))),

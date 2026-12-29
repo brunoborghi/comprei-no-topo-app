@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 
 import 'dart:ui' show Tristate;
@@ -195,7 +196,7 @@ void main() {
             highContrast: hc,
             width: width,
           );
-          final button = find.widgetWithText(FilledButton, 'Validar exemplo');
+          final button = find.widgetWithText(CntButton, 'Validar exemplo');
           expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
           await tester.tap(button);
           await tester.pumpAndSettle();

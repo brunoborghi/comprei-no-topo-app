@@ -1,0 +1,33 @@
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/independencia.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/mercado.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/proventos_extrato.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/registro.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/travessia.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/visao_geral.dart';
+
+/// Telas do catálogo, na ordem do menu. Cada área escreve no próprio arquivo.
+const screenStories = <ScreenStory>[
+  ...visaoGeralScreens,
+  ...ativosScreens,
+  ...raioXScreens,
+  ...registroScreens,
+  ...proventosExtratoScreens,
+  ...riscoScreens,
+  ...mercadoScreens,
+  ...panoramaScreens,
+  ...explorarScreens,
+  ...independenciaScreens,
+  ...impostoScreens,
+  ...travessiaScreens,
+  ...entradaScreens,
+  ...molduraScreens,
+];
