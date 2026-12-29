@@ -142,6 +142,19 @@ void main() {
       },
     );
 
+    test('uma releitura que falha não apaga a que deu certo', () async {
+      final first = repo.read();
+      store.reads.last.complete(document([raw('s1', 'Conta de luz', 250)]));
+      expect((await first).dataOrNull, settings([light]));
+      final again = repo.read(refresh: true);
+      store.reads.last.completeError(
+        FirebaseException(plugin: 'firestore', code: 'unavailable'),
+      );
+      expect((await again).failureOrNull, isA<NetworkFailure>());
+      expect((await repo.read()).dataOrNull, settings([light]));
+      expect(store.reads, hasLength(2));
+    });
+
     test('indisponível, documento de outra conta e sessão trocada', () async {
       final first = repo.read();
       store.reads.last.completeError(

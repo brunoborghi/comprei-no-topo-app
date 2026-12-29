@@ -39,7 +39,7 @@ class JourneyContent extends StatefulWidget {
   final ValueChanged<JourneyYearView> onShare;
   final bool sharing;
 
-  /// Nula, vale [JourneySources.initial].
+  /// Nula ou sem fonte, vale [JourneySources.initial].
   final JourneyTab? tab;
   final ValueChanged<JourneyTab> onTabChanged;
   final JourneySources sources;
@@ -63,7 +63,12 @@ class _JourneyContentState extends State<JourneyContent>
   /// escolheu nem repetir a entrada dos grafismos.
   final _opened = <JourneyTab>{};
 
-  JourneyTab get _tab => widget.tab ?? widget.sources.initial;
+  JourneyTab get _tab => _tabOf(widget);
+
+  static JourneyTab _tabOf(JourneyContent page) => switch (page.tab) {
+    final tab? when page.sources.has(tab) => tab,
+    _ => page.sources.initial,
+  };
 
   @override
   void initState() {
@@ -85,7 +90,7 @@ class _JourneyContentState extends State<JourneyContent>
   @override
   void didUpdateWidget(JourneyContent old) {
     super.didUpdateWidget(old);
-    if (_tab == (old.tab ?? old.sources.initial)) return;
+    if (_tab == _tabOf(old)) return;
     _opened.add(_tab);
     _rise();
   }
@@ -119,7 +124,8 @@ class _JourneyContentState extends State<JourneyContent>
         CntUnderlineTabs<JourneyTab>.labels(
           display: true,
           items: [
-            for (final tab in JourneyTab.values) (id: tab, label: tab.label),
+            for (final tab in JourneyTab.values)
+              if (widget.sources.has(tab)) (id: tab, label: tab.label),
           ],
           selected: tab,
           onChanged: widget.onTabChanged,
@@ -143,7 +149,10 @@ class _JourneyContentState extends State<JourneyContent>
               slivers: [
                 // A aberta primeiro: as outras ficam depois do fim da tela, e
                 // rolar a página não as mede de novo.
-                for (final opened in [tab, ..._opened.where((o) => o != tab)])
+                for (final opened in [
+                  tab,
+                  ..._opened.where((o) => o != tab && widget.sources.has(o)),
+                ])
                   SliverVisibility(
                     key: ValueKey(opened),
                     visible: opened == tab,
@@ -163,19 +172,19 @@ class _JourneyContentState extends State<JourneyContent>
     final body = switch (tab) {
       JourneyTab.line => _Sourced(
         tab,
-        sources.line,
+        sources.line!,
         subject: 'a linha do patrimônio',
         builder: (_, view) => JourneyLineTab(view),
       ),
       JourneyTab.tops => _Sourced(
         tab,
-        sources.tops,
+        sources.tops!,
         subject: 'os topos',
         builder: (_, view) => JourneyTopsTab(view, onOpen: widget.onOpenAsset),
       ),
       JourneyTab.income => _Sourced(
         tab,
-        sources.income,
+        sources.income!,
         subject: 'a trilha da renda',
         builder: (context, view) => SliverToBoxAdapter(
           child: JourneyIncomeTab(
@@ -187,7 +196,7 @@ class _JourneyContentState extends State<JourneyContent>
       ),
       JourneyTab.habits => _Sourced(
         tab,
-        sources.habits,
+        sources.habits!,
         subject: 'os hábitos',
         builder: (context, view) => SliverToBoxAdapter(
           child: JourneyHabitsTab(
@@ -196,12 +205,14 @@ class _JourneyContentState extends State<JourneyContent>
           ),
         ),
       ),
-      JourneyTab.retrospective => JourneyRetrospectiveTab(
-        years: widget.view.years,
-        year: widget.year,
-        onYearChanged: widget.onYearChanged,
-        onShare: widget.onShare,
-        sharing: widget.sharing,
+      JourneyTab.retrospective => Builder(
+        builder: (context) => JourneyRetrospectiveTab(
+          years: (sources.history?.call(context) ?? widget.view).years,
+          year: widget.year,
+          onYearChanged: widget.onYearChanged,
+          onShare: widget.onShare,
+          sharing: widget.sharing,
+        ),
       ),
     };
     final notice = sources.notices[tab];
@@ -233,6 +244,7 @@ class _Top extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final view = sources.history?.call(context) ?? this.view;
     final note = sources.note?.call(context);
     final steps = sources.steps?.call(context) ?? const [];
     return Column(
@@ -243,7 +255,8 @@ class _Top extends StatelessWidget {
           months: view.months,
           pinCount: view.pinCount,
           overcome: switch (sources.tops?.call(context)) {
-            JourneyTabReady(:final view) => view.overcome.length,
+            JourneyTabReady(:final view) when view.settled =>
+              view.overcome.length,
             _ => null,
           },
           streak: switch (sources.habits?.call(context)) {
@@ -268,15 +281,14 @@ class _Sourced<T> extends StatelessWidget {
   });
 
   final JourneyTab tab;
-  final JourneySource<T>? source;
+  final JourneySource<T> source;
 
   /// Com artigo, para a falha.
   final String subject;
   final Widget Function(BuildContext context, T view) builder;
 
   @override
-  Widget build(BuildContext context) => switch (source?.call(context) ??
-      JourneyTabEmpty<T>()) {
+  Widget build(BuildContext context) => switch (source(context)) {
     JourneyTabReady(:final view) => builder(context, view),
     JourneyTabLoading() => SliverToBoxAdapter(
       child: CntAreaSkeleton.custom(
@@ -301,6 +313,7 @@ class _Sourced<T> extends StatelessWidget {
         title: _empty(CntVoice.of(context)),
       ),
     ),
+    JourneyTabUnknown() => const SliverToBoxAdapter(),
     JourneyTabFailure(:final onRetry, :final retrying) => SliverToBoxAdapter(
       child: CntLoadFailure(
         subject: subject,

@@ -214,7 +214,7 @@ Use `app` para ligar implementações a contratos tipados. A DI registra os BLoC
 
 ## Travessia
 
-A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória. As outras mostram o vazio delas até receberem uma fonte.
+A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória e ganha os marcos de topos quando os preços chegam. Uma aba sem fonte não aparece, porque o vazio dela afirmaria uma ausência que ninguém apurou: hoje é o caso de Hábitos. A nota com os próximos passos também espera uma fonte.
 
 | Pedido | Onde alterar |
 | --- | --- |
@@ -222,23 +222,25 @@ A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos
 | Mudar um número do ano | [`summarizeYear`](../lib/features/journey/domain/services/journey_year_summary.dart). Sem dado, o campo é nulo e a tela não existe. Nulo nunca vira zero. |
 | Mudar a origem de um dado | [`journeyReading`](../lib/features/journey/presentation/models/journey_reading.dart) traduz a leitura da carteira para `JourneyInput`. Os saldos vêm de `WealthHistory`, a mesma da Visão geral. Os proventos vêm de `dividendsSummary`. |
 | Mudar o texto de um marco | `CntVoiceCopy`, nas duas vozes. O motor só informa o tipo. |
-| Ligar os dados de uma aba | `JourneySources` em [`journey_tabs.dart`](../lib/features/journey/presentation/models/journey_tabs.dart). O Cubit entra num provider em [`lib/app/journey.dart`](../lib/app/journey.dart), com a chave da sessão, e a fonte o lê com `context.select`. A fonte de Topos e a de Hábitos também informam o alto da página. |
-| Abrir uma aba por link | `JourneyTab.path`, por exemplo `/travessia?tab=renda`. Sem aba, abre a Linha, ou a Retrospectiva enquanto a Linha não tem fonte. |
+| Ligar os dados de uma aba | `JourneySources` em [`journey_tabs.dart`](../lib/features/journey/presentation/models/journey_tabs.dart). As fontes ligadas ficam em [`journey_live_sources.dart`](../lib/features/journey/presentation/widgets/journey_live_sources.dart) e leem o Cubit do provider acima da página, montado em [`lib/app/journey.dart`](../lib/app/journey.dart). A fonte de Topos e a de Hábitos também informam o alto da página. |
+| Abrir uma aba por link | `JourneyTab.path`, por exemplo `/travessia?tab=renda`. Sem aba, ou com uma que não aparece, abre a Linha. |
+| Abrir o Raio-X de uma peça | [`openJourneyAsset`](../lib/app/journey_asset.dart). Um ativo já vendido abre como consulta de mercado, com a classe da última compra. |
+| Mudar o espaço da Travessia em outra tela | `recall` em `PortfolioOverviewPage` e `nextStep` em `DividendsLedgerPage`, preenchidos em `lib/app`. O espaço traz o próprio respiro: vazio, não ocupa altura. |
 | Mudar a regra de travessia ou de queda | [`readCrossings` e `readDrops`](../lib/features/assets/domain/services/purchase_crossing.dart), do domínio de Ativos, usadas também pelo Raio-X. |
 | Mudar quais ativos são avaliados | [`tickersWithPurchases`](../lib/features/journey/domain/services/journey_tops_reading.dart). |
 | Mudar a lembrança da Visão geral | [`JourneyRecall.pick`](../lib/features/journey/domain/services/journey_recall.dart). O `id` guardado no aparelho não leva ticker, valor nem data de compra. |
 
 A aba é montada quando é aberta pela primeira vez e continua montada, para não perder a escolha nem repetir a entrada dos grafismos.
 
-Marcos, retrospectiva e lembrança não fazem requisição. Só as abas Linha e Topos leem a rede, por [`LoadJourneyCandles`](../lib/features/journey/domain/usecases/load_journey_candles.dart):
+Marcos, retrospectiva e lembrança não fazem requisição. A leitura de rede é uma só, para as abas Linha e Topos e o alto da página, por [`LoadJourneyCandles`](../lib/features/journey/domain/usecases/load_journey_candles.dart):
 
-- **Dono.** [`JourneyTopsCubit`](../lib/features/journey/presentation/bloc/journey_tops_cubit.dart), criado e encerrado por `JourneyTopsHost`. Começa com a tela visível e a carteira completa.
+- **Dono.** [`JourneyTopsCubit`](../lib/features/journey/presentation/bloc/journey_tops_cubit.dart), criado e encerrado por `JourneyTopsHost`. Começa com a tela visível e a carteira completa. Nenhuma aba espera por ela para abrir, só o conteúdo de Topos.
 - **Frequência.** Uma leitura por sessão, sem timer nem repetição automática. "Reavaliar" e "Tentar de novo" são ações da pessoa.
 - **Custo.** Uma chamada a `/api/market/candles` (5 anos, diário) por ativo comprado, no máximo 40, três por vez.
 - **Memória.** Guarda a avaliação de cada ativo, e não as velas, para um titular, uma geração da sessão e uma revisão do livro. Nada vai para o aparelho.
 - **Descarte.** Sair da tela, cobri-la com um painel, trocar de titular ou perder a sessão cancela o que está pendente. A volta pede só o que falta. A resposta de outra sessão é descartada.
 
-A Travessia não lê o Firestore. No aparelho fica só a lista de lembranças dispensadas (`comprei_no_topo_journey_seen`), por titular. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
+Do Firestore, a Travessia lê só os degraus próprios da renda, uma vez por sessão, por `JourneySettingsRepository`. Eles também viram marcos: a página refaz a história quando mudam. Se a leitura falha, a aba Renda avisa, e o cartão "Próximo degrau" de Proventos some. Se só uma releitura falha, valem os últimos confirmados. No aparelho fica só a lista de lembranças dispensadas (`comprei_no_topo_journey_seen`), por titular. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
 
 Sem a história inteira não há marco: a página mostra "Histórico parcial". A imagem de compartilhar não tem reais, quantidades nem tickers, e é entregue pelo contrato `TransferFiles`, ligado em [`lib/app/journey.dart`](../lib/app/journey.dart). Nenhuma funcionalidade importa `journey`. Ver os [testes](../test/features/journey).
 

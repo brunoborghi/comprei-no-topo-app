@@ -132,14 +132,21 @@ extension _Layout on _DividendsLedgerViewState {
                     : 'Cobertura parcial. Os totais incluem os pagamentos disponíveis e podem mudar.',
               ),
             if (_subTab == _DividendsSubTab.analise)
-              _DividendMetrics(
-                year: _year,
-                compareYear: _compareYear,
-                eventsFailed: state.eventsFailure != null,
-                masked: isMasked,
-                summary: summary,
-                bestMonth: bestMonth,
-                nextPaymentDay: report?.nextPaymentDay,
+              // Juntos: vazio, o espaço não deixa um vão entre as seções.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _DividendMetrics(
+                    year: _year,
+                    compareYear: _compareYear,
+                    eventsFailed: state.eventsFailure != null,
+                    masked: isMasked,
+                    summary: summary,
+                    bestMonth: bestMonth,
+                    nextPaymentDay: report?.nextPaymentDay,
+                  ),
+                  ?widget.nextStep,
+                ],
               )
             else if (_subTab == _DividendsSubTab.mapa)
               ..._mapLead(summary, assets, state.coverage),

@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/models/journey
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart'
     show JourneyIncomeView;
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 
@@ -42,6 +43,12 @@ final class JourneyTabEmpty<T> extends JourneyTabState<T> {
   const JourneyTabEmpty();
 }
 
+/// Ainda não dá para dizer se há algo, e o aviso da aba conta por quê. Dizer que
+/// não há seria falso.
+final class JourneyTabUnknown<T> extends JourneyTabState<T> {
+  const JourneyTabUnknown();
+}
+
 /// Nada pôde ser lido. Uma falha parcial é [JourneyTabReady] com um aviso em
 /// [JourneySources.notices].
 final class JourneyTabFailure<T> extends JourneyTabState<T> {
@@ -74,14 +81,15 @@ typedef JourneyNote = ({String text, DateTime generatedAt});
 typedef JourneyStepLink = ({String text, VoidCallback onTap});
 
 /// De onde a página tira o que a retrospectiva não traz. A composição do app
-/// liga os Cubits; o catálogo e os testes, as fixtures. Sem fonte, a aba mostra
-/// o vazio dela.
+/// liga os Cubits; o catálogo e os testes, as fixtures. Uma aba sem fonte não
+/// aparece: o vazio dela afirmaria uma ausência que ninguém apurou.
 class JourneySources {
   const JourneySources({
     this.line,
     this.tops,
     this.income,
     this.habits,
+    this.history,
     this.notices = const {},
     this.note,
     this.steps,
@@ -92,12 +100,16 @@ class JourneySources {
 
   final JourneySource<JourneyLineView>? line;
 
-  /// Também informa os topos superados do alto da página.
+  /// Também informa os topos superados do alto da página, depois de apurados.
   final JourneySource<JourneyTopsView>? tops;
   final JourneySource<JourneyIncomeView>? income;
 
   /// Também informa a constância do alto da página.
   final JourneySource<JourneyHabitsView>? habits;
+
+  /// A história com os marcos que as outras fontes apuraram. Nula, vale a que
+  /// saiu da carteira.
+  final JourneyView? Function(BuildContext context)? history;
 
   /// Aviso acima do conteúdo da aba, como o progresso ou uma falha parcial.
   /// Cada um é refeito sozinho. Nulo não ocupa espaço.
@@ -115,7 +127,16 @@ class JourneySources {
   final void Function(BuildContext context, JourneyClosingView closing)?
   onCloseMonth;
 
-  /// A aba de um endereço sem aba: a Linha, quando há o que mostrar nela.
+  bool has(JourneyTab tab) => switch (tab) {
+    JourneyTab.line => line != null,
+    JourneyTab.tops => tops != null,
+    JourneyTab.income => income != null,
+    JourneyTab.habits => habits != null,
+    JourneyTab.retrospective => true,
+  };
+
+  /// A aba de um endereço sem aba, ou com uma que não aparece: a Linha, quando
+  /// há o que mostrar nela.
   JourneyTab get initial =>
       line == null ? JourneyTab.retrospective : JourneyTab.line;
 }

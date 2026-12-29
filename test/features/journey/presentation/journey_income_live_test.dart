@@ -11,9 +11,13 @@ import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_inp
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_income_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_reading.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_pane.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_live_sources.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_card.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_slot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/fire_goal.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +33,26 @@ void main() {
   setUp(
     () => repo = FakeJourneySettings([incomeStep('s1', 'Conta de luz', 250)]),
   );
+
+  /// A aba Renda da página, com as fontes que o app liga.
+  final tab = SizedBox(
+    height: 2400,
+    child: JourneyContent(
+      view: journeyPrototype,
+      year: 2026,
+      onYearChanged: (_) {},
+      onShare: (_) {},
+      onTabChanged: (_) {},
+      onOpenAsset: (_) {},
+      tab: JourneyTab.income,
+      sources: const JourneySources(
+        income: journeyIncomeSource,
+        notices: {JourneyTab.income: journeyIncomeNotice},
+        onEditSteps: editJourneySteps,
+      ),
+    ),
+  );
+  late JourneyIncomeCubit cubit;
 
   JourneyInput paid(double total) => journeyInput(
     incomeMonths: [
@@ -56,7 +80,7 @@ void main() {
     addTearDown(tester.view.reset);
     final privacy = await testPrivacy();
     await privacy.setMasked(masked);
-    final cubit = JourneyIncomeCubit(
+    cubit = JourneyIncomeCubit(
       BuildIncomeTrail(const MagicNumberService()),
       repo,
     );
@@ -75,10 +99,7 @@ void main() {
       CntVoice(
         playful: playful,
         child: cntApp(
-          BlocProvider.value(
-            value: cubit,
-            child: child ?? JourneyIncomePane(onOpenAsset: (_) {}),
-          ),
+          BlocProvider.value(value: cubit, child: child ?? tab),
           privacy: privacy,
           width: width - 32,
           screen: screen,
@@ -296,6 +317,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(JourneyNextStepCard), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
+  });
+
+  testWidgets('Cartão de Proventos: uma releitura que falha o mantém', (
+    tester,
+  ) async {
+    await show(tester, child: JourneyNextStepSlot(onOpen: () {}));
+    expect(find.text('80%'), findsOneWidget);
+    repo.failRead = const NetworkFailure();
+    final hold = repo.hold = Completer<void>();
+    final again = cubit.retrySettings();
+    await tester.pump();
+    expect(find.byType(JourneyNextStepCard), findsOneWidget);
+    hold.complete();
+    await again;
+    await tester.pumpAndSettle();
+    expect(repo.reads, 2);
+    // Vale o degrau próprio já confirmado, e não o da meta.
+    expect(find.text('80%'), findsOneWidget);
+    expect(find.text('Faltam 20% para Conta de luz'), findsOneWidget);
+    expect(find.textContaining('indisponíveis'), findsNothing);
   });
 
   testWidgets('Cartão de Proventos: sem degraus próprios, o da meta', (

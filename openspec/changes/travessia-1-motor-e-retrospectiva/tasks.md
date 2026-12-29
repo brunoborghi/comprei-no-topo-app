@@ -75,8 +75,8 @@ Etapa 1 em diante:
 
 Página com abas:
 
-- **Abas.** Linha, Topos, Renda, Hábitos e Retrospectiva ficam em `CntUnderlineTabs`, que ganhou a variante `display`. A aba vai em `?tab=`. Sem fonte de dados para a Linha, a página abre na Retrospectiva.
-- **Fontes.** Cada aba nova lê `JourneySources`. No app ainda não há fonte ligada, e a aba mostra um vazio. `design.md` das mudanças 2 e 4 não define o vazio da Linha nem o de Hábitos: ficaram "Nenhum saldo mensal no histórico" e "Nenhum aporte no histórico".
+- **Abas.** Linha, Topos, Renda, Hábitos e Retrospectiva ficam em `CntUnderlineTabs`, que ganhou a variante `display`. A aba vai em `?tab=`. Abre na Linha.
+- **Fontes.** Cada aba nova lê `JourneySources`. No app estão ligadas Linha, Topos e Renda. Sem fonte, a aba não aparece: é o caso de Hábitos. `design.md` das mudanças 2 e 4 não define o vazio da Linha nem o de Hábitos: ficaram "Nenhum saldo mensal no histórico" e "Nenhum aporte no histórico".
 - **Resumo do alto.** "Topos superados" e "de constância" saem das fontes de Topos e de Hábitos, e não aparecem sem elas.
 - **Cartão de compartilhar.** No ano aberto, o rótulo é "proventos sobre o mesmo período de 2025", e quebra em até três linhas.
 - **Capturas.** Estão em `evidencias/abas/`, com os dados fictícios. As de `evidencias/final/` são da página sem abas.

@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/transfer_files.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/pages/journey_page.dart';
@@ -29,6 +30,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../support/cnt_app.dart';
 import '../../../support/journey_fixture.dart';
+import '../../../support/journey_income_fixture.dart';
 
 class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
@@ -58,6 +60,7 @@ void main() {
     bool masked = false,
     bool still = true,
     JourneyShare? share,
+    List<IncomeStep> ownSteps = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -88,6 +91,7 @@ void main() {
                 onTabChanged: (_) {},
                 onOpenAsset: (_) {},
                 create: () => JourneyBloc(const BuildJourney()),
+                ownSteps: ownSteps,
                 now: () => journeyNow,
               ),
             ),
@@ -172,6 +176,17 @@ void main() {
       });
     }
   }
+
+  testWidgets('os degraus lidos depois refazem os marcos', (tester) async {
+    await show(tester, loaded);
+    final before = tester.state(find.byType(CntStoryStage));
+    expect(written(tester), isNot(contains('Proventos cobrem Aluguel')));
+    // A média de 12 meses passa de 200 em 2026.
+    await show(tester, loaded, ownSteps: [incomeStep('s1', 'Aluguel', 200)]);
+    await tester.pump();
+    expect(written(tester), contains('Proventos cobrem Aluguel'));
+    expect(tester.state(find.byType(CntStoryStage)), same(before));
+  });
 
   testWidgets('carregando, depois pronta', (tester) async {
     await show(tester, waiting);

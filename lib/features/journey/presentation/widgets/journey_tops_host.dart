@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
@@ -13,11 +14,15 @@ class JourneyTopsHost extends StatefulWidget {
   const JourneyTopsHost({
     super.key,
     required this.child,
+    this.ownSteps = const [],
     this.create = ScreenFactory.journeyTopsCubit,
     this.now = DateTime.now,
   });
 
   final Widget child;
+
+  /// Os degraus da renda gravados na conta, que também viram marcos.
+  final List<IncomeStep> ownSteps;
   final JourneyTopsCubit Function() create;
   final DateTime Function() now;
 
@@ -32,7 +37,11 @@ class _JourneyTopsHostState extends VisibleScreenState<JourneyTopsHost> {
     ownerId: view.ownerId,
     authenticated: view.isAuthenticated,
     revision: view.snapshot.revision,
-    input: journeyReading(view, now: widget.now()).input,
+    input: journeyReading(
+      view,
+      now: widget.now(),
+      ownSteps: widget.ownSteps,
+    ).input,
     assets: view.snapshot.assets,
   ));
 
@@ -40,6 +49,14 @@ class _JourneyTopsHostState extends VisibleScreenState<JourneyTopsHost> {
   void initState() {
     super.initState();
     _show(context.read<PortfolioFeed>().state);
+  }
+
+  @override
+  void didUpdateWidget(JourneyTopsHost old) {
+    super.didUpdateWidget(old);
+    if (widget.ownSteps != old.ownSteps) {
+      _show(context.read<PortfolioFeed>().state);
+    }
   }
 
   @override

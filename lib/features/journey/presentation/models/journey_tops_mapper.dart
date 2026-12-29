@@ -36,6 +36,7 @@ JourneyLineView journeyLineView(
 JourneyTopsView journeyTopsView(
   Iterable<TickerTops> tops, {
   required int notEvaluated,
+  bool settled = true,
 }) {
   List<JourneyCrossingView> section(
     CrossingStatus status,
@@ -87,6 +88,7 @@ JourneyTopsView journeyTopsView(
       (a, b) => b.overcomeOn!.compareTo(a.overcomeOn!),
     ),
     notEvaluated: notEvaluated,
+    settled: settled,
   );
 }
 

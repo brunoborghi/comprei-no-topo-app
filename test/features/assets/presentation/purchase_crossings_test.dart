@@ -1,10 +1,15 @@
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/purchase_reading.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/purchase_crossings.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/purchase_reading_scope.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/cnt_app.dart';
 import '../../../support/journey_tops_fixture.dart';
 
 void main() {
@@ -81,5 +86,44 @@ void main() {
     await tester.tap(find.text('Ver mais 2'));
     await tester.pump();
     expect(find.text('10/07/2025'), findsNWidgets(7));
+  });
+
+  testWidgets('no Raio-X, fica abaixo da tira das compras, sem vão se vazia', (
+    tester,
+  ) async {
+    Future<void> open(String bought) async {
+      final series = topsSeries('WEGE3', overcomeCloses);
+      final market = HeldMarket();
+      final privacy = await testPrivacy();
+      addTearDown(privacy.close);
+      await tester.pumpWidget(
+        cntApp(
+          PurchaseReadingHost(
+            key: UniqueKey(),
+            load: () => LoadMarketCandles(market),
+            ticker: 'WEGE3',
+            transactions: [topsBuy(bought)],
+            child: PositionSummit.purchases(
+              asset: topsAsset('WEGE3'),
+              transactions: [topsBuy(bought)],
+              masked: false,
+            ),
+          ),
+          privacy: privacy,
+        ),
+      );
+      expect(market.symbols, ['WEGE3']);
+      market.requests.single.answer.complete(Success(series));
+      await tester.pumpAndSettle();
+    }
+
+    final strip = find.byType(PurchaseReadingStrip);
+    final list = find.byType(PurchaseCrossings);
+    await open('2025-07-10');
+    expect(find.text('Superada em 14 meses'), findsOneWidget);
+    expect(tester.getTopLeft(list).dy, tester.getBottomLeft(strip).dy);
+    await open('2020-01-02');
+    expect(tester.getSize(list).height, 0);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -19,6 +19,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_hi
 import 'package:material_ui/material_ui.dart';
 
 import '../bloc/purchase_reading_cubit.dart';
+import 'purchase_crossings.dart';
 import 'purchase_reading_scope.dart';
 
 /// O histórico de uma posição na forma do gráfico do topo.
@@ -175,11 +176,20 @@ class _PositionSummitState extends State<_PositionSummit> {
           ),
         ],
         if (_of._part != _SummitPart.chart && widget.state.reading.total > 0)
-          PurchaseReadingStrip(
-            reading: widget.state.reading,
-            loading: widget.state.loading,
-            currency: _currency,
-            averagePrice: _of.rangeShown ? null : _of.asset.avgPrice,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PurchaseReadingStrip(
+                reading: widget.state.reading,
+                loading: widget.state.loading,
+                currency: _currency,
+                averagePrice: _of.rangeShown ? null : _of.asset.avgPrice,
+              ),
+              PurchaseCrossings(
+                state: widget.state,
+                holding: _of.asset.quantity > 0,
+              ),
+            ],
           ),
       ],
     );

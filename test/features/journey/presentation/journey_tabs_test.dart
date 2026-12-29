@@ -1,16 +1,10 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:comprei_no_topo_app/app/journey.dart';
-import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
-import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_journey_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_year_rings.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
-import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
@@ -20,23 +14,15 @@ import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journe
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_line_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_retrospective_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_topos_fixture.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/cnt_app.dart';
-import '../../../support/journey_fixture.dart';
-
-class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
-    implements PortfolioBloc {}
 
 class _Tops extends Cubit<JourneyTabState<JourneyTopsView>> {
   _Tops() : super(const JourneyTabLoading());
@@ -183,13 +169,32 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('sem fonte, abre na Retrospectiva e cada aba diz o seu vazio', (
+  testWidgets('uma aba sem fonte não aparece nem afirma ausência', (
     tester,
   ) async {
-    await show(tester, content());
+    await show(tester, content(tab: JourneyTab.habits));
     expect(find.byType(CntStoryStage), findsOneWidget);
     expect(find.textContaining('topos superados'), findsNothing);
     expect(find.text('Próximos passos'), findsNothing);
+    for (final tab in JourneyTab.values) {
+      expect(
+        button(tab),
+        tab == JourneyTab.retrospective ? findsOneWidget : findsNothing,
+      );
+    }
+  });
+
+  testWidgets('cada aba com fonte diz o seu vazio, nas duas vozes', (
+    tester,
+  ) async {
+    final sources = JourneySources(
+      line: (_) => const JourneyTabEmpty(),
+      tops: (_) => const JourneyTabEmpty(),
+      income: (_) => const JourneyTabEmpty(),
+      habits: (_) => const JourneyTabEmpty(),
+      onEditSteps: (_) {},
+      onCloseMonth: (_, _) {},
+    );
     for (final playful in [false, true]) {
       final voice = CntVoiceCopy(playful: playful);
       for (final (tab, text) in [
@@ -198,9 +203,12 @@ void main() {
         (JourneyTab.income, voice.noIncomeYet),
         (JourneyTab.habits, 'Nenhum aporte no histórico'),
       ]) {
-        await show(tester, content(tab: tab), playful: playful);
+        await show(
+          tester,
+          content(tab: tab, sources: sources),
+          playful: playful,
+        );
         expect(find.text(text), findsOneWidget);
-        expect(find.textContaining('breve'), findsNothing);
       }
     }
   });
@@ -322,62 +330,5 @@ void main() {
         playful ? '9% para se livrar de Internet' : 'Faltam 9% para Internet',
       );
     }
-  });
-
-  testWidgets('no app, a aba está na URL e a troca não recria a página', (
-    tester,
-  ) async {
-    await getIt.reset();
-    getIt.registerFactory(() => JourneyBloc(const BuildJourney()));
-    addTearDown(getIt.reset);
-    tester.view
-      ..physicalSize = const Size(1440, 2400)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final portfolio = _Portfolio();
-    whenListen(
-      portfolio,
-      const Stream<PortfolioState>.empty(),
-      initialState: journeyPortfolio(journeySnapshot()),
-    );
-    final privacy = await testPrivacy();
-    addTearDown(privacy.close);
-    final router = GoRouter(
-      initialLocation: JourneyTab.tops.path,
-      routes: [
-        GoRoute(
-          path: '/travessia',
-          builder: (_, state) => Scaffold(
-            body: AppJourneyPage(
-              tab: JourneyTab.parse(state.uri.queryParameters['tab']),
-            ),
-          ),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      AppPortfolioScope.value(
-        value: portfolio,
-        child: BlocProvider.value(
-          value: privacy,
-          child: MaterialApp.router(
-            theme: CntTheme.dark(),
-            routerConfig: router,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Nenhuma compra perto da máxima.'), findsOneWidget);
-    final page = tester.state(find.byType(JourneyContent));
-    await tester.tap(button(JourneyTab.retrospective));
-    await tester.pumpAndSettle();
-    expect(router.state.uri.toString(), JourneyTab.retrospective.path);
-    expect(find.byType(CntStoryStage), findsOneWidget);
-    expect(tester.state(find.byType(JourneyContent)), same(page));
-    router.go('/travessia');
-    await tester.pumpAndSettle();
-    expect(find.byType(CntStoryStage), findsOneWidget);
   });
 }

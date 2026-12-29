@@ -45,10 +45,15 @@ class PortfolioOverviewPage extends StatefulWidget {
     required this.marketPanel,
     this.benchmark = ScreenFactory.loadBenchmarkHistory,
     this.incomeFor,
+    this.recall,
   });
 
   /// Os proventos, com a conta da tela Proventos. Nulo é indisponível aqui.
   final OverviewIncome? Function(PortfolioState state)? incomeFor;
+
+  /// Uma linha acima do valor principal. Traz o próprio respiro abaixo dela e,
+  /// sem o que mostrar, não ocupa altura.
+  final Widget? recall;
 
   final LoadBenchmarkHistory? Function() benchmark;
   final List<String> Function(String ownerId) activeAlertTickersFor;
@@ -407,7 +412,14 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           style: context.cntText.pageTitle,
                         ),
                       ),
-                    strip,
+                    // Juntos: vazio, o espaço não deixa um vão entre as seções.
+                    if (widget.recall case final recall?)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [recall, strip],
+                      )
+                    else
+                      strip,
                     if (summary != null &&
                         (_colorsNote ??= ClassColorsNote.claim()))
                       ClassColorsNote(

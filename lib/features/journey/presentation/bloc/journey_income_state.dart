@@ -3,6 +3,12 @@ part of 'journey_income_cubit.dart';
 sealed class JourneyIncomeState extends Equatable {
   const JourneyIncomeState();
 
+  /// Os degraus próprios já lidos. Vazio também enquanto não se sabe.
+  List<IncomeStep> get ownSteps => switch (this) {
+    JourneyIncomeReady(:final settings?) => settings.incomeSteps,
+    _ => const [],
+  };
+
   @override
   List<Object?> get props => const [];
 }

@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// As compras perto da máxima, da mais recente à mais antiga, com o que
 /// aconteceu depois de cada uma. Usa as velas que o Raio-X já carregou. Sem
-/// compra assim, não ocupa altura.
+/// compra assim, não ocupa altura: o respiro acima é dela.
 class PurchaseCrossings extends StatefulWidget {
   const PurchaseCrossings({
     super.key,
@@ -62,32 +62,35 @@ class _PurchaseCrossingsState extends State<PurchaseCrossings> {
     if (_crossings.isEmpty) return const SizedBox.shrink();
     final hidden = _crossings.length - PurchaseCrossings._first;
     final t = context.cntText;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Compras perto da máxima', style: t.label),
-        CntKeyValueList(
-          children: [
-            for (final crossing
-                in _all
-                    ? _crossings
-                    : _crossings.take(PurchaseCrossings._first))
-              CntKeyValue(
-                label: CntFormat.dateBr(crossing.boughtOn),
-                value: Text(_situation(crossing) ?? ''),
-              ),
-          ],
-        ),
-        if (hidden > 0)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CntButton.ghost(
-              label: _all ? 'Ver menos' : 'Ver mais $hidden',
-              size: CntControlSize.sm,
-              onPressed: () => setState(() => _all = !_all),
-            ),
+    return Padding(
+      padding: const EdgeInsets.only(top: CntSpace.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Compras perto da máxima', style: t.label),
+          CntKeyValueList(
+            children: [
+              for (final crossing
+                  in _all
+                      ? _crossings
+                      : _crossings.take(PurchaseCrossings._first))
+                CntKeyValue(
+                  label: CntFormat.dateBr(crossing.boughtOn),
+                  value: Text(_situation(crossing) ?? ''),
+                ),
+            ],
           ),
-      ],
+          if (hidden > 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CntButton.ghost(
+                label: _all ? 'Ver menos' : 'Ver mais $hidden',
+                size: CntControlSize.sm,
+                onPressed: () => setState(() => _all = !_all),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -27,6 +27,7 @@ class JourneyTopsView {
     required this.crossing,
     required this.overcome,
     required this.notEvaluated,
+    this.settled = true,
   });
 
   /// Da mais funda para a mais rasa.
@@ -37,6 +38,9 @@ class JourneyTopsView {
 
   /// Compras sem preço para comparar.
   final int notEvaluated;
+
+  /// A avaliação terminou. Antes disso, as contagens ainda crescem.
+  final bool settled;
 
   /// Dias da maior travessia já concluída.
   int? get longestDays =>

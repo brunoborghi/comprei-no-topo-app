@@ -1,5 +1,8 @@
 import 'package:comprei_no_topo_app/app/overview_income.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_slot.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
@@ -7,6 +10,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/ma
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 /// Connects the market panel to the current portfolio without sharing BLoCs
 /// between the two presentations.
@@ -27,6 +31,11 @@ class _AppPortfolioOverviewState extends State<AppPortfolioOverview> {
     );
     return PortfolioOverviewPage(
       incomeFor: (state) => _income.read(state.snapshot, state.ownerId),
+      recall: getIt.isRegistered<JourneyRecallCubit>()
+          ? JourneyRecallSlot(
+              onOpen: () => context.go(AppDestination.travessia.path),
+            )
+          : null,
       activeAlertTickersFor: (owner) => List.unmodifiable(
         alerts
             .where((alert) => alert.active && alert.ownerId == owner)

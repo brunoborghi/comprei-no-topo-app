@@ -146,7 +146,11 @@ final class JourneyTopsCubit extends Cubit<JourneyTopsState> {
       _content = JourneyTopsContent(
         journey: journey,
         line: journeyLineView(input.balances, journey.pins),
-        tops: journeyTopsView(tops, notEvaluated: evaluation.notEvaluated),
+        tops: journeyTopsView(
+          tops,
+          notEvaluated: evaluation.notEvaluated,
+          settled: known,
+        ),
       );
     }
     emit(

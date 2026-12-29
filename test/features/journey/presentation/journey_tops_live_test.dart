@@ -7,14 +7,17 @@ import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journ
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_live_sources.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_line.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_slot.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_host.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_slivers.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,20 +93,38 @@ void main() {
     await tester.pump();
   }
 
-  Widget host(Widget sliver) => JourneyTopsHost(
-    create: () => JourneyTopsCubit(
-      const BuildJourney(),
-      LoadJourneyCandles(LoadMarketCandles(market), generation: () => 1),
-    ),
-    now: () => journeyNow,
-    child: CustomScrollView(slivers: [sliver]),
-  );
+  Widget host(JourneyTab tab, {ValueChanged<String>? onOpen}) =>
+      JourneyTopsHost(
+        create: () => JourneyTopsCubit(
+          const BuildJourney(),
+          LoadJourneyCandles(LoadMarketCandles(market), generation: () => 1),
+        ),
+        now: () => journeyNow,
+        child: JourneyContent(
+          view: journeyPrototype,
+          year: 2026,
+          onYearChanged: (_) {},
+          onShare: (_) {},
+          onTabChanged: (_) {},
+          onOpenAsset: onOpen ?? (_) {},
+          tab: tab,
+          sources: const JourneySources(
+            line: journeyLineSource,
+            tops: journeyTopsSource,
+            history: journeyHistory,
+            notices: {
+              JourneyTab.line: journeyLineNotice,
+              JourneyTab.tops: journeyTopsNotice,
+            },
+          ),
+        ),
+      );
 
   testWidgets('o museu só afirma que está vazio depois de avaliar', (
     tester,
   ) async {
     final opened = <String>[];
-    await show(tester, host(JourneyTopsSliver(onOpen: opened.add)));
+    await show(tester, host(JourneyTab.tops, onOpen: opened.add));
     expect(find.text('Avaliando 0 de 1 ativo'), findsOneWidget);
     expect(find.text('Nenhuma compra perto da máxima.'), findsNothing);
     market.fail(0);
@@ -115,6 +136,8 @@ void main() {
     market.succeed(1, overcomeCloses);
     await tester.pumpAndSettle();
     expect(find.text('1 superado.'), findsOneWidget);
+    // O alto conta a mesma avaliação.
+    expect(find.text('topo superado'), findsOneWidget);
     expect(find.text('Reavaliar'), findsOneWidget);
     await tester.tap(find.byType(CntCrossingFrame));
     expect(opened, ['WEGE3']);
@@ -124,7 +147,7 @@ void main() {
   testWidgets('a linha existe antes dos preços e ganha os marcos', (
     tester,
   ) async {
-    await show(tester, host(const JourneyLineSliver()));
+    await show(tester, host(JourneyTab.line));
     expect(find.byType(CntJourneyChart), findsOneWidget);
     expect(find.text('Topo superado em 14 meses'), findsNothing);
     market.succeed(0, overcomeCloses);
@@ -134,7 +157,7 @@ void main() {
   });
 
   testWidgets('fora da tela não pede velas, e sair cancela', (tester) async {
-    final sliver = host(const JourneyLineSliver());
+    final sliver = host(JourneyTab.line);
     await show(tester, sliver, visible: false);
     expect(market.requests, isEmpty);
     await show(tester, sliver);

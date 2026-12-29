@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_pane.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_slot.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_scope.dart';
 import 'package:flutter/widgets.dart';
 

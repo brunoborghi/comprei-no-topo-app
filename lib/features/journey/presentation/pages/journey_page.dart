@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
@@ -26,7 +27,7 @@ import 'package:material_ui/material_ui.dart';
 typedef JourneyShare = Future<bool> Function(String name, Uint8List png);
 
 /// A Travessia da carteira aberta. Observa a leitura que já está em memória e
-/// não faz nenhuma requisição. Cada titular tem o seu BLoC. O que as abas novas
+/// não faz nenhuma requisição. Cada titular tem o seu BLoC. O que as outras abas
 /// mostram vem de [sources].
 class JourneyPage extends StatelessWidget {
   const JourneyPage({
@@ -36,6 +37,7 @@ class JourneyPage extends StatelessWidget {
     required this.onOpenAsset,
     this.tab,
     this.sources = const JourneySources(),
+    this.ownSteps = const [],
     this.create = ScreenFactory.journeyBloc,
     this.now = DateTime.now,
   });
@@ -49,6 +51,9 @@ class JourneyPage extends StatelessWidget {
   /// Abre o Raio-X do ativo.
   final ValueChanged<String> onOpenAsset;
   final JourneySources sources;
+
+  /// Os degraus da renda gravados na conta, que também viram marcos.
+  final List<IncomeStep> ownSteps;
   final JourneyBloc Function() create;
   final DateTime Function() now;
 
@@ -59,20 +64,23 @@ class JourneyPage extends StatelessWidget {
     );
     return BlocProvider<JourneyBloc>(
       key: ValueKey(session),
-      create: (context) => create()
-        ..add(journeyReading(context.read<PortfolioFeed>().state, now: now())),
+      create: (context) =>
+          create()..add(_reading(context.read<PortfolioFeed>().state)),
       child: BlocListener<PortfolioFeed, PortfolioView>(
         listenWhen: (before, after) =>
             journeyFields(before) != journeyFields(after),
         listener: (context, view) {
           if ((view.ownerId, view.isAuthenticated) == session) {
-            context.read<JourneyBloc>().add(journeyReading(view, now: now()));
+            context.read<JourneyBloc>().add(_reading(view));
           }
         },
         child: _JourneyBody(this),
       ),
     );
   }
+
+  JourneyPortfolioChanged _reading(PortfolioView view) =>
+      journeyReading(view, now: now(), ownSteps: ownSteps);
 }
 
 class _JourneyBody extends StatefulWidget {
@@ -85,6 +93,17 @@ class _JourneyBody extends StatefulWidget {
 
 class _JourneyBodyState extends State<_JourneyBody> {
   var _sharing = false;
+
+  @override
+  void didUpdateWidget(_JourneyBody old) {
+    super.didUpdateWidget(old);
+    final page = widget.page;
+    if (page.ownSteps != old.page.ownSteps) {
+      context.read<JourneyBloc>().add(
+        page._reading(context.read<PortfolioFeed>().state),
+      );
+    }
+  }
 
   Future<void> _share(JourneyYearView year) async {
     if (_sharing) return;

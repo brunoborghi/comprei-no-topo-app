@@ -29,12 +29,20 @@ class JourneyIndex extends StatelessWidget {
     return math.max(5, math.min(count, (width + _gap) ~/ (_minCard + _gap)));
   }
 
+  /// Os cards da última linha esticam até a borda. Se ela ocuparia só um terço
+  /// das colunas, ou menos, as linhas dividem os cards por igual.
+  static int _balanced(int columns, int count) {
+    final rest = count % columns;
+    return count > columns && rest > 0 && rest * 3 <= columns
+        ? (count / (count / columns).ceil()).ceil()
+        : columns;
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final columns = _columns(
-        MediaQuery.sizeOf(context).width,
-        box.maxWidth,
+      final columns = _balanced(
+        _columns(MediaQuery.sizeOf(context).width, box.maxWidth, slides.length),
         slides.length,
       );
       return Column(

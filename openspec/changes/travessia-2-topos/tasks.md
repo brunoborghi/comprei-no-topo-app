@@ -17,17 +17,17 @@
 - [x] 2.3 `JourneyBloc`: progresso, falha por ativo, "Reavaliar". `bloc_test` de conta A → saída durante o carregamento → conta B, com respostas tardias nas duas ordens.
 
 ## 3. Página
-- [ ] 3.1 Três abas preguiçosas; Retrospectiva recebe o conteúdo atual.
-- [ ] 3.2 Aba Linha: gráfico com alfinetes por mês, filtro, painel do mês, lista completa. Extensão de `CntSummitPin` se necessária, com história e imagens.
-- [ ] 3.3 Aba Topos: cabeçalho, duas seções, rodapé de não avaliadas, vazio.
-- [ ] 3.4 Cartões novos da Retrospectiva.
+- [x] 3.1 Três abas preguiçosas; Retrospectiva recebe o conteúdo atual.
+- [x] 3.2 Aba Linha: gráfico com alfinetes por mês, filtro, painel do mês, lista completa. Extensão de `CntSummitPin` se necessária, com história e imagens.
+- [x] 3.3 Aba Topos: cabeçalho, duas seções, rodapé de não avaliadas, vazio.
+- [x] 3.4 Cartões novos da Retrospectiva.
 - [x] 3.5 Textos nas duas vozes.
 
 ## 4. Raio-X e Visão geral
-- [ ] 4.1 Situação da travessia no bloco de compras do Raio-X (teste de widget com os três casos).
+- [x] 4.1 Situação da travessia no bloco de compras do Raio-X (teste de widget com os três casos).
 - [x] 4.2 `JourneyRecall.pick` com as prioridades de `design.md` 7 (testes: compra que perde não entra, folga de 3 dias, dispensada não volta).
 - [x] 4.3 Chave `comprei_no_topo_journey_seen` em `DevicePreferences` e no adaptador (teste de reabertura e do limite de 200).
-- [ ] 4.4 Linha da lembrança na Visão geral pela composição de `lib/app` (teste: sem lembrança, altura zero; a Visão geral não pede velas).
+- [x] 4.4 Linha da lembrança na Visão geral pela composição de `lib/app` (teste: sem lembrança, altura zero; a Visão geral não pede velas).
 
 ## 5. Especificação e documentos
 - [x] 5.1 `openspec validate travessia-2-topos --strict` válido.
@@ -59,10 +59,6 @@ Etapa 0:
 
 Motor (seções 1 a 5):
 
-- **Fica para a integração.** As tarefas 3.1 a 3.4, 4.1 e 4.4 têm as peças prontas e testadas, mas falta ligá-las às páginas:
-  - 3.1 a 3.4: envolver a página com `JourneyTopsHost` e usar `JourneyLineSliver` e `JourneyTopsSliver` em `CntPageScaffold.slivers`. A Retrospectiva ganha os marcos e as duas telas novas ao receber `JourneyTopsContent.view` no lugar de `JourneyReady.view`.
-  - 4.1: `PurchaseCrossings` depois de `PurchaseReadingStrip`, em `position_summit.dart`.
-  - 4.4: `JourneyRecallSlot` na Visão geral, por `lib/app/portfolio_overview.dart`.
 - **Dono das velas.** É o `JourneyTopsCubit`, e não o `JourneyBloc`, para a leitura de rede ter um dono só e a Retrospectiva continuar sem rede.
 - **O que fica em memória.** A avaliação de cada ativo, e não as velas. Uma revisão nova do livro refaz as chamadas.
 - **Página coberta.** Abrir um painel sobre a página conta como sair dela: cancela o que está em voo, e a volta pede só o que falta.
@@ -72,4 +68,14 @@ Motor (seções 1 a 5):
 - **Marcos.** `boughtTheDrop` também leva `pct`, porque o texto cita a queda. `JourneyYear` guarda o marco da maior travessia (`longestCrossing`), e não só os dias, porque a tela cita o ativo e o período. As duas telas só existem depois da avaliação completa.
 - **Lembrança.** O `id` do aniversário usa o identificador da transação, para o aparelho não guardar ticker. Compras do mesmo ativo no mesmo dia são uma lembrança só, com o menor ganho. Depois de dispensar uma, não aparece outra na mesma visita.
 - **Raio-X.** O bloco não listava as compras uma a uma. `PurchaseCrossings` lista as que foram perto da máxima, cinco de início. Esse desenho não passou pela etapa 0.
-- **Índice da Retrospectiva.** Com nove telas, a 1440 px, o índice quebra em oito cards e um. Conferir nas capturas finais.
+
+Ligação:
+
+- **Uma forma só.** As abas são as da página, por `JourneySources`. `JourneyLineSliver`, `JourneyTopsSliver` e `JourneyEvaluationStatus` saíram; o que faziam está em `journey_live_sources.dart`. `JourneyTopsHost` ficou, como dono do Cubit.
+- **Quando as velas são pedidas.** Com a página visível, uma vez, em qualquer aba, porque o alto e a Retrospectiva também as usam. A Linha e a Retrospectiva abrem antes delas.
+- **Alto da página.** "Topos superados" só aparece com a avaliação terminada: antes, a contagem ainda cresceria.
+- **Falha dos preços.** Sem nenhuma compra na lista e com ativo que falhou, a aba Topos mostra só o aviso, e não o vazio.
+- **Posição vendida.** A peça abre o Raio-X como consulta de mercado, com a classe da última compra.
+- **Índice da Retrospectiva.** Se a última linha ocuparia só um terço das colunas, os cards são divididos por igual: nove telas viram 5 + 4 em 1440 px. A grade de sete não mudou. No celular, com duas colunas, o último card ocupa a linha, como já era com sete.
+- **4.1 aguarda aprovação visual.** `PurchaseCrossings` está ligado e as capturas estão em `evidencias/raio-x/`. O título repete o rótulo do primeiro indicador, "Compras perto da máxima".
+- **6.1 e 6.3.** Falta a suíte de integração. As capturas com os motores estão em `../travessia-1-motor-e-retrospectiva/evidencias/ligacoes/`, só no tema escuro e com valores visíveis.

@@ -23,9 +23,9 @@
 - [x] 3.2 Registro na DI e regeneração dos arquivos gerados.
 
 ## 4. Interface
-- [ ] 4.1 Aba Renda: cabeçalho, trilha, bola de neve e os estados de `design.md` 6.
+- [x] 4.1 Aba Renda: cabeçalho, trilha, bola de neve e os estados de `design.md` 6.
 - [x] 4.2 Editor de degraus (teste: falha de gravação mantém a edição e não mostra sucesso).
-- [ ] 4.3 Cartão "Próximo degrau" em Proventos pela composição de `lib/app`.
+- [x] 4.3 Cartão "Próximo degrau" em Proventos pela composição de `lib/app`.
 - [x] 4.4 Textos nas duas vozes; valores ocultos e `Semantics`.
 - [x] 4.5 Testes de widget em 390, 768, 1200 e 1440 px, nos dois temas.
 
@@ -56,9 +56,7 @@ Etapa 0:
 Motor (seções 1 a 5):
 
 - **Regras do Firestore (1.1 e 1.3): pendentes, e bloqueiam a publicação.** `tools/firestore/named.rules`, no repositório da API, ainda recusa o campo: `journey` falta na lista de chaves de `isValidUserProfile` e em `affectedKeys` da atualização. O código do app foi escrito antes disso, a pedido da coordenação. Até as regras saírem, ler funciona, e gravar um degrau mostra a falha e mantém a edição. A prova de escrita e leitura com conta de teste não foi feita.
-- **Ligação na página (4.1).** `JourneyIncomePane` está pronto, com todos os estados, mas não está em `JourneyPage`. Para os marcos dos degraus próprios, a página precisa passar `ownSteps` a `journeyReading`. Os marcos dos degraus da meta já saem da leitura da carteira.
-- **Ligação em Proventos (4.3).** `AppJourneyNextStep` (`lib/app/journey_income.dart`) está pronto, mas a página de Proventos ainda não tem o espaço para ele.
-- **Texto seco nos degraus da meta.** O domínio, os marcos e a situação na escada respeitam. A frase do próximo degrau depende de os widgets lerem `JourneyNextStep.fromGoal`. O texto descontraído "Chegou. Pode avisar o chefe" de `design.md` 8 não é usado, pela decisão da seção 9 da direção visual.
+- **Texto seco nos degraus da meta.** O domínio, os marcos e a situação na escada respeitam. A frase do próximo degrau lê `JourneyNextStep.fromGoal`. O texto descontraído "Chegou. Pode avisar o chefe" de `design.md` 8 não é usado, pela decisão da seção 9 da direção visual.
 - **Já coberto, no tom descontraído.** A situação na escada é "Já pagou. Deu uma escorregada · n%": a especificação exige o percentual de hoje.
 - **Dois aparelhos.** A gravação aplica só o que mudou desde a leitura, sobre o que está no servidor. Se o resultado passar de 12 degraus ou repetir um nome, é conflito e nada é gravado.
 - **`read` e `changes`.** O repositório guarda a leitura da sessão, aceita `refresh` e avisa as outras telas abertas, para o cartão de Proventos acompanhar a edição.
@@ -67,4 +65,10 @@ Motor (seções 1 a 5):
 - **Bola de neve.** Fica de fora o ativo elegível sem rendimento, preço ou saldo conhecido: não há Magic Number a mostrar. Com a lista de proventos cortada em 500, o total recebido por ativo é o que a API informa.
 - **Edição com valores ocultos.** O formulário não mostra os valores: oferece "Mostrar valores".
 - **Contrato.** A referência em `tool/contracts/reference.json` mudou só em `users` e `store`. `campos.csv` não foi regravado: já estava defasado em campos de outras mudanças.
-- **5.3 e 5.4.** Faltam a suíte de integração, o modo `--api`, as capturas com a página ligada e a conferência com uma carteira real.
+- **5.3 e 5.4.** Faltam a suíte de integração, o modo `--api` e a conferência com uma carteira real. As capturas com a página ligada estão em `../travessia-1-motor-e-retrospectiva/evidencias/ligacoes/`.
+
+Ligação:
+
+- **Uma forma só.** A aba Renda é a da página, por `JourneySources.income`. `JourneyIncomePane` saiu; os estados e a abertura do editor estão em `journey_live_sources.dart`, e `JourneyNextStepSlot` ganhou arquivo próprio.
+- **Marcos dos degraus próprios.** A página refaz a leitura da jornada e a dos topos quando os degraus mudam, sem pedir velas de novo.
+- **Cartão em Proventos.** Fica abaixo dos indicadores, só na aba Análise. Falha na primeira leitura dos degraus: some, sem aviso. Falha numa releitura: continua com os confirmados.
