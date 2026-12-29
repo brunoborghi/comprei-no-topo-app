@@ -11,8 +11,7 @@ import '../support/cnt_app.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue:
-      '../../openspec/changes/travessia-3-trilha-da-renda/evidencias/etapa-0',
+  defaultValue: '../../openspec/changes/archive/2026-12-29-travessia-3-trilha-da-renda/evidencias/etapa-0',
 );
 const _capture = Key('capture');
 

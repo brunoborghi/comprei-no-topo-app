@@ -6,22 +6,34 @@ Fornece o painel executivo completo (`visao-geral`) consolidando patrimônio, re
 ## Requirements
 
 ### Requirement: Faixa de 4 KPIs Executivos
-The Overview screen MUST display a 4-KPI summary band:
-1. **Patrimônio Total (BRL)** (masked when privacy is active) + valor investido.
-2. **Lucro / Variação Acumulada** (BRL e percentual).
-3. **Dividend Yield Médio 12m (DY / Renda Projetada)**.
-4. **Score Fundamentalista Ponderado (0–100)**.
+The Overview screen MUST display a summary band with market terms as labels:
+1. **Patrimônio** (BRL, masked when privacy is active) + valor investido.
+2. **Resultado** sobre o custo (BRL e percentual).
+3. **Proventos projetados (12m)** + Dividend Yield.
+4. **Rentabilidade** acumulada, com o período de referência.
 
 #### Scenario: Grade 2x2 no mobile para reduzir rolagem
 - GIVEN the user opens the Overview screen on a mobile viewport (`< 768px`)
-- WHEN the 4-KPI summary band renders
-- THEN the 4 KPI cards MUST be arranged in a responsive `2x2` grid with legible typography and zero text truncation or overflow
+- WHEN the summary band renders
+- THEN patrimônio e resultado MUST lead the band and the other indicators MUST follow with legible typography and zero text truncation or overflow
 - AND the wealth evolution chart MUST become reachable with minimal vertical scrolling.
 
 #### Scenario: Recálculo dinâmico com cotações ao vivo
 - GIVEN live quotes are fetched from `GET /api/market/quotes`
 - WHEN a listed asset price changes
-- THEN the Overview screen MUST recalculate balance, percentage change, weight, and all 4 KPIs while preserving custom-curve assets (`Previdência / Outros`) untouched by exchange quotes.
+- THEN the Overview screen MUST recalculate balance, percentage change and weight while preserving custom-curve assets (`Previdência / Outros`) untouched by exchange quotes.
+
+#### Scenario: Só proventos anunciados
+- **WHEN** a carteira conhece apenas pagamentos já anunciados
+- **THEN** o terceiro indicador passa a ser `Proventos a receber`
+
+#### Scenario: Indicadores conforme a visão
+- **WHEN** a pessoa troca entre as visões Técnica e Fundamentos
+- **THEN** a faixa pode trazer outros indicadores da visão, sem retirar patrimônio e resultado
+
+#### Scenario: Resultado e rentabilidade com sinais opostos
+- **WHEN** o resultado sobre o custo é negativo e a rentabilidade é positiva
+- **THEN** cada valor mantém o próprio sinal e oferece a explicação da diferença
 
 ### Requirement: Blocos Analíticos de Profundidade
 The Overview screen MUST display wealth evolution (with non-overlapping mobile X-axis labels), allocation vs class targets (distinguishing `Na meta` vs `Acima da meta`), daily movers & top positions, portfolio health (Volatility, Sharpe, Beta unified with `Risco e Metas`), market pulse & news (`pt_BR`), and FIRE progress unified with `Simulador FIRE` and `Proventos`.
@@ -45,11 +57,11 @@ KPI cards displayed in 2x2 grids on mobile viewports SHALL scale or adapt primar
 - **THEN** primary currency and metric values remain completely readable without ellipsis truncation and card headers fit cleanly
 
 ### Requirement: Full-Width Focus BCB Banner on Mobile Overview
-The Boletim Focus BCB summary banner inside the Market Pulse section SHALL stretch to the full available width on mobile viewports, aligned with the market index grid above it.
+The market expectations summary (Boletim Focus) inside the `Mercado hoje` section SHALL stretch to the full available width on mobile viewports, aligned with the market index grid above it.
 
 #### Scenario: Viewing Market Pulse on mobile Overview
-- **WHEN** the user scrolls to "Pulso de Mercado & Focus BCB" on mobile
-- **THEN** the Boletim Focus BCB banner spans the full card width rather than shrinking and centering inside the container
+- **WHEN** the user scrolls to `Mercado hoje` on mobile
+- **THEN** the market expectations summary spans the full card width rather than shrinking and centering inside the container
 
 ### Requirement: Pulse de cotações enquanto a Visão Geral estiver visível
 Enquanto a Visão Geral estiver visível, o app MUST atualizar as cotações dos ativos listados e dos índices de referência em intervalo de 15 segundos. O pulse MUST pausar quando o app ou a aba estiver em background e MUST retomar ao voltar ao primeiro plano. Ativos de curva customizada (`Previdência / Outros`, Tesouro e Renda Fixa) MUST permanecer intocados pelas cotações de bolsa.
@@ -90,15 +102,6 @@ O card `Evolução Patrimonial` da Visão Geral MUST exibir a série consolidada
 - **GIVEN** a Visão Geral em viewport `< 768px` com desvio de alocação
 - **WHEN** o card `Evolução Patrimonial` renderiza
 - **THEN** o card pode mostrar `Rebalancear` e as abas do gráfico, e o recálculo da carteira permanece disponível no menu do usuário
-
-### Requirement: Score Fundamentalista honesto na faixa de KPI
-O 4º KPI da Visão Geral MUST se chamar `Score Fundamentalista`. O valor MUST sair só de fundamentos disponíveis. Sem dado suficiente, o KPI MUST mostrar `—`. A UI MUST NOT rotular esse KPI como `Score Cerrado` nem completar o score com nota inicial fixa ou renda fixa constante.
-
-#### Scenario: Home sem score inventado
-- **GIVEN** a Visão Geral aberta
-- **WHEN** a faixa de 4 KPIs renderiza
-- **THEN** o quarto card mostra o rótulo `Score Fundamentalista`
-- **AND** o rótulo `Score Cerrado` não aparece nesse card
 
 ### Requirement: Saúde da carteira com o mesmo cálculo de Risco
 Volatilidade, Sharpe e beta da Visão Geral MUST ser os mesmos valores de `Risco e Metas`. A home MUST NOT estimar essas métricas por constante de classe.
@@ -155,3 +158,155 @@ A Visão geral MUST ordenar seus blocos pela visão escolhida, Técnica ou Funda
 - **WHEN** a pessoa escolhe a visão Técnica
 - **THEN** rentabilidade, rentabilidade mensal e risco passam a vir antes de proventos e alocação
 - **AND** todos os blocos da visão anterior continuam na página
+
+### Requirement: Recuperação da carteira por contexto
+O painel SHALL diferenciar indisponibilidade, vazio confirmado e histórico sem posições.
+
+#### Scenario: Falha inicial ou de atualização
+- **WHEN** a consulta falha
+- **THEN** há nova tentativa e dados anteriores sinalizados apenas para a mesma conta. Só o vazio confirmado sugere primeiro registro
+
+### Requirement: Leitura contextual da carteira
+A Visão Geral SHALL conservar unidade, período, cobertura e atualização durante a comparação.
+
+#### Scenario: Mudança do gráfico e edição de metas
+- **WHEN** a pessoa alterna a base e cancela uma edição
+- **THEN** o gráfico explicita a referência, os totais próximos continuam distintos e a meta anterior permanece
+
+#### Scenario: Primeira movimentação
+- **WHEN** uma carteira vazia inicia registro ou revisão de arquivo
+- **THEN** a pessoa pode explorar sem gravar, cancelar a revisão ou retornar à posição após confirmação
+
+#### Scenario: Histórico insuficiente ou parcial
+- **WHEN** o intervalo da Visão Geral tem lacunas ou não possui uma série comparável
+- **THEN** a tela informa o intervalo efetivamente exibido, identifica cobertura parcial e exige dois meses consecutivos para desenhar uma linha
+- **AND** índices sem dados ficam fora das opções de comparação e a consulta não sintetiza uma trajetória usando o saldo atual
+
+#### Scenario: Simulação e persistência de metas
+- **WHEN** a soma diverge de 100% além da tolerância de 0,05 ponto percentual
+- **THEN** suspender o rateio e o salvamento, oferecer normalização e permitir cancelar a edição
+- **AND** distribuir as sobras por maior fração, preservar classes zeradas quando houver peso positivo e fechar o aporte em centavos quando houver déficit
+- **AND** uma atualização equivalente mantém o rascunho e o sucesso depende da confirmação do servidor
+
+#### Scenario: Atualização de cotações durante a consulta
+- **WHEN** os preços mudam entre duas leituras mensais
+- **THEN** identificar o horário da atualização quando disponível e distinguir o saldo corrente da série mensal
+- **AND** manter o estado indisponível dos indicadores sem base suficiente
+
+#### Scenario: Carregamento inicial e primeiro acesso
+- **WHEN** a carteira autenticada ainda não respondeu
+- **THEN** usar CntAreaSkeleton com quatro indicadores, evolução e saúde na Visão Geral e a variante de posições em Meus Ativos
+- **AND** interromper o pulso após 4,8 segundos, sem interpretar demora ou falha como carteira nova
+- **AND** na atualização manter o conteúdo disponível e apresentar recuperação em caso de erro
+- **AND** só oferecer o guia inicial após leitura concluída sem posições nem histórico, oferecendo extrato a quem já possui histórico
+
+#### Scenario: Indicadores com sinais opostos
+- **WHEN** o resultado sobre custo e a rentabilidade acumulada têm sinais distintos
+- **THEN** cada percentual identifica a respectiva base e conserva o sinal
+- **AND** a privacidade oculta os dois percentuais, o DY ponderado e a direção do ícone
+
+#### Scenario: Retorno à primeira posição confirmada
+- **WHEN** uma compra ou aporte cria uma posição de ticker e classe antes ausentes e a tentativa da mesma conta é confirmada
+- **THEN** abrir o Raio-X da posição retornada com quantidade positiva em painel no desktop e página com retorno no celular
+- **AND** preservar a origem no fechamento e não simular uma posição se a leitura após a escrita falhar
+
+#### Scenario: Revisão de quantidade
+- **WHEN** a pessoa altera a quantidade pelo teclado depois de usar um atalho
+- **THEN** recalcular o total e destacar apenas o atalho que corresponde à quantidade atual
+
+### Requirement: Rentabilidade acumulada (TWR) e comparativo mensal Carteira vs CDI na Visão Geral
+A tela `Visão Geral` MUST exibir a **Rentabilidade acumulada (TWR)** da carteira ao lado do **Resultado** sobre o custo, e apresentar a curva comparativa mensal **Carteira (TWR) vs CDI** com a série de retorno publicada pela API. `monthlyProfitability` MUST ser usada só quando a revisão não traz o relatório de retornos.
+
+#### Scenario: Visualização da Rentabilidade TWR vs CDI na Visão Geral
+- **GIVEN** um snapshot consolidado contendo `totalVariationPct`, `totalProfitabilityPct` e `monthlyProfitability`
+- **WHEN** o usuário abre a `Visão Geral`
+- **THEN** o card de retorno exibe tanto o Resultado quanto a Rentabilidade acumulada (TWR), e o gráfico de performance compara a curva TWR da carteira contra o CDI acumulado real do período
+
+### Requirement: Patrimônio, desempenho e comparação temporal
+O desempenho SHALL separar fluxos externos, variação patrimonial e retorno, identificando a janela comparável e o método por ponto.
+
+#### Scenario: Um aporte eleva o saldo sem valorização
+- **WHEN** um aporte eleva o saldo sem valorização
+- **THEN** o fluxo é identificado e o retorno do trecho não incorpora o aporte como ganho
+
+#### Scenario: Falta o início de uma série ou há interrupção no benchmark
+- **WHEN** falta o início de uma série ou há interrupção no benchmark
+- **THEN** a comparação informa janela comum e lacunas sem preencher retorno ausente com zero
+
+#### Scenario: Retificação retroativa
+- **WHEN** uma cotação de competência passada é corrigida pela fonte
+- **THEN** os pontos dependentes são recalculados e o resultado é equivalente ao processamento integral da mesma revisão
+
+### Requirement: Rótulo da quantidade ajustada por desdobramento
+A memória da rentabilidade e a tabela mensal de `Visão geral` MUST apresentar a estimativa `split_adjusted` como "Quantidade ajustada pelo desdobramento".
+
+#### Scenario: Mês com quantidade ajustada
+- **GIVEN** um mês cuja estimativa é `split_adjusted`
+- **WHEN** o usuário consulta a memória da rentabilidade do ativo
+- **THEN** o mês aparece como estimado, com o texto "Quantidade ajustada pelo desdobramento"
+
+### Requirement: Visão geral em ordem de prioridade
+A Visão geral MUST apresentar o patrimônio e os indicadores da carteira antes do gráfico de evolução, e os avisos que exigem ação antes deles. O patrimônio MUST NOT se repetir em destaque na mesma tela. Depois do gráfico, a ordem dos blocos MUST seguir `Visão geral ordenada pela lente`. Risco e metas MUST aparecer como resumo com acesso à tela completa.
+
+#### Scenario: Primeira tela no celular
+- **GIVEN** uma largura de `390px` e texto a 100%
+- **WHEN** a carteira termina de carregar
+- **THEN** aviso pendente, patrimônio e resultado aparecem antes do gráfico
+
+#### Scenario: Resumo de risco e metas
+- **WHEN** a pessoa chega ao resumo de risco e metas
+- **THEN** vê os sinais de risco e os desvios da meta, com o caminho para Risco e metas
+
+### Requirement: Patrimônio parcial explicado
+Quando houver ativo sem preço, a Visão geral MUST informar junto do valor quantos ativos ficaram de fora e MUST comparar patrimônio e valor investido na mesma base.
+
+#### Scenario: Dois ativos sem preço
+- **GIVEN** 2 de 13 ativos sem preço
+- **WHEN** a Visão geral mostra o patrimônio
+- **THEN** o texto informa que 2 de 13 ativos ficaram fora do valor e permite ver quais
+- **AND** o gráfico não sugere perda causada pela falta de preço
+
+### Requirement: Lembrança da Travessia na Visão geral
+A Visão geral MAY mostrar uma lembrança da Travessia, no máximo uma por vez, em uma linha dispensável abaixo do cabeçalho. Uma lembrança dispensada MUST NOT voltar. A lembrança MUST NOT disparar requisição, MUST NOT usar modal nem animação, e MUST NOT lembrar uma compra que hoje está abaixo do preço pago.
+
+#### Scenario: Aniversário de uma compra com ganho
+- **GIVEN** uma compra feita há um ano cujo ativo hoje vale 31% mais que o preço pago
+- **WHEN** a Visão geral é aberta
+- **THEN** a linha informa a compra de um ano atrás e a variação de 31%
+
+#### Scenario: Compra com perda
+- **GIVEN** uma compra feita há um ano cujo ativo hoje vale menos que o preço pago
+- **WHEN** a Visão geral é aberta
+- **THEN** essa compra não aparece como lembrança
+
+#### Scenario: Lembrança dispensada
+- **GIVEN** uma lembrança que a pessoa fechou
+- **WHEN** a Visão geral é aberta de novo no mesmo aparelho
+- **THEN** essa lembrança não aparece
+
+#### Scenario: Sem lembrança
+- **WHEN** não há lembrança a mostrar
+- **THEN** a linha não ocupa espaço na página
+
+### Requirement: Rentabilidade da classe pelo resumo gerencial
+A lista de ativos MUST mostrar, no cabeçalho de cada classe, a rentabilidade de `managementScope.classes` quando o relatório a traz, com a nota de qualidade correspondente. Sem esse campo, o comportamento anterior MUST ser preservado.
+
+#### Scenario: Classe estimada
+- **GIVEN** um relatório com a classe em qualidade `estimated`
+- **WHEN** a lista de ativos é exibida
+- **THEN** o cabeçalho mostra a rentabilidade e a nota de estimativa
+
+#### Scenario: Classe parcial
+- **GIVEN** um relatório com a classe em qualidade `partial` e dois meses bloqueados
+- **WHEN** a lista de ativos é exibida
+- **THEN** o cabeçalho mostra a rentabilidade e a nota "2 meses sem dado"
+
+#### Scenario: Classe indisponível
+- **GIVEN** um relatório com a classe em qualidade `unavailable`
+- **WHEN** a lista de ativos é exibida
+- **THEN** o cabeçalho mostra o motivo do bloqueio no lugar do número
+
+#### Scenario: Resumo sem o campo
+- **GIVEN** um relatório sem `managementScope.classes`
+- **WHEN** a lista de ativos é exibida
+- **THEN** o cabeçalho usa a fonte anterior

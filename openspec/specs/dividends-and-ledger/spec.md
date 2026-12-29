@@ -113,3 +113,145 @@ A gravação SHALL ocorrer uma única vez para uma exportação completa, autori
 #### Scenario: Cobertura e quantidade
 - **WHEN** a resposta tem cobertura parcial ou quantidade diferente da consulta exibida
 - **THEN** o arquivo não é gravado e os valores desconhecidos não viram zeros
+
+### Requirement: Conferência do resumo ao lançamento
+O detalhamento SHALL respeitar a base e o mês selecionados.
+
+#### Scenario: Conferência de proventos
+- **WHEN** a pessoa abre um total e volta do Extrato
+- **THEN** recebido, anunciado e estimado continuam separados e o período permanece selecionado
+
+#### Scenario: Navegação por mês e ano
+- **WHEN** uma barra mensal ou uma ligação com mês abre o Extrato
+- **THEN** aplicar mês e ano simultaneamente e preservar o período ao fechar o detalhe
+- **AND** recalcular cartões e contagens usando os mesmos lançamentos filtrados da lista
+
+#### Scenario: Conferência de lançamentos por pagador e mês
+- **WHEN** a pessoa abre um pagador ou uma célula do mapa anual
+- **THEN** listar eventos do mesmo conjunto consolidado usado no resumo e separar valores anunciados dos recebidos
+- **AND** permitir chegar ao detalhe com data, classe, situação, valor e dados de origem disponíveis, respeitando a privacidade
+
+#### Scenario: Dados incompletos
+- **WHEN** não houver base comparável, retenção detalhada ou estimativa mensal
+- **THEN** sinalizar a ausência sem extrapolar tributos ou apresentar crescimento artificial
+- **AND** usar o skeleton oficial na primeira carga, preservar conteúdo na atualização e oferecer nova tentativa em falhas
+
+#### Scenario: Comparação anual sem soma de provisões
+- **WHEN** a pessoa consulta o resumo anual em tela estreita ou ampla
+- **THEN** o cartão de recebimentos e o de valores a receber aparecem juntos antes das médias
+- **AND** manter ano, comparação, anunciado, estimado indisponível e exclusão do total sem cortar os rótulos
+
+### Requirement: Revisão e recuperação de lançamentos e arquivos
+O app SHALL validar o lançamento antes do envio, permitir desistir antes da confirmação e comunicar o resultado de cada operação de arquivo.
+
+#### Scenario: Entrada inválida ou cancelada
+- **WHEN** faltar ticker obrigatório ou um arquivo estiver malformado
+- **THEN** informar o problema e permitir corrigir ou escolher outro arquivo sem gravar
+- **AND** descartar retornos tardios após cancelar a leitura
+
+#### Scenario: Revisão antes de gravar
+- **WHEN** a pessoa abrir um extrato nativo CSV ou XLSX ou um backup JSON
+- **THEN** mostrar a prévia local com data, moeda, situação e quantidade de registros a incluir
+- **AND** manter duplicatas e conflitos ignorados até uma escolha explícita
+
+#### Scenario: Interrupção de lote
+- **WHEN** um lote ficar sem confirmação
+- **THEN** interromper os seguintes, identificar o lote e os totais anteriores, atualizar a carteira quando necessário e orientar a conferência no extrato
+
+#### Scenario: Exportação local
+- **WHEN** a pessoa solicitar CSV, XLSX ou JSON
+- **THEN** identificar o formato e distinguir arquivo preparado, cancelamento comunicado pelo sistema e falha com nova tentativa
+
+### Requirement: Direito a proventos, moeda e reconciliação
+O consolidado SHALL ligar cada pagamento ao direito, à sua base monetária e à eventual contraparte manual, sem deduplicar apenas por data ou ticker.
+
+#### Scenario: Um ativo foi vendido após a data de direito e recebeu duas parcelas em datas distintas
+- **WHEN** um ativo foi vendido após a data de direito e recebeu duas parcelas em datas distintas
+- **THEN** cada parcela mantém a quantidade histórica correta e não reaparece se já vinculada ao extrato
+
+#### Scenario: A data de pagamento ou o câmbio de evento internacional está ausente
+- **WHEN** a data de pagamento ou o câmbio de evento internacional está ausente
+- **THEN** o evento não vira pagamento confirmado por data ex e o total em reais sinaliza cobertura incompleta
+
+#### Scenario: Conferência de quantidade elegível
+- **WHEN** o direito era de dez unidades, com valor unitário sintético de 2 BRL, retenção informada de 3 BRL e nenhuma outra despesa
+- **THEN** a memória apresenta bruto de 20 BRL e líquido de 17 BRL mesmo que a posição atual esteja encerrada
+
+### Requirement: Extrato paginado e totais auditáveis
+A consulta SHALL separar página, agregado e cobertura real e conservar a mesma revisão e filtros em toda a navegação.
+
+#### Scenario: A consulta corresponde a 501 entradas e a primeira página mostra apenas parte
+- **WHEN** a consulta corresponde a 501 entradas e a primeira página mostra apenas parte
+- **THEN** a soma de todas as páginas bate com o agregado e a exportação da mesma revisão sem arredondamento por página
+
+#### Scenario: O cursor é aplicado a filtro, proprietário ou revisão diferente
+- **WHEN** o cursor é aplicado a filtro, proprietário ou revisão diferente
+- **THEN** o cliente recebe motivo de reinício, descarta respostas antigas e não mistura páginas
+
+#### Scenario: Corte do extrato
+- **WHEN** uma única operação relevante ao filtro está além dos 500 registros recentes
+- **THEN** a busca integral e a exportação a incluem e não interpretam ausência na primeira página como carteira vazia
+
+### Requirement: Resumo de proventos em ordem de uso
+Proventos MUST apresentar primeiro o total recebido no ano e depois o valor a receber. O gráfico mensal MUST destacar o total do ano até a pessoa escolher um mês. Estimativas ausentes MUST NOT ocupar espaço no resumo.
+
+#### Scenario: Mês corrente sem pagamento
+- **GIVEN** um ano com proventos e o mês corrente sem pagamento
+- **WHEN** a tela abre
+- **THEN** o gráfico destaca o total do ano, não `R$ 0,00`
+
+### Requirement: Comparação anual equivalente
+A variação entre anos MUST comparar o mesmo intervalo dos dois anos e MUST informar esse intervalo. Se o ano corrente fizer parte da comparação, os dois anos MUST terminar no mesmo dia e mês. Sem base equivalente, a tela MUST mostrar `Sem comparação` com o motivo.
+
+#### Scenario: Ano corrente em andamento
+- **GIVEN** a data de hoje é 10 de março de 2026
+- **WHEN** a pessoa compara 2026 com 2025
+- **THEN** o percentual considera 1º de janeiro a 10 de março nos dois anos
+
+#### Scenario: Dois anos encerrados
+- **WHEN** a pessoa compara 2024 com 2023
+- **THEN** o percentual considera de janeiro a dezembro nos dois anos
+
+#### Scenario: Carteira mais nova que o período
+- **GIVEN** a primeira movimentação ocorreu em novembro de 2025
+- **WHEN** a pessoa compara 2026 com 2025
+- **THEN** a tela mostra `Sem comparação` e informa quando a carteira começou
+
+#### Scenario: Ano anterior sem proventos ou dados parciais
+- **WHEN** o total anterior é zero ou os dados de proventos estão parciais
+- **THEN** nenhum percentual aparece e a tela informa o motivo
+
+### Requirement: Previstos separados de realizados
+O Extrato MUST separar pagamentos previstos de movimentações realizadas e MUST omitir do resumo os totais sem movimentação no período.
+
+#### Scenario: Pagamento futuro
+- **GIVEN** um rendimento previsto para janeiro
+- **WHEN** a pessoa abre o Extrato em dezembro
+- **THEN** o rendimento aparece no grupo de previstos, com contagem e soma próprias
+
+#### Scenario: Período sem aportes
+- **WHEN** o período não tem aportes nem retiradas
+- **THEN** o resumo não destaca `R$ 0,00` de aportes
+
+### Requirement: Próximo degrau da renda em Proventos
+A página de Proventos MUST mostrar o próximo degrau da trilha da renda, com o rótulo e o progresso em percentual, quando houver um. O cartão MUST levar à aba Renda da Travessia e MUST NOT aparecer quando não há próximo degrau. Quando a leitura dos degraus próprios falha e não há leitura anterior confirmada na sessão, o cartão MUST NOT aparecer: o próximo degrau da meta poderia pular um degrau próprio menor. Nesse caso a página MUST NOT mostrar aviso nem reservar espaço no lugar do cartão.
+
+#### Scenario: Degrau em andamento
+- **GIVEN** o próximo degrau "Mercado" em 25%
+- **WHEN** a página de Proventos é exibida
+- **THEN** o cartão mostra "Mercado" e 25%
+
+#### Scenario: Todos os degraus cobertos
+- **WHEN** todos os degraus estão cobertos
+- **THEN** o cartão não aparece
+
+#### Scenario: Falha na leitura dos degraus próprios
+- **GIVEN** uma meta com degrau em andamento
+- **WHEN** a leitura dos degraus próprios falha, sem leitura anterior na sessão
+- **THEN** o cartão não aparece
+- **AND** a página não mostra aviso nem espaço vazio no lugar dele
+
+#### Scenario: Conta sem degraus próprios
+- **GIVEN** uma meta com degrau em andamento e nenhum degrau próprio gravado
+- **WHEN** a leitura dos degraus próprios termina com sucesso
+- **THEN** o cartão mostra o próximo degrau da meta

@@ -1,6 +1,6 @@
 # E05 · Validação da carteira no Flutter
 
-A API autenticada fornece o livro e recebe os comandos. Preferências, alertas e notas mantêm seus fluxos complementares. O [desenho da mudança](../openspec/changes/e05-autoridade/design.md) registra as condições para aceitar cada resposta.
+A API autenticada fornece o livro e recebe os comandos. Preferências, alertas e notas mantêm seus fluxos complementares. O [desenho da mudança](../openspec/changes/archive/2026-12-29-e05-autoridade/design.md) registra as condições para aceitar cada resposta.
 
 ## Como reproduzir
 

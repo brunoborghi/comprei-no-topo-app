@@ -102,7 +102,7 @@
         "journey": {
           "dart": "Map<String, dynamic>",
           "required": false,
-          "notes": "Travessia. Sem valores da carteira, quantidades nem totais. As regras do banco nomeado ficam no repositório da API: ver regras-firestore.md em openspec/changes/travessia-3-trilha-da-renda e travessia-4-habitos.",
+          "notes": "Travessia. Sem valores da carteira, quantidades nem totais. As regras do banco nomeado ficam no repositório da API: ver regras-firestore.md em openspec/changes/archive/2026-12-29-travessia-3-trilha-da-renda e travessia-4-habitos.",
           "properties": {
             "incomeSteps": { "dart": "List<Map<String, dynamic>>", "required": false, "maxItems": 12 },
             "closings": {

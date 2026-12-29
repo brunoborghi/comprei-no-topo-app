@@ -14,7 +14,7 @@ Os produtos e ajustes integram a leitura da carteira. A classe de metas mantém 
 
 ## Referência histórica
 
-O arquivo `contracts.runtime.json` é a captura revisada da API candidata. `published.json` guarda versão, caminhos e schemas publicados em 26/12/2026, sem os endereços variáveis dos servidores. O aplicativo de referência é o Flutter `d22897c`, publicado no Render como `ab4f184`. O inventário cobre a API .NET e os clientes Flutter Web, Android e iOS. Os agendamentos usam OIDC próprio e estão fora da sessão do investidor. Ver `openspec/changes/stage-2-01-contracts/contratos.csv` e `campos.csv`.
+O arquivo `contracts.runtime.json` é a captura revisada da API candidata. `published.json` guarda versão, caminhos e schemas publicados em 26/12/2026, sem os endereços variáveis dos servidores. O aplicativo de referência é o Flutter `d22897c`, publicado no Render como `ab4f184`. O inventário cobre a API .NET e os clientes Flutter Web, Android e iOS. Os agendamentos usam OIDC próprio e estão fora da sessão do investidor. Ver `openspec/changes/archive/2026-12-29-stage-2-01-contracts/contratos.csv` e `campos.csv`.
 
 ## Retirada de operações manuais
 

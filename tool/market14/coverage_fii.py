@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 import json, re, sys
 from pipeline import digest,write,encode
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'openspec/changes/stage-2-14-portfolio-returns'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'openspec/changes/archive/2026-12-29-stage-2-14-portfolio-returns'))
 from historico import distributions
 
 def month(d):

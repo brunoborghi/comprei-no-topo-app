@@ -2,7 +2,7 @@
 
 ## Context
 
-Reduzir divergências entre o catálogo Flutter e o uso real de busca, tabela e estados financeiros. A change [improve-portfolio-ux](../../improve-portfolio-ux/tasks.md) preserva o diagnóstico original. Esta fase responde pelos itens 6.5, 6.6, 6.7, 6.8, 7.2, 7.3, 7.5. Conferir a versão atual antes de reproduzir os achados.
+Reduzir divergências entre o catálogo Flutter e o uso real de busca, tabela e estados financeiros. A change [improve-portfolio-ux](../2026-12-29-improve-portfolio-ux/tasks.md) preserva o diagnóstico original. Esta fase responde pelos itens 6.5, 6.6, 6.7, 6.8, 7.2, 7.3, 7.5. Conferir a versão atual antes de reproduzir os achados.
 
 ## Goals / Non-Goals
 
@@ -28,4 +28,4 @@ Reproduzir antes de corrigir e registrar o teste que falhava. Entregar uma super
 
 Usar Papel quente e Grafite sóbrio em 390 e 1200 dp. Conferir limites de 320, 360, 679/680, 1039/1040 e 1440 dp, texto a 200%, foco, toque e teclado nas superfícies afetadas. Registrar versão, plataforma, cenário, resultado esperado e observado, teste e evidência anonimizada. Distinguir testes automatizados, Widgetbook, navegador autenticado e aparelho físico.
 
-Consultar [auditoria V01–V15](../../improve-portfolio-ux/auditoria-responsiva.md), [diagnóstico 01–09 e métricas](../../improve-portfolio-ux/design.md), [DS01–06](../../improve-portfolio-ux/design-system.md), [piloto](../../improve-portfolio-ux/pilot.md) e [comparativo](../../improve-portfolio-ux/comparativo.html).
+Consultar [auditoria V01–V15](../2026-12-29-improve-portfolio-ux/auditoria-responsiva.md), [diagnóstico 01–09 e métricas](../2026-12-29-improve-portfolio-ux/design.md), [DS01–06](../2026-12-29-improve-portfolio-ux/design-system.md), [piloto](../2026-12-29-improve-portfolio-ux/pilot.md) e [comparativo](../2026-12-29-improve-portfolio-ux/comparativo.html).

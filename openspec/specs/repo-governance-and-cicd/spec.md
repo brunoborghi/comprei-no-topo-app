@@ -118,3 +118,77 @@ A branch `main` dos repositórios `comprei-no-topo-api`, `comprei-no-topo-app` e
 - **GIVEN** um Pull Request aberto em uma branch de trabalho (`feat/*`, `fix/*`, `refactor/*` ou `chore/*`) contra `main` com o status check de CI verde
 - **WHEN** o mantenedor realiza o merge do Pull Request
 - **THEN** o merge é permitido sem exigir aprovação de um segundo revisor e dispara normalmente a esteira de CD de `main`
+
+### Requirement: Evidência de qualidade das jornadas
+A homologação SHALL distinguir aprovação, falha e cenário não executado por versão.
+
+#### Scenario: Regressão crítica
+- **WHEN** há gravação involuntária, sucesso falso ou exposição de dado mascarado
+- **THEN** a expansão é interrompida e a correção é retestada com evidência anonimizada
+
+#### Scenario: Medição autorizada
+- **WHEN** a equipe compara dois ciclos semanais antes e depois por plataforma e versão
+- **THEN** ativação, recuperação, abandono e mediana do tempo de registro têm denominadores documentados, sem valores, ticker, arquivo, identificadores pessoais ou texto livre
+
+### Requirement: Contratos e mapa das leituras
+O inventário e o verificador SHALL distinguir contrato publicado, caminho físico, alias e observação de runtime, com testes de compatibilidade reproduzíveis.
+
+#### Scenario: Uma rota versionada existe e seu alias atende o cliente anterior
+- **WHEN** uma rota versionada existe e seu alias atende o cliente anterior
+- **THEN** ambas são testadas e a divergência conhecida tem responsável e plano de saída
+
+#### Scenario: Uma coleção lógica aponta para caminho físico diferente ou um campo muda de unidade
+- **WHEN** uma coleção lógica aponta para caminho físico diferente ou um campo muda de unidade
+- **THEN** o verificador sinaliza a diferença sem criar coleção ou aceitar conversão implícita
+
+#### Scenario: Compatibilidade das rotas de carteira
+- **WHEN** a API inclui POST reconcile e PUT valuation mas a cópia do app os omite
+- **THEN** o inventário registra ambos com caminho, autenticação, versão e cliente, sem criar caminhos duplicados
+
+### Requirement: Reconciliação integrada, custo e liberação
+A liberação SHALL exigir evidência de reconciliação, isolamento, custo e reversão por domínio e manter explícitos os impedimentos externos.
+
+#### Scenario: A versão candidata diverge do oráculo, vaza dado privado ou requer despesa nova
+- **WHEN** a versão candidata diverge do oráculo, vaza dado privado ou requer despesa nova
+- **THEN** o domínio afetado não é liberado e há versão anterior ou modo seguro para recuperação
+
+#### Scenario: Uma dependência externa ou validação fiscal não está disponível
+- **WHEN** uma dependência externa ou validação fiscal não está disponível
+- **THEN** o relatório distingue impedido, executado e aprovado por plataforma e produto, sem fechar o item por suposição
+
+#### Scenario: Retorno ao contrato anterior
+- **WHEN** uma geração de projeção falha após registrar uma tentativa confirmada
+- **THEN** a reversão preserva a operação, mantém o acesso ao recibo e impede confirmação duplicada
+
+### Requirement: Rastreabilidade da homologação integrada por versão
+A homologação SHALL preservar os identificadores dos checklists da etapa 2, das fases de UX e dos riscos registrados após os ensaios, com decisão separada por domínio e plataforma.
+
+#### Scenario: Uma evidência cobre múltiplas tarefas
+- **WHEN** um ensaio satisfaz mais de uma pendência
+- **THEN** o relatório referencia todas as origens atendidas e conserva abertas as verificações restantes
+
+#### Scenario: Ausência de dependência externa
+- **WHEN** faltam ambiente autenticado, dispositivo, fonte, documento ou revisão independente
+- **THEN** o escopo permanece impedido com motivo e condição de retomada, sem herdar aprovação de outro ambiente
+
+### Requirement: Medição comparável e proteção contra promoção insegura
+A candidata SHALL ter integridade, custo, desempenho e reversão avaliados com as mesmas massas e critérios predefinidos.
+
+#### Scenario: Comparação de recuperação e consumo
+- **WHEN** uma nova implementação é comparada com a recuperação segmentada da 23
+- **THEN** a evidência separa tempo por fase, indisponibilidade, alocações, pico de memória e operações de armazenamento, discriminando medição e estimativa
+
+#### Scenario: Divergência ou falha de reversão
+- **WHEN** existe divergência fora da tolerância, exposição privada, nova despesa sem aprovação ou recuperação não demonstrada
+- **THEN** a promoção fica bloqueada e o modo seguro mantém os recibos e as transferências admitidas
+
+### Requirement: Independência dos aceites financeiro, fiscal e visual
+Cada frente SHALL comprovar suas próprias condições antes da publicação.
+
+#### Scenario: Rentabilidade e apuração fiscal com dados incompletos
+- **WHEN** a cobertura por ativo e competência é parcial ou faltam documentos fiscais
+- **THEN** a ausência permanece explícita, as estimativas gerenciais ficam fora do IRPF e o resultado técnico não encerra o aceite financeiro ou fiscal
+
+#### Scenario: Evidência de widget ou navegador
+- **WHEN** só existem testes locais ou em navegador
+- **THEN** a homologação autenticada e a de aparelho nativo permanecem separadas, com perfis, temas e variantes ainda não exercitados identificados

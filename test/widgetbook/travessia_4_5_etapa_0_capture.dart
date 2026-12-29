@@ -15,8 +15,10 @@ const _changes = String.fromEnvironment(
   'CAPTURE_DIR',
   defaultValue: '../../openspec/changes',
 );
-const _habits = '$_changes/travessia-4-habitos/evidencias/etapa-0';
-const _note = '$_changes/travessia-5-narracao/evidencias/etapa-0';
+const _habits =
+    '$_changes/archive/2026-12-29-travessia-4-habitos/evidencias/etapa-0';
+const _note =
+    '$_changes/archive/2026-12-29-travessia-5-narracao/evidencias/etapa-0';
 const _capture = Key('capture');
 
 void main() {

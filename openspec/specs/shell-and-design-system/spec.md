@@ -6,15 +6,17 @@ Define a estrutura de navegação em 9 seções organizadas em 3 grupos, o compo
 ## Requirements
 
 ### Requirement: Navegação em 9 Seções e 3 Grupos
-The system MUST organize all primary destinations into 3 semantic groups totaling 9 sections:
-- **Carteira**: `visao-geral` (Visão Geral), `ativos` (Meus Ativos), `proventos` (Proventos e Extrato), `risco` (Risco e Metas).
-- **Mercado e Notícias**: `mercado` (Mercado ao Vivo), `noticias` (Notícias e Focus), `explorar` (Explorar Ativos).
-- **Planejamento**: `fire` (Simulador FIRE), `ir` (Imposto de Renda).
+The system MUST organize the 12 investor destinations into 3 groups, with sentence-case labels and unchanged public routes:
+- **Carteira**: Visão geral, Meus ativos, Proventos, Extrato, Risco e metas, Pendências.
+- **Mercado e notícias**: Mercado, Panorama de mercado, Explorar ativos.
+- **Planejamento**: Simulador FIRE, Travessia, Imposto de Renda.
+
+Administration MUST appear only for authorized accounts.
 
 #### Scenario: Adaptação de navegação por breakpoint
 - GIVEN the user opens the app on a viewport width `< 768px` (Android/iOS mobile)
 - WHEN the main shell renders
-- THEN it MUST display a bottom navigation bar with 4 primary destinations (`Início`, `Ativos`, `Proventos`, `Mercado`) plus a `Mais` bottom sheet listing the remaining 5 sections and quick actions
+- THEN it MUST display a bottom navigation bar with 4 primary destinations (`Início`, `Ativos`, `Proventos`, `Mercado`) plus a `Mais` bottom sheet listing the remaining sections and quick actions
 - AND the bottom navigation bar and the `Mais` bottom sheet MUST respect system navigation bar safe-area insets (including Android 3-button and gesture edge-to-edge bars) so no tab or quick action is obscured behind the OS footer
 - AND all interactive targets MUST have a minimum touch area of `44x44dp`.
 
@@ -24,6 +26,16 @@ The system MUST organize all primary destinations into 3 semantic groups totalin
 - THEN it MUST render a collapsible `NavigationRail`
 - AND WHEN the viewport width is `>= 1200px`
 - THEN it MUST render a persistent left sidebar grouped by the 3 semantic categories, expanding content fluidly to full available width on viewports `> 1440px`.
+
+#### Scenario: Nome antigo na busca
+- **WHEN** a pessoa busca por `Independência financeira` ou `Notícias`
+- **THEN** a busca encontra o destino com o nome atual e a rota existente
+
+#### Scenario: Título no celular
+- **GIVEN** uma largura menor que `768px` e texto a 100%
+- **WHEN** a pessoa abre Panorama de mercado
+- **THEN** o cabeçalho usa o nome curto `Panorama` em uma linha
+- **AND** a rota continua `/noticias`
 
 ### Requirement: Sistema de Temas e Tipografia Tabular
 The system MUST consume colors, typography, radii, spacing, stroke, motion, chrome, and elevation strictly from `openspec/contracts/design-tokens.json`, supporting instant switching between the default sober graphite dark theme and the neutral light theme, with Flutter as the visual source of truth and device-adaptive typography.
@@ -296,7 +308,7 @@ Cada botão de página, seta e quantidade do pager MUST manter a largura do pró
 - **AND** nenhum número aparece sozinho numa barra da largura inteira da lista
 
 ### Requirement: Copy vigente e nomes semânticos únicos
-A interface MUST usar a identidade grafite sóbrio e papel quente. Conta, command bar e login MUST NOT dizer `Modo Visitante`, `Obsidian Dark` ou `Editorial Light`. Cada controle MUST expor um único nome acessível, sem repetir o mesmo rótulo no leitor de tela.
+A interface MUST usar a identidade grafite sóbrio e o tema claro neutro. Conta, command bar e login MUST NOT dizer `Modo Visitante`, `Obsidian Dark` ou `Editorial Light`. Cada controle MUST expor um único nome acessível, sem repetir o mesmo rótulo no leitor de tela.
 
 #### Scenario: Conta autenticada sem modo visitante
 - **GIVEN** uma sessão autenticada
@@ -683,3 +695,258 @@ Os textos bem-humorados da marca MUST vir desligados por padrão e MUST ser liga
 - **GIVEN** um aparelho com o tom descontraído ligado pela pessoa
 - **WHEN** o app é atualizado
 - **THEN** o tom continua ligado
+
+### Requirement: Apresentação financeira compartilhada
+O Design System SHALL conservar disponibilidade, unidade, base e privacidade de uma métrica em todas as apresentações.
+
+#### Scenario: DS01 máscara seletiva
+- **WHEN** uma posição pessoal e uma cotação pública aparecem no mesmo painel com a máscara ativa
+- **THEN** o valor privado e seu sinal não aparecem em texto, dicas ou semântica e a cotação pública continua disponível
+
+#### Scenario: DS02 ordenação estável
+- **WHEN** a tabela ordenada com valores negativos válidos, zeros e ausências muda para cartões
+- **THEN** os mesmos itens mantêm ordem numérica e ausências no fim, com a métrica de ordenação identificada
+
+#### Scenario: DS02 retorno ao conjunto
+- **WHEN** o usuário retorna do detalhe de uma linha existente
+- **THEN** a consulta, a ordenação e o item de referência são preservados
+
+### Requirement: Estados de consulta e ação
+Os componentes SHALL distinguir espera, ausência confirmada, falha, dado anterior e resultado de escrita.
+
+#### Scenario: DS03 atualização do mesmo recorte
+- **WHEN** a atualização falha e há resposta anterior válida da mesma sessão e filtro
+- **THEN** o conteúdo continua identificado como anterior e uma ação de recuperação permanece disponível
+
+#### Scenario: DS03 mudança de conta
+- **WHEN** a conta é trocada com requisição pendente
+- **THEN** o conteúdo e os anúncios da conta anterior não aparecem na nova sessão
+
+#### Scenario: DS05 envio incerto
+- **WHEN** uma tentativa fica sem resposta conclusiva
+- **THEN** o componente não anuncia sucesso, não repete a ação e orienta a conferir o extrato
+
+### Requirement: Seleção e superfícies adaptativas
+Os controles SHALL conservar indicação de seleção, área interativa e saída acessível em todas as densidades.
+
+#### Scenario: DS04 seleção em grafite
+- **WHEN** um seletor exclusivo recebe foco e a pessoa altera a opção por teclado
+- **THEN** seleção e foco são distinguíveis, a opção é anunciada e a identificação independe da cor de fundo
+
+#### Scenario: DS05 alvo em densidade compacta
+- **WHEN** um botão de ação é usado por toque em uma linha compacta
+- **THEN** o alvo medido tem ao menos 44 por 44 unidades lógicas sem se sobrepor a outro controle
+
+#### Scenario: DS06 painel com teclado
+- **WHEN** um formulário é aberto em largura de 320 com teclado virtual e texto ampliado
+- **THEN** erro, fechamento e confirmação são alcançáveis e o fechamento devolve foco à origem
+
+### Requirement: Catálogo de regressões de componentes
+O catálogo local SHALL reproduzir sem produção os estados críticos dos componentes financeiros.
+
+#### Scenario: Cobertura isolada de temas e escalas
+- **WHEN** a equipe abre o catálogo de componentes
+- **THEN** consegue reproduzir dados ausentes, zero, falha, máscara e escrita incerta nos temas grafite sóbrio e claro neutro e nas respectivas variantes de alto contraste com os cinco passos de texto do produto
+
+### Requirement: Busca e filtros responsivos
+O aplicativo SHALL compartilhar a barra de busca e filtros entre Explorar Ativos, Meus Ativos, Proventos e Extrato, Notícias e Calendário, preservando os critérios específicos de cada consulta.
+
+#### Scenario: Espaçamento de rótulos e ajuda
+- **WHEN** o painel está aberto em 390 ou 1200 dp, no tema claro neutro ou grafite sóbrio
+- **THEN** reservar 10 dp entre o título do grupo e suas opções, 8 dp entre linhas de opções, 20 dp entre grupos empilhados ou 32 dp entre colunas e 32 dp para o divisor antes das ações
+- **AND** no Calendário a explicação dos eventos macroeconômicos ocupa linha própria abaixo da seleção de carteira, com altura de linha de 1,5 e sem sobreposição
+
+#### Scenario: Consulta independente
+- **WHEN** a pessoa digita, confirma com Enter ou limpa o campo
+- **THEN** atualizar a busca após 300 ms de pausa ou imediatamente na confirmação e limpeza, mantendo os critérios aplicados
+- **AND** limpar os filtros preserva o texto e remove todos os critérios, incluindo o mês do extrato e a restrição de carteira no calendário
+
+#### Scenario: Alterações em lote
+- **WHEN** a pessoa modifica um filtro ou redefine as opções no painel
+- **THEN** a lista mantém os critérios anteriores até Aplicar filtros, Cancelar descarta o rascunho e remover uma etiqueta altera apenas o critério correspondente
+- **AND** no Calendário a restrição de carteira mantém eventos sem ticker compatíveis com a categoria selecionada
+
+#### Scenario: Homologação com sessão real
+- **WHEN** a equipe valida a versão candidata autenticada nas cinco telas, em 390 e 1200 dp e nos dois temas
+- **THEN** registrar por combinação a visibilidade de texto e ações, o resultado de aplicar, cancelar e limpar, e distinguir falha, bloqueio, aprovação e ausência de execução sem expor dados pessoais
+
+#### Scenario: Navegação e densidade na aplicação completa
+- **WHEN** a aplicação autenticada oferece as abas de Notícias, Extrato ou Explorar em largura inferior a 768 dp
+- **THEN** as abas ficam em uma linha, rolam na horizontal quando não cabem e a aba ativa permanece identificável
+- **AND** a barra reserva 48 dp para busca e abertura dos filtros, e os botões do painel mantêm pelo menos 44 dp de altura independentemente da densidade do navegador
+- **AND** com 840 dp úteis no Buscador e escala padrão, a consulta é apresentada em tabela mesmo com a navegação lateral aberta
+
+#### Scenario: Lista longa dentro de uma página móvel
+- **WHEN** uma lista sem rolagem própria ocupa a altura dos itens e a página externa ainda não chegou ao fim do lote
+- **THEN** os próximos lotes não são anexados apenas porque o marcador está dentro da lista interna
+- **AND** o próximo lote é solicitado quando o marcador chega até 80 dp do limite inferior da área visível da página e uma nova chave de filtro reinicia no primeiro lote
+
+#### Scenario: Limpar busca durante a atualização dos resultados
+- **WHEN** o usuário limpa a consulta antes dos 300 ms ou toca na posição do botão logo após a transição para zero resultados
+- **THEN** um único toque remove a consulta, cancela qualquer busca pendente e restaura os resultados com os filtros aplicados
+- **AND** o centro do botão se desloca menos de 1 dp durante a transição para a lista vazia em 390 e 1200 dp nos dois temas
+- **AND** limpar a consulta libera a altura reservada pela região de resultados
+
+### Requirement: Estados independentes da conta
+A interface SHALL separar autenticação, permissão, disponibilidade da API, leitura da carteira e horário das cotações.
+
+#### Scenario: Abertura e recuperação
+- **WHEN** a sessão, a carteira ou o catálogo aguardam a primeira leitura
+- **THEN** o skeleton oficial identifica o conteúdo pendente e os dados disponíveis permanecem visíveis nas atualizações
+- **AND** indisponibilidade da API e falha de leitura da carteira oferecem tentativas separadas
+
+#### Scenario: Identidade e preferências
+- **WHEN** a pessoa ativa privacidade
+- **THEN** painel e barra lateral ocultam nome e avatar e o painel oculta o e-mail
+- **AND** tema, densidade e demais controles continuam disponíveis
+
+#### Scenario: Administração da carteira
+- **WHEN** o cadastro recebe taxa inválida ou está sendo salvo
+- **THEN** o envio fica bloqueado e os campos só são limpos após a inclusão confirmada
+- **WHEN** a carteira está em leitura, com erro ou com lançamento pendente ou incerto
+- **THEN** a exclusão fica bloqueada e o backup retornado anteriormente continua disponível na sessão
+
+### Requirement: Busca transversal com retorno à origem
+A busca SHALL diferenciar a posição da carteira de uma consulta ao catálogo de mercado.
+
+#### Scenario: Mesmo código nos dois contextos
+- **WHEN** a consulta corresponde a uma posição da carteira
+- **THEN** oferecer Minha posição para abrir o Raio-X e Buscar no mercado para consultar Explorar Ativos com o código preenchido
+- **AND** ao voltar de cada destino manter a tela original, o modo de apresentação, os filtros e a posição de rolagem
+
+#### Scenario: Código ausente da carteira
+- **WHEN** uma consulta não vazia não corresponde a nenhuma posição
+- **THEN** oferecer consulta de mercado sem inventar posição ou afirmar que o catálogo contém o código antes da resposta
+
+### Requirement: Busca global com destinos distintos
+A busca SHALL diferenciar posição pessoal, ativo de mercado e ação contextual.
+
+#### Scenario: Atalho por plataforma
+- **WHEN** a busca abre por toque, Ctrl+K no Windows ou Command+K no macOS
+- **THEN** a legenda corresponde à plataforma, os destinos são explícitos e Escape devolve o foco à origem
+
+#### Scenario: Sigla e autorização
+- **WHEN** a pessoa busca IR ou o nome de uma seção
+- **THEN** uma seção autorizada com nome ou sigla exatos precede correspondências parciais e Administração só aparece para administradores autenticados sem bloqueio
+
+#### Scenario: Entrada direta e contextual
+- **WHEN** a pessoa abre /noticias?tab=calendario ou busca calendario sem acento
+- **THEN** o link abre a agenda e o comando permite voltar à origem sem descartar filtros
+
+### Requirement: Descoberta de preferências e retorno
+O shell SHALL preservar a tarefa de origem e oferecer acesso a tema, conta e preferências.
+
+#### Scenario: Mais com texto ampliado
+- **WHEN** a pessoa abre Mais a 200% em perfil comum ou administrativo
+- **THEN** as opções permitidas continuam alcançáveis, o fechamento é visível e o retorno restaura a posição
+
+#### Scenario: Calendário pelo feed
+- **WHEN** a pessoa abre um evento sem data e retorna
+- **THEN** o calendário é descoberto sem rolagem lateral obrigatória, a ausência é indicada e o item de origem continua visível
+
+#### Scenario: Persistência de preferências
+- **WHEN** a pessoa autenticada muda o tema em Mais, Conta ou pela busca e depois ajusta o texto
+- **THEN** a próxima sincronização conserva o tema escolhido e a nova escala
+
+### Requirement: Qualificação de acesso multimodal
+As jornadas SHALL ser operáveis por toque, teclado e leitor de tela.
+
+#### Scenario: Auditoria por plataforma
+- **WHEN** a interface alterna tema, teclado virtual, zoom, foco e escala de 200%
+- **THEN** conteúdo essencial reflui, foco segue ordem lógica, contraste é medido e TalkBack e VoiceOver anunciam nomes e estados sem duplicação
+
+#### Scenario: Privacidade
+- **WHEN** o modo de ocultação é ativado
+- **THEN** valores pessoais ficam ocultos também na semântica, dicas e conteúdo de apoio. Indicadores públicos continuam disponíveis
+
+#### Scenario: Saída pelo teclado sem contornar uma gravação
+- **WHEN** a pessoa pressiona Escape em Arquivos ou Lançamento
+- **THEN** o painel atual permite retornar quando livre, preserva bloqueios durante gravação e não envia dados por causa do atalho
+
+#### Scenario: Navegação com foco visível
+- **WHEN** a pessoa percorre o cabeçalho nos dois temas
+- **THEN** a busca tem um único nome, o foco contrasta pelo menos 3 para 1 com o controle e a marca lateral identifica a Visão Geral
+
+#### Scenario: Prévia do lançamento em largura estreita
+- **WHEN** o ativo tem uma cotação disponível e o espaço não comporta nome, valor e ação
+- **THEN** a prévia se reorganiza em linhas com a ação Usar alcançável sem cortar a cotação
+
+### Requirement: Vocabulário único de indicadores
+Os textos de indicadores MUST vir de um catálogo central com o termo de mercado como nome, forma curta, nome leigo e explicação. O mesmo conceito MUST ter o mesmo nome em todas as telas. O nome leigo e o técnico MUST continuar acessíveis na ajuda e na busca global.
+
+#### Scenario: Mesmo conceito em duas telas
+- **WHEN** a pessoa vê a diversificação na Visão geral e em Risco e metas
+- **THEN** o nome, a leitura em palavras e a explicação são iguais
+
+#### Scenario: Busca pelo termo técnico
+- **WHEN** a pessoa busca por `HHI`, `Sharpe` ou `FIRE`
+- **THEN** o resultado leva ao destino em que o indicador aparece
+
+### Requirement: Ajuda no contexto
+Cada indicador do catálogo que não seja autoexplicativo MUST oferecer ajuda ao lado do rótulo, com o que é, como ler e em que se baseia. A ajuda MUST funcionar por toque, mouse e teclado e MUST NOT sair da tela atual.
+
+#### Scenario: Ajuda no celular
+- **GIVEN** uma largura menor que `768px`
+- **WHEN** a pessoa toca na ajuda de um indicador
+- **THEN** uma folha inferior mostra a explicação e os outros nomes do termo
+- **AND** ao fechar, a rolagem e o foco voltam à posição anterior
+
+#### Scenario: Ajuda por teclado
+- **WHEN** o foco chega à ajuda e a pessoa pressiona Enter e depois Esc
+- **THEN** a explicação abre, fecha e devolve o foco ao mesmo controle
+
+### Requirement: Mensagens de falha compreensíveis
+Toda falha exibida MUST dizer o que aconteceu e o que fazer. A interface MUST NOT exibir código HTTP, texto bruto do servidor ou nomes de infraestrutura, como Firestore, backend, token e allowlist.
+
+#### Scenario: Erro inesperado do servidor
+- **GIVEN** a API responde com falha e texto técnico
+- **WHEN** a tela apresenta o erro
+- **THEN** a pessoa vê uma mensagem do catálogo com a ação de recuperação
+- **AND** o código permanece disponível somente para diagnóstico
+
+#### Scenario: Conta sem acesso
+- **WHEN** a conta Google não está autorizada
+- **THEN** a tela informa que a conta não tem acesso, sem citar a lista do servidor
+
+### Requirement: Estado único por superfície
+Cada superfície MUST apresentar um só estado entre carregando, vazio, parcial, desatualizado, falha e pronto. Um estado sem dado MUST substituir os indicadores que dependem dele. Dado ausente MUST NOT aparecer como zero.
+
+#### Scenario: Carteira vazia
+- **GIVEN** uma leitura concluída sem posições
+- **WHEN** a pessoa abre Proventos ou Risco e metas
+- **THEN** a tela explica o vazio e oferece o próximo passo
+- **AND** nenhum indicador aparece com zero
+
+#### Scenario: Falha de leitura sem duplicidade
+- **WHEN** a leitura da carteira falha
+- **THEN** a mensagem aparece uma vez, na superfície afetada
+- **AND** nenhum aviso flutuante cobre os controles da tela
+
+### Requirement: Meses e números em português
+Eixos, seletores e tabelas MUST exibir meses como `dez/2026`. Câmbio e percentuais exibidos MUST usar vírgula decimal.
+
+#### Scenario: Gráfico mensal
+- **WHEN** o gráfico de patrimônio mostra fevereiro de 2025
+- **THEN** o eixo e o seletor exibem `fev/2025`, sem o formato `2025-02`
+
+### Requirement: Uma ação, um nome
+O registro de movimentações MUST usar `Registrar` em toda a interface e identificar o tipo quando ele for conhecido.
+
+#### Scenario: Registro a partir de um ativo
+- **WHEN** a pessoa escolhe registrar uma compra no Raio-X, em Explorar ou no Tesouro
+- **THEN** o botão de origem, o título do formulário e a confirmação usam `Registrar compra`
+
+### Requirement: Cor com significado estável
+Cores positivas e negativas MUST indicar ganho e perda acompanhadas de sinal. Volatilidade, Sharpe e Beta MUST usar a cor de texto principal.
+
+#### Scenario: Indicador comparado sem julgamento
+- **WHEN** Sharpe ou Beta são exibidos na Visão geral e em Risco e metas
+- **THEN** o valor usa a cor de texto principal
+
+### Requirement: Abas legíveis em qualquer largura
+Abas de conteúdo MUST permanecer em uma linha com texto a 100% e rolar horizontalmente quando não couberem. A partir de `768px`, MUST ficar alinhadas à esquerda.
+
+#### Scenario: Três abas no celular
+- **GIVEN** uma largura de `390px` e texto a 100%
+- **WHEN** o Raio-X mostra três abas
+- **THEN** elas ocupam uma única linha
