@@ -163,6 +163,7 @@ class _ShareBar extends StatelessWidget {
     final c = context.cnt;
     return ExcludeSemantics(
       child: SizedBox(
+        width: double.infinity,
         height: CntSpace.x3,
         child: DecoratedBox(
           decoration: BoxDecoration(
