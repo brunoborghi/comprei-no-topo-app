@@ -46,6 +46,10 @@ final class JourneyTopsCubit extends Cubit<JourneyTopsState> {
   _source;
   JourneyTopsContent? _content;
 
+  /// O conteúdo saiu da revisão da carteira mostrada agora. Fora da tela, uma
+  /// revisão nova espera a página voltar.
+  bool get current => _evaluation != null;
+
   void show(JourneyTopsReading reading) {
     final before = _reading;
     final sameSession =
