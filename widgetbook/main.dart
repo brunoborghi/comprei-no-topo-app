@@ -18,6 +18,8 @@ import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
+import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_journey_preview.dart';
@@ -330,6 +332,33 @@ List<WidgetbookNode> get _screens => [
           name: name,
           builder: (_) => CatalogAdminPreview(state: state),
         ),
+    ],
+  ),
+  WidgetbookComponent(
+    name: 'Travessia: hábitos e nota (protótipo)',
+    useCases: [
+      _case('Hábitos, mês aberto', const CatalogJourneyHabits()),
+      _case(
+        'Hábitos, mês fechado',
+        const CatalogJourneyHabits(key: ValueKey('closed'), closed: true),
+      ),
+      _case(
+        'Fechamento com passos sem dado',
+        const CatalogJourneyHabits(
+          key: ValueKey('gaps'),
+          closing: journeyClosingWithGaps,
+        ),
+      ),
+      _case('Com nota e próximos passos', const CatalogJourneyNote()),
+      _case(
+        'Sem nota',
+        const CatalogJourneyNote(key: ValueKey('no-note'), withNote: false),
+      ),
+      _case(
+        'Sem próximos passos',
+        const CatalogJourneyNote(key: ValueKey('no-steps'), withSteps: false),
+      ),
+      _case('Sua travessia, no boletim', const CatalogBriefingJourneyNote()),
     ],
   ),
 ];

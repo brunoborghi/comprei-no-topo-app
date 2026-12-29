@@ -65,6 +65,44 @@ final class CntVoiceCopy {
 
   /// Não depende da preferência.
   static const missingPage = 'Página não encontrada.';
+
+  // Hábitos da Travessia. O mês vem em minúsculas: "novembro".
+  static String _capital(String text) =>
+      '${text[0].toUpperCase()}${text.substring(1)}';
+
+  /// [month] com o ano: "agosto de 2025".
+  String graceUsed(String month) => playful
+      ? '${_capital(month)} foi folga. Todo mundo merece.'
+      : 'Folga usada em $month.';
+
+  String monthOpen(String month) => playful
+      ? '${_capital(month)} acabou. Dois minutos e fecha'
+      : '${_capital(month)} está disponível';
+
+  String monthClosed(String month) => '${_capital(month)} fechado';
+
+  /// [since] é o começo da sequência: "dezembro de 2025". Nulo, não há uma.
+  String closedStreakNote(String? since) => switch ((since, playful)) {
+    (null, _) => 'Nenhum mês fechado em sequência',
+    (final since, true) => 'Em dia desde $since. Quem diria',
+    (final since, false) => 'Em sequência, desde $since',
+  };
+
+  String balancedStreakNote(int months) => playful && months > 0
+      ? '${months == 1 ? '1 mês' : '$months meses'} no prumo'
+      : 'Fechamentos seguidos com a alocação na meta';
+
+  String get taxStreakNote => playful
+      ? 'Nada devendo ao Leão, pelos seus registros'
+      : 'Pelos seus registros';
+
+  // Próximos passos da Travessia.
+  String nextClosing(String month) =>
+      playful ? monthOpen(month) : 'Fechar $month';
+
+  /// Faltam [pct] por cento para o degrau [label].
+  String nextIncomeStep(int pct, String label) =>
+      playful ? '$pct% para se livrar de $label' : 'Faltam $pct% para $label';
 }
 
 /// Leva a preferência às telas. Sem ele, vale o padrão: só o fato.
