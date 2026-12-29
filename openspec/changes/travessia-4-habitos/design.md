@@ -52,7 +52,7 @@ Formato, dentro do campo `journey` criado em `travessia-3`:
 
 - `darf`: `paid`, `due`, `below`, `none` ou nulo. Mapear de `taxGuideStatus`: "DARF pago" → `paid`, "a pagar" → `due`, "Abaixo do mínimo" → `below`, "Sem DARF" → `none`, "A conferir" → nulo.
 - Sem valores em reais nem quantidades. Guardar no máximo os 60 meses mais recentes; a gravação remove os mais antigos.
-- Atualizar o contrato Firestore descrevendo `closings`. As regras do banco já permitem o campo `journey` (tarefa 1.1 de `travessia-3`); conferir os limites novos no repositório da API.
+- Atualizar o contrato Firestore descrevendo `closings`. As regras do banco precisam aceitar a chave `closings` dentro de `journey`: a mudança no repositório da API está especificada em `regras-firestore.md`, nesta pasta, e pode ir junto com a de `travessia-3`.
 - `JourneySettingsRepository` ganha `closeMonth(month, record, {required base})`: transação que grava só `journey.closings.<mês>`, recusa se o mês já existe, preserva `incomeSteps` e o resto do documento, e confere titular e geração. Sem rede, a gravação falha com `Failure`; não há sucesso otimista nem fila local.
 
 ## 4. Marcos a partir dos fechamentos (grupo `habits`)
