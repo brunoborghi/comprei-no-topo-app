@@ -729,9 +729,17 @@ Em nenhum outro lugar. Card, menu, título e navegação não levam alfinete.
 
 A ilustração completa e animada da tela de entrada e das boas-vindas. Não muda de desenho nem de ritmo. Passa a ler `CntStroke`, `CntMotion` e as funções de `cnt_pin_marks.dart`, para a ilustração e os gráficos reais nunca divergirem.
 
-### CntBrandMark — Refino
+### CntBrandMark — Logotipo Travessia
 
-A marca não muda. O nome do produto usa a fonte de display em peso 650.
+O símbolo Travessia: a linha sobe, o alfinete marca a compra, o preço cai e a linha termina acima do topo antigo. A definição completa está em [marca/README.md](marca/README.md). O nome do produto usa a fonte de display em peso 650.
+
+| | |
+|---|---|
+| Anatomia | Linha, alfinete, topo antigo tracejado e, no maior tamanho, o vale hachurado. Sem quadrado de fundo |
+| Tamanhos | O peso do traço vem de `size`: micro abaixo de 22, pequeno de 22 a 27, padrão de 28 a 95 e vitrine de 96 em diante |
+| Cores | Linha em `primary`, alfinete e hachura em `pin`, topo antigo em `textTertiary`. `colors` recebe as cores da superfície quando ela não é a do tema, como o painel grafite da entrada |
+| Movimento | `animate` toca uma vez e `loop` repete, em 36 quadros (`CntMotion.brandMark`). Parado com movimento reduzido |
+| Regras | Fora da árvore de leitura: o nome ao lado é quem fala. Nunca dentro de quadrado, com sombra ou com gradiente |
 
 ### CntIcon — Novo
 

@@ -55,14 +55,15 @@
 
 ## 5. Favicon Oficial & Ícones Multiplataforma
 
-- O SVG oficial da marca é sincronizado em `assets/branding/favicon.svg`.
+- O logotipo é o símbolo Travessia. As fontes em SVG, os quatro pesos, as cores e os ícones de cada plataforma estão em `docs/design-system/marca/`.
+- O favicon oficial fica em `assets/branding/favicon.svg`: a marca no peso pequeno sobre `#0E0E12`.
 - **Flutter Web (`web/index.html` e `web/manifest.json`):**
   - Copiar `assets/branding/favicon.svg` para `web/favicon.svg` e declarar no `<head>` de `web/index.html`:
     ```html
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <meta name="theme-color" content="#120E20" />
+    <meta name="theme-color" content="#0E0E12" />
     ```
-  - Atualizar `web/manifest.json` com `"name": "Comprei no Topo"`, `"background_color": "#120E20"` e `"theme_color": "#120E20"`.
+  - Atualizar `web/manifest.json` com `"name": "Comprei no Topo"`, `"background_color": "#0E0E12"` e `"theme_color": "#0E0E12"`.
 
 ---
 

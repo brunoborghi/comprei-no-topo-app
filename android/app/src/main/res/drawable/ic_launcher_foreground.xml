@@ -4,23 +4,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Marca Travessia na grade de 64. -->
     <group
-        android:scaleX="2.2"
-        android:scaleY="2.2"
-        android:translateX="18.8"
-        android:translateY="18.8">
-        <path
-            android:fillColor="#33FFFFFF"
-            android:pathData="M7,22.5L13.8,11.5L18.4,18L21.5,13.5L25,22.5H7Z" />
+        android:scaleX="0.88"
+        android:scaleY="0.88"
+        android:translateX="25.84"
+        android:translateY="25.84">
         <path
             android:fillColor="#00000000"
-            android:pathData="M7,22.5L13.8,11.5L18.4,18L21.5,13.5L25,22.5"
-            android:strokeWidth="2.1"
-            android:strokeColor="#FFFFFFFF"
+            android:pathData="M31.1,29.5h3.2M37.7,29.5h3.2M48.1,29.5h3.2M54.7,29.5h3.2"
+            android:strokeWidth="1.6"
+            android:strokeColor="#6BF1F1F4" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M8.17,51L22.5,29.5L33.5,46L55.5,13"
+            android:strokeWidth="4"
+            android:strokeColor="#FFAF97FF"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:fillColor="#FFE9D5FF"
-            android:pathData="M13.8,9.4A2.1,2.1 0 1,0 13.8,13.6A2.1,2.1 0 1,0 13.8,9.4Z" />
+            android:fillColor="#FFFC7182"
+            android:pathData="M22.5,24.3A5.2,5.2 0 1,0 22.5,34.7A5.2,5.2 0 1,0 22.5,24.3Z" />
     </group>
 </vector>
