@@ -147,7 +147,7 @@ Texto para a sessão do Opus, trocando `<n>` e o nome:
 | Imposto de Renda: painéis com rascunho, e EX-40 toca o bloc | Onda 12 | EX-40 é a única tarefa fora de `presentation/pages`. Vai num commit próprio, com teste de bloc |
 | Categoria A alterada sem querer | Todas | Cada inventário marca a superfície protegida. A revisão do PR confere a lista de 4.3 e os testes de visão, Tabela, abas e máscara, que não podem mudar sem decisão |
 | Decisões sem resposta travam ondas | Ver [decisoes.md](decisoes.md) | Toda tarefa que depende de decisão está marcada. A onda entrega o resto e a tarefa volta num PR curto |
-| Conflito com `patrimonio-diario` e `pendencias-da-carteira` | Onda 2 | Começa depois delas ou combina a ordem com o responsável |
+| Conflito com `patrimonio-diario` e `pendencias-da-carteira` | Onda 2 | Começa depois que as duas entrarem na `main` (decidido em 29/12/2026) |
 | Quedas de quadro com mais colunas na tela | Visão geral em 2560 | Medir quadros na Web em 2560 antes e depois, nas cinco telas principais, como na `ds-cume` |
 | Imagens do Windows diferem das do CI | Onda 1 | Versionar as do artefato `golden-diff` |
 | Contrato muda e quebra quem lê `contentMax` | Onda 16 | Só o tema, o catálogo e dois testes o leem. Versão maior do contrato |

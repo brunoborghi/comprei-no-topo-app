@@ -4,7 +4,7 @@ Dezesseis ondas. A 1 e a 16 rodam sozinhas. As ondas 2 a 15 rodam em paralelo, c
 
 **Toda onda termina com** `flutter analyze`, `flutter test`, `node tool/design/literals_check.cjs`, `node tool/design/material_check.cjs`, `node tool/design/catalog_check.cjs` e `node tool/architecture/check.cjs`, tudo verde, e com as capturas de 1440, 1920 e 2560 nos dois temas no PR.
 
-**Tarefa com "depende de"** só é feita com a resposta do responsável. Sem ela, a onda entrega o resto e anota a tarefa como aberta.
+**Tarefa com "depende de"** segue a resposta registrada em [decisoes.md](decisoes.md). As decisões G, V, M e E foram respondidas em 29/12/2026, e nenhuma tarefa está parada por elas. Decisão por área que peça um número sem referência continua aberta: a onda entrega o resto e anota a tarefa.
 
 **Como reverter uma onda:** `git revert` do merge do PR. As ondas 2 a 15 não deixam nada para trás, porque só ligam `fill: true` e mudam arquivos da própria área. A reversão da onda 1 exige reverter antes as ondas de área já integradas. A da 16 volta o token e o parâmetro, e o contrato é republicado.
 
@@ -38,7 +38,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Fora:** `allocation_goals_card.dart` (onda 7) e `portfolio_filters.dart`.
 - **Requisitos:** "Visão geral na largura toda", "Pendências com estados completos", "Largura total da área útil", "Refluxo pela largura da área".
 - **Testes:** mudam `overview_lens_test.dart` (com pares, dois blocos têm o mesmo topo: a ordem passa a ser medida pela leitura), `overview_priorities_test.dart`, `portfolio_issues_test.dart`, `management_returns_table_test.dart`, `wealth_daily_overview_test.dart`, `market_overview_test.dart`. Nasce `cume_visao_geral_test.dart`.
-- **Antes de começar:** combinar a ordem com `patrimonio-diario` (tarefas 2.2 e 2.5 a 2.7) e `pendencias-da-carteira` (2.7 a 2.9).
+- **Antes de começar:** esperar `patrimonio-diario` (tarefas 2.2 e 2.5 a 2.7) e `pendencias-da-carteira` (2.7 a 2.9) entrarem na `main`, como decidido em 29/12/2026.
 
 - [ ] 2.1 `fill: true` nas duas páginas. Blocos que hoje ficam ao lado da coluna lateral e passam dela vão para `after` (VG-01, VG-02).
 - [ ] 2.2 Valor principal fora de card e indicadores na mesma dobra, com `maxItemWidth` (VG, G-02).
@@ -60,7 +60,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - [ ] 3.3 Lista por classe: título "% da carteira" alinhado ao valor (defeito de `pendencias.md`) e demais lacunas AT da lista.
 - [ ] 3.4 Estados da página: carregando, falha, dado antigo com a hora, vazio.
 - [ ] 3.5 Vocabulário e formato das colunas. **Os nomes de queda dependem de V-04.**
-- [ ] 3.6 Topo sobre a Tabela, painel ao lado e classes abertas. **Dependem de M-02, M-03 e M-13.** Sem resposta, não mudam.
+- [ ] 3.6 Topo sobre a Tabela, painel ao lado e classes abertas. **Dependem de M-02, M-03 e M-13:** os três cards viram uma linha com o valor, o painel fica em 480 e as classes de "Por classe" abrem todas.
 - [ ] 3.7 História da tela e `cume_ativos_test.dart` ativo, com a Tabela em 1200, 1440, 1920 e 2560.
 
 ## Onda 4. Raio-X
@@ -127,7 +127,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - [ ] 8.2 O temporizador de atualização é montado também na tela cheia do celular (ME-06). As velas não perdem altura nesse modo (ME-04).
 - [ ] 8.3 O título usa o nome de exibição do índice (ME-08). O preço da lista da carteira não encolhe (defeito de `pendencias.md`; o ajuste em `CntQuoteTile.row` vai por PR de fundamentos).
 - [ ] 8.4 Resumo acessível das velas (ME-19). Demais lacunas ME de acessibilidade e estados.
-- [ ] 8.5 Ordem da primeira dobra e altura das velas. **Dependem de M-04 e M-05.**
+- [ ] 8.5 Ordem da primeira dobra e altura das velas. **Dependem de M-04 e M-05:** só "Brasil no exterior" desce, e as velas ocupam a altura que sobra da janela, com mínimo de 460 e sem máximo em px.
 - [ ] 8.6 Roda do mouse e tela cheia sobre a moldura. **Dependem de M-06 e M-07.** Tocam a ponte das velas.
 - [ ] 8.7 História e `cume_mercado_test.dart` ativo. Conferir que as velas não são recriadas ao rolar.
 
@@ -165,7 +165,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Cuidado:** a tela "abre com a resposta" (Categoria A). A resposta continua sendo o primeiro elemento.
 
 - [ ] 11.1 Margem do sistema (EX-19).
-- [ ] 11.2 Andaime. **Depende de M-08.** Sem resposta, vale só 11.1 e o refluxo.
+- [ ] 11.2 Andaime. **Depende de M-08:** o andaime próprio fica; a tarefa acerta a margem e o refluxo.
 - [ ] 11.3 Cards de Magic Number, resultado e renda em colunas com `CntFlowGrid`.
 - [ ] 11.4 Valores ocultos mostram a estrutura (EX-24). **Depende de G-04.**
 - [ ] 11.5 Nome da tela. **Depende de V-05.**
@@ -209,7 +209,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** mudam `auth_login_gate_and_avatar_test.dart`, `account_a11y_menu_test.dart`, `first_access_layout_test.dart`. Nasce `cume_entrada_test.dart`.
 
 - [ ] 14.1 Boas-vindas: curva de `CntMotion` (DS-42) e saída por Esc, Enter e Espaço, com ação para o leitor de tela (TM-16).
-- [ ] 14.2 Nome do produto e proporção em 2560. **Depende de M-11.** Sem resposta, fica como está, e a exceção vai para `padroes.md` na onda 16.
+- [ ] 14.2 Nome do produto e proporção em 2560. **Depende de M-11:** fica como está, e a exceção vai para `padroes.md` na onda 16.
 - [ ] 14.3 Textos da conta. **"Ocultar valores" depende de V-03.**
 - [ ] 14.4 Demais lacunas TM da entrada e da conta.
 - [ ] 14.5 História e `cume_entrada_test.dart` ativo, com a entrada em 390, 1440 e 2560.
