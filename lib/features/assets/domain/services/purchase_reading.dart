@@ -158,14 +158,15 @@ typedef DatedTransaction = ({PortfolioTransactionEntity tx, DateTime day});
 List<DatedTransaction> datedTransactions(
   Iterable<PortfolioTransactionEntity> transactions,
 ) {
-  final dated = [
-    for (final (i, tx) in transactions.indexed)
-      if (tx.parsedDate case final date?)
-        (i, (tx: tx, day: DateTime.utc(date.year, date.month, date.day))),
-  ]..sort((a, b) {
-    final byDay = a.$2.day.compareTo(b.$2.day);
-    return byDay != 0 ? byDay : a.$1.compareTo(b.$1);
-  });
+  final dated =
+      [
+        for (final (i, tx) in transactions.indexed)
+          if (tx.parsedDate case final date?)
+            (i, (tx: tx, day: DateTime.utc(date.year, date.month, date.day))),
+      ]..sort((a, b) {
+        final byDay = a.$2.day.compareTo(b.$2.day);
+        return byDay != 0 ? byDay : a.$1.compareTo(b.$1);
+      });
   return [for (final (_, row) in dated) row];
 }
 

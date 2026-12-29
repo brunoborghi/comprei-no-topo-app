@@ -179,13 +179,13 @@ List<RecoveredDrop> readDrops(
 ) {
   // No mesmo dia, a compra vem antes do evento, e a venda por último.
   final dated = datedTransactions(transactions);
-  final moves = [
-    for (final (i, row) in dated.indexed) (i, _rank(row.tx.type), row),
-  ]..sort((a, b) {
-    final byDay = a.$3.day.compareTo(b.$3.day);
-    if (byDay != 0) return byDay;
-    return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1);
-  });
+  final moves =
+      [for (final (i, row) in dated.indexed) (i, _rank(row.tx.type), row)]
+        ..sort((a, b) {
+          final byDay = a.$3.day.compareTo(b.$3.day);
+          if (byDay != 0) return byDay;
+          return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1);
+        });
   final drops = <RecoveredDrop>[];
   DailyClose? peak;
   var lowest = double.infinity, quantity = 0.0, bought = 0, next = 0;
@@ -200,10 +200,8 @@ List<RecoveredDrop> readDrops(
 
   for (final bar in dailyCloses(candles)) {
     final top = peak;
-    final deep =
-        top != null && !_below(top.close * _dropLevel, bar.close);
-    final recovered =
-        top != null && open && !_below(bar.close, top.close);
+    final deep = top != null && !_below(top.close * _dropLevel, bar.close);
+    final recovered = top != null && open && !_below(bar.close, top.close);
     var soldBefore = false, boughtToday = 0;
     while (next < moves.length && !moves[next].$3.day.isAfter(bar.day)) {
       final (:tx, :day) = moves[next++].$3;
@@ -275,9 +273,7 @@ double _apply(double quantity, PortfolioTransactionEntity tx) {
     TransactionType.desdobramento when quantity > 0 =>
       split ? quantity * factor : quantity + moved,
     TransactionType.grupamento when quantity > 0 =>
-      split
-          ? quantity * (factor < 1 ? factor : 1 / factor)
-          : quantity - moved,
+      split ? quantity * (factor < 1 ? factor : 1 / factor) : quantity - moved,
     _ => quantity,
   };
   // O resto de uma venda total é só arredondamento.

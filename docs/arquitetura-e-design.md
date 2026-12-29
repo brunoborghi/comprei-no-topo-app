@@ -222,8 +222,19 @@ A rota `/travessia` mostra os marcos da carteira e a retrospectiva de cada ano. 
 | Mudar um número do ano | [`summarizeYear`](../lib/features/journey/domain/services/journey_year_summary.dart). Sem dado, o campo é nulo e a tela não existe. Nulo nunca vira zero. |
 | Mudar a origem de um dado | [`journeyReading`](../lib/features/journey/presentation/models/journey_reading.dart) traduz a leitura da carteira para `JourneyInput`. Os saldos vêm de `WealthHistory`, a mesma da Visão geral. Os proventos vêm de `dividendsSummary`. |
 | Mudar o texto de um marco | `CntVoiceCopy`, nas duas vozes. O motor só informa o tipo. |
+| Mudar a regra de travessia ou de queda | [`readCrossings` e `readDrops`](../lib/features/assets/domain/services/purchase_crossing.dart), do domínio de Ativos, usadas também pelo Raio-X. |
+| Mudar quais ativos são avaliados | [`tickersWithPurchases`](../lib/features/journey/domain/services/journey_tops_reading.dart). |
+| Mudar a lembrança da Visão geral | [`JourneyRecall.pick`](../lib/features/journey/domain/services/journey_recall.dart). O `id` guardado no aparelho não leva ticker, valor nem data de compra. |
 
-Nesta etapa a Travessia não faz requisição, não lê o Firestore e não grava nada. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
+Marcos, retrospectiva e lembrança não fazem requisição. Só as abas Linha e Topos leem a rede, por [`LoadJourneyCandles`](../lib/features/journey/domain/usecases/load_journey_candles.dart):
+
+- **Dono.** [`JourneyTopsCubit`](../lib/features/journey/presentation/bloc/journey_tops_cubit.dart), criado e encerrado por `JourneyTopsHost`. Começa com a tela visível e a carteira completa.
+- **Frequência.** Uma leitura por sessão, sem timer nem repetição automática. "Reavaliar" e "Tentar de novo" são ações da pessoa.
+- **Custo.** Uma chamada a `/api/market/candles` (5 anos, diário) por ativo comprado, no máximo 40, três por vez.
+- **Memória.** Guarda a avaliação de cada ativo, e não as velas, para um titular, uma geração da sessão e uma revisão do livro. Nada vai para o aparelho.
+- **Descarte.** Sair da tela, cobri-la com um painel, trocar de titular ou perder a sessão cancela o que está pendente. A volta pede só o que falta. A resposta de outra sessão é descartada.
+
+A Travessia não lê o Firestore. No aparelho fica só a lista de lembranças dispensadas (`comprei_no_topo_journey_seen`), por titular. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
 
 Sem a história inteira não há marco: a página mostra "Histórico parcial". A imagem de compartilhar não tem reais, quantidades nem tickers, e é entregue pelo contrato `TransferFiles`, ligado em [`lib/app/journey.dart`](../lib/app/journey.dart). Nenhuma funcionalidade importa `journey`. Ver os [testes](../test/features/journey).
 

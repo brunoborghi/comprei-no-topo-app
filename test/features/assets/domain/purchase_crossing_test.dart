@@ -90,7 +90,10 @@ void main() {
     });
 
     test('posição encerrada abaixo do pago', () {
-      expect(read({40: 90}, holding: false).single.status, CrossingStatus.closed);
+      expect(
+        read({40: 90}, holding: false).single.status,
+        CrossingStatus.closed,
+      );
       // A que já voltou continua superada.
       expect(
         read({40: 90, 50: 101}, holding: false).single.status,

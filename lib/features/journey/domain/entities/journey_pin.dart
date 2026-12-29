@@ -9,7 +9,10 @@ enum JourneyKind {
   firstIncome(JourneyGroup.marks),
   wealthSummit(JourneyGroup.tops),
   incomeRecord(JourneyGroup.marks),
-  anniversary(JourneyGroup.marks);
+  anniversary(JourneyGroup.marks),
+  topOvercome(JourneyGroup.tops),
+  heldThroughDrop(JourneyGroup.tops),
+  boughtTheDrop(JourneyGroup.tops);
 
   const JourneyKind(this.group);
   final JourneyGroup group;
@@ -46,7 +49,7 @@ final class JourneyPin extends Equatable {
   /// Dinheiro, sempre mascarável.
   final double? amountBrl;
 
-  /// Meses, anos ou vezes.
+  /// Meses, anos, vezes ou, nas travessias e quedas, dias.
   final int? count;
 
   @override

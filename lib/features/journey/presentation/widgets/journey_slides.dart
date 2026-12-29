@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_crossing_span.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_mini_bars.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_month_dots.dart';
@@ -16,6 +17,9 @@ String _list(Iterable<int> months) {
   if (names.length < 2) return names.join();
   return '${names.take(names.length - 1).join(', ')} e ${names.last}';
 }
+
+String _monthOf(DateTime date) =>
+    '${monthNames[date.month - 1]} de ${date.year}';
 
 const _counts = [
   '', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', //
@@ -156,6 +160,34 @@ List<CntStorySlide> journeySlides(
           spoken: top
               ? 'O ano de $year $verb no topo do patrimônio.'
               : 'O ano de $year $verb $pct abaixo do maior saldo.',
+        );
+      }(),
+    if (y.topsOvercome case final count? when count > 0)
+      CntStorySlide(
+        label: 'Topos superados',
+        value: '$count',
+        note: count == 1
+            ? 'Compra perto da máxima que voltou ao preço pago.'
+            : 'Compras perto da máxima que voltaram ao preço pago.',
+        spoken: count == 1
+            ? 'Em $year, uma compra perto da máxima voltou ao preço pago.'
+            : 'Em $year, $count compras perto da máxima voltaram ao preço '
+                  'pago.',
+      ),
+    if (y.longestCrossing case (
+      :final ticker,
+      :final days,
+      :final from,
+      :final to,
+    ))
+      () {
+        final span = crossingSpan(days);
+        final period = '$ticker, de ${_monthOf(from)} a ${_monthOf(to)}.';
+        return CntStorySlide(
+          label: 'Maior travessia',
+          value: span,
+          note: period,
+          spoken: 'A maior travessia concluída em $year durou $span. $period',
         );
       }(),
   ];
