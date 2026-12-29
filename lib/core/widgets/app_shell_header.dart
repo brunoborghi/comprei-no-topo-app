@@ -58,7 +58,7 @@ class CntTopHeader extends StatelessWidget {
               const _ShellBrand(24),
               const SizedBox(width: CntSpace.x2),
             ],
-            if (stacked)
+            if (stacked || destination.titleInPage)
               const Spacer()
             else
               Expanded(
@@ -128,7 +128,7 @@ class CntTopHeader extends StatelessWidget {
             vertical: CntSpace.x1,
           ),
           decoration: BoxDecoration(color: c.canvas),
-          child: stacked
+          child: stacked && !destination.titleInPage
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

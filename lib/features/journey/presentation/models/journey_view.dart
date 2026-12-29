@@ -1,8 +1,11 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_year.dart';
 
-/// O que a página Travessia mostra, já apurado. Na etapa 0 vem de uma fixture
-/// de protótipo. O motor (tarefas 1 e 2) passa a preenchê-lo.
+/// O que a página Travessia mostra, já apurado pelo motor. O catálogo e os
+/// testes visuais o preenchem com os números do protótipo.
 class JourneyView {
   const JourneyView({
     required this.months,
@@ -10,8 +13,14 @@ class JourneyView {
     required this.years,
   });
 
-  /// Meses completos desde a primeira compra.
-  final int months;
+  factory JourneyView.of(Journey journey) => JourneyView(
+    months: journey.months,
+    pinCount: journey.pins.length,
+    years: [for (final year in journey.years) JourneyYearView.of(year)],
+  );
+
+  /// Meses completos desde a primeira compra. Nulo sem compra.
+  final int? months;
   final int pinCount;
 
   /// Em ordem crescente. Nunca vazio.
@@ -35,14 +44,41 @@ class JourneyYearView {
     this.mostBought,
     this.fromSummitPct,
     this.summitMonth,
+    this.open = false,
     this.marks = const [],
   });
 
+  factory JourneyYearView.of(JourneyYear year) => JourneyYearView(
+    year: year.year,
+    open: year.open,
+    monthsElapsed: year.monthsElapsed,
+    contributionMonths: year.contributionMonths,
+    incomeBrl: year.incomeBrl,
+    incomeByMonth: year.incomeByMonth,
+    bestIncomeMonth: year.bestIncomeMonth,
+    incomeGrowthPct: year.incomeGrowthPct,
+    summitMonths: year.summitMonths,
+    topPayer: switch ((year.topPayer, year.topPayerSharePct)) {
+      (final ticker?, final share?) => (ticker: ticker, sharePct: share),
+      _ => null,
+    },
+    mostBought: year.mostBought,
+    fromSummitPct: year.fromSummitPct,
+    summitMonth: year.summitMonth,
+    investingYears: year.investingYears,
+    wealth: year.wealthByMonth,
+    marks: [for (final pin in year.pins.reversed) JourneyMarkView.of(pin)],
+  );
+
   final int year;
+
+  /// O ano ainda não terminou.
+  final bool open;
   final int monthsElapsed;
 
-  /// Meses de 1 a 12.
-  final Set<int> contributionMonths, summitMonths;
+  /// Meses de 1 a 12. Nulo quando a origem não informa os aportes.
+  final Set<int>? contributionMonths;
+  final Set<int> summitMonths;
   final double? incomeBrl;
   final List<double?> incomeByMonth;
   final int? bestIncomeMonth;
@@ -74,6 +110,44 @@ class JourneyMarkView {
     this.amountBrl,
     this.detail,
   });
+
+  factory JourneyMarkView.of(JourneyPin pin) => JourneyMarkView(
+    group: switch (pin.kind.group) {
+      JourneyGroup.tops => CntJourneyGroup.tops,
+      JourneyGroup.marks => CntJourneyGroup.marks,
+      JourneyGroup.habits => CntJourneyGroup.habits,
+    },
+    date: pin.date,
+    title: (voice) => switch (pin.kind) {
+      JourneyKind.start => voice.journeyStart,
+      JourneyKind.firstIncome => voice.firstIncome,
+      JourneyKind.wealthSummit => voice.wealthSummit(pin.count ?? 1),
+      JourneyKind.incomeRecord => voice.incomeRecord,
+      JourneyKind.anniversary => voice.investingYears(pin.count ?? 1),
+    },
+    amountBrl: pin.amountBrl,
+    detail: switch (pin.kind) {
+      JourneyKind.start || JourneyKind.firstIncome => pin.ticker,
+      JourneyKind.wealthSummit => _summitSpan(pin),
+      JourneyKind.incomeRecord =>
+        'recebidos em ${monthNames[pin.date.month - 1]}',
+      JourneyKind.anniversary => 'Desde a primeira compra',
+    },
+  );
+
+  /// "Agosto a outubro". Com um mês só, a data já diz qual é.
+  static String? _summitSpan(JourneyPin pin) {
+    final date = pin.date, since = pin.since;
+    if (since == null) {
+      return date.month == 12 && date.day == 31
+          ? 'O ano terminou no ponto mais alto'
+          : null;
+    }
+    final first = monthNames[since.month - 1];
+    return '${first[0].toUpperCase()}${first.substring(1)}'
+        '${since.year == date.year ? '' : ' de ${since.year}'}'
+        ' a ${monthNames[date.month - 1]}';
+  }
 
   final CntJourneyGroup group;
   final DateTime date;

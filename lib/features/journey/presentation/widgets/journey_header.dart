@@ -4,13 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// O nome da página em cartaz e o resumo ao lado, ou abaixo no celular.
 class JourneyHeader extends StatelessWidget {
-  const JourneyHeader({
-    super.key,
-    required this.months,
-    required this.pinCount,
-  });
+  const JourneyHeader({super.key, this.months, this.pinCount});
 
-  final int months, pinCount;
+  /// Nulos, ficam fora: a história ainda não foi apurada.
+  final int? months, pinCount;
 
   static String _span(int months) => [
     if (months >= 12) CntFormat.plural(months ~/ 12, 'ano', 'anos'),
@@ -42,14 +39,17 @@ class JourneyHeader extends StatelessWidget {
           header: true,
           child: Text('Travessia', textScaler: scaler, style: t.poster),
         ),
-        Wrap(
-          spacing: CntSpace.x8,
-          runSpacing: CntSpace.x3,
-          children: [
-            stat(_span(months), 'de travessia'),
-            stat('$pinCount', pinCount == 1 ? 'marco' : 'marcos'),
-          ],
-        ),
+        if (months != null || pinCount != null)
+          Wrap(
+            spacing: CntSpace.x8,
+            runSpacing: CntSpace.x3,
+            children: [
+              if (months case final months?)
+                stat(_span(months), 'de travessia'),
+              if (pinCount case final count?)
+                stat('$count', count == 1 ? 'marco' : 'marcos'),
+            ],
+          ),
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
@@ -114,6 +115,7 @@ abstract final class ScreenFactory {
       : null;
   static DividendsLedgerBloc dividendsLedgerBloc() =>
       getIt<DividendsLedgerBloc>();
+  static JourneyBloc journeyBloc() => getIt<JourneyBloc>();
   static LedgerBloc Function()? ledgerFactory() =>
       getIt.isRegistered<LedgerBloc>() ? () => getIt<LedgerBloc>() : null;
   static ExploreCatalogBloc exploreCatalogBloc() => getIt<ExploreCatalogBloc>();

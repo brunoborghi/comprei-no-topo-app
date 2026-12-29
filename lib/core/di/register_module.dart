@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
@@ -141,6 +142,9 @@ abstract class RegisterModule {
     LoadExploreProfiles profiles,
     MarketIntelligenceRepository intelligence,
   ) => CompareSecurities(profiles, intelligence);
+
+  @lazySingleton
+  BuildJourney provideBuildJourney() => const BuildJourney();
 
   @lazySingleton
   LoadDividendEvents provideLoadDividendEvents(

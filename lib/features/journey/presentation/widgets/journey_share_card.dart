@@ -39,10 +39,8 @@ class _Card extends StatelessWidget {
     final c = context.cnt, t = context.cntText;
     final summits = year.summitMonths.length;
     final stats = [
-      (
-        '${year.contributionMonths.length} de ${year.monthsElapsed}',
-        'meses com aporte',
-      ),
+      if (year.contributionMonths case final contributed?)
+        ('${contributed.length} de ${year.monthsElapsed}', 'meses com aporte'),
       if (year.incomeGrowthPct case final growth?)
         (
           CntFormat.percent(growth, decimals: 0, showPlusSign: true),

@@ -1,22 +1,38 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/pages/journey_page.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_share_card.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A Travessia com os números fictícios do protótipo, para aprovação visual.
-class CatalogJourneyPage extends StatelessWidget {
-  const CatalogJourneyPage({super.key});
+/// A Travessia com os números fictícios do protótipo. Sem [onShare], a ação abre
+/// o cartão.
+class CatalogJourneyPage extends StatefulWidget {
+  const CatalogJourneyPage({super.key, this.onShare});
+
+  final ValueChanged<JourneyYearView>? onShare;
+
+  @override
+  State<CatalogJourneyPage> createState() => _CatalogJourneyPageState();
+}
+
+class _CatalogJourneyPageState extends State<CatalogJourneyPage> {
+  var _year = journeyPrototype.years.last.year;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.cnt.canvas,
-    body: JourneyPage(
+    body: JourneyContent(
       view: journeyPrototype,
-      onShare: (year) => Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => CatalogJourneyShareCard(year: year)),
-      ),
+      year: _year,
+      onYearChanged: (year) => setState(() => _year = year),
+      onShare:
+          widget.onShare ??
+          (year) => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => CatalogJourneyShareCard(year: year),
+            ),
+          ),
     ),
   );
 }

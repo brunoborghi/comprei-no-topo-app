@@ -24,6 +24,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/app/journey.dart';
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
@@ -255,6 +256,15 @@ final class AppRouter {
                   path: AppDestination.fire.path,
                   name: AppDestination.fire.id,
                   builder: (context, state) => const FireSimulatorPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.travessia.path,
+                  name: AppDestination.travessia.id,
+                  builder: (context, state) => const AppJourneyPage(),
                 ),
               ],
             ),

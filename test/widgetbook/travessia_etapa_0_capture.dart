@@ -3,8 +3,8 @@
 // flutter test --update-goldens test/widgetbook/travessia_etapa_0_capture.dart
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/pages/journey_page.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_share_card.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -77,7 +77,7 @@ void main() {
           testWidgets(name, (tester) async {
             await show(
               tester,
-              JourneyPage(view: journeyPrototype, onShare: (_) {}),
+              CatalogJourneyPage(onShare: (_) {}),
               size: Size(width, height),
               dark: dark,
               masked: masked,
@@ -100,7 +100,7 @@ void main() {
     testWidgets('telas ${width.toInt()}', (tester) async {
       await show(
         tester,
-        JourneyPage(view: journeyPrototype, onShare: (_) {}),
+        CatalogJourneyPage(onShare: (_) {}),
         size: Size(width, height),
       );
       for (final (i, name) in [

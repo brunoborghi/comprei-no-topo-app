@@ -201,6 +201,18 @@ enum AppDestination {
     icon: LucideIcons.flame,
     isMobilePrimary: false,
   ),
+  travessia(
+    id: 'travessia',
+    path: '/travessia',
+    label: 'Travessia',
+    mobileLabel: 'Travessia',
+    subtitle: 'Marcos e retrospectiva',
+    searchTerms: ['Retrospectiva', 'Marcos', 'Conquistas', 'Jornada'],
+    group: AppNavGroup.planejamento,
+    icon: LucideIcons.milestone,
+    isMobilePrimary: false,
+    titleInPage: true,
+  ),
   ir(
     id: 'ir',
     path: '/ir',
@@ -244,6 +256,7 @@ enum AppDestination {
     required this.icon,
     required this.isMobilePrimary,
     this.adminOnly = false,
+    this.titleInPage = false,
     this.searchTerms = const [],
     this.terms = const [],
   });
@@ -257,6 +270,9 @@ enum AppDestination {
   final IconData icon;
   final bool isMobilePrimary;
   final bool adminOnly;
+
+  /// A página já traz o nome em cartaz: o cabeçalho do app não o repete.
+  final bool titleInPage;
 
   /// Former names and technical terms that must still find this screen.
   final List<String> searchTerms;
@@ -297,6 +313,7 @@ enum AppDestination {
     AppDestination.noticias,
     AppDestination.explorar,
     AppDestination.fire,
+    AppDestination.travessia,
     AppDestination.ir,
   ];
 

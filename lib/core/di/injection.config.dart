@@ -119,6 +119,10 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
     as _i36;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
     as _i566;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart'
+    as _i401;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart'
+    as _i866;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
     as _i242;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
@@ -217,6 +221,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i58.DividendsAnalyticsService>(
       () => registerModule.provideDividendsAnalyticsService(),
     );
+    gh.lazySingleton<_i401.BuildJourney>(
+      () => registerModule.provideBuildJourney(),
+    );
     gh.lazySingleton<_i410.RiskCerradoService>(
       () => registerModule.provideRiskCerradoService(),
     );
@@ -270,6 +277,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.provideAccrueYieldCurveUseCase(
         gh<_i771.CustomCurveEngine>(),
       ),
+    );
+    gh.factory<_i866.JourneyBloc>(
+      () => _i866.JourneyBloc(gh<_i401.BuildJourney>()),
     );
     gh.lazySingleton<_i1064.DividendLedgerService>(
       () => registerModule.provideDividendLedgerService(

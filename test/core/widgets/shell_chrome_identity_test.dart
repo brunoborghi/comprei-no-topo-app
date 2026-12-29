@@ -65,6 +65,35 @@ void main() {
 
   for (final dark in [false, true]) {
     for (final width in [390.0, 834.0, 1440.0]) {
+      testWidgets('o cabeçalho não repete o nome que a página traz em cartaz', (
+        tester,
+      ) async {
+        for (final size in const [
+          Size(390, 800),
+          Size(800, 800),
+          Size(1440, 900),
+        ]) {
+          Finder inHeader(String text) => find.descendant(
+            of: find.byType(CntTopHeader),
+            matching: find.text(text),
+          );
+          await pumpShell(tester, size, index: AppDestination.travessia.index);
+          expect(inHeader('Travessia'), findsNothing);
+          expect(inHeader(AppDestination.travessia.subtitle), findsNothing);
+          expect(tester.takeException(), isNull);
+          await pumpShell(tester, size, index: AppDestination.fire.index);
+          expect(
+            find.descendant(
+              of: find.byType(CntTopHeader),
+              matching: find.textContaining(
+                AppDestination.fire.titleFor(compact: size.width < 768),
+              ),
+            ),
+            findsWidgets,
+          );
+        }
+      });
+
       testWidgets('Cabeçalho integrado e menu liso $width dark=$dark', (
         tester,
       ) async {

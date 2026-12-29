@@ -30,35 +30,37 @@ List<CntStorySlide> journeySlides(
   required bool masked,
 }) {
   final year = y.year;
-  final contributed = y.contributionMonths;
-  final missed = [
-    for (var m = 1; m <= y.monthsElapsed; m++)
-      if (!contributed.contains(m)) m,
-  ];
-  final contributionNote = switch (missed.length) {
-    0 when y.monthsElapsed == 12 => voice.everyMonth,
-    0 => 'Aportes em todos os meses até aqui.',
-    1 => 'Um mês sem aporte, em ${_list(missed)}.',
-    final n => '${_counts[n]} meses sem aporte.',
-  };
   final summits = y.summitMonths.length;
   final summitText = CntFormat.plural(summits, 'mês', 'meses');
   return [
-    CntStorySlide(
-      label: 'Aportes',
-      value: '${contributed.length} de ${y.monthsElapsed}',
-      note: contributionNote,
-      spoken:
-          'Em $year você aportou em ${contributed.length} de '
-          '${y.monthsElapsed} meses. $contributionNote',
-      graphic: CntMonthDots(
-        months: contributed,
-        through: y.monthsElapsed,
-        label: contributed.isEmpty
-            ? 'Nenhum mês com aporte'
-            : 'Aporte em ${_list(contributed)}',
-      ),
-    ),
+    if (y.contributionMonths case final contributed?)
+      () {
+        final missed = [
+          for (var m = 1; m <= y.monthsElapsed; m++)
+            if (!contributed.contains(m)) m,
+        ];
+        final note = switch (missed.length) {
+          0 when y.monthsElapsed == 12 => voice.everyMonth,
+          0 => 'Aportes em todos os meses até aqui.',
+          1 => 'Um mês sem aporte, em ${_list(missed)}.',
+          final n => '${_counts[n]} meses sem aporte.',
+        };
+        return CntStorySlide(
+          label: 'Aportes',
+          value: '${contributed.length} de ${y.monthsElapsed}',
+          note: note,
+          spoken:
+              'Em $year você aportou em ${contributed.length} de '
+              '${y.monthsElapsed} meses. $note',
+          graphic: CntMonthDots(
+            months: contributed,
+            through: y.monthsElapsed,
+            label: contributed.isEmpty
+                ? 'Nenhum mês com aporte'
+                : 'Aporte em ${_list(contributed)}',
+          ),
+        );
+      }(),
     if (y.incomeBrl case final income?)
       () {
         final best = y.bestIncomeMonth;
@@ -92,8 +94,13 @@ List<CntStorySlide> journeySlides(
         return CntStorySlide(
           label: 'Crescimento dos proventos',
           value: pct,
-          note: 'Sobre o que você recebeu em ${year - 1}.',
-          spoken: 'Seus proventos de $year variaram $pct sobre ${year - 1}.',
+          // Um ano aberto é comparado até o mesmo dia do anterior.
+          note: y.open
+              ? 'Sobre o mesmo período de ${year - 1}.'
+              : 'Sobre o que você recebeu em ${year - 1}.',
+          spoken:
+              'Seus proventos de $year variaram $pct sobre '
+              '${y.open ? 'o mesmo período de ' : ''}${year - 1}.',
         );
       }(),
     if (summits > 0)
@@ -138,16 +145,17 @@ List<CntStorySlide> journeySlides(
       () {
         final top = below <= 0;
         final pct = CntFormat.percent(below, decimals: top ? 0 : 1);
+        final verb = y.open ? 'está' : 'terminou';
         final from = y.summitMonth == null
             ? 'Abaixo do maior saldo.'
             : 'Abaixo do maior saldo, de ${monthNames[y.summitMonth! - 1]}.';
         return CntStorySlide(
           label: 'Distância do topo',
           value: pct,
-          note: top ? 'O ano terminou no topo.' : from,
+          note: top ? 'O ano $verb no topo.' : from,
           spoken: top
-              ? 'O ano de $year terminou no topo do patrimônio.'
-              : 'O ano de $year terminou $pct abaixo do maior saldo.',
+              ? 'O ano de $year $verb no topo do patrimônio.'
+              : 'O ano de $year $verb $pct abaixo do maior saldo.',
         );
       }(),
   ];
