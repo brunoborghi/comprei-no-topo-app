@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/trade_mark.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/trade_groups.dart';
@@ -32,6 +33,9 @@ class CntTradingViewChart extends StatefulWidget {
     this.trades = const [],
     this.averagePrice,
     this.tradeLabel,
+    this.name,
+    this.format = CntFormat.decimal,
+    this.onEscape,
   });
 
   final List<CandleBarEntity> bars;
@@ -59,6 +63,13 @@ class CntTradingViewChart extends StatefulWidget {
   /// A etiqueta de um movimento, mostrada sobre o marcador.
   final Widget Function(BuildContext context, TradeMark mark)? tradeLabel;
 
+  /// Nome do ativo e preço no resumo para o leitor de tela.
+  final String? name;
+  final String Function(double price) format;
+
+  /// Esc com o foco dentro do gráfico, onde o Flutter não recebe a tecla.
+  final VoidCallback? onEscape;
+
   @override
   State<CntTradingViewChart> createState() => _CntTradingViewChartState();
 }
@@ -67,6 +78,7 @@ class _CntTradingViewChartState extends State<CntTradingViewChart> {
   /// Só os títulos se redesenham quando a página informa os painéis.
   final _panes = ValueNotifier<List<CntTvPane>>(const []);
   late List<TradeOnBar> _trades = _place();
+  late String _summary = _describe();
 
   /// O marcador com a etiqueta aberta. Enquanto ela está sobre o quadro, o
   /// ponteiro é do Flutter, e é ele quem a fecha.
@@ -74,12 +86,40 @@ class _CntTradingViewChartState extends State<CntTradingViewChart> {
 
   List<TradeOnBar> _place() => tradesOnBars(widget.trades, widget.bars);
 
+  String _describe() => tvChartSummary(
+    bars: widget.bars,
+    style: widget.chartStyle,
+    isIntraday: widget.isIntraday,
+    name: widget.name,
+    format: widget.format,
+  );
+
+  /// A roda sobre o quadro move a rolagem em volta. No fim dela, passa à de
+  /// fora, como o navegador faz.
+  void _wheel(double dy) {
+    var area = Scrollable.maybeOf(context, axis: Axis.vertical);
+    while (area != null) {
+      final position = area.position;
+      final target = (position.pixels + dy).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if (target != position.pixels) return position.pointerScroll(dy);
+      area = Scrollable.maybeOf(area.context, axis: Axis.vertical);
+    }
+  }
+
   @override
   void didUpdateWidget(CntTradingViewChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.trades, oldWidget.trades) ||
         !identical(widget.bars, oldWidget.bars)) {
       _trades = _place();
+    }
+    if (!identical(widget.bars, oldWidget.bars) ||
+        widget.chartStyle != oldWidget.chartStyle ||
+        widget.name != oldWidget.name) {
+      _summary = _describe();
     }
     if (widget.seriesKey != oldWidget.seriesKey ||
         widget.disablePointerEvents ||
@@ -123,48 +163,56 @@ class _CntTradingViewChartState extends State<CntTradingViewChart> {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        LayoutBuilder(
-          builder: (context, box) => CntTradingViewChartImpl(
-            data: CntTvChartData(
-              bars: widget.bars,
-              theme: CntTvTheme.of(context, width: box.maxWidth),
-              chartStyle: widget.chartStyle,
-              indicators: widget.indicators,
-              isIntraday: widget.isIntraday,
-              seriesKey: widget.seriesKey,
-              drawings: widget.drawings,
-              markers: [
-                for (final (i, (:time, :mark)) in _trades.indexed)
-                  CntTvMarker(
-                    id: '$i',
-                    time: time,
-                    kind: mark.kind,
-                    color: switch (mark.kind) {
-                      TradeKind.income => context.cnt.positive,
-                      TradeKind.purchase when mark.nearTop ?? false =>
-                        context.cnt.pin,
-                      _ => context.cnt.textPrimary,
-                    },
-                  ),
-              ],
-              priceLines: [
-                if (widget.averagePrice case final price?)
-                  CntTvPriceLine(
-                    // Duas casas, como em todo o app. O eixo mostraria seis.
-                    price: double.parse(price.toStringAsFixed(2)),
-                    title: 'PM',
-                    color: context.cnt.textSecondary,
-                    labelColor: context.cnt.overlay,
-                    labelText: context.cnt.textPrimary,
-                  ),
-              ],
+        Semantics(
+          container: true,
+          label: _summary,
+          child: LayoutBuilder(
+            builder: (context, box) => CntTradingViewChartImpl(
+              data: CntTvChartData(
+                bars: widget.bars,
+                theme: CntTvTheme.of(context, width: box.maxWidth),
+                chartStyle: widget.chartStyle,
+                indicators: widget.indicators,
+                isIntraday: widget.isIntraday,
+                seriesKey: widget.seriesKey,
+                drawings: widget.drawings,
+                markers: [
+                  for (final (i, (:time, :mark)) in _trades.indexed)
+                    CntTvMarker(
+                      id: '$i',
+                      time: time,
+                      kind: mark.kind,
+                      color: switch (mark.kind) {
+                        TradeKind.income => context.cnt.positive,
+                        TradeKind.purchase when mark.nearTop ?? false =>
+                          context.cnt.pin,
+                        _ => context.cnt.textPrimary,
+                      },
+                    ),
+                ],
+                priceLines: [
+                  if (widget.averagePrice case final price?)
+                    CntTvPriceLine(
+                      // Duas casas, como em todo o app. O eixo mostraria seis.
+                      price: double.parse(price.toStringAsFixed(2)),
+                      title: 'PM',
+                      color: context.cnt.textSecondary,
+                      labelColor: context.cnt.overlay,
+                      labelText: context.cnt.textPrimary,
+                    ),
+                ],
+              ),
+              controller: widget.controller,
+              disablePointerEvents:
+                  widget.disablePointerEvents || _open != null,
+              onPanes: (panes) => _panes.value = panes,
+              onMarker: _marker,
+              onHoverBar: _hover,
+              onChartClick: widget.onChartClick,
+              onWheel: _wheel,
+              onEscape: widget.onEscape,
+              title: 'Gráfico de ${widget.name ?? 'preço'}',
             ),
-            controller: widget.controller,
-            disablePointerEvents: widget.disablePointerEvents || _open != null,
-            onPanes: (panes) => _panes.value = panes,
-            onMarker: _marker,
-            onHoverBar: _hover,
-            onChartClick: widget.onChartClick,
           ),
         ),
         // O ponteiro continua na página.

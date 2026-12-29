@@ -128,8 +128,7 @@ extension _Toolbar on _LiveMarketViewState {
                   : LucideIcons.maximize2,
               tooltip: _isFullscreen ? 'Sair da tela cheia' : 'Tela cheia',
               size: CntControlSize.sm,
-              onPressed: () =>
-                  _updateView(() => _isFullscreen = !_isFullscreen),
+              onPressed: () => _setFullscreen(!_isFullscreen),
             ),
           ],
         ),
