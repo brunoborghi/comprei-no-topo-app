@@ -40,7 +40,7 @@ Registrar no PR o custo de leitura e escrita por usuário ativo por hora. Se o F
 - `429` com cota sobrando é excesso de simultâneas: respeitar `Retry-After`, reduzir a uma por vez e não ligar a pausa do ciclo.
 - Contador indisponível: nenhuma chamada paga. Regra de hoje, mantida.
 
-Referência de consumo: 40 papéis, 84 janelas por pregão e 21 pregões dão até 5.292 chamadas por ciclo, 1,06% da cota. Isso supõe a brapi consultada para todos; com Yahoo primeiro, só as faltas.
+Referência de consumo: 40 papéis, 84 janelas por pregão e 21 pregões dão até 5.292 chamadas por ciclo, 1,06% da cota. Sobram mais de 98% para as ferramentas das ondas 6 e 7.
 
 ## D2.4 Relógio e finalidade
 
@@ -52,10 +52,17 @@ Referência de consumo: 40 papéis, 84 janelas por pregão e 21 pregões dão at
 |---|---|---|
 | `priceKind` | `live`, `delayed`, `close`, `last_known` | Yahoo em sessão: `live`. brapi em sessão: `delayed`. Depois do fechamento: `close`. Fora da validade: `last_known` |
 | `validUntil` | Data e hora | `delayed`: fim da janela mais 15 min. `close`: próxima abertura |
-| `valuationEligible` | Booleano | Só com `tradedAt` dentro do pregão atual ou do último encerrado, moeda certa e preço na validade |
+| `valuationEligible` | Booleano | Preço na validade, moeda certa e uma das condições: `tradedAt` no pregão atual ou no último encerrado; ou `delayed` que cumpra as regras abaixo |
 | `alertEligible` | Booleano | Só `live` |
 
-**A cotação da brapi v2 é só para exibir.** Sem horário do negócio não dá para provar de que momento é o preço, e a matriz de aceite do plano proíbe marcar saldo pelo horário da coleta. O saldo do papel fica no último fechamento. Se a brapi passar a informar o horário do negócio, a regra acima já a aceita.
+**Preço atrasado que marca o saldo.** A cotação da brapi vale para a estimativa quando todas as condições abaixo se cumprem:
+
+- o calendário da B3 da API diz que a sessão está aberta e começou há pelo menos 20 min (atraso de 15 e janela de 5);
+- `regularMarketTime` cai na sessão de hoje e tem no máximo 10 min quando a API coleta;
+- `regularMarketVolume` maior que zero;
+- `currency` é `BRL` e o papel não foi trocado (D2.1).
+
+O risco que sobra é um papel que ainda não negociou hoje vir com o último preço conhecido. Nesse caso a estimativa repete o último fechamento, sem criar ganho nem perda. O preço atrasado marca só o saldo estimado: não vai para `dailyCloses`, série diária, retorno nem custo.
 
 `operational` não muda de significado: verdadeiro só com negócio datado em sessão aberta. Cliente antigo continua conservador.
 
@@ -65,12 +72,14 @@ A sessão da brapi vem do calendário da B3 da API (feriados, horário e vésper
 
 ## D2.5 Ordem das fontes
 
-`MarketSources:QuotesBrOrder`: `yahoo-first` (padrão) ou `brapi-first`. Só tem efeito em `pilot`.
+`MarketSources:QuotesBrOrder`: `brapi-first` (padrão) ou `yahoo-first`. Só tem efeito em `pilot`.
 
-- `yahoo-first`: o Yahoo responde como hoje e **os papéis que faltaram** vão à brapi num lote só, em vez de um por um.
-- `brapi-first`: o inverso.
+- `brapi-first`: os papéis da B3 vão à brapi em lote; **os que faltaram** vão ao Yahoo, com as regras de hoje.
+- `yahoo-first`: o inverso. É a volta rápida, sem deploy de código.
 
-O padrão contraria o plano original de propósito. Com a brapi à frente, o preço brasileiro ficaria sempre com 15 min ou mais de atraso sem estimativa de saldo e sem alerta de preço no pregão. A onda 5 mede falta e atraso das duas e a decisão D3 escolhe.
+Ação dos EUA, cripto, índice e câmbio seguem no caminho de hoje.
+
+O que se perde: hoje o Yahoo entrega preço datado e em sessão, mais novo que o da brapi. A onda 5 mede falta, idade e diferença das duas fontes. Se a brapi não reduzir as faltas, a ordem pode voltar sem abrir mão da assinatura.
 
 ## D2.6 App
 
@@ -78,7 +87,7 @@ O padrão contraria o plano original de propósito. Com a brapi à frente, o pre
 - `portfolio_quotes.dart`: a seleção por `source == 'brapi' || source == 'yahoo'` passa a ser por `valuationEligible`, com o critério antigo quando ausente. O rótulo sai de `priceKind`: "10:42", "Atraso de 15 min · 10:40", "Fechamento de 28/12", "Último preço de 22/12". O nome da fonte vai na ajuda.
 - `isLiveMarketConnected` conta só `priceKind` `live`, ou `operational` na resposta antiga.
 - `portfolio_valuation_service.dart`: reprecifica com `valuationEligible`. Continuam fora os ativos com preço calculado por regra própria (`asset.pricing`), curva, Tesouro e saldo manual.
-- Alertas: `lib/app/app.dart` hoje entrega ao `PriceAlertsBloc` o `currentPrice` salvo de todos os ativos e, por cima, toda cotação recebida, sem olhar validade. Passa a entregar só papel com `alertEligible`, ou `operational` na resposta antiga. O preço salvo deixa de disparar alerta.
+- Alertas: `lib/app/app.dart` hoje entrega ao `PriceAlertsBloc` o `currentPrice` salvo de todos os ativos e, por cima, toda cotação recebida, sem olhar validade. O preço salvo deixa de disparar alerta. Preço com `alertEligible` (ou `operational` na resposta antiga) dispara como hoje. Preço `delayed` com `valuationEligible` marca o alvo como "atingido, com atraso de 15 min". Sem essa segunda regra, nenhum alerta da B3 funcionaria com a brapi na frente.
 - Preço de perfil nunca substitui cotação mais recente.
 
 ## D2.7 Identidade
@@ -91,7 +100,7 @@ Em `compare`, a rotina pede à brapi o `rawClose` dos últimos dez pregões (`/s
 
 ## Sondas
 
-`sondas/brapi.mjs` responde ao que a documentação não diz. Usa 14 chamadas, só papéis públicos escolhidos por classe, e imprime veredito sem preço. Rodar antes de assinar.
+`sondas/brapi.mjs` responde ao que a documentação não diz. Usa 20 chamadas, só papéis públicos escolhidos por classe, e imprime veredito sem preço. Inclui as rotas das ondas 6 e 7. Rodar antes de assinar.
 
 ## Reversão
 

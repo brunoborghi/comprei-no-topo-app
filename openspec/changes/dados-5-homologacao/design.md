@@ -23,11 +23,11 @@ Roda em ambiente autorizado, com os dados fora do Git. Só o agregado vai para `
 ## D5.3 Ordem de promoção
 
 1. Exibição de data e motivo (onda 1, app). Não muda valor.
-2. `QuotesBr`.
-3. `ClosesBr`, depois `ClosesUs`. Mudam retorno: aprovação por janela.
+2. `QuotesBr` e `QuotesUs`. Mudam o saldo estimado do pregão, não o retorno.
+3. `ClosesBr`, `ClosesUs` e, por fim, `ClosesUsAlpaca`. Mudam retorno: aprovação por janela.
 4. `IncomeBr`. Muda renda e retorno.
 
-Um recurso por vez, com uma reconciliação entre eles. D3 (ordem Yahoo e brapi) é decidida no passo 2, com a taxa de falta e o atraso medido de cada fonte.
+Um recurso por vez, com uma reconciliação entre eles. No passo 2, a falta, a idade e a diferença de preço das duas fontes confirmam ou revertem D3. `FiiReports` e `FundHoldings` não mudam valor e podem ser promovidos a qualquer momento, cada um com o aceite da sua mudança.
 
 ## D5.4 Reversão
 

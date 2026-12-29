@@ -16,14 +16,14 @@ O app rotula qualquer cotação como "Ao vivo", inclusive a da brapi, que tem pe
 4. `MarketClock` ganha campos opcionais que dizem o tipo do preço, até quando vale e para que serve.
 5. Diretório de instrumentos com vigência e conferência dos fechamentos da B3 pela brapi.
 6. O app decide pela elegibilidade recebida, não pelo nome da fonte, e troca "Ao vivo" por hora e origem.
-7. A ordem Yahoo e brapi vira configuração. O padrão não muda.
+7. A brapi passa a ser a primeira fonte das cotações da B3 e pode marcar o saldo estimado no pregão. O Yahoo completa as faltas e é a volta rápida.
 
 ## Impact
 
 - **API:** `MarketProxyService.Quotes`, `MarketProxyService.Brapi`, `MarketTime`, `FirestoreSharedMarketRepository`, `BrapiSpend`.
 - **Contrato:** `MarketClock` com quatro campos opcionais; `market/shared/quotes/{symbol}` e `market/shared/usage/brapi-cycle` novos. Rotas, aliases, limite de 105 e chaves de resposta não mudam.
 - **App:** entidade de cotação, `portfolio_quotes`, `portfolio_valuation_service`, `quote_validity` e alertas.
-- **Custo:** brapi Pro, R$ 139,99 por mês. Decisão D2.
+- **Custo:** brapi Pro, R$ 139,99 por mês. Decidido (D2).
 
 ## Fora de escopo
 

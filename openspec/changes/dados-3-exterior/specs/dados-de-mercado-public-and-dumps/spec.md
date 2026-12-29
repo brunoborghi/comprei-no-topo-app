@@ -2,19 +2,39 @@
 
 ## ADDED Requirements
 
-### Requirement: Conferência de fechamentos dos EUA
-A API SHALL poder conferir os fechamentos em dólar com uma segunda fonte e SHALL guardar só o resultado da comparação. MUST NOT guardar, exibir ou enviar a ferramenta de IA o preço da fonte de conferência.
+### Requirement: Fonte de uso pessoal
+A API SHALL usar dados da Alpaca só enquanto houver uma única conta autorizada, SHALL guardá-los em separado e MUST NOT enviá-los a ferramenta de IA.
 
-#### Scenario: Fechamento divergente
+#### Scenario: Segunda conta autorizada
+- **GIVEN** a Alpaca ligada e uma segunda conta incluída na lista de acesso
+- **WHEN** a API inicia
+- **THEN** nenhuma leitura usa a Alpaca e o fechamento volta à fonte anterior
+
+#### Scenario: Análise por IA
+- **GIVEN** um ativo com fechamento da Alpaca
+- **WHEN** o contexto da análise é montado
+- **THEN** ele não contém preço vindo da Alpaca
+
+### Requirement: Fechamento consolidado dos EUA
+A API SHALL aceitar como fechamento da Alpaca só a barra diária consolidada e sem ajuste, e MUST NOT usar a IEX no lugar.
+
+#### Scenario: Fechamento divergente em comparação
 - **GIVEN** um fechamento guardado que difere em mais de US$ 0,01 da barra consolidada
-- **WHEN** a conferência do pregão roda
-- **THEN** o ativo é listado como divergente, sem o preço da segunda fonte
-- **AND** o fechamento guardado não muda
+- **WHEN** a comparação do pregão roda
+- **THEN** o ativo é listado como divergente e o retorno não muda
 
 #### Scenario: Consolidado recusado
 - **GIVEN** uma conta sem acesso à barra consolidada
-- **WHEN** a conferência roda
-- **THEN** o resultado é indisponível e a API não usa a IEX no lugar
+- **WHEN** a coleta roda
+- **THEN** o dia fica sem dado da Alpaca e vale a fonte anterior
+
+### Requirement: Cotação de uma só bolsa identificada
+A API SHALL informar a bolsa quando a cotação vier de uma só, e MUST NOT usá-la para alerta ou fechamento.
+
+#### Scenario: Falta no Yahoo
+- **GIVEN** um papel dos EUA sem cotação no Yahoo e com negócio recente na IEX
+- **WHEN** o cliente pede a cotação
+- **THEN** ela vem com a bolsa IEX e a hora do negócio, sem elegibilidade para alerta
 
 ### Requirement: Fato da SEC com período e publicação
 A API SHALL identificar formulário, unidade, período e data de publicação de cada fato da SEC, e MUST NOT somar trimestre com acumulado.

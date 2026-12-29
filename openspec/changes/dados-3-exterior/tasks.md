@@ -1,18 +1,22 @@
 # Tarefas
 
-As três frentes são independentes: um PR cada na API. A primeira só existe com SIM na sonda.
+As três frentes são independentes: um PR cada na API.
 
 ## 0. Conta
 
 - [ ] 0.1 Titular: seguir [conta-alpaca.md](conta-alpaca.md) e colar a saída da sonda em `evidencias.md`.
-- [ ] 0.2 Registrar D1. Sem resposta, vale "só conferência".
+- [ ] 0.2 Titular: conferir que `ALLOWED_EMAILS` tem um só endereço em produção.
 
-## 1. Conferência (se SIM)
+## 1. Alpaca
 
-- [ ] 1.1 D3.1: testes do adaptador com respostas sintéticas: paginação que parte um ativo em duas páginas, ativo sem negócio, SIP recusado sem troca para IEX, horário de verão, `429`.
-- [ ] 1.2 D3.1: teste de que nenhum preço da Alpaca chega a documento, log ou resposta HTTP, e de que o adaptador recusa qualquer outro host.
-- [ ] 1.3 Segredos no Secret Manager e em `secrets()` de `tools/deploy/cloud_run.py`, com o teste do deploy.
-- [ ] 1.4 D3.1: relatório por pregão na rotina.
+A tarefa 1.2 depende do SIM na sonda. A 1.3 só precisa da IEX liberada.
+
+- [ ] 1.1 D3.0: segundo endereço autorizado desliga tudo; outro host é recusado; nenhum preço da Alpaca no texto do Gemini, em log ou em `dailyCloses`; apagar a coleção devolve o resultado do Yahoo.
+- [ ] 1.2 D3.1a: paginação que parte um ativo em duas páginas, ativo sem negócio, SIP recusado sem troca para IEX, horário de verão, `429`, desdobramento posterior à barra.
+- [ ] 1.3 D3.1b: falta do Yahoo preenchida, negócio velho, bolsa na resposta, alerta que não dispara.
+- [ ] 1.4 Segredos no Secret Manager e em `secrets()` de `tools/deploy/cloud_run.py`, com o teste do deploy.
+- [ ] 1.5 Contrato: `openapi.yaml` e `firestore-contract.json`.
+- [ ] 1.6 App: rótulo "IEX · 14:32", nos dois temas e com valores ocultos.
 
 ## 2. SEC
 

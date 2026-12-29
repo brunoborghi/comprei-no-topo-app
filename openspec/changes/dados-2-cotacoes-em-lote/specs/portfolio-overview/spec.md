@@ -16,17 +16,22 @@ O app SHALL mostrar a hora ou a data do preço e SHALL declarar o atraso, e MUST
 - **THEN** valem as regras anteriores
 
 ### Requirement: Finalidade do preço respeitada
-O app SHALL reprecificar o saldo só com preço elegível para avaliação e SHALL disparar alerta só com preço elegível para alerta.
+O app SHALL reprecificar o saldo só com preço elegível para avaliação e SHALL disparar alerta em tempo real só com preço elegível para alerta. Alvo cruzado por preço atrasado SHALL aparecer com o atraso declarado.
 
 #### Scenario: Alerta com preço atrasado
 - **GIVEN** um alerta cujo alvo foi cruzado por um preço atrasado
 - **WHEN** as cotações chegam
-- **THEN** o alerta não dispara
+- **THEN** o alvo aparece como atingido, com o atraso declarado, sem aviso de tempo real
 
-#### Scenario: Cotação sem horário do negócio
-- **GIVEN** um preço atrasado sem horário do negócio
+#### Scenario: Alerta com preço salvo
+- **GIVEN** um alvo cruzado só pelo último preço salvo da carteira
+- **WHEN** a carteira é aberta
+- **THEN** nenhum alerta aparece
+
+#### Scenario: Saldo estimado com atraso
+- **GIVEN** um preço atrasado elegível para avaliação
 - **WHEN** as cotações chegam
-- **THEN** o preço é exibido com o atraso e o saldo continua no último fechamento
+- **THEN** o saldo estimado usa o preço e a tela mostra o atraso
 
 #### Scenario: Troca de conta
 - **GIVEN** um pedido de cotações da conta A em andamento

@@ -50,6 +50,26 @@ for (const [kind, symbol] of Object.entries(classes)) {
   }
 }
 
+const fund = async (name, path, key, describe) => {
+  const r = await get(path);
+  const item = r.body?.[key]?.[0];
+  say(name, item ? describe(item) : r.status === 200 ? 'resposta vazia' : refused(r));
+};
+await fund('indicadores de FII', 'fii/indicators?symbols=HGLG11', 'fiis', (f) => `ok, competência ${String(f.asOfDate).slice(0, 10)}`);
+await fund('imóveis de FII', 'fii/properties?symbols=HGLG11', 'fiis',
+  (f) => `${f.properties.length} imóveis, ${f.properties.filter((p) => p.vacancyRate > 0).length} com vacância, ref. ${f.referenceDate}`);
+await fund('carteira de FII', 'fii/portfolio?symbols=MXRF11', 'fiis', (f) => `ok, ref. ${f.referenceDate ?? 'ausente'}`);
+if (token) {
+  for (const etf of ['BOVA11', 'IVVB11', 'WRLD11']) {
+    const r = await get(`funds/holdings?symbols=${etf}&limit=20`);
+    // O nome da lista não está no exemplo da documentação: procurar o primeiro item com `holdings`.
+    const item = Object.values(r.body ?? {}).filter(Array.isArray).flat().find((x) => x?.holdings);
+    say(`composição ${etf}`, item
+      ? `ref. ${item.referenceDate}, resolvido ${item.summary?.resolvedPercent ?? '?'}%, confidencial ${item.confidentialWeightPercent ?? '?'}%`
+      : r.status === 200 ? 'resposta vazia' : refused(r));
+  }
+}
+
 const batch = await get('stocks/quote?symbols=PETR4,VALE3,ITUB4,MGLU3');
 say('lote de quatro', batch.body?.results ? `${batch.body.results.length} respostas` : refused(batch));
 

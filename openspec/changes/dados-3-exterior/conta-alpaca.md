@@ -40,8 +40,8 @@ A última linha diz SIM ou NÃO. A saída não traz preço nem chave: pode ser c
 
 | Resultado | O que fazer |
 |---|---|
-| SIM | A onda 3 segue com a conferência (D3.1) |
-| NÃO, só IEX liberada | A Alpaca não serve para fechamento. Pular D3.1 e manter a chave sem uso ou apagá-la |
+| SIM | A onda 3 segue completa: fechamento consolidado e cotação pela IEX |
+| NÃO, só IEX liberada | Fica só a cotação da sessão (D3.1b). O fechamento continua no Yahoo |
 | Recusado (401) | Chave copiada errada ou gerada em outra conta |
 
 ## O que a conta permite
@@ -53,4 +53,4 @@ O [contrato de dados](https://files.alpaca.markets/disclosures/library/Alpaca+-+
 - não entregar os dados a ferramenta de IA que os guarde ou treine com eles;
 - encerrada a conta, apagar as cópias em cinco dias úteis.
 
-O app tem mais de uma conta autorizada e usa o Gemini. Por isso o dado da Alpaca **não vai para a tela, para as coleções compartilhadas nem para o contexto da IA**. Isto é leitura do contrato, não parecer jurídico.
+Hoje só o titular usa o app, então os dados podem aparecer para ele. **Antes de autorizar outra pessoa, a Alpaca precisa ser desligada**; a API faz isso sozinha. Os preços dela também ficam fora do que vai ao Gemini. Isto é leitura do contrato, não parecer jurídico.

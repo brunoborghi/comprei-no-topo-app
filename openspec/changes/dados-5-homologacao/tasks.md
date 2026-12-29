@@ -11,8 +11,8 @@ Cada item em produção só com o pedido do titular.
 - [ ] 2.3 Conferir a cota da brapi com o painel e o custo de Cloud Run e Firestore.
 - [ ] 2.4 Web e celular autenticados: dois temas, troca de conta, estados parciais, último preço depois de reiniciar.
 - [ ] 3.1 D5.3: promover um recurso por vez, com a decisão registrada: função, números, aprovação e data.
-- [ ] 3.2 Decidir D3 e a permanência da assinatura. O plano anual (R$ 1.399,90) só depois disso.
-- [ ] 3.3 Abrir, ou descartar, a segunda rodada: Raio-X de FIIs e exposição por ETFs.
+- [ ] 3.2 Confirmar a ordem brapi primeiro (D3) com os números medidos. O plano anual (R$ 1.399,90) só depois disso.
+- [ ] 3.3 Escolher a próxima ferramenta da lista do plano.
 
 ## Registro
 

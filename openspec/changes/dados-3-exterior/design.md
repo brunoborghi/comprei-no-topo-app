@@ -1,22 +1,45 @@
 # Design: exterior
 
-## D3.1 Conferência pela Alpaca
+## D3.0 Trava de uso pessoal
 
-Depende do SIM da sonda e do modo `MarketSources:ClosesUsCheck=compare`. Não existe `pilot`: o contrato de dados não permite exibir nem repassar (plano, A7). Se D1 confirmar uso exclusivamente pessoal, a promoção é outra mudança.
+O contrato da Alpaca permite à pessoa física só o uso pessoal, sem repasse (plano, A7). O titular é hoje o único usuário (D1).
+
+- `MarketSources:AlpacaPersonalUse`, falso por padrão, ligado pelo titular.
+- Com mais de um endereço em `ALLOWED_EMAILS`, a API trata o recurso como `legacy` e avisa no log, sem o endereço. Não há exceção por usuário: a leitura do mercado é comum a todos.
+- Dado da Alpaca fica em coleção própria, `market/shared/alpacaCloses/{symbol}`, nunca em `dailyCloses`. Desligar volta ao Yahoo sem limpeza; apagar a coleção cumpre os cinco dias úteis do contrato.
+- Preço, variação e fechamento da Alpaca não entram no texto enviado ao Gemini. Para ativo em dólar, o contexto usa o valor de `dailyCloses`.
+- Nenhuma rota devolve a série bruta.
+- O cliente HTTP só conhece `data.alpaca.markets`. Nenhum código toca `api.alpaca.markets` ou `paper-api.alpaca.markets`.
+
+## D3.1a Fechamento consolidado
+
+Depende do SIM da sonda.
 
 `GET https://data.alpaca.markets/v2/stocks/bars` com `timeframe=1Day`, `feed=sip`, `adjustment=raw`, `start` e `end` explícitos, `asof=-` e `limit=10000`.
 
-- `feed` sempre explícito. Recusa do SIP encerra a conferência do dia com `check_unavailable`; **nunca** troca para `iex`.
+- `feed` sempre explícito. Recusa do SIP deixa o dia sem dado da Alpaca; **nunca** troca para `iex`.
 - `end` com pelo menos 20 minutos de idade.
 - `asof=-` desliga o vínculo automático entre ticker antigo e novo. O vínculo é nosso.
 - A paginação corre por ativo: seguir `next_page_token` até o fim antes de dar um ativo por ausente. O `limit` conta pontos, não ativos.
 - `t` é o início do dia em Nova York. Converter pelo fuso, não pela data UTC.
-- Roda na rotina oficial, depois da coleta, uma vez por pregão. Cabe em uma ou duas chamadas das 200 por minuto.
-- O cliente HTTP só conhece `data.alpaca.markets`. Nenhum código toca `api.alpaca.markets` ou `paper-api.alpaca.markets`.
+- Roda na rotina oficial, uma vez por pregão, em uma ou duas chamadas das 200 por minuto. A gravação usa a mesma operação de acréscimo da onda 1.
 
-Comparação em memória com `dailyCloses`. Grava em `market/shared/closeChecks/{data}`: contagem de iguais, diferentes acima de US$ 0,01, ausentes dos dois lados, e os símbolos divergentes, **sem o preço da Alpaca nem a diferença**. O preço é descartado ao fim da execução.
+`ClosesUsAlpaca`:
 
-Divergência não corrige nada sozinha. O ativo fica com `closeCheck: "divergent"` no relatório da rotina, para investigação.
+- `compare`: compara com `dailyCloses` e grava em `market/shared/closeChecks/{data}` as contagens de iguais, diferentes acima de US$ 0,01 e ausentes, com os símbolos divergentes.
+- `pilot`: a leitura prefere `alpacaCloses` e usa `dailyCloses` onde faltar. A base privada continua vencendo as duas.
+
+`adjustment=raw` é o preço do dia, sem desdobramento posterior. Isso elimina a lacuna `price_basis` que o Yahoo deixa (dados-1, D1.4).
+
+## D3.1b Cotação da sessão pela IEX
+
+`QuotesUs`. O Yahoo continua primeiro; os papéis em dólar que faltarem vão num lote a `GET /v2/stocks/snapshots?feed=iex`.
+
+- Preço e hora de `latestTrade`. `source: "alpaca"`, `venue: "IEX"`, `priceKind: "live"` em sessão aberta.
+- `valuationEligible` verdadeiro com negócio de até 15 min. `alertEligible` e `operational` falsos: a IEX é uma bolsa só, e um negócio nela pode divergir do consolidado.
+- Nunca vira fechamento.
+- Consulta HTTP com a janela de cinco minutos da onda 2. Sem conexão contínua.
+- App antigo ignora a origem `alpaca`, porque seleciona por nome de fonte.
 
 ## D3.2 SEC por campo
 
@@ -47,4 +70,4 @@ Detalhe do provento em dólar em linhas separadas: anunciado, imposto, tarifas, 
 
 ## Reversão
 
-`ClosesUsCheck=legacy` e apagar os dois segredos. Encerrando a conta Alpaca, não há cópia de preço para apagar; os documentos de conferência têm só contagem e símbolo.
+`ClosesUsAlpaca` e `QuotesUs` em `legacy`, e reconciliar. Encerrando a conta Alpaca, apagar `alpacaCloses` e os dois segredos em até cinco dias úteis.
