@@ -180,58 +180,40 @@ class _SmartImportTabState extends State<_SmartImportTab>
           ),
         ],
       ),
-      SmartImportAiFailed(:final errorMessage) => _failure(
-        'Não foi possível ler o arquivo com IA',
-        errorMessage,
-        [
-          CntButton(
-            label: 'Importar sem IA',
-            onPressed: () => _bloc.add(
-              SmartImportFallbackLocalRequested(
+      SmartImportAiFailed(:final errorMessage) => Column(
+        children: [
+          CntLoadFailure(
+            subject: 'o arquivo',
+            title: 'Não foi possível ler o arquivo com IA',
+            cause: errorMessage,
+            onRetry: () => _bloc.add(
+              SmartImportRetryAiRequested(
                 existingSnapshot: context.read<PortfolioFeed>().state.snapshot,
               ),
             ),
-          ),
-          CntButton.secondary(
-            label: 'Tentar de novo',
-            icon: CntIcons.refresh,
-            onPressed: () => _bloc.add(
-              SmartImportRetryAiRequested(
-                existingSnapshot: context.read<PortfolioFeed>().state.snapshot,
+            secondary: CntButton(
+              label: 'Importar sem IA',
+              onPressed: () => _bloc.add(
+                SmartImportFallbackLocalRequested(
+                  existingSnapshot: context
+                      .read<PortfolioFeed>()
+                      .state
+                      .snapshot,
+                ),
               ),
             ),
           ),
           cancel,
         ],
       ),
-      SmartImportError(:final message) => _failure(
-        'A importação não foi concluída',
-        message,
-        [
-          CntButton.secondary(
-            label: 'Tentar de novo',
-            icon: CntIcons.refresh,
-            onPressed: _reset,
-          ),
-        ],
+      SmartImportError(:final message) => CntLoadFailure(
+        subject: 'o arquivo',
+        title: 'A importação não foi concluída',
+        cause: message,
+        onRetry: _reset,
       ),
     };
   }
-
-  /// `CntLoadFailure` tem um título fixo e uma só ação.
-  Widget _failure(String title, String cause, List<Widget> actions) =>
-      CntNotice.announce(
-        CntNoticeType.error,
-        child: CntStateLayout(
-          size: CntStateSize.section,
-          title: title,
-          message: cause,
-          icon: CntIcons.error,
-          tone: CntTone.negative,
-          scene: CntPinScene.queda,
-          actions: actions,
-        ),
-      );
 
   Widget _choose({required bool selecting, required Widget cancel}) {
     final quiet = context.cntText.body.copyWith(
@@ -266,9 +248,11 @@ class _SmartImportTabState extends State<_SmartImportTab>
               cancel,
             ],
           ),
-        Text(
-          'Backups do app e extratos reconhecidos são lidos neste dispositivo. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do dispositivo.',
-          style: context.cntText.caption,
+        CntReadingWidth(
+          child: Text(
+            'Backups do app e extratos reconhecidos são lidos neste dispositivo. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do dispositivo.',
+            style: context.cntText.caption,
+          ),
         ),
         if (TransferExamples.enabled)
           Wrap(
@@ -603,8 +587,6 @@ class ImportReviewRow extends StatelessWidget {
   /// A pessoa escolheu outra ação.
   final VoidCallback? onEdited;
 
-  static const _undecided = 'Escolher ação';
-
   @override
   Widget build(BuildContext context) {
     final row = this.row;
@@ -664,24 +646,27 @@ class ImportReviewRow extends StatelessWidget {
                 color: context.cnt.textSecondary,
               ),
             ),
-            CntFilterMenu<ImportRowAction>(
-              tooltip: _undecided,
-              active: action == ImportRowAction.revisar,
-              options: {
-                ImportRowAction.importar:
-                    row.matchStatus == ImportMatchStatus.novo
-                    ? ImportRowAction.importar.label
-                    : 'Importar como distinta',
-                ImportRowAction.ignorar: ImportRowAction.ignorar.label,
-              },
-              selected: action,
-              onSelected: (next) {
-                if (next == row.action) return;
-                onEdited?.call();
-                context.read<SmartImportBloc>().add(
-                  SmartImportRowUpdated(row.copyWith(action: next)),
-                );
-              },
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: CntStatStrip.itemMax),
+              child: CntSelectField<ImportRowAction>(
+                label: 'Ação',
+                placeholder: 'Escolher ação',
+                options: {
+                  ImportRowAction.importar:
+                      row.matchStatus == ImportMatchStatus.novo
+                      ? ImportRowAction.importar.label
+                      : 'Importar como distinta',
+                  ImportRowAction.ignorar: ImportRowAction.ignorar.label,
+                },
+                value: action == ImportRowAction.revisar ? null : action,
+                onChanged: (next) {
+                  if (next == row.action) return;
+                  onEdited?.call();
+                  context.read<SmartImportBloc>().add(
+                    SmartImportRowUpdated(row.copyWith(action: next)),
+                  );
+                },
+              ),
             ),
           ],
         ),

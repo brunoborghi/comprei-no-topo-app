@@ -129,7 +129,7 @@ void main() {
     expect(find('Mercado ao Vivo'), 'Mercado');
     expect(find('HHI'), 'Risco e metas');
     expect(find('YoC'), 'Proventos');
-    expect(find('Independência financeira'), 'Simulador FIRE');
+    expect(find('Simulador FIRE'), 'Independência financeira');
   });
 
   test('a busca encontra o nome de mercado, a sigla e o nome antigo', () {
@@ -143,8 +143,8 @@ void main() {
       (['VaR mensal', 'Perda em mês ruim'], 'Risco e metas'),
       (['Yield on Cost', 'YoC', 'Rendimento sobre o custo'], 'Proventos'),
       (['Dividend Yield (12m)', 'DY', 'Rendimento em 12 meses'], 'Proventos'),
-      (['Patrimônio alvo', 'Quanto você precisa juntar'], 'Simulador FIRE'),
-      (['Magic Number', 'Número mágico'], 'Simulador FIRE'),
+      (['Patrimônio alvo', 'Quanto você precisa juntar'], 'Independência financeira'),
+      (['Magic Number', 'Número mágico'], 'Independência financeira'),
       (['Drawdown', 'Pior queda'], 'Meus ativos'),
     ]) {
       for (final name in names) {

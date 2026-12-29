@@ -137,7 +137,7 @@ void main() {
     final field = find.byType(TextField);
     await tester.enterText(field, 'planejamento');
     await tester.pumpAndSettle();
-    expect(find.text('Simulador FIRE'), findsOneWidget);
+    expect(find.text('Independência financeira'), findsOneWidget);
     expect(find.text('Imposto de Renda'), findsOneWidget);
     for (final key in [
       LogicalKeyboardKey.arrowDown,

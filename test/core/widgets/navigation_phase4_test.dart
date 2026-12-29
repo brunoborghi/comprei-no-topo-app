@@ -139,7 +139,7 @@ void main() {
         final mobile = width < 768;
         for (final name in [
           'Buscar ativo ou seção',
-          'Ocultar valores pessoais',
+          'Ocultar valores',
           'Registrar',
           if (mobile) 'Mais',
           if (!mobile) 'Comprei no Topo, ir à Visão geral',
