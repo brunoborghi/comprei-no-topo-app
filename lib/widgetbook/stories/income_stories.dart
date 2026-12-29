@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_income_stairs.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress_ring.dart';
@@ -99,14 +98,10 @@ Widget _stairs(
   ),
 );
 
-/// A escada inteira, na largura de um computador.
-Widget _wide(Widget child) => StoryStage(
-  size: const Size(1200, 490),
-  child: Padding(
-    padding: const EdgeInsets.all(CntSpace.x6),
-    child: Align(alignment: Alignment.topLeft, child: child),
-  ),
-);
+final _two = _steps(const [
+  ('Internet', 200, r'R$ 200,00', 'Coberto · ago 2026', _covered),
+  ('Mercado', 1200, r'R$ 1.200,00', '19%', _next),
+]);
 
 final _none = _steps(const [
   ('Streaming', 55, r'R$ 55,00', '40%', _next),
@@ -130,19 +125,17 @@ final incomeStories = <CatalogStory>[
         'A altura indica ordem, e não proporção: o valor está sempre escrito.',
     (_) => [
       (
-        'Entre dois degraus',
-        _wide(_stairs(_trail, lastCovered: 1, climb: .55)),
+        'Sete degraus, com rolagem',
+        _stairs(_trail, lastCovered: 1, climb: .55),
       ),
       (
         'Valores ocultos',
-        _wide(
-          _stairs(
-            _trail,
-            lastCovered: 1,
-            climb: .55,
-            here: r'Você está aqui · R$ •••••',
-            masked: true,
-          ),
+        _stairs(
+          _trail,
+          lastCovered: 1,
+          climb: .55,
+          here: r'Você está aqui · R$ •••••',
+          masked: true,
         ),
       ),
       (
@@ -162,6 +155,7 @@ final incomeStories = <CatalogStory>[
         'Todos cobertos',
         _stairs(_done, lastCovered: 3, here: r'Você está aqui · R$ 912,00'),
       ),
+      ('Dois degraus', _stairs(_two, lastCovered: 0, climb: .09)),
       ('Um degrau', _stairs([_trail[2]], lastCovered: -1, climb: .91)),
       ('Doze degraus', _stairs(_twelve, lastCovered: 5, climb: .25)),
       (

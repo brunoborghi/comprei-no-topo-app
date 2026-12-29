@@ -166,10 +166,33 @@ void main() {
     }
   }
 
+  for (final (width, scale) in [(1200.0, 1.0), (800.0, 1.0), (1200.0, 1.5)]) {
+    testWidgets('Situação em uma linha em $width, texto $scale', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _steps(7, 2),
+        lastCovered: 1,
+        width: width,
+        scale: scale,
+      );
+      final covered = find.textContaining('Coberto');
+      expect(covered, findsNWidgets(2));
+      final line = tester.getSize(find.text('89%')).height;
+      for (final status in covered.evaluate()) {
+        expect(status.size!.height, line);
+      }
+    });
+  }
+
   testWidgets('Rola só quando precisa e começa no ponto atual', (tester) async {
-    await _pump(tester, _steps(8, 5), lastCovered: 4);
+    await _pump(tester, _steps(8, 5), lastCovered: 4, width: 1400);
     expect(_scroll, findsNothing);
-    await _pump(tester, _steps(9, 5), lastCovered: 4);
+    // As situações não cabem em uma linha: rola em vez de quebrar.
+    await _pump(tester, _steps(8, 5), lastCovered: 4, width: 1000);
+    expect(_scroll, findsOneWidget);
+    await _pump(tester, _steps(9, 5), lastCovered: 4, width: 1400);
     expect(_scroll, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, _steps(8, 5), lastCovered: 4, width: 390);
