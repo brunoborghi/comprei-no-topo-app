@@ -72,3 +72,11 @@ Etapa 1 em diante:
 - **Capturas finais.** Estão em `evidencias/final/`, com a moldura do app e uma carteira fictícia que passa pelo motor. Tem mais marcos que o protótipo, porque a história começa em 2023.
 - **5.1 aberta.** `tool/architecture/check.cjs` e `tool/contracts/check.cjs` não rodaram: falta o módulo `js-yaml` nesta máquina.
 - **5.3 aberta.** Depende da carteira real do responsável. Proventos concilia parte dos valores com uma referência externa, então a soma do ano pode diferir da série mensal usada aqui: conferir esse número primeiro.
+
+Página com abas:
+
+- **Abas.** Linha, Topos, Renda, Hábitos e Retrospectiva ficam em `CntUnderlineTabs`, que ganhou a variante `display`. A aba vai em `?tab=`. Sem fonte de dados para a Linha, a página abre na Retrospectiva.
+- **Fontes.** Cada aba nova lê `JourneySources`. No app ainda não há fonte ligada, e a aba mostra um vazio. `design.md` das mudanças 2 e 4 não define o vazio da Linha nem o de Hábitos: ficaram "Nenhum saldo mensal no histórico" e "Nenhum aporte no histórico".
+- **Resumo do alto.** "Topos superados" e "de constância" saem das fontes de Topos e de Hábitos, e não aparecem sem elas.
+- **Cartão de compartilhar.** No ano aberto, o rótulo é "proventos sobre o mesmo período de 2025", e quebra em até três linhas.
+- **Capturas.** Estão em `evidencias/abas/`, com os dados fictícios. As de `evidencias/final/` são da página sem abas.

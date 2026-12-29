@@ -214,7 +214,7 @@ Use `app` para ligar implementações a contratos tipados. A DI registra os BLoC
 
 ## Travessia
 
-A rota `/travessia` mostra os marcos da carteira e a retrospectiva de cada ano. Tudo sai da leitura que já está em memória.
+A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória. As outras mostram o vazio delas até receberem uma fonte.
 
 | Pedido | Onde alterar |
 | --- | --- |
@@ -222,6 +222,10 @@ A rota `/travessia` mostra os marcos da carteira e a retrospectiva de cada ano. 
 | Mudar um número do ano | [`summarizeYear`](../lib/features/journey/domain/services/journey_year_summary.dart). Sem dado, o campo é nulo e a tela não existe. Nulo nunca vira zero. |
 | Mudar a origem de um dado | [`journeyReading`](../lib/features/journey/presentation/models/journey_reading.dart) traduz a leitura da carteira para `JourneyInput`. Os saldos vêm de `WealthHistory`, a mesma da Visão geral. Os proventos vêm de `dividendsSummary`. |
 | Mudar o texto de um marco | `CntVoiceCopy`, nas duas vozes. O motor só informa o tipo. |
+| Ligar os dados de uma aba | `JourneySources` em [`journey_tabs.dart`](../lib/features/journey/presentation/models/journey_tabs.dart). O Cubit entra num provider em [`lib/app/journey.dart`](../lib/app/journey.dart), com a chave da sessão, e a fonte o lê com `context.select`. A fonte de Topos e a de Hábitos também informam o alto da página. |
+| Abrir uma aba por link | `JourneyTab.path`, por exemplo `/travessia?tab=renda`. Sem aba, abre a Linha, ou a Retrospectiva enquanto a Linha não tem fonte. |
+
+A aba é montada quando é aberta pela primeira vez e continua montada, para não perder a escolha nem repetir a entrada dos grafismos.
 
 Nesta etapa a Travessia não faz requisição, não lê o Firestore e não grava nada. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
 
