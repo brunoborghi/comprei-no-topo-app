@@ -55,7 +55,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             value: rates == null
                 ? null
                 : rates.selicPct == null
-                ? 'N/D'
+                ? CntFormat.missing
                 : '${CntFormat.percent(rates.selicPct!)} a.a.',
           ),
           _MacroRateTile(
@@ -64,7 +64,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             value: rates == null
                 ? null
                 : rates.cdiPct == null
-                ? 'N/D'
+                ? CntFormat.missing
                 : '${CntFormat.percent(rates.cdiPct!)} a.a.',
           ),
           _MacroRateTile(
@@ -73,7 +73,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             value: rates == null
                 ? null
                 : rates.ipca12mPct == null
-                ? 'N/D'
+                ? CntFormat.missing
                 : CntFormat.percent(rates.ipca12mPct!),
           ),
           _MacroRateTile(
@@ -82,47 +82,33 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             value: rates == null
                 ? null
                 : rates.usdBrl == null
-                ? 'N/D'
+                ? CntFormat.missing
                 : AppFormatters.brl(rates.usdBrl!),
           ),
         ];
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (state.waitingFor(MarketSection.macro))
-              const CntRefreshMark()
-            else if (state.macroFailed)
-              CntLoadFailure(
-                subject: 'as taxas oficiais',
-                stale: true,
-                onRetry: () => context.read<MarketSeriesBloc>().add(
-                  const MarketSeriesRequested(MarketSection.macro),
-                ),
-              ),
-            CntSectionCard(
-              embedded: true,
-              title: 'Indicadores macroeconômicos',
-              subtitle: macro == null
-                  ? 'Consultando taxas e curva de juros…'
-                  : macro.source == 'reference'
-                  ? 'Dados ilustrativos · série de referência'
-                  : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
-              action: CntButton.ghost(
-                label: 'Atualizar taxas',
-                icon: CntIcons.refresh,
-                size: CntControlSize.sm,
-                onPressed: state.waitingFor(MarketSection.macro)
-                    ? null
-                    : () => context.read<MarketSeriesBloc>().add(
-                        const MarketSeriesRequested(MarketSection.macro),
-                      ),
-              ),
-              child: rateGrid(rateCards),
-            ),
-            if (macro == null || macro.yieldCurves.isNotEmpty) ...[
-              SizedBox(height: context.cntDensity.sectionGap),
-              CntSectionCard(
+        final indicators = CntSectionCard(
+          embedded: true,
+          title: 'Indicadores macroeconômicos',
+          subtitle: macro == null
+              ? 'Consultando taxas e curva de juros…'
+              : macro.source == 'reference'
+              ? 'Dados ilustrativos · série de referência'
+              : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
+          action: CntButton.ghost(
+            label: 'Atualizar taxas',
+            icon: CntIcons.refresh,
+            size: CntControlSize.sm,
+            onPressed: state.waitingFor(MarketSection.macro)
+                ? null
+                : () => context.read<MarketSeriesBloc>().add(
+                    const MarketSeriesRequested(MarketSection.macro),
+                  ),
+          ),
+          child: rateGrid(rateCards),
+        );
+        final curve = macro == null || macro.yieldCurves.isNotEmpty
+            ? CntSectionCard(
                 embedded: true,
                 title: 'Curva de juros',
                 subtitle: 'Prefixado, juro real e inflação implícita · pode incluir valores de referência',
@@ -138,7 +124,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                           for (final point in macro.yieldCurves)
                             (
                               label:
-                                  "${point.label} · ${point.provenance['referenceDate'] == null ? 'N/D' : CntFormat.dateBr(point.provenance['referenceDate'])}",
+                                  "${point.label} · ${point.provenance['referenceDate'] == null ? CntFormat.missing : CntFormat.dateBr(point.provenance['referenceDate'])}",
                               pre: point.preRatePct,
                               real: point.ipcaRealRatePct,
                               implied: point.impliedInflationPct,
@@ -147,13 +133,31 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                       ),
                   ],
                 ),
-              ),
-            ] else
-              const CntEmptyState(
+              )
+            : const CntEmptyState(
                 kind: CntEmptyKind.unavailable,
                 title: 'Curva de juros indisponível',
-                message: 'Curva de juros indisponível para esta referência.',
+                message: 'A fonte não trouxe a curva para esta referência.',
+              );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.waitingFor(MarketSection.macro))
+              const CntRefreshMark()
+            else if (state.macroFailed)
+              Padding(
+                padding: EdgeInsets.only(bottom: context.cntDensity.titleGap),
+                child: CntLoadFailure(
+                  subject: 'as taxas oficiais',
+                  stale: true,
+                  staleSince: marketReadAt(macro?.updatedAt ?? ''),
+                  onRetry: () => context.read<MarketSeriesBloc>().add(
+                    const MarketSeriesRequested(MarketSection.macro),
+                  ),
+                ),
               ),
+            PanoramaSplit(supportFirst: true, support: indicators, main: curve),
           ],
         );
       },
@@ -181,7 +185,8 @@ class _MacroRateTile extends StatelessWidget {
 
   /// De quando é a taxa. A fonte fica no tooltip.
   static CntFreshness _freshness(Map<dynamic, dynamic> data) {
-    final detail = "Fonte: ${data['source'] ?? 'não informada'}";
+    final detail =
+        'Fonte: ${formatMarketSourceLabel('${data['source'] ?? ''}')}';
     return data['state'] == 'stale' && data['referenceDate'] != null
         ? CntFreshness.stale(
             CntFormat.dateBr(data['referenceDate']),

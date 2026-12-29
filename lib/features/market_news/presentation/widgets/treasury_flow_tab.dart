@@ -97,12 +97,21 @@ class _TreasuryAndInvestorFlowTabState
                 if (pending && hasData)
                   const CntRefreshMark()
                 else if (failed && hasData)
-                  CntLoadFailure(
-                    subject: isTreasury
-                        ? 'os títulos do Tesouro'
-                        : 'o fluxo B3',
-                    stale: true,
-                    onRetry: retry,
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: context.cntDensity.titleGap,
+                    ),
+                    child: CntLoadFailure(
+                      subject: isTreasury
+                          ? 'os títulos do Tesouro'
+                          : 'o fluxo B3',
+                      stale: true,
+                      staleSince: marketReadAt(
+                        (isTreasury ? treasury?.updatedAt : flow?.updatedAt) ??
+                            '',
+                      ),
+                      onRetry: retry,
+                    ),
                   ),
                 if (widget.section == TreasuryFlowSection.treasury)
                   CntSectionCard(
@@ -116,7 +125,7 @@ class _TreasuryAndInvestorFlowTabState
                     title: 'Tesouro Direto',
                     subtitle: treasury != null
                         ? _sourceTime(treasury.source, treasury.updatedAt)
-                        : 'Taxas e preços unitários do Tesouro Transparente Gov.BR',
+                        : 'Taxas e preços unitários do Tesouro Transparente',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -176,46 +185,52 @@ class _TreasuryAndInvestorFlowTabState
                               ],
                             ),
                           )
+                        else if (treasury == null || treasury.bonds.isEmpty)
+                          CntEmptyState(
+                            kind: CntEmptyKind.unavailable,
+                            title: 'Sem títulos agora',
+                            message:
+                                'A fonte não trouxe títulos do Tesouro Direto.',
+                            actionLabel: 'Tentar de novo',
+                            onAction: retry,
+                          )
                         else if (filteredBonds.isEmpty)
                           CntEmptyState(
-                            kind: treasury == null || treasury.bonds.isEmpty
-                                ? CntEmptyKind.unavailable
-                                : CntEmptyKind.filtered,
+                            kind: CntEmptyKind.filtered,
                             title: 'Sem títulos nesta categoria',
                             message:
                                 'Nenhum título disponível para a categoria $_selectedCategory.',
-                            onAction: _selectedCategory == 'Todos'
-                                ? null
-                                : () => setState(
-                                    () => _selectedCategory = 'Todos',
-                                  ),
+                            onAction: () =>
+                                setState(() => _selectedCategory = 'Todos'),
                             actionLabel: 'Ver todas',
                           )
                         else
-                          Column(
-                            children: [
-                              if (useTable)
-                                CntTableHeader(
-                                  inset: CntSpace.x3,
-                                  child: _BondColumns(
-                                    title: const Text('Título'),
-                                    rate: const Text('Taxa anual'),
-                                    maturity: const Text('Vencimento'),
-                                    minimum: const Text('Mínimo'),
-                                    price: const Text('Preço unitário'),
-                                    action: treasury?.source == 'reference'
-                                        ? null
-                                        : const SizedBox.shrink(),
-                                  ),
-                                ),
-                              for (var i = 0; i < filteredBonds.length; i++)
-                                _TreasuryBondRow(
-                                  bond: filteredBonds[i],
-                                  useTable: useTable,
-                                  divider: i < filteredBonds.length - 1,
-                                  illustrative: treasury?.source == "reference",
-                                ),
-                            ],
+                          CntPagedList<TreasuryBondEntity>(
+                            items: filteredBonds,
+                            filterKey: _selectedCategory,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            header: useTable
+                                ? CntTableHeader(
+                                    inset: CntSpace.x3,
+                                    child: _BondColumns(
+                                      title: const Text('Título'),
+                                      rate: const Text('Taxa anual'),
+                                      maturity: const Text('Vencimento'),
+                                      minimum: const Text('Mínimo'),
+                                      price: const Text('Preço unitário'),
+                                      action: treasury.source == 'reference'
+                                          ? null
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  )
+                                : null,
+                            itemBuilder: (_, bond, i) => _TreasuryBondRow(
+                              bond: bond,
+                              useTable: useTable,
+                              divider: i < filteredBonds.length - 1,
+                              illustrative: treasury.source == 'reference',
+                            ),
                           ),
                       ],
                     ),
@@ -223,7 +238,7 @@ class _TreasuryAndInvestorFlowTabState
                 if (widget.section == TreasuryFlowSection.flow)
                   CntSectionCard(
                     embedded: true,
-                    title: 'Fluxo de investidores na B3 (R\$ milhões)',
+                    title: 'Fluxo de investidores na B3',
                     subtitle:
                         flow != null &&
                             flow.range == state.flowRange &&
@@ -260,14 +275,10 @@ class _TreasuryAndInvestorFlowTabState
                         ? pending
                               ? CntAreaSkeleton.custom(
                                   label: 'Carregando fluxo B3',
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    spacing: CntSpace.x6,
-                                    children: [
-                                      _flowTotals(null),
-                                      const CntBone(1, 248),
-                                    ],
+                                  child: PanoramaSplit(
+                                    supportFirst: true,
+                                    support: _flowTotals(null),
+                                    main: const CntBone(1, 248),
                                   ),
                                 )
                               : failed
@@ -282,29 +293,24 @@ class _TreasuryAndInvestorFlowTabState
                                   actionLabel: 'Tentar de novo',
                                   onAction: retry,
                                 )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _flowTotals(flow),
-                              if (flow.series.isNotEmpty) ...[
-                                const SizedBox(height: CntSpace.x6),
-                                CntInvestorFlowChart(
-                                  data: [
-                                    for (final point in flow.series)
-                                      (
-                                        date: point.date.length == 10
-                                            ? CntFormat.dateBr(point.date)
-                                            : point.date.length == 7
-                                            ? '${point.date.substring(5)}/${point.date.substring(0, 4)}'
-                                            : point.date,
-                                        foreign: point.foreignMn,
-                                        institutional: point.institutionalMn,
-                                        individual: point.individualMn,
-                                      ),
-                                  ],
-                                ),
+                        : PanoramaSplit(
+                            supportFirst: true,
+                            support: _flowTotals(flow),
+                            main: CntInvestorFlowChart(
+                              data: [
+                                for (final point in flow.series)
+                                  (
+                                    date: point.date.length == 10
+                                        ? CntFormat.dateBr(point.date)
+                                        : point.date.length == 7
+                                        ? '${point.date.substring(5)}/${point.date.substring(0, 4)}'
+                                        : point.date,
+                                    foreign: point.foreignMn,
+                                    institutional: point.institutionalMn,
+                                    individual: point.individualMn,
+                                  ),
                               ],
-                            ],
+                            ),
                           ),
                   ),
               ],
@@ -337,17 +343,22 @@ class _TreasuryAndInvestorFlowTabState
             : ''}R\$ '
         '${CntFormat.decimal(v.abs(), decimals: 1)} mi';
     return CntStatStrip(
-      minItemWidth: 200,
+      // Ao lado do gráfico, um embaixo do outro.
+      minItemWidth: PanoramaSplit.besideOf(context)
+          ? CntStatStrip.itemMax
+          : 200,
+      maxItemWidth: CntStatStrip.itemMax,
       children: [
-        for (final entry in totals.entries)
+        for (final (i, entry) in totals.entries.indexed)
           CntMetric(
             label: entry.key,
-            value: entry.value == null ? null : Text(money(entry.value!)),
-            valueTone: switch (entry.value) {
-              null || 0 => null,
-              > 0 => CntTone.positive,
-              _ => CntTone.negative,
-            },
+            value: entry.value == null
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: CntSpace.x2,
+                    children: [_FlowMark(i), Text(money(entry.value!))],
+                  ),
             caption: switch (insights[entry.key]) {
               null => null,
               final insight => Text(
@@ -367,6 +378,32 @@ class _TreasuryAndInvestorFlowTabState
             },
           ),
       ],
+    );
+  }
+}
+
+/// A marca da série no gráfico ao lado. Entrar ou sair não é ganho nem perda: a
+/// direção é o sinal, e a cor é a do investidor, na ordem de
+/// [CntInvestorFlowChart].
+class _FlowMark extends StatelessWidget {
+  const _FlowMark(this.index);
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final color = index == 0 ? c.primary : c.assetClass.values.elementAt(index);
+    return CustomPaint(
+      size: CntLegendMarkPainter.sizeOf(CntLegendMark.square),
+      painter: CntLegendMarkPainter(
+        CntLegendItem(
+          label: '',
+          color: color,
+          mark: CntLegendMark.square,
+          pattern: CntChartTheme.classPattern.values.elementAt(index),
+          patternInk: c.highContrast ? context.cntChart.inkOn(color) : null,
+        ),
+      ),
     );
   }
 }
