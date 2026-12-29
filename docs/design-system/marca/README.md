@@ -1,6 +1,6 @@
 # Logotipo Travessia
 
-O logotipo conta a história do nome em quatro traços: a linha sobe, o alfinete marca a compra, o preço cai e a linha termina acima do topo antigo. Substitui a marca anterior, que era um quadrado com gradiente violeta. A decisão e a geometria estão em [proposal.md](../../../openspec/changes/marca-travessia/proposal.md) e [design.md](../../../openspec/changes/marca-travessia/design.md).
+O logotipo conta a história do nome em quatro traços: a linha sobe, o alfinete marca a compra, o preço cai e a linha termina acima do topo antigo. Substitui a marca anterior, que era um quadrado com gradiente violeta. A decisão e a geometria estão em [proposal.md](../../../openspec/changes/archive/2026-12-29-marca-travessia/proposal.md) e [design.md](../../../openspec/changes/archive/2026-12-29-marca-travessia/design.md).
 
 No app, quem desenha é `CntBrandMark`, em `lib/core/widgets/cnt_primitives.dart`. Os arquivos desta pasta são a fonte para o que fica fora do Flutter: ícones, favicon, documentos e redes.
 
