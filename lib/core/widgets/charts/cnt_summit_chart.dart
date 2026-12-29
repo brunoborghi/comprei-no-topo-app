@@ -101,7 +101,8 @@ class CntSummitChart extends StatefulWidget {
   /// vez por topo.
   final bool celebrate;
 
-  /// Só no gráfico de uma posição. No da carteira inteira seriam dezenas.
+  /// Só no gráfico de uma posição. No da carteira inteira seriam dezenas: a
+  /// Travessia usa `CntJourneyChart`, com um alfinete por mês.
   final List<CntSummitPin> pins;
 
   /// O topo de toda a história, quando [data] é só um período dela. A frase é
