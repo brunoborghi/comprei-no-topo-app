@@ -1045,6 +1045,26 @@ paths:
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '409': { description: Projeção ausente, pendente, em transferência ou incompatível }
         '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/portfolio/wealth-daily:
+    get:
+      operationId: getPortfolioWealthDailyV1
+      x-policy: AllowlistedInvestor
+      tags: [Carteira]
+      summary: Patrimônio e fluxo líquido por dia, da revisão publicada
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Série do período. Sem série gravada, days vazio e unavailable verdadeiro. Sem parâmetros, as 370 últimas datas da série.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WealthDailyView' }
+        '400': { description: Período inválido (invalid_wealth_period) }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Projeção ausente, pendente, em transferência ou incompatível }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/portfolio/positions:
     get:
       operationId: getPortfolioPositionsV1
@@ -3526,6 +3546,36 @@ components:
                   estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
                   blocker: { type: [string, 'null'] }
                   blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
+    WealthDailyView:
+      type: object
+      properties:
+        revision: { type: [integer, 'null'], description: 'Revisão da projeção. O app descarta a série de outra revisão.' }
+        from: { type: [string, 'null'], format: date, description: 'Primeiro dia da série gravada, não do período pedido.' }
+        through: { type: [string, 'null'], format: date }
+        unavailable: { type: boolean }
+        days: { type: array, items: { $ref: '#/components/schemas/WealthDailyPoint' } }
+    WealthDailyPoint:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        balanceBrl: { type: number, x-unit: BRL }
+        netFlowBrl: { type: number, x-unit: BRL, description: 'Compras menos vendas do dia. Provento não é fluxo.' }
+        estimated: { type: boolean }
+        adjusted: { type: boolean }
+    WealthPeak:
+      type: [object, 'null']
+      properties:
+        date: { type: string, format: date }
+        balanceBrl: { type: number, x-unit: BRL }
+        estimated: { type: boolean }
+    MaxDrawdown:
+      type: [object, 'null']
+      properties:
+        pct: { type: number, x-unit: percent, description: 'Em pontos, zero ou negativo. Calculada pelo índice de retorno diário.' }
+        peakDate: { type: string, format: date }
+        troughDate: { type: string, format: date }
+        estimated: { type: boolean }
+        partial: { type: boolean, description: 'Houve mês sem retorno diário; vale o pior trecho contínuo.' }
     PortfolioSummaryView:
       type: object
       required: [ownerId, revision, importEpoch, transactionCount, assetCount, totalBalanceBrl, totalInvestedBrl, totalProfitBrl, totalProfitPct, publishedAt]
@@ -3609,6 +3659,10 @@ components:
             returns: { $ref: '#/components/schemas/ReturnReport' }
             previousReturnsRevision: { type: [string, 'null'] }
             returnMethod: { type: string }
+            wealthPeak: { $ref: '#/components/schemas/WealthPeak' }
+            maxDrawdown: { $ref: '#/components/schemas/MaxDrawdown' }
+            fromPeakPct: { type: [number, 'null'], x-unit: percent, description: 'Saldo atual sobre o maior patrimônio, menos um, em pontos. Zero ou negativo.' }
+            wealthDailyUnavailable: { type: [boolean, 'null'], description: 'A série diária não coube no limite de gravação.' }
             totalProfitabilityPct: { type: [number, 'null'] }
             monthlyProfitability: { type: array, items: { type: object } }
             monthlyHistory: { type: array, items: { type: object } }

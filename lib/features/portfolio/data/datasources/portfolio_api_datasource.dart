@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/network/cancellable_request.dart';
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/models/wealth_daily_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 
 import 'dart:convert';
 
@@ -58,6 +60,12 @@ abstract interface class PortfolioApiDataSource {
   Future<PortfolioSnapshot> fetchPortfolio({
     String? ownerId,
     bool forSubscription = false,
+  });
+  Future<WealthDailySeries> wealthDaily(
+    String ownerId,
+    DateTime from,
+    DateTime to, {
+    CancellationSignal? cancellation,
   });
   Future<PortfolioTransactionEntity> addTransaction(
     PortfolioTransactionEntity transaction, {
@@ -245,6 +253,42 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     );
     _checkRead(key, settled: true);
     return snapshot.copyWith(recoveredOperation: recovered);
+  }
+
+  @override
+  Future<WealthDailySeries> wealthDaily(
+    String ownerId,
+    DateTime from,
+    DateTime to, {
+    CancellationSignal? cancellation,
+  }) async {
+    final key = (
+      owner: ownerId,
+      generation: SessionAccess.generationOf(_dio),
+      stamp: _operations.readStamp(ownerId),
+      subscription: false,
+    );
+    final request = CancellableRequest(cancellation);
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/portfolio/wealth-daily',
+        queryParameters: {'from': wealthDate(from), 'to': wealthDate(to)},
+        cancelToken: request.token,
+        options: Options(
+          extra: {
+            'expectedOwnerId': ownerId,
+            'sessionGeneration': ?key.generation,
+            'skipAutomaticRetry': true,
+          },
+        ),
+      );
+      _checkRead(key);
+      final data = response.data;
+      if (data == null) throw const FormatException('Resposta vazia.');
+      return decodeWealthDaily(data);
+    } finally {
+      request.dispose();
+    }
   }
 
   @override
@@ -966,7 +1010,12 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       );
     }
 
+    final wealth = decodeWealthSummary(rawSummary);
     return PortfolioSnapshot(
+      wealthPeak: wealth.peak,
+      maxDrawdown: wealth.drawdown,
+      fromPeakPct: wealth.fromPeakPct,
+      wealthDailyUnavailable: wealth.unavailable,
       revision: coverage?['revision'] as int?,
       fire: decodeFireReference(data['fire']),
       targetRevision: coverage?['targetRevision'] as int? ?? 0,

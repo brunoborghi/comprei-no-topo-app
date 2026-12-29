@@ -73,11 +73,12 @@ function verifyRuntime(runtime,published,ref){
   const old=operations(published.paths), next=operations(runtime.paths);
   const catalog = 'POST /api/v1/portfolio/custom-products';
   const summary = 'GET /api/v1/portfolio/summary', positions = 'GET /api/v1/portfolio/positions';
-  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,...Object.keys(statements)].sort(),
+  const wealth = 'GET /api/v1/portfolio/wealth-daily'; // change patrimonio-diario
+  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,wealth,...Object.keys(statements)].sort(),
     'operações publicadas, cadastro E05, leituras E06 e extrato de previdência');
   verifyStatements(runtime,next);
   for(const [route,shape,status] of [[summary,'PortfolioSummaryView',['200','409','503']],
-    [positions,'PortfolioPositionPage',['200','400','409','503']]]){
+    [positions,'PortfolioPositionPage',['200','400','409','503']],[wealth,'WealthDailyView',['200','400','409','503']]]){
     assert.equal(runtime.routes[route],'AllowlistedInvestor');
     assert.deepEqual(Object.keys(next[route].responses).sort(),status);
     assert.equal(next[route].responses[200].content['application/json'].schema.$ref,'#/components/schemas/'+shape);

@@ -441,11 +441,31 @@
         },
         "projectionRevision": { "firestore": "integer", "required": false },
         "monthlyProfitability": { "firestore": "Array<Map>", "required": false },
+        "wealthPeak": { "firestore": "Map", "required": false },
+        "maxDrawdown": { "firestore": "Map", "required": false },
+        "fromPeakPct": { "firestore": "number", "required": false },
+        "wealthDailyUnavailable": { "firestore": "bool", "required": false },
         "dividendsSummary": { "firestore": "Map", "required": false, "notes": "Optional private incomeBookJson (income.v1) alongside legacy entries, per installment." },
         "classSummaries": {
           "firestore": "Array<Map>",
           "required": false
         }
+      }
+    },
+    "consolidatedWealthDaily": {
+      "path": "/users/{userId}/consolidated/wealthDaily",
+      "scope": "user",
+      "notes": "Série diária de patrimônio, escrita pela API na mesma transação do resumo. Listas paralelas; estimated e adjusted guardam índices. Não acessar pelo SDK.",
+      "fields": {
+        "ownerId": { "firestore": "String", "required": true },
+        "projectionRevision": { "firestore": "integer", "required": true },
+        "from": { "firestore": "String", "required": true },
+        "through": { "firestore": "String", "required": true },
+        "days": { "firestore": "Array<integer>", "required": true },
+        "balanceBrl": { "firestore": "Array<number>", "required": true, "unit": "BRL" },
+        "netFlowBrl": { "firestore": "Array<number>", "required": true, "unit": "BRL" },
+        "estimated": { "firestore": "Array<integer>", "required": true },
+        "adjusted": { "firestore": "Array<integer>", "required": true }
       }
     },
     "marketInvestorFlow": {

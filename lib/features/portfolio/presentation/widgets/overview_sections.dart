@@ -92,6 +92,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
     this.estimated = false,
     this.yieldOnCostPct,
     this.volatility,
+    this.peak = const [],
   });
 
   final PortfolioSummaryEntity? summary;
@@ -119,6 +120,11 @@ class ExecutiveKpiStrip extends StatelessWidget {
   /// Proventos de 12 meses sobre o custo da carteira.
   final double? yieldOnCostPct;
   final ({double? pct, String caption})? volatility;
+
+  /// O maior patrimônio e a distância até ele, da série diária do servidor. Com
+  /// eles, a distância pelos fechamentos mensais sai: seriam dois números para a
+  /// mesma pergunta.
+  final List<Widget> peak;
 
   int get _count => summary?.costBasis?.count ?? (partial ? 0 : assetCount);
 
@@ -347,7 +353,11 @@ class ExecutiveKpiStrip extends StatelessWidget {
         Builder(
           builder: (context) => CntStatStrip(
             children: switch (overviewLens(context)) {
-              CntLens.price => [returnMetric, _volatilityMetric, _summitMetric],
+              CntLens.price => [
+                returnMetric,
+                _volatilityMetric,
+                if (peak.isEmpty) _summitMetric else ...peak,
+              ],
               CntLens.business => [
                 investedMetric,
                 resultMetric,

@@ -35,6 +35,9 @@ abstract interface class DevicePreferences {
   /// Colunas da tabela escolhidas em cada visão. Nula, valem as da visão.
   List<String>? benchColumns(CntLens lens);
 
+  /// Período do gráfico de patrimônio. Nulo antes da primeira escolha.
+  String? get wealthPeriod;
+
   /// Barra lateral recolhida pela pessoa, no computador.
   bool get sidebarCollapsed;
 
@@ -57,6 +60,7 @@ abstract interface class DevicePreferences {
   Future<void> setLens(CntLens lens);
   Future<void> setBench(bool enabled);
   Future<void> setBenchColumns(CntLens lens, List<String>? columns);
+  Future<void> setWealthPeriod(String period);
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
   Future<void> markJourneySeen(String ownerId, String id);

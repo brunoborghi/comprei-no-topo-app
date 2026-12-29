@@ -140,6 +140,7 @@ class CntChartFrame extends StatefulWidget {
     this.missingMark,
     this.details,
     this.partialFrom,
+    this.estimated,
     this.onePointMessage = 'O gráfico aparece a partir do segundo mês',
     this.freshness,
     this.loading = false,
@@ -208,6 +209,10 @@ class CntChartFrame extends StatefulWidget {
   /// Primeiro ponto com dado incompleto. Dali em diante a linha principal é
   /// tracejada e a leitura diz "Parcial".
   final int? partialFrom;
+
+  /// Pontos com valor estimado, em qualquer parte da linha principal. Os trechos
+  /// que chegam a eles ou saem deles são tracejados, e a leitura diz "Estimado".
+  final bool Function(int index)? estimated;
 
   /// Só nas linhas: uma barra sozinha já se lê.
   final String onePointMessage;
@@ -670,6 +675,7 @@ class _CntChartFrameState extends State<CntChartFrame>
       widget.labels[i],
       for (final line in widget.series)
         '${line.label} ${widget._spoken(line, i)}',
+      if (widget.estimated?.call(i) ?? false) 'Estimado',
       ?widget.moment?.call(i),
       for (final pin in widget._pins(i)) pin.spoken,
     ].join(', ');
