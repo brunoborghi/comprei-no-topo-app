@@ -22,6 +22,7 @@ final snapshot = PortfolioSnapshot(
       'scope': 'portfolio_including_rdb',
       'managementOnly': true,
       'lastQuoteDate': '2026-12-22',
+      'lastCdiDate': '2026-12-22',
       'months': [
         {
           'month': '2026-12',
@@ -33,7 +34,7 @@ final snapshot = PortfolioSnapshot(
             'carried_price': 10,
             'known_payments_only': 1,
           },
-          'missingCdiDates': ['2026-12-24', '2026-12-24'],
+          'missingCdiDates': ['2026-12-23', '2026-12-24', '2026-12-24'],
           'paymentComparison': {
             'matched': 1,
             'referenceOnly': 1,
@@ -71,7 +72,10 @@ final snapshot = PortfolioSnapshot(
 void main() {
   test('Separa conferência e fonte, sem multiplicar CDI por produto ou tratar zero como ausência', () {
     final groups = PortfolioIssues(snapshot).groups;
-    expect(groups[IssueKind.cdi]!.single.label, '24/12/2026');
+    expect(groups[IssueKind.cdi]!.map((i) => i.label), [
+      '23/12/2026',
+      '24/12/2026',
+    ]);
     expect(groups[IssueKind.quoteDate]!.single.label, contains('22/12/2026'));
     expect(groups[IssueKind.incomeDate]!.single.label, contains('ABC1'));
     expect(groups[IssueKind.paymentReview]!.single.month, '2026-12');
