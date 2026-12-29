@@ -599,7 +599,7 @@ Há 80 `Divider` com alturas 22, 26, 29, 30, 32, 36, 40, 41 e 48. Passa a existi
 
 Aviso que pede uma ação e ocupa a largura da região. Feito à mão em `OverviewReviewLink` (`overview_sections.dart:40`), na recuperação de dados antigos (`portfolio_overview_page.dart:104`), em `portfolio_pricing_gaps.dart:61` e na cobertura parcial (`dividends_ledger_page_layout.dart:109`).
 
-Linha única: ícone, frase e ação à direita ("Conferir"). Fundo `*Soft`, raio `panel`, sem faixa lateral. No celular, a ação vai para baixo. No máximo um por tela: se houver dois motivos, o segundo vira contagem ("e mais 2 pendências").
+Linha única: ícone, frase e ação à direita ("Conferir"). Fundo `*Soft`, raio `panel`, sem faixa lateral. No celular (abaixo de 480), vira uma linha em texto de rótulo, com altura de toque, que se toca inteira: a seta fica no lugar do botão e o nome da ação vai na leitura de tela, para não disputar com o valor principal. No máximo um por tela: se houver dois motivos, o segundo vira contagem ("e mais 2 pendências").
 
 ### Aviso flutuante — Refino
 
