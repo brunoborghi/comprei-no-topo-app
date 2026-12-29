@@ -1,11 +1,12 @@
 # Delta do contrato
 
-Especificação para a Onda 1. Fonte: código e captura da API em `origin/main` (`8913b93`). Onde a captura omite algo que o código faz, está escrito "não está na captura".
+Especificação para a Onda 1. Fonte: código e captura da API em `origin/main` (`f4007ee`, com os PRs 78, 81, 82, 84 e 85). Onde a captura omite algo que o código faz, está escrito "não está na captura".
 
 Regras comuns às três rotas de extrato:
 
 - Política `AllowlistedInvestor`, com `Authorization: Bearer`. Escopo `portfolio:read` na prévia e `portfolio:write` na gravação e na reversão.
 - `401` sem autenticação e `403` sem escopo ou fora da lista de acesso (não estão na captura).
+- A gravação e a reversão reconsultam a conta a cada chamada; a prévia, não. Conta revogada ou desativada: `403 {code: ACCESS_REVOKED}`. Consulta da conta indisponível: `503 {code: IDENTITY_UNAVAILABLE}`, e nada é lido nem gravado. Ver a seção 8.
 - Valores monetários em BRL. Cotas com 4 casas. Meses `aaaa-mm`, dias `aaaa-mm-dd`.
 - A captura tipa número como `["number","string"]`; a resposta real é número.
 
@@ -35,13 +36,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/StatementRefusal' }
         '401': { description: Autenticação necessária }
-        '403': { description: Escopo ou conta sem acesso }
+        '403': { $ref: '#/components/responses/AccessRefused' }
         '409':
           description: portfolio_conflict, com a cobertura do livro incompleta
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StatementRefusal' }
-        '503': { description: Livro indisponível }
+        '503': { $ref: '#/components/responses/PortfolioUnavailable' }
 
   /api/v1/portfolio/statements/import:
     post:
@@ -70,7 +71,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/StatementRefusal' }
         '401': { description: Autenticação necessária }
-        '403': { description: Escopo ou conta sem acesso }
+        '403': { $ref: '#/components/responses/AccessRefused' }
         '409':
           description: Prévia com avisos (resultado com ok falso) ou portfolio_conflict (revisão alterada ou chave usada com outro arquivo)
           content:
@@ -81,7 +82,7 @@ paths:
                   - { $ref: '#/components/schemas/StatementRefusal' }
         '410': { description: operation_expired. Recibo expirado }
         '428': { description: operation_precondition_required. Faltam os cabeçalhos }
-        '503': { description: Importações ou lançamentos pausados, ou livro indisponível }
+        '503': { $ref: '#/components/responses/PortfolioUnavailable' }
 
   /api/v1/portfolio/statements/migrations/{id}/revert:
     post:
@@ -108,7 +109,7 @@ paths:
                   - { $ref: '#/components/schemas/StatementReplay' }
         '400': { description: invalid_operation }
         '401': { description: Autenticação necessária }
-        '403': { description: Escopo ou conta sem acesso }
+        '403': { $ref: '#/components/responses/AccessRefused' }
         '404': { description: Identificador inválido, inexistente ou de outro titular }
         '409':
           description: portfolio_conflict. Migração já desfeita, livro mudou ou revisão alterada
@@ -117,7 +118,7 @@ paths:
               schema: { $ref: '#/components/schemas/StatementRefusal' }
         '410': { description: operation_expired. Recibo expirado }
         '428': { description: operation_precondition_required. Faltam os cabeçalhos }
-        '503': { description: Importações ou lançamentos pausados, ou livro indisponível }
+        '503': { $ref: '#/components/responses/PortfolioUnavailable' }
 ```
 
 Não estão na captura: o corpo PDF, `source`, `mode`, os dois cabeçalhos, `401`, `403`, `410`, `503`, o `409` da prévia, e o `400` e o `409` da reversão.
@@ -270,7 +271,7 @@ Em `CreateCustomProduct` (que segue com `additionalProperties: false`) e no prod
 ```yaml
 iof: { type: [boolean, 'null'], description: 'Nulo: isento não paga; nos demais a API infere pelo nome RDB ou CDB.' }
 maturity: { type: [string, 'null'], format: date }
-liquidity: { type: [string, 'null'], description: 'diaria, vencimento (exige maturity) ou uma data até maturity. Só informativo.' }
+liquidity: { type: [string, 'null'], description: 'diaria, vencimento (exige maturity) ou uma data até maturity. Gera o aviso da seção 5; não bloqueia nada.' }
 payments: { type: [string, 'null'], enum: [bullet, juros_periodicos, amortizacao, null], description: 'Nulo equivale a bullet.' }
 ```
 
@@ -309,8 +310,10 @@ A captura marca `group`, `ticker`, `quantity` e `unitPrice` como obrigatórios e
 `Amortização`:
 
 - Grupo `Evento corporativo`, `totalBrl` maior que zero, classe `Renda Fixa`, em ticker com posição e contrato `payments: amortizacao`. Fora disso, `409` `portfolio_conflict`.
-- Reduz saldo e custo pelo mesmo valor. Não é retorno, resgate nem provento. O IR dela não é calculado.
-- Não entra em `POST /import` nem em `POST /imports/{id}`: a API recusa o lote inteiro.
+- Devolve primeiro o principal, que não é tributado: reduz saldo e custo pelo mesmo valor e não é retorno, resgate nem provento. O que passa do principal ainda devido é rendimento pago junto, com IR e IOF estimados (seção 5).
+- `POST /transactions`, `POST /imports/{id}` e `POST /import` usam a mesma regra. A compra pode vir no mesmo arquivo, em qualquer ordem.
+- Uma linha recusada recusa o arquivo inteiro, sem gravação. `POST /imports/{id}`: `409` `portfolio_conflict`, com "Linha N rejeitada. Amortização exige uma posição de renda fixa com contrato que amortiza. Lote sem gravação." `POST /import`, que o app não usa: `400 {error}`, sem `code`.
+- A importação por IA não oferece o tipo.
 - Com `juros_periodicos` ou `amortizacao`, `Rendimento` sai do saldo rendido.
 
 Ticker mantido em cotas recusa lançamento comum e importação com `409`: "Use o extrato do plano".
@@ -329,6 +332,46 @@ Ticker mantido em cotas recusa lançamento comum e importação com `409`: "Use 
 
 `profitabilityMethod` passa a aceitar `plan_quote` e, sem cota, `unavailable`.
 
+### Juros e amortização pagos
+
+`assets[].fixedIncome.payments`, em `GET /api/v1/portfolio`. Ausente quando o contrato não pagou nada. Valores em BRL.
+
+```yaml
+FixedIncomePayment:
+  type: object
+  required: [id, day, type, paidBrl, principalBrl, incomeBrl, estimatedIrRatePct, estimatedIrBrl, estimatedIofBrl, estimatedNetBrl]
+  properties:
+    id: { type: string, description: Identificador do lançamento }
+    day: { type: string, format: date }
+    type: { type: string, description: Rendimento ou Amortização }
+    paidBrl: { type: number, x-unit: BRL }
+    principalBrl: { type: number, x-unit: BRL, description: Parte sem imposto }
+    incomeBrl: { type: number, x-unit: BRL }
+    estimatedIrRatePct: { type: number, x-unit: percent, description: Média dos lotes no dia do pagamento }
+    estimatedIrBrl: { type: number, x-unit: BRL }
+    estimatedIofBrl: { type: number, x-unit: BRL }
+    estimatedNetBrl: { type: number, x-unit: BRL }
+```
+
+É estimativa sobre o valor lançado, tratado como bruto. Não se soma ao IR do saldo.
+
+No relatório fiscal, as linhas de `Rendimento` e `Amortização` desses contratos podem trazer `payment` (`paidBrl`, `principalBrl`, `incomeBrl`, `estimatedIrRatePct`, `estimatedIrBrl`, `estimatedIofBrl`), ausente nas demais. Não está na captura, que não descreve o relatório.
+
+### Aviso de liquidez
+
+`liquidityNotices`, em `GET /api/v1/portfolio`. Ausente quando não há aviso. É calculado na leitura, não é gravado e não bloqueia nada. Não existe em `GET /portfolio/positions`.
+
+```yaml
+LiquidityNotice:
+  type: object
+  required: [ticker, contractId, reason, redeemableFrom]
+  properties:
+    ticker: { type: string }
+    contractId: { type: string }
+    reason: { type: string, description: 'maturity (só no vencimento) ou grace_period (a partir de uma data). O cliente tolera outros.' }
+    redeemableFrom: { type: string, format: date }
+```
+
 ## 6. Reset
 
 O `200` de `POST /api/v1/portfolio/reset` ganha `deletedCounts`, mapa de inteiros. Chaves conhecidas: `transactions`, `assets`, `customProducts`, `corporateEventOverrides`, `consolidated`, `planQuotes`, `planMigrations`. As mesmas valem em `ResetStatus.counts` e `progress`. Cópias anteriores podem não ter as duas últimas. O cliente tolera chaves novas.
@@ -345,3 +388,45 @@ O `200` de `POST /api/v1/portfolio/reset` ganha `deletedCounts`, mapa de inteiro
 | `bank_statement` | `estimates` | posição × dia | Saldo do extrato do banco |
 | `monthly_quote` | `estimates` | sempre 1 no mês | Cota mensal do plano; não é contagem |
 | `curve_conflict` | `blockers` | posição × dia | Contratos divergentes na mesma posição. `returnPct` nulo, `quality: unavailable`, e os meses seguintes trazem `invalid_opening` |
+
+### Nomes neutros
+
+Repetem o valor do nome antigo, que continua publicado. São opcionais e nuláveis, e não mudam `returns.revision`.
+
+| Nome antigo | Nome neutro |
+|---|---|
+| `dailyTwr.rdbSource` | `dailyTwr.fixedIncomeSource` |
+| `scope` em `dailyTwr`, `managementScope` e `primaryManagement` | `neutralScope` |
+| `managementScope.months[].deferredRdb` | `deferredFixedIncome` |
+| `estimate` das métricas de risco | `neutralEstimate` |
+| valor `portfolio_ex_rdb` | `portfolio_ex_deferred_fixed_income` |
+| valor `portfolio_including_rdb` | `portfolio_including_fixed_income` |
+| valor `daily_twr_with_rdb` | `daily_twr` |
+
+As chaves dos mapas `estimates` e `blockers` não ganham segunda chave. A tradução vem em `returns.neutralSignals`, mapa de texto para texto: `rdb_deferred` → `fixed_income_deferred`, `rdb_curve` → `unsupported_curve`, `rdb_gross_cdi` → `contract_curve`, `rdb_excess_redemption` → `curve_excess_redemption`.
+
+## 8. Recusas de acesso e indisponibilidade
+
+```yaml
+components:
+  responses:
+    AccessRefused:
+      description: ACCESS_REVOKED (conta sem acesso) ou INSUFFICIENT_PERMISSION (falta de escopo)
+      content:
+        application/json:
+          schema: { type: object, required: [code], properties: { code: { type: string } } }
+    PortfolioUnavailable:
+      description: Nada foi confirmado nesta resposta. Ver a tabela.
+      content:
+        application/json:
+          schema: { type: object, properties: { code: { type: string }, error: { type: string } } }
+```
+
+| Resposta | Corpo | Onde | Tratamento no app |
+|---|---|---|---|
+| `403` | `{code: ACCESS_REVOKED}` | Toda rota, quando a conta sai da lista. Também por revogação em `export`, `reset`, `reset/{id}`, `reset/{id}/restore`, `statements/import` e `statements/migrations/{id}/revert` | Encerra a sessão |
+| `503` | `{code: IDENTITY_UNAVAILABLE}` | As mesmas seis rotas | Mantém a sessão e permite repetir com a mesma chave |
+| `503` | `{error}` | Transação disputada depois de 3 tentativas (antes, `500`), pausa de gravação ou banco indisponível, nas rotas da carteira | Mantém a sessão e permite repetir com a mesma chave |
+| `503` | `application/problem+json`, com `traceId` | Banco disputado ou indisponível nas demais rotas (antes, `500`) | Igual |
+
+Reset e restauração podem ter etapas anteriores confirmadas; repetir o mesmo pedido retoma de onde parou. Na captura, o `503` só consta nas rotas que já o declaravam.

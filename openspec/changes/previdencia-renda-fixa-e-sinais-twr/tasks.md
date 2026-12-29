@@ -7,13 +7,15 @@ Aceite comum: `flutter analyze` sem avisos, `flutter test` verde, `node tool/arc
 ## 0. Tolerância aos valores novos (esta entrega)
 
 - [x] 0.1 `Amortização` como tipo próprio em `portfolio_enums.dart`, com efeito em `portfolio_valuation_service.dart` e sem efeito em `dividends_analytics_service.dart`.
-- [x] 0.2 `Amortização` fora do lote em `import_deduplication_service.dart`, `investidor10_preset_detector.dart` e `smart_import_bloc.dart`.
+- [x] 0.2 `Amortização` na importação (D2): decisão da pessoa em renda fixa, fora do lote nas demais, em `import_deduplication_service.dart`, `investidor10_preset_detector.dart` e `smart_import_bloc.dart`.
 - [x] 0.3 Testes de tolerância: sinais do TWR, `planQuotes` e `planMigrations` em `deletedCounts`, contrato de renda fixa no JSON do produto.
+- [x] 0.4 Captura, inventário e SHA-256 iguais aos da API `f4007ee`.
+- [x] 0.5 Testes de tolerância: `liquidityNotices`, nomes neutros e `503` de identidade e de disputa. Texto próprio para a recusa de amortização.
 
 ## 1. Contrato
 
-- [ ] 1.1 Levar as dúvidas 1, 2 e 6 de `design.md` à API e ajustar `api.md` se a captura mudar.
-- [ ] 1.2 `openapi.yaml`: seções 1 a 7 de `api.md`.
+- [ ] 1.1 Levar as dúvidas 1, 2, 6 e 14 de `design.md` à API e ajustar `api.md` se a captura mudar.
+- [ ] 1.2 `openapi.yaml`: seções 1 a 8 de `api.md`.
 - [ ] 1.3 `firestore-contract.json`: seção 4 de `api.md`.
 - [ ] 1.4 Regenerar o inventário com `--candidate`, revisar `campos.csv` e `contratos.csv` e trocar, em `check.test.cjs`, a exigência de "lacuna YAML app". Atualizar `tool/contracts/README.md`.
 
@@ -25,13 +27,17 @@ Aceite comum: `flutter analyze` sem avisos, `flutter test` verde, `node tool/arc
 - [ ] 2.4 `portfolio_issues.dart`: `missing_quote` pede o extrato do plano; `curve_excess_redemption` pede a conferência do resgate, como `rdb_excess_redemption`; `curve_conflict` pede a conferência dos contratos.
 - [ ] 2.5 Extrato: entidades em `portfolio/domain`, repositório e datasource com prévia, gravação e reversão. Testar 200, só `receipt`, as duas formas de 409, 400, 404, 410, 428, 503 e troca de titular durante a resposta.
 - [ ] 2.6 Avaliar um tipo `desconhecido` em `TransactionType`, para o próximo valor novo não virar `Compra`.
+- [ ] 2.7 Importação: com `payments` lido na 2.1, marcar a amortização de contrato `amortizacao` como nova e pronta, e as demais como conflito. Considerar a compra do mesmo arquivo.
+- [ ] 2.8 Nomes neutros (D6) em `management_report_model.dart` e `portfolio_risk_metrics.dart`, com teste de cada par: só o antigo, só o neutro e os dois.
+- [ ] 2.9 `liquidityNotices` e `fixedIncome.payments` em entidade e leitura, tolerando ausência e motivo desconhecido.
 
 ## 3. Telas de renda fixa
 
 - [ ] 3.1 Cadastro de produto (`custom_products_overlay.dart`): vencimento, liquidez, pagamentos e IOF, com validação antes do envio. Depende das dúvidas 5 e 7.
-- [ ] 3.2 Lançamento (`quick_composer_sheet.dart`): `Amortização` só em renda fixa com contrato `amortizacao`. Depende da dúvida 10.
-- [ ] 3.3 Raio-X: contrato do título, com vencimento e estado vencido.
+- [ ] 3.2 Lançamento (`quick_composer_sheet.dart`): `Amortização` só em renda fixa com contrato `amortizacao`.
+- [ ] 3.3 Raio-X: contrato do título, com vencimento, estado vencido, aviso de liquidez (D7) e pagamentos com IR e IOF estimados.
 - [ ] 3.4 Extrato de movimentações: `Amortização` com nome próprio, fora de proventos e de compras.
+- [ ] 3.5 Relatório fiscal: principal, rendimento e imposto estimado de `payment`, com a marca de estimativa.
 
 ## 4. Telas de previdência por cotas
 
