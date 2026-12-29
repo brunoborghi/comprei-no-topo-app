@@ -127,7 +127,17 @@ class _Row extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x10,
             children: [
-              SizedBox(width: CntJourneyTimeline.yearColumn, child: year),
+              SizedBox(
+                width: CntJourneyTimeline.yearColumn,
+                // Com um só marco, o ano em cartaz é mais alto que ele e
+                // encostaria no divisor seguinte.
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: entries.length > 1 ? 0 : CntSpace.x8,
+                  ),
+                  child: year,
+                ),
+              ),
               Expanded(child: content),
             ],
           )

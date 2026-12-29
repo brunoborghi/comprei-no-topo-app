@@ -1,22 +1,23 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_journey_timeline.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_index.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_slides.dart';
-import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_year_picker.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_tab.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_line_tab.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_note_header.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_retrospective_tab.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// O resumo da jornada e a retrospectiva do ano escolhido. Recebe tudo pronto.
+/// O alto da página, as abas e a aba aberta. Recebe tudo pronto.
 class JourneyContent extends StatefulWidget {
   const JourneyContent({
     super.key,
@@ -24,6 +25,10 @@ class JourneyContent extends StatefulWidget {
     required this.year,
     required this.onYearChanged,
     required this.onShare,
+    required this.onTabChanged,
+    required this.onOpenAsset,
+    this.tab,
+    this.sources = const JourneySources(),
     this.sharing = false,
     this.notice,
   });
@@ -34,6 +39,14 @@ class JourneyContent extends StatefulWidget {
   final ValueChanged<JourneyYearView> onShare;
   final bool sharing;
 
+  /// Nula, vale [JourneySources.initial].
+  final JourneyTab? tab;
+  final ValueChanged<JourneyTab> onTabChanged;
+  final JourneySources sources;
+
+  /// Abre o Raio-X do ativo.
+  final ValueChanged<String> onOpenAsset;
+
   /// Aviso acima do título.
   final Widget? notice;
 
@@ -41,109 +54,267 @@ class JourneyContent extends StatefulWidget {
   State<JourneyContent> createState() => _JourneyContentState();
 }
 
-class _JourneyContentState extends State<JourneyContent> {
-  var _slide = 0;
+class _JourneyContentState extends State<JourneyContent>
+    with SingleTickerProviderStateMixin {
+  late final _enter = AnimationController(vsync: this);
+  var _started = false;
+
+  /// As abas já abertas. Continuam montadas, para não perder o que a pessoa
+  /// escolheu nem repetir a entrada dos grafismos.
+  final _opened = <JourneyTab>{};
+
+  JourneyTab get _tab => widget.tab ?? widget.sources.initial;
+
+  @override
+  void initState() {
+    super.initState();
+    _opened.add(_tab);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (CntMotion.of(context).slow == Duration.zero) {
+      _enter.value = 1;
+    } else if (!_started) {
+      _rise();
+    }
+    _started = true;
+  }
 
   @override
   void didUpdateWidget(JourneyContent old) {
     super.didUpdateWidget(old);
-    if (widget.year != old.year) _slide = 0;
+    if (_tab == (old.tab ?? old.sources.initial)) return;
+    _opened.add(_tab);
+    _rise();
   }
 
-  void _pickSlide(int slide) => setState(() => _slide = slide);
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
+
+  /// O conteúdo da aba sobe levemente ao entrar.
+  void _rise() {
+    final duration = CntMotion.of(context).slow;
+    if (duration == Duration.zero) return;
+    _enter
+      ..duration = duration
+      ..forward(from: 0);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final JourneyView(:years, :months, :pinCount) = widget.view;
-    final year = years.firstWhere(
-      (y) => y.year == widget.year,
-      orElse: () => years.last,
-    );
-    final voice = CntVoice.of(context);
-    final slides = journeySlides(
-      year,
-      voice: voice,
-      masked: context.select<PrivacyCubit, bool>((cubit) => cubit.state),
-    );
-    final slide = slides.isEmpty ? 0 : _slide.clamp(0, slides.length - 1);
-    final picker = JourneyYearPicker(
-      years: [for (final y in years) y.year],
-      selected: year.year,
-      onChanged: widget.onYearChanged,
-    );
-    final share = CntButton(
-      label: 'Compartilhar',
-      icon: LucideIcons.share2,
-      loading: widget.sharing,
-      onPressed: () => widget.onShare(year),
-    );
-    final beside = MediaQuery.sizeOf(context).width >= CntBreakpoint.medium.min;
+    final tab = _tab, gap = context.cntDensity.sectionGap;
     return CntPageScaffold(
       body: [
         // Juntos, para o aviso não deslocar o resto e refazer a entrada.
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: context.cntDensity.sectionGap,
-          children: [
-            ?widget.notice,
-            JourneyHeader(months: months, pinCount: pinCount),
-          ],
+          spacing: gap,
+          children: [?widget.notice, _Top(widget.view, widget.sources)],
         ),
-        CntEntrance.rise(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x4,
-            children: [
-              if (beside)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: CntSpace.x6,
-                  children: [
-                    Expanded(child: picker),
-                    share,
-                  ],
-                )
-              else ...[
-                picker,
-                Align(alignment: Alignment.centerLeft, child: share),
-              ],
-              if (slides.isNotEmpty) ...[
-                CntStoryStage(
-                  slides: slides,
-                  index: slide,
-                  onChanged: _pickSlide,
-                  watermark: '${year.year}',
-                ),
-                JourneyIndex(
-                  slides: slides,
-                  index: slide,
-                  onChanged: _pickSlide,
-                ),
-              ],
-            ],
-          ),
+        CntUnderlineTabs<JourneyTab>.labels(
+          display: true,
+          items: [
+            for (final tab in JourneyTab.values) (id: tab, label: tab.label),
+          ],
+          selected: tab,
+          onChanged: widget.onTabChanged,
         ),
       ],
       slivers: [
-        CntJourneyTimeline([
-          (
-            year: year.year,
-            title: 'Marcos de ${year.year}',
-            entries: [
-              for (final mark in year.marks)
-                CntJourneyEntry(
-                  group: mark.group,
-                  title: mark.title(voice),
-                  date:
-                      '${'${mark.date.day}'.padLeft(2, '0')} '
-                      '${monthNames[mark.date.month - 1].substring(0, 3)}',
-                  amount: mark.amountBrl,
-                  detail: mark.detail,
-                ),
-            ],
+        SliverFadeTransition(
+          opacity: _enter,
+          alwaysIncludeSemantics: true,
+          sliver: AnimatedBuilder(
+            animation: _enter,
+            builder: (_, slivers) => SliverPadding(
+              padding: EdgeInsets.lerp(
+                const EdgeInsets.only(top: CntSpace.x3),
+                EdgeInsets.zero,
+                CntMotion.enter.transform(_enter.value),
+              )!,
+              sliver: slivers,
+            ),
+            child: SliverMainAxisGroup(
+              slivers: [
+                // A aberta primeiro: as outras ficam depois do fim da tela, e
+                // rolar a página não as mede de novo.
+                for (final opened in [tab, ..._opened.where((o) => o != tab)])
+                  SliverVisibility(
+                    key: ValueKey(opened),
+                    visible: opened == tab,
+                    maintainState: true,
+                    sliver: _body(opened, gap),
+                  ),
+              ],
+            ),
           ),
-        ], empty: voice.quietYear),
+        ),
       ],
     );
   }
+
+  Widget _body(JourneyTab tab, double gap) {
+    final sources = widget.sources;
+    final body = switch (tab) {
+      JourneyTab.line => _Sourced(
+        tab,
+        sources.line,
+        subject: 'a linha do patrimônio',
+        builder: (_, view) => JourneyLineTab(view),
+      ),
+      JourneyTab.tops => _Sourced(
+        tab,
+        sources.tops,
+        subject: 'os topos',
+        builder: (_, view) => JourneyTopsTab(view, onOpen: widget.onOpenAsset),
+      ),
+      JourneyTab.income => _Sourced(
+        tab,
+        sources.income,
+        subject: 'a trilha da renda',
+        builder: (context, view) => SliverToBoxAdapter(
+          child: JourneyIncomeTab(
+            view: view,
+            onEditSteps: () => sources.onEditSteps!(context),
+            onOpenAsset: widget.onOpenAsset,
+          ),
+        ),
+      ),
+      JourneyTab.habits => _Sourced(
+        tab,
+        sources.habits,
+        subject: 'os hábitos',
+        builder: (context, view) => SliverToBoxAdapter(
+          child: JourneyHabitsTab(
+            view: view,
+            onClose: () => sources.onCloseMonth!(context, view.closing),
+          ),
+        ),
+      ),
+      JourneyTab.retrospective => JourneyRetrospectiveTab(
+        years: widget.view.years,
+        year: widget.year,
+        onYearChanged: widget.onYearChanged,
+        onShare: widget.onShare,
+        sharing: widget.sharing,
+      ),
+    };
+    final notice = sources.notices[tab];
+    if (notice == null) return body;
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Builder(
+            builder: (context) => switch (notice(context)) {
+              null => const SizedBox.shrink(),
+              final notice => Padding(
+                padding: EdgeInsets.only(bottom: gap),
+                child: notice,
+              ),
+            },
+          ),
+        ),
+        body,
+      ],
+    );
+  }
+}
+
+/// O nome da página, o resumo, a nota e os próximos passos.
+class _Top extends StatelessWidget {
+  const _Top(this.view, this.sources);
+  final JourneyView view;
+  final JourneySources sources;
+
+  @override
+  Widget build(BuildContext context) {
+    final note = sources.note?.call(context);
+    final steps = sources.steps?.call(context) ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.cntDensity.sectionGap,
+      children: [
+        JourneyHeader(
+          months: view.months,
+          pinCount: view.pinCount,
+          overcome: switch (sources.tops?.call(context)) {
+            JourneyTabReady(:final view) => view.overcome.length,
+            _ => null,
+          },
+          streak: switch (sources.habits?.call(context)) {
+            JourneyTabReady(:final view) => view.streak,
+            _ => null,
+          },
+        ),
+        if (note != null || steps.isNotEmpty)
+          JourneyNoteHeader(note: note, steps: steps),
+      ],
+    );
+  }
+}
+
+/// Uma aba com fonte própria. Só ela escuta a fonte. É um sliver.
+class _Sourced<T> extends StatelessWidget {
+  const _Sourced(
+    this.tab,
+    this.source, {
+    required this.subject,
+    required this.builder,
+  });
+
+  final JourneyTab tab;
+  final JourneySource<T>? source;
+
+  /// Com artigo, para a falha.
+  final String subject;
+  final Widget Function(BuildContext context, T view) builder;
+
+  @override
+  Widget build(BuildContext context) => switch (source?.call(context) ??
+      JourneyTabEmpty<T>()) {
+    JourneyTabReady(:final view) => builder(context, view),
+    JourneyTabLoading() => SliverToBoxAdapter(
+      child: CntAreaSkeleton.custom(
+        label: 'Carregando ${tab.label}',
+        child: const CntCardSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x5,
+            children: [
+              CntBone(.2, CntSpace.x3),
+              CntBone(.5, CntSpace.x16),
+              CntBone(1, CntSpace.x16),
+              CntBone(.7, CntSpace.x5),
+            ],
+          ),
+        ),
+      ),
+    ),
+    JourneyTabEmpty() => SliverToBoxAdapter(
+      child: CntEmptyState(
+        kind: CntEmptyKind.unavailable,
+        title: _empty(CntVoice.of(context)),
+      ),
+    ),
+    JourneyTabFailure(:final onRetry, :final retrying) => SliverToBoxAdapter(
+      child: CntLoadFailure(
+        subject: subject,
+        onRetry: onRetry,
+        retrying: retrying,
+      ),
+    ),
+  };
+
+  String _empty(CntVoiceCopy voice) => switch (tab) {
+    JourneyTab.line => 'Nenhum saldo mensal no histórico',
+    JourneyTab.tops => voice.noTops,
+    JourneyTab.income => voice.noIncomeYet,
+    JourneyTab.habits => 'Nenhum aporte no histórico',
+    JourneyTab.retrospective => voice.quietYear,
+  };
 }

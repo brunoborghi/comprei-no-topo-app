@@ -4,14 +4,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// A nota escrita pela IA e o dia em que foi gerada.
-typedef JourneyNote = ({String text, DateTime generatedAt});
-
-/// Um próximo passo, com o texto já na voz escolhida.
-typedef JourneyNextStep = ({String text, VoidCallback onTap});
 
 /// Abaixo do nome da página: a nota à esquerda e os próximos passos à direita.
 /// Sem um deles, o outro começa na margem. Sem os dois, não ocupa espaço.
@@ -22,7 +17,7 @@ class JourneyNoteHeader extends StatelessWidget {
   final JourneyNote? note;
 
   /// No máximo dois, do mais ao menos importante.
-  final List<JourneyNextStep> steps;
+  final List<JourneyStepLink> steps;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +89,7 @@ class _Note extends StatelessWidget {
 class _Steps extends StatelessWidget {
   const _Steps(this.steps);
 
-  final List<JourneyNextStep> steps;
+  final List<JourneyStepLink> steps;
 
   @override
   Widget build(BuildContext context) {

@@ -119,7 +119,11 @@ class _Opening extends StatelessWidget {
             spacing: CntSpace.x1_5,
             children: [
               Text('Renda mensal média · últimos 12 meses', style: t.label),
-              CntAmount(view.averageBrl, size: CntAmountSize.posterSm),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: CntAmount(view.averageBrl, size: CntAmountSize.poster),
+              ),
             ],
           ),
         ),
@@ -134,8 +138,7 @@ class _Opening extends StatelessWidget {
                 Text(
                   next == null
                       ? 'Todos os degraus cobertos'
-                      : CntVoice.of(context)
-                            .nextIncomeStep(next.missing, next.label),
+                      : next.text(CntVoice.of(context)),
                   textScaler: CntTextStyles.displayScaler(context),
                   style: t.lead,
                 ),

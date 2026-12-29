@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
@@ -50,7 +49,7 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: CntEntrance.rise(child: _Lead(widget.view)),
+            child: _Lead(widget.view),
           ),
         ),
         for (final (title, items, from) in [

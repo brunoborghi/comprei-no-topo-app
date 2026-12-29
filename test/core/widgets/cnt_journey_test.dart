@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/charts/cnt_mini_bars.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_month_dots.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_timeline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -209,6 +210,44 @@ void main() {
       find.byType(CntJourneyHead, skipOffstage: false).evaluate().length,
       lessThan(30),
     );
+  });
+
+  testWidgets('o ano de um só marco não encosta no divisor seguinte', (
+    tester,
+  ) async {
+    final privacy = await testPrivacy();
+    addTearDown(privacy.close);
+    CntJourneyEntry entry(String title) => CntJourneyEntry(
+      group: CntJourneyGroup.marks,
+      title: title,
+      date: '01 jan',
+    );
+    await tester.pumpWidget(
+      cntApp(
+        SizedBox(
+          height: 700,
+          child: CustomScrollView(
+            slivers: [
+              CntJourneyTimeline([
+                (year: 2026, title: null, entries: [entry('A'), entry('B')]),
+                (year: 2025, title: null, entries: [entry('C')]),
+                (year: 2023, title: null, entries: [entry('D')]),
+              ]),
+            ],
+          ),
+        ),
+        privacy: privacy,
+        still: true,
+      ),
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(
+      tester.getTopLeft(find.byType(CntDivider).last).dy -
+          tester.getBottomLeft(find.text('2025')).dy,
+      greaterThanOrEqualTo(CntSpace.x8),
+    );
+    // Com mais marcos, o ano não afasta o primeiro do segundo.
+    expect(top('B') - top('A'), lessThan(top('D') - top('C')));
   });
 
   testWidgets('o palco dá a volta e lê a frase inteira', (tester) async {

@@ -145,20 +145,23 @@ void main() {
   });
 
   testWidgets('Sem próximo degrau e sem ativos', (tester) async {
-    await show(
-      tester,
-      tab(
-        view: JourneyIncomeView(
-          averageBrl: 300,
-          steps: journeyIncome.steps.sublist(0, 2),
-          lastCovered: 1,
-          climb: 0,
-          next: null,
-          snowball: const [],
+    for (final playful in [true, false]) {
+      await show(
+        tester,
+        tab(
+          view: JourneyIncomeView(
+            averageBrl: 300,
+            steps: journeyIncome.steps.sublist(0, 2),
+            lastCovered: 1,
+            climb: 0,
+            next: null,
+            snowball: const [],
+          ),
         ),
-      ),
-    );
-    expect(find.text('Todos os degraus cobertos'), findsOneWidget);
+        playful: playful,
+      );
+      expect(find.text('Todos os degraus cobertos'), findsOneWidget);
+    }
     expect(find.text('Bola de neve'), findsNothing);
   });
 

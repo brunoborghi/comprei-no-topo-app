@@ -10,6 +10,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
@@ -25,16 +26,29 @@ import 'package:material_ui/material_ui.dart';
 typedef JourneyShare = Future<bool> Function(String name, Uint8List png);
 
 /// A Travessia da carteira aberta. Observa a leitura que já está em memória e
-/// não faz nenhuma requisição. Cada titular tem o seu BLoC.
+/// não faz nenhuma requisição. Cada titular tem o seu BLoC. O que as abas novas
+/// mostram vem de [sources].
 class JourneyPage extends StatelessWidget {
   const JourneyPage({
     super.key,
     required this.share,
+    required this.onTabChanged,
+    required this.onOpenAsset,
+    this.tab,
+    this.sources = const JourneySources(),
     this.create = ScreenFactory.journeyBloc,
     this.now = DateTime.now,
   });
 
   final JourneyShare share;
+
+  /// A aba do endereço. Nula, vale a inicial.
+  final JourneyTab? tab;
+  final ValueChanged<JourneyTab> onTabChanged;
+
+  /// Abre o Raio-X do ativo.
+  final ValueChanged<String> onOpenAsset;
+  final JourneySources sources;
   final JourneyBloc Function() create;
   final DateTime Function() now;
 
@@ -55,15 +69,15 @@ class JourneyPage extends StatelessWidget {
             context.read<JourneyBloc>().add(journeyReading(view, now: now()));
           }
         },
-        child: _JourneyBody(share),
+        child: _JourneyBody(this),
       ),
     );
   }
 }
 
 class _JourneyBody extends StatefulWidget {
-  const _JourneyBody(this.share);
-  final JourneyShare share;
+  const _JourneyBody(this.page);
+  final JourneyPage page;
 
   @override
   State<_JourneyBody> createState() => _JourneyBodyState();
@@ -81,7 +95,7 @@ class _JourneyBodyState extends State<_JourneyBody> {
       final png = await journeyShareImage(context, year);
       // Quem saiu da página, ou trocou de conta, desistiu.
       if (!mounted) return;
-      sent = await widget.share('travessia-${year.year}.png', png);
+      sent = await widget.page.share('travessia-${year.year}.png', png);
     } on Exception {
       sent = false;
     } finally {
@@ -107,6 +121,10 @@ class _JourneyBodyState extends State<_JourneyBody> {
             context.read<JourneyBloc>().add(JourneyYearChanged(year)),
         onShare: _share,
         sharing: _sharing,
+        tab: widget.page.tab,
+        onTabChanged: widget.page.onTabChanged,
+        onOpenAsset: widget.page.onOpenAsset,
+        sources: widget.page.sources,
       ),
       JourneyLoading() => const _Waiting(JourneySkeleton()),
       JourneyFailure() => const _Waiting(PortfolioReadFailure()),

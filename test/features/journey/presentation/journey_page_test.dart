@@ -85,6 +85,8 @@ void main() {
             home: Scaffold(
               body: JourneyPage(
                 share: share ?? (_, _) async => true,
+                onTabChanged: (_) {},
+                onOpenAsset: (_) {},
                 create: () => JourneyBloc(const BuildJourney()),
                 now: () => journeyNow,
               ),

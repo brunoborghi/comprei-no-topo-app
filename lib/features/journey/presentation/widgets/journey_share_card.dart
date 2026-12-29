@@ -44,7 +44,9 @@ class _Card extends StatelessWidget {
       if (year.incomeGrowthPct case final growth?)
         (
           CntFormat.percent(growth, decimals: 0, showPlusSign: true),
-          'proventos sobre ${year.year - 1}',
+          // Um ano aberto é comparado até o mesmo dia do anterior.
+          'proventos sobre ${year.open ? 'o mesmo período de ' : ''}'
+              '${year.year - 1}',
         ),
       (CntFormat.plural(summits, 'mês', 'meses'), 'de novo topo'),
       if (year.investingYears > 0)
@@ -61,11 +63,7 @@ class _Card extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(item.$1, style: t.figure),
-              Text(
-                item.$2,
-                maxLines: 1,
-                style: t.caption.copyWith(color: c.textSecondary),
-              ),
+              Text(item.$2, style: t.caption.copyWith(color: c.textSecondary)),
             ],
           ),
         ),
@@ -107,6 +105,7 @@ class _Card extends StatelessWidget {
               children: [
                 for (var i = 0; i < stats.length; i += 2)
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: CntSpace.x5,
                     children: [
                       stat(stats[i]),

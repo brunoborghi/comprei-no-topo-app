@@ -21,7 +21,7 @@ final class IncomeStep extends Equatable {
 }
 ```
 
-- **Escada padrão**: 10%, 25%, 50%, 75% e 100% da renda mensal da meta de independência (`FireGoal`, `lib/features/portfolio/domain/entities/fire_goal.dart`, lida da carteira). Rótulos: "10% da meta" até "Meta de independência". Ids `goal-10`, `goal-25`, `goal-50`, `goal-75`, `goal-100`. Sem meta na leitura, a escada padrão não existe e a aba convida a criar degraus próprios.
+- **Escada padrão**: 10%, 25%, 50%, 75% e 100% da renda mensal da meta de independência (`FireGoal`, `lib/features/portfolio/domain/entities/fire_goal.dart`, lida da carteira). Rótulos: "10% da meta" até "Independência". Ids `goal-10`, `goal-25`, `goal-50`, `goal-75`, `goal-100`. Sem meta na leitura, a escada padrão não existe e a aba convida a criar degraus próprios.
 - **Degraus próprios**: no máximo 12. Ao criar, o formulário sugere rótulos ("Streaming", "Internet", "Conta de luz", "Mercado", "Aluguel"); o valor é sempre digitado pela pessoa. Rótulo duplicado é recusado.
 - A trilha mostra os dois conjuntos juntos, em ordem crescente de valor.
 
