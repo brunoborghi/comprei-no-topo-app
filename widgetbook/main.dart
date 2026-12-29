@@ -18,6 +18,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
+import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_journey_preview.dart';
 
@@ -306,6 +307,14 @@ List<WidgetbookNode> get _screens => [
           ),
       ],
     ),
+  WidgetbookComponent(
+    name: 'Travessia (protótipo)',
+    useCases: [
+      _case('Retrospectiva', const CatalogJourneyPage()),
+      _case('Valores ocultos', const CatalogJourneyPage(), masked: true),
+      _case('Cartão de compartilhar', const CatalogJourneyShareCard()),
+    ],
+  ),
   WidgetbookComponent(
     name: 'Entrada',
     useCases: [
