@@ -6,7 +6,6 @@
   },
   "radius": {
     "lib/core/widgets/cnt_chart_plot.dart": 1,
-    "lib/core/widgets/cnt_primitives.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/tax_document.dart": 2,
     "lib/widgetbook/direcao_cume_chart.dart": 1
   },

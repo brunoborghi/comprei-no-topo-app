@@ -12,15 +12,19 @@ final brandStories = <CatalogStory>[
   CatalogStory(
     'CntBrandMark',
     StoryFamily.brand,
-    'O logotipo. É o único lugar com gradiente.\n'
+    'O logotipo: a linha, o alfinete da compra e o nível do topo antigo.\n'
+        'Sem moldura. Muda de peso com o tamanho: micro, pequeno, padrão e '
+        'vitrine, que ganha a hachura do vale.\n'
         'Anima na abertura e enquanto a moldura espera uma resposta.',
     (_) => [
       (
-        'Três tamanhos',
+        'Quatro pesos',
         storyRow(const [
+          CntBrandMark(size: CntSize.logoXs),
           CntBrandMark(size: CntSize.logoSm),
           CntBrandMark(),
           CntBrandMark(size: CntSpace.x16),
+          CntBrandMark(size: 112),
         ]),
       ),
     ],
