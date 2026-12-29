@@ -142,15 +142,18 @@ void main() {
     expect(seen, [CntYearRingsView.rings, CntYearRingsView.list]);
   });
 
-  testWidgets('Oito anos: seis anéis, e a lista com todos', (tester) async {
+  testWidgets('Oito anos: quatro anéis, e a lista com todos', (tester) async {
     final handle = tester.ensureSemantics();
     final years = [
       for (var y = 2019; y <= 2026; y++) CntRingYear(y, List.filled(12, _a)),
     ];
     await show(tester, years: years);
-    expect(find.semantics.byLabel('Janeiro de 2020: aporte'), findsNothing);
-    expect(find.semantics.byLabel('Janeiro de 2021: aporte'), findsOne);
-    expect(find.textContaining('6 anos mais recentes'), findsOneWidget);
+    expect(find.semantics.byLabel('Janeiro de 2022: aporte'), findsNothing);
+    expect(find.semantics.byLabel('Janeiro de 2023: aporte'), findsOne);
+    expect(
+      find.text('Os 4 anos mais recentes. A lista mostra todos.'),
+      findsOneWidget,
+    );
     await tester.tap(asRings);
     await tester.pump();
     expect(find.semantics.byLabel('Janeiro de 2019: aporte'), findsOne);

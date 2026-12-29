@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart'
     show monthNames;
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_items.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
@@ -80,7 +79,7 @@ class CntYearRings extends StatefulWidget {
   /// Falso quando a entrada já aconteceu nesta visita.
   final bool animate;
 
-  static const maxRings = 6;
+  static const maxRings = 4;
 
   /// Largura mínima dos anéis como padrão.
   static const ringsMinWidth = 480.0;
@@ -231,6 +230,22 @@ CustomPainterSemantics _monthNode(
     sortKey: OrdinalSortKey(order.toDouble()),
   ),
 );
+
+/// Traço da folga: mais fino que o do aporte e grosso o bastante para não
+/// parecer um vão entre segmentos.
+const _graceStroke = CntSize.progress;
+
+/// Tracejado da folga, ajustado para começar e terminar num traço inteiro. Ao
+/// menos dois traços, para nunca parecer um aporte.
+Iterable<(double, double)> _graceDashes(double length) sync* {
+  final [dash, gap] = CntChartTheme.investedDash;
+  final count = math.max(2, ((length + gap) / (dash + gap)).round());
+  final unit = length / (count * (dash + gap) - gap);
+  for (var i = 0; i < count; i++) {
+    final from = i * (dash + gap) * unit;
+    yield (from, from + dash * unit);
+  }
+}
 
 /// As cores das três situações, iguais nos anéis e na lista.
 class _Inks extends Equatable {
@@ -458,7 +473,7 @@ class _RingsPainter extends CustomPainter {
       ..color = inks.off;
     final thin = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = CntStroke.focus
+      ..strokeWidth = _graceStroke
       ..color = inks.on;
     for (final (ring, year) in years.indexed) {
       final radius = g.radius(ring);
@@ -476,10 +491,7 @@ class _RingsPainter extends CustomPainter {
           case CntRingMonth.missed:
             canvas.drawArc(area, start, sweep, false, off);
           case CntRingMonth.grace:
-            for (final (a, b) in dashSpans(
-              sweep * radius,
-              CntChartTheme.averageDash,
-            )) {
+            for (final (a, b) in _graceDashes(sweep * radius)) {
               canvas.drawArc(
                 area,
                 start + a / radius,
@@ -678,11 +690,8 @@ class _YearRowPainter extends CustomPainter {
         case CntRingMonth.grace:
           final thin = Paint()
             ..color = inks.on
-            ..strokeWidth = CntStroke.focus;
-          for (final (a, b) in dashSpans(
-            mark.width,
-            CntChartTheme.averageDash,
-          )) {
+            ..strokeWidth = _graceStroke;
+          for (final (a, b) in _graceDashes(mark.width)) {
             canvas.drawLine(
               mark.centerLeft + Offset(a, 0),
               mark.centerLeft + Offset(b, 0),

@@ -85,8 +85,11 @@ final habitStories = <CatalogStory>[
     (_) => [
       ('Quatro anos', _rings(2023, _four, 25)),
       ('Um ano', _rings(2026, const ['nnasaaaaaaaa'], 8)),
-      ('Seis anos', _rings(2021, _eight.sublist(2), 25)),
-      ('Oito anos, só os seis mais recentes', _rings(2019, _eight, 25)),
+      (
+        'Seis anos, só os quatro mais recentes',
+        _rings(2021, _eight.sublist(2), 25),
+      ),
+      ('Oito anos, só os quatro mais recentes', _rings(2019, _eight, 25)),
       (
         'Ano corrente incompleto',
         _rings(2024, const [

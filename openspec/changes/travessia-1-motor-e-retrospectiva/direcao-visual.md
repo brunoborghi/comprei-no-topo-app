@@ -30,7 +30,7 @@ Substitui a regra anterior de "nenhum componente novo em `lib/core/widgets`". Ca
 | `CntCrossingFrame` | 2 | Peça do museu: curva do preço desde a compra, nível tracejado no preço pago, alfinete no dia da compra, ponto no último preço. A área entre a curva e o nível é preenchida: abaixo do nível, o vale; acima, o ganho. |
 | `CntIncomeStairs` | 3 | Escada da renda: um patamar por degrau, o trecho coberto em linha cheia com a área preenchida, o restante tracejado, e o ponto "Você está aqui" na subida para o próximo degrau. |
 | `CntProgressRing` | 3 | Anel de progresso com o percentual no centro. |
-| `CntYearRings` | 4 | Anéis de aporte: um anel por ano, o mais antigo no centro, doze segmentos por anel, três estados (aporte, folga, sem aporte), iniciais dos meses por fora e a sequência atual no centro. |
+| `CntYearRings` | 4 | Anéis de aporte: um anel por ano, no máximo os 4 mais recentes, o mais antigo no centro, doze segmentos por anel, três estados (aporte, folga, sem aporte), iniciais dos meses por fora e a sequência atual no centro. |
 | `CntStepRail` | 4 | Trilho de passos numerados ligados por uma linha (o roteiro do fechamento). |
 
 `CntSummitChart` é estendido na mudança 2 (seção 5). Se um componente equivalente já existir em `lib/core/widgets`, estenda-o em vez de criar outro, e registre em Desvios.
