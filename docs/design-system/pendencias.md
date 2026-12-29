@@ -112,3 +112,11 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 - A mudança aberta `ux-experiencia-clara` perdeu o bloco `MODIFIED "Chrome grafite no tema claro"`: ele repunha a moldura grafite no tema claro, que a `ds-cume` trocou pela moldura clara por decisão do responsável, e passou a reprovar a validação. Ela ainda traz `ADDED "Temas grafite sóbrio e claro neutro"`, requisito que agora já existe na especificação: o arquivamento dela vai recusar esse delta até ele ser retirado ou virar `MODIFIED`.
 - `openspec validate --all --strict` reprova 21 itens que já reprovavam em `main` antes do arquivamento (especificações antigas sem o formato estrito). Nenhum vem desta mudança.
 - As imagens de referência em `test/golden` são as do Linux do CI. Em Windows, 83 delas diferem na suavização de borda.
+
+## Marca Travessia (29/12/2026)
+
+A mudança `marca-travessia` foi arquivada em `openspec/changes/archive/2026-12-29-marca-travessia/` com três tarefas abertas:
+
+- 9: conferir a marca nas molduras grafite do catálogo (`lib/widgetbook/direcao_cume.dart`), que ainda usam as cores do tema claro.
+- 11: ícone adaptativo do Android (primeiro plano, fundo e versão de uma cor), hoje inexistente.
+- 12: assinatura com o nome alinhada pela tipografia (`design.md` da mudança).
