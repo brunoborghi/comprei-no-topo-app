@@ -99,6 +99,7 @@
         "classTargets": { "dart": "Map<String, double>", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },
         "targetRevision": { "dart": "int", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },
         "cerradoNotes": { "dart": "Map<String, int>", "required": false },
+        "journey": { "dart": "Map<String, dynamic>", "required": false },
         "watchlistIds": { "dart": "List<String>", "required": false, "maxItems": 100 },
         "compareTickers": { "dart": "List<String>", "required": false, "maxItems": 8 },
         "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
