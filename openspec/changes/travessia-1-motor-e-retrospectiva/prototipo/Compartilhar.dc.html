@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cartão de compartilhar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#AF97FF}a:hover{color:#C9B8FF}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; overflow: hidden; background: #0E0E12; color: #F2F2F5; font-family: 'IBM Plex Sans', sans-serif">
+
+<svg aria-hidden="true" viewBox="0 0 1080 484" style="position: absolute; left: 0; top: 430px; width: 1080px; height: 484px">
+
+<line x1="0" y1="{{ topY }}" x2="1080" y2="{{ topY }}" stroke="#A3A3B0" stroke-width="2" stroke-dasharray="4 12"/>
+<path d="{{ linePath }}" fill="none" stroke="#AF97FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<sc-for list="{{ pins }}" as="p" hint-placeholder-count="7">
+<span aria-hidden="true" style="position: absolute; left: {{ p.left }}; top: {{ p.top }}; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center">
+<span style="width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: {{ p.bg }}; color: #0E0E12"><svg width="20" height="20" viewBox="0 0 12 12"><path d="{{ p.glyph }}" fill="currentColor"/></svg></span>
+<span style="width: 3px; height: {{ p.stem }}; background: {{ p.bg }}"></span>
+<span style="width: 12px; height: 12px; margin-bottom: -6px; border-radius: 999px; background: {{ p.bg }}"></span>
+</span>
+</sc-for>
+<span aria-hidden="true" style="position: absolute; left: {{ endLeft }}; top: {{ endTop }}; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 999px; background: #F2F2F5; box-shadow: 0 0 0 10px rgba(175,151,255,.16)"></span>
+
+<div style="position: absolute; left: 88px; right: 88px; top: 80px; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 14px">
+<svg aria-hidden="true" width="40" height="40" viewBox="0 0 28 28" fill="none"><path d="M3 22 L9 16 L13 19 L19 9 L25 12" stroke="#AF97FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 9V3" stroke="#AF97FF" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="9" r="3" fill="#AF97FF"/></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Comprei no Topo</span>
+</div>
+<span style="font-size: 22px; letter-spacing: .12em; text-transform: uppercase; color: #A3A3B0">Travessia</span>
+</div>
+
+<h1 style="position: absolute; left: 80px; top: 140px; margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 300px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">2026</h1>
+
+<div style="position: absolute; left: 88px; right: 88px; bottom: 88px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 64px">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #2B2B34; padding-top: 24px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">12 de 12</span>
+<span style="font-size: 28px; color: #A3A3B0">meses com aporte</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #2B2B34; padding-top: 24px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">+38%</span>
+<span style="font-size: 28px; color: #A3A3B0">de proventos sobre 2025</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #2B2B34; padding-top: 24px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">6 meses</span>
+<span style="font-size: 28px; color: #A3A3B0">de novo topo do patrimônio</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #2B2B34; padding-top: 24px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">3 anos</span>
+<span style="font-size: 28px; color: #A3A3B0">investindo</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":1350}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const r = (n) => Math.round(n * 10) / 10;
+    const vals = [124, 129, 134, 131, 122, 118, 127, 136, 142, 150.4, 149, 148.3];
+    const X = (i) => 60 + (i / 11) * 940, Y = (q) => 480 - ((q - 110) / 40.4) * 280;
+    const pts = vals.map((q, i) => [X(i), Y(q)]);
+    let d = 'M' + r(pts[0][0]) + ' ' + r(pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ' C' + r(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + r(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + r(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + r(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + r(p2[0]) + ' ' + r(p2[1]);
+    }
+    const tri = 'M6 1.5 L11 10.5 H1 Z', dot = 'M6 2a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z', dia = 'M6 1 L11 6 L6 11 L1 6 Z';
+    const pins = [[2, dot, '#F2F2F5', 40], [4, dot, '#F2F2F5', 96], [5, tri, '#AF97FF', 40], [7, dot, '#F2F2F5', 96], [8, tri, '#AF97FF', 40], [9, tri, '#AF97FF', 110], [10, dia, '#5FD39A', 40]]
+      .map(([i, glyph, bg, stem]) => ({ glyph, bg, stem: stem + 'px', left: X(i) + 'px', top: (430 + Y(vals[i])) + 'px' }));
+    return {
+      linePath: d, areaPath: d + ' L' + X(11) + ' 484 L' + X(0) + ' 484 Z', topY: Y(150.4),
+      pins, endLeft: X(11) + 'px', endTop: (430 + Y(148.3)) + 'px',
+    };
+  }
+}
+</script>
+</body>
+</html>
