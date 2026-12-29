@@ -214,7 +214,7 @@ Use `app` para ligar implementações a contratos tipados. A DI registra os BLoC
 
 ## Travessia
 
-A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória e ganha os marcos de topos quando os preços chegam. Uma aba sem fonte não aparece, porque o vazio dela afirmaria uma ausência que ninguém apurou: hoje é o caso de Hábitos. A nota com os próximos passos também espera uma fonte.
+A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória e ganha os marcos de topos quando os preços chegam. Uma aba sem fonte não aparece, porque o vazio dela afirmaria uma ausência que ninguém apurou. A nota com os próximos passos ainda espera uma fonte.
 
 | Pedido | Onde alterar |
 | --- | --- |
@@ -228,11 +228,14 @@ A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos
 | Mudar o espaço da Travessia em outra tela | `recall` em `PortfolioOverviewPage` e `nextStep` em `DividendsLedgerPage`, preenchidos em `lib/app`. O espaço traz o próprio respiro: vazio, não ocupa altura. |
 | Mudar a regra de travessia ou de queda | [`readCrossings` e `readDrops`](../lib/features/assets/domain/services/purchase_crossing.dart), do domínio de Ativos, usadas também pelo Raio-X. |
 | Mudar quais ativos são avaliados | [`tickersWithPurchases`](../lib/features/journey/domain/services/journey_tops_reading.dart). |
+| Mudar a regra da constância | [`ContributionStreak`](../lib/features/journey/domain/services/contribution_streak.dart), função pura sobre os saldos mensais. Nada é gravado. |
+| Mudar o que um fechamento mostra ou guarda | [`PrepareMonthClosing`](../lib/features/journey/domain/usecases/prepare_month_closing.dart) e [`ClosingRecord`](../lib/features/journey/domain/entities/month_closing.dart). O registro não leva reais nem quantidades. Um campo novo muda antes o contrato e as regras do banco. |
+| Mudar a leitura da situação do imposto | [`taxGuideOf`](../lib/features/explore_fire_tax/domain/services/tax_guide.dart), do domínio de Imposto de Renda, usada pela tela de IR e pelo fechamento. |
 | Mudar a lembrança da Visão geral | [`JourneyRecall.pick`](../lib/features/journey/domain/services/journey_recall.dart). O `id` guardado no aparelho não leva ticker, valor nem data de compra. |
 
 A aba é montada quando é aberta pela primeira vez e continua montada, para não perder a escolha nem repetir a entrada dos grafismos.
 
-Marcos, retrospectiva e lembrança não fazem requisição. A leitura de rede é uma só, para as abas Linha e Topos e o alto da página, por [`LoadJourneyCandles`](../lib/features/journey/domain/usecases/load_journey_candles.dart):
+Marcos, retrospectiva e constância não fazem requisição. Os preços têm uma leitura só, para as abas Linha e Topos e o alto da página, por [`LoadJourneyCandles`](../lib/features/journey/domain/usecases/load_journey_candles.dart):
 
 - **Dono.** [`JourneyTopsCubit`](../lib/features/journey/presentation/bloc/journey_tops_cubit.dart), criado e encerrado por `JourneyTopsHost`. Começa com a tela visível e a carteira completa. Nenhuma aba espera por ela para abrir, só o conteúdo de Topos.
 - **Frequência.** Uma leitura por sessão, sem timer nem repetição automática. "Reavaliar" e "Tentar de novo" são ações da pessoa.
@@ -240,7 +243,14 @@ Marcos, retrospectiva e lembrança não fazem requisição. A leitura de rede é
 - **Memória.** Guarda a avaliação de cada ativo, e não as velas, para um titular, uma geração da sessão e uma revisão do livro. Nada vai para o aparelho.
 - **Descarte.** Sair da tela, cobri-la com um painel, trocar de titular ou perder a sessão cancela o que está pendente. A volta pede só o que falta. A resposta de outra sessão é descartada.
 
-Do Firestore, a Travessia lê só os degraus próprios da renda, uma vez por sessão, por `JourneySettingsRepository`. Eles também viram marcos: a página refaz a história quando mudam. Se a leitura falha, a aba Renda avisa, e o cartão "Próximo degrau" de Proventos some. Se só uma releitura falha, valem os últimos confirmados. No aparelho fica só a lista de lembranças dispensadas (`comprei_no_topo_journey_seen`), por titular. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
+O roteiro do fechamento lê o relatório fiscal do ano do mês, por `QueryTaxReport`:
+
+- **Dono.** [`JourneyClosingCubit`](../lib/features/journey/presentation/bloc/journey_closing_cubit.dart), criado e encerrado com o roteiro aberto. Não compartilha a instância da tela de IR.
+- **Frequência.** Só ao chegar ao passo Imposto. O que já foi conferido não é lido de novo no mesmo roteiro.
+- **Custo.** Um relatório anual da API por fechamento. A aba Hábitos e a Visão geral não o pedem.
+- **Descarte.** Sair do passo, seguir adiante ou fechar o roteiro cancela a leitura. Só a situação do mês é guardada. Falha, cancelamento, mês incompleto ou fechamento provisório ficam "A conferir".
+
+Do Firestore, a Travessia lê os degraus próprios da renda e os meses fechados, no mesmo documento e uma vez por sessão, por `JourneySettingsRepository`. A Visão geral só faz essa leitura do dia 1 ao dia 10, se o aviso do fechamento não foi dispensado. Um fechamento é gravado em transação e só aparece depois da confirmação do servidor. Degraus e fechamentos também viram marcos: a página refaz a história quando mudam. Se a leitura falha, a aba Hábitos mantém a constância e avisa, a aba Renda avisa, e o cartão "Próximo degrau" de Proventos some. Se só uma releitura falha, valem os últimos confirmados. No aparelho fica só a lista de lembranças dispensadas e de fins de sequência já mostrados (`comprei_no_topo_journey_seen`), por titular. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
 
 Sem a história inteira não há marco: a página mostra "Histórico parcial". A imagem de compartilhar não tem reais, quantidades nem tickers, e é entregue pelo contrato `TransferFiles`, ligado em [`lib/app/journey.dart`](../lib/app/journey.dart). Nenhuma funcionalidade importa `journey`. Ver os [testes](../test/features/journey).
 

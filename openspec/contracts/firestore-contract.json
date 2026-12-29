@@ -99,7 +99,27 @@
         "classTargets": { "dart": "Map<String, double>", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },
         "targetRevision": { "dart": "int", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },
         "cerradoNotes": { "dart": "Map<String, int>", "required": false },
-        "journey": { "dart": "Map<String, dynamic>", "required": false },
+        "journey": {
+          "dart": "Map<String, dynamic>",
+          "required": false,
+          "notes": "Travessia. Sem valores da carteira, quantidades nem totais. As regras do banco nomeado ficam no repositório da API: ver regras-firestore.md em openspec/changes/travessia-3-trilha-da-renda e travessia-4-habitos.",
+          "properties": {
+            "incomeSteps": { "dart": "List<Map<String, dynamic>>", "required": false, "maxItems": 12 },
+            "closings": {
+              "dart": "Map<String, Map<String, dynamic>>",
+              "required": false,
+              "maxItems": 60,
+              "notes": "Meses fechados, com a chave AAAA-MM. Uma transação acrescenta um mês e remove os mais antigos acima de 60. Um mês fechado não muda.",
+              "properties": {
+                "closedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true, "notes": "Hora do servidor na gravação." },
+                "balanced": { "dart": "bool?", "required": false },
+                "maxGapPp": { "dart": "double?", "required": false, "unit": "pontos percentuais", "minimum": 0, "maximum": 100 },
+                "darf": { "dart": "String?", "required": false, "enumValues": ["paid", "due", "below", "none"] },
+                "magic": { "dart": "List<String>", "required": false, "maxItems": 60, "notes": "Tickers com letras maiúsculas, números, ponto e hífen, até 20 caracteres." }
+              }
+            }
+          }
+        },
         "watchlistIds": { "dart": "List<String>", "required": false, "maxItems": 100 },
         "compareTickers": { "dart": "List<String>", "required": false, "maxItems": 8 },
         "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },

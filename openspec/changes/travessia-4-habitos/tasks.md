@@ -8,26 +8,26 @@
 - [x] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Constância
-- [ ] 1.1 `contribution_streak.dart` com as regras de `design.md` 1. Testes: folga única, duas folgas em 12 meses, dois meses seguidos sem aporte, mês corrente sem aporte, lacuna de um mês e de dois, retirada no mês.
-- [ ] 1.2 `JourneyKind.contributionStreak` no motor (teste dos limiares 6, 12, 24 e do passo de 12).
+- [x] 1.1 `contribution_streak.dart` com as regras de `design.md` 1. Testes: folga única, duas folgas em 12 meses, dois meses seguidos sem aporte, mês corrente sem aporte, lacuna de um mês e de dois, retirada no mês.
+- [x] 1.2 `JourneyKind.contributionStreak` no motor (teste dos limiares 6, 12, 24 e do passo de 12).
 
 ## 2. Fechamento
-- [ ] 2.1 Regra de situação do imposto movida para o domínio de `explore_fire_tax`, com a tela de IR inalterada (os testes atuais da tela passam sem mudança).
-- [ ] 2.2 Caso de uso `PrepareMonthClosing`: monta os quatro passos a partir da carteira e do relatório fiscal. Testes: sem metas por classe, relatório provisório, falha do relatório, mês fora da janela (M−2).
+- [x] 2.1 Regra de situação do imposto movida para o domínio de `explore_fire_tax`, com a tela de IR inalterada (os testes atuais da tela passam sem mudança).
+- [x] 2.2 Caso de uso `PrepareMonthClosing`: monta os quatro passos a partir da carteira e do relatório fiscal. Testes: sem metas por classe, relatório provisório, falha do relatório, mês fora da janela (M−2).
 - [ ] 2.3 Contrato Firestore com `journey.closings`; as regras do repositório da API mudam conforme `regras-firestore.md`. Sem acesso a ele, parar e avisar o responsável.
-- [ ] 2.4 `closeMonth` no repositório e no adaptador. Testes: mês já fechado é recusado, `incomeSteps` preservado, corte em 60 meses, sem rede devolve falha, conta A → troca → conta B.
-- [ ] 2.5 Quatro `JourneyKind` de fechamento no motor (testes: nulo interrompe a sequência, Magic Number só no primeiro fechamento em que aparece).
+- [x] 2.4 `closeMonth` no repositório e no adaptador. Testes: mês já fechado é recusado, `incomeSteps` preservado, corte em 60 meses, sem rede devolve falha, conta A → troca → conta B.
+- [x] 2.5 Quatro `JourneyKind` de fechamento no motor (testes: nulo interrompe a sequência, Magic Number só no primeiro fechamento em que aparece).
 
 ## 3. Interface
-- [ ] 3.1 Roteiro do fechamento em painel, com os quatro passos e o resumo.
-- [ ] 3.2 Aba Hábitos: cartão do fechamento, constância com o calendário, sequências, e os estados de `design.md` 5. Filtro "Hábitos" na aba Linha, se existir.
-- [ ] 3.3 Aviso do fechamento na linha de lembrança, se `travessia-2` estiver aplicada.
-- [ ] 3.4 Textos nas duas vozes; `Semantics` do calendário; valores ocultos no passo de proventos.
-- [ ] 3.5 Testes de widget em 390, 768, 1200 e 1440 px, nos dois temas, com teclado no roteiro.
+- [x] 3.1 Roteiro do fechamento em painel, com os quatro passos e o resumo.
+- [x] 3.2 Aba Hábitos: cartão do fechamento, constância com o calendário, sequências, e os estados de `design.md` 5. Filtro "Hábitos" na aba Linha, se existir.
+- [x] 3.3 Aviso do fechamento na linha de lembrança, se `travessia-2` estiver aplicada.
+- [x] 3.4 Textos nas duas vozes; `Semantics` do calendário; valores ocultos no passo de proventos.
+- [x] 3.5 Testes de widget em 390, 768, 1200 e 1440 px, nos dois temas, com teclado no roteiro.
 
 ## 4. Especificação e verificação
-- [ ] 4.1 `openspec validate travessia-4-habitos --strict` válido.
-- [ ] 4.2 `docs/arquitetura-e-design.md`: dono, custo e descarte da leitura fiscal do fechamento.
+- [x] 4.1 `openspec validate travessia-4-habitos --strict` válido.
+- [x] 4.2 `docs/arquitetura-e-design.md`: dono, custo e descarte da leitura fiscal do fechamento.
 - [ ] 4.3 Comandos de `tool/contracts/README.md`, todos verdes.
 - [ ] 4.4 Capturas em `evidencias/` e conferência manual: fechar um mês na Web e ver o mês fechado no celular.
 
@@ -50,3 +50,20 @@ Etapa 0:
 - **Atalhos do roteiro.** Saem do roteiro e quem o abriu decide o destino. No catálogo, um aviso diz para onde iriam.
 - **Estados que faltam.** Sem histórico, fechamentos não lidos, gravando, falha e mês fechado em outro aparelho são da tarefa 3.2.
 - **Capturas.** Mostram só o corpo da aba, sem o cabeçalho, as abas e a moldura do app. As de 200% e as do roteiro estão só na voz seca.
+
+Tarefas 1 a 4:
+
+- **2.3 em aberto.** O contrato do app descreve `journey.closings`. As regras do banco estão especificadas, mas não publicadas na API: até lá a gravação é recusada, o roteiro mostra a falha e o mês continua aberto. A referência de `tool/contracts` mudou só nos resumos `users` e `store`, refeitos pela função do verificador.
+- **4.3 em aberto.** `check.cjs --api` e a suíte `integration` não foram executados: dependem da API irmã, que está em outro branch.
+- **4.4 em aberto.** As capturas estão em `evidencias/motor/`. A conferência manual entre Web e celular depende das regras publicadas.
+- **Aporte zero e sem informação.** `WealthHistory` devolvia nulo nos dois casos, e a regra da lacuna precisa separá-los. Agora zero é um mês informado sem entrada (inclusive retirada), e nulo é falta de informação. Os gráficos do topo continuam sem marca nos dois casos.
+- **Folga na contagem.** Entra na sequência quando vem outro aporte depois dela. Um marco que cairia na folga vale a partir desse aporte. Dois meses seguidos sem aporte desfazem a folga do primeiro.
+- **Marco no mês corrente.** A data seria o fim do mês, no futuro: até lá, vale o dia de hoje.
+- **Relatório provisório.** É `settlement.provisional`, que a API já envia e a tela de IR não usa. O fechamento guarda nulo e mostra "A conferir", mesmo quando a tela de IR diz "Sem DARF". O mesmo vale se o relatório não chega ao fim do mês.
+- **Sem metas por classe.** Quem nunca gravou metas recebe as sugeridas do app. Elas não contam como metas da pessoa: valem só com `targetRevision` maior que zero ou valores diferentes dos sugeridos. Sem o preço de um ativo, os pesos ficam "A conferir".
+- **Dois meses na janela.** O cartão oferece M e, em segundo plano, M−1. Um mês anterior ao começo da carteira não é oferecido. M−1 fechado depois de M entra na sequência, e o marco leva a última data.
+- **Alocação e Magic Number de M−1.** São os do momento do fechamento, não os do fim do mês fechado.
+- **Sequência encerrada.** "Aparece uma vez" foi lido ao pé da letra: na primeira visita à aba, e não volta neste aparelho (`streak-ended/<aaaa-mm>`). Um mês isolado não conta como sequência. A maior sequência continua visível.
+- **Sem aportes no histórico.** Só o cartão da constância fica vazio. O fechamento continua disponível.
+- **Leitura na Visão geral.** O aviso precisa saber se o mês foi fechado. A leitura da conta só acontece do dia 1 ao dia 10 e enquanto o aviso não foi dispensado. Se falha, não há aviso. O toque abre a aba Hábitos.
+- **Avançar no passo Imposto** antes da resposta cancela a leitura e deixa "A conferir". Voltar ao passo lê de novo.
