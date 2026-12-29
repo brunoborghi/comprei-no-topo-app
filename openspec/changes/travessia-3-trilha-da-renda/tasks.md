@@ -1,10 +1,10 @@
 # Tarefas
 
 ## 0. Aprovação visual (antes de qualquer outra tarefa)
-- [ ] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e, em `../travessia-1-motor-e-retrospectiva/prototipo/`, `Main.dc.html` (aba Renda) e `Lembranca.dc.html`.
-- [ ] 0.2 `CntIncomeStairs` e `CntProgressRing`, com história e imagens de referência (casos: 2, 7 e 12 degraus; nenhum coberto; todos cobertos).
-- [ ] 0.3 Aba Renda e cartão "Próximo degrau" montados com os dados fictícios do protótipo, sem carteira e sem Firestore.
-- [ ] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
+- [x] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e, em `../travessia-1-motor-e-retrospectiva/prototipo/`, `Main.dc.html` (aba Renda) e `Lembranca.dc.html`.
+- [x] 0.2 `CntIncomeStairs` e `CntProgressRing`, com história e imagens de referência (casos: 2, 7 e 12 degraus; nenhum coberto; todos cobertos).
+- [x] 0.3 Aba Renda e cartão "Próximo degrau" montados com os dados fictícios do protótipo, sem carteira e sem Firestore.
+- [x] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
 - [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Contrato e regras (antes de qualquer tela)
@@ -42,4 +42,13 @@
 - Com valores ocultos, nenhum valor de degrau aparece, e os percentuais aparecem.
 
 ## Desvios
-(preencher na execução)
+Etapa 0:
+
+- **Texto pequeno na história.** Era a história: um palco de 1200 px encolhido para a prancha de 800. A escada agora é mostrada no tamanho real e rola.
+- **"Coberto · mar 2024" em duas linhas.** Era o componente: a coluna mínima não contava a situação. Agora conta, e a escada rola também quando as situações não cabem em uma linha, mesmo acima de 900 px e com até 8 degraus. O recuo depois do texto e a folga das bordas caíram um passo da escala, para os sete degraus do protótipo caberem ao lado da barra lateral em 1440 px.
+- **Malha de pontos.** A escada usa `DotGridPainter`, o do palco. Só a troca não mudaria nada, porque a cor e o tamanho eram os mesmos (`borderFaint`): na escada, a cor passou a ser `borderStrong`. O palco da retrospectiva não mudou.
+- **Rótulo da meta.** As telas usam "Independência", como o protótipo. `design.md` 2 diz "Meta de independência".
+- **Renda média em cartaz.** Usa `posterSm` (60 e 44 px), o maior papel de dinheiro para um bloco. O protótipo usa 104 px.
+- **Ajuda da altura.** É uma frase sempre visível abaixo da escada, e não um balão.
+- **Todos os degraus cobertos.** `design.md` 8 não tem esse texto. Ficou "Todos os degraus cobertos", igual nas duas vozes.
+- **Capturas.** Mostram só o conteúdo, sem a moldura do app, as abas e o cabeçalho da Travessia. As de 1188 px são a largura do conteúdo numa janela de 1440 px com a barra lateral aberta. O cartão não muda com os valores ocultos: só tem percentual.
