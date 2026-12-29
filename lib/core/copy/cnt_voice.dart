@@ -158,6 +158,35 @@ final class CntVoiceCopy {
       ? 'Nada devendo ao Leão, pelos seus registros'
       : 'Pelos seus registros';
 
+  /// [months] seguidos, já com a folga.
+  String contributionStreak(int months) => playful
+      ? '$months meses seguidos. O boleto que lute'
+      : '$months meses seguidos com aporte';
+
+  /// Aparece uma vez, sem destaque.
+  String streakEnded(int months) => playful
+      ? '$months meses. Acontece nas melhores famílias'
+      : 'Sequência encerrada em $months meses';
+
+  String closingStreak(int months) => playful
+      ? '$months meses em dia. Quem diria'
+      : '$months meses fechados em sequência';
+
+  String balancedStreak(int months) =>
+      playful ? '$months meses no prumo' : '$months meses dentro da meta';
+
+  String get taxClear => playful
+      ? 'Doze meses sem dever nada ao Leão'
+      : '12 meses com o imposto em dia';
+
+  String magicNumber(String ticker) => playful
+      ? '$ticker já se paga sozinho'
+      : 'Magic Number atingido em $ticker';
+
+  /// Na lembrança da Visão geral, fora do contexto da aba.
+  String closingAvailable(String month) =>
+      playful ? monthOpen(month) : 'Fechamento de $month disponível';
+
   // Próximos passos da Travessia.
   String nextClosing(String month) =>
       playful ? monthOpen(month) : 'Fechar $month';

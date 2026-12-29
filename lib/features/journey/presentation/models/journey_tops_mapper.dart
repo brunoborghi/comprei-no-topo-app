@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/purchase_cro
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_memory.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_tops.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
@@ -93,6 +94,11 @@ JourneyTopsView journeyTopsView(
 }
 
 JourneyRecallView journeyRecallView(JourneyMemory memory) => switch (memory) {
+  ClosingMemory(:final id, :final month) => JourneyRecallView(
+    id: id,
+    group: CntJourneyGroup.habits,
+    text: (voice) => voice.closingAvailable(closingMonthName(month)),
+  ),
   PinMemory(:final id, :final pin) => () {
     final mark = JourneyMarkView.of(pin);
     return JourneyRecallView(id: id, group: mark.group, text: mark.title);

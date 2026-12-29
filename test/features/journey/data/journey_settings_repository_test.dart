@@ -10,6 +10,7 @@ import 'package:comprei_no_topo_app/features/journey/data/models/journey_setting
 import 'package:comprei_no_topo_app/features/journey/data/repositories/journey_settings_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_settings.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -43,6 +44,23 @@ class _Store implements JourneySettingsStore {
     verifySession();
     if (error case final error?) throw error;
     writes.add(decide(remote));
+    await afterCommit?.call();
+  }
+
+  final closings = <(String, ClosingWrite)>[];
+
+  @override
+  Future<void> writeClosing(
+    String owner,
+    String month, {
+    required void Function() verifySession,
+    required ClosingWrite Function(_Data? document) decide,
+  }) async {
+    verifySession();
+    await beforeCommit?.call();
+    verifySession();
+    if (error case final error?) throw error;
+    closings.add((month, decide(remote)));
     await afterCommit?.call();
   }
 }
@@ -264,6 +282,209 @@ void main() {
       expect(result.failureOrNull, isA<PermissionFailure>());
       expect(store.writes, isEmpty);
     });
+  });
+
+  group('fechamento', () {
+    const record = ClosingRecord(
+      balanced: true,
+      maxGapPp: 3.2,
+      tax: ClosingTax.paid,
+      magic: ['MXRF11'],
+    );
+    _Data closed(Iterable<String> months) => {
+      'ownerId': 'a',
+      'journey': {
+        'incomeSteps': [raw('s1', 'Conta de luz', 250)],
+        'closings': {
+          for (final month in months)
+            month: {'closedAt': Timestamp(1, 0), 'balanced': null},
+        },
+      },
+    };
+
+    test('lê o que está dentro do contrato e mantém o mês fechado', () {
+      final read = JourneySettingsModel.decode({
+        'ownerId': 'a',
+        'journey': {
+          'closings': {
+            '2026-11': {
+              'closedAt': Timestamp.fromDate(DateTime.utc(2026, 12, 3, 12)),
+              'balanced': true,
+              'maxGapPp': 3,
+              'darf': 'below',
+              'magic': ['MXRF11', 'x', 7],
+            },
+            '2026-10': {'balanced': 'sim', 'maxGapPp': 101, 'darf': 'x'},
+            '2026-13': <String, Object>{},
+            'x': <String, Object>{},
+          },
+        },
+      }, 'a').closings;
+      expect(read, [
+        const MonthClosing(month: '2026-10', closedAt: null),
+        MonthClosing(
+          month: '2026-11',
+          closedAt: DateTime.utc(2026, 12, 3, 12),
+          record: const ClosingRecord(
+            balanced: true,
+            maxGapPp: 3,
+            tax: ClosingTax.below,
+            magic: ['MXRF11'],
+          ),
+        ),
+      ]);
+    });
+
+    test('confirma, avisa as outras telas e preserva os degraus', () async {
+      store.remote = closed(['2026-10']);
+      final heard = repo.changes.first;
+      final result = await repo.closeMonth(
+        '2026-11',
+        record,
+        base: settings(const []),
+      );
+      final saved = result.dataOrNull!;
+      expect(saved.incomeSteps, [light]);
+      expect([for (final c in saved.closings) c.month], ['2026-10', '2026-11']);
+      expect(await heard, saved);
+      final (month, write) = store.closings.single;
+      expect(month, '2026-11');
+      expect(write.pruned, isEmpty);
+      expect(write.record, {
+        'balanced': true,
+        'maxGapPp': 3.2,
+        'darf': 'paid',
+        'magic': ['MXRF11'],
+      });
+      // O cache confirmado é o novo, e salvar degraus não o perde.
+      expect((await repo.read()).dataOrNull, saved);
+      store.remote = closed(['2026-10', '2026-11']);
+      final steps = await repo.saveSteps([light], base: saved);
+      expect(steps.dataOrNull!.closings, hasLength(2));
+    });
+
+    test('um mês já fechado é recusado e não muda', () async {
+      store.remote = closed(['2026-11']);
+      final result = await repo.closeMonth(
+        '2026-11',
+        record,
+        base: settings(const []),
+      );
+      expect(result.failureOrNull, isA<ConflictFailure>());
+      expect(store.closings, isEmpty);
+    });
+
+    test('guarda 60 meses e remove os mais antigos', () async {
+      final months = [
+        for (var i = 0; i < 60; i++) ClosingMonths.key(2026 * 12 + 9 - i),
+      ];
+      store.remote = closed(months);
+      final result = await repo.closeMonth(
+        '2026-11',
+        record,
+        base: settings(const []),
+      );
+      expect(store.closings.single.$2.pruned, [months.last]);
+      final kept = result.dataOrNull!.closings;
+      expect(kept, hasLength(60));
+      expect(kept.last.month, '2026-11');
+      expect(kept.first.month, isNot(months.last));
+    });
+
+    test('sem rede e com a regra ainda não publicada, falha', () async {
+      for (final code in ['unavailable', 'permission-denied']) {
+        store.error = FirebaseException(plugin: 'cloud_firestore', code: code);
+        final result = await repo.closeMonth(
+          '2026-11',
+          record,
+          base: settings(const []),
+        );
+        expect(result.failureOrNull, isNotNull);
+        expect(result.dataOrNull, isNull);
+      }
+      expect(store.closings, isEmpty);
+    });
+
+    test('recusa o conteúdo fora do contrato antes do servidor', () async {
+      for (final (month, record) in [
+        ('2026-13', record),
+        ('2026-11', const ClosingRecord(maxGapPp: 101)),
+        ('2026-11', const ClosingRecord(magic: ['mxrf11'])),
+        ('2026-11', ClosingRecord(magic: List.filled(61, 'MXRF11'))),
+      ]) {
+        final result = await repo.closeMonth(
+          month,
+          record,
+          base: settings(const []),
+        );
+        expect(result.failureOrNull, isA<ValidationFailure>());
+      }
+      expect(store.closings, isEmpty);
+    });
+
+    test('conta A, troca, conta B: nada chega à conta B', () async {
+      store
+        ..remote = closed(const [])
+        ..beforeCommit = () => signIn('b');
+      final before = await repo.closeMonth(
+        '2026-11',
+        record,
+        base: settings(const []),
+      );
+      expect(before.failureOrNull, isA<PermissionFailure>());
+      expect(store.closings, isEmpty);
+
+      signIn('a');
+      final heard = <JourneySettings>[];
+      final listening = repo.changes.listen(heard.add);
+      addTearDown(listening.cancel);
+      store
+        ..beforeCommit = null
+        ..afterCommit = () => signIn('b');
+      final during = await repo.closeMonth(
+        '2026-11',
+        record,
+        base: settings(const []),
+      );
+      expect(during.failureOrNull, isA<PermissionFailure>());
+      await pumpEventQueue();
+      expect(heard, isEmpty);
+    });
+  });
+
+  test('a transação do fechamento altera só o mês, a poda e a data', () async {
+    final firestore = _Firestore(), users = _Users(), doc = _Doc();
+    final transaction = _Transaction(), snapshot = _Snapshot();
+    registerFallbackValue(doc);
+    when(() => firestore.collection('users')).thenReturn(users);
+    when(() => users.doc('a')).thenReturn(doc);
+    when(() => transaction.get(doc)).thenAnswer((_) async => snapshot);
+    when(snapshot.data).thenReturn(document(null));
+    when(() => transaction.update(any(), any())).thenReturn(transaction);
+    when(() => firestore.runTransaction<void>(any())).thenAnswer((call) async {
+      final run =
+          call.positionalArguments.first as Future<void> Function(Transaction);
+      await run(transaction);
+    });
+    await JourneySettingsStore(firestore).writeClosing(
+      'a',
+      '2026-11',
+      verifySession: () {},
+      decide: (_) => (record: {'balanced': null}, pruned: ['2021-11']),
+    );
+    final data =
+        verify(() => transaction.update(doc, captureAny())).captured.single
+            as Map<Object, Object?>;
+    expect(data.keys, {
+      'journey.closings.2026-11',
+      'journey.closings.2021-11',
+      'updatedAt',
+    });
+    expect((data['journey.closings.2026-11']! as Map).keys, {
+      'balanced',
+      'closedAt',
+    });
+    expect(data['journey.closings.2021-11'], FieldValue.delete());
   });
 
   test('a transação altera só journey.incomeSteps e a data', () async {

@@ -155,6 +155,13 @@ class JourneyMarkView {
       JourneyKind.heldThroughDrop => voice.heldThroughDrop(_drop(pin)),
       JourneyKind.boughtTheDrop => voice.boughtTheDrop(_drop(pin)),
       JourneyKind.incomeStep => _stepTitle(pin, voice),
+      JourneyKind.contributionStreak => voice.contributionStreak(
+        pin.count ?? 0,
+      ),
+      JourneyKind.closingStreak => voice.closingStreak(pin.count ?? 0),
+      JourneyKind.balancedStreak => voice.balancedStreak(pin.count ?? 0),
+      JourneyKind.taxClear => voice.taxClear,
+      JourneyKind.magicNumber => voice.magicNumber(pin.ticker ?? ''),
     },
     amountBrl: pin.amountBrl,
     detail: switch (pin.kind) {
@@ -172,8 +179,18 @@ class JourneyMarkView {
         '${pin.ticker} · '
             '${CntFormat.plural(pin.count ?? 0, 'compra', 'compras')}',
       JourneyKind.incomeStep => 'Na média de 12 meses',
+      JourneyKind.contributionStreak ||
+      JourneyKind.closingStreak ||
+      JourneyKind.balancedStreak => _since(pin),
+      JourneyKind.taxClear => 'Pelos seus registros',
+      JourneyKind.magicNumber => 'No fechamento mensal',
     },
   );
+
+  static String? _since(JourneyPin pin) => switch (pin.since) {
+    final since? => 'Desde ${monthNames[since.month - 1]} de ${since.year}',
+    null => null,
+  };
 
   static String _drop(JourneyPin pin) =>
       CntFormat.percent((pin.pct ?? 0).abs(), decimals: 0);

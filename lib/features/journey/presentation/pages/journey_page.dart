@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
@@ -38,6 +39,7 @@ class JourneyPage extends StatelessWidget {
     this.tab,
     this.sources = const JourneySources(),
     this.ownSteps = const [],
+    this.closings = const [],
     this.create = ScreenFactory.journeyBloc,
     this.now = DateTime.now,
   });
@@ -54,6 +56,9 @@ class JourneyPage extends StatelessWidget {
 
   /// Os degraus da renda gravados na conta, que também viram marcos.
   final List<IncomeStep> ownSteps;
+
+  /// Os meses fechados na conta, de onde saem os marcos de hábito.
+  final List<MonthClosing> closings;
   final JourneyBloc Function() create;
   final DateTime Function() now;
 
@@ -80,7 +85,7 @@ class JourneyPage extends StatelessWidget {
   }
 
   JourneyPortfolioChanged _reading(PortfolioView view) =>
-      journeyReading(view, now: now(), ownSteps: ownSteps);
+      journeyReading(view, now: now(), ownSteps: ownSteps, closings: closings);
 }
 
 class _JourneyBody extends StatefulWidget {
@@ -98,7 +103,8 @@ class _JourneyBodyState extends State<_JourneyBody> {
   void didUpdateWidget(_JourneyBody old) {
     super.didUpdateWidget(old);
     final page = widget.page;
-    if (page.ownSteps != old.page.ownSteps) {
+    if (page.ownSteps != old.page.ownSteps ||
+        page.closings != old.page.closings) {
       context.read<JourneyBloc>().add(
         page._reading(context.read<PortfolioFeed>().state),
       );

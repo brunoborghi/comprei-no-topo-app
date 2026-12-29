@@ -5,7 +5,9 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
@@ -164,6 +166,10 @@ abstract class RegisterModule {
   @lazySingleton
   BuildIncomeTrail provideBuildIncomeTrail(MagicNumberService magic) =>
       BuildIncomeTrail(magic);
+
+  @lazySingleton
+  BuildHabits provideBuildHabits(MagicNumberService magic) =>
+      BuildHabits(PrepareMonthClosing(magic));
 
   @lazySingleton
   LoadDividendEvents provideLoadDividendEvents(

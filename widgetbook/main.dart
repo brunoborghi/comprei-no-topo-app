@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -383,6 +384,17 @@ List<WidgetbookNode> get _screens => [
           key: ValueKey('gaps'),
           closing: journeyClosingWithGaps,
         ),
+      ),
+      _case(
+        'Falha ao gravar o fechamento',
+        const CatalogJourneyHabits(
+          key: ValueKey('failure'),
+          failure: NetworkFailure(),
+        ),
+      ),
+      _case(
+        'Sequência encerrada, fechamentos não lidos',
+        const CatalogJourneyHabitsEnded(),
       ),
       _case('Com nota e próximos passos', const CatalogJourneyNote()),
       _case(

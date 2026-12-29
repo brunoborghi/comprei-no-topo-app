@@ -47,7 +47,7 @@ class _CatalogJourneyPageState extends State<CatalogJourneyPage> {
 
   void _close(BuildContext context) => openCatalogClosing(
     context,
-    journeyHabitsPrototype().closing,
+    journeyHabitsPrototype().closings!.latest!,
     () => setState(() => _closed = true),
   );
 

@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
@@ -27,11 +28,12 @@ Object journeyFields(PortfolioView view) => (
 );
 
 /// Traduz a leitura da carteira para o motor. [now] é o instante atual, e
-/// [ownSteps], os degraus gravados na conta.
+/// [ownSteps] e [closings], os degraus e os fechamentos gravados na conta.
 JourneyPortfolioChanged journeyReading(
   PortfolioView view, {
   DateTime? now,
   List<IncomeStep> ownSteps = const [],
+  List<MonthClosing> closings = const [],
 }) {
   final instant = now ?? DateTime.now();
   return JourneyPortfolioChanged(
@@ -39,7 +41,9 @@ JourneyPortfolioChanged journeyReading(
     authenticated: view.isAuthenticated,
     pending: view.pending,
     unavailable: view.unavailable,
-    input: view.summary == null ? null : _input(view, instant, ownSteps),
+    input: view.summary == null
+        ? null
+        : _input(view, instant, ownSteps, closings),
   );
 }
 
@@ -47,6 +51,7 @@ JourneyInput _input(
   PortfolioView view,
   DateTime now,
   List<IncomeStep> ownSteps,
+  List<MonthClosing> closings,
 ) {
   final snapshot = view.snapshot, dividends = snapshot.dividendsSummary;
   final entries = dividends?.entries ?? const [];
@@ -75,6 +80,7 @@ JourneyInput _input(
         ? null
         : JourneyInput.dayOf(entries.last.date),
     incomeSteps: IncomeStep.trail(snapshot.fire?.goal, ownSteps),
+    closings: closings,
     // A leitura só recebe revisão quando a API confirma a cobertura
     // (`coverage.complete`). Sem ela, a história pode estar cortada.
     complete: snapshot.revision != null,

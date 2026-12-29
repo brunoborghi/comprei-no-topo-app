@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/dividends/domain/services/income_status.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:equatable/equatable.dart';
@@ -26,6 +27,7 @@ final class JourneyInput extends Equatable {
     required DateTime now,
     this.incomeEntriesSince,
     this.incomeSteps = const [],
+    this.closings = const [],
   }) : now = DateTime.utc(now.year, now.month, now.day);
 
   final List<PortfolioTransactionEntity> transactions;
@@ -47,6 +49,9 @@ final class JourneyInput extends Equatable {
 
   /// Os degraus da trilha da renda, da meta e próprios.
   final List<IncomeStep> incomeSteps;
+
+  /// Os meses fechados, gravados na conta.
+  final List<MonthClosing> closings;
 
   /// A lista de proventos tem todos os pagamentos de [year].
   bool hasIncomeEntriesOf(int year) =>
@@ -80,6 +85,19 @@ final class JourneyInput extends Equatable {
     return date == null ? null : DateTime.utc(date.year, date.month, date.day);
   }
 
+  /// A mesma carteira com os fechamentos gravados.
+  JourneyInput withClosings(List<MonthClosing> closings) => JourneyInput(
+    transactions: transactions,
+    balances: balances,
+    incomeMonths: incomeMonths,
+    incomeEntries: incomeEntries,
+    complete: complete,
+    now: now,
+    incomeEntriesSince: incomeEntriesSince,
+    incomeSteps: incomeSteps,
+    closings: closings,
+  );
+
   @override
   List<Object?> get props => [
     transactions,
@@ -90,5 +108,6 @@ final class JourneyInput extends Equatable {
     now,
     incomeEntriesSince,
     incomeSteps,
+    closings,
   ];
 }

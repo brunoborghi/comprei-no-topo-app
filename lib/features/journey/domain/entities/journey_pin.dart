@@ -13,7 +13,12 @@ enum JourneyKind {
   topOvercome(JourneyGroup.tops),
   heldThroughDrop(JourneyGroup.tops),
   boughtTheDrop(JourneyGroup.tops),
-  incomeStep(JourneyGroup.marks);
+  incomeStep(JourneyGroup.marks),
+  contributionStreak(JourneyGroup.habits),
+  closingStreak(JourneyGroup.habits),
+  balancedStreak(JourneyGroup.habits),
+  taxClear(JourneyGroup.habits),
+  magicNumber(JourneyGroup.habits);
 
   const JourneyKind(this.group);
   final JourneyGroup group;

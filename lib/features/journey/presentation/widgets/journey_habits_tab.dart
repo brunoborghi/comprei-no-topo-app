@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_year_rings.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
@@ -23,12 +25,16 @@ class JourneyHabitsTab extends StatelessWidget {
     super.key,
     required this.view,
     required this.onClose,
+    this.onEndShown,
   });
 
   final JourneyHabitsView view;
 
-  /// Abre o roteiro do fechamento.
-  final VoidCallback onClose;
+  /// Abre o roteiro de um mês.
+  final ValueChanged<JourneyClosingView> onClose;
+
+  /// O fim da sequência apareceu na tela.
+  final VoidCallback? onEndShown;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -36,9 +42,17 @@ class JourneyHabitsTab extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: CntSpace.x4,
     children: [
-      _Constancy(view),
-      _Closing(view, onClose: onClose),
-      _Streaks(view),
+      if (view.contributedMonths == 0)
+        const CntEmptyState(
+          kind: CntEmptyKind.unavailable,
+          title: 'Nenhum aporte no histórico',
+        )
+      else
+        _Constancy(view, onEndShown: onEndShown),
+      if (view.closings case final closings?) ...[
+        _Closing(closings, onClose: onClose),
+        _Streaks(closings),
+      ],
     ],
   );
 }
@@ -49,9 +63,10 @@ double _room(BuildContext context, BoxConstraints box) =>
     box.maxWidth / math.max(1, MediaQuery.textScalerOf(context).scale(1));
 
 class _Constancy extends StatefulWidget {
-  const _Constancy(this.view);
+  const _Constancy(this.view, {this.onEndShown});
 
   final JourneyHabitsView view;
+  final VoidCallback? onEndShown;
 
   @override
   State<_Constancy> createState() => _ConstancyState();
@@ -60,6 +75,22 @@ class _Constancy extends StatefulWidget {
 class _ConstancyState extends State<_Constancy> {
   /// A apresentação escolhida no botão. Nulo segue a largura e o texto.
   CntYearRingsView? _chosen;
+
+  @override
+  void initState() {
+    super.initState();
+    _tell();
+  }
+
+  @override
+  void didUpdateWidget(_Constancy old) {
+    super.didUpdateWidget(old);
+    if (widget.view.endedStreak != old.view.endedStreak) _tell();
+  }
+
+  void _tell() {
+    if (widget.view.endedStreak != null) widget.onEndShown?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -143,9 +174,11 @@ class _ConstancyState extends State<_Constancy> {
             children: [
               Text('Constância', style: t.label),
               Text(
-                streak == 1
-                    ? '1 mês seguido com aporte'
-                    : '$streak meses seguidos com aporte',
+                switch (streak) {
+                  0 => 'Nenhuma sequência em andamento',
+                  1 => '1 mês seguido com aporte',
+                  _ => '$streak meses seguidos com aporte',
+                },
                 textScaler: CntTextStyles.displayScaler(context),
                 style: t.posterSm,
               ),
@@ -154,6 +187,14 @@ class _ConstancyState extends State<_Constancy> {
         ),
         if (widget.view.graceMonth case final month?)
           Text(CntVoice.of(context).graceUsed(month), style: t.bodyStrong),
+        if (widget.view.endedStreak case final months?)
+          Text(CntVoice.of(context).streakEnded(months), style: t.body),
+        if (widget.view.longest > streak)
+          Text(
+            'Maior sequência: '
+            '${CntFormat.plural(widget.view.longest, 'mês', 'meses')}',
+            style: t.bodyStrong,
+          ),
         CntReadingWidth(
           child: Text(
             _explain(shown),
@@ -191,13 +232,13 @@ Color _off(CntColors c) => c.highContrast ? c.borderStrong : c.borderSubtle;
 class _Closing extends StatelessWidget {
   const _Closing(this.view, {required this.onClose});
 
-  final JourneyHabitsView view;
-  final VoidCallback onClose;
+  final JourneyClosingsView view;
+  final ValueChanged<JourneyClosingView> onClose;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText, voice = CntVoice.of(context);
-    final month = view.closing.month;
+    final month = view.month, latest = view.latest, previous = view.previous;
     final title = MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,7 +246,11 @@ class _Closing extends StatelessWidget {
         children: [
           Text('Fechamento mensal', style: t.label),
           Text(
-            view.closed ? voice.monthClosed(month) : voice.monthOpen(month),
+            month == null
+                ? 'O primeiro abre quando este mês acabar'
+                : view.closed
+                ? voice.monthClosed(month)
+                : voice.monthOpen(month),
             textScaler: CntTextStyles.displayScaler(context),
             style: t.figure,
           ),
@@ -221,17 +266,35 @@ class _Closing extends StatelessWidget {
           ),
       ],
     );
-    final button = view.closed
+    final buttons = [
+      if (latest != null)
+        CntButton(
+          label: 'Fechar ${latest.month}',
+          size: CntControlSize.lg,
+          onPressed: () => onClose(latest),
+        ),
+      // O mês anterior ainda cabe na janela.
+      if (previous != null)
+        CntButton.secondary(
+          label: 'Fechar ${previous.month}',
+          size: CntControlSize.lg,
+          onPressed: () => onClose(previous),
+        ),
+    ];
+    final button = buttons.isEmpty
         ? null
-        : CntButton(
-            label: 'Fechar $month',
-            size: CntControlSize.lg,
-            onPressed: onClose,
+        : Wrap(
+            spacing: CntSpace.x3,
+            runSpacing: CntSpace.x2,
+            children: buttons,
           );
     return CntCardSurface(
       child: LayoutBuilder(
         builder: (context, box) =>
-            _room(context, box) >= CntBreakpoint.tablet.min
+            _room(context, box) >=
+                (buttons.length > 1
+                    ? CntBreakpoint.desktop.min
+                    : CntBreakpoint.tablet.min)
             ? Row(
                 spacing: CntSpace.x8,
                 children: [
@@ -261,7 +324,7 @@ class _Closing extends StatelessWidget {
 class _Streaks extends StatelessWidget {
   const _Streaks(this.view);
 
-  final JourneyHabitsView view;
+  final JourneyClosingsView view;
 
   @override
   Widget build(BuildContext context) {

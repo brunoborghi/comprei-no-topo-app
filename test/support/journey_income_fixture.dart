@@ -4,9 +4,12 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_settings.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/repositories/journey_settings_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+
+import 'journey_fixture.dart';
 
 IncomeStep incomeStep(String id, String label, double value) =>
     IncomeStep(id: id, label: label, monthlyBrl: value);
@@ -73,7 +76,35 @@ class FakeJourneySettings implements JourneySettingsRepository {
     writes++;
     await hold?.future;
     if (failSave case final failure?) return Err(failure);
-    saved = JourneySettings(ownerId: base.ownerId, incomeSteps: steps);
+    saved = JourneySettings(
+      ownerId: base.ownerId,
+      incomeSteps: steps,
+      closings: saved.closings,
+    );
+    _changes.add(saved);
+    return Success(saved);
+  }
+
+  @override
+  Future<Result<JourneySettings>> closeMonth(
+    String month,
+    ClosingRecord record, {
+    required JourneySettings base,
+  }) async {
+    writes++;
+    await hold?.future;
+    if (failSave case final failure?) return Err(failure);
+    if (saved.closings.any((closing) => closing.month == month)) {
+      return const Err(ConflictFailure(message: 'Este mês já foi fechado.'));
+    }
+    saved = JourneySettings(
+      ownerId: base.ownerId,
+      incomeSteps: saved.incomeSteps,
+      closings: [
+        ...saved.closings,
+        MonthClosing(month: month, closedAt: journeyNow, record: record),
+      ]..sort((a, b) => a.month.compareTo(b.month)),
+    );
     _changes.add(saved);
     return Success(saved);
   }

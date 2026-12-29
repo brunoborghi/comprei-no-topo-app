@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_memory.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_line.dart';
@@ -8,8 +9,8 @@ import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// O espaço da lembrança na Visão geral. Lê a carteira que já está em memória e
-/// não faz requisição. Sem lembrança, a altura é zero: o respiro abaixo da linha
+/// O espaço da lembrança na Visão geral, com a carteira que já está em memória.
+/// Sem lembrança, a altura é zero: o respiro abaixo da linha
 /// é dela, e não de quem a coloca.
 class JourneyRecallSlot extends StatelessWidget {
   const JourneyRecallSlot({
@@ -19,8 +20,8 @@ class JourneyRecallSlot extends StatelessWidget {
     this.now = DateTime.now,
   });
 
-  /// Vai para a Travessia.
-  final VoidCallback onOpen;
+  /// Vai para a Travessia. [closing] diz que a lembrança é a do fechamento.
+  final void Function({required bool closing}) onOpen;
   final JourneyRecallCubit Function() create;
   final DateTime Function() now;
 
@@ -47,11 +48,11 @@ class JourneyRecallSlot extends StatelessWidget {
       child: BlocBuilder<JourneyRecallCubit, JourneyRecallState>(
         builder: (context, state) => switch (state) {
           JourneyRecallNone() => const SizedBox.shrink(),
-          JourneyRecallShown(:final view) => Padding(
+          JourneyRecallShown(:final view, :final memory) => Padding(
             padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
             child: JourneyRecallLine(
               view,
-              onOpen: onOpen,
+              onOpen: () => onOpen(closing: memory is ClosingMemory),
               onDismiss: context.read<JourneyRecallCubit>().dismiss,
             ),
           ),

@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_tops.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/services/closing_streaks.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/services/contribution_streak.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/income_trail.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -40,6 +43,8 @@ abstract final class JourneyEngine {
         if (start != null) ..._anniversaries(start.date, input.now),
         for (final asset in tops) ..._tops(asset),
         ..._incomeSteps(input),
+        ..._contributionStreaks(input),
+        ..._closings(input),
       ]..sort((a, b) {
         final byDate = a.date.compareTo(b.date);
         if (byDate != 0) return byDate;
@@ -190,6 +195,93 @@ abstract final class JourneyEngine {
         date: date,
         count: n,
       );
+    }
+  }
+
+  /// Aos 6 meses e a cada 12.
+  static Iterable<JourneyPin> _contributionStreaks(JourneyInput input) sync* {
+    final now = input.now;
+    final streak = ContributionStreak.of(input.balances, now);
+    for (final run in streak.runs) {
+      for (var n = 6; n <= run.length; n += n == 6 ? 6 : 12) {
+        final end = _closing(streak.completed(run, n)!, null);
+        yield JourneyPin(
+          id: 'streak/${_month(run.start)}/$n',
+          kind: JourneyKind.contributionStreak,
+          // O mês corrente ainda não terminou.
+          date: end.isAfter(now) ? now : end,
+          since: _closing(run.start, null),
+          count: n,
+        );
+      }
+    }
+  }
+
+  /// Só do que foi gravado: nada é estimado para antes do primeiro fechamento.
+  static Iterable<JourneyPin> _closings(JourneyInput input) sync* {
+    final closings = input.closings;
+    if (closings.isEmpty) return;
+    // O dia é o de Brasília, como em `now`.
+    DateTime day(DateTime instant) {
+      final local = instant.toUtc().subtract(const Duration(hours: 3));
+      final date = DateTime.utc(local.year, local.month, local.day);
+      return date.isAfter(input.now) ? input.now : date;
+    }
+
+    Iterable<JourneyPin> streaks(
+      String id,
+      JourneyKind kind,
+      bool Function(MonthClosing) test,
+      Iterable<int> Function(int length) steps,
+    ) sync* {
+      for (final run in closingRuns(closings, test)) {
+        for (final n in steps(run.length)) {
+          if (n > run.length) break;
+          final date = run.completedAt(n);
+          if (date == null) continue;
+          yield JourneyPin(
+            id: '$id/${run.start}/$n',
+            kind: kind,
+            date: day(date),
+            since: _closing(ClosingMonths.index(run.start)!, null),
+            count: n,
+          );
+        }
+      }
+    }
+
+    yield* streaks(
+      'closing',
+      JourneyKind.closingStreak,
+      closingAny,
+      (length) => [3, 6, for (var n = 12; n <= length; n += 12) n],
+    );
+    yield* streaks(
+      'balanced',
+      JourneyKind.balancedStreak,
+      closingBalanced,
+      (_) => const [3, 6, 12],
+    );
+    yield* streaks(
+      'tax',
+      JourneyKind.taxClear,
+      closingTaxClear,
+      (_) => const [12],
+    );
+
+    final reached = <String>{};
+    for (final closing in closings) {
+      for (final ticker in closing.record.magic) {
+        if (!reached.add(ticker)) continue;
+        if (closing.closedAt case final date?) {
+          yield JourneyPin(
+            id: 'magic/$ticker',
+            kind: JourneyKind.magicNumber,
+            date: day(date),
+            ticker: ticker,
+          );
+        }
+      }
     }
   }
 

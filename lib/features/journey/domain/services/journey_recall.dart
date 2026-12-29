@@ -2,27 +2,50 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/purchase_rea
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_memory.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_engine.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_tops_reading.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
 /// Escolhe a lembrança da Visão geral, sem velas e sem requisição.
 abstract final class JourneyRecall {
-  static const _recentDays = 7, _anniversarySlack = 3;
+  static const _recentDays = 7, _anniversarySlack = 3, _closingDays = 10;
 
   /// Menos que isto apareceria como 0,0%.
   static const _smallestGain = .05;
 
-  /// No máximo uma. Um marco dos últimos sete dias vem antes do aniversário de
+  /// O mês a fechar que ainda vale lembrar: do dia 1 ao dia 10, sem ter sido
+  /// dispensado. Se já está fechado, só os fechamentos gravados dizem.
+  static ClosingMemory? closing(JourneyInput input, Set<String> seen) {
+    if (!input.complete || input.now.day > _closingDays) return null;
+    final month = ClosingMonths.key(ClosingMonths.latest(input.now));
+    final memory = ClosingMemory(month);
+    return seen.contains(memory.id) ||
+            !PrepareMonthClosing.startedBy(input, month)
+        ? null
+        : memory;
+  }
+
+  /// No máximo uma. O fechamento do mês vem antes de tudo, e só com
+  /// [closingsKnown]. Um marco dos últimos sete dias vem antes do aniversário de
   /// uma compra. O que está em [seen] não volta.
   static JourneyMemory? pick(
     JourneyInput input, {
     required Iterable<JourneyPin> pins,
     required Iterable<PortfolioAssetEntity> assets,
     required Set<String> seen,
+    bool closingsKnown = false,
   }) {
     if (!input.complete) return null;
+    if (closingsKnown) {
+      final memory = closing(input, seen);
+      if (memory != null &&
+          !input.closings.any((closing) => closing.month == memory.month)) {
+        return memory;
+      }
+    }
     JourneyPin? recent;
     for (final pin in pins) {
       final age = input.now.difference(pin.date).inDays;

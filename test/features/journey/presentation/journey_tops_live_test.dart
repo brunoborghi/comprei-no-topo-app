@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/cnt_app.dart';
 import '../../../support/journey_fixture.dart';
+import '../../../support/journey_income_fixture.dart';
 import '../../../support/journey_tops_fixture.dart';
 
 class _Portfolio extends Cubit<PortfolioState> {
@@ -171,9 +172,9 @@ void main() {
     Widget slot() => Column(
       children: [
         JourneyRecallSlot(
-          create: () => JourneyRecallCubit(preferences),
+          create: () => JourneyRecallCubit(preferences, FakeJourneySettings()),
           now: () => journeyNow,
-          onOpen: () => opened++,
+          onOpen: ({required closing}) => opened++,
         ),
       ],
     );

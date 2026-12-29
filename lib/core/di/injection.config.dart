@@ -127,6 +127,8 @@ import 'package:comprei_no_topo_app/features/journey/data/repositories/journey_s
     as _i882;
 import 'package:comprei_no_topo_app/features/journey/domain/repositories/journey_settings_repository.dart'
     as _i609;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart'
+    as _i206;
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart'
     as _i181;
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart'
@@ -135,6 +137,8 @@ import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journe
     as _i273;
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart'
     as _i866;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_habits_cubit.dart'
+    as _i869;
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_income_cubit.dart'
     as _i324;
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart'
@@ -280,9 +284,6 @@ extension GetItInjectableX on _i174.GetIt {
           _i233.LocalFileParserAndExporter(gh<_i694.PortfolioExportService>()),
     );
     gh.lazySingleton<_i133.TransferFiles>(() => _i652.DeviceTransferFiles());
-    gh.factory<_i772.JourneyRecallCubit>(
-      () => _i772.JourneyRecallCubit(gh<_i510.DevicePreferences>()),
-    );
     gh.lazySingleton<_i472.PortfolioDailyAttempts>(
       () => const _i325.DevicePortfolioDailyAttempts(),
     );
@@ -371,6 +372,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.provideBuildIncomeTrail(
         gh<_i192.MagicNumberService>(),
       ),
+    );
+    gh.lazySingleton<_i206.BuildHabits>(
+      () => registerModule.provideBuildHabits(gh<_i192.MagicNumberService>()),
     );
     gh.lazySingleton<_i327.AuthLocalDataSource>(
       () => _i327.AuthLocalDataSourceImpl(gh<_i510.DevicePreferences>()),
@@ -536,6 +540,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i771.CustomCurveEngine>(),
       ),
     );
+    gh.factory<_i869.JourneyHabitsCubit>(
+      () => _i869.JourneyHabitsCubit(
+        gh<_i206.BuildHabits>(),
+        gh<_i609.JourneySettingsRepository>(),
+        gh<_i510.DevicePreferences>(),
+      ),
+    );
     gh.factory<_i1021.JourneyTopsCubit>(
       () => _i1021.JourneyTopsCubit(
         gh<_i401.BuildJourney>(),
@@ -557,6 +568,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i472.PortfolioCommandCoordinator>(),
         gh<_i133.TransferFiles>(),
         gh<_i633.ImportPresetRegistry>(),
+      ),
+    );
+    gh.factory<_i772.JourneyRecallCubit>(
+      () => _i772.JourneyRecallCubit(
+        gh<_i510.DevicePreferences>(),
+        gh<_i609.JourneySettingsRepository>(),
       ),
     );
     gh.factory<_i817.ExploreCatalogBloc>(

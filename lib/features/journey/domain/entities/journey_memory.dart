@@ -17,6 +17,17 @@ final class PinMemory extends JourneyMemory {
   List<Object?> get props => [id, pin];
 }
 
+/// O mês que acabou pode ser fechado.
+final class ClosingMemory extends JourneyMemory {
+  const ClosingMemory(this.month) : super('closing-available/$month');
+
+  /// `AAAA-MM`.
+  final String month;
+
+  @override
+  List<Object?> get props => [id];
+}
+
 /// O aniversário de uma compra que hoje está acima do preço pago.
 final class PurchaseMemory extends JourneyMemory {
   const PurchaseMemory(

@@ -23,11 +23,12 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Filtro da linha. Hábitos entra com a mudança que cria esses marcos.
+/// Filtro da linha.
 enum _Filter {
   all('Todos', null),
   tops('Topos', CntJourneyGroup.tops),
-  marks('Marcos', CntJourneyGroup.marks);
+  marks('Marcos', CntJourneyGroup.marks),
+  habits('Hábitos', CntJourneyGroup.habits);
 
   const _Filter(this.label, this.group);
   final String label;

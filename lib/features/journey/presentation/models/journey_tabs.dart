@@ -95,6 +95,7 @@ class JourneySources {
     this.steps,
     this.onEditSteps,
     this.onCloseMonth,
+    this.onStreakEndShown,
   }) : assert(income == null || onEditSteps != null),
        assert(habits == null || onCloseMonth != null);
 
@@ -126,6 +127,9 @@ class JourneySources {
   /// Abre o roteiro do fechamento.
   final void Function(BuildContext context, JourneyClosingView closing)?
   onCloseMonth;
+
+  /// O fim de uma sequência de aportes foi mostrado.
+  final void Function(BuildContext context)? onStreakEndShown;
 
   bool has(JourneyTab tab) => switch (tab) {
     JourneyTab.line => line != null,

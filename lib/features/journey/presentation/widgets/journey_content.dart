@@ -201,7 +201,10 @@ class _JourneyContentState extends State<JourneyContent>
         builder: (context, view) => SliverToBoxAdapter(
           child: JourneyHabitsTab(
             view: view,
-            onClose: () => sources.onCloseMonth!(context, view.closing),
+            onClose: (closing) => sources.onCloseMonth!(context, closing),
+            onEndShown: sources.onStreakEndShown == null
+                ? null
+                : () => sources.onStreakEndShown!(context),
           ),
         ),
       ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
@@ -7,6 +8,7 @@ import 'package:comprei_no_topo_app/features/journey/data/datasources/journey_se
 import 'package:comprei_no_topo_app/features/journey/data/models/journey_settings_model.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_settings.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/repositories/journey_settings_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
@@ -30,7 +32,7 @@ class JourneySettingsRepositoryImpl implements JourneySettingsRepository {
   var _writes = 0;
 
   static const _denied = PermissionFailure(
-    message: 'A sessão não permite acessar os degraus desta conta.',
+    message: 'A sessão não permite acessar os dados da Travessia desta conta.',
   );
 
   SessionAccess get _access => SessionAccess.forAuth(_auth);
@@ -64,11 +66,11 @@ class JourneySettingsRepositoryImpl implements JourneySettingsRepository {
         when code == 'unavailable' || code == 'deadline-exceeded' =>
       NetworkFailure(code: code),
     FirebaseException(:final code) => FirestoreFailure(
-      message: 'Não foi possível confirmar os degraus da conta.',
+      message: 'Não foi possível confirmar os dados da Travessia.',
       code: code,
     ),
     _ => const FirestoreFailure(
-      message: 'Não foi possível confirmar os degraus da conta.',
+      message: 'Não foi possível confirmar os dados da Travessia.',
     ),
   };
 
@@ -123,18 +125,18 @@ class JourneySettingsRepositoryImpl implements JourneySettingsRepository {
     }
     try {
       var saved = const <IncomeStep>[];
+      var closings = const <MonthClosing>[];
       await _store.writeSteps(
         session.$1,
         verifySession: () {
           if (!_active(session)) throw _denied;
         },
         decide: (document) {
+          final current = JourneySettingsModel.decode(document, session.$1);
+          closings = current.closings;
           saved = IncomeStepRules.merge(
             base: base.incomeSteps,
-            current: JourneySettingsModel.decode(
-              document,
-              session.$1,
-            ).incomeSteps,
+            current: current.incomeSteps,
             edited: edited,
           );
           if (!_valid(saved)) {
@@ -152,6 +154,70 @@ class JourneySettingsRepositoryImpl implements JourneySettingsRepository {
       final settings = JourneySettings(
         ownerId: session.$1,
         incomeSteps: List.unmodifiable(saved),
+        closings: closings,
+      );
+      _confirm(session, settings);
+      return Success(settings);
+    } catch (error) {
+      return Err(_active(session) ? _failure(error) : _denied);
+    }
+  }
+
+  @override
+  Future<Result<JourneySettings>> closeMonth(
+    String month,
+    ClosingRecord record, {
+    required JourneySettings base,
+  }) async {
+    final session = (base.ownerId, _access.generation);
+    if (!_active(session)) return const Err(_denied);
+    if (ClosingMonths.index(month) == null || !record.isValid) {
+      return const Err(
+        ValidationFailure(message: 'Os dados do fechamento são inválidos.'),
+      );
+    }
+    try {
+      var current = base;
+      var pruned = const <String>[];
+      await _store.writeClosing(
+        session.$1,
+        month,
+        verifySession: () {
+          if (!_active(session)) throw _denied;
+        },
+        decide: (document) {
+          current = JourneySettingsModel.decode(document, session.$1);
+          final kept = [for (final closing in current.closings) closing.month];
+          if (kept.contains(month)) {
+            throw const ConflictFailure(
+              message: 'Este mês já foi fechado em outro aparelho.',
+            );
+          }
+          final extra = kept.length + 1 - ClosingMonths.maxKept;
+          pruned = extra > 0 ? kept.sublist(0, extra) : const [];
+          return (
+            record: JourneySettingsModel.encodeClosing(record),
+            pruned: pruned,
+          );
+        },
+      );
+      if (!_active(session)) return const Err(_denied);
+      _writes++;
+      final settings = JourneySettings(
+        ownerId: session.$1,
+        incomeSteps: current.incomeSteps,
+        closings: List.unmodifiable(
+          <MonthClosing>[
+            for (final closing in current.closings)
+              if (!pruned.contains(closing.month)) closing,
+            // A hora do servidor chega na próxima leitura.
+            MonthClosing(
+              month: month,
+              closedAt: clock.now().toUtc(),
+              record: record,
+            ),
+          ]..sort((a, b) => a.month.compareTo(b.month)),
+        ),
       );
       _confirm(session, settings);
       return Success(settings);

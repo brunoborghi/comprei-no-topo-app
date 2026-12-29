@@ -5,13 +5,19 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_tax_report.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_closing_cubit.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_habits_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_income_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_mapper.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_closing_flow.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_editor.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -20,7 +26,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 // As fontes de `JourneySources` ligadas à carteira. Precisam de um
-// `JourneyTopsHost` e de um `JourneyIncomeScope` acima da página.
+// `JourneyTopsHost`, de um `JourneyIncomeScope` e de um `JourneyHabitsScope`
+// acima da página.
 
 JourneyTopsContent? _content(JourneyTopsState state) => switch (state) {
   JourneyTopsLoaded(:final content) => content,
@@ -171,4 +178,90 @@ Future<void> editJourneySteps(BuildContext context) async {
       onSave: (steps) => cubit.saveSteps(steps, base: base),
     );
   }
+}
+
+/// A constância não espera os fechamentos: sem eles, a aba avisa e segue.
+JourneyTabState<JourneyHabitsView> journeyHabitsSource(BuildContext context) =>
+    switch (context.select((JourneyHabitsCubit cubit) => cubit.state)) {
+      // Com a história incompleta, a página inteira já avisa.
+      JourneyHabitsLoading() ||
+      JourneyHabitsPartial() => const JourneyTabLoading(),
+      JourneyHabitsFailure() => JourneyTabFailure(
+        retrying: context.select((PortfolioFeed feed) => feed.state.pending),
+        onRetry: () => context.read<PortfolioRefresh>().retry(
+          context.read<PortfolioFeed>().state,
+        ),
+      ),
+      JourneyHabitsReady(:final habits)
+          when habits.contributions.contributed == 0 &&
+              habits.closings?.month == null &&
+              habits.closings != null =>
+        const JourneyTabEmpty(),
+      JourneyHabitsReady(:final habits, :final announceEnd) => JourneyTabReady(
+        JourneyHabitsView.of(habits, announceEnd: announceEnd),
+      ),
+    };
+
+/// Os fechamentos que não puderam ser lidos.
+Widget? journeyHabitsNotice(BuildContext context) {
+  final cubit = context.watch<JourneyHabitsCubit>();
+  return switch (cubit.state) {
+    JourneyHabitsReady(settings: null, :final retrying) => CntNotice(
+      type: CntNoticeType.warning,
+      title: 'Fechamentos indisponíveis',
+      message:
+          'Não foi possível ler os meses fechados na conta. A constância '
+          'continua valendo.',
+      action: CntButton.ghost(
+        label: 'Tentar de novo',
+        icon: CntIcons.refresh,
+        size: CntControlSize.sm,
+        loading: retrying,
+        onPressed: cubit.retrySettings,
+      ),
+    ),
+    _ => null,
+  };
+}
+
+/// Abre o roteiro de [closing] e avisa se outro aparelho já fechou o mês.
+/// Devolve o atalho seguido, que é de quem chama.
+Future<JourneyClosingExit?> closeJourneyMonth(
+  BuildContext context,
+  JourneyClosingView closing, {
+  required QueryTaxReport Function() taxReport,
+}) async {
+  final cubit = context.read<JourneyHabitsCubit>();
+  final state = cubit.state;
+  if (state is! JourneyHabitsReady) return null;
+  final base = state.settings, months = state.habits.closings;
+  final draft = [
+    months?.latest,
+    months?.previous,
+  ].nonNulls.where((draft) => draft.month == closing.id).firstOrNull;
+  if (base == null || draft == null) return null;
+  final messenger = ScaffoldMessenger.of(context);
+  final exit = await showJourneyClosing(
+    context,
+    closing,
+    create: () {
+      final query = taxReport();
+      return JourneyClosingCubit(
+        tax: (
+          read: () => PrepareMonthClosing.readTax(query, draft.month),
+          cancel: query.cancelRead,
+          dispose: query.dispose,
+        ),
+        save: (tax) => cubit.closeMonth(draft, tax, base: base),
+      );
+    },
+  );
+  if (exit == JourneyClosingExit.conflict && messenger.mounted) {
+    messenger.showSnackBar(
+      cntSnackBar(
+        'O mês de ${closing.month} já foi fechado em outro aparelho.',
+      ),
+    );
+  }
+  return exit;
 }

@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_b
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_income_cubit.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_habits_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
@@ -48,25 +49,30 @@ final GetIt getIt = GetIt.instance;
 )
 Future<void> configureDependencies() async {
   await getIt.init();
-  getIt.registerFactory<TaxReportBloc>(() {
+  getIt.registerFactory<QueryTaxReport>(() {
     final auth = getIt<FirebaseAuth>();
     final owner = auth.currentUser?.uid;
     final session = SessionAccess.forAuth(auth);
     final generation = session.generation;
-    return TaxReportBloc(
-      QueryTaxReport(
-        DioTaxReportRepository(
-          getIt<Dio>(),
-          ownerId: owner,
-          generation: generation,
-          active: () =>
-              auth.currentUser?.uid == owner &&
-              session.allows(owner, generation),
-        ),
+    return QueryTaxReport(
+      DioTaxReportRepository(
+        getIt<Dio>(),
+        ownerId: owner,
+        generation: generation,
+        active: () =>
+            auth.currentUser?.uid == owner && session.allows(owner, generation),
       ),
-      sessionEnded: session.cancel.whenCancel.asStream(),
     );
   });
+  getIt.registerFactory<TaxReportBloc>(
+    () => TaxReportBloc(
+      getIt<QueryTaxReport>(),
+      sessionEnded: SessionAccess.forAuth(getIt<FirebaseAuth>())
+          .cancel
+          .whenCancel
+          .asStream(),
+    ),
+  );
   getIt.registerFactory<LedgerBloc>(() {
     final auth = getIt<FirebaseAuth>();
     final owner = auth.currentUser?.uid;
@@ -122,6 +128,8 @@ abstract final class ScreenFactory {
   static JourneyTopsCubit journeyTopsCubit() => getIt<JourneyTopsCubit>();
   static JourneyRecallCubit journeyRecallCubit() => getIt<JourneyRecallCubit>();
   static JourneyIncomeCubit journeyIncomeCubit() => getIt<JourneyIncomeCubit>();
+  static JourneyHabitsCubit journeyHabitsCubit() => getIt<JourneyHabitsCubit>();
+  static QueryTaxReport queryTaxReport() => getIt<QueryTaxReport>();
   static LedgerBloc Function()? ledgerFactory() =>
       getIt.isRegistered<LedgerBloc>() ? () => getIt<LedgerBloc>() : null;
   static ExploreCatalogBloc exploreCatalogBloc() => getIt<ExploreCatalogBloc>();

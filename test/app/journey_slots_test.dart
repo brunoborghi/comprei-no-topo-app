@@ -97,8 +97,9 @@ void main() {
   testWidgets('a lembrança fica acima do valor principal e, dispensada, não '
       'deixa vão', (tester) async {
     final base = overviewLensSnapshot();
-    final today = DateTime.now();
-    final bought = DateTime(today.year - 1, today.month, today.day);
+    final bought = DateTime(2025, 12, 28);
+    AppPortfolioOverview overview() =>
+        AppPortfolioOverview(now: () => journeyNow);
     final state = journeyPortfolio(
       PortfolioSnapshot(
         revision: 7,
@@ -112,14 +113,14 @@ void main() {
       ),
     ).copyWith(quotesSettled: true);
     final strip = find.byType(ExecutiveKpiStrip);
-    await show(tester, const AppPortfolioOverview(), state);
+    await show(tester, overview(), state);
     final bare = tester.getTopLeft(strip).dy;
     registerJourney(
       market: market,
       settings: settings,
       preferences: preferences,
     );
-    await show(tester, const AppPortfolioOverview(), state);
+    await show(tester, overview(), state);
     final line = find.byType(JourneyRecallLine);
     expect(line, findsOneWidget);
     expect(tester.getTopLeft(line).dy, bare);
@@ -136,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(line, findsNothing);
     expect(tester.getTopLeft(strip).dy, bare);
-    // A Visão geral não pede velas nem os degraus.
+    // Fora dos dez primeiros dias, a Visão geral não lê velas nem a conta.
     expect(market.requests, isEmpty);
     expect(settings.reads, 0);
   });

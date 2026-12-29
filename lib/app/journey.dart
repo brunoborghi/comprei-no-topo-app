@@ -3,13 +3,20 @@ import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/app/journey_asset.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/transfer_files.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_habits_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_income_cubit.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/pages/journey_page.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_closing_flow.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_scope.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_scope.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_live_sources.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_host.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -32,47 +39,88 @@ class AppJourneyPage extends StatelessWidget {
 
   static TransferFiles _files() => getIt<TransferFiles>();
 
-  /// Um dono para os preços e um para os degraus, acima de todas as abas: o alto
+  /// Um dono para os preços, um para os degraus e um para os fechamentos, acima de todas as abas: o alto
   /// da página e as abas leem a mesma avaliação.
   @override
   Widget build(BuildContext context) => JourneyIncomeScope(
     now: now,
-    child: Builder(
-      builder: (context) {
-        final ownSteps = context.select(
-          (JourneyIncomeCubit cubit) => cubit.state.ownSteps,
-        );
-        return JourneyTopsHost(
-          now: now,
-          ownSteps: ownSteps,
-          child: JourneyPage(
-            share: share,
-            tab: tab,
-            onTabChanged: (tab) => context.go(tab.path),
-            onOpenAsset: (ticker) => openJourneyAsset(context, ticker),
-            sources: _sources,
-            ownSteps: ownSteps,
+    child: JourneyHabitsScope(
+      now: now,
+      child: Builder(
+        builder: (context) {
+          final ownSteps = context.select(
+            (JourneyIncomeCubit cubit) => cubit.state.ownSteps,
+          );
+          final closings = context.select(
+            (JourneyHabitsCubit cubit) => cubit.state.closings,
+          );
+          return JourneyTopsHost(
             now: now,
-          ),
-        );
-      },
+            ownSteps: ownSteps,
+            closings: closings,
+            child: JourneyPage(
+              share: share,
+              tab: tab,
+              onTabChanged: (tab) => context.go(tab.path),
+              onOpenAsset: (ticker) => openJourneyAsset(context, ticker),
+              sources: _sources,
+              ownSteps: ownSteps,
+              closings: closings,
+              now: now,
+            ),
+          );
+        },
+      ),
     ),
   );
 
-  /// Ponto único de ligação das abas. Hábitos e a nota com os próximos passos
-  /// ainda não têm fonte, e por isso não aparecem.
+  /// Ponto único de ligação das abas. A nota com os próximos passos ainda não tem
+  /// fonte, e por isso não aparece.
   static const _sources = JourneySources(
     line: journeyLineSource,
     tops: journeyTopsSource,
     income: journeyIncomeSource,
+    habits: journeyHabitsSource,
     history: journeyHistory,
     notices: {
       JourneyTab.line: journeyLineNotice,
       JourneyTab.tops: journeyTopsNotice,
       JourneyTab.income: journeyIncomeNotice,
+      JourneyTab.habits: journeyHabitsNotice,
     },
     onEditSteps: editJourneySteps,
+    onCloseMonth: _closeMonth,
+    onStreakEndShown: _endShown,
   );
+
+  static void _endShown(BuildContext context) =>
+      context.read<JourneyHabitsCubit>().endShown();
+
+  /// O roteiro devolve o atalho seguido. O mês continua aberto.
+  static Future<void> _closeMonth(
+    BuildContext context,
+    JourneyClosingView closing,
+  ) async {
+    final exit = await closeJourneyMonth(
+      context,
+      closing,
+      taxReport: ScreenFactory.queryTaxReport,
+    );
+    if (!context.mounted) return;
+    switch (exit) {
+      case JourneyClosingExit.income:
+        context.go(AppDestination.proventos.path);
+      case JourneyClosingExit.contribution:
+        await QuickComposerSheet.show(
+          context,
+          initialTxType: TransactionType.aporte,
+        );
+      case JourneyClosingExit.tax:
+        context.go(AppDestination.ir.path);
+      case JourneyClosingExit.closed || JourneyClosingExit.conflict || null:
+        break;
+    }
+  }
 
   /// Fechar a folha do sistema não é erro.
   Future<bool> share(String name, Uint8List png) async {

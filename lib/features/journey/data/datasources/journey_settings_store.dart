@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:injectable/injectable.dart';
 
+/// O conteúdo do fechamento, sem a data, e os meses que saem.
+typedef ClosingWrite = ({Map<String, Object?> record, List<String> pruned});
+
 /// Só este adaptador conhece o documento do titular e a transação. A instância
 /// é a do banco nomeado, registrada na DI.
 @lazySingleton
@@ -30,6 +33,31 @@ class JourneySettingsStore {
       verifySession();
       tx.update(ref, {
         'journey.incomeSteps': decide(document.data()),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  /// Acrescenta `journey.closings.<mês>` com a hora do servidor e apaga os meses
+  /// da poda. O resto do documento continua.
+  Future<void> writeClosing(
+    String owner,
+    String month, {
+    required void Function() verifySession,
+    required ClosingWrite Function(Map<String, dynamic>? document) decide,
+  }) {
+    final ref = _user(owner);
+    return _firestore.runTransaction<void>((tx) async {
+      verifySession();
+      final document = await tx.get(ref);
+      verifySession();
+      final (:record, :pruned) = decide(document.data());
+      tx.update(ref, {
+        'journey.closings.$month': {
+          ...record,
+          'closedAt': FieldValue.serverTimestamp(),
+        },
+        for (final old in pruned) 'journey.closings.$old': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });

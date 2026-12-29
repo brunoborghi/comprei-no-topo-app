@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/app/journey.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -9,6 +10,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_settings.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_index.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -22,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/cnt_app.dart';
 import '../support/journey_app.dart';
@@ -52,7 +55,14 @@ void main() {
     addTearDown(getIt.reset);
     market = HeldMarket();
     settings = FakeJourneySettings([incomeStep('s1', 'Conta de luz', 100)]);
-    registerJourney(market: market, settings: settings);
+    SharedPreferences.setMockInitialValues({});
+    registerJourney(
+      market: market,
+      settings: settings,
+      preferences: SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      ),
+    );
     opened.clear();
   });
 
@@ -156,15 +166,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('abre na Linha, sem Hábitos nem próximos passos', (tester) async {
+  testWidgets('abre na Linha, sem próximos passos', (tester) async {
     await show(tester);
     expect(find.byType(CntJourneyChart), findsOneWidget);
-    expect(button(JourneyTab.habits), findsNothing);
     expect(find.text('Próximos passos'), findsNothing);
     router.go(JourneyTab.habits.path);
     await tester.pumpAndSettle();
-    expect(find.byType(CntJourneyChart), findsOneWidget);
-    expect(find.textContaining('Nenhum aporte'), findsNothing);
+    expect(find.byType(JourneyHabitsTab), findsOneWidget);
   });
 
   testWidgets('os preços são pedidos uma vez, e nenhuma aba espera por eles', (
@@ -225,7 +233,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Proventos cobrem Conta de luz'), findsNothing);
     expect(find.text('Proventos cobrem Internet'), findsWidgets);
-    expect(settings.reads, 1);
+    // Um pedido dos degraus e um dos fechamentos: o repositório junta os dois.
+    expect(settings.reads, 2);
     expect(market.requests, hasLength(1));
   });
 
