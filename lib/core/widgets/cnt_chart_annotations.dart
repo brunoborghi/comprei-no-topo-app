@@ -9,8 +9,12 @@ sealed class CntChartMark {
 /// Maior valor da série principal: o nível tracejado até a borda direita, o vão
 /// hachurado até a série e o rótulo "TOPO".
 final class CntTopMark extends CntChartMark {
-  const CntTopMark(this.high);
+  const CntTopMark(this.high, {this.ofPeriod = false});
   final CntHighWater high;
+
+  /// O maior valor é só o do período à vista: no último ponto, não é um novo
+  /// topo.
+  final bool ofPeriod;
 }
 
 /// Nível horizontal com nome, como a média do ano.
@@ -369,7 +373,7 @@ Iterable<Widget> _markLabels(
       );
   for (final mark in chart.marks) {
     switch (mark) {
-      case CntTopMark(:final high):
+      case CntTopMark(:final high, :final ofPeriod):
         if (high.peak >= layout.start + layout.count) break;
         final when = shortPeriod(chart.labels[high.peak]);
         yield place(
@@ -383,7 +387,7 @@ Iterable<Widget> _markLabels(
             TextSpan(
               children: [
                 TextSpan(
-                  text: high.atTop ? 'NOVO TOPO' : 'TOPO',
+                  text: high.atTop && !ofPeriod ? 'NOVO TOPO' : 'TOPO',
                   style: t.overline.copyWith(color: c.textSecondary),
                 ),
                 TextSpan(

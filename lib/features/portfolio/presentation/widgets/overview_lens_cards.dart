@@ -31,6 +31,8 @@ import 'overview_lens_blocks.dart';
 import 'portfolio_return_comparison.dart';
 
 enum OverviewHorizon {
+  m1('1M', 1),
+  m3('3M', 3),
   m6('6M', 6),
   m12('1A', 12),
   m24('2A', 24),
@@ -40,6 +42,19 @@ enum OverviewHorizon {
   const OverviewHorizon(this.label, this.points);
   final String label;
   final int? points;
+
+  /// Os que um gráfico mensal também sabe mostrar.
+  static const monthly = [m6, m12, m24, m60, all];
+
+  /// O patrimônio tem o saldo de cada dia até um ano.
+  bool get daily => points != null && points! <= 12;
+
+  /// Curto demais para pontos mensais.
+  bool get dailyOnly => !monthly.contains(this);
+
+  /// Fechamentos no gráfico mensal. Um período curto leva também o fechamento
+  /// anterior, de onde ele começa.
+  int? get closings => dailyOnly ? points! + 1 : points;
 }
 
 class OverviewHorizonTabs extends StatelessWidget {
@@ -47,15 +62,17 @@ class OverviewHorizonTabs extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onChanged,
+    this.items = OverviewHorizon.monthly,
   });
 
+  final List<OverviewHorizon> items;
   final OverviewHorizon selected;
   final ValueChanged<OverviewHorizon> onChanged;
 
   @override
   Widget build(BuildContext context) => CntChartTabs<OverviewHorizon>(
     selected: selected,
-    items: [for (final h in OverviewHorizon.values) (id: h, label: h.label)],
+    items: [for (final h in items) (id: h, label: h.label)],
     onChanged: onChanged,
   );
 }

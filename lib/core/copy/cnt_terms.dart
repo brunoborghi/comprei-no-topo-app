@@ -21,6 +21,18 @@ enum CntTerm {
     technical: 'Rentabilidade (método mensal), Dietz modificado',
     help: 'Estimativa que considera quando cada aporte entrou no mês. Pode ser um pouco diferente da rentabilidade calculada dia a dia.',
   ),
+  maiorPatrimonio(
+    label: 'Maior patrimônio',
+    shortLabel: 'Maior patr.',
+    technical: 'Topo da carteira, máxima histórica',
+    help: 'O maior saldo que a carteira já teve no fechamento de um dia. Aportes e retiradas contam.',
+  ),
+  distanciaDoPico(
+    label: 'Do pico',
+    shortLabel: 'Do pico',
+    technical: 'Distância do maior patrimônio',
+    help: 'Quanto o saldo de hoje está abaixo do maior que a carteira já teve. É medido pelo saldo, e não pela rentabilidade: um aporte aproxima do pico e uma retirada afasta.',
+  ),
   valorInvestido(
     label: 'Valor investido',
     shortLabel: 'Investido',
@@ -74,6 +86,12 @@ enum CntTerm {
     technical: 'Oscilação anual',
     help: 'Quanto o valor da carteira costuma variar em um ano. Número maior indica mais sobe e desce. Usa de 12 a 36 meses de histórico.',
     calculation: 'Desvio padrão dos retornos mensais × raiz quadrada de 12. São precisos ao menos 12 meses fechados.',
+  ),
+  quedaMaxima(
+    label: 'Queda máxima',
+    shortLabel: 'Queda máxima',
+    technical: 'Drawdown máximo',
+    help: 'A maior perda entre um ponto alto e o ponto mais baixo que veio depois, pela rentabilidade de cada dia. Aportes e retiradas não contam como alta nem como queda.',
   ),
   reacaoBolsa(
     label: 'Beta',

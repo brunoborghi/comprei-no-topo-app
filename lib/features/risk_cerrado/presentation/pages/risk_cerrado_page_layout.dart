@@ -14,6 +14,7 @@ extension _Layout on _RiskCerradoViewState {
             b.state.snapshot.consolidatedHistory.isNotEmpty,
         classTargets: b.state.snapshot.classTargets,
         returnReport: b.state.snapshot.returnReport,
+        drawdown: b.state.snapshot.maxDrawdown,
         summary: b.state.summary,
         ownerId: b.state.ownerId,
         isAuthenticated: b.state.isAuthenticated,
@@ -148,6 +149,7 @@ extension _Layout on _RiskCerradoViewState {
                     ? estimateVolatility(portfolio.returnReport)
                     : null,
                 drift: drift,
+                drawdown: portfolio.drawdown,
               )
             else if (summary == null)
               CntSectionCard(
@@ -199,6 +201,7 @@ extension _Layout on _RiskCerradoViewState {
     required List<CerradoAssetAllocation> rows,
     required ManagementVolatility? estimate,
     required List<CntDriftItem> drift,
+    required MaxDrawdown? drawdown,
   }) {
     final gap = context.cntDensity.sectionGap;
     final comparisons = [
@@ -220,7 +223,7 @@ extension _Layout on _RiskCerradoViewState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: gap,
       children: [
-        RiskKpiStrip(summary: summary, estimate: estimate),
+        RiskKpiStrip(summary: summary, estimate: estimate, drawdown: drawdown),
         if (comparisons.length == 2)
           LayoutBuilder(
             builder: (context, box) =>

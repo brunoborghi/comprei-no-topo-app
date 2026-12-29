@@ -54,6 +54,7 @@
 "GET /api/v1/portfolio/reset/{id}","GET /api/v1/portfolio/reset/{id}","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "GET /api/v1/portfolio/summary","GET /api/v1/portfolio/summary","AllowlistedInvestor","","true","","leitura E06|sem literal cliente","investidor autorizado"
 "GET /api/v1/portfolio/tax-report","GET /api/v1/portfolio/tax-report","AllowlistedInvestor","3.0.0","true","features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart","direta","investidor autorizado"
+"GET /api/v1/portfolio/wealth-daily","GET /api/v1/portfolio/wealth-daily","AllowlistedInvestor","","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "POST /api/ai/analyze-asset","POST /api/v1/ai/analyze-asset","AllowlistedInvestor","","true","features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart","alias","investidor autorizado"
 "POST /api/ai/analyze-import","POST /api/v1/ai/analyze-import","AllowlistedInvestor","","true","features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart","alias","investidor autorizado"
 "POST /api/ai/market-briefing","POST /api/v1/ai/market-briefing","AllowlistedInvestor","","true","features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart","alias","investidor autorizado"

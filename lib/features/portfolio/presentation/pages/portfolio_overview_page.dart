@@ -9,10 +9,12 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
 import '../../domain/entities/overview_income.dart';
 import '../../domain/entities/portfolio_snapshot.dart';
+import '../bloc/wealth_daily_bloc.dart';
 import '../widgets/class_colors_note.dart';
 import '../widgets/overview_lens_blocks.dart';
 import '../widgets/overview_lens_cards.dart';
 import '../widgets/overview_lens_data.dart';
+import '../widgets/overview_wealth_card.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -28,7 +30,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -44,6 +45,7 @@ class PortfolioOverviewPage extends StatefulWidget {
     required this.activeAlertTickersFor,
     required this.marketPanel,
     this.benchmark = ScreenFactory.loadBenchmarkHistory,
+    this.wealthDaily = ScreenFactory.wealthDailyBloc,
     this.incomeFor,
     this.recall,
   });
@@ -56,6 +58,9 @@ class PortfolioOverviewPage extends StatefulWidget {
   final Widget? recall;
 
   final LoadBenchmarkHistory? Function() benchmark;
+
+  /// O patrimônio por dia. Nulo, o gráfico é só mensal.
+  final WealthDailyBloc? Function() wealthDaily;
   final List<String> Function(String ownerId) activeAlertTickersFor;
   final Widget Function({
     required PortfolioState state,
@@ -82,7 +87,31 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     return _data;
   }
 
-  OverviewHorizon _horizon = OverviewHorizon.all;
+  late OverviewHorizon _horizon =
+      OverviewHorizon.values
+          .asNameMap()[ScreenFactory.devicePreferences()?.wealthPeriod] ??
+      OverviewHorizon.all;
+
+  /// Da tela, e não do gráfico: a lista descarta o que sai de vista, e voltar
+  /// não pode consultar de novo.
+  WealthDailyBloc? _wealth;
+
+  @override
+  void initState() {
+    super.initState();
+    _wealth = widget.wealthDaily();
+  }
+
+  @override
+  void dispose() {
+    _wealth?.close();
+    super.dispose();
+  }
+
+  void _choose(OverviewHorizon horizon) {
+    setState(() => _horizon = horizon);
+    ScreenFactory.devicePreferences()?.setWealthPeriod(horizon.name);
+  }
 
   /// A nota de versão, nesta abertura da tela. Nulo antes de haver carteira.
   bool? _colorsNote;
@@ -214,70 +243,25 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final known = WealthPoint.highWater(history);
                 final summit = summary == null || unpriced > 0 ? null : known;
                 final celebrate = _reachedSummit(state.ownerId, summit);
-                final months = _horizon.points;
-                final balances = months == null || history.length <= months
-                    ? history
-                    : history.sublist(history.length - months);
-                final window = primarySeries?.select(months);
                 final height = beside
                     ? 320.0
                     : isTablet
                     ? 280.0
                     : 210.0;
-                final note = CntMetric.captionStyle(context);
-                final chart = CntSectionCard(
-                  title: 'Evolução do patrimônio',
-                  action: OverviewHorizonTabs(
-                    selected: _horizon,
-                    onChanged: (h) => setState(() => _horizon = h),
-                  ),
-                  child: summary != null && balances.isEmpty
-                      ? const CntEmptyState(
-                          kind: CntEmptyKind.unavailable,
-                          title: 'Ainda não há saldos mensais disponíveis.',
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // The period changes the data, never the chart.
-                            CntSummitChart(
-                              key: ValueKey(state.ownerId),
-                              data: balances,
-                              isMasked: isMasked,
-                              height: height,
-                              showContributions: true,
-                              loading: summary == null,
-                              celebrate: celebrate,
-                              summit: known,
-                            ),
-                            if (summary != null) ...[
-                              const SizedBox(height: CntSpace.x2),
-                              Text(
-                                [
-                                  if (balances.any((p) => p.wealth == null))
-                                    'Patrimônio apenas onde há saldo disponível'
-                                  else
-                                    CntFormat.plural(
-                                      balances.length,
-                                      'mês',
-                                      'meses',
-                                    ),
-                                  if (window?.daily == true) 'Estimado',
-                                  if (balances.any(
-                                    (p) => p.contribution != null,
-                                  ))
-                                    'Marcas na base: aportes',
-                                ].join(' · '),
-                                style: note,
-                              ),
-                              if (unpriced > 0)
-                                Text(
-                                  'O mês atual entra no gráfico quando todos os ativos tiverem preço.',
-                                  style: note,
-                                ),
-                            ],
-                          ],
-                        ),
+                final chart = OverviewWealthCard(
+                  bloc: state.isAuthenticated ? _wealth : null,
+                  snapshot: state.snapshot,
+                  ownerId: state.ownerId,
+                  horizon: _horizon,
+                  onHorizon: _choose,
+                  history: history,
+                  summit: known,
+                  height: height,
+                  isMasked: isMasked,
+                  celebrate: celebrate,
+                  loading: summary == null,
+                  estimated: primarySeries?.daily == true,
+                  unpriced: unpriced > 0,
                 );
                 final priorities = OperationalTriad(
                   fire: state.snapshot.fire,
@@ -321,6 +305,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   volatility: data.volatility,
                   quotedAt: quotedAt,
                   summit: summit,
+                  peak: wealthPeakMetrics(state.snapshot),
                   estimated: state.snapshot.assets.any(
                     (asset) => asset.estimatedValuation,
                   ),

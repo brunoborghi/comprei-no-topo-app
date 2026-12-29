@@ -98,6 +98,8 @@ extension on _CntChartFrameState {
                   Text(widget.format(value), style: t.kpiSm),
                 ?delta,
                 if (partial) const CntBadge('Parcial'),
+                if (!total && (widget.estimated?.call(i) ?? false))
+                  CntBadge.status(CntStatus.estimated),
               ],
             ),
           ),

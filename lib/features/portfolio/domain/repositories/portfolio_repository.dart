@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
 abstract interface class PortfolioRepository {
@@ -12,6 +13,15 @@ abstract interface class PortfolioRepository {
   Stream<PortfolioSnapshot> watchPortfolio({
     required String ownerId,
     required bool isAuthenticated,
+  });
+
+  /// Patrimônio por dia, de [from] a [to], da conta autenticada. A carteira que
+  /// ainda não tem a série devolve `unavailable`, e não erro.
+  Future<Result<WealthDailySeries>> wealthDaily(
+    String ownerId,
+    DateTime from,
+    DateTime to, {
+    CancellationSignal? cancellation,
   });
 
   /// Atomically records a transaction and updates affected assets (weights summing 100%).
