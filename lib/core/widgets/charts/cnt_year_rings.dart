@@ -358,7 +358,7 @@ class _RingsState extends State<_Rings> with SingleTickerProviderStateMixin {
                         children: [
                           Text(
                             '${widget.streak}',
-                            style: t.hero,
+                            style: t.posterSm,
                             textScaler: CntTextStyles.displayScaler(context),
                           ),
                           Text(

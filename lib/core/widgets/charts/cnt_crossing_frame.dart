@@ -178,7 +178,7 @@ class CntCrossingFrame extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  poster(duration, t.hero),
+                  poster(duration, t.posterSm),
                   const SizedBox(height: CntSpace.x1),
                   Text(sentence, style: t.body),
                   const SizedBox(height: CntSpace.x3),

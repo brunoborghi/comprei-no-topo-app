@@ -5,7 +5,7 @@
 - [x] 0.2 Componentes `CntJourneyPin`, `CntJourneyTimeline`, `CntStoryStage`, `CntMonthDots` e `CntMiniBars` em `lib/core/widgets`, com história no Widgetbook e imagens de referência; estilos de cartaz que faltarem em `CntTextStyles`, com o contrato republicado.
 - [x] 0.3 Página Travessia e cartão de compartilhar montados com os dados fictícios do protótipo, sem motor e sem carteira.
 - [x] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes; e o cartão de compartilhar.
-- [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela. Ajustes pedidos são feitos aqui.
+- [x] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela. Ajustes pedidos são feitos aqui.
 
 ## 1. Motor
 - [ ] 1.1 Entidades `JourneyPin`, `JourneyKind`, `JourneyGroup`, `JourneyInput`, `JourneyYear` em `lib/features/journey/domain/entities/` (Dart puro, `Equatable`).

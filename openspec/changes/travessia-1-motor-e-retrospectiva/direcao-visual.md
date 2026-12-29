@@ -109,3 +109,14 @@ Título "Travessia" em display de cartaz. Ao lado, números de resumo com legend
 ## 7. Aprovação visual antes do motor
 
 Cada mudança começa pela etapa 0 de `tasks.md`: os componentes novos dela são montados no Widgetbook, e as telas são montadas com dados fictícios fixos (os do protótipo), nos dois temas, em 390, 768 e 1440 px, com e sem valores ocultos, nas duas vozes. O executor entrega as capturas e **para**. O motor, o estado e a ligação com a carteira só começam depois que o responsável aprovar as capturas. Ajuste pedido na aprovação é feito antes de seguir.
+
+## 8. Decisões da aprovação da etapa 0 (28/12/2026)
+
+O responsável aprovou a etapa 0 da mudança 1 e os componentes das mudanças 2, 3 e 4, com estas decisões:
+
+- **Título.** Na rota da Travessia, o cabeçalho do app não repete "Travessia": o título é o de cartaz, na página (tarefa 3.1).
+- **Barras com valores ocultos.** `CntMiniBars` continua mostrando a proporção entre os meses; só os reais são mascarados.
+- **Palco.** O conteúdo sobe levemente a cada troca de tela; com movimento reduzido, não.
+- **Peça do museu.** O alfinete do dia da compra usa `cnt.pin`, a cor de compra perto da máxima no resto do app. Datas no padrão do app (10/07/2025).
+- **Bola de neve.** Com valores ocultos, o percentual do Magic Number fica mascarado.
+- **Anéis de aporte.** No máximo os 4 anos mais recentes; a folga é um tracejado grosso.
