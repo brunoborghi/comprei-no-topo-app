@@ -35,13 +35,22 @@ final class TaxReconciliationRequested extends TaxQuery {
 }
 
 final class TaxReportState extends Equatable {
-  const TaxReportState({this.selectedYear, this.report, this.failure});
+  const TaxReportState({
+    this.selectedYear,
+    this.report,
+    this.failure,
+    this.refreshing = false,
+  });
   final int? selectedYear;
+
+  /// Há uma consulta do mesmo ano em andamento. [report] é o anterior: serve
+  /// para ler, e não como base de comando ou de arquivo.
+  final bool refreshing;
   final TaxReport? report;
   final Failure? failure;
   bool get failed => failure != null;
   @override
-  List<Object?> get props => [selectedYear, report, failure];
+  List<Object?> get props => [selectedYear, report, failure, refreshing];
 }
 
 // Dialogs await only their own command. An invalidated command cannot confirm
@@ -77,8 +86,7 @@ final class TaxReportBloc extends Bloc<TaxReportEvent, TaxReportState> {
         return restartable<TaxQuery>()(
           events.where(
             (event) =>
-                event is! TaxReconciliationRequested ||
-                identical(state.report, event.basis),
+                event is! TaxReconciliationRequested || isCurrent(event.basis),
           ),
           mapper,
         );
@@ -98,7 +106,20 @@ final class TaxReportBloc extends Bloc<TaxReportEvent, TaxReportState> {
   bool _closing = false;
 
   bool isCurrent(TaxReport report) =>
-      !_closing && _query.isCurrent && identical(state.report, report);
+      !_closing &&
+      _query.isCurrent &&
+      !state.refreshing &&
+      identical(state.report, report);
+
+  /// O começo de uma consulta. Só o relatório do mesmo ano continua à vista.
+  TaxReportState _reading(int? year) {
+    final report = state.report?.year == year ? state.report : null;
+    return TaxReportState(
+      selectedYear: year,
+      report: report,
+      refreshing: report != null,
+    );
+  }
 
   void _invalidate() {
     _writing?.invalidate();
@@ -119,11 +140,11 @@ final class TaxReportBloc extends Bloc<TaxReportEvent, TaxReportState> {
         return;
       case TaxReportRequested():
         year = event.year ?? state.selectedYear;
-        emit(TaxReportState(selectedYear: year));
+        emit(_reading(year));
         result = await _query.read(year, event.revision);
       case TaxReconciliationRequested():
         year = event.basis.year;
-        emit(TaxReportState(selectedYear: year));
+        emit(_reading(year));
         result = await _query.reconcile(event.basis, event.bytes);
     }
     if (_closing || emit.isDone) return;
