@@ -65,6 +65,42 @@ final class CntVoiceCopy {
 
   /// Não depende da preferência.
   static const missingPage = 'Página não encontrada.';
+
+  // Topos da Travessia. [span] é a duração pronta, "14 meses" ou "47 dias".
+  String topOvercome(String span) =>
+      playful ? '$span de fé. Valeu' : 'Topo superado em $span';
+
+  String crossingFor(String span) =>
+      playful ? '$span e contando. Segura' : 'Em travessia há $span';
+
+  /// [drop] é o tamanho da queda, como "23%".
+  String heldThroughDrop(String drop) => playful
+      ? 'Mão de aço. Ou esqueceu a senha'
+      : 'Posição mantida em queda de $drop';
+
+  String boughtTheDrop(String drop) => playful
+      ? 'Comprou na baixa. Para variar'
+      : 'Compra durante queda de $drop';
+
+  /// Só para compra que hoje está acima do preço pago, em [gain].
+  String purchaseAnniversary(int years, String ticker, String gain) {
+    final bought =
+        'Há ${years == 1 ? '1 ano' : '$years anos'} você comprou $ticker.';
+    return playful
+        ? '$bought Era o topo? Não era.'
+        : '$bought Hoje está $gain acima.';
+  }
+
+  String get noTops => playful
+      ? 'Nenhum topo. Isso é suspeito.'
+      : 'Nenhuma compra perto da máxima.';
+
+  /// Abertura do museu. A parte que é zero não aparece.
+  String topsLead({required int overcome, required int crossing}) {
+    if (overcome + crossing == 0) return noTops;
+    final done = playful ? 'vencido' : 'superado';
+    return '${[if (overcome > 0) '$overcome $done${overcome == 1 ? '' : 's'}', if (crossing > 0) '$crossing em ${playful ? 'andamento' : 'travessia'}'].join(', ')}.';
+  }
 }
 
 /// Leva a preferência às telas. Sem ele, vale o padrão: só o fato.

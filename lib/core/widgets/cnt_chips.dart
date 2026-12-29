@@ -9,6 +9,7 @@ class CntFilterChip extends StatelessWidget {
     required this.onTap,
     this.multi = false,
     this.icon,
+    this.leading,
     this.dotColor,
     this.count,
     this.removeTooltip,
@@ -31,6 +32,9 @@ class CntFilterChip extends StatelessWidget {
   final VoidCallback? onRemove;
   final VoidCallback? onTap;
   final IconData? icon;
+
+  /// Marca desenhada antes do rótulo, no lugar do ícone.
+  final Widget? leading;
 
   /// Cor da classe do ativo.
   final Color? dotColor;
@@ -91,6 +95,7 @@ class CntFilterChip extends StatelessWidget {
             Icon(LucideIcons.check, size: CntSize.iconXs, color: ink)
           else if (icon != null)
             Icon(icon, size: CntSize.iconXs, color: ink),
+          ?leading,
           if (dotColor != null)
             DecoratedBox(
               decoration: BoxDecoration(
