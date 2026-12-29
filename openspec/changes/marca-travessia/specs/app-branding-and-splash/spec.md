@@ -1,3 +1,5 @@
+# app-branding-and-splash Delta Spec
+
 ## MODIFIED Requirements
 
 ### Requirement: Android Adaptive Launcher Icon

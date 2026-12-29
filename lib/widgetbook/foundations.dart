@@ -644,8 +644,7 @@ List<(String, Widget)> _brand(BuildContext context) {
           rule(
             const CntBrandMark(size: CntSize.logoLg),
             'Logotipo',
-            'Travessia: a linha, o alfinete da compra e o topo antigo. '
-                'Sem fundo próprio e sem gradiente.',
+            'A linha, o alfinete da compra e o nível do topo antigo.',
           ),
           rule(
             const CntPin(),

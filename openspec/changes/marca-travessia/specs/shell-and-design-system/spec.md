@@ -1,7 +1,9 @@
+# shell-and-design-system Delta Spec
+
 ## MODIFIED Requirements
 
 ### Requirement: Elementos de assinatura
-O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para compra, nível do topo tracejado e ponto de chegada, com os usos do contrato visual. O logotipo MUST usar essa mesma gramática, sem gradiente: o produto MUST NOT ter gradiente de marca. O sistema MUST NOT usar grafismo de curvas de nível.
+O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para compra, nível do topo tracejado e ponto de chegada, com os usos do contrato visual. O logotipo MUST seguir o mesmo desenho, com as cores do tema, e MUST NOT ter moldura nem gradiente. O sistema MUST NOT usar grafismo de curvas de nível.
 
 #### Scenario: Fim da série principal
 - **WHEN** um gráfico de linha mostra a série principal
@@ -19,7 +21,7 @@ O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para
 - **THEN** um recorte da ilustração do alfinete acompanha o texto
 - **AND** a arte não fica atrás de número nem de tabela
 
-#### Scenario: Logotipo sem gradiente
-- **WHEN** o logotipo é exibido em qualquer tela ou ícone
-- **THEN** a linha e o alfinete têm cor lisa
-- **AND** não há quadrado com gradiente atrás do símbolo
+#### Scenario: Logotipo
+- **WHEN** `CntBrandMark` aparece em qualquer tamanho
+- **THEN** a linha sobe, o alfinete marca a compra no topo, a linha cai e termina acima do topo antigo
+- **AND** a linha usa `primary` e o alfinete usa `pin`, sem moldura e sem gradiente
