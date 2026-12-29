@@ -14,7 +14,7 @@
 ## 2. Fechamento
 - [ ] 2.1 Regra de situação do imposto movida para o domínio de `explore_fire_tax`, com a tela de IR inalterada (os testes atuais da tela passam sem mudança).
 - [ ] 2.2 Caso de uso `PrepareMonthClosing`: monta os quatro passos a partir da carteira e do relatório fiscal. Testes: sem metas por classe, relatório provisório, falha do relatório, mês fora da janela (M−2).
-- [ ] 2.3 Contrato Firestore com `journey.closings`; conferir os limites nas regras do repositório da API. Sem acesso a ele, parar e avisar o responsável.
+- [ ] 2.3 Contrato Firestore com `journey.closings`; as regras do repositório da API mudam conforme `regras-firestore.md`. Sem acesso a ele, parar e avisar o responsável.
 - [ ] 2.4 `closeMonth` no repositório e no adaptador. Testes: mês já fechado é recusado, `incomeSteps` preservado, corte em 60 meses, sem rede devolve falha, conta A → troca → conta B.
 - [ ] 2.5 Quatro `JourneyKind` de fechamento no motor (testes: nulo interrompe a sequência, Magic Number só no primeiro fechamento em que aparece).
 
