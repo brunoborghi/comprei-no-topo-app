@@ -74,12 +74,12 @@ Antes de exibir, na borda de dados de `ai_import_export` (ao lado da validação
 - sem valor monetário (`R$`, `US$`, `reais`, `dólares` seguidos ou precedidos de número);
 - sem as palavras de recomendação: "compre", "venda", "recomendo", "recomendamos", "deve comprar", "deve vender", "preço-alvo".
 
-Nota reprovada é descartada em silêncio: o boletim continua válido e a página usa a lembrança determinística. Registrar o descarte como resposta inválida da nota, separado de cota e de indisponibilidade, como pede `docs/arquitetura-e-design.md` ("Resposta de IA").
+Nota reprovada é descartada em silêncio: o boletim continua válido e a página fica só com os próximos passos. Registrar o descarte como resposta inválida da nota, separado de cota e de indisponibilidade, como pede `docs/arquitetura-e-design.md` ("Resposta de IA").
 
 ## 4. Onde aparece
 
 - **Cartão do boletim** (`lib/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart`): seção "Sua travessia" depois de `portfolioImpact`, só quando há nota válida.
-- **Página Travessia**: no topo, à esquerda dos próximos passos, em display médio, com um filete de acento à esquerda e, abaixo, o selo textual "Gerado por IA" e a data. A página **não pede** o boletim: mostra a nota do último boletim gerado nesta sessão, se houver. Sem nota, mostra a lembrança de `JourneyRecall` (`travessia-2`); sem ela, nada.
+- **Página Travessia**: no topo, à esquerda dos próximos passos, em display médio, com um filete de acento à esquerda e, abaixo, o selo textual "Gerado por IA" e a data. A página **não pede** o boletim: mostra a nota do último boletim gerado nesta sessão, se houver. Sem nota, não há texto no lugar dela: os próximos passos ocupam a esquerda. A lembrança de `JourneyRecall` (`travessia-2`) continua só na Visão geral.
 
 `ai_import_export` não importa `journey`, e vice-versa. A composição em `lib/app` monta o resumo da Travessia e o entrega ao pedido do boletim por um contrato puro (um tipo `JourneyDigest` em `lib/core/contracts/`, sem dependência de funcionalidade), e entrega a nota à página.
 

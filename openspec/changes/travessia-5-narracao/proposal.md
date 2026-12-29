@@ -15,7 +15,7 @@ Com topos, trilha e hábitos, a Travessia tem o que contar. Falta quem conte: um
 
 ## O que não muda
 
-A IA não cria marcos, não decide próximos passos e não recomenda compra ou venda. O resumo enviado não leva valores em reais nem quantidades. Sem a nota, tudo funciona: a página mostra a lembrança determinística.
+A IA não cria marcos, não decide próximos passos e não recomenda compra ou venda. O resumo enviado não leva valores em reais nem quantidades. Sem a nota, tudo funciona: a página mostra os próximos passos calculados pelo app.
 
 ## Pré-requisito fora deste repositório
 

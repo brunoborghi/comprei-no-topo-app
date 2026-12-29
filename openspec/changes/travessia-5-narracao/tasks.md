@@ -51,15 +51,15 @@ Etapa 0:
 
 Parte do app sem a API (29/12/2026), capturas em `evidencias/app/`:
 
-- **Sem nota, sem lembrança.** A especificação pede a lembrança de `JourneyRecall` no lugar da nota. A seção 9 da direção visual, posterior, diz que os próximos passos ocupam a esquerda. Vale a direção visual: a página não mostra a lembrança. **A confirmar**, para acertar a especificação antes de arquivar.
-- **Fechamento.** Só o mês que acabou por último vira passo. O anterior a ele continua disponível na aba Hábitos, em segundo plano.
+- **Sem nota, sem lembrança.** Decidido em 29/12/2026: sem nota, a página mostra só os próximos passos, à esquerda. Especificação, `design.md` e proposta corrigidos.
+- **Fechamento.** Só o mês que acabou por último vira passo. O anterior a ele continua disponível na aba Hábitos, em segundo plano. Mantido por decisão de 29/12/2026.
 - **Aporte.** Exige que o relatório informe o mês corrente com fluxo zero. Sem informação, não há passo. "Depois do dia 20" é a partir do dia 21, no dia de Brasília.
 - **Topo.** A distância é a do Museu, do preço pago ao último fechamento, com uma casa. Com várias compras, vale a mais perto. O passo espera todos os preços e some enquanto a pessoa reavalia.
 - **Degrau.** Sem a leitura dos degraus próprios não há passo: um menor que o da meta ficaria de fora.
 - **Ordem de chegada.** Nada aparece até se saber do fechamento e dos degraus, para um passo mais importante não empurrar outro.
-- **Tickers do resumo.** Um marco só leva o ticker se o mesmo pedido já o envia em `portfolioTickers`, que tem no máximo 12. Sem isso, um ativo vendido ou fora dos 12 seria dado novo, e `design.md` 2 diz que não há.
+- **Tickers do resumo.** Um marco só leva o ticker se o mesmo pedido já o envia em `portfolioTickers`, que tem no máximo 12. Sem isso, um ativo vendido ou fora dos 12 seria dado novo, e `design.md` 2 diz que não há. Mantido por decisão de 29/12/2026.
 - **Campos por marco.** Só os da tabela de `api.md` 4. `topOvercome.count` sai do motor em dias e vai em meses. `count` das quedas não vai.
 - **Marcos de hábito.** `contributionStreak`, `closingStreak`, `balancedStreak` e `taxClear` vão com `count`; `magicNumber`, com `ticker`. A API precisa incluí-los na tabela, ou os descarta.
 - **Dinheiro na nota.** Um cifrão reprova mesmo sem número. O nome da moeda reprova junto de número, em algarismo ou por extenso. "Ganhos reais" passa.
-- **"Venda" na nota.** A palavra reprova também como substantivo ("nenhuma venda"), pela regra literal.
+- **"Venda" na nota.** A palavra reprova também como substantivo ("nenhuma venda"), pela regra literal. Mantido por decisão de 29/12/2026.
 - **Teste do fechamento.** `journey_closing_test.dart` mudou em uma linha: "Fechar novembro" agora também aparece no alto da página.
