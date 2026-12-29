@@ -1,45 +1,12 @@
 {
-  "fontSize": {
-    "lib/core/widgets/cnt_pin_chart.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/tax_document.dart": 3,
-    "lib/widgetbook/direcao_cume.dart": 2
-  },
-  "radius": {
-    "lib/core/widgets/cnt_chart_plot.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/tax_document.dart": 2,
-    "lib/widgetbook/direcao_cume_chart.dart": 1
-  },
-  "duration": {
-    "lib/core/network/dio_client.dart": 1,
-    "lib/core/presentation/bloc/market_search_bloc.dart": 1,
-    "lib/features/market_news/presentation/widgets/quote_freshness.dart": 1
-  },
-  "color": {
-    "lib/widgetbook/direcao_cume.dart": 2,
-    "lib/widgetbook/direcao_cume_theme.dart": 18
-  },
-  "alpha": {
-    "lib/widgetbook/direcao_cume_chart.dart": 5
-  },
-  "edgeInsets": {
-    "lib/core/widgets/cnt_stat_strip.dart": 1,
-    "lib/features/explore_fire_tax/presentation/pages/tax_document.dart": 8,
-    "lib/widgetbook/direcao_cume.dart": 2
-  },
-  "sizedBox": {
-    "lib/core/widgets/cnt_area_skeleton.dart": 1,
-    "lib/core/widgets/cnt_quote_tile.dart": 1,
-    "lib/core/widgets/cnt_slider_field.dart": 1,
-    "lib/widgetbook/catalog_fixtures.dart": 1,
-    "lib/widgetbook/chart_gallery.dart": 1,
-    "lib/widgetbook/direcao_cume.dart": 3,
-    "lib/widgetbook/direcao_cume_chart.dart": 1,
-    "lib/widgetbook/loading_page_preview.dart": 1,
-    "lib/widgetbook/skeleton_preview.dart": 2
-  },
-  "iconSize": {
-    "lib/widgetbook/direcao_cume.dart": 6
-  },
+  "fontSize": {},
+  "radius": {},
+  "duration": {},
+  "color": {},
+  "alpha": {},
+  "edgeInsets": {},
+  "sizedBox": {},
+  "iconSize": {},
   "arrow": {},
   "hyphenMinus": {}
 }

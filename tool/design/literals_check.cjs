@@ -13,6 +13,21 @@ const baseline = path.join(__dirname, 'literals-baseline.json');
 // CntSpace, em cnt_tokens.dart. Zero é sempre permitido.
 const space = new Set([0, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64]);
 
+// Valores que não são do design system: arquivo → regra → motivo.
+const exempt = {
+  'lib/core/network/dio_client.dart': {
+    duration: 'espera entre tentativas da rede, em `delayMs`; não é movimento de tela',
+  },
+  'lib/features/explore_fire_tax/presentation/pages/tax_document.dart': {
+    edgeInsets: 'PDF em papel A4, medido em pontos',
+    fontSize: 'PDF em papel A4, medido em pontos',
+    radius: 'PDF em papel A4, medido em pontos',
+  },
+  'lib/features/market_news/presentation/widgets/quote_freshness.dart': {
+    duration: 'folga de 1 ms para o relógio passar do prazo; não é movimento de tela',
+  },
+};
+
 /// Apaga comentários e mantém os textos entre aspas.
 function clean(source) {
   return source.replace(
@@ -68,13 +83,13 @@ const rules = {
   hyphenMinus: count(/[?:]\s*(['"])-\1|['" (]-\s?(?:\$|R\\?\$|US\\?\$|\d+(?:[.,]\d+)?\s?%)|toStringAsFixed\([^)]*\)(?:\.replace\w+\([^)]*\))*\}\s?(?:%|p\.p\.)/g),
 };
 
-function scan(files) {
+function scan(files, skip = exempt) {
   const found = {};
   for (const [name, rule] of Object.entries(rules)) {
     found[name] = {};
     for (const [file, source] of files) {
       const total = rule(clean(source));
-      if (total) found[name][file] = total;
+      if (total && !skip[file]?.[name]) found[name][file] = total;
     }
   }
   return found;
@@ -118,11 +133,22 @@ assert.deepEqual(example("date.split('-'); s.endsWith('-USD'); Text('−2%')"), 
 assert.deepEqual(compare({color: {a: 2, b: 1}}, {color: {a: 1, c: 1}}),
   {added: ['color | a: 1 → 2', 'color | b: 0 → 1'], removed: ['color | c: 1 → 0']});
 
+assert.deepEqual(scan([['a.dart', 'Color(0x1); EdgeInsets.all(3)']], {'a.dart': {color: 'motivo'}}).color, {});
+assert.equal(scan([['a.dart', 'Color(0x1); EdgeInsets.all(3)']], {'a.dart': {color: 'motivo'}}).edgeInsets['a.dart'], 1);
+
 const files = fs.readdirSync(path.join(root, 'lib'), {recursive: true})
   .map(file => 'lib/' + file.replaceAll('\\', '/'))
   .filter(file => file.endsWith('.dart') && !file.startsWith('lib/core/theme/') && !/\.(?:g|freezed|config)\.dart$/.test(file))
   .sort().map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]);
 const found = scan(files);
+// Exceção que não é mais usada sai da lista.
+const all = scan(files, {});
+const idle = Object.entries(exempt).flatMap(([file, names]) => Object.keys(names)
+  .filter(name => !all[name]?.[file]).map(name => `${name} | ${file}`));
+if (idle.length) {
+  console.error('Exceção sem uso. Retire-a de literals_check.cjs:\n' + idle.join('\n'));
+  process.exit(1);
+}
 const known = fs.existsSync(baseline) ? JSON.parse(fs.readFileSync(baseline, 'utf8')) : {};
 const {added, removed} = compare(found, known);
 
