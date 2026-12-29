@@ -11,6 +11,8 @@ class CntMonthDots extends StatelessWidget {
     required this.months,
     required this.label,
     this.through = 12,
+    this.endsAt,
+    this.unknown = const {},
   });
 
   /// Meses cheios, de 1 a 12.
@@ -21,6 +23,19 @@ class CntMonthDots extends StatelessWidget {
 
   /// Último mês que já passou. Os seguintes ficam sem contorno.
   final int through;
+
+  /// Para os últimos doze meses: o mês do último ponto, de 1 a 12, em destaque.
+  /// Sem ele, a tira vai de janeiro a dezembro.
+  final int? endsAt;
+
+  /// Meses sem informação, com o contorno fraco.
+  final Set<int> unknown;
+
+  Color _outline(CntColors c, int month) => month == endsAt
+      ? c.textPrimary
+      : unknown.contains(month) || endsAt == null && month > through
+      ? c.borderFaint
+      : c.borderControl;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +49,9 @@ class CntMonthDots extends StatelessWidget {
             clipper: RevealClipper(progress),
             child: Row(
               children: [
-                for (var month = 1; month <= 12; month++)
+                for (final month in [
+                  for (var i = 0; i < 12; i++) ((endsAt ?? 0) + i) % 12 + 1,
+                ])
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -56,19 +73,18 @@ class CntMonthDots extends StatelessWidget {
                                   color: months.contains(month)
                                       ? c.primary
                                       : null,
-                                  border: months.contains(month)
+                                  border:
+                                      months.contains(month) && month != endsAt
                                       ? null
                                       : Border.all(
-                                          color: month > through
-                                              ? c.borderFaint
-                                              : c.borderControl,
+                                          color: _outline(c, month),
                                           width: CntStroke.emphasis,
                                         ),
                                 ),
                               ),
                             ),
                           ),
-                          MonthInitial(month),
+                          MonthInitial(month, strong: month == endsAt),
                         ],
                       ),
                     ),

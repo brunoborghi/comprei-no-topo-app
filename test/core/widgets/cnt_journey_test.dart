@@ -99,6 +99,43 @@ void main() {
     expect(find.bySemanticsLabel('J'), findsNothing);
   });
 
+  testWidgets('doze meses até novembro: o último é o destaque', (tester) async {
+    await show(
+      tester,
+      Column(
+        children: [
+          CntMiniBars(
+            values: [for (var i = 12; i > 0; i--) i.toDouble()],
+            endsAt: 11,
+            label: 'Barras',
+          ),
+          const CntMonthDots(months: {1}, endsAt: 11, label: 'Pontos'),
+        ],
+      ),
+    );
+    for (final chart in [CntMiniBars, CntMonthDots]) {
+      final months = tester.widgetList<MonthInitial>(
+        find.descendant(
+          of: find.byType(chart),
+          matching: find.byType(MonthInitial),
+        ),
+      );
+      expect(
+        [for (final it in months) it.month],
+        [
+          12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, //
+        ],
+      );
+      expect(
+        [
+          for (final it in months)
+            if (it.strong) it.month,
+        ],
+        [11],
+      );
+    }
+  });
+
   group('entrada', () {
     late List<double> seen;
     Widget probe() => CntEntrance(

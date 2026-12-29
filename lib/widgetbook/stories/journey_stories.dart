@@ -205,6 +205,15 @@ final journeyStories = <CatalogStory>[
           label: 'Sete de nove meses',
         ),
       ),
+      (
+        'Últimos doze meses, até novembro',
+        const CntMonthDots(
+          months: {1, 2, 3, 4, 5, 6, 7, 9, 10, 11},
+          unknown: {12},
+          endsAt: 11,
+          label: 'Dez de onze meses',
+        ),
+      ),
       ('Nenhum', const CntMonthDots(months: {}, label: 'Nenhum mês')),
     ],
   ),
@@ -215,6 +224,14 @@ final journeyStories = <CatalogStory>[
         'Os valores vão no rótulo do leitor de tela, que some quando ocultos.',
     (_) => [
       ('Ano completo', const CntMiniBars(values: _income, label: 'Proventos')),
+      (
+        'Últimos doze meses, até novembro',
+        const CntMiniBars(
+          values: _income,
+          endsAt: 11,
+          label: 'Proventos dos últimos doze meses',
+        ),
+      ),
       (
         'Meses sem dado e mês zerado',
         const CntMiniBars(
