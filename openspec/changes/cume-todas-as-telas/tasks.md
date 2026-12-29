@@ -17,20 +17,20 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes e imagens:** histórias e imagens clara e escura de `CntFlowGrid` e `CntOfflineNotice`. Variantes novas nas histórias de `CntPageScaffold`, `CntStatStrip`, `CntMetricGrid` e `CntSmallMultiples`, sem mudar as imagens que já existem. `CntDataGrid` muda de imagem (títulos sem maiúsculas). Saem `test/widgetbook/direcao_cume_test.dart` e `direcao_cume_capture.dart`. As imagens versionadas são as do artefato `golden-diff` do CI.
 - **Prova de que nenhuma tela mudou:** os testes de tela de `test/features` e `test/app` passam sem alteração.
 
-- [ ] 1.1 `CntPageScaffold`: parâmetro `fill` (padrão `false`), que retira o teto de `contentMax`; `after`, seções na largura toda depois de `body` e `aside`; `notice`, no topo do conteúdo. História com as três variantes em 1280 e 2560. `cnt_page_scaffold_test.dart` ganha os casos de `fill` em 2200 e 2560 (DS-15, VG-01, VG-02).
-- [ ] 1.2 `CntFlowGrid`: `minItemWidth` obrigatório, `maxColumns` opcional, calha de `CntSpace`, medida por `LayoutBuilder`, `CntEqualHeightRow` por dentro, chave estável por filho para não remontar ao mudar de coluna. História, imagens e teste: 1, 2 e 3 colunas, mudança de largura sem perda de estado, texto a 200% (DS-07, DS-18).
-- [ ] 1.3 `CntSmallMultiples` aceita até seis colunas com o mínimo de 208 que já existe (DS-27).
-- [ ] 1.4 `CntStatStrip` e `CntMetricGrid`: `maxItemWidth` opcional, com os itens alinhados à esquerda. O falso positivo de `cnt_stat_strip.dart:45` sai junto (DS-19, DS-20, AT-19). **O valor usado pelas telas depende de G-02.**
-- [ ] 1.5 `CntFormat`: constante de "não se aplica" ("n/a") ao lado do travessão, e data curta (DS-40, TM). `CntSmallMultiples` troca "N/D" pelo travessão (AT-32). **Depende de V-09.**
-- [ ] 1.6 `cnt_terms.dart`: ROIC, margem líquida, dívida líquida/EBITDA e liquidez corrente, com ajuda (AT-31). Os nomes de queda, desvio da meta e ocultar valores **dependem de V-02, V-03 e V-04**.
-- [ ] 1.7 `CntOfflineNotice` e o contrato do sinal de conexão em `lib/core/contracts`, ligado em `lib/app` às falhas de rede. Região viva, sem deslocar a rolagem ao sair. História e imagens (DS-08, DS-37, TM-36). **Depende de G-06.**
-- [ ] 1.8 Estados nos componentes: `PortfolioReadFailure` aceita `staleSince` (DS-38); `CntLoadFailure` aceita segunda ação (TM); `CntActionBar` mostra a frase de espera depois de 4 s (DS-39); o paginador aceita cursor e `CntDateRange` mostra data inválida abaixo do campo (PE-22, PE-23); `CntSectionCard` aceita tom de destaque (RI) e empilha o título em área estreita (VG).
-- [ ] 1.9 `CntDataGrid`: títulos sem maiúsculas forçadas e foco no controle de colunas escondidas (AT-14, AT-15). História de `CntCommandBar`, e `catalog_check.cjs` e `material_check.cjs` passam a ler `lib/app` e `lib/widgetbook`; `design_system_preview.dart` troca os controles do Material (DS-05, DS-14). **A barra de comandos depende de G-11.**
-- [ ] 1.10 Literais: remover `lib/widgetbook/direcao_cume*.dart` e os dois testes, refazendo "Primeira dobra" com `CntPageScaffold`, `CntMetric.hero`, `CntStatStrip` e `CntSummitChart` (DS-09). Ajustar os 12 literais de `core` e `widgetbook` listados em [design-system.md](inventario/design-system.md), seção 3. Isentar `tax_document.dart`, `dio_client.dart:363` e `quote_freshness.dart:51` com o motivo. `--update` no inventário, que chega a zero. **Depende de G-09, G-10 e G-12.**
-- [ ] 1.11 Catálogo: 1920 e 2560 no seletor de largura (DS-12). Um arquivo de história por área em `lib/widgetbook/stories/screens/`, já registrado, com a lista vazia: `visao_geral`, `ativos`, `raio_x`, `registro`, `proventos_extrato`, `risco`, `mercado`, `panorama`, `explorar`, `independencia`, `imposto`, `travessia`, `entrada`, `moldura`.
-- [ ] 1.12 `test/support/cume_widths.dart`: as seis larguras e as três conferências (sem estouro, conteúdo até a margem direita, prosa até 680), nos dois temas, com e sem valores ocultos, e os casos de 1920 a 150% e 2560 a 200%. Um arquivo `test/features/<área>/cume_<área>_test.dart` por área, com o teste marcado como pendente (`skip`) e o motivo.
-- [ ] 1.13 Documentos: `padroes.md` 1.1 (sem "Conteúdo até 1680", com a regra do refluxo) e 2 (sem conexão), `componentes.md`, `tokens.md` e `.agents/rules/05-testing-and-quality.md` (seis larguras).
-- [ ] 1.14 Medir quadros na Web em 2560 nas cinco telas principais, antes de qualquer onda de área, e guardar em `evidencias/medidas.md`.
+- [x] 1.1 `CntPageScaffold`: parâmetro `fill` (padrão `false`), que retira o teto de `contentMax`; `after`, seções na largura toda depois de `body` e `aside`; `notice`, no topo do conteúdo. História com as três variantes em 1280 e 2560. `cnt_page_scaffold_test.dart` ganha os casos de `fill` em 2200 e 2560 (DS-15, VG-01, VG-02).
+- [x] 1.2 `CntFlowGrid`: `minItemWidth` obrigatório, `maxColumns` opcional, calha de `CntSpace`, medida por `LayoutBuilder`, `CntEqualHeightRow` por dentro, chave estável por filho para não remontar ao mudar de coluna. História, imagens e teste: 1, 2 e 3 colunas, mudança de largura sem perda de estado, texto a 200% (DS-07, DS-18).
+- [x] 1.3 `CntSmallMultiples` aceita até seis colunas com o mínimo de 208 que já existe (DS-27).
+- [x] 1.4 `CntStatStrip` e `CntMetricGrid`: `maxItemWidth` opcional, com os itens alinhados à esquerda. O falso positivo de `cnt_stat_strip.dart:45` sai junto (DS-19, DS-20, AT-19). **O valor usado pelas telas depende de G-02.**
+- [x] 1.5 `CntFormat`: constante de "não se aplica" ("n/a") ao lado do travessão, e data curta (DS-40, TM). `CntSmallMultiples` troca "N/D" pelo travessão (AT-32). **Depende de V-09.**
+- [x] 1.6 `cnt_terms.dart`: ROIC, margem líquida, dívida líquida/EBITDA e liquidez corrente, com ajuda (AT-31). Os nomes de queda, desvio da meta e ocultar valores **dependem de V-02, V-03 e V-04**.
+- [x] 1.7 `CntOfflineNotice` e o contrato do sinal de conexão em `lib/core/contracts`, ligado em `lib/app` às falhas de rede. Região viva, sem deslocar a rolagem ao sair. História e imagens (DS-08, DS-37, TM-36). **Depende de G-06.**
+- [x] 1.8 Estados nos componentes: `PortfolioReadFailure` aceita `staleSince` (DS-38); `CntLoadFailure` aceita segunda ação (TM); `CntActionBar` mostra a frase de espera depois de 4 s (DS-39); o paginador aceita cursor e `CntDateRange` mostra data inválida abaixo do campo (PE-22, PE-23); `CntSectionCard` aceita tom de destaque (RI) e empilha o título em área estreita (VG).
+- [x] 1.9 `CntDataGrid`: títulos sem maiúsculas forçadas e foco no controle de colunas escondidas (AT-14, AT-15). História de `CntCommandBar`, e `catalog_check.cjs` e `material_check.cjs` passam a ler `lib/app` e `lib/widgetbook`; `design_system_preview.dart` troca os controles do Material (DS-05, DS-14). **A barra de comandos depende de G-11.**
+- [x] 1.10 Literais: remover `lib/widgetbook/direcao_cume*.dart` e os dois testes, refazendo "Primeira dobra" com `CntPageScaffold`, `CntMetric.hero`, `CntStatStrip` e `CntSummitChart` (DS-09). Ajustar os 12 literais de `core` e `widgetbook` listados em [design-system.md](inventario/design-system.md), seção 3. Isentar `tax_document.dart`, `dio_client.dart:363` e `quote_freshness.dart:51` com o motivo. `--update` no inventário, que chega a zero. **Depende de G-09, G-10 e G-12.**
+- [x] 1.11 Catálogo: 1920 e 2560 no seletor de largura (DS-12). Um arquivo de história por área em `lib/widgetbook/stories/screens/`, já registrado, com a lista vazia: `visao_geral`, `ativos`, `raio_x`, `registro`, `proventos_extrato`, `risco`, `mercado`, `panorama`, `explorar`, `independencia`, `imposto`, `travessia`, `entrada`, `moldura`.
+- [x] 1.12 `test/support/cume_widths.dart`: as seis larguras e as três conferências (sem estouro, conteúdo até a margem direita, prosa até 680), nos dois temas, com e sem valores ocultos, e os casos de 1920 a 150% e 2560 a 200%. Um arquivo `test/features/<área>/cume_<área>_test.dart` por área, com o teste marcado como pendente (`skip`) e o motivo.
+- [x] 1.13 Documentos: `padroes.md` 1.1 (sem "Conteúdo até 1680", com a regra do refluxo) e 2 (sem conexão), `componentes.md`, `tokens.md` e `.agents/rules/05-testing-and-quality.md` (seis larguras).
+- [x] 1.14 Medir quadros na Web em 2560 nas cinco telas principais, antes de qualquer onda de área, e guardar em `evidencias/medidas.md`.
 
 ## Onda 2. Visão geral e Pendências
 
@@ -247,3 +247,29 @@ Só depois de as ondas 2 a 15 estarem na `main`.
 ## Achados
 
 As ondas anotam aqui o que faltou no sistema e ficou para um PR de fundamentos.
+
+### Onda 1, 29/12/2026
+
+Para as ondas de área:
+
+- **Valor e indicadores na mesma linha (G-02 c):** não há componente. "Primeira dobra", no catálogo, mostra a composição. Se três telas a repetirem, ela vira componente num PR de fundamentos.
+- **Limite por item:** `CntStatStrip.itemMax`, 392, o mesmo da coluna lateral.
+- **Coluna lateral com texto acima de 130%:** desce, mas só com `fill: true`, para nenhuma tela de hoje mudar (VG-10).
+- **Título de seção em área estreita:** `minInlineWidth` é opcional. Sem ele vale a regra de hoje, 840.
+- **Telas sem `CntPageScaffold`:** põem `CntOfflineNotice` num `CntNoticeSliver`. O aviso não aparece em nenhuma tela até a onda dela.
+- **Período do extrato e paginador (PE-22, PE-23):** os componentes estão prontos. A tela passa a usá-los na onda 6.
+- **Foco em "Mais colunas" (AT-15):** o foco só existe quando a tela passa `onMore`.
+
+Vocabulário para o responsável conferir:
+
+- As ajudas de ROIC, margem líquida, dívida líquida/EBITDA, liquidez corrente, desvio da meta, ocultar valores e queda máxima por mês foram escritas aqui.
+- `CntTerm.distanciaDoPico` passa a dizer "Do topo" (V-04). O nome no código não mudou. Com os títulos de grupo da Tabela sem maiúsculas, o travessão em `CntSmallMultiples` e a espera da busca de 350 para 300 ms (G-10), é o que muda nas telas já nesta onda.
+- "N/D" continua em `CntChartFrame`, `CntDividendLadder`, `CntDriftChart`, `CntMarketData` e `CntTreemap`. A tarefa 1.5 citava só `CntSmallMultiples`, e V-09 vale para todos.
+
+Dívida que os verificadores passaram a mostrar:
+
+- `material_check.cjs` lê agora `lib/app` e `lib/widgetbook` e achou controles do Material que já existiam: 7 em `lib/app` e 37 no catálogo. O inventário foi regravado uma vez, maior, com eles. Os de `lib/app` (barra de comandos, `missing_page.dart`, `foundation_overview_page.dart`) cabem na onda 15.
+
+Imagens de referência:
+
+- Cada componente tem uma só prancha. Variante nova muda a imagem que já existe, ao contrário do que o texto da onda previa. Mudaram nove pranchas: `CntActionBar`, `CntDataGrid`, `CntLoadFailure`, `CntMetricGrid`, `CntPageScaffold`, `CntPager`, `CntSectionCard`, `CntSmallMultiples` e `CntStatStrip`. As outras têm o mesmo desenho da base, comparadas no Windows.

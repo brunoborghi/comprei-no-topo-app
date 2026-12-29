@@ -12,9 +12,18 @@ Regras que atravessam componentes e telas: como a página se organiza, como o pr
 | 600 a 767 | 8 | 16 (24 a partir de 680) | 16 | Idem |
 | 768 a 1199 | 8 | 24 | 24 | Trilho de 76, cabeçalho de 64 |
 | 1200 a 1439 | 12 | 24 | 24 | Barra lateral de 252 (ou trilho), cabeçalho de 64 |
-| A partir de 1440 | 12 | 32 | 24 | Idem. Conteúdo até 1680 |
+| A partir de 1440 | 12 | 32 | 24 | Idem. Conteúdo de margem a margem |
 
 Divisões permitidas num `CntEqualHeightRow`: 12, 8 + 4, 7 + 5, 6 + 6, 4 + 4 + 4 e 3 + 3 + 3 + 3. Abaixo de 768 tudo empilha. As divisões 5:7 e 4:7 e a largura "29% entre 302 e 392" que existem hoje migram para 8 + 4 ou 7 + 5.
+
+**Largura total e refluxo.** O conteúdo ocupa a área entre as margens em qualquer largura. O que cresce é o número de colunas, e não a folga:
+
+- Blocos entram em `CntFlowGrid`, com a largura mínima em que cada um ainda se lê. A conta usa a área, e não a janela: acerta com a barra recolhida ou um painel aberto.
+- Indicadores param em 392 cada (`CntStatStrip.itemMax`) e ficam à esquerda. Na primeira dobra, dividem a linha com o valor principal quando cabem.
+- Texto corrido para em 680 (`readingMax`), com `CntReadingWidth`.
+- Mudar de coluna não perde o que foi escrito, aberto ou rolado.
+
+Enquanto a mudança `cume-todas-as-telas` anda, a tela que ainda não refluiu para em 1680. Ela passa à largura total com `CntPageScaffold(fill: true)`, e o parâmetro sai quando todas passarem. Cada tela é conferida em 390, 768, 1200, 1440, 1920 e 2560 com `test/support/cume_widths.dart`.
 
 ### 1.2 Hierarquia da primeira dobra
 
@@ -46,11 +55,13 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Dado antigo | O dado e de quando ele é | `CntNotice` de aviso, `CntFreshness` | O valor nunca aparece como atual |
 | Parcial | O que falta | `CntBanner` ou `CntBadge` "Parcial" | Com o caminho para ver o que falta |
 | Valores ocultos | A estrutura sem os números | Máscara | A tela não muda de tamanho |
-| Sem conexão | Que está sem conexão e o que continua valendo | `CntNotice` no topo do conteúdo | Os dados em cache continuam visíveis |
+| Sem conexão | Que está sem conexão e o que continua valendo | `CntOfflineNotice`, em `notice` de `CntPageScaffold` | Os dados em cache continuam visíveis. O aviso entra e sai sem mover o que está à vista |
 
 **Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam os percentuais, inclusive peso na carteira, resultado, desvio da meta e correlação, e também as barras de peso, os nomes, as datas e a forma dos gráficos de linha. A máscara protege o tamanho da posição, em dinheiro e quantidade. O resultado em percentual, junto com a cotação pública, permite calcular o preço médio: é uma decisão do responsável. O preço médio fica coberto onde aparece escrito e no trilho de `CntRangeBar`. A proporção que revela uma quantidade, como a do Magic Number, também some. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. Telas que hoje trocam tudo por uma frase ("Pendências ocultas", "Consulta indisponível") passam a mostrar a estrutura com máscaras, a não ser onde o texto em si é o dado sensível.
 
-**Ação em andamento.** O botão entra em espera e mantém a largura. O formulário fica bloqueado. Se a ação passa de 4 s, aparece uma linha em `caption` dizendo o que está acontecendo ("Consultando cotações…"). Ao terminar, aviso flutuante com o resultado e, quando possível, "Desfazer".
+**Sem conexão.** O app não sonda a rede: `ConnectionMonitor` lê o resultado das consultas que já existem. Falha de rede liga o aviso, e a primeira resposta do servidor, mesmo de erro, desliga. Demora não conta. A tela que não usa `CntPageScaffold` põe o aviso num `CntNoticeSliver`.
+
+**Ação em andamento.** O botão entra em espera e mantém a largura. O formulário fica bloqueado. Se a ação passa de 4 s, aparece uma linha em `caption` dizendo o que está acontecendo ("Consultando cotações…"): passe a frase em `busyMessage` de `CntActionBar`. Ao terminar, aviso flutuante com o resultado e, quando possível, "Desfazer".
 
 **Ação destrutiva.** Apagar um registro: aviso flutuante com "Desfazer" por 8 s, sem diálogo. Apagar em massa ou sem volta: diálogo com botão `danger` e o nome do que será apagado. Apagar a carteira: palavra digitada.
 
@@ -191,7 +202,7 @@ Estrutura nova:
 | **Componentes** | Uma página por componente de [componentes.md](componentes.md), nas mesmas oito famílias. Cada página: a matriz de variantes por estados, os controles e as regras de uso em duas linhas |
 | **Gráficos** | Uma página por gráfico, com os conjuntos de dados de teste: normal, um ponto, com lacuna, plano, com negativo, 250 pontos, com valores ocultos, vazio, carregando |
 | **Padrões** | Primeira dobra, estados de página, formulário, tabela que vira lista, painel com rodapé, filtros aplicados |
-| **Telas** | As composições de [telas.md](../../openspec/changes/archive/2026-12-28-ds-cume/telas.md) com dados de `catalog_fixtures.dart`, em 390, 768, 1200 e 1440 |
+| **Telas** | As composições de [telas.md](../../openspec/changes/archive/2026-12-28-ds-cume/telas.md) com dados de `catalog_fixtures.dart`, em 390, 768, 1200, 1440, 1920 e 2560. Cada área escreve no próprio arquivo de `lib/widgetbook/stories/screens/` |
 
 As páginas de Fundamentos leem o tema. Nenhuma tabela é copiada à mão. O grupo antigo atrás de `CATALOG_LEGACY` é removido.
 

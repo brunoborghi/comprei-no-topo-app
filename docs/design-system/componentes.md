@@ -23,8 +23,8 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | [B. Entrada](#b-entrada) | `CntTextField`, `CntNumberField`, `CntSearchField`, `CntCombobox`, `CntSelectField`, `CntDateField`, `CntDateRange`, `CntSliderField`, `CntCheckbox`, `CntRadio`, `CntSwitch`, `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar`, `CntFileDrop` |
 | [C. Navegação](#c-navegação) | `CntUnderlineTabs`, `CntSegmentedTabs`, `CntPager`, `CntStepHeading`, `CntBreadcrumbs`, item da barra lateral, item da barra inferior, barra de comandos |
 | [D. Dados](#d-dados) | `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntPeriodReturns`, `CntValuationStrip`, `CntPayoutBar`, `CntMagicNumber`, `CntProvenance`, `CntDataGrid`, `CntPurchaseLabel`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
-| [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntPageScaffold` |
-| [F. Retorno](#f-retorno) | `CntNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
+| [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
+| [F. Retorno](#f-retorno) | `CntNotice`, `CntOfflineNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
 | [G. Camadas](#g-camadas) | painel lateral, `showCntDialog`, folha inferior, `CntTooltip`, `CntPopover`, calendário |
 | [H. Marca](#h-marca) | `CntPin`, `CntEndDot`, `CntPinArt`, `CntPinChart`, `CntBrandMark`, `CntIcon` |
 
@@ -76,6 +76,8 @@ Texto `labelStrong` em `primary` com seta de 16 à direita. A seta anda 2 px no 
 ### CntActionBar e CntActionGroup — Refino
 
 Mantêm o empilhamento atual. Passam a montar `CntButton` e a ordem fica fixa: ação principal à direita no computador e no topo da pilha no celular, cancelar sempre por último na leitura. Rodapé de painel e de diálogo usa `CntActionBar` sobre uma faixa com divisor `borderFaint`.
+
+`busyMessage` diz o que a ação em andamento está fazendo. A frase aparece em `caption`, acima dos botões, depois de 4 s, e é anunciada pelo leitor de tela.
 
 ### CntKbd — Novo
 
@@ -134,7 +136,7 @@ Poço igual ao do `CntTextField`, com seta de 16. A lista abre em camada `raised
 | | |
 |---|---|
 | `CntDateField` | Campo com máscara `dd/mm/aaaa`, ícone de calendário que abre `showCntCalendar`. Aceita digitação e colagem |
-| `CntDateRange` | Atalhos em `CntSegmentedTabs` (Este mês, Mês anterior, Ano, Tudo) e dois `CntDateField` "De" e "Até". Lado a lado a partir de 324 px. Erro quando o fim é anterior ao início |
+| `CntDateRange` | Atalhos em `CntSegmentedTabs` (Este mês, Mês anterior, Ano, Tudo) e dois `CntDateField` "De" e "Até". Lado a lado a partir de 324 px. Erro quando o fim é anterior ao início. `onValidityChanged` avisa quando uma das datas não vale: não aplique o período enquanto for falso |
 | Calendário | Camada `floating`, raio `overlay`. Dia escolhido em `primaryButtonBg`, hoje com contorno `primary`, intervalo em `primarySoft`. Título do mês em `sectionTitle` |
 
 ### CntSliderField — Novo
@@ -205,7 +207,7 @@ Trilho `elevated` de raio `panel` com preenchimento de 2. Polegar `card` com bor
 
 ### CntPager — Refino
 
-Página atual em `primarySoft`. Ganha reticências e salto para a primeira e a última quando há mais de sete páginas. "Itens por página" em `CntSelectField` de tamanho `sm`. O paginador feito à mão em `ledger_panel.dart:390` e o de `brazil_market_strip.dart:101` passam a usar o componente, na variante compacta ("2 de 5" com duas setas).
+Página atual em `primarySoft`. Ganha reticências e salto para a primeira e a última quando há mais de sete páginas. "Itens por página" em `CntSelectField` de tamanho `sm`. O paginador feito à mão em `ledger_panel.dart:390` e o de `brazil_market_strip.dart:101` passam a usar o componente, na variante compacta ("2 de 5" com duas setas). `CntPager.cursor` mostra só "Página 2", para a consulta que não sabe quantas páginas há.
 
 ### CntStepHeading — Novo
 
@@ -307,7 +309,7 @@ Valor monetário com hierarquia interna.
 
 Faixa de indicadores separados por divisores, feita à mão quatro vezes: `_dividendGrid` (`dividends_ledger_page_income.dart:150`), `StatementSummary` (`statement_widgets.dart:116`), a grade de risco (`overview_sections_risk.dart:97`) e a tira de posição do Raio-X (`security_raiox_pane_position.dart:28`).
 
-Uma linha de `CntMetric` no tom `plain`, com divisor vertical `borderFaint` entre eles e preenchimento horizontal de 20. Quando não cabe, vira grade de duas colunas com divisores horizontais, e depois uma coluna. A regra de quebra é por largura mínima do item (`minItemWidth`, padrão 160). Com três ou mais colunas, todas têm a mesma área útil. Em alto contraste, cada item ganha borda.
+Uma linha de `CntMetric` no tom `plain`, com divisor vertical `borderFaint` entre eles e preenchimento horizontal de 20. Quando não cabe, vira grade de duas colunas com divisores horizontais, e depois uma coluna. A regra de quebra é por largura mínima do item (`minItemWidth`, padrão 160). Com três ou mais colunas, todas têm a mesma área útil. Em alto contraste, cada item ganha borda. `maxItemWidth` limita o item em área larga e mantém a faixa à esquerda: use `CntStatStrip.itemMax` (392). `CntMetricGrid` tem o mesmo parâmetro.
 
 ### CntKeyValue — Novo
 
@@ -483,8 +485,8 @@ A Tabela de Meus ativos, "bancada" no código. A tarefa 10.1 recusou o pacote de
 | | |
 |---|---|
 | Técnica | `ListView.builder` com altura fixa de linha (`itemExtent` 32), cabeçalho e rodapé fora da lista. Colunas de largura calculada uma vez por mudança de largura da área, não por linha |
-| Colunas | As que cabem, na ordem da visão. As demais ficam no seletor de colunas, com o aviso "Mais 3 colunas" no cabeçalho. Nunca rolagem horizontal |
-| Cabeçalho | 32 px, com o grupo ("Preço", "Posição", "Fundamentos") em `overline` acima. `CntSortHeading` na coluna |
+| Colunas | As que cabem, na ordem da visão. As demais ficam no seletor de colunas, com o aviso "Mais 3 colunas" no cabeçalho, que recebe foco e abre o seletor. Nunca rolagem horizontal |
+| Cabeçalho | 32 px, com o grupo ("Preço", "Posição", "Fundamentos") em `overline` acima, sem maiúsculas forçadas. `CntSortHeading` na coluna |
 | Célula | `label` 13 tabular, à direita. Ativo à esquerda, com logo de 20 |
 | Micro-barra | Peso e rendimento: 2 px sob o número, em `primary` a 40%, relativa ao maior da coluna |
 | Linha em foco | Fundo `hover`, contorno de foco de 2 px para dentro. A coluna sob o cursor ganha uma régua de 1 px em `borderSubtle` |
@@ -546,6 +548,8 @@ Ganha `onTap` e `selected`: card clicável com hover (borda `borderStrong`), pre
 | Cabeçalho | Título em `sectionTitle`, subtítulo em `caption`, ações à direita (no máximo duas visíveis, o resto em `CntActionMenu`). `CntCount` opcional junto ao título |
 | Espaço | Preenchimento `cardPadding`. Cabeçalho a `titleGap` do conteúdo |
 | Variantes | `standard`, `embedded` (sem superfície, só cabeçalho e conteúdo), `collapsible` **novo** (o cabeçalho abre e fecha o conteúdo, com `CntDisclosure`) |
+| Tom | `tone`, de `CntCardTone`. Um só destaque (`featured`) por grupo |
+| Título em área estreita | A ação desce abaixo de `minInlineWidth`, medido no card e com o tamanho do texto. Sem valor, desce abaixo de 840 |
 | Rodapé | Opcional: faixa com divisor `borderFaint` para "Ver todos" ou o total |
 | Carregando | O cabeçalho aparece e o conteúdo é o esqueleto da forma certa |
 | Substitui | `heading()` em `focus_charts.dart:102`, `_SectionHeading` em `portfolio_issues_page.dart:253`, `_RiskDetails` em `risk_cerrado_page_holdings.dart:52` |
@@ -570,14 +574,24 @@ Sanfona. Feita à mão seis vezes (`portfolio_issues_page.dart:427`, `account_po
 
 Há 80 `Divider` com alturas 22, 26, 29, 30, 32, 36, 40, 41 e 48. Passa a existir um só: 1 px em `borderFaint`, com `gap` em tokens (`x4`, `x6` ou `x8`) e a variante vertical. Divisor com rótulo no meio (`overline`) para separar grupos num formulário.
 
+### CntFlowGrid — Novo
+
+| | |
+|---|---|
+| Uso | Blocos lado a lado, em tantas colunas quantas couberem na área |
+| Medidas | `minItemWidth` obrigatório, que cresce com o texto. `maxColumns` opcional. Calha de 24 e `sectionGap` entre linhas |
+| Última linha | Mantém a coluna. Com `fillLastRow`, o que sobra divide a linha toda |
+| Altura | Igual em cada linha (`CntEqualHeightRow`) |
+| Estado | Mudar de coluna não remonta os filhos. Lista que muda de ordem pede uma chave por filho |
+
 ### CntPageScaffold — Novo
 
 | | |
 |---|---|
 | Margens | 16 abaixo de 680, 24 de 680 a 1439, 32 a partir de 1440 |
-| Largura | Conteúdo fluido até `contentMax` (1680), alinhado à esquerda. Texto corrido limitado a `readingMax` |
+| Largura | De margem a margem com `fill: true`. Sem ele, até `contentMax` (1680), só até todas as telas refluírem. Texto corrido limitado a `readingMax` |
 | Ritmo | `sectionGap` entre filhos diretos. Nenhuma tela escreve `SizedBox` entre seções |
-| Regiões | `lead` (o valor principal e os indicadores, sem card), `body`, `aside` opcional (coluna lateral de 320 a 392 a partir de 1200) |
+| Regiões | `lead` (o valor principal e os indicadores, sem card), `body`, `aside` opcional (coluna lateral de 320 a 392 a partir de 1200; com `fill` e texto acima de 130%, desce), `after` (seções na largura toda depois das duas colunas), `notice` (`CntOfflineNotice`, no topo) |
 | Rolagem | Uma só por página. Cabeçalho de abas da página fica preso ao topo |
 | Estados da página | `loading`, `empty`, `error`, `masked`: recebe o widget de cada estado e garante que ocupam a mesma área, sem salto |
 
@@ -630,7 +644,11 @@ Não há um vazio genérico. Os vazios de hoje são textos soltos ou caixas com 
 
 ### CntLoadFailure — Refino
 
-Três tamanhos como o vazio. `CntPinArt` na variante `queda`. Título "Não foi possível carregar X", a causa em uma frase quando conhecida (sem conexão, tempo esgotado, serviço fora) e "Tentar de novo" com estado de espera. A variante `stale` é um `CntNotice` de aviso com a hora do último dado.
+Três tamanhos como o vazio. `CntPinArt` na variante `queda`. Título "Não foi possível carregar X", a causa em uma frase quando conhecida (sem conexão, tempo esgotado, serviço fora) e "Tentar de novo" com estado de espera. A variante `stale` é um `CntNotice` de aviso com a hora do último dado. `secondary` oferece outra saída ao lado de "Tentar de novo", e `title` troca o título quando a falha não é de leitura.
+
+### CntOfflineNotice — Novo
+
+Falta de conexão, igual em toda tela. Aparece e some sozinho, pelo `ConnectionScope` ligado em `lib/app`. Diz o que continua valendo e, quando a tela sabe repetir a consulta, oferece "Tentar de novo". Vai em `notice` de `CntPageScaffold` ou num `CntNoticeSliver`, que não ocupa espaço vazio e não move o que está à vista.
 
 ### Esqueletos — Refino
 
