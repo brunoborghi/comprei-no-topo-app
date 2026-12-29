@@ -30,7 +30,7 @@
 - [ ] 4.4 Linha da lembrança na Visão geral pela composição de `lib/app` (teste: sem lembrança, altura zero; a Visão geral não pede velas).
 
 ## 5. Especificação e documentos
-- [ ] 5.1 `openspec validate travessia-2-topos --strict` válido.
+- [x] 5.1 `openspec validate travessia-2-topos --strict` válido.
 - [x] 5.2 `docs/arquitetura-e-design.md`, seção "Travessia": dono, frequência, custo e descarte do carregamento de velas.
 - [x] 5.3 `docs/design-system/graficos.md`: alfinetes por mês no gráfico da Travessia.
 
