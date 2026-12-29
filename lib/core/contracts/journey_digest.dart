@@ -1,5 +1,18 @@
 import 'package:equatable/equatable.dart';
 
+/// Um pedido do boletim visto pela Travessia. [digest] é nulo quando ela não
+/// está pronta: o pedido segue sem ele. [deliver] recebe a nota já conferida, ou
+/// nulo quando o boletim veio sem uma. Depois de trocar a sessão, não faz nada.
+typedef JourneyNarrationRequest = ({
+  JourneyDigest? digest,
+  void Function(String? note, DateTime generatedAt) deliver,
+});
+
+/// Abre a narração de um pedido que leva [sentTickers].
+typedef JourneyNarrator = JourneyNarrationRequest Function(
+  List<String> sentTickers,
+);
+
 /// O resumo da Travessia que pode acompanhar o pedido do boletim. Só tipos de
 /// marco, datas, tickers, percentuais e contagens. Não há campo para valor em
 /// reais, saldo, quantidade nem nome de degrau, e nenhum pode ser criado: ver

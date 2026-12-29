@@ -1,15 +1,62 @@
+import 'package:comprei_no_topo_app/app/journey_narration.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_trades.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-class AppMarketActions extends StatelessWidget {
-  const AppMarketActions({super.key, required this.child});
+/// As ações do Mercado e a narração da Travessia, que passa do cartão do
+/// boletim à página sem que uma funcionalidade conheça a outra.
+class AppMarketActions extends StatefulWidget {
+  const AppMarketActions({
+    super.key,
+    required this.child,
+    this.now = DateTime.now,
+  });
 
   final Widget child;
+  final DateTime Function() now;
+
+  @override
+  State<AppMarketActions> createState() => _AppMarketActionsState();
+}
+
+class _AppMarketActionsState extends State<AppMarketActions> {
+  late final _narration = JourneyNarration(
+    context.read<PortfolioFeed?>(),
+    now: widget.now,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // Acompanha a sessão desde já, e não só a partir do primeiro boletim.
+    _narration;
+  }
+
+  @override
+  void dispose() {
+    _narration.close();
+    super.dispose();
+  }
+
+  Widget _briefing({
+    required List<String> headlines,
+    required List<FocusIndicatorEntity> focusIndicators,
+  }) => AiMarketBriefingCard(
+    headlines: headlines,
+    focusIndicators: focusIndicators,
+    narrator: (sentTickers) => _narration.begin(
+      sentTickers,
+      playful: context.read<A11yCubit?>()?.state.playfulTone ?? false,
+    ),
+  );
 
   static Future<void> _openDetails(
     BuildContext context, {
@@ -22,11 +69,14 @@ class AppMarketActions extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => MarketActions(
-    compose: QuickComposerSheet.show,
-    openDetails: _openDetails,
-    briefing: AiMarketBriefingCard.new,
-    trades: PositionTrades.new,
-    child: child,
+  Widget build(BuildContext context) => BlocProvider.value(
+    value: _narration,
+    child: MarketActions(
+      compose: QuickComposerSheet.show,
+      openDetails: _openDetails,
+      briefing: _briefing,
+      trades: PositionTrades.new,
+      child: widget.child,
+    ),
   );
 }
