@@ -145,6 +145,10 @@ IncomeBook _incomeBook(Map raw) => IncomeBook(
   projectionMethod: _text(raw['projectionMethod']),
   complete: _bool(raw['complete']),
   rights: _items(raw['rights'], _incomeRight),
+  rightsTotal: _int(raw['rightsTotal']),
+  unresolved: raw['unresolved'] is List
+      ? _items(raw['unresolved'], _incomeRight)
+      : null,
 );
 
 IncomeEvent _incomeEvent(Map raw) => IncomeEvent(

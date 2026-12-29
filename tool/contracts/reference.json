@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "57bd239f51e24ebc717f623e615fd14e1a736713a1cbb3a131b1eeaaebda82b8",
+    "fieldsDigest": "066d8a696175710be7dc962aed49b1d0c2a3e8acab1f236d2a8db774d48e8449",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -109,7 +109,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "c261e7c63257d00fcee69a6d9ef88198e156d3bcf0aead04bc90cbf2ec61576d",
+    "runtimeDigest": "e4fa56d6a137b405a00a7f7253b0848232f8b1bc05430c075c74e23983a5c764",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",

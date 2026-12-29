@@ -82,3 +82,23 @@ O app MUST ler `deletedCounts`, `counts` e `progress` como mapas abertos e MUST 
 - **GIVEN** um `ResetStatus` sem `planQuotes` nem `planMigrations`
 - **WHEN** a resposta é lida
 - **THEN** a leitura não falha
+
+### Requirement: Acesso revogado e serviço indisponível na gravação
+O app MUST encerrar a sessão com `403` e `code: ACCESS_REVOKED`. Com `503`, o app MUST manter a sessão, MUST NOT repetir a gravação sozinho e MUST NOT mostrar o texto ou o código do servidor. A nova tentativa do mesmo pedido MUST usar a mesma `Idempotency-Key`.
+
+#### Scenario: Conta revogada na gravação do extrato
+- **GIVEN** uma prévia aberta e a conta revogada depois dela
+- **WHEN** a gravação devolve `403` com `ACCESS_REVOKED`
+- **THEN** a sessão termina e a tela informa que o acesso foi encerrado
+
+#### Scenario: Consulta da conta indisponível
+- **GIVEN** uma gravação ou reversão de extrato
+- **WHEN** a API devolve `503` com `IDENTITY_UNAVAILABLE`
+- **THEN** a sessão continua e o app informa que o serviço está indisponível
+- **AND** a nova tentativa usa a mesma chave
+
+#### Scenario: Livro em disputa
+- **GIVEN** uma gravação em que as tentativas da API se esgotam
+- **WHEN** a API devolve `503` só com `error`
+- **THEN** o app não dá a gravação como recusada nem como confirmada
+- **AND** o pedido foi enviado uma única vez

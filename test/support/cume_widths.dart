@@ -4,6 +4,21 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/independencia.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/mercado.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/proventos_extrato.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/registro.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/travessia.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/visao_geral.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,14 +71,35 @@ void testCume(
   }
 }
 
-/// Uma área que ainda não tem tela conferida.
+/// Uma área que ainda não tem tela conferida. O CI recusa teste pulado, então este
+/// confere que ela também não tem tela no catálogo: a onda que a entregar troca a
+/// linha por [testCume].
 void cumePending(String screen, {required int wave}) => test(
-  '$screen nas seis larguras',
-  () {},
-  skip:
-      'Entra com a onda $wave de cume-todas-as-telas, que liga `fill` e troca '
-      'esta linha por testCume.',
+  '$screen ainda sem conferência nas seis larguras (onda $wave)',
+  () => expect(
+    _areas[wave],
+    isEmpty,
+    reason: 'A tela já está no catálogo. Troque cumePending por testCume.',
+  ),
 );
+
+/// Onda de `cume-todas-as-telas` e as telas da área dela no catálogo.
+const _areas = <int, List<ScreenStory>>{
+  2: visaoGeralScreens,
+  3: ativosScreens,
+  4: raioXScreens,
+  5: registroScreens,
+  6: proventosExtratoScreens,
+  7: riscoScreens,
+  8: mercadoScreens,
+  9: panoramaScreens,
+  10: explorarScreens,
+  11: independenciaScreens,
+  12: impostoScreens,
+  13: travessiaScreens,
+  14: entradaScreens,
+  15: molduraScreens,
+};
 
 Future<void> showCume(
   WidgetTester tester,
