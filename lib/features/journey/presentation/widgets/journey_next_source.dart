@@ -71,7 +71,12 @@ List<JourneyStepLink> journeySteps(
         text: journeyNextText(step, voice),
         onTap: switch (step) {
           NextClosing() => () {
-            if (JourneyClosingView.of(ready?.closings?.latest)
+            if ((ready == null
+                    ? null
+                    : JourneyClosingView.of(
+                        ready.closings?.latest,
+                        ready.contributions,
+                      ))
                 case final closing?) {
               onClose(closing);
             }
