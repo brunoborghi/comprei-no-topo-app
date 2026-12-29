@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositorie
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/usecases/read_transfer_file.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
@@ -186,6 +187,7 @@ final class SmartImportReviewingProposal extends SmartImportState {
   int get actionableCount => rows.where(canApply).length;
   static bool canApply(ImportPreviewRowEntity r) =>
       r.action == ImportRowAction.importar &&
+      r.type != TransactionType.amortizacao &&
       (r.type.isCorporateEvent || r.totalBrl > 0 || r.quantity > 0);
 
   @override

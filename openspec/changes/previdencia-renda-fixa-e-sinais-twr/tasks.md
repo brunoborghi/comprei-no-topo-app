@@ -1,0 +1,45 @@
+# Tarefas
+
+Ler `proposal.md`, `api.md` e `design.md` antes de começar. Cada onda é um PR. Exemplos e testes só com dados sintéticos: nenhum saldo, CPF, e-mail ou extrato real.
+
+Aceite comum: `flutter analyze` sem avisos, `flutter test` verde, `node tool/architecture/check.cjs`, `node tool/contracts/check.cjs`, `node --test tool/contracts/check.test.cjs`, `node tool/design/literals_check.cjs` e `openspec validate previdencia-renda-fixa-e-sinais-twr --strict`.
+
+## 0. Tolerância aos valores novos (esta entrega)
+
+- [x] 0.1 `Amortização` como tipo próprio em `portfolio_enums.dart`, com efeito em `portfolio_valuation_service.dart` e sem efeito em `dividends_analytics_service.dart`.
+- [x] 0.2 `Amortização` fora do lote em `import_deduplication_service.dart`, `investidor10_preset_detector.dart` e `smart_import_bloc.dart`.
+- [x] 0.3 Testes de tolerância: sinais do TWR, `planQuotes` e `planMigrations` em `deletedCounts`, contrato de renda fixa no JSON do produto.
+
+## 1. Contrato
+
+- [ ] 1.1 Levar as dúvidas 1, 2 e 6 de `design.md` à API e ajustar `api.md` se a captura mudar.
+- [ ] 1.2 `openapi.yaml`: seções 1 a 7 de `api.md`.
+- [ ] 1.3 `firestore-contract.json`: seção 4 de `api.md`.
+- [ ] 1.4 Regenerar o inventário com `--candidate`, revisar `campos.csv` e `contratos.csv` e trocar, em `check.test.cjs`, a exigência de "lacuna YAML app". Atualizar `tool/contracts/README.md`.
+
+## 2. Domínio e dados (sem tela nova)
+
+- [ ] 2.1 Produto: D3 em entidade, modelo, `_parseCustomProduct`, `saveCustomProduct`, cache local e backup JSON. Testar ida e volta e o pedido idêntico ao atual sem os campos.
+- [ ] 2.2 Textos dos cinco sinais (D5) em `return_reasons.dart`.
+- [ ] 2.3 `pricingLabel`, `pricedByQuote` e `canSuggestQuote` (D5), com teste de `plan_quote`, `bank_statement` e `missing_quote`.
+- [ ] 2.4 `portfolio_issues.dart`: `missing_quote` pede o extrato do plano; `curve_excess_redemption` pede a conferência do resgate, como `rdb_excess_redemption`; `curve_conflict` pede a conferência dos contratos.
+- [ ] 2.5 Extrato: entidades em `portfolio/domain`, repositório e datasource com prévia, gravação e reversão. Testar 200, só `receipt`, as duas formas de 409, 400, 404, 410, 428, 503 e troca de titular durante a resposta.
+- [ ] 2.6 Avaliar um tipo `desconhecido` em `TransactionType`, para o próximo valor novo não virar `Compra`.
+
+## 3. Telas de renda fixa
+
+- [ ] 3.1 Cadastro de produto (`custom_products_overlay.dart`): vencimento, liquidez, pagamentos e IOF, com validação antes do envio. Depende das dúvidas 5 e 7.
+- [ ] 3.2 Lançamento (`quick_composer_sheet.dart`): `Amortização` só em renda fixa com contrato `amortizacao`. Depende da dúvida 10.
+- [ ] 3.3 Raio-X: contrato do título, com vencimento e estado vencido.
+- [ ] 3.4 Extrato de movimentações: `Amortização` com nome próprio, fora de proventos e de compras.
+
+## 4. Telas de previdência por cotas
+
+- [ ] 4.1 Entrada do PDF em Importar (`smart_import_export_sheet.dart`), separada da planilha: até 5 MB, com estados de leitura, erro e arquivo não reconhecido.
+- [ ] 4.2 Prévia: meses, lançamentos novos, já gravados e em conflito, cotas e avisos por mês.
+- [ ] 4.3 Gravação com revisão, repetição segura e recarga da carteira.
+- [ ] 4.4 Migração com a confirmação de D4.
+- [ ] 4.5 Reversão. Depende da dúvida 3.
+- [ ] 4.6 Raio-X do plano: cotas, valor e data da cota, aviso de cota antiga (`estimatedAfter`) e sem lançamento comum.
+- [ ] 4.7 Zerar carteira: cotas e cópias de migração na lista do que foi apagado.
+- [ ] 4.8 Imagens de referência, teclado, valores ocultos, dois temas e três larguras.

@@ -1,0 +1,84 @@
+## ADDED Requirements
+
+### Requirement: Extrato do plano de previdência
+O app MUST enviar o PDF original a `POST /api/v1/portfolio/statements/preview` antes de gravar e MUST gravar com `POST /api/v1/portfolio/statements/import`, `Idempotency-Key` e a revisão da prévia em `X-Expected-Revision`. O app MUST NOT gravar quando `writable` for falso, e MUST NOT guardar o PDF nem o seu conteúdo no aparelho.
+
+#### Scenario: Prévia conciliada e gravada
+- **GIVEN** um extrato sintético com todos os meses `ok`, `writable` verdadeiro e o livro na revisão 7
+- **WHEN** a pessoa confirma a gravação
+- **THEN** o app envia o mesmo PDF com uma chave nova e `X-Expected-Revision: 7`
+- **AND** recarrega a carteira depois do recibo
+
+#### Scenario: Prévia com aviso
+- **GIVEN** uma prévia com `writable` falso e o aviso `quote_mismatch` em `2026-03`
+- **WHEN** a prévia é exibida
+- **THEN** a gravação fica indisponível
+- **AND** o aviso aparece no mês de março de 2026
+
+#### Scenario: Código de aviso desconhecido
+- **GIVEN** uma prévia com um código que o app não conhece
+- **WHEN** a prévia é lida
+- **THEN** o app mostra o `detail` recebido
+- **AND** a leitura não falha
+
+#### Scenario: Nada foi conciliado
+- **GIVEN** uma prévia com `unrecognized_layout`, sem meses, com `units` e `balanceBrl` iguais a 0
+- **WHEN** a prévia é exibida
+- **THEN** saldo e cotas aparecem como indisponíveis, não como zero
+
+#### Scenario: Extrato sem novidade
+- **GIVEN** um extrato cujos meses já estão no livro
+- **WHEN** a gravação devolve `ok` verdadeiro, `imported` 0, `quotes` 0 e nenhum recibo
+- **THEN** o app informa que não há mês novo e não trata a falta do recibo como erro
+
+#### Scenario: Resposta perdida
+- **GIVEN** uma gravação enviada cuja resposta não chegou
+- **WHEN** o app repete com a mesma chave e o mesmo arquivo e recebe só `receipt`
+- **THEN** a gravação é tratada como confirmada e a carteira é recarregada
+
+#### Scenario: Livro mudou depois da prévia
+- **GIVEN** uma prévia feita na revisão 7 e o livro já na revisão 8
+- **WHEN** a gravação devolve `409` com `code: portfolio_conflict`
+- **THEN** o app pede uma nova prévia e não repete a gravação sozinho
+
+#### Scenario: Importações pausadas
+- **GIVEN** a API com importações pausadas
+- **WHEN** a gravação devolve `503`
+- **THEN** o app informa que a gravação está pausada e mantém a prévia aberta
+
+### Requirement: Migração e reversão do plano
+O app MUST oferecer `mode=migrate` só quando a prévia trouxer `legacy_rows`, e MUST pedir confirmação com a quantidade de lançamentos que saem, `removedBrl` e `contributedBrl`. O app MUST oferecer a reversão só quando conhecer o identificador da migração do titular atual.
+
+#### Scenario: Plano lançado em reais
+- **GIVEN** uma prévia com `legacy_rows`
+- **WHEN** a pessoa escolhe migrar
+- **THEN** o app faz nova prévia com `mode=migrate` e mostra o que sai e o que entra antes de gravar
+
+#### Scenario: Somas divergentes no ano
+- **GIVEN** uma prévia de migração com `migration_mismatch` e `month` igual a `2025`
+- **WHEN** ela é exibida
+- **THEN** a migração fica indisponível e o aviso aparece no ano de 2025
+
+#### Scenario: Reversão
+- **GIVEN** uma migração confirmada cujo identificador o app conhece
+- **WHEN** a pessoa confirma a reversão
+- **THEN** o app avisa antes que os meses gravados depois da migração também saem
+- **AND** envia a reversão com chave nova e a revisão atual
+
+#### Scenario: Migração inexistente
+- **GIVEN** um identificador que a API não encontra para o titular
+- **WHEN** a reversão devolve `404`
+- **THEN** o app informa que não há migração a desfazer e nada muda no livro
+
+### Requirement: Contagens do reset toleram coleções novas
+O app MUST ler `deletedCounts`, `counts` e `progress` como mapas abertos e MUST aceitar a presença ou a ausência de `planQuotes` e `planMigrations`.
+
+#### Scenario: Carteira com cotas zerada
+- **GIVEN** um reset que devolve `planQuotes` 24 e `planMigrations` 1 em `deletedCounts`
+- **WHEN** a resposta é lida
+- **THEN** as duas contagens são preservadas e o reset é confirmado
+
+#### Scenario: Cópia anterior às cotas
+- **GIVEN** um `ResetStatus` sem `planQuotes` nem `planMigrations`
+- **WHEN** a resposta é lida
+- **THEN** a leitura não falha

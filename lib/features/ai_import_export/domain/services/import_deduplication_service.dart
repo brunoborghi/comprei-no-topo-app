@@ -367,6 +367,14 @@ final class ImportDeduplicationService {
     );
 
     if (sameDayTickerType.isEmpty) {
+      // A API recusa o lote inteiro quando ele contém este tipo.
+      if (type == TransactionType.amortizacao) {
+        return (
+          ImportMatchStatus.conflito,
+          ImportRowAction.ignorar,
+          'Amortização não entra por arquivo. A linha fica fora da importação.',
+        );
+      }
       return (
         ImportMatchStatus.novo,
         ImportRowAction.importar,

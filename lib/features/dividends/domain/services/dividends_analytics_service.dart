@@ -268,6 +268,7 @@ final class DividendsAnalyticsService {
         case TransactionType.rendimento:
         case TransactionType.jcp:
         case TransactionType.taxaCorretagem:
+        case TransactionType.amortizacao:
           break;
       }
     }
