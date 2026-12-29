@@ -119,6 +119,16 @@ void main() {
       ),
       CntFailureCopy.notEnoughToSell,
     );
+    for (final prefix in ['', 'Transação #2: ', 'Linha 2 rejeitada. ']) {
+      expect(
+        CntFailureCopy.response(
+          409,
+          serverText:
+              '${prefix}Amortização exige uma posição de renda fixa com contrato que amortiza.',
+        ),
+        CntFailureCopy.cannotAmortize,
+      );
+    }
     expect(CntFailureCopy.response(409), CntFailureCopy.changed);
   });
 

@@ -194,6 +194,7 @@ final class ImportDeduplicationService {
           ticker: ticker,
           date: date,
           type: type,
+          assetClass: assetClass,
           quantity: qty,
           totalBrl: totalBrl,
           existingAssets: existingSnapshot.assets,
@@ -246,6 +247,7 @@ final class ImportDeduplicationService {
         ticker: ticker,
         date: tx.date,
         type: tx.type,
+        assetClass: tx.assetClass,
         quantity: tx.quantity ?? 0.0,
         totalBrl: tx.totalBrl,
         existingAssets: existingSnapshot.assets,
@@ -285,6 +287,7 @@ final class ImportDeduplicationService {
           ticker: asset.ticker.toUpperCase(),
           date: asset.updatedAt.toIso8601String().substring(0, 10),
           type: TransactionType.compra,
+          assetClass: asset.assetClass,
           quantity: asset.quantity,
           totalBrl: asset.investedBrl,
           existingAssets: existingSnapshot.assets,
@@ -323,6 +326,7 @@ final class ImportDeduplicationService {
     required String ticker,
     required String date,
     required TransactionType type,
+    required AssetClass assetClass,
     required double quantity,
     required double totalBrl,
     required List<PortfolioAssetEntity> existingAssets,
@@ -367,13 +371,20 @@ final class ImportDeduplicationService {
     );
 
     if (sameDayTickerType.isEmpty) {
-      // A API recusa o lote inteiro quando ele contém este tipo.
+      // A API só aceita este tipo em renda fixa com contrato que amortiza, e uma
+      // linha recusada derruba o lote inteiro. O app não lê o contrato: a pessoa decide.
       if (type == TransactionType.amortizacao) {
-        return (
-          ImportMatchStatus.conflito,
-          ImportRowAction.ignorar,
-          'Amortização não entra por arquivo. A linha fica fora da importação.',
-        );
+        return assetClass == AssetClass.rendaFixa && totalBrl > 0
+            ? (
+                ImportMatchStatus.novo,
+                ImportRowAction.revisar,
+                'Importe só se o contrato do título prevê amortização. Senão, esta parte do arquivo é recusada.',
+              )
+            : (
+                ImportMatchStatus.conflito,
+                ImportRowAction.ignorar,
+                'Amortização só entra em título de renda fixa, com valor. A linha fica fora da importação.',
+              );
       }
       return (
         ImportMatchStatus.novo,
