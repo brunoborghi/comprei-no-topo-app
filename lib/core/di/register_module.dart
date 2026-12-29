@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
@@ -23,6 +24,7 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends
 import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
@@ -145,6 +147,13 @@ abstract class RegisterModule {
 
   @lazySingleton
   BuildJourney provideBuildJourney() => const BuildJourney();
+
+  @lazySingleton
+  MagicNumberService provideMagicNumberService() => const MagicNumberService();
+
+  @lazySingleton
+  BuildIncomeTrail provideBuildIncomeTrail(MagicNumberService magic) =>
+      BuildIncomeTrail(magic);
 
   @lazySingleton
   LoadDividendEvents provideLoadDividendEvents(

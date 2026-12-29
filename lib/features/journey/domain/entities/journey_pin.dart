@@ -9,7 +9,8 @@ enum JourneyKind {
   firstIncome(JourneyGroup.marks),
   wealthSummit(JourneyGroup.tops),
   incomeRecord(JourneyGroup.marks),
-  anniversary(JourneyGroup.marks);
+  anniversary(JourneyGroup.marks),
+  incomeStep(JourneyGroup.marks);
 
   const JourneyKind(this.group);
   final JourneyGroup group;
@@ -27,6 +28,7 @@ final class JourneyPin extends Equatable {
     this.pct,
     this.amountBrl,
     this.count,
+    this.label,
   });
 
   /// O mesmo entre leituras, sem valor nem dado pessoal.
@@ -49,6 +51,9 @@ final class JourneyPin extends Equatable {
   /// Meses, anos ou vezes.
   final int? count;
 
+  /// O nome do degrau da renda.
+  final String? label;
+
   @override
   List<Object?> get props => [
     id,
@@ -59,5 +64,6 @@ final class JourneyPin extends Equatable {
     pct,
     amountBrl,
     count,
+    label,
   ];
 }

@@ -3,9 +3,16 @@ import 'package:equatable/equatable.dart';
 
 /// O menor degrau que a renda mensal ainda não cobre.
 class JourneyNextStep extends Equatable {
-  const JourneyNextStep({required this.label, required this.percent});
+  const JourneyNextStep({
+    required this.label,
+    required this.percent,
+    this.fromGoal = false,
+  });
 
   final String label;
+
+  /// Derivado da meta de independência. O texto é o seco nas duas vozes.
+  final bool fromGoal;
 
   /// Quanto a renda média cobre do degrau, arredondado para baixo: 100 só
   /// depois de cobrir.
@@ -14,7 +21,7 @@ class JourneyNextStep extends Equatable {
   int get missing => 100 - percent;
 
   @override
-  List<Object?> get props => [label, percent];
+  List<Object?> get props => [label, percent, fromGoal];
 }
 
 /// Um ativo da bola de neve.
