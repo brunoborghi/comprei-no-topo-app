@@ -390,7 +390,7 @@ O tema SHALL publicar raios no contrato visual e no Widgetbook.
 - **THEN** selos, controles, painéis, cartões e camadas flutuantes preservam raios de 4, 10, 12, 16 e 24 dp respectivamente e a folha arredonda apenas o topo
 
 ### Requirement: Elementos de assinatura
-O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para compra, nível do topo tracejado e ponto de chegada, com os usos do contrato visual. O gradiente da marca MUST ficar restrito ao logotipo. O sistema MUST NOT usar grafismo de curvas de nível.
+O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para compra, nível do topo tracejado e ponto de chegada, com os usos do contrato visual. O logotipo MUST seguir o mesmo desenho, com as cores do tema, e MUST NOT ter moldura nem gradiente. O sistema MUST NOT usar grafismo de curvas de nível.
 
 #### Scenario: Fim da série principal
 - **WHEN** um gráfico de linha mostra a série principal
@@ -407,6 +407,11 @@ O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para
 - **WHEN** uma superfície mostra vazio ou falha
 - **THEN** um recorte da ilustração do alfinete acompanha o texto
 - **AND** a arte não fica atrás de número nem de tabela
+
+#### Scenario: Logotipo
+- **WHEN** `CntBrandMark` aparece em qualquer tamanho
+- **THEN** a linha sobe, o alfinete marca a compra no topo, a linha cai e termina acima do topo antigo
+- **AND** a linha usa `primary` e o alfinete usa `pin`, sem moldura e sem gradiente
 
 ### Requirement: Tipografia em duas vozes
 Títulos de página, de painel e de seção, o valor principal de cada tela e os títulos de vazio e de entrada MUST usar a fonte de display publicada no contrato visual. Todo o restante MUST usar IBM Plex Sans. A fonte de display MUST NOT aparecer em tabela, eixo, botão, campo, selo ou texto menor que `16px`.
