@@ -133,3 +133,9 @@ O responsável aprovou a etapa 0 das mudanças 2, 3, 4 e 5, com estas decisões:
 - **Hábitos.** O título do fechamento é "<Mês> está disponível". O desenho de cada passo do roteiro é revisto pelo responsável quando houver dados reais.
 - **Nota.** No boletim, só a seção "Sua travessia" leva "Gerado por IA". Sem nota, os próximos passos ocupam a esquerda.
 - **Cartão de compartilhar.** Com o ano em aberto, o rótulo é "proventos sobre o mesmo período de <ano anterior>".
+
+Decisões da revisão das telas ligadas aos motores:
+
+- **Recorde de proventos.** O marco só existe quando o mês supera o maior mês anterior em pelo menos 20%. Com qualquer alta, a carteira que cresce tinha um recorde quase todo mês, e marco que acontece todo mês deixa de ser marco.
+- **Reavaliar.** Fica no rodapé da aba Topos, ao lado de "n compras não avaliadas", como botão de texto pequeno. Sozinho acima do título, competia com ele.
+- **Compras no Raio-X.** A lista de compras perto da máxima não tem título visível, porque o indicador logo acima já tem esse nome. O leitor de tela continua com o nome da lista.

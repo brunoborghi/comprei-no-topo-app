@@ -67,7 +67,7 @@ Motor (seções 1 a 5):
 - **"Pago".** A peça mostra o preço do registro. O nível tracejado usa o preço ajustado por desdobramento.
 - **Marcos.** `boughtTheDrop` também leva `pct`, porque o texto cita a queda. `JourneyYear` guarda o marco da maior travessia (`longestCrossing`), e não só os dias, porque a tela cita o ativo e o período. As duas telas só existem depois da avaliação completa.
 - **Lembrança.** O `id` do aniversário usa o identificador da transação, para o aparelho não guardar ticker. Compras do mesmo ativo no mesmo dia são uma lembrança só, com o menor ganho. Depois de dispensar uma, não aparece outra na mesma visita.
-- **Raio-X.** O bloco não listava as compras uma a uma. `PurchaseCrossings` lista as que foram perto da máxima, cinco de início. Esse desenho não passou pela etapa 0.
+- **Raio-X.** O bloco não listava as compras uma a uma. `PurchaseCrossings` lista as que foram perto da máxima, cinco de início. Esse desenho não passou pela etapa 0 e foi aprovado depois, na ligação.
 
 Ligação:
 
@@ -77,5 +77,6 @@ Ligação:
 - **Falha dos preços.** Sem nenhuma compra na lista e com ativo que falhou, a aba Topos mostra só o aviso, e não o vazio.
 - **Posição vendida.** A peça abre o Raio-X como consulta de mercado, com a classe da última compra.
 - **Índice da Retrospectiva.** Se a última linha ocuparia só um terço das colunas, os cards são divididos por igual: nove telas viram 5 + 4 em 1440 px. A grade de sete não mudou. No celular, com duas colunas, o último card ocupa a linha, como já era com sete.
-- **4.1 aguarda aprovação visual.** `PurchaseCrossings` está ligado e as capturas estão em `evidencias/raio-x/`. O título repete o rótulo do primeiro indicador, "Compras perto da máxima".
+- **4.1 com aprovação visual.** O responsável aprovou `PurchaseCrossings` em 29/12/2026, sem o título que repetia o rótulo do primeiro indicador. O nome da lista continua no `Semantics`. Capturas em `evidencias/raio-x/`.
+- **"Reavaliar".** Fica no rodapé da aba Topos, ao lado das compras não avaliadas.
 - **6.1 e 6.3.** Falta a suíte de integração. As capturas com os motores estão em `../travessia-1-motor-e-retrospectiva/evidencias/ligacoes/`, só no tema escuro e com valores visíveis.

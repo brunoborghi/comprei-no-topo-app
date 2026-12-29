@@ -61,24 +61,27 @@ class _PurchaseCrossingsState extends State<PurchaseCrossings> {
   Widget build(BuildContext context) {
     if (_crossings.isEmpty) return const SizedBox.shrink();
     final hidden = _crossings.length - PurchaseCrossings._first;
-    final t = context.cntText;
     return Padding(
       padding: const EdgeInsets.only(top: CntSpace.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Compras perto da máxima', style: t.label),
-          CntKeyValueList(
-            children: [
-              for (final crossing
-                  in _all
-                      ? _crossings
-                      : _crossings.take(PurchaseCrossings._first))
-                CntKeyValue(
-                  label: CntFormat.dateBr(crossing.boughtOn),
-                  value: Text(_situation(crossing) ?? ''),
-                ),
-            ],
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: 'Compras perto da máxima',
+            child: CntKeyValueList(
+              children: [
+                for (final crossing
+                    in _all
+                        ? _crossings
+                        : _crossings.take(PurchaseCrossings._first))
+                  CntKeyValue(
+                    label: CntFormat.dateBr(crossing.boughtOn),
+                    value: Text(_situation(crossing) ?? ''),
+                  ),
+              ],
+            ),
           ),
           if (hidden > 0)
             Align(

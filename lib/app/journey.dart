@@ -82,9 +82,10 @@ class AppJourneyPage extends StatelessWidget {
     income: journeyIncomeSource,
     habits: journeyHabitsSource,
     history: journeyHistory,
+    onReevaluate: journeyReevaluate,
     notices: {
-      JourneyTab.line: journeyLineNotice,
-      JourneyTab.tops: journeyTopsNotice,
+      JourneyTab.line: journeyPricesNotice,
+      JourneyTab.tops: journeyPricesNotice,
       JourneyTab.income: journeyIncomeNotice,
       JourneyTab.habits: journeyHabitsNotice,
     },

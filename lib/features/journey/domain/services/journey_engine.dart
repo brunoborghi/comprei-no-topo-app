@@ -26,6 +26,9 @@ abstract final class JourneyEngine {
   /// Antes disto, quase todo mês seria novo topo ou recorde.
   static const _balancesBeforeSummit = 3, _monthsBeforeRecord = 6;
 
+  /// Um recorde por poucos reais aconteceria quase todo mês.
+  static const _recordStep = 1.2;
+
   /// [tops] é o que as velas já disseram de cada ativo.
   static List<JourneyPin> pins(
     JourneyInput input, {
@@ -149,10 +152,15 @@ abstract final class JourneyEngine {
             when index <= current && point.total.isFinite && point.total > 0)
           (index: index, total: point.total),
     ]..sort((a, b) => a.index.compareTo(b.index));
+    // O maior mês até ali, tenha virado marco ou não.
     var best = 0.0;
     for (final point in months) {
+      // Compara em centavos: 20% exatos contam.
+      final record =
+          (point.total * 100).round() >= (best * _recordStep * 100).round();
       if (point.total <= best) continue;
       best = point.total;
+      if (!record) continue;
       if (point.index - months.first.index < _monthsBeforeRecord) continue;
       final end = _closing(point.index, null);
       yield JourneyPin(

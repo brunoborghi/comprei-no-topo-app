@@ -25,6 +25,24 @@ O sistema MUST derivar os marcos da Travessia da leitura da carteira já carrega
 - **WHEN** os marcos são calculados
 - **THEN** esse mês não é tratado como zero e não cria marco
 
+### Requirement: Recorde de proventos com folga
+O marco "Mês recorde de proventos" MUST existir só quando o total do mês é pelo menos 20% maior que o do maior mês anterior, a partir do sétimo mês desde o primeiro provento. O maior mês anterior MUST contar mesmo que não tenha virado marco.
+
+#### Scenario: Alta menor que 20%
+- **GIVEN** um recorde anterior de R$ 100,00
+- **WHEN** um mês soma R$ 119,00
+- **THEN** nenhum marco de recorde é criado
+
+#### Scenario: Alta de 20%
+- **GIVEN** um recorde anterior de R$ 100,00
+- **WHEN** um mês soma R$ 120,00
+- **THEN** há um marco de recorde nesse mês
+
+#### Scenario: Altas pequenas em sequência
+- **GIVEN** meses de R$ 100,00, R$ 110,00, R$ 121,00 e R$ 133,00
+- **WHEN** o mês seguinte soma R$ 150,00
+- **THEN** nenhum marco de recorde é criado, porque a comparação é com R$ 133,00
+
 ### Requirement: Retrospectiva do ano
 A página Travessia MUST oferecer a retrospectiva de cada ano com histórico: meses com aporte, proventos do ano e variação contra o ano anterior, maior pagador, ativo mais comprado, meses de novo topo e distância do topo. Um número sem dado MUST ficar ausente, e MUST NOT aparecer como zero.
 

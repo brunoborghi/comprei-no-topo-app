@@ -180,7 +180,11 @@ class _JourneyContentState extends State<JourneyContent>
         tab,
         sources.tops!,
         subject: 'os topos',
-        builder: (_, view) => JourneyTopsTab(view, onOpen: widget.onOpenAsset),
+        builder: (context, view) => JourneyTopsTab(
+          view,
+          onOpen: widget.onOpenAsset,
+          onReevaluate: sources.onReevaluate?.call(context),
+        ),
       ),
       JourneyTab.income => _Sourced(
         tab,
