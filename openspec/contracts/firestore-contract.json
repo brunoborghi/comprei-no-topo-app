@@ -541,8 +541,7 @@
     },
     "dailyCloses": {
       "path": "/market/shared/dailyCloses/{symbol}",
-      "physicalPath": null,
-      "implementation": "Esquema reservado no Flutter. Sem leitor ou escritor na API fb66139. Não acessar pelo SDK.",
+      "implementation": "Escrito e lido só pela API: PU de venda diário de cada título do Tesouro, um documento por título, com source tesouro_transparente_ckan e currency BRL. closes vazio indica símbolo que ficou ambíguo. Não acessar pelo SDK.",
       "scope": "shared",
       "notes": "Fechamentos diários por símbolo e data ISO na moeda de origem. A API faz a conversão para reais ao montar a carteira. Sem dados do investidor.",
       "fields": {
@@ -599,7 +598,7 @@
     "marketCorporateEvents": {
       "path": "/market/shared/corporateEvents/{ticker}",
       "scope": "shared",
-      "notes": "Shared corporate-events cache in the API Firestore (database selected by deployment). Admin diagnosis reads the document with no 24h TTL. Confirm writes chosenSource, chosenBy and chosenAt. Interactive reads still honor the 24h TTL.",
+      "notes": "Shared corporate-events cache in the API Firestore (database selected by deployment). Admin diagnosis reads the document with no 24h TTL. Confirm writes chosenSource, chosenBy and chosenAt. Interactive reads still honor the 24h TTL. restatement is the version of the rule that restates feed dividends by later quantity events. sources keeps answeredAt and failedAt per source (brapi, yahoo, b3) and, for brapiQuote and brapiProfile, the last answer. brapiDividends is the last raw brapi answer.",
       "fields": {
         "ticker": { "dart": "String", "required": true, "maxLength": 24 },
         "eventsCount": { "dart": "int", "required": true },
@@ -607,7 +606,20 @@
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
         "chosenSource": { "dart": "String?", "required": false, "maxLength": 16 },
         "chosenBy": { "dart": "String?", "required": false, "maxLength": 160 },
-        "chosenAt": { "dart": "String?", "required": false, "maxLength": 40 }
+        "chosenAt": { "dart": "String?", "required": false, "maxLength": 40 },
+        "restatement": { "dart": "int?", "required": false },
+        "sources": { "dart": "Map<String, dynamic>?", "required": false },
+        "brapiDividends": { "dart": "List<Map<String, dynamic>>?", "required": false }
+      }
+    },
+    "marketBrapiUsage": {
+      "path": "/market/shared/usage/brapi",
+      "scope": "shared",
+      "notes": "Contagem das requisições ao brapi com a chave no dia UTC, compartilhada entre instâncias da API. Reinicia a cada dia. Sem dados do investidor. Não acessar pelo SDK.",
+      "fields": {
+        "day": { "dart": "String", "required": true, "maxLength": 10 },
+        "sent": { "dart": "int", "required": true, "min": 0 },
+        "quotes": { "dart": "int", "required": true, "min": 0 }
       }
     }
   }

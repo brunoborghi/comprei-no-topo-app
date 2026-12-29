@@ -40,7 +40,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('A faixa conta os outros motivos e desce a ação no celular', (
+  testWidgets('A faixa conta os outros motivos e vira uma linha no celular', (
     tester,
   ) async {
     for (final (others, text) in [
@@ -49,24 +49,36 @@ void main() {
       (2, 'Dois ativos sem preço, e mais 2 pendências'),
     ]) {
       for (final width in [600.0, 340.0]) {
+        var taps = 0;
         await tester.pumpWidget(
           cntApp(
             CntBanner(
               message: 'Dois ativos sem preço',
               others: others,
-              onAction: () {},
+              onAction: () => taps++,
             ),
             privacy: privacy,
             width: width,
           ),
         );
         final message = tester.getRect(find.text(text));
-        final action = tester.getRect(find.text('Conferir'));
         if (width == 600) {
+          final action = tester.getRect(find.text('Conferir'));
           expect(action.left, greaterThan(message.right));
+          await tester.tap(find.text('Conferir'));
         } else {
-          expect(action.top, greaterThan(message.bottom));
+          // Sem botão: a faixa inteira leva à ação e diz isso a quem ouve.
+          expect(find.text('Conferir'), findsNothing);
+          final banner = tester.getSize(find.byType(CntBanner));
+          expect(banner.height, greaterThanOrEqualTo(CntSize.touch));
+          expect(banner.height, lessThan(72));
+          expect(
+            find.bySemanticsLabel('Atenção: $text. Conferir'),
+            findsOneWidget,
+          );
+          await tester.tap(find.text(text));
         }
+        expect(taps, 1);
       }
     }
   });
