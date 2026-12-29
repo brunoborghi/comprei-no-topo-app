@@ -81,8 +81,13 @@ O nome é o do enum `JourneyKind` do app. A API traduz cada um em uma descriçã
 | `heldThroughDrop` | posição mantida durante uma queda | `date`, `ticker`, `pct` |
 | `boughtTheDrop` | compra feita durante uma queda | `date`, `ticker`, `pct` |
 | `incomeStep` | a renda mensal passou a cobrir um degrau | `date` |
+| `contributionStreak` | meses seguidos com aporte | `date`, `count` |
+| `closingStreak` | meses seguidos com o fechamento mensal feito | `date`, `count` |
+| `balancedStreak` | fechamentos seguidos com a alocação dentro da meta | `date`, `count` |
+| `taxClear` | meses seguidos com o imposto em dia, pelos registros do investidor | `date`, `count` |
+| `magicNumber` | os proventos de uma cota do ativo passaram a pagar outra cota | `date`, `ticker` |
 
-A lista cresce com a mudança `travessia-4-habitos` (marcos de constância e de fechamento). Conferir o enum em `lib/features/journey/domain/entities/journey_pin.dart` do app na hora de implementar e acrescentar os que existirem. Como o desconhecido é descartado, app novo com API antiga só perde esses marcos na nota.
+Os cinco últimos vêm da mudança `travessia-4-habitos`. Conferir o enum em `lib/features/journey/domain/entities/journey_pin.dart` do app na hora de implementar. O app só envia o `ticker` de um marco quando o mesmo pedido já o traz em `portfolioTickers`; a API pode exigir o mesmo e descartar o ticker que não estiver lá. Como o desconhecido é descartado, app novo com API antiga só perde esses marcos na nota.
 
 ## 5. Geração
 
