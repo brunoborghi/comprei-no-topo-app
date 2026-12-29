@@ -140,10 +140,6 @@ final class CntVoiceCopy {
   // Próximos passos da Travessia.
   String nextClosing(String month) =>
       playful ? monthOpen(month) : 'Fechar $month';
-
-  /// Faltam [pct] por cento para o degrau [label].
-  String nextIncomeStep(int pct, String label) =>
-      playful ? '$pct% para se livrar de $label' : 'Faltam $pct% para $label';
 }
 
 /// Leva a preferência às telas. Sem ele, vale o padrão: só o fato.
