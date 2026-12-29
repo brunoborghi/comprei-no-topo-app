@@ -15,8 +15,15 @@ export 'package:comprei_no_topo_app/core/utils/cnt_format.dart'
 
 /// Papel tipográfico de um valor.
 enum CntAmountSize {
+  /// Cartazes das páginas narrativas: palco e bloco.
+  posterXl,
+  posterSm,
+
   /// Valor principal da tela, um por tela.
   hero,
+
+  /// Card pequeno e resumo das páginas narrativas.
+  figure,
   kpi,
   kpiSm,
   body,
@@ -28,6 +35,9 @@ enum CntAmountSize {
   TextStyle style(BuildContext context) {
     final t = context.cntText;
     return switch (this) {
+      posterXl => t.posterXl,
+      posterSm => t.posterSm,
+      figure => t.figure,
       hero => t.hero,
       kpi => t.kpi,
       kpiSm => t.kpiSm,
@@ -36,7 +46,7 @@ enum CntAmountSize {
     };
   }
 
-  TextScaler scaler(BuildContext context) => this == hero
+  TextScaler scaler(BuildContext context) => index < kpi.index
       ? CntTextStyles.displayScaler(context)
       : MediaQuery.textScalerOf(context);
 }

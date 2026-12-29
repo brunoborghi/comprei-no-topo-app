@@ -229,6 +229,12 @@ Todo estilo de texto e dados leva `FontFeature.tabularFigures()` e `FontFeature.
 
 | Campo | Família | Tamanho | Celular | Peso | Eixos | Altura | Entreletra | Cor padrão |
 |---|---|---|---|---|---|---|---|---|
+| `posterXl` | Display | 208 | 120 | 800 | `opsz` 96, `wdth` 100 | 0,92 | −0,045 em | `textPrimary` |
+| `poster` | Display | 80 | 56 | 800 | `opsz` 80, `wdth` 100 | 0,94 | −0,04 em | `textPrimary` |
+| `posterSm` | Display | 60 | 44 | 700 | `opsz` 60, `wdth` 100 | 1,02 | −0,025 em | `textPrimary` |
+| `lead` | Display | 26 | 22 | 500 | `opsz` 26, `wdth` 100 | 1,25 | −0,01 em | `textPrimary` |
+| `figure` | Display | 28 | 24 | 700 | `opsz` 28, `wdth` 100 | 1,1 | −0,02 em | `textPrimary` |
+| `heading` | Display | 20 | 18 | 600 | `opsz` 20, `wdth` 100 | 1,3 | −0,01 em | `textPrimary` |
 | `hero` | Display | 48 | 36 | 600 | `opsz` 48, `wdth` 96 | 1,02 | −0,02 em | `textPrimary` |
 | `display` | Display | 32 | 28 | 600 | `opsz` 32, `wdth` 100 | 1,12 | −0,015 em | `textPrimary` |
 | `pageTitle` | Display | 24 | 22 | 650 | `opsz` 24, `wdth` 100 | 1,2 | −0,01 em | `textPrimary` |
@@ -251,7 +257,7 @@ Sobre `elevated`, `caption` e qualquer outro texto em `textTertiary` (`overline`
 
 Densidade compacta: `body`, `bodyStrong` e `label` perdem 1 px. Os demais não mudam.
 
-Escala de texto do sistema: aplicada pelo Flutter até 200%. `hero` e `display` têm teto de 130%, para o valor principal não quebrar em três linhas. O teste `a11y_text_scale_floor_test.dart` continua valendo.
+Escala de texto do sistema: aplicada pelo Flutter até 200%. `hero`, `display` e os cartazes têm teto de 130%, para o valor principal não quebrar em três linhas. O teste `a11y_text_scale_floor_test.dart` continua valendo.
 
 Apelidos mantidos até a onda 9: `kpiValue` → `kpi`, `kpiValueSm` → `kpiSm`, `tableValue` → `bodyStrong`, `bodySemiBold` → `bodyStrong`, `labelSemiBold` → `labelStrong`, `micro` → `caption`. `CntTheme.monoNum` é removido: os dois usos em `market_indices_and_news_row.dart` passam a `bodyStrong`.
 

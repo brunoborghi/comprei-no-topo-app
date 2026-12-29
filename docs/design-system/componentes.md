@@ -257,7 +257,7 @@ Valor monetário com hierarquia interna.
 | | |
 |---|---|
 | Anatomia | Sinal opcional, símbolo ("R$", "US$"), parte inteira, vírgula e centavos. Símbolo e centavos a 62% do tamanho, em `textSecondary`, alinhados pela linha de base. Entre o símbolo e o número, um espaço fino |
-| Tamanhos | `hero`, `kpi`, `kpiSm`, `body` e `caption`. Em `body` e `caption` o símbolo e os centavos mantêm o tamanho e só mudam de cor |
+| Tamanhos | `posterXl`, `posterSm`, `figure`, `hero`, `kpi`, `kpiSm`, `body` e `caption`. Em `body` e `caption` o símbolo e os centavos mantêm o tamanho e só mudam de cor |
 | Opções | `compact` ("R$ 184,2 mil", "R$ 1,24 mi") para eixos e espaços estreitos. `showCents: false`. `signed` para mostrar "+" em valor positivo. `tone` para colorir pelo sinal |
 | Máscara | Lê `PrivacyCubit`. Com valores ocultos, mostra "R$ •••••" no mesmo tamanho e não revela a ordem de grandeza: o número de pontos é fixo |
 | Ausente | "—" em `textTertiary`. Nulo durante a carga vira esqueleto da largura esperada |

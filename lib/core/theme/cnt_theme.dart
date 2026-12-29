@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
@@ -710,11 +711,17 @@ class CntColors extends ThemeExtension<CntColors> {
   }
 }
 
-/// Os quinze papéis tipográficos. [hero] a [sectionTitle] usam a fonte de
-/// display, a partir de 16 px. Os demais usam a IBM Plex Sans.
+/// Os vinte e um papéis tipográficos. [posterXl] a [sectionTitle] usam a fonte
+/// de display, a partir de 16 px. Os demais usam a IBM Plex Sans.
 @immutable
 class CntTextStyles extends ThemeExtension<CntTextStyles> {
   const CntTextStyles({
+    required this.posterXl,
+    required this.poster,
+    required this.posterSm,
+    required this.lead,
+    required this.figure,
+    required this.heading,
     required this.hero,
     required this.display,
     required this.pageTitle,
@@ -744,6 +751,12 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     final body = size(15, 16) - less;
     final ink = c.textPrimary, quiet = c.textTertiary;
     return CntTextStyles(
+      posterXl: _display(ink, size(208, 120), 800, .92, -.045),
+      poster: _display(ink, size(80, 56), 800, .94, -.04),
+      posterSm: _display(ink, size(60, 44), 700, 1.02, -.025),
+      lead: _display(ink, size(26, 22), 500, 1.25, -.01),
+      figure: _display(ink, size(28, 24), 700, 1.1, -.02),
+      heading: _display(ink, size(20, 18), 600, 1.3, -.01),
       hero: _display(ink, size(48, 36), 600, 1.02, -.02, width: 96),
       display: _display(ink, size(32, 28), 600, 1.12, -.015),
       pageTitle: _display(ink, size(24, 22), 650, 1.2, -.01),
@@ -782,7 +795,7 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     fontSize: size,
     fontVariations: [
       FontVariation('wght', weight),
-      FontVariation('opsz', size),
+      _optical(size),
       FontVariation('wdth', width),
     ],
     height: height,
@@ -790,6 +803,11 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     fontFeatures: tabular,
     color: color,
   );
+
+  /// O desenho da fonte vai até o corpo 96. Acima dele, vale o maior.
+  static FontVariation _optical(double size) =>
+      FontVariation('opsz', math.min(size, maxOpticalSize));
+  static const maxOpticalSize = 96.0;
 
   static TextStyle _sans(
     Color color,
@@ -806,6 +824,24 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     fontFeatures: tabular,
     color: color,
   );
+
+  /// Um número por vez, sozinho num palco. Encolhe para caber na largura.
+  final TextStyle posterXl;
+
+  /// Cartaz: título de página narrativa e ano.
+  final TextStyle poster;
+
+  /// Cartaz do valor principal de um bloco.
+  final TextStyle posterSm;
+
+  /// Frase de abertura, ao lado ou abaixo de um cartaz.
+  final TextStyle lead;
+
+  /// Número de um card pequeno ou de um resumo, nas páginas de cartaz.
+  final TextStyle figure;
+
+  /// Título de item numa narrativa, como um marco ou uma peça.
+  final TextStyle heading;
 
   /// Valor principal da tela. No máximo um por tela, com [displayScaler].
   final TextStyle hero;
@@ -845,8 +881,8 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     FontFeature.liningFigures(),
   ];
 
-  /// Escala do sistema com teto de 130%, para [hero] e [display] não quebrarem
-  /// em três linhas.
+  /// Escala do sistema com teto de 130%, para os cartazes, [hero] e [display]
+  /// não quebrarem em três linhas.
   static TextScaler displayScaler(BuildContext context) =>
       MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
@@ -867,7 +903,7 @@ extension CntDisplayStyle on TextStyle {
         : letterSpacing! / fontSize! * size,
     fontVariations: [
       for (final axis in fontVariations ?? const <FontVariation>[])
-        axis.axis == 'opsz' ? FontVariation('opsz', size) : axis,
+        axis.axis == 'opsz' ? CntTextStyles._optical(size) : axis,
     ],
   );
 }

@@ -13,13 +13,13 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 
 ## 1. Tipografia em duas vozes
 
-- **`Bricolage Grotesque`** é a voz de display, a partir de `16px`: `hero`, `display`, `pageTitle` e `sectionTitle`. No máximo um valor por tela usa `hero`. Não usar em tabela, eixo, botão, campo ou selo.
+- **`Bricolage Grotesque`** é a voz de display, a partir de `16px`: `hero`, `display`, `pageTitle`, `sectionTitle` e os cartazes das páginas narrativas (`posterXl`, `poster`, `posterSm`, `lead`, `figure` e `heading`). No máximo um valor por tela usa `hero`. Não usar em tabela, eixo, botão, campo ou selo.
 - **`IBM Plex Sans`** é a voz de texto e de dados, sempre com `FontFeature.tabularFigures()`: `kpi`, `kpiSm`, `body`, `bodyStrong`, `label`, `labelStrong`, `caption`, `overline` e `axis`.
 - **`IBM Plex Mono`** só em `kbd` (`⌘K`) e no eixo interno do TradingView.
 - O arquivo embarcado da Bricolage é recortado (239 KB, latim e latim estendido), com os eixos `wght` 400–800, `wdth` 96–100 e `opsz` 12–96. Fora dessas faixas o desenho não existe. O Flutter não ajusta `opsz` sozinho: para outro corpo, use `atSize`. O peso vem do eixo, e `copyWith(fontWeight:)` não o muda.
 - A fonte não tem setas. Setas são ícones desenhados.
 - `11px` só em `axis` e `kbd`. `overline` tem `12px` em todas as larguras.
-- `hero` e `display` usam `CntTextStyles.displayScaler`, com teto de 130%.
+- `hero`, `display` e os cartazes usam `CntTextStyles.displayScaler`, com teto de 130%.
 - Os estilos ficam em cache por tema, largura e densidade. Não montar `TextStyle` nem escrever `fontSize:` em widget.
 
 ---

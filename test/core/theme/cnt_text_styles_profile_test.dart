@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Map<String, TextStyle> roles(CntTextStyles t) => {
+    'posterXl': t.posterXl,
+    'poster': t.poster,
+    'posterSm': t.posterSm,
+    'lead': t.lead,
+    'figure': t.figure,
+    'heading': t.heading,
     'hero': t.hero,
     'display': t.display,
     'pageTitle': t.pageTitle,
@@ -25,7 +33,10 @@ void main() {
   List<double?> sizes(CntTextStyles t) => [
     for (final style in roles(t).values) style.fontSize,
   ];
-  const displayRoles = {'hero', 'display', 'pageTitle', 'sectionTitle'};
+  const displayRoles = {
+    'posterXl', 'poster', 'posterSm', 'lead', 'figure', 'heading', //
+    'hero', 'display', 'pageTitle', 'sectionTitle',
+  };
 
   test('títulos continuam legíveis no canvas dos dois temas', () {
     for (final colors in [CntColors.light, CntColors.dark]) {
@@ -43,7 +54,7 @@ void main() {
     }
   });
 
-  test('os quinze papéis têm o tamanho publicado', () {
+  test('os vinte e um papéis têm o tamanho publicado', () {
     CntTextStyles of({bool isMobile = false, bool compact = false}) =>
         CntTextStyles.fromColors(
           CntColors.dark,
@@ -51,13 +62,16 @@ void main() {
           compact: compact,
         );
     expect(sizes(of()), [
+      208, 80, 60, 26, 28, 20, //
       48, 32, 24, 17, 26, 20, 15, 15, 13, 13, 12, 12, 17, 11, 11, //
     ]);
     expect(sizes(of(isMobile: true)), [
+      120, 56, 44, 22, 24, 18, //
       36, 28, 22, 16, 22, 18, 16, 16, 14, 14, 13, 12, 17, 11, 11, //
     ]);
     // A densidade compacta tira 1 px de body, bodyStrong e label.
     expect(sizes(of(compact: true)), [
+      208, 80, 60, 26, 28, 20, //
       48, 32, 24, 17, 26, 20, 14, 14, 12, 13, 12, 12, 17, 11, 11, //
     ]);
   });
@@ -84,7 +98,11 @@ void main() {
           for (final axis in style.fontVariations!) axis.axis: axis.value,
         };
         expect(axes.keys, {'wght', 'opsz', 'wdth'});
-        expect(axes['opsz'], style.fontSize, reason: key);
+        expect(
+          axes['opsz'],
+          math.min(style.fontSize!, CntTextStyles.maxOpticalSize),
+          reason: key,
+        );
         expect(axes['wdth'], key == 'hero' ? 96 : 100);
       }
     }
@@ -96,6 +114,12 @@ void main() {
     expect(style.letterSpacing, closeTo(-.015 * 54, 1e-9));
     expect(style.fontVariations, contains(const FontVariation('opsz', 54)));
     expect(style.fontVariations, hasLength(3));
+  });
+
+  test('atSize não passa do maior desenho da fonte', () {
+    final style = CntTheme.darkTextStyles.display.atSize(150);
+    expect(style.fontSize, 150);
+    expect(style.fontVariations, contains(const FontVariation('opsz', 96)));
   });
 
   testWidgets('a escala da display para em 130%', (tester) async {
