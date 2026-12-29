@@ -1,0 +1,84 @@
+# Decisões do responsável
+
+Tudo o que o levantamento não pôde decidir sozinho: medida que nenhuma referência define, mudança em override de Categoria A e especificação que contradiz o código. Cada inventário traz as opções completas. Aqui estão reunidas, com a recomendação e as tarefas que ficam paradas sem a resposta.
+
+Marque a opção escolhida na coluna "Resposta". Tarefa que depende de decisão sem resposta não é executada: a onda entrega o resto.
+
+## 1. Gerais (valem para todas as telas)
+
+| # | Pergunta | Opções | Recomendação | Trava | Resposta |
+|---|---|---|---|---|---|
+| G-01 | Como as telas refluem em telas grandes? | a) Pela largura da área, com largura mínima por item. b) Faixa nova em `CntBreakpoint`, com um número seu | a. Não pede número novo e acerta com painel aberto ou barra recolhida | Nada: o plano segue a | |
+| G-02 | Faixa de indicadores em tela larga: quatro itens ficam com 561 px cada em 2560 | a) Dividir a largura toda, como hoje. b) Máximo por item, alinhados à esquerda: qual número? c) Valor principal e indicadores na mesma linha, como na prancha da Visão geral, e b dentro dos cards | c. Para b, a sugestão é reusar 392, o máximo da coluna lateral, em vez de criar medida | 1.4, e o uso nas ondas 2, 3, 6, 7, 11 e 12 | |
+| G-03 | Gráfico em área muito larga | a) Altura de hoje (320), e o gráfico nunca fica sozinho: divide a linha com o vizinho. b) Degrau novo de altura, com largura e altura dadas por você | a. b só para o gráfico principal da tela, depois de ver a história em 2560 | Nada: o plano segue a | |
+| G-04 | Valores ocultos: mostrar a estrutura com máscaras onde hoje há uma frase ou o bloco some? Vale para Pendências, Raio-X (checklist, nota, IA e movimentações), conferência e stocks em Proventos, Independência e Imposto. A máscara é Categoria A | a) Sim, como `padroes.md` 2. b) Manter como está. c) Manter e só acrescentar "Mostrar valores" onde falta | a. Nenhum desses blocos escreve dinheiro sem máscara | 2.6, 4.3, 6.4, 11.4, 12.5 | |
+| G-05 | Telas inteiras ganham imagem de referência? | a) Não: teste de montagem nas seis larguras. b) Sim, em 390 e 2560 | a. A imagem de tela muda a cada ajuste, e o CI não tolera um pixel | Nada: o plano segue a | |
+| G-06 | Como o app sabe que está sem conexão? | a) Pelas falhas de rede que já recebe. b) Pacote novo de conectividade. c) Não fazer agora | a. Sem dependência nova. Só percebe a queda na consulta seguinte | 1.7 | |
+| G-07 | O "Registrar" do cabeçalho conta como o único violeta cheio da dobra? | a) Conta: nenhuma tela tem outro botão sólido. b) Não conta: a página pode ter um | b. O cabeçalho é moldura | Critério de revisão de todas as ondas | |
+| G-08 | Token `contentMax` | a) Remover do tema e do contrato. b) Manter publicado, sem uso | a, com versão maior do contrato | 16.2 | |
+| G-09 | PDF do imposto e dois tempos que não são movimento | a) Isentar no verificador, com o motivo. b) Levar para o tema | a | 1.10 | |
+| G-10 | Busca do mercado: 350 ou 300 ms | a) 300, como `CntMotion.debounce`. b) Manter e isentar | a. Pode aumentar um pouco as consultas | 1.10 | |
+| G-11 | Barra de comandos no catálogo, e o verificador lê `lib/app` | a) Sim. b) Só a história. c) Fica fora | a | 1.9 | |
+| G-12 | Remover o protótipo da direção (`direcao_cume*.dart`), refazendo a página "Primeira dobra" com os componentes do produto | a) Sim. b) Manter | a. Zera 40 dos 67 literais | 1.10 | |
+| G-13 | Remover as duas telas técnicas sem rota (`foundation_overview_page.dart`, `section_placeholder_page.dart`) | a) Remover. b) Manter | a | 15.6 | |
+
+## 2. Vocabulário (um nome por coisa)
+
+| # | Pergunta | Opções | Recomendação | Trava | Resposta |
+|---|---|---|---|---|---|
+| V-01 | Dinheiro ainda não pago aparece como "A receber", "Anunciado" e "Previsto" | a) "A receber". b) "Previsto". c) Manter os três | a, que é o termo de `CntTerm`. Pede `MODIFIED` em `dividends-and-ledger` | 6.6 | |
+| V-02 | Distância até a meta: "desvio", "diferença" e "distância" | a) "Desvio da meta". b) "Diferença da meta". c) "Distância da meta" | a, o nome da prancha e de `telas.md` | 7.5 | |
+| V-03 | Esconder valores | a) "Ocultar valores". b) "Modo de privacidade" | a. "Privacidade" continua na busca | 1.6, 14.3, 15.4 | |
+| V-04 | Queda | "Do topo" ou "Do pico". "Queda máxima" ou "Drawdown máximo" | "Do topo" e "Queda máxima", com ajuda própria para a conta mensal | 1.6, 3.5 | |
+| V-05 | Nome da tela `/fire` | a) "Independência financeira" na moldura e na navegação. b) "Simulador FIRE" | a | 11.5 | |
+| V-06 | Título da tela de imposto | a) A moldura mostra "Imposto de 2026". b) Os dois, como hoje. c) O da página vira título de seção | c | 12.6 | |
+| V-07 | Botão "Escolher período" abre "Histórico da carteira" | a) Botão "Histórico e exportação". b) O painel vira "Escolher período". c) Manter | a | 6.6 | |
+| V-08 | Nomes das fontes técnicas (`dump`, `dadosdemercado_api`, `bcb_public`) | Texto seu | "Cópia local", "Dados de Mercado" e "Banco Central e Tesouro Nacional", se correspondem à origem real | 9.4 | |
+| V-09 | Campo ausente: a especificação e `padroes.md` 4.1 pedem travessão, e o código escreve "N/D" | a) Travessão em todo lugar. b) Manter "N/D" e mudar a regra | a | 1.5, 4.5, 10.3 | |
+
+## 3. Categoria A (override protegido: sem resposta, não se mexe)
+
+| # | Superfície | Pergunta | Opções | Recomendação | Trava | Resposta |
+|---|---|---|---|---|---|---|
+| M-01 | Moldura (`app_shell*`) | Corrigir a margem do cabeçalho, que difere da página em parte das larguras até 1439 (TM-21), e trocar o divisor pelo componente (TM-22). Não muda o desenho | a) Corrigir. b) Não tocar | a | 15.1 | |
+| M-02 | Tabela de Meus ativos | Os três cards ficam acima da Tabela, e a prancha vai direto à barra | a) Manter. b) Reduzir a uma linha com o valor. c) Omitir | b | 3.6 | |
+| M-03 | Painel ao lado da Tabela | 480 fixo acima de 1440 | a) Manter, como `lentes.md`. b) Crescer com a janela: qual medida? | a. A Tabela fica com a sobra | 3.6 | |
+| M-04 | Mercado, primeira dobra no computador | A cotação vem depois das referências | a) Manter. b) Cotação, velas e carteira primeiro. c) Só "Brasil no exterior" desce | c. Sobe o gráfico cerca de 170 px e preserva a faixa de índices | 8.5 | |
+| M-05 | Velas | Altura em telas grandes (hoje 460 e 540) | a) Manter. b) Acompanhar a altura da janela, com mínimo de 460: qual o máximo? | b | 8.5 | |
+| M-06 | Velas | Roda do mouse | a) Amplia, como hoje. b) Rola a página, e Ctrl com a roda amplia. c) Amplia só em tela cheia | b, no Mercado e no Raio-X | 8.6 | |
+| M-07 | Mercado | O que é "tela cheia" | a) O miolo da página. b) Cobre também a moldura | b | 8.6 | |
+| M-08 | Independência financeira | Trocar o andaime próprio por `CntPageScaffold` (EX-19). A tela "abre com a resposta" | a) Trocar, mantendo a ordem dos blocos. b) Só acertar a margem e refluir | b. Menor risco, mesmo resultado em largura | 11.2 | |
+| M-09 | Travessia | Crescer além dos limites em tela larga | a) Só esticar. b) Mais colunas em Topos, com o mínimo de 300 que já existe. c) Redesenhar gráfico e palco | b | 13.2 | |
+| M-10 | Travessia | Abas presas ao topo, com o cabeçalho do número abaixo delas | a) Prender. b) Manter e registrar a exceção em `padroes.md` 1.3 | a | 13.4 | |
+| M-11 | Entrada | Nome do produto em `display` e proporção das colunas em 2560 | a) Manter. b) Trocar os papéis do nome e da frase. c) Mudar também a proporção | a, registrando a exceção: o logotipo já faz o papel do nome | 14.2 | |
+| M-12 | Visão geral | Blocos em pares em tela grande. A ordem por visão é protegida | a) Uma coluna. b) Pares entre gráficos vizinhos, na ordem de hoje, quando cada card tem 720 de área. c) Grade livre | b. 720 é o limiar que `CntChartTheme` já usa | 2.3 | |
+| M-13 | Meus ativos, "Por classe" | Fechadas hoje, abertas na prancha | a) Fechadas. b) Todas abertas. c) Só a maior | a | 3.6 | |
+
+## 4. Especificação que contradiz o código
+
+O código segue uma decisão posterior. A recomendação é sempre corrigir a especificação. Com o "sim", o delta `MODIFIED` entra nesta mudança antes do arquivamento (tarefa 16.6).
+
+| # | Capacidade | Requisito | Divergência |
+|---|---|---|---|
+| E-01 | `risk-and-cerrado` | "Selic de referência e aporte mascarado" | Manda mostrar Selic ou CDI. A tela não mostra, e um teste confere que não aparece |
+| E-02 | `risk-and-cerrado` | "Leitura em palavras sob privacidade" | Manda esconder "Diversificada" com valores ocultos. O código e `flutter-overrides.md` mantêm à vista |
+| E-03 | `live-market-and-news-focus` | "Carteira filtrável no Mercado ao Vivo" | Pede só código e variação. A lista mostra o preço |
+| E-04 | `assets-and-custom-curves` | Requisitos do painel do Raio-X | Painel de 460 px, percentuais mascarados e abas antigas |
+| E-05 | `portfolio-overview` | "Indicadores com sinais opostos" e "Evolução Patrimonial sem o botão Recalcular" | Percentuais ocultos e abas Patrimônio e Retorno, que não existem mais |
+
+## 5. Por área
+
+Decisões que só afetam uma tela. A numeração é a do inventário da área.
+
+| Área | Decisões | Onde |
+|---|---|---|
+| Visão geral e Pendências | Coluna lateral até 392, cartões de Pendências um por linha, vazio centralizado | [visao-geral.md](inventario/visao-geral.md), 2, 5 e 7 |
+| Meus ativos e Raio-X | Teto de 960 do Raio-X, papel `hero` do valor, colunas do detalhe em tela larga | [ativos-e-raio-x.md](inventario/ativos-e-raio-x.md), D3, D4 e D8 |
+| Proventos e Extrato | Valor principal no Extrato, colunas novas da tabela, lugar da conferência, lista de Situação e Origem, mês preso | [proventos-e-extrato.md](inventario/proventos-e-extrato.md), D2 a D4, D6 e D9 |
+| Risco e metas | O que abre a aba Risco, par da Correlação, soma das metas presa, revisão técnica, texto "Metas salvas", escala do medidor, indicadores sem dado | [risco-e-metas.md](inventario/risco-e-metas.md), D1, D2, D4, D6, D7, D9 e D10 |
+| Mercado e Panorama | Teto de OHLCV e referências, 8 + 4 no Panorama, Resumo do dia que some | [mercado-e-panorama.md](inventario/mercado-e-panorama.md), D3, D6 e D8 |
+| Explorar, Independência e Imposto | Formulário de alerta, resposta visível no celular, larguras mínimas de refluxo, campo de hora, vazio do comparador | [explorar-fire-e-ir.md](inventario/explorar-fire-e-ir.md), D4, D5, D7, D9 e D10 |
+| Travessia, entrada e moldura | Painel em 960, diálogo de Arquivos como token | [travessia-entrada-e-moldura.md](inventario/travessia-entrada-e-moldura.md), D-02 e D-04 |
+| Design system | Coluna lateral, painel acima de 960, "Importação concluída" | [design-system.md](inventario/design-system.md), 3, 7 e 11 |
+
+Sem resposta, a onda segue a recomendação escrita no inventário, exceto onde a decisão pede um número: nesse caso a tarefa fica de fora.

@@ -1,0 +1,52 @@
+## ADDED Requirements
+
+### Requirement: Atualização automática em tela cheia
+No Mercado, entrar em tela cheia MUST NOT interromper a atualização automática das cotações. Se a atualização parar por qualquer motivo, a tela MUST dizer isso junto do horário da cotação.
+
+#### Scenario: Tela cheia no celular
+- **WHEN** a pessoa entra em tela cheia no Mercado numa largura de 390 px e o intervalo de atualização passa
+- **THEN** a cotação é atualizada como fora da tela cheia
+
+#### Scenario: Velas em tela cheia no celular
+- **WHEN** a tela cheia é exibida numa largura de 390 px
+- **THEN** as velas têm ao menos a altura que têm fora da tela cheia
+
+### Requirement: Nome do índice no título do Mercado
+O título do Mercado MUST mostrar o nome de exibição do ativo ou índice. O símbolo técnico da fonte MUST NOT aparecer.
+
+#### Scenario: Ibovespa selecionado
+- **WHEN** o índice Ibovespa está selecionado
+- **THEN** o título mostra o nome de exibição do índice
+- **AND** "^BVSP" não aparece na tela
+
+### Requirement: Leitura das velas para leitor de tela
+O gráfico de velas MUST ter um resumo acessível com o ativo, o período, o último preço e a variação do período.
+
+#### Scenario: Leitor de tela no gráfico
+- **WHEN** o leitor de tela foca o gráfico de velas
+- **THEN** ele anuncia o ativo, o período, o último preço e a variação
+
+### Requirement: Fluxo de investidores sem cor de ganho e perda
+Os totais de entrada e saída do fluxo de investidores MUST usar as cores de série do gráfico, com sinal e rótulo. As cores de ganho e perda MUST NOT ser usadas para entrada e saída de fluxo.
+
+#### Scenario: Totais do fluxo
+- **WHEN** o card de fluxo é exibido
+- **THEN** entrada e saída se distinguem por sinal, rótulo e cor de série
+- **AND** nenhum total usa o verde de ganho nem o vermelho de perda
+
+### Requirement: Mercado e Panorama na largura toda
+Mercado e Panorama de mercado MUST usar as margens do andaime de página e refluir pela largura da área. No Panorama, em áreas largas, o conteúdo MUST se organizar em mais de uma coluna, em vez de esticar uma coluna só. Cartões de cotação e de referência MUST respeitar a largura máxima por item.
+
+#### Scenario: Panorama em 2560
+- **WHEN** o Panorama é exibido numa janela de 2560 px
+- **THEN** as notícias e os blocos de apoio ficam lado a lado
+- **AND** a linha de texto de uma notícia não passa de 680 px
+
+#### Scenario: Mercado em 2560
+- **WHEN** o Mercado é exibido numa janela de 2560 px
+- **THEN** a margem lateral é de 32 px
+- **AND** os cartões de referência ficam alinhados à esquerda, sem se espalhar
+
+#### Scenario: Preço na lista da carteira
+- **WHEN** a lista da carteira mostra um ativo de preço largo
+- **THEN** o preço tem o mesmo tamanho de letra dos outros
