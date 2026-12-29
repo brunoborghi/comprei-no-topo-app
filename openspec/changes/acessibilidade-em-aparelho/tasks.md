@@ -6,6 +6,9 @@
 - [ ] 1.2 Teclado aberto, gestos, áreas seguras, rotação e folhas de ajuda (experiência 6.2; fase 5, H3.3.7 e H3.4.1).
 - [ ] 1.3 Conta, tema, fechamento e foco com texto a 200%, com e sem perfil administrativo (fase 4, 3.3; fase 5, H4.3.3).
 - [ ] 1.4 Importação, venda e registro em build publicado e ambiente isolado: abertura, falha recuperável e tentativa única (fase 1, 2.2 e 3.5 a 3.8).
+- [ ] 1.5 Ícone adaptativo nas máscaras do lançador (círculo, quadrado arredondado, gota), num Android 8 em diante (marca Android, 8).
+- [ ] 1.6 Ícone temático num Android 13 em diante (marca Android, 9).
+- [ ] 1.7 Abertura num Android 12 em diante e num anterior, que usa `launch_background.xml` (marca Android, 10).
 
 ## 2. Computador
 
