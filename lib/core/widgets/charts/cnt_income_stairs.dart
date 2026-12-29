@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_dot_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:flutter/gestures.dart';
@@ -79,7 +80,8 @@ class CntIncomeStairs extends StatefulWidget {
     this.entrance = true,
   });
 
-  /// Abaixo desta largura, ou com mais degraus que [maxFixed], a escada rola.
+  /// Abaixo desta largura, com mais degraus que [maxFixed], ou se as situações
+  /// não couberem em uma linha, a escada rola. O texto nunca encolhe.
   static const fixedWidth = 900.0;
   static const maxFixed = 8;
 
@@ -233,6 +235,11 @@ class _CntIncomeStairsState extends State<CntIncomeStairs>
         children: [
           Positioned.fill(
             child: RepaintBoundary(
+              child: CustomPaint(painter: DotGridPainter(c.borderStrong)),
+            ),
+          ),
+          Positioned.fill(
+            child: RepaintBoundary(
               child: CustomPaint(
                 painter: _StairPainter(
                   layout,
@@ -240,7 +247,6 @@ class _CntIncomeStairsState extends State<CntIncomeStairs>
                   line: c.primary,
                   rest: c.textTertiary,
                   ground: c.borderSubtle,
-                  dots: chart.grid,
                 ),
               ),
             ),
@@ -412,11 +418,13 @@ class _StairLayout {
     }
 
     // Coluna mínima: a de leitura, quando a escada rola, e nunca menor que a
-    // maior palavra de um rótulo.
+    // maior palavra de um rótulo nem que uma situação em uma linha.
     final scale = scaler.scale(1);
-    final word = steps.fold(
+    double iconRoom(CntIncomeStair step) =>
+        step.state._icon == null ? 0 : CntSize.iconXs + _StepText.iconGap;
+    final widest = steps.fold(
       0.0,
-      (widest, step) => math.max(
+      (widest, step) => [
         widest,
         measure(
           TextSpan(
@@ -427,13 +435,23 @@ class _StairLayout {
           null,
           (painter) => painter.minIntrinsicWidth,
         ),
-      ),
+        iconRoom(step) +
+            measure(
+              TextSpan(
+                text: _tied(step.status),
+                style: _StepText.statusStyle(context, step),
+              ),
+              double.infinity,
+              1,
+              (painter) => painter.maxIntrinsicWidth,
+            ),
+      ].reduce(math.max),
     );
     final many = count > CntIncomeStairs.maxFixed;
     final scrolls = many || viewport < CntIncomeStairs.fixedWidth;
     final least = math.max(
       scrolls ? _column * scale : 0.0,
-      math.min(word.ceilToDouble() + before + after, _widestColumn * scale),
+      math.min(widest.ceilToDouble() + before + after, _widestColumn * scale),
     );
     final room = viewport - edge * 2;
     final share = room / (many ? CntIncomeStairs.maxFixed : count);
@@ -477,10 +495,7 @@ class _StairLayout {
               text: _tied(step.status),
               style: _StepText.statusStyle(context, step),
             ),
-            textWidth -
-                (step.state._icon == null
-                    ? 0
-                    : CntSize.iconXs + _StepText.iconGap),
+            textWidth - iconRoom(step),
             _StepText.statusLines,
           ) +
           tall(
@@ -518,10 +533,10 @@ class _StairLayout {
   }
 
   /// Folga nas quatro bordas: o ponto cabe inteiro em qualquer canto.
-  static const edge = CntSpace.x4;
+  static const edge = CntSpace.x3;
 
   /// Do canto do patamar ao texto, e do texto ao canto seguinte.
-  static const before = CntSpace.x4, after = CntSpace.x3;
+  static const before = CntSpace.x4, after = CntSpace.x2;
   static const gap = CntSpace.x2;
 
   /// Do ponto atual ao texto dele.
@@ -561,16 +576,14 @@ class _StairPainter extends CustomPainter {
     required this.line,
     required this.rest,
     required this.ground,
-    required this.dots,
   }) : super(repaint: reveal);
 
   final _StairLayout layout;
   final Animation<double> reveal;
-  final Color line, rest, ground, dots;
+  final Color line, rest, ground;
 
   @override
   void paint(Canvas canvas, Size size) {
-    _mesh(canvas, size);
     final _StairLayout(:levels, :covered, :point, :base, :right) = layout;
     canvas.drawLine(
       Offset(_StairLayout.edge, base),
@@ -631,24 +644,12 @@ class _StairPainter extends CustomPainter {
       );
   }
 
-  /// Malha de pontos do fundo, na cor da grade.
-  void _mesh(Canvas canvas, Size size) {
-    const step = CntSpace.x6;
-    final pen = Paint()..color = dots;
-    for (var x = step / 2; x < size.width; x += step) {
-      for (var y = step / 2; y < size.height; y += step) {
-        canvas.drawCircle(Offset(x, y), CntStroke.hairline, pen);
-      }
-    }
-  }
-
   @override
   bool shouldRepaint(_StairPainter old) =>
       !old.layout.sameAs(layout) ||
       old.line != line ||
       old.rest != rest ||
-      old.ground != ground ||
-      old.dots != dots;
+      old.ground != ground;
 }
 
 /// O ponto atual. O halo respira devagar, a única animação em laço da escada.
