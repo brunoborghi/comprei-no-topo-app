@@ -7,10 +7,13 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_income_stairs.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_items.dart'
+    show moneyMask;
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress_ring.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,7 +75,7 @@ class _JourneyIncomeTabState extends State<JourneyIncomeTab> {
                   climb: view.climb,
                   here:
                       'Você está aqui · '
-                      '${masked ? r'R$ •••••' : CntFormat.brl(view.averageBrl)}',
+                      '${masked ? moneyMask(r'R$') : CntFormat.brl(view.averageBrl)}',
                   masked: masked,
                   entrance: entrance,
                 ),
@@ -107,7 +110,6 @@ class _Opening extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.cntText, next = view.next;
     return Wrap(
-      alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.end,
       spacing: CntSpace.x10,
       runSpacing: CntSpace.x5,
@@ -219,7 +221,9 @@ class _Snowball extends StatelessWidget {
                 items.length % (columns - 1) != 1) {
               columns--;
             }
-            return Column(
+            final most = MediaQuery.textScalerOf(context)
+                .scale(CntStatStrip.itemMax);
+            final grid = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _gap,
               children: [
@@ -240,6 +244,18 @@ class _Snowball extends StatelessWidget {
                     ],
                   ),
               ],
+            );
+            // Com poucos ativos em área larga, os cards param no limite por
+            // item e ficam à esquerda.
+            return Align(
+              alignment: Alignment.topLeft,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (most + _gap) * columns - _gap,
+                ),
+                child: grid,
+              ),
             );
           },
         ),

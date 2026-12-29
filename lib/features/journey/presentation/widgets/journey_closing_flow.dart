@@ -7,9 +7,9 @@ import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_mini_bars.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_month_dots.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
@@ -39,6 +39,8 @@ enum JourneyClosingExit {
   tax,
 }
 
+const _closeLabel = 'Fechar roteiro';
+
 /// Abre o roteiro do fechamento: painel lateral a partir de 1200 px, página
 /// cheia abaixo.
 Future<JourneyClosingExit?> showJourneyClosing(
@@ -51,6 +53,7 @@ Future<JourneyClosingExit?> showJourneyClosing(
     return showCntRightDrawer<JourneyClosingExit>(
       context: context,
       title: title,
+      closeLabel: _closeLabel,
       scrollBody: false,
       body: JourneyClosingFlow(view: view, create: create),
     );
@@ -83,7 +86,7 @@ Future<JourneyClosingExit?> showJourneyClosing(
                     ),
                     CntIconButton(
                       icon: CntIcons.close,
-                      tooltip: 'Fechar roteiro',
+                      tooltip: _closeLabel,
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                   ],
@@ -194,28 +197,21 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
             ),
           ),
         ),
-        const CntDivider(),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: CntSpace.x3),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: CntSpace.x3,
-            runSpacing: CntSpace.x2,
-            children: [
-              CntButton.secondary(
-                label: 'Voltar',
-                size: CntControlSize.lg,
-                onPressed: _step == 0 || state.saving
-                    ? null
-                    : () => _go(_step - 1),
-              ),
-              CntButton(
-                label: last ? 'Fechar ${widget.view.month}' : 'Continuar',
-                size: CntControlSize.lg,
-                loading: state.saving,
-                onPressed: last ? _cubit.save : () => _go(_step + 1),
-              ),
-            ],
+        CntActionBar(
+          footer: true,
+          busyMessage: state.saving
+              ? 'Gravando o fechamento de ${widget.view.month}…'
+              : null,
+          secondary: CntButton.secondary(
+            label: 'Voltar',
+            size: CntControlSize.lg,
+            onPressed: _step == 0 || state.saving ? null : () => _go(_step - 1),
+          ),
+          primary: CntButton(
+            label: last ? 'Fechar ${widget.view.month}' : 'Continuar',
+            size: CntControlSize.lg,
+            loading: state.saving,
+            onPressed: last ? _cubit.save : () => _go(_step + 1),
           ),
         ),
       ],
