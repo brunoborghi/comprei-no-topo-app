@@ -92,10 +92,20 @@ final class IncomeBook extends Equatable {
     this.projectionMethod,
     this.complete,
     Iterable<IncomeRight> rights = const [],
-  }) : rights = List.unmodifiable(rights);
+    this.rightsTotal,
+    Iterable<IncomeRight>? unresolved,
+  }) : rights = List.unmodifiable(rights),
+       unresolved = unresolved == null ? null : List.unmodifiable(unresolved);
   final String? version, fromExclusive, through, projectionMethod;
   final bool? complete;
   final List<IncomeRight> rights;
+
+  /// Rights before the cut applied to [rights].
+  final int? rightsTotal;
+
+  /// Rights of the whole history that still wait for a date, a rate or a review.
+  /// Null when the API does not publish the list, which differs from an empty one.
+  final List<IncomeRight>? unresolved;
 
   @override
   List<Object?> get props => [
@@ -105,6 +115,8 @@ final class IncomeBook extends Equatable {
     projectionMethod,
     complete,
     rights,
+    rightsTotal,
+    unresolved,
   ];
 }
 
