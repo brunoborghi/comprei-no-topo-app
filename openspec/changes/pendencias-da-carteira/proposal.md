@@ -10,11 +10,11 @@ A tela Pendências da carteira de produção foi refeita à mão, em 28/12/2026,
 
 | # | Sintoma | Causa | Estado |
 |---|---|---|---|
-| P1 | Provento pago em duas parcelas de mesmo valor e mesma data ex aparece uma vez só | O identificador do evento do brapi (`{ticker}_{tipo}_{dataEx}_{valor}`) não leva a data de pagamento; as duas parcelas ficam com o mesmo identificador. O feed devolve as duas. | Sintoma confirmado; ponto exato do descarte a confirmar |
-| P2 | Provento de uma ação com bonificação posterior sai menor que o recebido, na proporção da bonificação | O brapi divide os valores antigos por todo evento de quantidade posterior. A API desfaz isso com `BrapiQuantityFactors`, mas neste caso o fator não foi aplicado. | Sintoma confirmado; causa a confirmar |
-| P3 | Seis ações da B3 só têm eventos do Yahoo, sem data de pagamento | O brapi não entra no resultado desses tickers. Pode ser ausência do dado ou o prazo de 3 s da coleta. | Sintoma confirmado; causa a confirmar |
+| P1 | Provento pago em duas parcelas de mesmo valor e mesma data ex aparece uma vez só | O identificador do evento do brapi (`{ticker}_{tipo}_{dataEx}_{valor}`) não leva a data de pagamento; as duas parcelas ficam com o mesmo identificador. O feed devolve as duas. | Confirmado. O descarte ocorre em `CorporateDividendCanonicalizer`, que agrupa por identificador e parcela (ver `diagnostico.md`) |
+| P2 | Provento de uma ação com bonificação posterior sai menor que o recebido, na proporção da bonificação | O brapi divide os valores antigos por todo evento de quantidade posterior. A API desfaz isso desde `fix/proventos-valor-nominal`, mas só em coleta nova: o histórico salvo antes é servido como está. | Sintoma confirmado; causa provável, falta a resposta do brapi |
+| P3 | Seis ações da B3 só têm eventos do Yahoo, sem data de pagamento | A conta do brapi está no plano gratuito (1.000 requisições em 30 dias) e a cota está esgotada. A falha do brapi não fica registrada, e o resultado é salvo como completo. | Confirmado |
 | P4 | Nenhum dividendo em dólar fica como pago no livro | O Yahoo só publica a data ex e o livro não tem outra fonte de data de pagamento. O catálogo de evidências da própria API já traz a data de pagamento da maioria desses eventos e não é usado no livro. | Confirmado |
-| P5 | Título do Tesouro e cripto sem preço diário depois do corte do arquivo de preços | A extensão diária (`TwrMarketRefresh`) só cobre ações, FIIs, ETFs, BDRs e ações dos EUA. O CSV do Tesouro Transparente é baixado, mas só o último preço do mês é guardado. | Lido no código; a confirmar em execução |
+| P5 | Título do Tesouro e cripto sem preço diário depois do corte do arquivo de preços | A extensão diária (`TwrMarketRefresh`) só cobre ações, FIIs, ETFs, BDRs e ações dos EUA. O CSV do Tesouro Transparente é baixado, mas só o último preço do mês é guardado. | Confirmado por leitura |
 | P6 | A tela só enxerga proventos recentes | `incomeBook.rights` sai cortado em 500 itens; o que é mais antigo não vira pendência nem é conferido. | Confirmado |
 
 ### Excesso de auditoria
@@ -40,7 +40,7 @@ A tela Pendências da carteira de produção foi refeita à mão, em 28/12/2026,
 
 Duas ondas. A primeira corrige dinheiro e rentabilidade; a segunda faz a tela dizer só o que é pendência.
 
-- **Onda 1, proventos e preços que faltam (API):** diagnóstico curto dos itens "a confirmar"; parcelas de mesmo valor preservadas; valor do brapi reposto pela quantidade da época; data de registro do brapi guardada; data de pagamento dos eventos em dólar vinda do catálogo de evidências; lista de direitos não resolvidos sem corte; preço diário de Tesouro e cripto.
+- **Onda 1, proventos e preços que faltam (API):** diagnóstico curto dos itens "a confirmar"; parcelas de mesmo valor preservadas; histórico salvo reposto pelo valor da época; brapi consultado no máximo uma vez por ativo por dia, com a falha registrada; data de registro do brapi guardada; data de pagamento dos eventos em dólar vinda do catálogo de evidências; lista de direitos não resolvidos sem corte; preço diário de Tesouro e cripto.
 - **Onda 2, pendências honestas (API e app):** dia sem pregão e dia corrente deixam de contar; comparação de proventos com tolerância de data e de valor; rótulos que não são estimativa saem de `estimates`; mês sem estimativa vira `verified`; `income_coverage` por ticker e só no período com posição; o app separa "aguardando a fonte" de "confira o pagamento".
 
 ## Impact

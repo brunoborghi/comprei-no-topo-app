@@ -28,34 +28,47 @@ Critério de saída: cada "a confirmar" de `proposal.md` vira "confirmado" ou "d
 
 ### D1.1 Parcelas de mesmo valor
 
-O identificador do evento em dinheiro passa a distinguir a parcela. Para o brapi: `{ticker}_{tipo}_{dataEx}_{valor}_{dataPagamento}` quando houver data de pagamento. Toda chave de deduplicação de evento em dinheiro, nos pontos achados em D1.0, passa a incluir a data de pagamento.
+O identificador do brapi não muda: ajustes manuais e vínculos já gravados dependem dele.
 
-Cuidado com o histórico persistido: o evento antigo, com o identificador curto, precisa ser reconhecido como a primeira parcela e não virar uma terceira linha. A fusão trata o identificador curto como igual ao longo de mesma data de pagamento.
+A correção é no ramo de eventos identificados de `Dom/CorporateDividendCanonicalizer.cs`. Em cada grupo `(EventId, Installment, IsJcp)`, depois de escolher a maior revisão:
 
-A regra de `WithoutSettled` (evento do feed sem data de pagamento abatido pelas parcelas pagas) não muda; com as duas parcelas presentes, o resto do feed zera.
+- se o grupo tem mais de uma data de pagamento não nula, cada data vira um evento, em ordem de data, com parcelas "1", "2" e assim por diante;
+- uma cópia sem data é descartada quando existe outra com data.
 
-Testes: duas parcelas iguais viram dois direitos pagos; histórico com identificador curto mais coleta nova não duplica; evento do feed de valor igual à soma das parcelas some por inteiro.
+A primeira parcela mantém a chave de hoje. `LedgerReader`, `FireReference` e `LedgerQuery` passam a receber as parcelas numeradas pelo mesmo caminho. `MarketCalendarService` passa a incluir a data de pagamento no identificador do calendário quando o evento não tem identificador público.
 
-### D1.2 Valor da época
+A regra de `WithoutSettled` não muda; com as duas parcelas presentes, o resto do evento do feed zera.
 
-Um provento vale a quantidade da época vezes o valor pago na época. A reposição usa uma só lista de fatores por ticker, na ordem:
+Testes: duas parcelas iguais viram dois direitos pagos, e o evento do feed de valor igual à soma some; a primeira parcela mantém a chave e um ajuste manual gravado nela continua valendo; evento público com uma só data não muda; o calendário mostra as duas parcelas. Totais e contagens dos testes de replay podem mudar por este motivo; nesse caso, parar e reportar antes de aceitar.
 
-1. `stockDividends` do brapi, com o rótulo normalizado (maiúsculas, sem acento, sem espaço nas pontas).
-2. Na falta do evento no brapi, os eventos de quantidade já conciliados do ticker (feed do Yahoo ou B3 oficial), com a mesma regra de data de `BrapiQuantityFactors`.
+### D1.2 Valor da época no histórico salvo
 
-Nunca as duas ao mesmo tempo para o mesmo evento de quantidade: a chave é data mais fator, com tolerância de 7 dias e 2% (a mesma de `SplitReconciliation`).
+A reposição do valor pago na época já existe para coleta nova (`BrapiQuantityFactors` e `RestateFeedDividends`). Falta o histórico salvo antes dela.
 
-Evento do brapi já persistido com o valor dividido é reposto na leitura: a reposição roda sobre o histórico fundido, não só sobre a coleta nova. Para não repor duas vezes, o evento guarda o fator já aplicado (`restated`), e a reposição aplica só a diferença.
+- O documento de histórico ganha `restatement`, um número de versão da regra de reposição. Documento sem o campo ou com versão menor é tratado como vencido e dispara coleta, mesmo com menos de 24 horas.
+- A versão só é gravada quando todas as fontes que alimentam o documento responderam. Falha do brapi não marca o documento como reposto.
+- Valor salvo nunca é multiplicado no lugar: nada indica quais já foram repostos.
+- O rótulo do evento de quantidade do brapi é comparado sem acento. Outros rótulos só entram depois de vistos na resposta real.
+- A expiração é escalonada: no máximo os tickers que cabem no orçamento de D1.3 por reconciliação. Os demais ficam para a seguinte.
 
-Testes: bonificação presente só no feed repõe o valor; bonificação presente nas duas fontes repõe uma vez; evento persistido antes da bonificação é reposto depois dela; evento na data da bonificação não é reposto.
+Se a resposta do brapi para a ação afetada, quando a cota permitir, mostrar que o evento de quantidade falta ou vem em outro formato, registrar em `diagnostico.md` e acrescentar aqui o uso do fator do feed sobre o valor do brapi recém-lido, nunca sobre o fator do próprio brapi.
 
-### D1.3 Brapi por inteiro
+Testes: documento sem versão é recoletado e sai reposto; documento com a versão atual é servido do cache; falha do brapi não grava a versão; rótulo com acento é aceito.
 
-- `lastDatePrior` passa a preencher `RecordDate` do evento do brapi. `ExDate` continua como está, para não mudar identificador nem deslocar o evento.
-- Se D1.0 mostrar prazo: o brapi sai do prazo comum de 3 s da coleta de um ticker e ganha prazo próprio. Uma coleta em que o brapi falhou não conta como "sem proventos": ela é repetida na próxima reconciliação e não substitui o que estava salvo.
-- Se D1.0 mostrar ausência do dado: o evento do Yahoo sem par segue D1.4, e o ticker é anotado em `diagnostico.md`.
+### D1.3 Brapi dentro da cota
 
-Testes: evento do brapi sai com data de registro; falha do brapi mantém os eventos do brapi já salvos.
+O plano gratuito dá 1.000 requisições em 30 dias. A regra abaixo vale para qualquer plano.
+
+- **Uma consulta por ativo por dia, no máximo.** A resposta do brapi de um ticker (proventos e eventos de quantidade) é guardada com a data da coleta. Cotação, eventos e sondagem leem do que está guardado.
+- **Orçamento por reconciliação.** Um número fixo de consultas novas por reconciliação, configurável, com prioridade para o ticker em carteira há mais tempo sem resposta do brapi.
+- **Falha por fonte.** O documento de histórico guarda, por fonte, a data da última resposta e a da última falha. Coleta em que o brapi falhou não conta como completa, não substitui os eventos do brapi já salvos e é a primeira da fila no dia seguinte.
+- **Pausa que liga.** O cliente HTTP do brapi não espera o `Retry-After` dentro da repetição: o `429` chega ao código e liga a pausa. Com teste que passa pelo tratamento de resiliência real, não por cliente falso.
+- **Formato não fica preso.** O formato sem proventos nunca é memorizado para todos os tickers: recusa de um ticker vale só para ele.
+- `lastDatePrior` passa a preencher `RecordDate` do evento do brapi. `ExDate` continua como está.
+
+Evento do feed sem par no brapi segue D1.4.
+
+Testes: segunda leitura no mesmo dia não chama o brapi; orçamento esgotado deixa os demais tickers para a próxima reconciliação e mantém o que estava salvo; `429` liga a pausa; recusa de formato de um ticker não muda o formato dos outros; evento do brapi sai com data de registro.
 
 ### D1.4 Data de pagamento por evidência
 
@@ -133,7 +146,8 @@ Depois de cada onda publicada, uma reconciliação e a contagem abaixo, registra
 | Medida | Antes | Alvo da Onda 1 | Alvo da Onda 2 |
 |---|---|---|---|
 | Direitos em `missing_payment` | 61 | no máximo os de data ex nos últimos 90 dias | igual |
-| Ações da B3 sem evento do brapi | 6 | 0, ou explicadas em `diagnostico.md` | igual |
+| Ações da B3 sem evento do brapi | 6 | 0, no ritmo que a cota permitir | igual |
+| Chamadas ao brapi por dia | acima da cota | no máximo uma por ativo em carteira | igual |
 | Pagamentos do arquivo sem par no livro, desde 07/2024 | 65 | menos de 10 | menos de 5 |
 | Meses com "preços históricos incompletos" | 76 | menor | só meses com pregão sem preço |
 | Meses com "diferenças nos proventos" | 75 | menor | menos de 10 |
