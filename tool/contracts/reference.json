@@ -60,6 +60,7 @@
       "GET /api/v1/portfolio/reset/{id}": "AllowlistedInvestor",
       "GET /api/v1/portfolio/summary": "AllowlistedInvestor",
       "GET /api/v1/portfolio/tax-report": "AllowlistedInvestor",
+      "GET /api/v1/portfolio/wealth-daily": "AllowlistedInvestor",
       "POST /api/ai/analyze-asset": "AllowlistedInvestor",
       "POST /api/ai/analyze-import": "AllowlistedInvestor",
       "POST /api/ai/market-briefing": "AllowlistedInvestor",
@@ -108,7 +109,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "bbc571d5e959fba171cffe3f1198acbd7779db257b50825a39fce552f39b980d",
+    "runtimeDigest": "c261e7c63257d00fcee69a6d9ef88198e156d3bcf0aead04bc90cbf2ec61576d",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -235,7 +236,8 @@
       "/api/v1/portfolio/reset/{}/restore",
       "/api/v1/portfolio/targets",
       "/api/v1/portfolio/transactions",
-      "/api/v1/portfolio/transactions/{}"
+      "/api/v1/portfolio/transactions/{}",
+      "/api/v1/portfolio/wealth-daily"
     ],
     "features/portfolio/data/datasources/portfolio_operations.dart": [
       "/api/v1/portfolio/operations/{}"
@@ -276,6 +278,7 @@
     "GET /api/v1/portfolio/income-evidence": "8c731e741149d9df126fa18bcd9cbdae13df8699d41d6061b5d80b81a413b9e9",
     "GET /api/v1/portfolio/benchmarks": "0b8ccabba1cba1103d6702c66933dc901c46b6f4b70a970078c0c11573813cce",
     "GET /api/v1/portfolio/summary": "3fe4628acca726a1ede0dca9df70db8f9e9968c0ccfdedc0b5605251fc92e53e",
+    "GET /api/v1/portfolio/wealth-daily": "ed1ee4fae2a525c1bd047ed735dbb67729effe71c99ce9bddf0d4e69a1c54f7a",
     "GET /api/v1/portfolio/positions": "686c3ffbbef747b008b90a663064d95023bfe59477fb7893cff50608bd8c040a",
     "GET /api/v1/portfolio": "5f4dda383616d421431e8bb4a27182389ab3ff4dd30721eb6e07c3dfb7c86916",
     "GET /api/v1/portfolio/operations/{operationId}": "5982eacc74fcbd28b14fff1abd91300297f621420a3ac540ec2cb19e62d8042e",
@@ -379,9 +382,13 @@
     "IncomeBook": "1608aa2e5a94da28593f0ee17ec8839dad3b2d0ca7d3a39248c5e3731a89438a",
     "ReturnSeries": "68b8a3d3e4e10f9c15d5dfdd07e15ea4dba71410cebe4e6fe89c0d7fa9e621e4",
     "ReturnReport": "d862db513d0a0c7d751ee8b8bf8e8bea1d0b57f40588a80e8ab01131eb41234d",
+    "WealthDailyView": "50f550bd8aa993be3922730cadb945ee327e233302210a9274243c94c5cbb7f4",
+    "WealthDailyPoint": "3e64159d31346c0ecb8fce6b4cd8c47f440223c3de463f04e2675f06c1dd31d6",
+    "WealthPeak": "c2f78575294c618f11257e8584f47897d97c449c99e17c3b6cd62c76e589db67",
+    "MaxDrawdown": "b1873a45ed0c788f41dd5e8d677d202aa20a12721c55173103cac7e0e60cfc4a",
     "PortfolioSummaryView": "12a2c214054c72f884eba6abb86d52f4488bc67b375dd74d41dbda807f72c36b",
     "PortfolioPositionPage": "11a6a6e290d606bb3d1a7e5305dcbf1fdc8101c3e19767b0632208232c2b7efd",
-    "PortfolioSnapshot": "6e77c60cb8d8132a9aef52829f92fc355d62509c836bfb965235809667897a04",
+    "PortfolioSnapshot": "d29258f009c2e39c1883d0273c8dcaf1e318fd5b1661ad3d8308527769ea3dff",
     "UpdateAssetValuationRequest": "db6175eec55e17da6455fe746ebefd0b96bd9e230d759ffec5713b2ebe7f0267",
     "security": "47ca4209c48d439f138b57b6e5bb91f63a33f3ea3c28cd483ecd827bdf683b09",
     "schemes": "c2c2431058c10cb2745694b23e0262dffcdcb5426a927341f08c9746191a538c"
@@ -399,7 +406,8 @@
     "imports": "a337fb0444c94408642448cf69b902cfed6bbfbd70b44167b56729139a7e51c8",
     "operations": "ed5ce993c3d5b421bdc4eead81505699d882189ebc03db07225f17dfe96377de",
     "portfolioRevision": "eae812c8c5eabf9f917157af1517c1f7ac28d64993a13e0286061b4a47686a77",
-    "consolidatedSummary": "d5b78c633ecd801f5380672c0633c45f46cc77bdaabda8af5b5c0eb95078c6fe",
+    "consolidatedSummary": "b109ad8d346588aba4d7be6d0b16b3536b02b884389e0efa99eaf5862d09c9ce",
+    "consolidatedWealthDaily": "c129ef9f0f100bce6581d1690da3cb5a7da949e88cefa356581bab8aece06245",
     "marketInvestorFlow": "d93f9c077694e15de58f74db223c6c083079ff0c04934b4cf431e27422beed1c",
     "marketSnapshots": "519905d66fdcfeb1a6432e5a35bb2db9772bd247ccf76ff1cac3aecdb6d4dea2",
     "systemConfig": "39e70b9eb6927400b5348fd8448524c4865ae48c7f991d8e79369c2417e30411",
@@ -413,6 +421,6 @@
     "marketCorporateEvents": "e2dba529f9925baf214b07ce7f46e12a60a1d8b20fc39abe8777541a6d8d38cd",
     "marketBrapiUsage": "641e22b980e23af7fde18ff97017e53d894d68589d0151bde731f495a7413dbb"
   },
-  "store": "f3e0b260f0174732083707b987aab2a154ce948d219a08562e435d2b642067c0",
+  "store": "02a9081e1a3b933ce129ffdd97b44c3ac26cb450eff264474ab86df4c38075d4",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }
