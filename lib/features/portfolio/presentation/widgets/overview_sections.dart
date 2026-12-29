@@ -339,6 +339,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x4,
                   children: [hero, const CntLensSwitch()],
                 ),
         ),

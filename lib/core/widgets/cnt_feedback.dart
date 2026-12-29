@@ -163,46 +163,82 @@ class CntBanner extends StatelessWidget {
   final VoidCallback? onAction;
   final int others;
 
+  /// Abaixo desta largura a faixa vira uma linha que se toca inteira.
+  static const _compactBelow = 480.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
+    final text = switch (others) {
+      0 => message,
+      1 => '$message, e mais 1 pendência',
+      _ => '$message, e mais $others pendências',
+    };
+    final shape = CntShape.box(
+      color: type.tone.soft(c),
+      radius: CntRadius.panels,
+      side: c.highContrast
+          ? BorderSide(color: c.borderStrong)
+          : BorderSide.none,
+    );
     return _Announced(
       type,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: CntSpace.x4,
-          vertical: CntSpace.x2,
-        ),
-        decoration: CntShape.box(
-          color: type.tone.soft(c),
-          radius: CntRadius.panels,
-          side: c.highContrast
-              ? BorderSide(color: c.borderStrong)
-              : BorderSide.none,
-        ),
-        child: _WithAction(
-          copy: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: CntSpace.x3,
-            children: [
-              _TypeIcon(type, style: t.body),
-              Expanded(
-                child: Text(switch (others) {
-                  0 => message,
-                  1 => '$message, e mais 1 pendência',
-                  _ => '$message, e mais $others pendências',
-                }, style: t.body),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final scaler = MediaQuery.textScalerOf(context);
+          if (box.maxWidth >= scaler.scale(_compactBelow)) {
+            return Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: CntSpace.x4,
+                vertical: CntSpace.x2,
               ),
-            ],
-          ),
-          action: CntButton.ghost(
-            label: actionLabel,
-            size: CntControlSize.sm,
-            onPressed: onAction,
-          ),
-          from: 480,
-        ),
+              decoration: shape,
+              child: _WithAction(
+                copy: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x3,
+                  children: [
+                    _TypeIcon(type, style: t.body),
+                    Expanded(child: Text(text, style: t.body)),
+                  ],
+                ),
+                action: CntButton.ghost(
+                  label: actionLabel,
+                  size: CntControlSize.sm,
+                  onPressed: onAction,
+                ),
+                from: _compactBelow,
+              ),
+            );
+          }
+          // No celular a faixa não disputa com o valor principal: uma linha
+          // em texto de rótulo, com a seta no lugar do botão.
+          return Semantics(
+            button: true,
+            label: '${type.label}: $text. $actionLabel',
+            excludeSemantics: true,
+            child: CntPressable(
+              onTap: onAction,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: CntSize.touch),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CntSpace.x3,
+                  vertical: CntSpace.x2,
+                ),
+                decoration: shape,
+                child: Row(
+                  spacing: CntSpace.x2,
+                  children: [
+                    CntIcon(type.icon, size: CntIconSize.sm, tone: type.tone),
+                    Expanded(child: Text(text, style: t.label)),
+                    const CntIcon(CntIcons.expand, size: CntIconSize.sm),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
