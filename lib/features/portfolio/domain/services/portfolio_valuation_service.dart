@@ -244,6 +244,19 @@ final class PortfolioValuationService {
           updatedAt: timestamp,
         );
 
+      case TransactionType.amortizacao:
+        return existing.copyWith(
+          investedBrl: (existing.investedBrl - totalBrl).clamp(
+            0.0,
+            double.infinity,
+          ),
+          balanceBrl: (existing.balanceBrl - totalBrl).clamp(
+            0.0,
+            double.infinity,
+          ),
+          updatedAt: timestamp,
+        );
+
       case TransactionType.dividendo:
       case TransactionType.rendimento:
       case TransactionType.jcp:

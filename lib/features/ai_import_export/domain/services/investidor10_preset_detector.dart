@@ -387,11 +387,13 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
           'Movimentação $externalId já importada anteriormente.',
         );
       }
-      return (
-        ImportMatchStatus.novo,
-        ImportRowAction.importar,
-        'Movimentação pronta para importação ($externalId).',
-      );
+      if (type != TransactionType.amortizacao) {
+        return (
+          ImportMatchStatus.novo,
+          ImportRowAction.importar,
+          'Movimentação pronta para importação ($externalId).',
+        );
+      }
     }
 
     return _dedup.reconcileRow(

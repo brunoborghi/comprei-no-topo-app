@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/features/ai_import_export/data/services/loca
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -266,6 +267,72 @@ void main() {
   });
 
   group('ImportDeduplicationService', () {
+    test('Amortização fica fora do lote, que a API recusaria inteiro', () {
+      const headers = ['Data', 'Tipo', 'Ticker', 'Quantidade', 'Total'];
+      List<ImportPreviewRowEntity> read(PortfolioSnapshot book) {
+        const sheets = [
+          ParsedSheetData(
+            sheetName: 'Extrato',
+            headers: headers,
+            rows: [
+              {
+                'Data': '2026-09-10',
+                'Tipo': 'Amortização',
+                'Ticker': 'CDB-TESTE',
+                'Quantidade': '',
+                'Total': '400,00',
+              },
+            ],
+          ),
+        ];
+        return dedupService.buildPreviewRows(
+          sheets: sheets,
+          proposal: dedupService.buildLocalHeuristicProposal(sheets),
+          existingSnapshot: book,
+        );
+      }
+
+      final row = read(snapshot).single;
+      expect(row.type.label, 'Amortização');
+      expect(row.matchStatus, ImportMatchStatus.conflito);
+      expect(row.action, ImportRowAction.ignorar);
+      expect(row.reason, contains('Amortização'));
+      // Marcar a linha à mão não a envia: a decisão do lote continua `ignore`.
+      expect(
+        SmartImportReviewingProposal.canApply(
+          row.copyWith(action: ImportRowAction.importar),
+        ),
+        isFalse,
+      );
+
+      final book = PortfolioSnapshot(
+        transactions: [
+          PortfolioTransactionEntity(
+            id: 'am_1',
+            ownerId: 'u',
+            date: '2026-09-10',
+            group: row.type.defaultGroup,
+            type: row.type,
+            ticker: 'CDB-TESTE',
+            assetClass: AssetClass.rendaFixa,
+            totalBrl: 400,
+            feesBrl: 0,
+            status: 'Confirmado',
+            notes: '',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
+      );
+      expect(read(book).single.matchStatus, ImportMatchStatus.duplicado);
+      final backup = dedupService.reconcileNativeBackup(
+        backupSnapshot: book,
+        existingSnapshot: snapshot,
+      );
+      expect(backup.single.type.label, 'Amortização');
+      expect(backup.single.action, ImportRowAction.ignorar);
+    });
+
     test('classifies novo, duplicado, and conflito deterministically', () {
       final sheets = [
         const ParsedSheetData(

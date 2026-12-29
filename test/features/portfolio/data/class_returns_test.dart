@@ -84,6 +84,23 @@ void main() {
     expect(note('unavailable'), isNull);
   });
 
+  test('sinais de contrato e de cota sem texto próprio não quebram', () {
+    for (final code in [
+      'contract_curve',
+      'curve_conflict',
+      'curve_excess_redemption',
+      'estimated_ipca',
+      'monthly_quote',
+    ]) {
+      expect(returnReasonLabel(code), isNotEmpty, reason: code);
+      expect(returnReasonLabel(code), isNot(contains(code)), reason: code);
+    }
+    expect(
+      returnReasonLabel('bank_statement'),
+      'Saldo bruto do extrato bancário',
+    );
+  });
+
   test('estimativas novas têm texto próprio', () {
     const fallback = 'Outros dados do cálculo';
     for (final code in [

@@ -118,7 +118,10 @@ enum TransactionType {
   taxaCorretagem('Taxa/Corretagem', TransactionGroup.custo),
   desdobramento('Desdobramento', TransactionGroup.eventoCorporativo),
   grupamento('Grupamento', TransactionGroup.eventoCorporativo),
-  bonificacao('Bonificação', TransactionGroup.eventoCorporativo);
+  bonificacao('Bonificação', TransactionGroup.eventoCorporativo),
+
+  /// Devolução de principal de um título de renda fixa. Não é retorno nem provento.
+  amortizacao('Amortização', TransactionGroup.eventoCorporativo);
 
   const TransactionType(this.label, this.defaultGroup);
   final String label;
@@ -139,6 +142,7 @@ enum TransactionType {
       'bonificação' ||
       'bonus' ||
       'bônus' => TransactionType.bonificacao,
+      'amortizacao' => TransactionType.amortizacao,
       'desdobramento' || 'split' => TransactionType.desdobramento,
       'grupamento' || 'inplit' || 'reverse split' => TransactionType.grupamento,
       _ => TransactionType.compra,

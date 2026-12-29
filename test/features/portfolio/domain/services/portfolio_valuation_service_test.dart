@@ -58,6 +58,32 @@ void main() {
       expect(stock, isNot(stock.copyWith(dailyChangePct: -5)));
     });
 
+    test('Amortização reduz custo e saldo pelo mesmo valor', () {
+      final bond = makeStock(
+        ticker: 'CDB-TESTE',
+        qty: 1,
+        avgPrice: 1000,
+      ).copyWith(balanceBrl: 1100);
+      PortfolioAssetEntity? apply(double total) => service.applyPositionUpdate(
+        existing: bond,
+        type: TransactionType.fromContract('Amortização'),
+        quantity: 0,
+        unitPrice: 0,
+        totalBrl: total,
+        timestamp: now,
+      );
+      final next = apply(400)!;
+      expect(next.quantity, 1);
+      expect(next.investedBrl, closeTo(600, 0.01));
+      expect(next.balanceBrl, closeTo(700, 0.01));
+      expect(
+        next.balanceBrl - next.investedBrl,
+        closeTo(bond.balanceBrl - bond.investedBrl, 0.01),
+      );
+      expect(apply(1000)!.investedBrl, 0);
+      expect(apply(1000)!.balanceBrl, closeTo(100, 0.01));
+    });
+
     test('Compra updates weighted avgPrice from 30.00 to 35.00 and weights sum to 100%', () {
       final existing = makeStock(qty: 100, avgPrice: 30.0, currentPrice: 40.0);
       final updated = service.applyPositionUpdate(

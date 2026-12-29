@@ -99,7 +99,12 @@ void main() {
             statusCode: 200,
             data: const {
               'cleared': true,
-              'deletedCounts': {'assets': 3, 'transactions': 12},
+              'deletedCounts': {
+                'assets': 3,
+                'transactions': 12,
+                'planQuotes': 24,
+                'planMigrations': 1,
+              },
               'backup': {'ownerId': 'u1', 'assets': <dynamic>[]},
               'resetAt': '2026-12-20T12:00:00Z',
             },
@@ -116,6 +121,8 @@ void main() {
 
         expect(res.cleared, isTrue);
         expect(res.deletedCounts['assets'], 3);
+        expect(res.deletedCounts['planQuotes'], 24);
+        expect(res.deletedCounts['planMigrations'], 1);
         expect(res.backupJson, contains('"ownerId": "u1"'));
       },
     );

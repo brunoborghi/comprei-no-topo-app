@@ -35,6 +35,48 @@ void main() {
   const registry = ImportPresetRegistry();
 
   group('Investidor10PresetDetector & ImportPresetRegistry', () {
+    test('Amortização do Investidor10 fica fora do lote', () {
+      const sheet = ParsedSheetData(
+        sheetName: 'carteira_investidor10_movimentacoes.csv',
+        headers: [
+          'id_movimentacao',
+          'data',
+          'ticker',
+          'nome_ativo',
+          'classe_ativo',
+          'tipo_operacao',
+          'efeito_na_quantidade',
+          'quantidade',
+          'preco_unitario',
+          'valor_total',
+          'moeda',
+        ],
+        rows: [
+          {
+            'id_movimentacao': '90',
+            'data': '2026-09-10',
+            'ticker': 'CDB-TESTE',
+            'nome_ativo': 'CDB de teste',
+            'classe_ativo': 'Renda Fixa',
+            'tipo_operacao': 'Amortização',
+            'efeito_na_quantidade': '',
+            'quantidade': '0',
+            'preco_unitario': '0',
+            'valor_total': '400.00',
+            'moeda': 'BRL',
+          },
+        ],
+      );
+      final match = registry.tryDetect(
+        sheets: const [sheet],
+        existingSnapshot: const PortfolioSnapshot(),
+      );
+      final row = (match as PresetMatched).rows.single;
+      expect(row.type, TransactionType.amortizacao);
+      expect(row.action, ImportRowAction.ignorar);
+      expect(row.reason, contains('Amortização'));
+    });
+
     test('detects Investidor10 movements with BOM, USD, Conversão, Split and CDI curve', () {
       const sheet = ParsedSheetData(
         sheetName: 'carteira_investidor10_movimentacoes.csv',

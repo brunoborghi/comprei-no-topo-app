@@ -58,6 +58,34 @@ void main() {
       },
     );
 
+    test('Amortização não é lida como compra', () {
+      for (final raw in ['Amortização', 'amortizacao', ' AMORTIZAÇÃO ']) {
+        final type = TransactionType.fromContract(raw);
+        expect(type.label, 'Amortização', reason: raw);
+        expect(type.defaultGroup, TransactionGroup.eventoCorporativo);
+        expect(type.isIncome, isFalse);
+      }
+    });
+
+    test('CustomProductModel aceita o contrato de renda fixa da API', () {
+      final product = CustomProductModel.fromJson(const {
+        'id': 'prod_rf',
+        'ownerId': 'uid_1',
+        'code': 'CDB-TESTE',
+        'name': 'CDB de teste',
+        'category': 'Renda Fixa Customizada',
+        'institution': 'Banco de teste',
+        'curveType': 'pct_cdi',
+        'rateValue': 110,
+        'iof': true,
+        'maturity': '2028-01-10',
+        'liquidity': 'vencimento',
+        'payments': 'amortizacao',
+      }).toEntity();
+      expect(product.code, 'CDB-TESTE');
+      expect(product.rateValue, 110);
+    });
+
     test('CustomProductModel clamps rateValue between 0 and 500', () {
       final model = CustomProductModel.fromJson(const {
         'id': 'prod_1',
