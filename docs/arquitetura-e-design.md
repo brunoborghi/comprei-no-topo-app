@@ -212,6 +212,21 @@ O [sétimo recorte da E07](../openspec/changes/e07-apresentacoes/proposal.md) ze
 
 Use `app` para ligar implementações a contratos tipados. A DI registra os BLoCs e o Widgetbook compõe as prévias. Não reexporte apresentações por essas entradas. Extraia para `core` somente comportamentos que independam de funcionalidades. Valide [os ciclos de vida dos BLoCs](../test/app/market_bloc_scope_test.dart), a origem das ações e os [retornos da Conta](../test/features/auth/presentation/widgets/account_a11y_menu_test.dart). Execute `node tool/architecture/check.cjs` com a árvore completa e mantenha `baseline.json` vazio.
 
+## Travessia
+
+A rota `/travessia` mostra os marcos da carteira e a retrospectiva de cada ano. Tudo sai da leitura que já está em memória.
+
+| Pedido | Onde alterar |
+| --- | --- |
+| Mudar ou criar um marco | [`JourneyEngine`](../lib/features/journey/domain/services/journey_engine.dart), função pura. O `id` é estável entre leituras e não leva valor nem dado pessoal. Os nomes de `JourneyKind` não mudam. |
+| Mudar um número do ano | [`summarizeYear`](../lib/features/journey/domain/services/journey_year_summary.dart). Sem dado, o campo é nulo e a tela não existe. Nulo nunca vira zero. |
+| Mudar a origem de um dado | [`journeyReading`](../lib/features/journey/presentation/models/journey_reading.dart) traduz a leitura da carteira para `JourneyInput`. Os saldos vêm de `WealthHistory`, a mesma da Visão geral. Os proventos vêm de `dividendsSummary`. |
+| Mudar o texto de um marco | `CntVoiceCopy`, nas duas vozes. O motor só informa o tipo. |
+
+Nesta etapa a Travessia não faz requisição, não lê o Firestore e não grava nada. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
+
+Sem a história inteira não há marco: a página mostra "Histórico parcial". A imagem de compartilhar não tem reais, quantidades nem tickers, e é entregue pelo contrato `TransferFiles`, ligado em [`lib/app/journey.dart`](../lib/app/journey.dart). Nenhuma funcionalidade importa `journey`. Ver os [testes](../test/features/journey).
+
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Uma nova ocorrência monitorada bloqueia a entrega. Corrija a dependência na origem e inclua um teste de regressão.
