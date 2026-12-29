@@ -21,3 +21,4 @@
 - [ ] 11. Ícone adaptativo do Android (primeiro plano, fundo e versão de uma cor), hoje inexistente.
 - [ ] 12. Assinatura com o nome alinhada pela tipografia (`design.md`).
 - [x] 13. Trocar em `AGENTS.md` a frase "O gradiente fica restrito ao logotipo".
+- [x] 14. Alterar o requisito "Elementos de assinatura" em `specs/shell-and-design-system/spec.md` desta mudança. A especificação principal muda no arquivamento.
