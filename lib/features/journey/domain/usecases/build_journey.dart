@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_tops.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_year.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_engine.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_year_summary.dart';
@@ -10,9 +11,15 @@ import 'package:comprei_no_topo_app/features/journey/domain/services/journey_yea
 final class BuildJourney {
   const BuildJourney();
 
-  Journey call(JourneyInput input) {
+  /// [tops] é o que as velas já disseram. Os números de topos de cada ano só
+  /// existem com [topsKnown], quando a avaliação terminou.
+  Journey call(
+    JourneyInput input, {
+    Iterable<TickerTops> tops = const [],
+    bool topsKnown = false,
+  }) {
     final now = input.now;
-    final pins = JourneyEngine.pins(input);
+    final pins = JourneyEngine.pins(input, tops: tops);
     final start = pins
         .where((pin) => pin.kind == JourneyKind.start)
         .firstOrNull;
@@ -26,7 +33,8 @@ final class BuildJourney {
         active.fold<int>(now.year, (first, year) => math.min(first, year));
     final years = [
       for (var year = from; year <= now.year; year++)
-        if (active.contains(year)) summarizeYear(input, pins, year),
+        if (active.contains(year))
+          summarizeYear(input, pins, year, topsKnown: topsKnown),
     ];
     // Em janeiro, o ano que acabou de terminar.
     final wanted = now.month == 1 ? now.year - 1 : now.year;

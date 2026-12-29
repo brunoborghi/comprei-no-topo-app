@@ -24,6 +24,8 @@ final class JourneyYear extends Equatable {
     this.topPayerSharePct,
     this.fromSummitPct,
     this.summitMonth,
+    this.topsOvercome,
+    this.longestCrossing,
   });
 
   final int year;
@@ -62,6 +64,12 @@ final class JourneyYear extends Equatable {
   final int investingYears;
   final List<JourneyPin> pins;
 
+  /// Topos superados no ano. Nulo antes de as velas chegarem.
+  final int? topsOvercome;
+
+  /// A maior travessia concluída no ano, com os dias em [JourneyPin.count].
+  final JourneyPin? longestCrossing;
+
   @override
   List<Object?> get props => [
     year,
@@ -83,6 +91,8 @@ final class JourneyYear extends Equatable {
     wealthByMonth,
     investingYears,
     pins,
+    topsOvercome,
+    longestCrossing,
   ];
 }
 

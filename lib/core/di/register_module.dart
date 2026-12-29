@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_reposito
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
@@ -145,6 +146,15 @@ abstract class RegisterModule {
 
   @lazySingleton
   BuildJourney provideBuildJourney() => const BuildJourney();
+
+  @lazySingleton
+  LoadJourneyCandles provideLoadJourneyCandles(
+    LoadMarketCandles candles,
+    FirebaseAuth auth,
+  ) => LoadJourneyCandles(
+    candles,
+    generation: () => SessionAccess.forAuth(auth).generation,
+  );
 
   @lazySingleton
   LoadDividendEvents provideLoadDividendEvents(

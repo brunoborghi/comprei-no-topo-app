@@ -121,8 +121,14 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit
     as _i566;
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart'
     as _i401;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart'
+    as _i273;
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart'
     as _i866;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart'
+    as _i772;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart'
+    as _i1021;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
     as _i242;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
@@ -259,6 +265,9 @@ extension GetItInjectableX on _i174.GetIt {
           _i233.LocalFileParserAndExporter(gh<_i694.PortfolioExportService>()),
     );
     gh.lazySingleton<_i133.TransferFiles>(() => _i652.DeviceTransferFiles());
+    gh.factory<_i772.JourneyRecallCubit>(
+      () => _i772.JourneyRecallCubit(gh<_i510.DevicePreferences>()),
+    );
     gh.lazySingleton<_i472.PortfolioDailyAttempts>(
       () => const _i325.DevicePortfolioDailyAttempts(),
     );
@@ -367,6 +376,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i428.LoadMarketCandles>(
       () =>
           registerModule.provideMarketCandles(gh<_i277.LiveMarketRepository>()),
+    );
+    gh.lazySingleton<_i273.LoadJourneyCandles>(
+      () => registerModule.provideLoadJourneyCandles(
+        gh<_i428.LoadMarketCandles>(),
+        gh<_i59.FirebaseAuth>(),
+      ),
     );
     gh.lazySingleton<_i1065.ApiHealthProbe>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
@@ -484,6 +499,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i15.PortfolioRepository>(),
         gh<_i1057.PortfolioValuationService>(),
         gh<_i771.CustomCurveEngine>(),
+      ),
+    );
+    gh.factory<_i1021.JourneyTopsCubit>(
+      () => _i1021.JourneyTopsCubit(
+        gh<_i401.BuildJourney>(),
+        gh<_i273.LoadJourneyCandles>(),
       ),
     );
     gh.factory<_i104.DividendsLedgerBloc>(

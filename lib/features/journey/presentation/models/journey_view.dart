@@ -1,5 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_crossing_span.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_year.dart';
@@ -46,6 +48,8 @@ class JourneyYearView {
     this.summitMonth,
     this.open = false,
     this.marks = const [],
+    this.topsOvercome,
+    this.longestCrossing,
   });
 
   factory JourneyYearView.of(JourneyYear year) => JourneyYearView(
@@ -68,6 +72,16 @@ class JourneyYearView {
     investingYears: year.investingYears,
     wealth: year.wealthByMonth,
     marks: [for (final pin in year.pins.reversed) JourneyMarkView.of(pin)],
+    topsOvercome: year.topsOvercome,
+    longestCrossing: switch (year.longestCrossing) {
+      JourneyPin(:final ticker?, :final count?, :final date) => (
+        ticker: ticker,
+        days: count,
+        from: date.subtract(Duration(days: count)),
+        to: date,
+      ),
+      _ => null,
+    },
   );
 
   final int year;
@@ -100,6 +114,13 @@ class JourneyYearView {
 
   /// Do mais recente ao mais antigo.
   final List<JourneyMarkView> marks;
+
+  /// Topos superados no ano. Nulo enquanto os preços não chegam.
+  final int? topsOvercome;
+
+  /// A maior travessia concluída no ano, da compra à volta ao preço pago.
+  final ({String ticker, int days, DateTime from, DateTime to})?
+  longestCrossing;
 }
 
 class JourneyMarkView {
@@ -124,6 +145,11 @@ class JourneyMarkView {
       JourneyKind.wealthSummit => voice.wealthSummit(pin.count ?? 1),
       JourneyKind.incomeRecord => voice.incomeRecord,
       JourneyKind.anniversary => voice.investingYears(pin.count ?? 1),
+      JourneyKind.topOvercome => voice.topOvercome(
+        crossingSpan(pin.count ?? 0),
+      ),
+      JourneyKind.heldThroughDrop => voice.heldThroughDrop(_drop(pin)),
+      JourneyKind.boughtTheDrop => voice.boughtTheDrop(_drop(pin)),
     },
     amountBrl: pin.amountBrl,
     detail: switch (pin.kind) {
@@ -132,8 +158,26 @@ class JourneyMarkView {
       JourneyKind.incomeRecord =>
         'recebidos em ${monthNames[pin.date.month - 1]}',
       JourneyKind.anniversary => 'Desde a primeira compra',
+      JourneyKind.topOvercome => '${pin.ticker} · ${_gain(pin.pct ?? 0)}',
+      JourneyKind.heldThroughDrop =>
+        '${pin.ticker} · '
+            '${CntFormat.plural(pin.count ?? 0, 'dia', 'dias')} do pico à '
+            'recuperação',
+      JourneyKind.boughtTheDrop =>
+        '${pin.ticker} · '
+            '${CntFormat.plural(pin.count ?? 0, 'compra', 'compras')}',
     },
   );
+
+  static String _drop(JourneyPin pin) =>
+      CntFormat.percent((pin.pct ?? 0).abs(), decimals: 0);
+
+  static String _gain(double pct) {
+    final rate = CntFormat.percent(pct.abs(), decimals: 1);
+    return rate.contains(RegExp('[1-9]'))
+        ? '$rate acima do preço pago'
+        : 'no preço pago';
+  }
 
   /// "Agosto a outubro". Com um mês só, a data já diz qual é.
   static String? _summitSpan(JourneyPin pin) {

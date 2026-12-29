@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart'
     show CntCrossingStatus;
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart'
     show WealthPoint;
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
+
+export 'package:comprei_no_topo_app/core/utils/cnt_crossing_span.dart';
 
 /// O que a aba Linha mostra, já apurado.
 class JourneyLineView {
@@ -84,8 +85,3 @@ class JourneyRecallView {
   final CntJourneyGroup group;
   final String Function(CntVoiceCopy voice) text;
 }
-
-/// Duração de uma travessia: em dias até 59, em meses inteiros depois.
-String crossingSpan(int days) => days < 60
-    ? CntFormat.plural(days, 'dia', 'dias')
-    : '${math.max(2, (days * 12 / 365).floor())} meses';

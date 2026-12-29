@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_tops.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
@@ -21,7 +22,11 @@ abstract final class JourneyEngine {
   /// Antes disto, quase todo mês seria novo topo ou recorde.
   static const _balancesBeforeSummit = 3, _monthsBeforeRecord = 6;
 
-  static List<JourneyPin> pins(JourneyInput input) {
+  /// [tops] é o que as velas já disseram de cada ativo.
+  static List<JourneyPin> pins(
+    JourneyInput input, {
+    Iterable<TickerTops> tops = const [],
+  }) {
     // Sem a história inteira não há "primeiro" nem "recorde".
     if (!input.complete) return const [];
     final start = _start(input);
@@ -32,9 +37,12 @@ abstract final class JourneyEngine {
         ..._summits(input),
         ..._incomeRecords(input),
         if (start != null) ..._anniversaries(start.date, input.now),
+        for (final asset in tops) ..._tops(asset),
       ]..sort((a, b) {
         final byDate = a.date.compareTo(b.date);
-        return byDate != 0 ? byDate : a.kind.index.compareTo(b.kind.index);
+        if (byDate != 0) return byDate;
+        final byKind = a.kind.index.compareTo(b.kind.index);
+        return byKind != 0 ? byKind : a.id.compareTo(b.id);
       }),
     );
   }
@@ -165,6 +173,47 @@ abstract final class JourneyEngine {
       );
     }
   }
+
+  static Iterable<JourneyPin> _tops(TickerTops asset) sync* {
+    final ticker = asset.ticker;
+    for (final (:crossing, prices: _) in asset.crossings) {
+      final date = crossing.overcomeOn;
+      if (date == null) continue;
+      yield JourneyPin(
+        id: 'top/$ticker/${_day(crossing.boughtOn)}/${crossing.order}',
+        kind: JourneyKind.topOvercome,
+        date: date,
+        ticker: ticker,
+        count: crossing.days,
+        pct: crossing.changePct,
+      );
+    }
+    for (final drop in asset.drops) {
+      final peak = _day(drop.peakOn);
+      if (drop.held) {
+        yield JourneyPin(
+          id: 'held/$ticker/$peak',
+          kind: JourneyKind.heldThroughDrop,
+          date: drop.recoveredOn,
+          ticker: ticker,
+          count: drop.days,
+          pct: drop.depthPct,
+        );
+      }
+      if (drop.boughtDuring > 0) {
+        yield JourneyPin(
+          id: 'dip/$ticker/$peak',
+          kind: JourneyKind.boughtTheDrop,
+          date: drop.recoveredOn,
+          ticker: ticker,
+          count: drop.boughtDuring,
+          pct: drop.depthPct,
+        );
+      }
+    }
+  }
+
+  static String _day(DateTime day) => day.toIso8601String().substring(0, 10);
 
   /// O mesmo dia, [months] depois, ou o último do mês quando ele não existe: 29
   /// de fevereiro vira 28.

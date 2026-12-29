@@ -5,8 +5,14 @@ import 'package:comprei_no_topo_app/features/journey/domain/services/journey_eng
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
-/// Os números de [year], só com o que a carteira já trouxe.
-JourneyYear summarizeYear(JourneyInput input, List<JourneyPin> pins, int year) {
+/// Os números de [year], só com o que a carteira já trouxe. Com [topsKnown], as
+/// velas já chegaram e os marcos de topos em [pins] estão completos.
+JourneyYear summarizeYear(
+  JourneyInput input,
+  List<JourneyPin> pins,
+  int year, {
+  bool topsKnown = false,
+}) {
   final now = input.now;
   final open = year == now.year;
 
@@ -73,6 +79,12 @@ JourneyYear summarizeYear(JourneyInput input, List<JourneyPin> pins, int year) {
     if (point.summit) summits.add(point.index % 12 + 1);
   }
 
+  final overcome = [
+    if (topsKnown)
+      for (final pin in pins)
+        if (pin.kind == JourneyKind.topOvercome && pin.date.year == year) pin,
+  ];
+
   final start = pins.where((pin) => pin.kind == JourneyKind.start).firstOrNull;
   final end = open ? now : DateTime.utc(year, 12, 31);
   return JourneyYear(
@@ -111,6 +123,10 @@ JourneyYear summarizeYear(JourneyInput input, List<JourneyPin> pins, int year) {
         ? 0
         : JourneyEngine.monthsBetween(start.date, end) ~/ 12,
     pins: List.unmodifiable(pins.where((pin) => pin.date.year == year)),
+    topsOvercome: topsKnown ? overcome.length : null,
+    longestCrossing: overcome.isEmpty
+        ? null
+        : overcome.reduce((a, b) => (b.count ?? 0) > (a.count ?? 0) ? b : a),
   );
 }
 
