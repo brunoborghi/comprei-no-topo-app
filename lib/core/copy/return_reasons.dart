@@ -25,6 +25,7 @@ String returnReasonLabel(String code) => switch (code) {
   'investidor10_balance' => 'Saldo informado pelo arquivo importado',
   'investidor10_payments' => 'Pagamentos do arquivo importado',
   'conversion_mark' => 'Valor estimado na conversão',
+  'price_basis' => 'Primeiro preço depois do custo',
   'price_older_than_week' => 'Cotação com mais de uma semana',
   'rdb_gross_cdi' => 'RDB estimado pelo CDI bruto',
   'rdb_excess_redemption' => 'Resgate acima do saldo de RDB',

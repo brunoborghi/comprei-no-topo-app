@@ -65,6 +65,10 @@ O plano gratuito dá 1.000 requisições em 30 dias. A regra abaixo vale para qu
 - **Pausa que liga.** O cliente HTTP do brapi não espera o `Retry-After` dentro da repetição: o `429` chega ao código e liga a pausa. Com teste que passa pelo tratamento de resiliência real, não por cliente falso.
 - **Formato não fica preso.** O formato sem proventos nunca é memorizado para todos os tickers: recusa de um ticker vale só para ele.
 - `lastDatePrior` passa a preencher `RecordDate` do evento do brapi. `ExDate` continua como está.
+- **Teto diário para toda requisição com a chave.** `BRAPI_DAILY_BUDGET`, padrão 30 por dia UTC, contado em `market/shared/usage/brapi` para valer entre instâncias. Só conta o que foi enviado, inclusive o que falhou. Sem a contagem disponível, nada é enviado.
+- **Cotação, perfil e índice dividem no máximo 5 das 30** (`BRAPI_QUOTE_DAILY_BUDGET`). É um limite, não uma reserva: proventos podem usar as 30.
+- **Por ativo:** cotação pelo brapi no máximo uma vez por dia; perfil no máximo uma vez a cada 7 dias, com a resposta guardada em `sources.brapiQuote` e `sources.brapiProfile` do documento de histórico.
+- **Sem brapi**, a cotação usa o último preço guardado, com a data original, e o perfil usa o que está guardado. Sem nada guardado, a cotação fica ausente. Nada vira zero.
 
 Evento do feed sem par no brapi segue D1.4.
 
@@ -98,6 +102,13 @@ Testes: evento em dólar com evidência vira `paid` na data da evidência; sem e
 - **Cripto:** a extensão diária passa a incluir a classe, pela mesma fonte de candles já usada para a cotação.
 
 O prazo de 4 s da extensão não muda. Um ticker que não coube continua carregado, com o rótulo de hoje.
+
+Acrescentado na implementação:
+
+- **Onde fica.** O PU diário de cada título fica em `market/shared/dailyCloses/{symbol}`, mapa nativo por data, um documento por título, de todos os títulos sem ambiguidade (dado compartilhado não depende de quem tem o título). Só os títulos do livro são lidos.
+- **Desde a primeira compra.** Tesouro sem cupom e cripto que o arquivo de preços nunca cobriu usam o preço diário desde a primeira compra, não só depois do corte. Sem isso, todo o ganho desde a compra caía no primeiro dia com preço. Título com juros semestrais guarda só 370 dias e segue a regra do corte: o cupom não está no livro e viraria perda.
+- **`price_basis`.** Onde o preço não alcança a compra, a passagem de custo para mercado no primeiro dia com preço entra como aporte e não como retorno. O mês leva o código `price_basis`. O ganho anterior ao primeiro preço fica no saldo e fora da rentabilidade.
+- **Cripto:** candle em dólar de até 5 anos, convertido pela PTAX do dia; fim de semana usa a última PTAX publicada.
 
 Testes: título do Tesouro com linha diária não gera `ledger_cost` nem `carried_price` em dia útil; cripto com candle diário idem.
 

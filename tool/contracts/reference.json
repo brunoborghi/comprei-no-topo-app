@@ -96,14 +96,16 @@
       "/market/shared/catalog",
       "/market/shared/corporateEvents",
       "/market/shared/corporateEvents/{ticker}/reviews",
+      "/market/shared/dailyCloses",
       "/market/shared/investorFlow",
       "/market/shared/monthlyCloses",
       "/market/shared/monthlyCloses/{ticker}/seriesRevisions",
-      "/market/shared/snapshots"
+      "/market/shared/snapshots",
+      "/market/shared/usage"
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "d482531615a184bd23df9edebe629ada50f14784eed9e022fe8ad1561d1596d6",
+    "runtimeDigest": "15328429a398c7e1f52ee8be82bba9571d5e5d7a0ea0ea029c3349b43c946cb2",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -370,8 +372,8 @@
     "ImportProgress": "e8ee2ce4b91cd54f9e17a16e66825c20fd95dc62eee914f47307e5b17ecbd2fc",
     "ResetStatus": "e9fa7d7d0d789f05076fb3b915a27cfa1caa5837c820f83f91eb5beed7a9f1b5",
     "PortfolioCoverage": "c19efce86b90779205908492f4e702c7aca90094aeebfc88fdf6769b2adb04f9",
-    "IncomeRight": "e6a19a9cf6f4d4521573ccc006ecdcd3222ef151d23c0521e923facbd8b5462a",
-    "IncomeBook": "f1a27fe8add109e33f1d09720c0544610b0432ccf5fc8652b0b5e1010f1e30d9",
+    "IncomeRight": "7209f1bf41dd14887ea9a17b78c798b2cecfb6f72b1f45f667a44b8f58ebba9a",
+    "IncomeBook": "1608aa2e5a94da28593f0ee17ec8839dad3b2d0ca7d3a39248c5e3731a89438a",
     "ReturnSeries": "68b8a3d3e4e10f9c15d5dfdd07e15ea4dba71410cebe4e6fe89c0d7fa9e621e4",
     "ReturnReport": "d862db513d0a0c7d751ee8b8bf8e8bea1d0b57f40588a80e8ab01131eb41234d",
     "PortfolioSummaryView": "12a2c214054c72f884eba6abb86d52f4488bc67b375dd74d41dbda807f72c36b",
@@ -402,11 +404,12 @@
     "sharedFinancials": "cb5a0d69dc4d247de5c2c89a819df2a86ada197a7be3f11d99aaed2ee6bbe98f",
     "marketSeriesRevisions": "2396db16666b14bc912fba33096c49ee04325f8bbdcb700e2e1ae32526a142fa",
     "marketMonthlyCloses": "a294dfc43b1a147e406118aa1d2fc452b256ea9369a26166175395578a9b86bf",
-    "dailyCloses": "fc1fa916d4969c644e7f0f43465a36b836c37948a7d11f7a3308221ccdded37d",
+    "dailyCloses": "ef92b6e5a20c14b55298858128b915357a52ea8124760b35780adee1de15ffbb",
     "dividendreviews": "9f8ed780bbedead296cdf5538a35b0dba5378a99c28409bfcb2aa05bf78f8d54",
     "dividendconfirmations": "26908e9acfbce05307de009c917172579062342c99f5a58b15a9c7021cb51149",
-    "marketCorporateEvents": "3f091f3c1ca09514027f47462f6f5745652aa84451ab4613b936a1fb33366b68"
+    "marketCorporateEvents": "e2dba529f9925baf214b07ce7f46e12a60a1d8b20fc39abe8777541a6d8d38cd",
+    "marketBrapiUsage": "641e22b980e23af7fde18ff97017e53d894d68589d0151bde731f495a7413dbb"
   },
-  "store": "076cab5b1505e13323321c3b8ae4a78d16ec9f6511211b945d753b7514ea7d7b",
+  "store": "85aa014d1d63b1085011e0fdc082221371124dfb0a1b30bf887d16640e8c347d",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }
