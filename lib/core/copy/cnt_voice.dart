@@ -190,6 +190,16 @@ final class CntVoiceCopy {
   // Próximos passos da Travessia.
   String nextClosing(String month) =>
       playful ? monthOpen(month) : 'Fechar $month';
+
+  /// Só informa. Sem contagem de dias.
+  String get nextContribution => playful
+      ? 'O mês está acabando. Só avisando'
+      : 'Este mês ainda sem aporte';
+
+  /// [distance] é quanto falta, como "3,0%". Não é convite a comprar.
+  String nextTop(String ticker, String distance) => playful
+      ? '$ticker quase lá. Sem pressão'
+      : '$ticker a $distance de superar o topo';
 }
 
 /// Leva a preferência às telas. Sem ele, vale o padrão: só o fato.

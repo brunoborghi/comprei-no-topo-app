@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journe
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_scope.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_scope.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_live_sources.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_source.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_host.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/widgets.dart';
@@ -74,14 +75,16 @@ class AppJourneyPage extends StatelessWidget {
     ),
   );
 
-  /// Ponto único de ligação das abas. A nota com os próximos passos ainda não tem
-  /// fonte, e por isso não aparece.
+  /// Ponto único de ligação das abas e do alto da página. `note` fica sem fonte
+  /// até a API devolver `journeyNote`: sem ela, os próximos passos ocupam a
+  /// esquerda e nada diz "Gerado por IA".
   static const _sources = JourneySources(
     line: journeyLineSource,
     tops: journeyTopsSource,
     income: journeyIncomeSource,
     habits: journeyHabitsSource,
     history: journeyHistory,
+    steps: _steps,
     onReevaluate: journeyReevaluate,
     notices: {
       JourneyTab.line: journeyPricesNotice,
@@ -93,6 +96,17 @@ class AppJourneyPage extends StatelessWidget {
     onCloseMonth: _closeMonth,
     onStreakEndShown: _endShown,
   );
+
+  static List<JourneyStepLink> _steps(BuildContext context) => journeySteps(
+    context,
+    onClose: (closing) => _closeMonth(context, closing),
+    onIncome: () => context.go(JourneyTab.income.path),
+    onContribute: () => _contribute(context),
+    onOpenAsset: (ticker) => openJourneyAsset(context, ticker),
+  );
+
+  static Future<void> _contribute(BuildContext context) =>
+      QuickComposerSheet.show(context, initialTxType: TransactionType.aporte);
 
   static void _endShown(BuildContext context) =>
       context.read<JourneyHabitsCubit>().endShown();
@@ -112,10 +126,7 @@ class AppJourneyPage extends StatelessWidget {
       case JourneyClosingExit.income:
         context.go(AppDestination.proventos.path);
       case JourneyClosingExit.contribution:
-        await QuickComposerSheet.show(
-          context,
-          initialTxType: TransactionType.aporte,
-        );
+        await _contribute(context);
       case JourneyClosingExit.tax:
         context.go(AppDestination.ir.path);
       case JourneyClosingExit.closed || JourneyClosingExit.conflict || null:

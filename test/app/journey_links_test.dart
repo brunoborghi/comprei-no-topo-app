@@ -166,10 +166,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('abre na Linha, sem próximos passos', (tester) async {
+  testWidgets('abre na Linha, com os próximos passos e sem nota', (
+    tester,
+  ) async {
     await show(tester);
     expect(find.byType(CntJourneyChart), findsOneWidget);
-    expect(find.text('Próximos passos'), findsNothing);
+    expect(find.text('Próximos passos'), findsOneWidget);
+    expect(find.textContaining('Gerado por IA'), findsNothing);
     router.go(JourneyTab.habits.path);
     await tester.pumpAndSettle();
     expect(find.byType(JourneyHabitsTab), findsOneWidget);

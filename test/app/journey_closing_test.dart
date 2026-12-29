@@ -245,7 +245,8 @@ void main() {
     settings.failRead = null;
     await tap(tester, 'Tentar de novo');
     expect(find.text('Fechamentos indisponíveis'), findsNothing);
-    expect(find.text('Fechar novembro'), findsOneWidget);
+    // Na aba e nos próximos passos do alto da página.
+    expect(find.text('Fechar novembro'), findsNWidgets(2));
   });
 
   testWidgets('os atalhos levam às telas, sem fechar', (tester) async {
