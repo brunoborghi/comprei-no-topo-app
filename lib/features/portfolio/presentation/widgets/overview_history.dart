@@ -64,6 +64,10 @@ class OverviewDaily {
   static const adjustedNote =
       'Saldo ajustado pelo fechamento ou por saldo informado';
 
+  /// A segunda linha parte do saldo inicial, e não do valor investido.
+  static const investedLabel = ('Saldo inicial e aportes', 'Aportado');
+  static const gainOver = 'do saldo inicial com aportes';
+
   final List<WealthPoint> points;
   final List<CntSummitPin> pins;
   final CntReadout readout;
