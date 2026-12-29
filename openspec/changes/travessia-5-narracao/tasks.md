@@ -7,9 +7,9 @@
 - [x] 0.4 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Contrato (antes do app)
-- [ ] 1.1 No repositório da API: campo `journey` na requisição, `journeyNote` na resposta e o prompt, conforme `design.md` 2. Sem acesso a esse repositório, **parar aqui** e avisar o responsável; as tarefas 2.x podem seguir, as demais não.
-- [ ] 1.2 `openspec/contracts/openapi.yaml` com os dois campos; captura atualizada; `node tool/contracts/check.cjs`, `node tool/contracts/check.cjs --api` e `node --test tool/contracts/check.test.cjs` verdes.
-  - Em aberto: só depois de a API publicar os campos (1.1).
+- [x] 1.1 No repositório da API: campo `journey` na requisição, `journeyNote` na resposta e o prompt, conforme `design.md` 2. Sem acesso a esse repositório, **parar aqui** e avisar o responsável; as tarefas 2.x podem seguir, as demais não.
+- [x] 1.2 `openspec/contracts/openapi.yaml` com os dois campos; captura atualizada; `node tool/contracts/check.cjs`, `node tool/contracts/check.cjs --api` e `node --test tool/contracts/check.test.cjs` verdes.
+  - A captura também traz o delta da API #78 (extrato de previdência e produto por contrato), aprovado em `check.cjs`. As três rotas de extrato ficam como lacuna do YAML até o app consumi-las.
 
 ## 2. Próximos passos
 - [x] 2.1 `journey_next.dart` com a tabela de `design.md` 1. Testes: prioridade, máximo de dois, cada passo ausente quando a mudança de origem não está aplicada, aporte só depois do dia 20.
@@ -19,7 +19,7 @@
 - [ ] 3.1 `JourneyDigest` em `lib/core/contracts/` e a montagem na composição (teste: nunca contém valor em reais, quantidade nem rótulo de degrau próprio; no máximo 8 marcos de 90 dias).
   - Feito: o tipo e `buildJourneyDigest`, função pura do domínio `journey`, com os testes. Em aberto: a chamada em `lib/app`, que só faz sentido com o envio (3.2).
 - [ ] 3.2 Envio opcional no pedido do boletim (testes: Travessia não pronta omite o campo; o boletim não espera nem pede velas).
-  - Em aberto: a API ainda não tem o campo `journey`.
+  - Em aberto: montar o resumo e enviá-lo. A API já aceita o campo.
 - [ ] 3.3 Leitura e validação de `journeyNote` (testes: vazia, longa, com valor monetário, com recomendação, ausente na API antiga).
   - Feito: `checkAiJourneyNote`, com os testes. Em aberto: ler o campo em `AiMarketBriefingModel.fromJson`, depois da API.
 - [ ] 3.4 Seção "Sua travessia" no cartão do boletim e a linha na página Travessia, com "Gerado por IA".

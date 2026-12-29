@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "5f0f08f30b5da2906aecd4be7652c41584eb1898d8252c540074022130e7fe6c",
+    "fieldsDigest": "57bd239f51e24ebc717f623e615fd14e1a736713a1cbb3a131b1eeaaebda82b8",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -84,6 +84,9 @@
       "POST /api/v1/portfolio/reconcile": "AllowlistedInvestor",
       "POST /api/v1/portfolio/reset": "AllowlistedInvestor",
       "POST /api/v1/portfolio/reset/{id}/restore": "AllowlistedInvestor",
+      "POST /api/v1/portfolio/statements/import": "AllowlistedInvestor",
+      "POST /api/v1/portfolio/statements/migrations/{id}/revert": "AllowlistedInvestor",
+      "POST /api/v1/portfolio/statements/preview": "AllowlistedInvestor",
       "POST /api/v1/portfolio/tax-report/reconcile": "AllowlistedInvestor",
       "POST /api/v1/portfolio/tax-report/scenario": "AllowlistedInvestor",
       "POST /api/v1/portfolio/transactions": "AllowlistedInvestor",
@@ -105,7 +108,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "15328429a398c7e1f52ee8be82bba9571d5e5d7a0ea0ea029c3349b43c946cb2",
+    "runtimeDigest": "bbc571d5e959fba171cffe3f1198acbd7779db257b50825a39fce552f39b980d",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -266,7 +269,7 @@
     "POST /api/market/dumps/ingest": "ad3e52f06c34af6e09b22a5930960d8e7c8e736d0c9b3770e1e0371a89d5b9bf",
     "GET /api/ai/status": "493abc9b49efcdd049958232810ec62413b26f5f38b16fb5b379de70667c7493",
     "POST /api/ai/analyze-asset": "aec046abd7d327864891ca9f04d2c41fe8f92d278b0ec24a2d6b90ba603b43ca",
-    "POST /api/ai/market-briefing": "47e3f23d0c92d932b6379a890fd9d392389b960f757c8108c80e16d3e1ea0a3a",
+    "POST /api/ai/market-briefing": "071f869431b7b7904dcb0d573cf9600a0f916272f0d99e673a418ef22e1a9c1b",
     "POST /api/ai/analyze-import": "a3e5a75337d1bd14fcb8b21574dc8fd3bb434a6851fc716f668a9172d5aeed39",
     "GET /api/v1/market/fundamentals/{ticker}": "25259ae059fefc1c289d8c6fcd8b91d1693671eed986ee4ef7a69e259c9672a7",
     "GET /api/v1/portfolio/fundamentals": "a660282bc45f189beb3f3877fa68b605c1cd9d92be0265e64fe8bebd6d16f868",
@@ -354,7 +357,7 @@
     "FeedCoverage": "90df657b1fca8e1001a9b4d1c2e5c309547a7fc2ef4b2472c12542c8cd109efd",
     "NewsItem": "75ca89bcb3b10dde49fc7226038c7c7232b60e931bfe756ef3f60413e7879de8",
     "AiAssetAnalysisBody": "1ad45664f798589d875fced40f9a5270813b945c9fa318a267a312eaf6ef562f",
-    "AiMarketBriefing": "4ce9fbcd24bc67903c2bfef64b68874c0c89fbf73ee72948f607451c39ddf3bb",
+    "AiMarketBriefing": "b0f235e4b1835d522f2650af6b939c2fa5915ff22258c12aad7e6e4c721e6b19",
     "ImportAnalysisProposal": "226e522b85730135bdcf0590f653a8fc81c4905194e7ff7eb6141bbee790e167",
     "AuthMeResponse": "69fdfe9d41e48ecf02e1f3c076ff1984dd6f3a042869a12911c674c4a854b8a2",
     "OAuthTokenResponse": "f8bfaa6d9509b6e97826cc720f175bb5017cd4e341b95764cddfa52f0287d453",
