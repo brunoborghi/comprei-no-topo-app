@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/app/admin_panel.dart';
@@ -24,6 +25,9 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/app/journey.dart';
+import 'package:comprei_no_topo_app/app/journey_income.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
@@ -184,6 +188,12 @@ final class AppRouter {
                   builder: (context, state) => DividendsLedgerPage(
                     initialTicker: state.uri.queryParameters['ticker'],
                     showMap: state.uri.queryParameters['tab'] == 'mapa',
+                    nextStep: AppJourneyNextStep(
+                      onOpen: () => context.go(JourneyTab.income.path),
+                      padding: EdgeInsets.only(
+                        top: context.cntDensity.sectionGap,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -255,6 +265,17 @@ final class AppRouter {
                   path: AppDestination.fire.path,
                   name: AppDestination.fire.id,
                   builder: (context, state) => const FireSimulatorPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.travessia.path,
+                  name: AppDestination.travessia.id,
+                  builder: (context, state) => AppJourneyPage(
+                    tab: JourneyTab.parse(state.uri.queryParameters['tab']),
+                  ),
                 ),
               ],
             ),

@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/utils/magic_number.dart' as rule;
+import 'package:comprei_no_topo_app/features/dividends/domain/services/income_status.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 
@@ -60,16 +61,7 @@ final class MagicNumberService {
       if (!tx.type.isIncome) continue;
       if ((tx.ticker ?? '').toUpperCase() != key) continue;
       final date = DateTime.tryParse(tx.date);
-      if (date == null ||
-          !{
-            'pago',
-            'recebido',
-            'confirmado',
-            'paid',
-            'confirmed',
-          }.contains(tx.status.trim().toLowerCase())) {
-        continue;
-      }
+      if (date == null || !isReceivedIncome(tx.status)) continue;
       final day = DateTime.utc(date.year, date.month, date.day);
       if (!day.isAfter(cutoff) || day.isAfter(today)) continue;
       sum += tx.totalBrl;

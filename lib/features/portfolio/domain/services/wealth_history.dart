@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -15,7 +17,8 @@ typedef MonthBalance = ({
   double? wealth,
   double? invested,
 
-  /// Entrada de dinheiro no mês. Uma retirada não é aporte.
+  /// Entrada de dinheiro no mês. Uma retirada não é aporte: vale zero. Nulo
+  /// quando a origem não informa o fluxo.
   double? contribution,
 });
 
@@ -38,8 +41,8 @@ abstract final class WealthHistory {
     final flows = {
       for (final point in points)
         if ((point.input.month, point.input.flow)
-            case (final month?, final flow?) when flow > 0)
-          month: flow,
+            case (final month?, final flow?) when flow.isFinite)
+          month: math.max(0.0, flow),
     };
     final byMonth = <String, MonthBalance>{
       for (final p in history)
@@ -127,14 +130,16 @@ abstract final class WealthHistory {
       if (month == null || input.capital == null) continue;
       final date = closing(month, through);
       if (date == null) continue;
-      final flow = input.flow ?? 0;
+      final flow = input.flow;
       yield (
         month: month,
         label: month,
         date: date,
         wealth: input.balance,
         invested: input.capital,
-        contribution: flow > 0 ? flow : null,
+        contribution: flow == null || !flow.isFinite
+            ? null
+            : math.max(0.0, flow),
       );
     }
   }

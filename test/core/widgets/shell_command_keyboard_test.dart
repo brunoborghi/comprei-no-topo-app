@@ -50,6 +50,7 @@ void main() {
         ),
         for (final d in [
           AppDestination.fire,
+          AppDestination.travessia,
           AppDestination.ir,
           AppDestination.ativos,
         ])
@@ -149,7 +150,7 @@ void main() {
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(find.text('Destino: Imposto de Renda'), findsOneWidget);
+    expect(find.text('Destino: Travessia'), findsOneWidget);
     expect(find.byType(CntCommandBar), findsNothing);
   });
 

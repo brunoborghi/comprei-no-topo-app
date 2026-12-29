@@ -34,7 +34,7 @@ O resumo da Travessia enviado ao boletim MUST conter só tipos de marco, datas, 
 - **AND** não leva o rótulo nem o valor do degrau
 
 ### Requirement: Nota da Travessia como narração
-A nota gerada pela IA MUST aparecer identificada como gerada por IA, e MUST ser exibida só depois de validada. Uma nota vazia, com mais de 280 caracteres, com valor monetário ou com recomendação de compra ou venda MUST ser descartada, sem invalidar o boletim. Sem nota, a página MUST mostrar a lembrança calculada pelo app, quando houver.
+A nota gerada pela IA MUST aparecer identificada como gerada por IA, e MUST ser exibida só depois de validada. Uma nota vazia, com mais de 280 caracteres, com valor monetário ou com recomendação de compra ou venda MUST ser descartada, sem invalidar o boletim. Sem nota, a página MUST mostrar só os próximos passos, à esquerda, sem texto no lugar da nota.
 
 #### Scenario: Nota com recomendação
 - **GIVEN** uma nota com o texto "compre mais"
@@ -45,7 +45,8 @@ A nota gerada pela IA MUST aparecer identificada como gerada por IA, e MUST ser 
 #### Scenario: API sem o campo
 - **GIVEN** uma resposta do boletim sem `journeyNote`
 - **WHEN** a página Travessia é exibida
-- **THEN** a linha de narração mostra a lembrança calculada pelo app, ou nada
+- **THEN** a página não mostra a linha de narração
+- **AND** os próximos passos ocupam a esquerda
 
 #### Scenario: Troca de conta
 - **GIVEN** uma nota recebida na conta A

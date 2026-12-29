@@ -41,6 +41,10 @@ abstract interface class DevicePreferences {
   /// Um destaque de `CntMoment` já mostrado. O nome não leva valor.
   bool momentSeen(String event);
 
+  /// Lembranças da Travessia que [ownerId] dispensou neste aparelho. O nome não
+  /// leva ticker nem valor.
+  Set<String> journeySeen(String ownerId);
+
   Future<void> setLightTheme(bool light);
   Future<void> setMasked(bool masked);
   Future<void> setPageSize(int size);
@@ -55,4 +59,5 @@ abstract interface class DevicePreferences {
   Future<void> setBenchColumns(CntLens lens, List<String>? columns);
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
+  Future<void> markJourneySeen(String ownerId, String id);
 }

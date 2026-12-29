@@ -144,7 +144,7 @@ Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [ass
 | Frase | Com a leitura ligada, acima do desenho: "2,7% abaixo do topo de R$ 189,4 mil, há 61 dias.", "No topo desde 12 de dezembro." com o selo "Novo topo", ou "Ainda sem histórico para medir o topo." |
 | Período | Cortar o período corta o desenho, não o topo: a frase é sempre sobre a série inteira. Com o topo fora do período, não há nível, hachura nem fase |
 | Fases | Com o tom descontraído, o cursor diz a fase do ponto ao lado da data |
-| Alfinetes | Só no gráfico de uma posição, um por compra. `pin` quando a compra foi perto da máxima, `textPrimary` nas demais. Acima de 24, os vizinhos se juntam |
+| Alfinetes | Só no gráfico de uma posição, um por compra. A Travessia usa outro gráfico (4.12). `pin` quando a compra foi perto da máxima, `textPrimary` nas demais. Acima de 24, os vizinhos se juntam |
 | Variante `compact` | 120 px, sem eixo, sem cursor e sem aporte. A frase vira uma linha |
 | Valores ocultos | Os eixos e os valores somem. O percentual da distância fica |
 | Fim da linha | Ponto de chegada e o valor |
@@ -444,6 +444,19 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Sem dado | Quadro sem série: o nome e "Indisponível". Sem demonstrativo nenhum, só a frase "Demonstrativos indisponíveis para este ativo." |
 | Tabela | Anos nas linhas e as seis medidas nas colunas |
 | Valores ocultos | Nada some: são dados públicos da empresa |
+
+### 4.12 CntJourneyChart
+
+**Pergunta:** o que aconteceu em cada mês da minha história?
+
+| | |
+|---|---|
+| Onde | Só na aba Linha da Travessia. O gráfico da Visão geral continua sem alfinetes |
+| Série | O patrimônio mensal da Visão geral. Mês sem saldo é lacuna |
+| Alfinetes | `CntJourneyPin`, um por mês, com o glifo do grupo e a contagem quando há mais de um marco. O filtro por grupo vale para o gráfico e para a lista |
+| Interação | O ponteiro, o dedo ou as setas leem um mês. Tocar um alfinete escolhe o mês e lista os marcos dele na base do bloco |
+| Valores ocultos | O valor lido some. O mês e o percentual ficam |
+| Dados | Os marcos de topos chegam conforme os preços de cada ativo são avaliados. A linha não espera por eles |
 
 ## 5. Regras de escolha
 

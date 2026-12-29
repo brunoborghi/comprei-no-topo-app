@@ -423,6 +423,7 @@ class CntChoiceChips<T extends Object> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.leading,
   });
 
   /// Nome do grupo no leitor de tela.
@@ -430,6 +431,9 @@ class CntChoiceChips<T extends Object> extends StatelessWidget {
   final Map<T, String> options;
   final T? value;
   final ValueChanged<T>? onChanged;
+
+  /// Marca antes do rótulo de cada opção.
+  final Widget Function(T option)? leading;
 
   @override
   Widget build(BuildContext context) => _RovingGroup<T>(
@@ -443,6 +447,7 @@ class CntChoiceChips<T extends Object> extends StatelessWidget {
         for (final (i, MapEntry(:key, value: text)) in options.entries.indexed)
           CntFilterChip(
             label: text,
+            leading: leading?.call(key),
             selected: key == value,
             radio: true,
             focusNode: nodes[i],

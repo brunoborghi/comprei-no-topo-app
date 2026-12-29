@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_skeleton.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
@@ -49,6 +50,7 @@ class LoadingPagePreview extends StatelessWidget {
         AppDestination.noticias => section(const FocusIndicatorGrid()),
         AppDestination.explorar => const ExplorePilot(mode: PilotMode.loading),
         AppDestination.fire => section(const FireKpiStrip()),
+        AppDestination.travessia => section(const JourneySkeleton()),
         AppDestination.ir => section(const TaxPeriodCard()),
         AppDestination.administracao => section(
           const AdminStatusCard(checkingAccess: true),

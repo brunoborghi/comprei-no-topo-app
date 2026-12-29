@@ -53,6 +53,9 @@ double topThird(double low, double high) => low + (high - low) * 2 / 3;
 /// desdobramento que a carteira não conhece, e comparar daria uma conclusão
 /// falsa.
 const _priceTolerance = .2;
+
+/// Folga relativa ao comparar preços. É só a do ponto flutuante.
+const priceSlack = 1e-9;
 const _year = Duration(days: 364);
 
 /// [transactions] são as do ativo. [candles] são diárias, na moeda [currency] e
@@ -66,7 +69,7 @@ PurchaseReading readPurchases(
   final bars = [
     for (final bar in candles)
       if (bar.high.isFinite && bar.low.isFinite && bar.low > 0)
-        (day: _candleDay(bar), low: bar.low, high: bar.high, close: bar.close),
+        (day: candleDay(bar), low: bar.low, high: bar.high, close: bar.close),
   ]..sort((a, b) => a.day.compareTo(b.day));
   final now = price ?? bars.lastOrNull?.close;
 
@@ -80,11 +83,7 @@ PurchaseReading readPurchases(
     return low == null ? null : (low: low, high: high!);
   }
 
-  final dated = [
-    for (final tx in transactions)
-      if (tx.parsedDate case final date?)
-        (tx: tx, day: DateTime.utc(date.year, date.month, date.day)),
-  ]..sort((a, b) => a.day.compareTo(b.day));
+  final dated = datedTransactions(transactions);
 
   bool? nearTop(DateTime day, double paid) {
     final of = range(day.subtract(_year), day);
@@ -96,7 +95,7 @@ PurchaseReading readPurchases(
     }
     final line = topThird(of.low, of.high);
     // O limite do terço conta. A folga é só a do ponto flutuante.
-    return of.high > of.low && paid >= line - line * 1e-9;
+    return of.high > of.low && paid >= line - line * priceSlack;
   }
 
   final marks = <TradeMark>[];
@@ -114,7 +113,7 @@ PurchaseReading readPurchases(
       marks.add(TradeMark(kind: kind, date: day, quantity: tx.quantity));
       continue;
     }
-    final adjusted = paid / _splitsSince(dated, day);
+    final adjusted = paid / splitsSince(dated, day);
     final comparable =
         currency == null || currency.toUpperCase() == tx.currency.code;
     final near = kind == TradeKind.purchase && comparable
@@ -146,17 +145,34 @@ PurchaseReading readPurchases(
   );
 }
 
-DateTime _candleDay(CandleBarEntity bar) {
+/// O dia do pregão de uma vela, em UTC.
+DateTime candleDay(CandleBarEntity bar) {
   final at = DateTime.fromMillisecondsSinceEpoch(bar.time * 1000, isUtc: true);
   return DateTime.utc(at.year, at.month, at.day);
 }
 
+typedef DatedTransaction = ({PortfolioTransactionEntity tx, DateTime day});
+
+/// As transações com data, da mais antiga à mais recente. No mesmo dia, vale a
+/// ordem em que vieram.
+List<DatedTransaction> datedTransactions(
+  Iterable<PortfolioTransactionEntity> transactions,
+) {
+  final dated =
+      [
+        for (final (i, tx) in transactions.indexed)
+          if (tx.parsedDate case final date?)
+            (i, (tx: tx, day: DateTime.utc(date.year, date.month, date.day))),
+      ]..sort((a, b) {
+        final byDay = a.$2.day.compareTo(b.$2.day);
+        return byDay != 0 ? byDay : a.$1.compareTo(b.$1);
+      });
+  return [for (final (_, row) in dated) row];
+}
+
 /// Quantas unidades de hoje valem uma da data de [day]. No mesmo dia, a compra
 /// vem antes do evento, como na conta da posição.
-double _splitsSince(
-  List<({PortfolioTransactionEntity tx, DateTime day})> dated,
-  DateTime day,
-) {
+double splitsSince(List<DatedTransaction> dated, DateTime day) {
   var factor = 1.0;
   for (final (:tx, day: at) in dated) {
     final f = tx.eventFactor;

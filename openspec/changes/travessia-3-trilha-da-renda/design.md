@@ -21,7 +21,7 @@ final class IncomeStep extends Equatable {
 }
 ```
 
-- **Escada padrão**: 10%, 25%, 50%, 75% e 100% da renda mensal da meta de independência (`FireGoal`, `lib/features/portfolio/domain/entities/fire_goal.dart`, lida da carteira). Rótulos: "10% da meta" até "Meta de independência". Ids `goal-10`, `goal-25`, `goal-50`, `goal-75`, `goal-100`. Sem meta na leitura, a escada padrão não existe e a aba convida a criar degraus próprios.
+- **Escada padrão**: 10%, 25%, 50%, 75% e 100% da renda mensal da meta de independência (`FireGoal`, `lib/features/portfolio/domain/entities/fire_goal.dart`, lida da carteira). Rótulos: "10% da meta" até "Independência". Ids `goal-10`, `goal-25`, `goal-50`, `goal-75`, `goal-100`. Sem meta na leitura, a escada padrão não existe e a aba convida a criar degraus próprios.
 - **Degraus próprios**: no máximo 12. Ao criar, o formulário sugere rótulos ("Streaming", "Internet", "Conta de luz", "Mercado", "Aluguel"); o valor é sempre digitado pela pessoa. Rótulo duplicado é recusado.
 - A trilha mostra os dois conjuntos juntos, em ordem crescente de valor.
 
@@ -88,13 +88,15 @@ Quarta aba de `CntSegmentedTabs`, preguiçosa: **Linha**, **Topos**, **Renda**, 
 3. **Ação "Editar degraus"**: `showCntRightDrawer` a partir de 1200 px e folha inferior abaixo; formulário com `CntFieldWell`, valores em reais com as regras de digitação de `OrderAmounts` (`1.250` são mil duzentos e cinquenta reais).
 4. **Bola de neve**: grade de `CntProgressRing`, um por ativo elegível, ordenada pelo percentual do Magic Number, com o ticker e a frase dos proventos como parte da posição (seção 4). Tocar abre o Raio-X.
 
-Valores ocultos: valores dos degraus, renda média e cotas ficam mascarados; percentuais e datas ficam visíveis.
+Valores ocultos: valores dos degraus, renda média, cotas e o percentual do Magic Number ficam mascarados (`CntProgressRing` com `masked`); os demais percentuais e as datas ficam visíveis. O percentual do Magic Number é a exceção porque, junto com o Magic Number do ativo, revela a quantidade de cotas; é a mesma regra de `CntMagicNumber`.
 
 Estados: sem proventos recebidos ("A trilha começa no primeiro provento"), sem meta e sem degraus próprios (convite a criar), falha de leitura dos degraus próprios (a escada padrão continua, com aviso e "Tentar de novo"), gravando, falha de gravação.
 
 ## 7. Cartão em Proventos
 
 "Próximo degrau": legenda, o percentual em display, a frase e uma linha fina de progresso com o ponto atual e o ponto do degrau. Tocar leva a `/travessia` na aba Renda. Proventos não pode importar `journey`: o cartão entra como espaço preenchido pela composição em `lib/app`, e some quando não há próximo degrau. O cálculo usa a leitura da carteira que Proventos já tem; os degraus próprios são lidos uma vez por sessão.
+
+Se a leitura dos degraus próprios falhar e não houver leitura anterior confirmada na sessão, o cartão some com o seu espaço, sem aviso: o próximo degrau da meta poderia pular um degrau próprio menor. A aba Renda, que tem onde avisar, continua com a escada da meta e "Tentar de novo" (seção 6). Com a leitura feita e nenhum degrau próprio gravado, o cartão mostra o degrau da meta.
 
 ## 8. Textos (`CntVoiceCopy`)
 
