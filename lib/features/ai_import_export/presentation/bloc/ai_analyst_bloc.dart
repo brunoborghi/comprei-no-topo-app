@@ -1,5 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
@@ -36,6 +37,7 @@ final class AiMarketBriefingRequested extends AiAnalystEvent {
     required this.allocationSummary,
     required this.headlines,
     required this.focus,
+    this.journey,
     this.forceRefresh = false,
   });
 
@@ -43,6 +45,9 @@ final class AiMarketBriefingRequested extends AiAnalystEvent {
   final Map<String, double> allocationSummary;
   final List<String> headlines;
   final List<Map<String, dynamic>> focus;
+
+  /// Nulo quando a Travessia não está pronta.
+  final JourneyDigest? journey;
   final bool forceRefresh;
 
   @override
@@ -51,6 +56,7 @@ final class AiMarketBriefingRequested extends AiAnalystEvent {
     allocationSummary,
     headlines,
     focus,
+    journey,
     forceRefresh,
   ];
 }
@@ -196,6 +202,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       allocationSummary: event.allocationSummary,
       headlines: event.headlines,
       focus: event.focus,
+      journey: event.journey,
       forceRefresh: event.forceRefresh,
     );
 

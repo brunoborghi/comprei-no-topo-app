@@ -97,8 +97,7 @@ final class AiMarketBriefingEntity extends Equatable {
   final bool usedFallback;
   final bool cached;
 
-  /// A nota da Travessia, já conferida por `checkAiJourneyNote`. Nula sem nota:
-  /// a API ainda não a envia.
+  /// A nota da Travessia, já conferida por `checkAiJourneyNote`. Nula sem nota.
   final String? journeyNote;
 
   @override
