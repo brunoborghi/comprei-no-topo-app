@@ -45,6 +45,13 @@ void main() {
       expect(CntFormat.plural(1, 'cota/ação', 'cotas/ações'), '1 cota/ação');
     });
 
+    test('data curta e o que não se aplica', () {
+      expect(CntFormat.dateShort(DateTime(2026, 3, 2)), '02 mar');
+      expect(CntFormat.dateShort(DateTime(2026, 12, 19)), '19 dez');
+      expect(CntFormat.month(DateTime(2026, 9)), 'set/2026');
+      expect(CntFormat.notApplicable, isNot(CntFormat.missing));
+    });
+
     test('rejeita IFIX com preço de ETF e aceita pontos do índice', () {
       expect(CntFormat.isPlausibleMarketPrice('IFIX.SA', 13), isFalse);
       expect(CntFormat.isPlausibleMarketPrice('IFIX', 3318), isTrue);

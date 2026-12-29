@@ -52,7 +52,8 @@ class CntSmallMultiples extends StatelessWidget {
   );
 }
 
-/// Três quadros por linha, dois ou um, pela largura.
+/// Seis quadros por linha, três, dois ou um, pela largura. Quatro e cinco
+/// deixariam a segunda linha pela metade.
 class _Grid extends StatelessWidget {
   const _Grid({required this.builder});
   final Widget Function(
@@ -75,7 +76,11 @@ class _Grid extends StatelessWidget {
           box.maxWidth >= _least * scale * columns + _gap * (columns - 1)
           ? columns
           : 0;
-      final columns = math.max(1, math.max(fit(3), fit(2)));
+      final columns = [
+        6,
+        3,
+        2,
+      ].map(fit).firstWhere((n) => n > 0, orElse: () => 1);
       final stacked = columns == 1 && box.maxWidth < _least * scale;
       final t = context.cntText;
       final header = _headerHeight(t, 1);
@@ -140,7 +145,7 @@ class _MultiplesState extends State<_Multiples> {
   }
 
   String _text(CntBusinessMeasure measure, double? value) {
-    if (value == null) return 'N/D';
+    if (value == null) return CntFormat.missing;
     if (measure.isRate) return CntFormat.percent(value, decimals: 1);
     final parts = CntFormat.moneyParts(value, compact: true);
     return '${parts.sign}${widget.chart.currency.symbol}'
@@ -460,7 +465,7 @@ class _ValuePainter extends CustomPainter {
     final TextSpan text;
     if (value == null) {
       text = TextSpan(
-        text: 'N/D',
+        text: CntFormat.missing,
         style: style.copyWith(color: quiet),
       );
     } else if (measure.isRate) {

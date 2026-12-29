@@ -16,12 +16,16 @@ extension PortfolioReadStatus on PortfolioView {
 }
 
 class PortfolioReadFailure extends StatelessWidget {
-  const PortfolioReadFailure({super.key, this.stale = false});
+  const PortfolioReadFailure({super.key, this.stale = false, this.staleSince});
   final bool stale;
+
+  /// Hora do último dado, já escrita: "14:02".
+  final String? staleSince;
   @override
   Widget build(BuildContext context) => CntLoadFailure(
     subject: 'a carteira',
     stale: stale,
+    staleSince: staleSince,
     onRetry: () {
       final current = context.read<PortfolioFeed>().state;
       context.read<PortfolioRefresh>().retry(current);

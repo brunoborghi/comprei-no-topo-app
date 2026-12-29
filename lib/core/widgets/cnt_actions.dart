@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -64,11 +66,19 @@ class CntActionBar extends StatelessWidget {
     required this.secondary,
     this.leading,
     this.footer = false,
+    this.busyMessage,
   });
 
   final Widget primary;
   final Widget secondary;
   final Widget? leading;
+
+  /// O que a ação em andamento está fazendo: "Consultando cotações…". Nulo, não
+  /// há ação. A frase só aparece depois de [slowAfter].
+  final String? busyMessage;
+
+  /// Antes disso, o botão em espera basta.
+  static const slowAfter = Duration(seconds: 4);
 
   /// Faixa presa no fim de um painel ou diálogo, com divisor em cima.
   final bool footer;
@@ -80,11 +90,14 @@ class CntActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bar = FocusTraversalGroup(
-      policy: OrderedTraversalPolicy(),
-      child: Semantics(
-        explicitChildNodes: true,
-        child: LayoutBuilder(builder: _layout),
+    final bar = _SlowAction(
+      message: busyMessage,
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Semantics(
+          explicitChildNodes: true,
+          child: LayoutBuilder(builder: _layout),
+        ),
       ),
     );
     if (!footer) return bar;
@@ -138,6 +151,73 @@ class CntActionBar extends StatelessWidget {
       children: [
         start,
         Expanded(child: actions),
+      ],
+    );
+  }
+}
+
+/// A frase de uma ação demorada, acima dos botões.
+class _SlowAction extends StatefulWidget {
+  const _SlowAction({required this.message, required this.child});
+  final String? message;
+  final Widget child;
+
+  @override
+  State<_SlowAction> createState() => _SlowActionState();
+}
+
+class _SlowActionState extends State<_SlowAction> {
+  /// Os botões mudam de lugar na árvore sem perder o foco nem a espera.
+  final _bar = GlobalKey();
+  Timer? _wait;
+  bool _slow = false;
+
+  void _start() {
+    _wait = Timer(CntActionBar.slowAfter, () => setState(() => _slow = true));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.message != null) _start();
+  }
+
+  @override
+  void didUpdateWidget(_SlowAction old) {
+    super.didUpdateWidget(old);
+    // Trocar a frase no meio da ação não recomeça a contagem.
+    if ((old.message == null) == (widget.message == null)) return;
+    _wait?.cancel();
+    _slow = false;
+    if (widget.message != null) _start();
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = KeyedSubtree(key: _bar, child: widget.child);
+    final message = widget.message;
+    if (!_slow || message == null) return bar;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            style: context.cntText.caption.copyWith(
+              color: context.cnt.textSecondary,
+            ),
+          ),
+        ),
+        bar,
       ],
     );
   }

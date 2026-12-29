@@ -1022,11 +1022,11 @@ List<_Bar> _bars(
     final outer = !stacked || j == (value < 0 ? lastNegative : lastPositive);
     final top = scale.y(math.max(from, end), area);
     final bottom = scale.y(math.min(from, end), area);
-    final radius = Radius.circular(
+    final radius = CntRadius.all(
       outer
           ? math.min(bottom - top, math.min(width / 2, CntChartTheme.barRadius))
           : 0,
-    );
+    ).topLeft;
     final x = stacked ? left : left + j * (width + layout.gap);
     bars.add((
       series: columns[j],

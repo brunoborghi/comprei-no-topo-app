@@ -55,6 +55,9 @@ class CntSliderField extends StatefulWidget {
 }
 
 class _CntSliderFieldState extends State<CntSliderField> {
+  /// Cabe "R$ 1.000.000" sem cortar.
+  static const _fieldWidth = 120.0;
+
   double? _draft;
   bool _dragging = false;
 
@@ -115,7 +118,7 @@ class _CntSliderFieldState extends State<CntSliderField> {
               ),
               if (widget.editable)
                 SizedBox(
-                  width: MediaQuery.textScalerOf(context).scale(120),
+                  width: MediaQuery.textScalerOf(context).scale(_fieldWidth),
                   child: CntNumberField(
                     label: widget.label,
                     labelVisible: false,

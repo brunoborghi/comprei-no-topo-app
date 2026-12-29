@@ -62,7 +62,18 @@ final class CntFormat {
 
   /// Espaço fino, entre o símbolo da moeda e o número.
   static const thinSpace = '\u2009';
+
+  /// Sem dado.
   static const missing = '—';
+
+  /// O indicador não vale para este ativo. Só onde o dado distingue isso de
+  /// "sem dado".
+  static const notApplicable = 'n/a';
+
+  static const _months = [
+    'jan', 'fev', 'mar', 'abr', 'mai', 'jun', //
+    'jul', 'ago', 'set', 'out', 'nov', 'dez',
+  ];
 
   static final _nonZero = RegExp('[1-9]');
   static final _noTenths = RegExp(r',0$');
@@ -286,7 +297,11 @@ final class CntFormat {
 
   /// `nov/2025`
   static String month(DateTime date) =>
-      '${const ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][date.month - 1]}/${date.year}';
+      '${_months[date.month - 1]}/${date.year}';
+
+  /// `12 mar`. O ano fica por perto: no título do grupo ou no eixo.
+  static String dateShort(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')} ${_months[date.month - 1]}';
 
   /// Turns a `2025-11` key into `nov/2025`. Other labels stay as they are.
   static String monthKey(String key) {

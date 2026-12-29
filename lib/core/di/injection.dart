@@ -27,6 +27,8 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/data/repositories/
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_tax_report.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
+import 'package:comprei_no_topo_app/core/network/connection_monitor.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/repositories/ledger_file_picker.dart';
@@ -51,6 +53,12 @@ final GetIt getIt = GetIt.instance;
 )
 Future<void> configureDependencies() async {
   await getIt.init();
+  // Escuta o mesmo cliente que as telas usam. `lib/app` o liga na abertura.
+  getIt.registerLazySingleton<ConnectionSignal>(() {
+    final monitor = ConnectionMonitor();
+    getIt<Dio>().interceptors.add(monitor);
+    return monitor;
+  });
   getIt.registerFactory<QueryTaxReport>(() {
     final auth = getIt<FirebaseAuth>();
     final owner = auth.currentUser?.uid;

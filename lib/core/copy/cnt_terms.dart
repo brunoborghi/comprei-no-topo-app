@@ -28,10 +28,10 @@ enum CntTerm {
     help: 'O maior saldo que a carteira já teve no fechamento de um dia. Aportes e retiradas contam.',
   ),
   distanciaDoPico(
-    label: 'Do pico',
-    shortLabel: 'Do pico',
+    label: 'Do topo',
+    shortLabel: 'Do topo',
     technical: 'Distância do maior patrimônio',
-    help: 'Quanto o saldo de hoje está abaixo do maior que a carteira já teve. É medido pelo saldo, e não pela rentabilidade: um aporte aproxima do pico e uma retirada afasta.',
+    help: 'Quanto o saldo de hoje está abaixo do maior que a carteira já teve. É medido pelo saldo, e não pela rentabilidade: um aporte aproxima do topo e uma retirada afasta.',
   ),
   valorInvestido(
     label: 'Valor investido',
@@ -93,6 +93,25 @@ enum CntTerm {
     technical: 'Drawdown máximo',
     help: 'A maior perda entre um ponto alto e o ponto mais baixo que veio depois, pela rentabilidade de cada dia. Aportes e retiradas não contam como alta nem como queda.',
   ),
+  quedaMaximaMensal(
+    label: 'Queda máxima',
+    shortLabel: 'Queda máxima',
+    technical: 'Drawdown máximo por mês',
+    help: 'A maior perda entre um ponto alto e o ponto mais baixo que veio depois, contada pelo fechamento de cada mês. Uma queda que começa e se recupera dentro do mesmo mês não aparece.',
+  ),
+  desvioDaMeta(
+    label: 'Desvio da meta',
+    shortLabel: 'Desvio',
+    technical: 'Diferença da meta',
+    help: 'Quanto o peso de hoje está acima ou abaixo do peso que você definiu, em pontos percentuais.',
+    calculation: 'Peso atual menos o peso da meta. Com 28% hoje e meta de 25%, o desvio é de 3 pontos percentuais.',
+  ),
+  ocultarValores(
+    label: 'Ocultar valores',
+    shortLabel: 'Ocultar',
+    technical: 'Modo de privacidade',
+    help: 'Cobre dinheiro e quantidades na tela. Percentuais, nomes e datas continuam à vista.',
+  ),
   reacaoBolsa(
     label: 'Beta',
     shortLabel: 'Beta',
@@ -147,6 +166,30 @@ enum CntTerm {
     shortLabel: 'ROE',
     technical: 'Retorno sobre patrimônio',
     help: 'Lucro da empresa dividido pelo patrimônio dos sócios. Mostra quanto ela lucra com o dinheiro que tem.',
+  ),
+  retornoCapital(
+    label: 'ROIC',
+    shortLabel: 'ROIC',
+    technical: 'Retorno sobre o capital investido',
+    help: 'Lucro da operação, depois dos impostos, dividido pelo dinheiro que financia a empresa, dos sócios e dos credores. Mostra quanto ela ganha com tudo o que usa.',
+  ),
+  margemLiquida(
+    label: 'Margem líquida',
+    shortLabel: 'Marg. líq.',
+    technical: 'Lucro sobre a receita',
+    help: 'Parte da receita que sobra como lucro depois de todos os custos, juros e impostos. Com margem de 10%, cada R\$ 100,00 vendidos deixam R\$ 10,00.',
+  ),
+  dividaSobreEbitda(
+    label: 'Dívida líquida / EBITDA',
+    shortLabel: 'Dív. líq./EBITDA',
+    technical: 'Alavancagem',
+    help: 'Dívidas menos o caixa, divididas pelo resultado da operação em 12 meses. Em 2, seriam precisos dois anos desse resultado para pagar tudo. Negativo indica mais caixa do que dívida.',
+  ),
+  liquidezCorrente(
+    label: 'Liquidez corrente',
+    shortLabel: 'Liq. corrente',
+    technical: 'Ativo circulante / passivo circulante',
+    help: 'O que a empresa tem para receber em um ano dividido pelo que tem para pagar no mesmo prazo. Abaixo de 1, falta dinheiro para as contas do período.',
   ),
   vacancia(
     label: 'Vacância',

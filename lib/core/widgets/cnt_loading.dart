@@ -423,7 +423,15 @@ class CntLoadFailure extends StatelessWidget {
     this.cause,
     this.retrying = false,
     this.size = CntStateSize.section,
+    this.title,
+    this.secondary,
   });
+
+  /// No lugar de "Não foi possível carregar …", quando a falha não é de leitura.
+  final String? title;
+
+  /// Outro caminho, ao lado de "Tentar de novo": "Importar sem IA".
+  final Widget? secondary;
 
   /// Com artigo: "os proventos".
   final String subject;
@@ -453,20 +461,22 @@ class CntLoadFailure extends StatelessWidget {
         ? CntNotice(
             type: CntNoticeType.warning,
             message:
-                'Falha ao atualizar $subject. '
+                '${title == null ? 'Falha ao atualizar $subject' : title!}. '
                 '${staleSince == null ? 'Exibindo os últimos dados disponíveis.' : 'Exibindo os dados de $staleSince.'}',
-            action: retry,
+            action: secondary == null
+                ? retry
+                : Wrap(spacing: CntSpace.x2, children: [retry, secondary!]),
           )
         : CntNotice.announce(
             CntNoticeType.error,
             child: CntStateLayout(
               size: size,
-              title: 'Não foi possível carregar $subject',
+              title: title ?? 'Não foi possível carregar $subject',
               message: cause,
               icon: CntNoticeType.error.icon,
               tone: CntNoticeType.error.tone,
               scene: CntPinScene.queda,
-              actions: [retry],
+              actions: [retry, ?secondary],
             ),
           );
     // Full-page failures must leave retry reachable under large text.

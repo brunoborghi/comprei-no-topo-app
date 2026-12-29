@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _QuoteLayout { tile, row, chip }
@@ -72,7 +73,7 @@ class CntQuoteTile extends StatelessWidget {
   /// Variação em percentual.
   final double? change;
 
-  /// Ocupa 56 por 20.
+  /// Ocupa [CntSparklineSize.table].
   final Widget? sparkline;
 
   /// Quando o dado não é do momento.
@@ -164,7 +165,11 @@ class CntQuoteTile extends StatelessWidget {
   Widget? get _spark => sparkline == null || loading || price == null
       ? null
       : ExcludeSemantics(
-          child: SizedBox(width: 56, height: CntSpace.x5, child: sparkline),
+          child: SizedBox(
+            width: CntSparklineSize.table.width,
+            height: CntSparklineSize.table.height,
+            child: sparkline,
+          ),
         );
 
   Widget _tappable(Widget child, BorderRadius radius) => MergeSemantics(
