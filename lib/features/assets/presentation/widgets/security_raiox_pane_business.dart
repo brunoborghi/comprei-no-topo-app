@@ -24,6 +24,20 @@ class _BusinessView extends StatelessWidget {
         context.watch<AssetAnalysisBuilder>()(asset: asset),
       ],
     ];
+    if (!profile.hasMultiples &&
+        !profile.hasValuation &&
+        !profile.hasDividends &&
+        !isFii &&
+        !reported &&
+        analysis.isEmpty) {
+      return const CntEmptyState(
+        kind: CntEmptyKind.unavailable,
+        title: 'Sem fundamentos deste ativo',
+        message:
+            'Este tipo de ativo não tem múltiplos, proventos nem '
+            'demonstrativos a mostrar.',
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x6,
@@ -32,13 +46,17 @@ class _BusinessView extends StatelessWidget {
           CntSectionCard(
             embedded: true,
             title: 'Valuation',
-            child: _Cost(data, reported: reported),
+            child: data.failed
+                ? _ProfileFailure(data, 'os indicadores')
+                : _Cost(data, reported: reported),
           ),
         if (profile.hasValuation)
           CntSectionCard(
             embedded: true,
             title: 'Preço-teto',
-            child: _PriceCeiling(data, onDesiredYield: onDesiredYield),
+            child: data.failed
+                ? _ProfileFailure(data, 'o preço-teto')
+                : _PriceCeiling(data, onDesiredYield: onDesiredYield),
           ),
         if (profile.hasDividends) _Dividends(data),
         if (isFii) _MagicNumber(data),
@@ -66,6 +84,21 @@ class _BusinessView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// O bloco que dependia do perfil. Não se passa por ausência de dado.
+class _ProfileFailure extends StatelessWidget {
+  const _ProfileFailure(this.data, this.subject);
+
+  final _RaioXData data;
+  final String subject;
+
+  @override
+  Widget build(BuildContext context) => CntLoadFailure(
+    subject: subject,
+    size: CntStateSize.inline,
+    onRetry: data.onRetry,
+  );
 }
 
 /// A data da coleta e a fonte do perfil. Ele não diz a situação de cada número.
@@ -117,6 +150,7 @@ class _Cost extends StatelessWidget {
       if (roe != null)
         CntKeyValue(
           label: reported ? 'ROE do perfil de mercado' : 'ROE',
+          term: CntTerm.retornoPatrimonio,
           value: Text(CntFormat.percent(roe, decimals: 1)),
         ),
       if (volume != null)
@@ -128,10 +162,7 @@ class _Cost extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
-      children: [
-        strip,
-        if (more.isNotEmpty) CntKeyValueList(children: more),
-      ],
+      children: [strip, if (more.isNotEmpty) _KeyValueGrid(more)],
     );
   }
 }
@@ -159,28 +190,30 @@ class _Dividends extends StatelessWidget {
     return CntSectionCard(
       embedded: true,
       title: 'Dividendos',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CntSpace.x3,
-        children: [
-          CntDividendLadder(
-            years: years,
-            yieldPct: data.profile.assessment.dy,
-            costYieldPct: data.marketOnly ? null : asset.yoc12m,
-            unit: profile.isFii || profile.isEtf ? 'cota' : 'ação',
-            currency: _currencyOf(asset),
-            freshness: _collected(market),
-            loading: data.pending,
-          ),
-          if (note != null && !data.pending)
-            Text(
-              note,
-              style: context.cntText.caption.copyWith(
-                color: context.cnt.textSecondary,
-              ),
+      child: data.failed
+          ? _ProfileFailure(data, 'os dividendos')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x3,
+              children: [
+                CntDividendLadder(
+                  years: years,
+                  yieldPct: data.profile.assessment.dy,
+                  costYieldPct: data.marketOnly ? null : asset.yoc12m,
+                  unit: profile.isFii || profile.isEtf ? 'cota' : 'ação',
+                  currency: _currencyOf(asset),
+                  freshness: _collected(market),
+                  loading: data.pending,
+                ),
+                if (note != null && !data.pending)
+                  Text(
+                    note,
+                    style: context.cntText.caption.copyWith(
+                      color: context.cnt.textSecondary,
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
     );
   }
 }
@@ -196,15 +229,17 @@ class _MagicNumber extends StatelessWidget {
     return CntSectionCard(
       embedded: true,
       title: 'Magic Number',
-      child: CntMagicNumber(
-        price: data.profile.assessment.price,
-        dividendYield12m: data.profile.assessment.dy,
-        held: data.marketOnly ? null : data.asset.quantity,
-        monthsMissing: market == null
-            ? 0
-            : dividendMonthsMissing(market, today: DateTime.now()) ?? 0,
-        loading: data.pending,
-      ),
+      child: data.failed
+          ? _ProfileFailure(data, 'o Magic Number')
+          : CntMagicNumber(
+              price: data.profile.assessment.price,
+              dividendYield12m: data.profile.assessment.dy,
+              held: data.marketOnly ? null : data.asset.quantity,
+              monthsMissing: market == null
+                  ? 0
+                  : dividendMonthsMissing(market, today: DateTime.now()) ?? 0,
+              loading: data.pending,
+            ),
     );
   }
 }

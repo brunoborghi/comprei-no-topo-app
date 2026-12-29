@@ -30,12 +30,15 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_meter.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
@@ -50,7 +53,9 @@ import 'package:comprei_no_topo_app/features/assets/presentation/position_refere
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
@@ -89,12 +94,18 @@ class SecurityRaioXPane extends StatefulWidget {
     this.marketOnly = false,
     this.valuation = ScreenFactory.computeValuationUseCase,
     this.profile = ScreenFactory.loadSecurityProfile,
+    this.candles = ScreenFactory.loadMarketCandles,
+    this.statements = ScreenFactory.cvmFinancialsBloc,
+    this.benchmark = ScreenFactory.loadBenchmarkHistory,
     this.onAlert,
     this.onChart,
   });
 
   final ComputeValuationUseCase? Function() valuation;
   final LoadSecurityProfile? Function() profile;
+  final LoadMarketCandles? Function() candles;
+  final CvmFinancialsBloc Function() statements;
+  final LoadBenchmarkHistory? Function() benchmark;
   final PortfolioAssetEntity asset;
   final bool showBackHeader;
   final bool embedInDrawer, marketOnly;
@@ -106,9 +117,6 @@ class SecurityRaioXPane extends StatefulWidget {
 
 class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   late final SecurityProfileBloc _bloc;
-  bool get _pending => _bloc.state.loading;
-  bool get _failed => _bloc.state.failure != null;
-  DynamicAssetProfileEntity? get _marketProfile => _bloc.state.profile;
 
   @override
   void initState() {

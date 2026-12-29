@@ -97,10 +97,22 @@ class _OwnedPositionState extends State<_OwnedPosition> {
             // duas colunas ainda cabem com os valores inteiros.
             builder: (context, box) => CntStatStrip(
               minItemWidth: fixed || box.maxWidth > 400 ? 240 : 136,
+              maxItemWidth: CntStatStrip.itemMax,
               children: fixed ? _bond(context) : _listed(context),
             ),
           ),
-          if (fixed) CntKeyValueList(children: _contract(context)),
+          if (fixed)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _KeyValueGrid(_contract(context)),
+                CntKeyValue(
+                  label: 'Saldo líquido estimado',
+                  kind: CntKeyValueKind.emphasis,
+                  value: CntAmount(asset.netBalanceBrl ?? asset.balanceBrl),
+                ),
+              ],
+            ),
           if (widget.summit)
             PositionSummit(
               asset: asset,
@@ -183,7 +195,7 @@ class _OwnedPositionState extends State<_OwnedPosition> {
         ),
       ),
       CntMetric(
-        label: 'Resultado',
+        term: CntTerm.resultadoSobreCusto,
         value: CntAmount(_gross, signed: true, tone: true),
         change: CntDelta(asset.effectiveVariationPct, period: 'sobre o custo'),
         caption: _return(labelled: true),
@@ -274,11 +286,28 @@ class _OwnedPositionState extends State<_OwnedPosition> {
               : 'Estimado em ${CntFormat.percent(tax, decimals: 1)}',
         ),
       ),
-      CntKeyValue(
-        label: 'Saldo líquido estimado',
-        kind: CntKeyValueKind.emphasis,
-        value: CntAmount(asset.netBalanceBrl ?? asset.balanceBrl),
-      ),
     ];
   }
+}
+
+/// Rótulos e valores em quantas colunas couberem, para um não se afastar do
+/// outro numa área larga.
+class _KeyValueGrid extends StatelessWidget {
+  const _KeyValueGrid(this.children);
+  final List<CntKeyValue> children;
+
+  @override
+  Widget build(BuildContext context) => CntFlowGrid(
+    minItemWidth: CntPageScaffold.asideMin,
+    rowGap: 0,
+    children: [
+      for (final child in children)
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.cnt.borderFaint)),
+          ),
+          child: child,
+        ),
+    ],
+  );
 }

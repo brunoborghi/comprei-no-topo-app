@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/trade_mark.dart';
@@ -118,36 +119,50 @@ class _PositionCandlesState extends State<PositionCandles> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: CntSpace.x2,
                 children: [
-                  SizedBox(
-                    height: CntChartTheme.heightWide,
+                  // A falha com o texto ampliado pode passar da altura do gráfico.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: CntChartTheme.heightWide,
+                    ),
                     child: CntPending(
                       loading: state.loading && series == null,
                       label: 'Carregando as velas',
                       placeholder: const CntShapedSkeleton.curve(
                         height: CntChartTheme.heightWide,
                       ),
-                      child: series == null || series.bars.isEmpty
-                          ? CntEmptyState(
-                              kind: CntEmptyKind.unavailable,
-                              title: 'Sem velas deste ativo',
-                              message:
-                                  'O mercado não respondeu com os preços '
-                                  'diários.',
-                              actionLabel: 'Tentar de novo',
-                              onAction: context
+                      // Uma resposta sem preços ainda traz a série. Sem ela, a
+                      // consulta falhou.
+                      child: series == null
+                          ? CntLoadFailure(
+                              subject: 'as velas',
+                              onRetry: context
                                   .read<PurchaseReadingCubit>()
                                   .requestCandles,
                             )
-                          : chart(
-                              bars: _visible(series),
-                              seriesKey: '${series.symbol}|raiox|${_span.name}',
-                              trades: trades,
-                              averagePrice: averagePrice,
-                              tradeLabel: label,
+                          : series.bars.isEmpty
+                          ? const CntEmptyState(
+                              kind: CntEmptyKind.unavailable,
+                              title: 'Sem velas deste ativo',
+                              message:
+                                  'O mercado respondeu sem preços diários '
+                                  'nos últimos 5 anos.',
+                            )
+                          : SizedBox(
+                              height: CntChartTheme.heightWide,
+                              child: chart(
+                                bars: _visible(series),
+                                seriesKey:
+                                    '${series.symbol}|raiox|${_span.name}',
+                                trades: trades,
+                                averagePrice: averagePrice,
+                                tradeLabel: label,
+                              ),
                             ),
                     ),
                   ),
-                  if (series != null && marks.isNotEmpty)
+                  if (series != null &&
+                      series.bars.isNotEmpty &&
+                      marks.isNotEmpty)
                     Text(
                       marks.join(' · '),
                       style: context.cntText.caption.copyWith(
