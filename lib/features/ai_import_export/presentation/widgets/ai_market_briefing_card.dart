@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 
+import 'ai_journey_note.dart';
 import 'ai_report_loading.dart';
 
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
@@ -215,6 +216,7 @@ class AiBriefingContent extends StatelessWidget {
           section('Impacto na carteira', LucideIcons.briefcase, [
             briefing.portfolioImpact,
           ]),
+        if (briefing.journeyNote case final note?) AiJourneyNote(note),
         if (briefing.watchToday.isNotEmpty)
           section('O que acompanhar', LucideIcons.eye, briefing.watchToday),
         if (briefing.macroHighlights.isNotEmpty)

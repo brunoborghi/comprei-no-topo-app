@@ -428,6 +428,78 @@
     }
   },
   "typography": {
+    "posterXl": {
+      "family": "Bricolage Grotesque",
+      "size": 208,
+      "sizeCompact": 120,
+      "weight": 800,
+      "lineHeight": 0.92,
+      "letterSpacing": -0.045,
+      "variations": {
+        "opsz": 96,
+        "wdth": 100
+      }
+    },
+    "poster": {
+      "family": "Bricolage Grotesque",
+      "size": 80,
+      "sizeCompact": 56,
+      "weight": 800,
+      "lineHeight": 0.94,
+      "letterSpacing": -0.04,
+      "variations": {
+        "opsz": 80,
+        "wdth": 100
+      }
+    },
+    "posterSm": {
+      "family": "Bricolage Grotesque",
+      "size": 60,
+      "sizeCompact": 44,
+      "weight": 700,
+      "lineHeight": 1.02,
+      "letterSpacing": -0.025,
+      "variations": {
+        "opsz": 60,
+        "wdth": 100
+      }
+    },
+    "lead": {
+      "family": "Bricolage Grotesque",
+      "size": 26,
+      "sizeCompact": 22,
+      "weight": 500,
+      "lineHeight": 1.25,
+      "letterSpacing": -0.01,
+      "variations": {
+        "opsz": 26,
+        "wdth": 100
+      }
+    },
+    "figure": {
+      "family": "Bricolage Grotesque",
+      "size": 28,
+      "sizeCompact": 24,
+      "weight": 700,
+      "lineHeight": 1.1,
+      "letterSpacing": -0.02,
+      "variations": {
+        "opsz": 28,
+        "wdth": 100
+      }
+    },
+    "heading": {
+      "family": "Bricolage Grotesque",
+      "size": 20,
+      "sizeCompact": 18,
+      "weight": 600,
+      "lineHeight": 1.3,
+      "letterSpacing": -0.01,
+      "variations": {
+        "opsz": 20,
+        "wdth": 100
+      }
+    },
     "hero": {
       "family": "Bricolage Grotesque",
       "size": 48,

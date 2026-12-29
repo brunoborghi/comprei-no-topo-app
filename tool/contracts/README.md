@@ -4,6 +4,8 @@ Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entrega
 
 O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contrato HTTP. O índice diário `ledgerDaysV1` e a [conversão reversível](../../docs/e06-leituras.md#adoção-e-reversão-por-titular) são internos à API. A coleção `transactions` mantém os mesmos campos lógicos para o aplicativo. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
 
+A captura atual classifica 89 rotas. As três de extrato de previdência (`/api/v1/portfolio/statements/*`) ainda não têm consumidor nem descrição no `openapi.yaml` e aparecem como lacuna no inventário. No boletim, a API recebe `journey` como JSON livre: os tipos dele e o de `journeyNote` estão só no `openapi.yaml`, porque a captura não os mostra.
+
 ## Base da E05
 
 A E05 tem 84 combinações de verbo, caminho e política, com 59 operações v1 candidatas. As 58 da referência publicada continuam protegidas. A rota adicional `POST /api/v1/portfolio/custom-products` exige `Idempotency-Key` e `X-Expected-Revision`. A resposta contém o recibo sem assinatura. O titular é definido pelo servidor. Os cabeçalhos também passam a ser obrigatórios nas escritas versionadas após a ativação explícita da API. Uma prévia de avaliação não grava.

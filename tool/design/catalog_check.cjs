@@ -13,6 +13,7 @@ const themes = ['claro', 'escuro'];
 // Peças sem desenho próprio. Cada uma precisa de um motivo.
 const exempt = {
   CntBonePulse: 'só distribui a opacidade dos esqueletos',
+  CntEntrance: 'só anima a entrada do que recebe',
   CntLoadingHost: 'reserva o trilho; o desenho é o de CntTopProgress',
   CntLoadingLoop: 'relógio das animações de carga',
   CntModalEscape: 'atalho de teclado',

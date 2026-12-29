@@ -77,6 +77,18 @@ final navigationStories = <CatalogStory>[
             ),
           ),
         ),
+        (
+          'Na voz de display',
+          StoryValue(
+            0,
+            (value, set) => CntUnderlineTabs<int>.labels(
+              items: _periods,
+              selected: value,
+              onChanged: set,
+              display: true,
+            ),
+          ),
+        ),
         ('Celular', StoryPhone(tabs)),
       ];
     },

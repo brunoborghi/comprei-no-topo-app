@@ -142,3 +142,60 @@ test('E05 exige titular, intenção e revisão e recusa campos de autoridade vin
   for(const name of ['assets','customProducts','transactions','corporateEventOverrides'])
     assert.equal(store.collections[name].sdkAccess,'denied');
 });
+
+test('boletim recebe journey e devolve journeyNote, os dois opcionais',()=>{
+  const {verifyRuntime}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  const [spec]=current();
+  const op=spec.paths['/api/ai/market-briefing'].post;
+  const body=op.requestBody.content['application/json'].schema, journey=body.properties.journey;
+  assert.ok(!(body.required || []).includes('journey'));
+  assert.deepEqual(Object.keys(journey.properties).sort(),
+    ['crossing','nextStepPct','overcome','pins','playful','streakMonths']);
+  assert.equal(journey.properties.pins.maxItems,8);
+  assert.deepEqual(journey.properties.pins.items.required,['kind','date']);
+  // Nenhum campo leva valor em reais, quantidade nem nome de degrau.
+  assert.deepEqual(Object.keys(journey.properties.pins.items.properties).sort(),['count','date','kind','pct','ticker']);
+  const answer=spec.components.schemas.AiMarketBriefing;
+  assert.equal(answer.properties.journeyNote.type,'string');
+  assert.equal(answer.properties.journeyNote.maxLength,280);
+  assert.ok(!answer.required.includes('journeyNote'));
+  for(const mutate of [
+    x=>{delete x.schemas.MarketBriefingRequest.properties.journey;},
+    x=>{x.schemas.MarketBriefingRequest.required=['journey'];},
+    x=>{x.schemas.MarketBriefingRequest.properties.saldo={type:'number'};},
+    x=>{delete x.schemas.MarketBriefingRequest.properties.headlines;}
+  ]){
+    const changed=structuredClone(runtime);
+    mutate(changed);
+    assert.throws(()=>verifyRuntime(changed,published));
+  }
+});
+
+test('extrato de previdência e produto por contrato: delta da API aprovado campo a campo, sem consumidor',()=>{
+  const {verifyRuntime}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  const [spec]=current();
+  const path='/api/v1/portfolio/statements/';
+  const rows=inventory(ref,spec,clients).filter(r=>r[0].startsWith('POST '+path));
+  assert.equal(rows.length,3);
+  for(const row of rows){
+    assert.equal(row[2],'AllowlistedInvestor');
+    assert.equal(row[4],false);
+    assert.equal(row[5],'');
+    assert.match(row[6],/lacuna YAML app/);
+  }
+  for(const mutate of [
+    x=>{x.routes['POST '+path+'import']='no-policy';},
+    x=>{delete x.paths[path+'import'].post.responses['428'];},
+    x=>{delete x.paths[path+'preview'];},
+    x=>{x.paths[path+'migrations/{id}/revert'].post.parameters[0].required=false;},
+    x=>{x.paths[path+'extra']=x.paths[path+'preview'];},
+    x=>{x.schemas.CreateCustomProduct.required=[...(x.schemas.CreateCustomProduct.required || []),'iof'];},
+    x=>{x.schemas.CreateCustomProduct.properties.maturity={type:'string'};}
+  ]){
+    const changed=structuredClone(runtime);
+    mutate(changed);
+    assert.throws(()=>verifyRuntime(changed,published));
+  }
+});

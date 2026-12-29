@@ -336,6 +336,12 @@ List<(String, Widget)> _data(BuildContext context) {
 }
 
 const _samples = {
+  'posterXl': '+38%',
+  'poster': '2026',
+  'posterSm': '14 meses',
+  'lead': 'Aportes em todos os meses.',
+  'figure': '6 meses',
+  'heading': 'Primeira compra',
   'hero': 'R\$ 428.750,42',
   'display': 'Acompanhe sua carteira',
   'pageTitle': 'Visão geral',

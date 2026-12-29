@@ -105,6 +105,8 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/ex
     as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
     as _i211;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart'
+    as _i192;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart'
     as _i281;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart'
@@ -119,6 +121,30 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
     as _i36;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
     as _i566;
+import 'package:comprei_no_topo_app/features/journey/data/datasources/journey_settings_store.dart'
+    as _i14;
+import 'package:comprei_no_topo_app/features/journey/data/repositories/journey_settings_repository_impl.dart'
+    as _i882;
+import 'package:comprei_no_topo_app/features/journey/domain/repositories/journey_settings_repository.dart'
+    as _i609;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart'
+    as _i206;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart'
+    as _i181;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_journey.dart'
+    as _i401;
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart'
+    as _i273;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart'
+    as _i866;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_habits_cubit.dart'
+    as _i869;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_income_cubit.dart'
+    as _i324;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart'
+    as _i772;
+import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart'
+    as _i1021;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
     as _i242;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
@@ -217,6 +243,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i58.DividendsAnalyticsService>(
       () => registerModule.provideDividendsAnalyticsService(),
     );
+    gh.lazySingleton<_i401.BuildJourney>(
+      () => registerModule.provideBuildJourney(),
+    );
+    gh.lazySingleton<_i192.MagicNumberService>(
+      () => registerModule.provideMagicNumberService(),
+    );
     gh.lazySingleton<_i410.RiskCerradoService>(
       () => registerModule.provideRiskCerradoService(),
     );
@@ -271,6 +303,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i771.CustomCurveEngine>(),
       ),
     );
+    gh.factory<_i866.JourneyBloc>(
+      () => _i866.JourneyBloc(gh<_i401.BuildJourney>()),
+    );
     gh.lazySingleton<_i1064.DividendLedgerService>(
       () => registerModule.provideDividendLedgerService(
         gh<_i58.DividendsAnalyticsService>(),
@@ -317,6 +352,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i233.LocalFileParserAndExporter>(),
       ),
     );
+    gh.lazySingleton<_i14.JourneySettingsStore>(
+      () => _i14.JourneySettingsStore(gh<_i974.FirebaseFirestore>()),
+    );
     gh.lazySingleton<_i415.CerradoNotesStore>(
       () => _i415.CerradoNotesStore(gh<_i974.FirebaseFirestore>()),
     );
@@ -329,6 +367,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i722.CntApiAuthClient>(
       () => _i722.CntApiAuthClient(gh<_i59.FirebaseAuth>()),
+    );
+    gh.lazySingleton<_i181.BuildIncomeTrail>(
+      () => registerModule.provideBuildIncomeTrail(
+        gh<_i192.MagicNumberService>(),
+      ),
+    );
+    gh.lazySingleton<_i206.BuildHabits>(
+      () => registerModule.provideBuildHabits(gh<_i192.MagicNumberService>()),
     );
     gh.lazySingleton<_i327.AuthLocalDataSource>(
       () => _i327.AuthLocalDataSourceImpl(gh<_i510.DevicePreferences>()),
@@ -357,6 +403,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i428.LoadMarketCandles>(
       () =>
           registerModule.provideMarketCandles(gh<_i277.LiveMarketRepository>()),
+    );
+    gh.lazySingleton<_i273.LoadJourneyCandles>(
+      () => registerModule.provideLoadJourneyCandles(
+        gh<_i428.LoadMarketCandles>(),
+        gh<_i59.FirebaseAuth>(),
+      ),
     );
     gh.lazySingleton<_i1065.ApiHealthProbe>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
@@ -398,6 +450,18 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
+    );
+    gh.lazySingleton<_i609.JourneySettingsRepository>(
+      () => _i882.JourneySettingsRepositoryImpl(
+        gh<_i14.JourneySettingsStore>(),
+        gh<_i59.FirebaseAuth>(),
+      ),
+    );
+    gh.factory<_i324.JourneyIncomeCubit>(
+      () => _i324.JourneyIncomeCubit(
+        gh<_i181.BuildIncomeTrail>(),
+        gh<_i609.JourneySettingsRepository>(),
+      ),
     );
     gh.factory<_i388.MarketSearchBloc>(
       () => _i388.MarketSearchBloc(gh<_i18.MarketQuotesRepository>()),
@@ -476,6 +540,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i771.CustomCurveEngine>(),
       ),
     );
+    gh.factory<_i869.JourneyHabitsCubit>(
+      () => _i869.JourneyHabitsCubit(
+        gh<_i206.BuildHabits>(),
+        gh<_i609.JourneySettingsRepository>(),
+        gh<_i510.DevicePreferences>(),
+      ),
+    );
+    gh.factory<_i1021.JourneyTopsCubit>(
+      () => _i1021.JourneyTopsCubit(
+        gh<_i401.BuildJourney>(),
+        gh<_i273.LoadJourneyCandles>(),
+      ),
+    );
     gh.factory<_i104.DividendsLedgerBloc>(
       () => _i104.DividendsLedgerBloc(
         gh<_i1064.DividendLedgerService>(),
@@ -491,6 +568,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i472.PortfolioCommandCoordinator>(),
         gh<_i133.TransferFiles>(),
         gh<_i633.ImportPresetRegistry>(),
+      ),
+    );
+    gh.factory<_i772.JourneyRecallCubit>(
+      () => _i772.JourneyRecallCubit(
+        gh<_i510.DevicePreferences>(),
+        gh<_i609.JourneySettingsRepository>(),
       ),
     );
     gh.factory<_i817.ExploreCatalogBloc>(

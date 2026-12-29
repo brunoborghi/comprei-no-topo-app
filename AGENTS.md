@@ -62,6 +62,7 @@ lib/
     ├── dividends/               # Proventos, Agenda, Extrato (Ledger), Progresso Renda Passiva
     ├── risk_cerrado/            # Diagrama do Cerrado, Volatilidade, Sharpe, Correlação, Rebalanceamento
     ├── market_news/             # Cotações live, TradingView v5 local, Buscador, Notícias, Focus BCB
+    ├── journey/                 # Travessia: marcos da carteira, abas e retrospectiva do ano
     ├── explore_fire_tax/        # Explorar Mercado, Simulador FIRE, Calculadora IR (DARF / Isenções)
     └── ai_import_export/        # Análise IA (Ativo + Briefing), Importador IA (JSON/CSV/XLSX), Exportador
 ```
@@ -107,7 +108,8 @@ features/<feature>/
    - Card, seção, tabela e moldura são flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`). Só camadas flutuantes têm sombra, por `CntElevation`. Cantos de 10 a 24 são superelípticos (`CntRadius` e `CntElevation` já desenham); selo, barra e pílula são circulares. Ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
    - **Vocabulário:** o rótulo é o termo de mercado de `CntTerm` (DY, P/L, Volatilidade), se corresponder ao cálculo; o nome leigo fica na ajuda e na busca. Títulos são substantivos curtos. A frase de leitura do gráfico fica no `Semantics` e só aparece na tela com "Mostrar leitura dos gráficos" (`CntReadings`, padrão desligado). O tom descontraído também vem desligado.
    - **Visões:** a preferência Técnica ou Fundamentos (`LensCubit`, padrão Fundamentos; valores gravados `price` e `business`) muda a ordem dos blocos da Visão geral e do Raio-X e as colunas de Meus ativos, sem esconder dado. A **Tabela** (`BenchCubit`) é a lista densa de Meus ativos, com teclado, a partir de `1200px`.
-   - **Valores ocultos:** a máscara cobre só dinheiro e quantidade. Percentuais continuam visíveis, inclusive peso e resultado.
+   - **Travessia:** os marcos (`JourneyEngine`) seguem três regras. Premiam comportamento, nunca resultado nem giro: nenhum marco nasce de rentabilidade nem de número de operações. Lembram, falam pouco e não comemoram dinheiro: sem confete nem modal, e os textos funcionam com os valores ocultos. O humor é tempero: cada texto tem a versão seca, padrão, e a descontraída. A aba fica na URL (`/travessia?tab=`), e o que cada aba mostra chega por `JourneySources`, ligada só em `lib/app/journey.dart`.
+   - **Valores ocultos:** a máscara cobre só dinheiro e quantidade. Percentuais continuam visíveis, inclusive peso e resultado. A exceção é o percentual do Magic Number, que revelaria a quantidade.
    - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`fl_chart`** (sem animação adicional em gráficos reativos, com `RepaintBoundary`).
 6. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
    - Cumprir rigorosamente as 6 Leis de Performance em `.agents/rules/07-performance-and-functional-parity.md` (zero `GoogleFonts.*()` em `build()`, `BlocSelector` / `ValueNotifier` isolando timers e hover, sliders locais com `onChangeEnd`, `pointer-events: none` no iframe Web quando houver overlay aberto, `ListView.builder` e lazy tabs).

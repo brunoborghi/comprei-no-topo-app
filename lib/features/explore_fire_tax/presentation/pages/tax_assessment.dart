@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 
+import '../../domain/services/tax_guide.dart';
 import 'tax_data.dart';
 
 /// O caminho das vendas até a base de cálculo de uma modalidade, só com as
@@ -35,22 +36,15 @@ List<CntWaterfallStep>? taxWaterfall(TaxData balance) {
 
 typedef TaxStatus = ({String label, CntTone tone});
 
-const _toCheck = (label: 'A conferir', tone: CntTone.warning);
-
 /// Situação da guia do mês, lida do fechamento da API.
-TaxStatus taxGuideStatus(TaxData? settlement) {
-  final principal = settlement?['principal'] as num?;
-  if (principal == null) return _toCheck;
-  if (principal > 0) {
-    final open = settlement?['outstanding'] as num?;
-    if (open == 0) return (label: 'DARF pago', tone: CntTone.positive);
-    if (open != null && open < 0) return _toCheck;
-    return (label: 'DARF a pagar', tone: CntTone.warning);
-  }
-  return (settlement?['deferred'] as num? ?? 0) > 0
-      ? (label: 'Abaixo do mínimo', tone: CntTone.info)
-      : (label: 'Sem DARF', tone: CntTone.neutral);
-}
+TaxStatus taxGuideStatus(TaxData? settlement) =>
+    switch (taxGuideOf(settlement)) {
+      TaxGuide.paid => (label: 'DARF pago', tone: CntTone.positive),
+      TaxGuide.due => (label: 'DARF a pagar', tone: CntTone.warning),
+      TaxGuide.below => (label: 'Abaixo do mínimo', tone: CntTone.info),
+      TaxGuide.none => (label: 'Sem DARF', tone: CntTone.neutral),
+      TaxGuide.toCheck => (label: 'A conferir', tone: CntTone.warning),
+    };
 
 /// Selo de um mês. Sem [assessment] só se sabe quantas vendas houve.
 TaxStatus taxMonthStatus(TaxData period, TaxData? assessment) {

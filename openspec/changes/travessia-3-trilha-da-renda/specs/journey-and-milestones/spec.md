@@ -61,7 +61,7 @@ Os degraus próprios MUST ser gravados no documento do titular, no banco nomeado
 - **THEN** o resultado da gravação não altera o estado da conta B
 
 ### Requirement: Bola de neve por ativo
-A aba Renda MUST mostrar, por ativo elegível, o progresso em direção ao Magic Number e os proventos recebidos como percentual da posição, usando o cálculo de Magic Number que já existe. O sistema MUST NOT atribuir data ao Magic Number atingido sem ter o histórico para isso.
+A aba Renda MUST mostrar, por ativo elegível, o progresso em direção ao Magic Number e os proventos recebidos como percentual da posição, usando o cálculo de Magic Number que já existe. Com valores ocultos, o percentual do Magic Number MUST ficar mascarado, porque revela a quantidade de cotas. O sistema MUST NOT atribuir data ao Magic Number atingido sem ter o histórico para isso.
 
 #### Scenario: Magic Number em andamento
 - **GIVEN** um fundo com 40 cotas e Magic Number de 100
@@ -70,8 +70,8 @@ A aba Renda MUST mostrar, por ativo elegível, o progresso em direção ao Magic
 
 #### Scenario: Valores ocultos
 - **WHEN** o modo de privacidade está ativo
-- **THEN** as cotas ficam mascaradas
-- **AND** os percentuais continuam visíveis
+- **THEN** as cotas e o percentual do Magic Number ficam mascarados, na tela e no leitor de tela
+- **AND** o percentual dos proventos sobre a posição continua visível
 
 ### Requirement: Escada da renda
 A trilha MUST ser exibida como uma escada, do menor degrau ao maior, com o trecho coberto diferenciado do restante e a posição atual marcada entre o último degrau coberto e o próximo. O valor de cada degrau MUST estar escrito, porque a altura dos patamares indica ordem e MUST NOT ser apresentada como proporção.

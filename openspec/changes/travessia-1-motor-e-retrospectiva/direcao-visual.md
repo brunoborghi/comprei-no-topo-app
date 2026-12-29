@@ -30,7 +30,7 @@ Substitui a regra anterior de "nenhum componente novo em `lib/core/widgets`". Ca
 | `CntCrossingFrame` | 2 | Peça do museu: curva do preço desde a compra, nível tracejado no preço pago, alfinete no dia da compra, ponto no último preço. A área entre a curva e o nível é preenchida: abaixo do nível, o vale; acima, o ganho. |
 | `CntIncomeStairs` | 3 | Escada da renda: um patamar por degrau, o trecho coberto em linha cheia com a área preenchida, o restante tracejado, e o ponto "Você está aqui" na subida para o próximo degrau. |
 | `CntProgressRing` | 3 | Anel de progresso com o percentual no centro. |
-| `CntYearRings` | 4 | Anéis de aporte: um anel por ano, o mais antigo no centro, doze segmentos por anel, três estados (aporte, folga, sem aporte), iniciais dos meses por fora e a sequência atual no centro. |
+| `CntYearRings` | 4 | Anéis de aporte: um anel por ano, no máximo os 4 mais recentes, o mais antigo no centro, doze segmentos por anel, três estados (aporte, folga, sem aporte), iniciais dos meses por fora e a sequência atual no centro. |
 | `CntStepRail` | 4 | Trilho de passos numerados ligados por uma linha (o roteiro do fechamento). |
 
 `CntSummitChart` é estendido na mudança 2 (seção 5). Se um componente equivalente já existir em `lib/core/widgets`, estenda-o em vez de criar outro, e registre em Desvios.
@@ -71,7 +71,7 @@ Título "Travessia" em display de cartaz. Ao lado, números de resumo com legend
 - Abertura: a renda mensal média em cartaz, com a frase do próximo degrau e "Editar degraus" ao lado.
 - `CntIncomeStairs` em um bloco com borda, com rolagem horizontal abaixo de 900 px. Sobre cada patamar: a situação ("Coberto · mar 2024" ou o percentual), o rótulo em display e o valor por mês.
 - **A altura dos patamares usa escala logarítmica do valor**, para caber do menor degrau à meta. A altura é ordem, não proporção: o valor está sempre escrito. Diga isso na ajuda do bloco.
-- "Bola de neve": uma grade de `CntProgressRing`, um por ativo, com o ticker e a frase "Proventos já somam n% da posição".
+- "Bola de neve": uma grade de `CntProgressRing`, um por ativo, com o ticker e a frase "Proventos já somam n% da posição". Com valores ocultos, o percentual do anel fica mascarado, porque revela a quantidade de cotas; o da frase continua visível.
 
 ### Hábitos (mudança 4)
 
@@ -109,3 +109,33 @@ Título "Travessia" em display de cartaz. Ao lado, números de resumo com legend
 ## 7. Aprovação visual antes do motor
 
 Cada mudança começa pela etapa 0 de `tasks.md`: os componentes novos dela são montados no Widgetbook, e as telas são montadas com dados fictícios fixos (os do protótipo), nos dois temas, em 390, 768 e 1440 px, com e sem valores ocultos, nas duas vozes. O executor entrega as capturas e **para**. O motor, o estado e a ligação com a carteira só começam depois que o responsável aprovar as capturas. Ajuste pedido na aprovação é feito antes de seguir.
+
+## 8. Decisões da aprovação da etapa 0 (28/12/2026)
+
+O responsável aprovou a etapa 0 da mudança 1 e os componentes das mudanças 2, 3 e 4, com estas decisões:
+
+- **Título.** Na rota da Travessia, o cabeçalho do app não repete "Travessia": o título é o de cartaz, na página (tarefa 3.1).
+- **Barras com valores ocultos.** `CntMiniBars` continua mostrando a proporção entre os meses; só os reais são mascarados.
+- **Palco.** O conteúdo sobe levemente a cada troca de tela; com movimento reduzido, não.
+- **Peça do museu.** O alfinete do dia da compra usa `cnt.pin`, a cor de compra perto da máxima no resto do app. Datas no padrão do app (10/07/2025).
+- **Bola de neve.** Com valores ocultos, o percentual do Magic Number fica mascarado.
+- **Anéis de aporte.** No máximo os 4 anos mais recentes; a folga é um tracejado grosso.
+
+## 9. Decisões da aprovação da etapa 0 das mudanças 2 a 5 (29/12/2026)
+
+O responsável aprovou a etapa 0 das mudanças 2, 3, 4 e 5, com estas decisões:
+
+- **Linha.** `CntJourneyChart` é um componente irmão de `CntSummitChart`, que não muda. No celular o gráfico cabe na largura e o arraste do dedo é a leitura do mês. A leitura de um mês passado diz "n% abaixo do topo de hoje".
+- **Museu.** A grade mantém 4 colunas em 1440 px sem a barra lateral.
+- **Linha do tempo.** `CntJourneyTimeline` ganha mais espaço entre um ano com um só marco e o divisor seguinte.
+- **Renda.** A renda média usa `poster`, e não `posterSm`. O último degrau chama "Independência". Com todos os degraus cobertos, o texto é "Todos os degraus cobertos" nas duas vozes. Nos degraus derivados da meta ("10% da meta", "25% da meta", "Independência"), o texto é o seco mesmo com o tom descontraído. A ordem da bola de neve pelo percentual do Magic Number vale também com valores ocultos.
+- **Malha de pontos.** O palco da retrospectiva usa a mesma cor da escada (`borderStrong`).
+- **Hábitos.** O título do fechamento é "<Mês> está disponível". O desenho de cada passo do roteiro é revisto pelo responsável quando houver dados reais.
+- **Nota.** No boletim, só a seção "Sua travessia" leva "Gerado por IA". Sem nota, os próximos passos ocupam a esquerda.
+- **Cartão de compartilhar.** Com o ano em aberto, o rótulo é "proventos sobre o mesmo período de <ano anterior>".
+
+Decisões da revisão das telas ligadas aos motores:
+
+- **Recorde de proventos.** O marco só existe quando o mês supera o maior mês anterior em pelo menos 20%. Com qualquer alta, a carteira que cresce tinha um recorde quase todo mês, e marco que acontece todo mês deixa de ser marco.
+- **Reavaliar.** Fica no rodapé da aba Topos, ao lado de "n compras não avaliadas", como botão de texto pequeno. Sozinho acima do título, competia com ele.
+- **Compras no Raio-X.** A lista de compras perto da máxima não tem título visível, porque o indicador logo acima já tem esse nome. O leitor de tela continua com o nome da lista.

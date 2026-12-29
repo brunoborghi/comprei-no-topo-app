@@ -25,7 +25,7 @@ O sistema MUST calcular a sequência de meses com aporte a partir do histórico 
 - **THEN** esse mês não conta como mês com aporte
 
 ### Requirement: Fechamento mensal
-O sistema MUST oferecer, a partir do dia 1, o fechamento do mês anterior em quatro passos: proventos, aporte, alocação e imposto. O fechamento MUST poder ser concluído mesmo com um passo sem dado. Só o mês anterior e o que veio antes dele MUST poder ser fechados, e um mês fechado MUST NOT ser reaberto.
+O sistema MUST oferecer, a partir do dia 1, o fechamento do mês anterior em quatro passos: proventos, aporte, alocação e imposto. O fechamento MUST poder ser concluído mesmo com um passo sem dado. A situação do imposto MUST ser a mesma que Imposto de Renda mostra para o mês. Só o mês anterior e o que veio antes dele MUST poder ser fechados, e um mês fechado MUST NOT ser reaberto.
 
 #### Scenario: Fechamento completo
 - **GIVEN** o dia 3 de dezembro e novembro ainda não fechado
@@ -37,6 +37,18 @@ O sistema MUST oferecer, a partir do dia 1, o fechamento do mês anterior em qua
 - **WHEN** a pessoa chega ao passo de imposto
 - **THEN** o passo mostra "A conferir"
 - **AND** o fechamento pode ser concluído
+
+#### Scenario: A mesma situação de Imposto de Renda
+- **GIVEN** um mês que Imposto de Renda mostra como "Sem DARF", ainda que provisório
+- **WHEN** a pessoa chega ao passo de imposto e fecha o mês
+- **THEN** o passo mostra "Sem DARF"
+- **AND** o fechamento guarda a mesma situação
+
+#### Scenario: Detalhes com valores ocultos
+- **GIVEN** os valores ocultos
+- **WHEN** a pessoa percorre os passos
+- **THEN** o total e os pagamentos do mês aparecem mascarados
+- **AND** os pesos, as metas e os desvios das classes continuam visíveis
 
 #### Scenario: Sem metas por classe
 - **GIVEN** uma carteira sem metas de alocação

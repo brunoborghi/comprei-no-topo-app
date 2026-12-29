@@ -859,6 +859,29 @@ paths:
                 focus: { type: array, items: { type: object } }
                 indices: { type: object }
                 forceRefresh: { type: boolean, description: Compatibilidade. Cada solicitação gera nova resposta. }
+                journey:
+                  type: object
+                  description: >-
+                    Resumo opcional da Travessia. Sem valor em reais, saldo, quantidade nem nome de degrau.
+                    O servidor ignora o campo inválido ou desconhecido, sem devolver 400.
+                  properties:
+                    pins:
+                      type: array
+                      maxItems: 8
+                      items:
+                        type: object
+                        required: [kind, date]
+                        properties:
+                          kind: { type: string, description: Nome de JourneyKind. O servidor descarta o desconhecido. }
+                          date: { type: string, format: date }
+                          ticker: { type: string, description: Só vale se também estiver em portfolioTickers. }
+                          pct: { type: number }
+                          count: { type: integer, description: 'Meses, anos ou fechamentos, conforme kind.' }
+                    crossing: { type: integer, description: Compras em travessia. }
+                    overcome: { type: integer, description: Topos superados. }
+                    streakMonths: { type: integer, description: Meses seguidos com aporte. }
+                    nextStepPct: { type: number, description: 'Progresso do próximo degrau da renda, de 0 a 100.' }
+                    playful: { type: boolean, description: Tom descontraído ligado. }
       responses:
         '200':
           description: Briefing diário estruturado
@@ -3063,6 +3086,10 @@ components:
         model: { type: string }
         usedFallback: { type: boolean }
         cached: { type: boolean }
+        journeyNote:
+          type: string
+          maxLength: 280
+          description: Nota da Travessia. Omitida sem journey útil ou quando reprova na validação do servidor.
 
     ImportAnalysisProposal:
       type: object

@@ -71,13 +71,14 @@ Função pura, determinística, saída ordenada por `date` e, no empate, pela or
 | `start` | há ao menos uma transação `TransactionType.compra` com data válida | data da primeira compra | `start` | |
 | `firstIncome` | há ao menos um provento recebido | data do primeiro pagamento | `first-income` | `ticker` |
 | `wealthSummit` | mês com `wealth` não nulo maior que o de todos os meses anteriores, a partir do 4º mês com saldo | fim do mês (`MonthBalance.date`) | `summit/<aaaa-mm>` | `count` = meses seguidos no topo |
-| `incomeRecord` | mês com total de proventos > 0 maior que o de todos os meses anteriores, a partir do 7º mês desde o primeiro provento | último dia do mês | `income-record/<aaaa-mm>` | `amountBrl` |
+| `incomeRecord` | mês com total de proventos pelo menos 20% acima do maior mês anterior, a partir do 7º mês desde o primeiro provento | último dia do mês | `income-record/<aaaa-mm>` | `amountBrl` |
 | `anniversary` | cada ano completo desde `start`, com data ≤ `now` | `start` + n anos | `anniversary/<n>` | `count` = n |
 
 Detalhes:
 
 - **Topos seguidos viram um.** Uma sequência de meses consecutivos em que cada um é novo topo gera um só marco, no último mês da sequência, com `count` igual ao tamanho dela.
 - **Nulo é lacuna, não zero.** Mês com `wealth` nulo é ignorado e não quebra nem cria sequência. O mês corrente só entra se `WealthHistory` o entregou.
+- **Recorde de proventos.** A comparação é com o maior mês já visto, mesmo que ele não tenha virado marco e mesmo que seja dos seis primeiros meses. Altas pequenas não geram marco, mas elevam a referência.
 - **Provento recebido** segue o mesmo critério de situação de `MagicNumberService.receivedLast12m` (`lib/features/explore_fire_tax/domain/services/magic_number_service.dart`). Extraia esse conjunto de situações para um ponto único em `dividends/domain` em vez de copiá-lo.
 - **Leitura incompleta** (`complete == false`): o motor devolve lista vazia e o estado da página é "histórico parcial". Não há "primeiro" nem "recorde" sem a história inteira.
 - **29 de fevereiro** no aniversário: usar 28 de fevereiro nos anos não bissextos.

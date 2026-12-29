@@ -52,11 +52,30 @@ const expanded = new Set([
   'GET /api/v1/portfolio/benchmarks', 'GET /api/v1/portfolio/income-evidence',
   'GET /api/v1/portfolio', 'POST /api/v1/admin/market/sync-fundamentals'
 ]);
+// Extrato de previdência (API #78). O app ainda não consome: fica como lacuna YAML app.
+const statements = {
+  'POST /api/v1/portfolio/statements/preview':{200:'StatementPreview',400:null},
+  'POST /api/v1/portfolio/statements/import':{200:'StatementImportResult',400:null,409:'StatementImportResult',428:null},
+  'POST /api/v1/portfolio/statements/migrations/{id}/revert':{200:'StatementRevertResult',404:null,428:null}
+};
+function verifyStatements(runtime,next){
+  for(const [route,responses] of Object.entries(statements)){
+    assert.equal(runtime.routes[route],'AllowlistedInvestor',route);
+    assert.deepEqual(Object.keys(next[route].responses),Object.keys(responses),route);
+    for(const [status,shape] of Object.entries(responses))
+      assert.equal(next[route].responses[status].content?.['application/json'].schema.$ref,
+        shape?'#/components/schemas/'+shape:undefined,route+' '+status);
+    assert.deepEqual((next[route].parameters || []).map(p=>[p.name,p.in,p.required]),
+      route.includes('{id}')?[['id','path',true]]:[],route);
+  }
+}
 function verifyRuntime(runtime,published,ref){
   const old=operations(published.paths), next=operations(runtime.paths);
   const catalog = 'POST /api/v1/portfolio/custom-products';
   const summary = 'GET /api/v1/portfolio/summary', positions = 'GET /api/v1/portfolio/positions';
-  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions].sort(),'operações publicadas, cadastro E05 e leituras E06');
+  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,...Object.keys(statements)].sort(),
+    'operações publicadas, cadastro E05, leituras E06 e extrato de previdência');
+  verifyStatements(runtime,next);
   for(const [route,shape,status] of [[summary,'PortfolioSummaryView',['200','409','503']],
     [positions,'PortfolioPositionPage',['200','400','409','503']]]){
     assert.equal(runtime.routes[route],'AllowlistedInvestor');
@@ -75,8 +94,12 @@ function verifyRuntime(runtime,published,ref){
   assert.equal(op.requestBody.content['application/json'].schema.$ref,'#/components/schemas/CreateCustomProduct');
   assert.deepEqual(Object.keys(op.responses).sort(),['200','400','401','403','409','410','503']);
   assert.equal(op.responses['200'].content['application/json'].schema.$ref,'#/components/schemas/CreatedProductReceipt');
-  assert.deepEqual(Object.keys(runtime.schemas.CreateCustomProduct.properties).sort(),
-    ['id','code','name','category','institution','curveType','rateValue','taxRegime','notes'].sort());
+  const product=runtime.schemas.CreateCustomProduct;
+  assert.deepEqual(Object.keys(product.properties).sort(),
+    ['id','code','name','category','institution','curveType','rateValue','taxRegime','notes','iof','maturity','liquidity','payments'].sort());
+  assert.deepEqual(product.required,['id','code','name','category','institution','curveType','rateValue']);
+  assert.deepEqual(product.properties.iof,{type:['null','boolean']});
+  for(const name of ['maturity','liquidity','payments']) assert.deepEqual(product.properties[name],{type:['null','string']},name);
   assert.ok(!Object.hasOwn(runtime.schemas.OperationReceipt.properties,'signature'));
   for(const [key,prior] of Object.entries(old)){
     const candidate=structuredClone(next[key]);
@@ -113,6 +136,12 @@ function verifyRuntime(runtime,published,ref){
   }
   for(const [key,value] of Object.entries(published.components.schemas)){
     if(key==='DividendReconciliationRequest') assert.ok(!Object.hasOwn(runtime.schemas,key));
+    else if(key==='MarketBriefingRequest'){
+      // Nota da Travessia: a API lê journey como JSON livre e saneia. Os tipos estão no openapi.yaml.
+      const {journey,...rest}=runtime.schemas[key].properties;
+      assert.deepEqual(journey,{},key);
+      assert.deepEqual({...runtime.schemas[key],properties:rest},value,key);
+    }
     else assert.deepEqual(runtime.schemas[key],value,key);
   }
   assert.equal(runtime.routes['POST /api/market/dumps/ingest'],'AdminInvestor');

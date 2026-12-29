@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -18,6 +19,14 @@ import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/services/journey_next.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_nota.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_topos.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_renda.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_journey_preview.dart';
 
@@ -307,6 +316,46 @@ List<WidgetbookNode> get _screens => [
       ],
     ),
   WidgetbookComponent(
+    name: 'Travessia (protótipo)',
+    useCases: [
+      for (final tab in JourneyTab.values)
+        _case(
+          'Página, ${tab.label}',
+          CatalogJourneyPage(key: ValueKey(tab), tab: tab),
+        ),
+      _case(
+        'Página, valores ocultos',
+        const CatalogJourneyPage(key: ValueKey('masked')),
+        masked: true,
+      ),
+      _case('Cartão de compartilhar', const CatalogJourneyShareCard()),
+      _case('Renda', const CatalogJourneyIncome()),
+      _case(
+        'Renda, tom descontraído e valores ocultos',
+        const CatalogJourneyIncome(playful: true),
+        masked: true,
+      ),
+      _case('Próximo degrau', const CatalogJourneyNextStep()),
+      _case(
+        'Próximo degrau, tom descontraído',
+        const CatalogJourneyNextStep(playful: true),
+      ),
+    ],
+  ),
+  WidgetbookComponent(
+    name: 'Travessia, topos (protótipo)',
+    useCases: [
+      for (final part in CatalogJourneyPart.values) ...[
+        _case(part.label, CatalogJourneyTops(part)),
+        _case(
+          '${part.label}, valores ocultos',
+          CatalogJourneyTops(part),
+          masked: true,
+        ),
+      ],
+    ],
+  ),
+  WidgetbookComponent(
     name: 'Entrada',
     useCases: [
       _case('Conta Google', const CatalogLoginPreview()),
@@ -321,6 +370,51 @@ List<WidgetbookNode> get _screens => [
           name: name,
           builder: (_) => CatalogAdminPreview(state: state),
         ),
+    ],
+  ),
+  WidgetbookComponent(
+    name: 'Travessia: hábitos e nota (protótipo)',
+    useCases: [
+      _case('Hábitos, mês aberto', const CatalogJourneyHabits()),
+      _case(
+        'Hábitos, mês fechado',
+        const CatalogJourneyHabits(key: ValueKey('closed'), closed: true),
+      ),
+      _case(
+        'Fechamento com passos sem dado',
+        CatalogJourneyHabits(
+          key: const ValueKey('gaps'),
+          closing: journeyClosingWithGaps,
+        ),
+      ),
+      _case(
+        'Falha ao gravar o fechamento',
+        const CatalogJourneyHabits(
+          key: ValueKey('failure'),
+          failure: NetworkFailure(),
+        ),
+      ),
+      _case(
+        'Sequência encerrada, fechamentos não lidos',
+        const CatalogJourneyHabitsEnded(),
+      ),
+      _case('Com nota e próximos passos', const CatalogJourneyNote()),
+      _case(
+        'Sem nota',
+        const CatalogJourneyNote(key: ValueKey('no-note'), withNote: false),
+      ),
+      _case(
+        'Sem próximos passos',
+        const CatalogJourneyNote(key: ValueKey('no-steps'), withSteps: false),
+      ),
+      _case(
+        'Sem nota, aporte e topo',
+        const CatalogJourneySteps([
+          NextContribution(),
+          NextTop(ticker: 'WEGE3', distancePct: 3),
+        ]),
+      ),
+      _case('Sua travessia, no boletim', const CatalogBriefingWithNote()),
     ],
   ),
 ];

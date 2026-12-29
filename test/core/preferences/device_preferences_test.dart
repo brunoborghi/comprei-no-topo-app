@@ -216,6 +216,26 @@ void main() {
     }
   });
 
+  test('lembranças dispensadas reabrem, por titular, até 200', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(store);
+    await prefs.markJourneySeen('a', 'summit/2026-10');
+    await prefs.markJourneySeen('b', 'start');
+    final reopened = SharedDevicePreferences(store);
+    expect(reopened.journeySeen('a'), {'summit/2026-10'});
+    expect(reopened.journeySeen('b'), {'start'});
+    expect(reopened.journeySeen('c'), isEmpty);
+    for (var i = 0; i < 199; i++) {
+      await prefs.markJourneySeen('b', '$i');
+    }
+    expect(store.getStringList('comprei_no_topo_journey_seen'), hasLength(200));
+    expect(prefs.journeySeen('a'), isEmpty, reason: 'era a mais antiga');
+    expect(prefs.journeySeen('b'), hasLength(200));
+    await store.setString('comprei_no_topo_journey_seen', 'x');
+    expect(prefs.journeySeen('b'), isEmpty);
+  });
+
   test('absent privacy uses default, malformed privacy stays masked', () async {
     SharedPreferences.setMockInitialValues({});
     expect(

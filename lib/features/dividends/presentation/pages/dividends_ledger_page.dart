@@ -84,6 +84,7 @@ class DividendsLedgerPage extends StatelessWidget {
     this.openLedger = false,
     this.initialTicker,
     this.showMap = false,
+    this.nextStep,
   });
   final LedgerBloc Function()? Function() history;
   final String? initialTicker;
@@ -92,6 +93,10 @@ class DividendsLedgerPage extends StatelessWidget {
 
   final String? initialMonth;
   final String? initialSearch;
+
+  /// Abaixo dos indicadores da análise. Traz o próprio respiro acima e, sem o
+  /// que mostrar, não ocupa altura.
+  final Widget? nextStep;
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +131,7 @@ class DividendsLedgerPage extends StatelessWidget {
           initialMonth: initialMonth,
           initialSearch: initialSearch,
           openLedger: openLedger,
+          nextStep: nextStep,
         ),
       ),
     );
@@ -141,7 +147,9 @@ class _DividendsLedgerView extends StatefulWidget {
     required this.openLedger,
     this.initialTicker,
     required this.showMap,
+    this.nextStep,
   });
+  final Widget? nextStep;
   final String? initialTicker;
   final bool showMap;
   final bool openLedger;

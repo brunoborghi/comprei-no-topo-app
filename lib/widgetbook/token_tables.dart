@@ -65,6 +65,12 @@ Map<String, Color> semanticColors(CntColors c) => {
 };
 
 Map<String, TextStyle> textRoles(CntTextStyles t) => {
+  'posterXl': t.posterXl,
+  'poster': t.poster,
+  'posterSm': t.posterSm,
+  'lead': t.lead,
+  'figure': t.figure,
+  'heading': t.heading,
   'hero': t.hero,
   'display': t.display,
   'pageTitle': t.pageTitle,

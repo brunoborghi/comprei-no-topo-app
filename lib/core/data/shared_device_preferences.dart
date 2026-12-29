@@ -23,9 +23,10 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _wealth = 'comprei_no_topo_wealth_period';
   static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
   static const _moments = 'comprei_no_topo_moments';
+  static const _journey = 'comprei_no_topo_journey_seen';
 
   /// Os mais recentes bastam: um evento antigo não volta a ser disparado.
-  static const _momentLimit = 200;
+  static const _seenLimit = 200;
 
   T? _value<T>(String key) {
     final value = _store.get(key);
@@ -133,22 +134,34 @@ final class SharedDevicePreferences implements DevicePreferences {
   Future<void> setSidebarCollapsed(bool collapsed) =>
       _store.setBool(_sidebar, collapsed);
 
-  List<String> get _seen => (_value<List<Object?>>(_moments) ?? const [])
-      .whereType<String>()
-      .toList();
+  List<String> _list(String key) =>
+      (_value<List<Object?>>(key) ?? const []).whereType<String>().toList();
 
-  @override
-  bool momentSeen(String event) => _seen.contains(event);
-
-  @override
-  Future<void> markMomentSeen(String event) {
-    final seen = _seen
-      ..remove(event)
-      ..add(event);
-    final extra = seen.length - _momentLimit;
-    return _store.setStringList(
-      _moments,
-      extra > 0 ? seen.sublist(extra) : seen,
-    );
+  /// Guarda [entry] por último. Acima do limite, saem os mais antigos.
+  Future<void> _remember(String key, String entry) {
+    final seen = _list(key)
+      ..remove(entry)
+      ..add(entry);
+    final extra = seen.length - _seenLimit;
+    return _store.setStringList(key, extra > 0 ? seen.sublist(extra) : seen);
   }
+
+  @override
+  bool momentSeen(String event) => _list(_moments).contains(event);
+
+  @override
+  Future<void> markMomentSeen(String event) => _remember(_moments, event);
+
+  @override
+  Set<String> journeySeen(String ownerId) {
+    final prefix = '$ownerId/';
+    return {
+      for (final entry in _list(_journey))
+        if (entry.startsWith(prefix)) entry.substring(prefix.length),
+    };
+  }
+
+  @override
+  Future<void> markJourneySeen(String ownerId, String id) =>
+      _remember(_journey, '$ownerId/$id');
 }

@@ -37,7 +37,7 @@ Exemplo de uma consulta de extrato. A página emite a troca de período. O BLoC 
 
 Exija Firebase e confirmação positiva de `/api/auth/me` com o mesmo UID antes de liberar dados privados. Use o cliente Dio compartilhado e `expectedOwnerId` nas ações privadas. Na troca de conta, invalide a geração e descarte respostas, imagens, arquivos e confirmações atrasadas. Uma negativa local de permissão mantém a sessão. Revogação global encerra o escopo privado.
 
-O SDK usa `FirebaseFirestore.instanceFor` no banco nomeado. Produtos, lançamentos, posições, ajustes e metas autenticadas usam exclusivamente a API. A fila de comandos é compartilhada pela carteira e pelo importador. A confirmação exige revisão e recibo ou manifesto da mesma intenção e sessão. Preserve a versão independente de metas. Consulte [a validação da E05](e05-autoridade.md). Não salve snapshots ou alertas em chaves globais. Recibo pendente usa o titular e sobrevive ao logout para recuperação exclusiva pelo autor. Falha de rede após envio exige consulta do recibo antes de repetir o comando.
+O SDK usa `FirebaseFirestore.instanceFor` no banco nomeado. Produtos, lançamentos, posições, ajustes e metas autenticadas usam exclusivamente a API. A fila de comandos é compartilhada pela carteira e pelo importador. A confirmação exige revisão e recibo ou manifesto da mesma intenção e sessão. Preserve a versão independente de metas. Consulte [a validação da E05](e05-autoridade.md). As escolhas da Travessia ficam no campo `journey` de `/users/{uid}`, gravado direto pelo app no banco nomeado: a transação altera só a chave da mudança (`journey.incomeSteps`), confere titular e geração antes e depois e não usa cópia no aparelho. O servidor é lido uma vez por sessão. Não salve snapshots ou alertas em chaves globais. Recibo pendente usa o titular e sobrevive ao logout para recuperação exclusiva pelo autor. Falha de rede após envio exige consulta do recibo antes de repetir o comando.
 
 Todo timer ou stream novo deve identificar o dono, a frequência, o custo em chamadas, a condição de pausa e o descarte. Mantenha no máximo uma consulta equivalente em voo. Ao retomar, verifique a validade dos dados antes de atualizar. Diferencie relógio visual de consulta remota. Meça também com aba oculta, duas sessões e reconexão.
 
@@ -212,6 +212,50 @@ O [sétimo recorte da E07](../openspec/changes/e07-apresentacoes/proposal.md) ze
 
 Use `app` para ligar implementações a contratos tipados. A DI registra os BLoCs e o Widgetbook compõe as prévias. Não reexporte apresentações por essas entradas. Extraia para `core` somente comportamentos que independam de funcionalidades. Valide [os ciclos de vida dos BLoCs](../test/app/market_bloc_scope_test.dart), a origem das ações e os [retornos da Conta](../test/features/auth/presentation/widgets/account_a11y_menu_test.dart). Execute `node tool/architecture/check.cjs` com a árvore completa e mantenha `baseline.json` vazio.
 
+## Travessia
+
+A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória e ganha os marcos de topos quando os preços chegam. Uma aba sem fonte não aparece, porque o vazio dela afirmaria uma ausência que ninguém apurou. Acima das abas ficam até dois próximos passos. A nota da IA ainda espera uma fonte, porque a API não a devolve.
+
+| Pedido | Onde alterar |
+| --- | --- |
+| Mudar ou criar um marco | [`JourneyEngine`](../lib/features/journey/domain/services/journey_engine.dart), função pura. O `id` é estável entre leituras e não leva valor nem dado pessoal. Os nomes de `JourneyKind` não mudam. |
+| Mudar um número do ano | [`summarizeYear`](../lib/features/journey/domain/services/journey_year_summary.dart). Sem dado, o campo é nulo e a tela não existe. Nulo nunca vira zero. |
+| Mudar a origem de um dado | [`journeyReading`](../lib/features/journey/presentation/models/journey_reading.dart) traduz a leitura da carteira para `JourneyInput`. Os saldos vêm de `WealthHistory`, a mesma da Visão geral. Os proventos vêm de `dividendsSummary`. |
+| Mudar o texto de um marco | `CntVoiceCopy`, nas duas vozes. O motor só informa o tipo. |
+| Ligar os dados de uma aba | `JourneySources` em [`journey_tabs.dart`](../lib/features/journey/presentation/models/journey_tabs.dart). As fontes ligadas ficam em [`journey_live_sources.dart`](../lib/features/journey/presentation/widgets/journey_live_sources.dart) e leem o Cubit do provider acima da página, montado em [`lib/app/journey.dart`](../lib/app/journey.dart). A fonte de Topos e a de Hábitos também informam o alto da página. |
+| Abrir uma aba por link | `JourneyTab.path`, por exemplo `/travessia?tab=renda`. Sem aba, ou com uma que não aparece, abre a Linha. |
+| Abrir o Raio-X de uma peça | [`openJourneyAsset`](../lib/app/journey_asset.dart). Um ativo já vendido abre como consulta de mercado, com a classe da última compra. |
+| Mudar o espaço da Travessia em outra tela | `recall` em `PortfolioOverviewPage` e `nextStep` em `DividendsLedgerPage`, preenchidos em `lib/app`. O espaço traz o próprio respiro: vazio, não ocupa altura. |
+| Mudar a regra de travessia ou de queda | [`readCrossings` e `readDrops`](../lib/features/assets/domain/services/purchase_crossing.dart), do domínio de Ativos, usadas também pelo Raio-X. |
+| Mudar quais ativos são avaliados | [`tickersWithPurchases`](../lib/features/journey/domain/services/journey_tops_reading.dart). |
+| Mudar a regra da constância | [`ContributionStreak`](../lib/features/journey/domain/services/contribution_streak.dart), função pura sobre os saldos mensais. Nada é gravado. |
+| Mudar o que um fechamento mostra ou guarda | [`PrepareMonthClosing`](../lib/features/journey/domain/usecases/prepare_month_closing.dart) e [`ClosingRecord`](../lib/features/journey/domain/entities/month_closing.dart). O registro não leva reais nem quantidades. Um campo novo muda antes o contrato e as regras do banco. |
+| Mudar a leitura da situação do imposto | [`taxGuideOf`](../lib/features/explore_fire_tax/domain/services/tax_guide.dart), do domínio de Imposto de Renda, usada pela tela de IR e pelo fechamento. |
+| Mudar um próximo passo | [`journeyNext`](../lib/features/journey/domain/services/journey_next.dart), função pura com a prioridade e os limites. O texto e a ligação ficam em [`journey_next_source.dart`](../lib/features/journey/presentation/widgets/journey_next_source.dart), que não faz leitura. As ações ficam em `lib/app/journey.dart`. O passo de topo abre o Raio-X, nunca o registro de compra. |
+| Mudar o que da Travessia pode ir à IA | [`buildJourneyDigest`](../lib/features/journey/domain/services/journey_digest_builder.dart). Um tipo novo de marco obriga a escolher os campos. |
+| Mudar a lembrança da Visão geral | [`JourneyRecall.pick`](../lib/features/journey/domain/services/journey_recall.dart). O `id` guardado no aparelho não leva ticker, valor nem data de compra. |
+
+A aba é montada quando é aberta pela primeira vez e continua montada, para não perder a escolha nem repetir a entrada dos grafismos.
+
+Marcos, retrospectiva e constância não fazem requisição. Os preços têm uma leitura só, para as abas Linha e Topos e o alto da página, por [`LoadJourneyCandles`](../lib/features/journey/domain/usecases/load_journey_candles.dart):
+
+- **Dono.** [`JourneyTopsCubit`](../lib/features/journey/presentation/bloc/journey_tops_cubit.dart), criado e encerrado por `JourneyTopsHost`. Começa com a tela visível e a carteira completa. Nenhuma aba espera por ela para abrir, só o conteúdo de Topos.
+- **Frequência.** Uma leitura por sessão, sem timer nem repetição automática. "Reavaliar" e "Tentar de novo" são ações da pessoa.
+- **Custo.** Uma chamada a `/api/market/candles` (5 anos, diário) por ativo comprado, no máximo 40, três por vez.
+- **Memória.** Guarda a avaliação de cada ativo, e não as velas, para um titular, uma geração da sessão e uma revisão do livro. Nada vai para o aparelho.
+- **Descarte.** Sair da tela, cobri-la com um painel, trocar de titular ou perder a sessão cancela o que está pendente. A volta pede só o que falta. A resposta de outra sessão é descartada.
+
+O roteiro do fechamento lê o relatório fiscal do ano do mês, por `QueryTaxReport`:
+
+- **Dono.** [`JourneyClosingCubit`](../lib/features/journey/presentation/bloc/journey_closing_cubit.dart), criado e encerrado com o roteiro aberto. Não compartilha a instância da tela de IR.
+- **Frequência.** Só ao chegar ao passo Imposto. O que já foi conferido não é lido de novo no mesmo roteiro.
+- **Custo.** Um relatório anual da API por fechamento. A aba Hábitos e a Visão geral não o pedem.
+- **Descarte.** Sair do passo, seguir adiante ou fechar o roteiro cancela a leitura. Só a situação do mês é guardada. Ela é a mesma que o cartão do mês mostra em Imposto de Renda. Falha e cancelamento ficam "A conferir".
+
+Do Firestore, a Travessia lê os degraus próprios da renda e os meses fechados, no mesmo documento e uma vez por sessão, por `JourneySettingsRepository`. A Visão geral só faz essa leitura do dia 1 ao dia 10, se o aviso do fechamento não foi dispensado. Um fechamento é gravado em transação e só aparece depois da confirmação do servidor. Degraus e fechamentos também viram marcos: a página refaz a história quando mudam. Se a leitura falha, a aba Hábitos mantém a constância e avisa, a aba Renda avisa, e o cartão "Próximo degrau" de Proventos some. Se só uma releitura falha, valem os últimos confirmados. No aparelho fica só a lista de lembranças dispensadas e de fins de sequência já mostrados (`comprei_no_topo_journey_seen`), por titular. A página observa `PortfolioFeed` e só usa `PortfolioRefresh` quando a pessoa toca em "Tentar de novo". Um dado novo deve primeiro chegar à leitura da carteira.
+
+Sem a história inteira não há marco: a página mostra "Histórico parcial". A imagem de compartilhar não tem reais, quantidades nem tickers, e é entregue pelo contrato `TransferFiles`, ligado em [`lib/app/journey.dart`](../lib/app/journey.dart). Nenhuma funcionalidade importa `journey`. Ver os [testes](../test/features/journey).
+
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Uma nova ocorrência monitorada bloqueia a entrega. Corrija a dependência na origem e inclua um teste de regressão.
@@ -222,4 +266,5 @@ A [correção da auditoria funcional da E07](../openspec/changes/e07-auditoria-f
 
 - **Consulta substituível.** A seleção atual é dona da assinatura. Ao trocar o ativo ou sair da tela, encerrar a assinatura e propagar o cancelamento até o transporte. Uma resposta antiga deve ser descartada mesmo que o ticker volte a ser o mesmo. Conferir também o primeiro quadro após a troca. Ver os [testes da CVM](../test/features/assets/cvm_financials_race_test.dart).
 - **Resposta de IA.** Validar o conteúdo antes de publicar sucesso. Preservar a distinção entre resposta inválida, dados históricos insuficientes, cota e indisponibilidade. Ver os [testes de análise e boletim](../test/features/ai_import_export/ai_response_validation_test.dart).
+- **Nota da Travessia.** O resumo [`JourneyDigest`](../lib/core/contracts/journey_digest.dart) leva só tipos de marco, datas, percentuais, contagens e tickers que o pedido já envia: até 8 marcos de 90 dias, sem reais, quantidade nem nome de degrau. A nota recebida passa por [`checkAiJourneyNote`](../lib/features/ai_import_export/domain/services/ai_journey_note_check.dart). A reprovada é descartada inteira, com o motivo, e o boletim continua válido. O envio e a leitura ainda não estão ligados: dependem da API (`openspec/changes/travessia-5-narracao/api.md`).
 - **Sessão privada.** Compartilhar somente o trabalho pendente de uma mesma conta e geração. Conferir a identidade também após a leitura. Uma conclusão antiga não pode liberar a requisição vigente. Testar as duas ordens de chegada e o novo login do mesmo titular. Ver os [testes de autorização e perfil](../test/features/auth/authorized_profile_test.dart).

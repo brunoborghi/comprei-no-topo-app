@@ -13,6 +13,7 @@ class CntPageScaffold extends StatefulWidget {
     super.key,
     this.lead = const [],
     required this.body,
+    this.slivers = const [],
     this.aside = const [],
     this.tabs,
     this.controls,
@@ -27,6 +28,9 @@ class CntPageScaffold extends StatefulWidget {
   /// Aviso, valor principal e indicadores, sem card e na largura toda.
   final List<Widget> lead;
   final List<Widget> body;
+
+  /// Listas longas depois das seções, já em sliver, com a mesma margem.
+  final List<Widget> slivers;
 
   /// Coluna lateral a partir de 1200 px. Antes disso, vem depois de [body].
   final List<Widget> aside;
@@ -119,7 +123,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                       ),
                     ),
                   )
-                else
+                else ...[
                   SliverPadding(
                     padding: page,
                     sliver: _sections(
@@ -128,6 +132,12 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                       wide: window >= CntBreakpoint.desktop.min,
                     ),
                   ),
+                  for (final sliver in widget.slivers)
+                    SliverPadding(
+                      padding: side.copyWith(bottom: gap),
+                      sliver: sliver,
+                    ),
+                ],
               ],
             ),
           ),
