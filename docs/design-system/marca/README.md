@@ -1,6 +1,6 @@
 # Logotipo Travessia
 
-O logotipo conta a história do nome em quatro traços: a linha sobe, o alfinete marca a compra, o preço cai e a linha termina acima do topo antigo. Substitui a marca anterior, que era um quadrado com gradiente violeta. A decisão e os estudos estão em [proposal.md](../../../openspec/changes/logo-travessia/proposal.md) e [design.md](../../../openspec/changes/logo-travessia/design.md).
+O logotipo conta a história do nome em quatro traços: a linha sobe, o alfinete marca a compra, o preço cai e a linha termina acima do topo antigo. Substitui a marca anterior, que era um quadrado com gradiente violeta. A decisão e a geometria estão em [proposal.md](../../../openspec/changes/marca-travessia/proposal.md) e [design.md](../../../openspec/changes/marca-travessia/design.md).
 
 No app, quem desenha é `CntBrandMark`, em `lib/core/widgets/cnt_primitives.dart`. Os arquivos desta pasta são a fonte para o que fica fora do Flutter: ícones, favicon, documentos e redes.
 
@@ -11,9 +11,11 @@ Grade de 64 por 64.
 | Parte | Desenho | Cor |
 |---|---|---|
 | Linha | `M8.17 51 L22.5 29.5 L33.5 46 L55.5 13`, pontas e junções redondas | `primary` |
-| Alfinete | Círculo em `22.5, 29.5`, no vértice da compra | `pin` no escuro, `brandPinOnLight` no claro |
-| Topo antigo | Tracejado horizontal em `y = 29.5`, com a abertura por onde a linha passa | `textPrimary` a 42% no escuro e a 38% no claro |
-| Vale | Hachura a 45°, passo 2,15, no triângulo `23.5,31 · 33.5,46 · 43.5,31` | A cor do alfinete, a 62% no escuro e a 60% no claro |
+| Alfinete | Círculo em `22.5, 29.5`, no vértice da compra | `pin` |
+| Topo antigo | Tracejado horizontal em `y = 29.5`, com um vão em `x = 44.5`, onde a linha o cruza | `textTertiary` |
+| Vale | A hachura dos gráficos, no triângulo `23.5,31 · 33.5,46 · 43.5,31` | `pin` com `CntOpacity.hatch` |
+
+As cores desta tabela são as do app, lidas do tema. As dos arquivos de fora do app estão na seção 3.
 
 Construção: os três trechos têm inclinação 3:2. A linha termina acima do topo antigo o mesmo tanto que o vale tem de fundo (16,5 na grade).
 
@@ -23,24 +25,26 @@ O desenho é um só. O traço engrossa quando o tamanho diminui, e as partes fin
 
 | Peso | Tamanho da caixa | Traço | Raio do alfinete | Topo antigo | Vale |
 |---|---|---|---|---|---|
-| Vitrine | 120 px ou mais | 3,0 | 4,7 | Cinco traços de 2,3, espessura 1,15 | Sim |
-| Padrão | 30 a 119 px | 4,0 | 5,2 | Quatro traços de 3,2, espessura 1,6 | Não |
-| Pequeno | 22 a 29 px | 4,5 | 5,6 | Não | Não |
+| Vitrine | 96 px ou mais | 3,0 | 4,7 | Traços de 2,3, espessura 1,15 | Sim |
+| Padrão | 28 a 95 px | 4,0 | 5,2 | Traços de 3,2, espessura 1,6 | Não |
+| Pequeno | 22 a 27 px | 4,5 | 5,6 | Não | Não |
 | Micro | Abaixo de 22 px | 5,2 | 6,4 | Não | Não |
 
 `CntBrandMark` escolhe o peso pelo `size`. Fora do Flutter, use o arquivo do peso certo: `simbolo-<peso>-escuro.svg` e `simbolo-<peso>-claro.svg`.
 
 ## 3. Cor
 
+Fora do app, os arquivos usam cores fixas:
+
 | Versão | Fundo | Linha | Alfinete | Topo antigo | Uso |
 |---|---|---|---|---|---|
-| Noite | `#0E0E12` | `#AF97FF` | `#FF7686` | `#F1F1F4` a 42% | Principal. É a cor do gráfico no app |
+| Noite | `#0E0E12` | `#AF97FF` | `#FC7182` | `#F1F1F4` a 42% | Principal. É a dos ícones publicados |
 | Claro | Superfície clara | `#5D25B8` | `#E8455E` | `#1A1A21` a 38% | Tema claro, papel e documentos |
 | Violeta | `#5D25B8` | `#FFFFFF` | `#FF8D9B` | `#FFFFFF` a 55% | Ícone alternativo e campanhas |
 | Uma cor, branco | Foto, vídeo, fundo escuro | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` a 50% | Quando só há uma tinta |
 | Uma cor, preto | Fundo claro | `#1A1A21` | `#1A1A21` | `#1A1A21` a 45% | Carimbo, gravação |
 
-No app a marca fica direto sobre a superfície, sem quadrado. Linha, alfinete do escuro e topo antigo vêm do tema. Só o rosa do claro é próprio (`CntColors.brandPinOnLight`): o `pin` do tema claro, `#B6143F`, é escuro demais para a marca. Sobre o painel grafite da entrada, que é escuro nos dois temas, passe `colors: context.cnt.graphite`.
+No app a marca fica direto sobre a superfície, sem quadrado, e não tem cor própria: `primary`, `pin` e `textTertiary` vêm do tema. Por isso o alfinete do tema claro é `#B6143F`, e não o `#E8455E` dos arquivos. Sobre o painel grafite da entrada, que é escuro nos dois temas, passe `colors: context.cnt.graphite`.
 
 O logotipo não tem gradiente. O gradiente `#8B5CF6` a `#5B21B6` deixou de existir no produto.
 
@@ -67,16 +71,15 @@ Onde cada um já está aplicado:
 
 | Plataforma | Arquivos | Regra |
 |---|---|---|
-| Android 8 em diante | `drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml` | Fundo `#0E0E12`. Símbolo a 0,945 dp por unidade, dentro da zona segura de 66 dp. O monocromático usa o peso pequeno |
+| Android 8 em diante | `drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml` | Fundo `#0E0E12` liso. Símbolo a 0,88 dp por unidade, dentro da zona segura de 66 dp. O monocromático usa o peso pequeno, sem o topo antigo |
 | Android, abertura | `drawable/ic_splash_brand.xml` | Símbolo padrão, sem fundo próprio, sobre `#0E0E12` |
-| Android antigo | `mipmap-*/ic_launcher.png` | Ícone noite. Peso pequeno em 48 px, padrão nos demais |
-| iOS | `AppIcon.appiconset/*.png` | Quadrado cheio `#0E0E12`, sem canal alfa. Micro em 20 pt, pequeno em 29 pt, padrão de 40 pt em diante |
-| Web | `web/icons/Icon-192.png`, `Icon-512.png` | Ícone noite |
-| Web, mascarável | `web/icons/Icon-maskable-*.png` | Quadrado cheio, símbolo a 76% |
-| Aba do navegador | `web/favicon.svg`, igual a `assets/branding/favicon.svg` | Micro, sem fundo. Troca as cores com o esquema do navegador |
-| Aba, navegador sem SVG | `web/favicon.png` | Ícone noite no peso micro, 32 px |
+| Android antigo | `mipmap-*/ic_launcher.png` | Quadrado cheio `#0E0E12`, símbolo a 79% |
+| iOS | `AppIcon.appiconset/*.png` | Quadrado cheio `#0E0E12`, símbolo a 79% |
+| Web | `web/icons/Icon-192.png`, `Icon-512.png` | Ícone noite, símbolo a 90% |
+| Web, mascarável | `web/icons/Icon-maskable-*.png` | Quadrado cheio, símbolo a 66% |
+| Aba do navegador | `web/favicon.svg`, igual a `assets/branding/favicon.svg`, e `web/favicon.png` | Ícone noite no peso pequeno, símbolo a 90% |
 
-Os PNG são gerados dos SVG desta pasta. Ao mudar o desenho, gere todos de novo.
+Os SVG desta pasta são a fonte do desenho. Ao mudar o símbolo, gere os PNG de novo.
 
 ## 6. Movimento
 

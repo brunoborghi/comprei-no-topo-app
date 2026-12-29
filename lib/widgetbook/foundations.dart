@@ -670,9 +670,9 @@ List<(String, Widget)> _brand(BuildContext context) {
       _flow([
         for (final (size, use) in const [
           (CntSize.iconSm, 'Micro, abaixo de 22: aba do navegador'),
-          (CntSize.logoSm, 'Pequeno, de 22 a 29: cabeçalho e cartão'),
-          (CntSpace.x12, 'Padrão, de 30 a 119: ganha o topo antigo'),
-          (CntSpace.x16 * 2, 'Vitrine, de 120 em diante: ganha o vale'),
+          (CntSize.logoSm, 'Pequeno, de 22 a 27: cabeçalho e cartão'),
+          (CntSpace.x12, 'Padrão, de 28 a 95: ganha o topo antigo'),
+          (CntSpace.x16 * 2, 'Vitrine, de 96 em diante: ganha o vale'),
         ])
           SizedBox(
             width: CntPinArtSize.section.width,

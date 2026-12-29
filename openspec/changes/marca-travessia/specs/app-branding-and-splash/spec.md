@@ -35,7 +35,7 @@ A tela de entrada e o painel de primeiro acesso MUST usar a fonte de display nos
 ## ADDED Requirements
 
 ### Requirement: Logotipo Travessia
-O logotipo MUST ser o símbolo Travessia: uma linha que sobe, um alfinete no ponto da compra, a queda até um vale e o fim acima do topo antigo, tracejado. Dentro do app ele MUST ficar direto sobre a superfície, sem quadrado de fundo e sem gradiente, com a linha na cor `primary` e o alfinete na cor do alfinete dos gráficos. O peso do traço MUST acompanhar o tamanho: abaixo de 30 px o topo antigo não é desenhado, e a hachura do vale só existe a partir de 120 px.
+O logotipo MUST ser o símbolo Travessia: uma linha que sobe, um alfinete no ponto da compra, a queda até um vale e o fim acima do topo antigo, tracejado. Dentro do app ele MUST ficar direto sobre a superfície, sem quadrado de fundo e sem gradiente, com a linha na cor `primary` e o alfinete na cor do alfinete dos gráficos. O peso do traço MUST acompanhar o tamanho: abaixo de 28 px o topo antigo não é desenhado, e a hachura do vale só existe a partir de 96 px.
 
 #### Scenario: Marca na barra lateral
 - **WHEN** a barra lateral é exibida no tema escuro ou no claro
@@ -58,15 +58,15 @@ O logotipo MUST ser o símbolo Travessia: uma linha que sobe, um alfinete no pon
 - **THEN** o símbolo aparece completo e parado
 
 ### Requirement: Ícones da marca no iOS e na Web
-O ícone do aplicativo no iOS, os ícones do manifesto da Web e o favicon MUST usar o símbolo Travessia. Nenhum deles MUST mostrar o logotipo padrão do Flutter. O favicon em SVG MUST trocar de cor com o esquema claro ou escuro do navegador.
+O ícone do aplicativo no iOS, os ícones do manifesto da Web e o favicon MUST usar o símbolo Travessia sobre `#0E0E12`. Nenhum deles MUST mostrar o logotipo padrão do Flutter.
 
 #### Scenario: Ícone no iOS
 - **WHEN** o app é instalado num iPhone
 - **THEN** a tela inicial, a busca, os ajustes e as notificações mostram o símbolo sobre `#0E0E12`
 
 #### Scenario: Aba do navegador
-- **WHEN** o app é aberto numa aba de navegador com esquema claro
-- **THEN** o favicon mostra a linha em violeta escuro e o alfinete em rosa, sem fundo
+- **WHEN** o app é aberto numa aba de navegador
+- **THEN** o favicon mostra a linha e o alfinete sobre `#0E0E12`
 
 #### Scenario: App instalado pela Web
 - **WHEN** a pessoa instala o app pelo navegador

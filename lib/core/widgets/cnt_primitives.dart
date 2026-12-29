@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
@@ -278,11 +279,10 @@ class _CntTapTargetState extends State<CntTapTarget> {
   }
 }
 
-/// O logotipo Travessia: a linha sobe, o alfinete marca a compra, o preço cai
-/// e termina acima do topo antigo. Fica direto sobre a superfície, nas cores
-/// de [colors] ou do tema, e o peso do traço acompanha [size].
+/// A marca: a linha sobe, o alfinete marca a compra no topo, a linha cai e
+/// termina acima do topo antigo. Sem moldura, direto sobre o fundo.
 ///
-/// A abertura toca uma vez. A moldura repete o desenho só enquanto espera.
+/// Startup plays once. The shell loops the same artwork only while busy.
 class CntBrandMark extends StatelessWidget {
   const CntBrandMark({
     super.key,
@@ -296,44 +296,31 @@ class CntBrandMark extends StatelessWidget {
   final bool animate;
   final bool loop;
 
-  /// Cores da superfície em que a marca está. Sem elas, valem as do tema.
+  /// Sobre o painel grafite, passe `context.cnt.graphite`. Sem valor, o tema.
   final CntColors? colors;
 
   @override
   Widget build(BuildContext context) {
+    final c = colors ?? context.cnt;
     final play =
         (animate || loop) &&
         !MediaQuery.disableAnimationsOf(context) &&
         TickerMode.valuesOf(context).enabled;
-    final ink = _brandInk(colors ?? context.cnt);
     return RepaintBoundary(
       child: SizedBox.square(
         dimension: size,
         child: play
-            ? _BrandMotion(key: ValueKey(loop), loop: loop, ink: ink)
-            : CustomPaint(painter: _CntBrandMarkPainter(ink: ink)),
+            ? _BrandMotion(key: ValueKey(loop), loop: loop, colors: c)
+            : CustomPaint(painter: _CntBrandMarkPainter(colors: c)),
       ),
     );
   }
 }
 
-/// Linha, alfinete e nível do topo da marca sobre uma superfície.
-typedef _BrandInk = ({Color line, Color pin, Color level});
-
-/// A linha é a cor de dado do tema. O alfinete é o do gráfico no escuro e um
-/// rosa próprio no claro. O nível do topo é o texto principal esmaecido.
-_BrandInk _brandInk(CntColors c) => c.isDarkPalette
-    ? (line: c.primary, pin: c.pin, level: fadedInk(c.textPrimary, .42))
-    : (
-        line: c.primary,
-        pin: CntColors.brandPinOnLight,
-        level: fadedInk(c.textPrimary, .38),
-      );
-
 class _BrandMotion extends StatefulWidget {
-  const _BrandMotion({super.key, required this.loop, required this.ink});
+  const _BrandMotion({super.key, required this.loop, required this.colors});
   final bool loop;
-  final _BrandInk ink;
+  final CntColors colors;
 
   @override
   State<_BrandMotion> createState() => _BrandMotionState();
@@ -367,7 +354,7 @@ class _BrandMotionState extends State<_BrandMotion>
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: _CntBrandMarkPainter(
-      ink: widget.ink,
+      colors: widget.colors,
       animation: _controller,
       loop: widget.loop,
     ),
@@ -440,143 +427,147 @@ class CntUserAvatar extends StatelessWidget {
   }
 }
 
-/// Peso óptico da marca na grade de 64: traço da linha e raio do alfinete.
-/// O nível do topo aparece a partir de 30 px e a hachura do vale, de 120.
-enum _BrandWeight {
-  micro(5.2, 6.4),
-  small(4.5, 5.6),
-  standard(4, 5.2),
-  showcase(3, 4.7);
-
-  const _BrandWeight(this.stroke, this.pin);
-  final double stroke;
-  final double pin;
-
-  static _BrandWeight of(double size) => switch (size) {
-    >= 120 => showcase,
-    >= 30 => standard,
-    >= 22 => small,
-    _ => micro,
-  };
-}
-
 class _CntBrandMarkPainter extends CustomPainter {
   const _CntBrandMarkPainter({
-    required this.ink,
+    required this.colors,
     this.animation,
     this.loop = false,
   }) : super(repaint: animation);
 
-  final _BrandInk ink;
+  final CntColors colors;
 
-  // Linha do tempo de 36 quadros a 30 fps, a mesma do SVG de web/index.html.
-  // A linha sobe até a compra (0 a 8), para, cai no vale (12 a 18), para de
-  // novo e passa do topo antigo (20 a 31). Em repetição, o desenho some nos
-  // cinco últimos quadros.
+  // 36 quadros a 30 fps. Match the SVG timeline in web/index.html.
   final Animation<double>? animation;
   final bool loop;
   double get frame => animation?.value ?? 36;
   static const _ease = Cubic(.32, 0, .35, 1);
-  static const _grid = 64.0;
+
+  // Grade de 64. Inclinação 3:2. A linha termina acima do topo antigo o mesmo
+  // tanto que o vale tem de fundo.
   static const _start = Offset(8.17, 51);
-  static const _buy = Offset(22.5, 29.5);
+  static const _top = Offset(22.5, 29.5);
   static const _valley = Offset(33.5, 46);
   static const _end = Offset(55.5, 13);
+
+  /// Onde a linha cruza de novo o nível do topo antigo.
+  static const _crossX = 44.5;
+
+  /// Fração do comprimento em cada trecho: subida, queda e retomada.
+  static const _climb = .303, _fall = .232, _recover = .465;
 
   double _progress(double start, double end) =>
       _ease.transform(((frame - start) / (end - start)).clamp(0.0, 1.0));
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (frame <= 0 || size.isEmpty) return;
-    final weight = _BrandWeight.of(size.shortestSide);
-    // Só o desenho esmaece, para a repetição recomeçar sem salto.
+    if (size.isEmpty) return;
+    final s = size.width / 64;
+    // Quatro pesos ópticos do mesmo desenho: vitrine, padrão, pequeno e micro.
+    final showcase = size.width >= 96;
+    final small = size.width < 28;
+    final micro = size.width < 22;
+    final stroke = showcase
+        ? 3.0
+        : micro
+        ? 5.2
+        : small
+        ? 4.5
+        : 4.0;
+    final pin = showcase
+        ? 4.7
+        : micro
+        ? 6.4
+        : small
+        ? 5.6
+        : 5.2;
+
+    // Fade the artwork over the last five frames to soften the restart.
     final opacity = loop ? 1 - _progress(31, 36) : 1.0;
-    canvas.save();
-    canvas.scale(size.width / _grid, size.height / _grid);
 
-    if (weight == _BrandWeight.showcase && frame > 18) {
-      _paintValley(canvas, opacity * _progress(18, 26));
-    }
-    if (weight.index >= _BrandWeight.standard.index && frame > 10) {
-      _paintLevel(canvas, weight, opacity * _progress(10, 16));
-    }
-
-    final rise = (_buy - _start).distance;
-    final fall = (_valley - _buy).distance;
-    final climb = (_end - _valley).distance;
-    final drawn =
-        rise * _progress(0, 8) +
-        fall * _progress(12, 18) +
-        climb * _progress(20, 31);
-    final line = Path()
-      ..moveTo(_start.dx, _start.dy)
-      ..lineTo(_buy.dx, _buy.dy)
-      ..lineTo(_valley.dx, _valley.dy)
-      ..lineTo(_end.dx, _end.dy);
-    canvas.drawPath(
-      frame < 31 ? line.computeMetrics().first.extractPath(0, drawn) : line,
-      Paint()
-        ..color = fadedInk(ink.line, opacity)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = weight.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // Só o alfinete passa do ponto: cresce a 118% e assenta.
-    if (frame > 7) {
-      final scale = frame < 11
-          ? 1.18 * _progress(7, 11)
-          : 1 + .18 * (1 - _progress(11, 14));
-      canvas.drawCircle(
-        _buy,
-        weight.pin * scale,
-        Paint()..color = fadedInk(ink.pin, opacity),
+    // O vale atravessado, com a hachura do app. Só na vitrine.
+    final crossed = _progress(18, 26);
+    if (showcase && crossed > 0) {
+      final inset = _top.dy + 1.5;
+      paintHatchLines(
+        canvas,
+        Path()
+          ..moveTo((_top.dx + 1) * s, inset * s)
+          ..lineTo(_valley.dx * s, _valley.dy * s)
+          ..lineTo((_crossX - 1) * s, inset * s)
+          ..close(),
+        fadedInk(colors.pin, CntOpacity.hatch * opacity * crossed),
       );
     }
-    canvas.restore();
-  }
 
-  /// O topo antigo, tracejado, com a abertura por onde a linha passa.
-  void _paintLevel(Canvas canvas, _BrandWeight weight, double opacity) {
-    final showcase = weight == _BrandWeight.showcase;
-    final length = showcase ? 2.3 : 3.2;
-    final paint = Paint()
-      ..color = fadedInk(ink.level, opacity)
-      ..strokeWidth = showcase ? 1.15 : 1.6;
-    for (final x
-        in showcase
-            ? const [29.6, 34.4, 39.2, 47.5, 52.3]
-            : const [31.1, 37.7, 48.1, 54.7]) {
-      canvas.drawLine(Offset(x, _buy.dy), Offset(x + length, _buy.dy), paint);
-    }
-  }
+    // O nível do topo antigo, tracejado, com um vão onde a linha o cruza.
+    final marked = _progress(10, 16);
+    if (!small && marked > 0) {
+      final dash = showcase ? 2.3 : 3.2, gap = showcase ? 2.5 : 3.4;
+      final paint = Paint()
+        ..color = fadedInk(colors.textTertiary, opacity * marked)
+        ..strokeWidth = (showcase ? 1.15 : 1.6) * s;
+      final clear = stroke * .6 + 1.2;
+      void run(double from, double to, {required bool packRight}) {
+        final count = ((to - from + gap) / (dash + gap)).floor();
+        if (count < 1) return;
+        var x = packRight ? to - count * dash - (count - 1) * gap : from;
+        for (var i = 0; i < count; i++, x += dash + gap) {
+          canvas.drawLine(
+            Offset(x * s, _top.dy * s),
+            Offset((x + dash) * s, _top.dy * s),
+            paint,
+          );
+        }
+      }
 
-  /// O vale atravessado, com a hachura a 45° dos gráficos.
-  void _paintValley(Canvas canvas, double opacity) {
-    final paint = Paint()
-      ..color = fadedInk(ink.pin, .62 * opacity)
-      ..strokeWidth = .62;
-    canvas.save();
-    canvas.clipPath(
-      Path()
-        ..moveTo(23.5, 31)
-        ..lineTo(_valley.dx, _valley.dy)
-        ..lineTo(43.5, 31)
-        ..close(),
-    );
-    for (var x = -7.75; x < 26; x += 2.15) {
-      canvas.drawLine(Offset(x, _grid), Offset(x + 40, 24), paint);
+      run(_top.dx + pin + 1.8, _crossX - clear, packRight: true);
+      run(_crossX + clear, 58.6, packRight: false);
     }
-    canvas.restore();
+
+    // Sobe até o topo, espera a compra, cai, espera no vale e passa do topo.
+    final drawn =
+        _climb * _progress(0, 8) +
+        _fall * _progress(12, 18) +
+        _recover * _progress(20, 31);
+    if (drawn > 0) {
+      var line = Path()
+        ..moveTo(_start.dx * s, _start.dy * s)
+        ..lineTo(_top.dx * s, _top.dy * s)
+        ..lineTo(_valley.dx * s, _valley.dy * s)
+        ..lineTo(_end.dx * s, _end.dy * s);
+      if (drawn < 1) {
+        final metric = line.computeMetrics().first;
+        line = metric.extractPath(0, metric.length * drawn);
+      }
+      canvas.drawPath(
+        line,
+        Paint()
+          ..color = fadedInk(colors.primary, opacity)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke * s
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
+    // O alfinete é o único que passa do ponto antes de assentar.
+    if (frame > 7) {
+      final radius = frame < 11
+          ? pin * 1.18 * _progress(7, 11)
+          : pin * (1 + .18 * (1 - _progress(11, 14)));
+      canvas.drawCircle(
+        Offset(_top.dx * s, _top.dy * s),
+        radius * s,
+        Paint()..color = fadedInk(colors.pin, opacity),
+      );
+    }
   }
 
   @override
   bool shouldRepaint(_CntBrandMarkPainter oldDelegate) =>
       animation != oldDelegate.animation ||
       loop != oldDelegate.loop ||
-      ink != oldDelegate.ink;
+      colors != oldDelegate.colors;
 }
 
 /// Seção de uma tela: título, apoio, ações, conteúdo e rodapé.

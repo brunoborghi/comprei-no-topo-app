@@ -49,7 +49,7 @@ void main() {
     matching: find.byType(CustomPaint),
   );
 
-  testWidgets('startup redraws the line, the pin and the old top while it waits', (
+  testWidgets('startup redraws the line, pin and valley while it waits', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -57,19 +57,17 @@ void main() {
     );
     expect(tester.getSize(markPaint()), const Size.square(112));
     expect(markPaint(), paintsExactlyCountTimes(#drawPath, 0));
-    // A linha sobe até a compra antes de o alfinete e o nível aparecerem.
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
     expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
-    expect(markPaint(), paintsExactlyCountTimes(#drawLine, 0));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(markPaint(), paints..circle(color: CntColors.brandPinOnLight));
-    // No peso padrão o topo antigo tem quatro traços e o vale não é hachurado.
-    expect(markPaint(), paintsExactlyCountTimes(#drawLine, 4));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(markPaint(), paints..circle(radius: 5.2));
+    // A linha sobe até o topo e o alfinete marca a compra.
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
+    expect(markPaint(), paints..circle(color: CntColors.light.pin));
+    // No vale, a hachura entra recortada e o alfinete já assentou.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(markPaint(), paintsExactlyCountTimes(#clipPath, 1));
+    expect(markPaint(), paints..circle(radius: 4.7 * 1.75));
     // Passado o ciclo de 1200 ms, a linha recomeça sem o alfinete.
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 450));
     expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
     expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
     await pumpLoading(tester);

@@ -12,47 +12,20 @@ final brandStories = <CatalogStory>[
   CatalogStory(
     'CntBrandMark',
     StoryFamily.brand,
-    'O logotipo Travessia, direto sobre a superfície e sem gradiente.\n'
-        'O traço engrossa quando o tamanho diminui. Anima na abertura e na espera.',
-    (context) => [
+    'O logotipo: a linha, o alfinete da compra e o nível do topo antigo.\n'
+        'Sem moldura. Muda de peso com o tamanho: micro, pequeno, padrão e '
+        'vitrine, que ganha a hachura do vale.\n'
+        'Anima na abertura e enquanto a moldura espera uma resposta.',
+    (_) => [
       (
-        'Quatro pesos: micro, pequeno, padrão e vitrine',
+        'Quatro pesos',
         storyRow(const [
-          CntBrandMark(size: CntSize.iconSm),
+          CntBrandMark(size: CntSize.logoXs),
           CntBrandMark(size: CntSize.logoSm),
-          CntBrandMark(size: CntSpace.x12),
-          CntBrandMark(size: CntSpace.x16 * 2),
+          CntBrandMark(),
+          CntBrandMark(size: CntSpace.x16),
+          CntBrandMark(size: 112),
         ]),
-      ),
-      (
-        'Sobre grafite, como na entrada e no ícone',
-        ColoredBox(
-          color: context.cnt.graphite.chrome,
-          child: Padding(
-            padding: const EdgeInsets.all(CntSpace.x4),
-            child: storyRow([
-              CntBrandMark(
-                size: CntSize.logoMd,
-                colors: context.cnt.graphite,
-              ),
-              CntBrandMark(
-                size: CntSpace.x16,
-                colors: context.cnt.graphite,
-              ),
-            ]),
-          ),
-        ),
-      ),
-      (
-        'Com o nome, como na barra lateral',
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: CntSpace.x3,
-          children: [
-            const CntBrandMark(size: CntSize.logoMd),
-            Text('Comprei no Topo', style: context.cntText.sectionTitle),
-          ],
-        ),
       ),
     ],
   ),

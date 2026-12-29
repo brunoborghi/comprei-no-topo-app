@@ -736,8 +736,8 @@ O símbolo Travessia: a linha sobe, o alfinete marca a compra, o preço cai e a 
 | | |
 |---|---|
 | Anatomia | Linha, alfinete, topo antigo tracejado e, no maior tamanho, o vale hachurado. Sem quadrado de fundo |
-| Tamanhos | O peso do traço vem de `size`: micro abaixo de 22, pequeno de 22 a 29, padrão de 30 a 119 e vitrine de 120 em diante |
-| Cores | Linha em `primary`. Alfinete em `pin` no escuro e em `CntColors.brandPinOnLight` no claro. Topo antigo em `textPrimary` a 42% e a 38%. `colors` recebe as cores da superfície quando ela não é a do tema, como o painel grafite da entrada |
+| Tamanhos | O peso do traço vem de `size`: micro abaixo de 22, pequeno de 22 a 27, padrão de 28 a 95 e vitrine de 96 em diante |
+| Cores | Linha em `primary`, alfinete e hachura em `pin`, topo antigo em `textTertiary`. `colors` recebe as cores da superfície quando ela não é a do tema, como o painel grafite da entrada |
 | Movimento | `animate` toca uma vez e `loop` repete, em 36 quadros (`CntMotion.brandMark`). Parado com movimento reduzido |
 | Regras | Fora da árvore de leitura: o nome ao lado é quem fala. Nunca dentro de quadrado, com sombra ou com gradiente |
 

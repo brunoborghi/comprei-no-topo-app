@@ -206,10 +206,6 @@ class CntColors extends ThemeExtension<CntColors> {
 
   static const _otherClasses = 'Previdência / Outros';
 
-  /// Rosa do alfinete do logotipo sobre fundo claro. As outras tintas da
-  /// marca vêm do tema. Não é usado fora dela.
-  static const Color brandPinOnLight = Color(0xFFE8455E);
-
   /// Borda na cor de um tom, em selo de contorno e zona de risco.
   Color toneBorder(Color ink) => ink.withValues(alpha: .4);
 
