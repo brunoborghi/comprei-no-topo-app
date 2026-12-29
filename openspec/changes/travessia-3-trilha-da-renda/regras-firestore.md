@@ -58,7 +58,7 @@ Observações:
 
 - As regras não têm laço: cada posição da lista é conferida em uma linha. Conferir só a primeira, como hoje em `watchlistIds`, deixaria passar itens inválidos a partir do segundo.
 - O teto de 1.000.000.000 em `monthlyBrl` existe para recusar infinito; `NaN` já falha em `> 0`. O valor é uma escolha desta especificação, a confirmar pelo responsável.
-- `isValidJourney` aceita só `incomeSteps`. A mudança `travessia-4-habitos` vai acrescentar `journey.closings` e precisará estender essa função na própria mudança de regras.
+- `isValidJourney` aceita só `incomeSteps`. A mudança `travessia-4-habitos` vai acrescentar `journey.closings` e precisará estender essa função; a especificação está em `../travessia-4-habitos/regras-firestore.md`, e as duas podem ir na mesma mudança da API.
 - As regras não conferem nomes repetidos nem a ordem; isso é validado no app.
 
 ## 4. Critérios de aceite
