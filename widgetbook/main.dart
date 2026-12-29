@@ -19,6 +19,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
+import 'package:comprei_no_topo_app/widgetbook/journey_renda.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_journey_preview.dart';
 
@@ -313,6 +314,17 @@ List<WidgetbookNode> get _screens => [
       _case('Retrospectiva', const CatalogJourneyPage()),
       _case('Valores ocultos', const CatalogJourneyPage(), masked: true),
       _case('Cartão de compartilhar', const CatalogJourneyShareCard()),
+      _case('Renda', const CatalogJourneyIncome()),
+      _case(
+        'Renda, tom descontraído e valores ocultos',
+        const CatalogJourneyIncome(playful: true),
+        masked: true,
+      ),
+      _case('Próximo degrau', const CatalogJourneyNextStep()),
+      _case(
+        'Próximo degrau, tom descontraído',
+        const CatalogJourneyNextStep(playful: true),
+      ),
     ],
   ),
   WidgetbookComponent(

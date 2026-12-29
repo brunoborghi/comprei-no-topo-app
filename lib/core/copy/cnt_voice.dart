@@ -63,6 +63,11 @@ final class CntVoiceCopy {
   String get quietYear =>
       playful ? 'Ano calmo. Acontece' : 'Nenhum marco neste ano';
 
+  /// Quanto falta para a renda mensal cobrir o próximo degrau.
+  String nextIncomeStep(int missingPct, String label) => playful
+      ? '$missingPct% para se livrar de $label'
+      : '${missingPct == 1 ? 'Falta' : 'Faltam'} $missingPct% para $label';
+
   /// Não depende da preferência.
   static const missingPage = 'Página não encontrada.';
 }
