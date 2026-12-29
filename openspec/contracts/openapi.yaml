@@ -3333,6 +3333,7 @@ components:
         transactionId: { type: string, nullable: true }
         overrideId: { type: string, nullable: true }
         estimatedTax: { type: boolean }
+        paymentDateSource: { type: string, nullable: true, enum: [payment_date_evidence, reference_payment_date], description: 'De onde veio a data de pagamento quando a fonte do evento não a publica. O valor do direito continua calculado.' }
     IncomeBook:
       type: object
       properties:
@@ -3342,6 +3343,8 @@ components:
         complete: { type: boolean }
         projectionMethod: { type: string }
         rights: { type: array, items: { $ref: '#/components/schemas/IncomeRight' } }
+        rightsTotal: { type: integer, nullable: true, description: 'Quantidade de direitos antes do corte de rights.' }
+        unresolved: { type: array, nullable: true, maxItems: 500, items: { $ref: '#/components/schemas/IncomeRight' }, description: 'Direitos em missing_payment, missing_fx ou review do histórico inteiro.' }
     ReturnSeries:
       type: object
       properties:
