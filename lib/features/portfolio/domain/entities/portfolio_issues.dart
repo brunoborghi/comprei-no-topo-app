@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/brazil_business_days.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 
 import 'portfolio_snapshot.dart';
@@ -71,7 +72,7 @@ enum IssueKind {
   ),
   paymentReview(
     'Confira o pagamento de proventos',
-    'Faltam informações para confirmar o crédito na carteira.',
+    'A fonte não informou a data de pagamento ou faltam dados para confirmar o crédito na carteira.',
     'Localize o crédito no extrato da corretora e anote a data e o valor líquido.',
     ReviewArea.income,
     secondStep: 'Compare com o valor registrado na carteira. Se o crédito já constar, não o lance novamente.',
@@ -157,6 +158,9 @@ enum IssueKind {
 typedef IssueDetail = ({String label, String? ticker, String? month});
 
 class PortfolioIssues {
+  /// After this many days from the ex-date, no source will publish the payment date.
+  static const paymentWaitDays = 90;
+
   PortfolioIssues(PortfolioSnapshot data, {bool uncertain = false}) {
     void add(IssueKind kind, String label, {String? ticker, String? month}) {
       groups.putIfAbsent(kind, () => {}).add((
@@ -171,6 +175,14 @@ class PortfolioIssues {
     }
     for (final asset in data.assets) {
       if (!asset.hasPricingGap && asset.pricing?['estimatedAfter'] == null) {
+        continue;
+      }
+      if (!asset.hasPricingGap &&
+          asset.pricing?['reason'] == null &&
+          _normalLag(
+            asset.pricing?['estimatedAfter'],
+            _latest(data.returnReport?.through, asset.pricing?['asOf']),
+          )) {
         continue;
       }
       final kind = switch (asset.pricing?['reason']) {
@@ -198,19 +210,28 @@ class PortfolioIssues {
       );
     }
     final book = data.dividendsSummary?.incomeBook;
-    final rights = book?.rights;
+    // The whole history when the API sends it. An empty list means none is left.
+    final rights = book?.unresolved ?? book?.rights;
+    final cutoff = book?.through ?? data.returnReport?.through;
     var unresolved = false;
     if (rights != null) {
       for (final r in rights) {
         final kind = switch (r.status) {
-          'missing_payment' => IssueKind.incomeDate,
+          'missing_payment' =>
+            _overdue(_day(r.exDate) == null ? r.recordDate : r.exDate, cutoff)
+                ? IssueKind.paymentReview
+                : IssueKind.incomeDate,
           'missing_fx' => IssueKind.fx,
           'review' => IssueKind.paymentReview,
           _ => null,
         };
         if (kind == null) continue;
         unresolved = true;
-        final date = (r.paymentDate ?? r.recordDate ?? '').toString();
+        final date = [
+          r.paymentDate,
+          r.recordDate,
+          r.exDate,
+        ].firstWhere((d) => d != null && d.isNotEmpty, orElse: () => '')!;
         final ticker = r.ticker?.trim();
         final type = r.type?.trim();
         final code = ticker == null || ticker.isEmpty ? null : ticker;
@@ -249,6 +270,7 @@ class PortfolioIssues {
     }
     if (daily.lastQuoteDate case final String date) {
       if (date.compareTo(daily.through) < 0 &&
+          !_normalLag(date, daily.through) &&
           daily.months.lastOrNull?.estimates.containsKey('carried_price') ==
               true) {
         add(
@@ -257,6 +279,13 @@ class PortfolioIssues {
         );
       }
     }
+    final lastCdi = daily.lastCdiDate;
+    // Without the last published day, the oldest missing one tells the delay.
+    final cdiOnTime = lastCdi != null
+        ? _normalLag(lastCdi, daily.through)
+        : daily.months
+              .expand((m) => m.missingCdiDates)
+              .every((d) => _normalLag(_dayBefore(d), daily.through));
     for (final m in daily.months.reversed) {
       final month = m.month;
       final label = CntFormat.monthKey(month);
@@ -276,10 +305,16 @@ class PortfolioIssues {
           estimates.containsKey('price_older_than_week')) {
         add(IssueKind.pricesHistory, label, month: month);
       }
-      if (m.missingCdiDates.isEmpty && estimates.containsKey('missing_cdi')) {
+      if (m.missingCdiDates.isEmpty &&
+          estimates.containsKey('missing_cdi') &&
+          !(lastCdi != null && cdiOnTime && daily.through.startsWith(month))) {
         add(IssueKind.cdi, label);
       }
       for (final date in m.missingCdiDates) {
+        // A gap before the last published day is never the normal delay.
+        if (cdiOnTime && (lastCdi == null || date.compareTo(lastCdi) > 0)) {
+          continue;
+        }
         add(IssueKind.cdi, _date(date));
       }
       final p = m.paymentComparison;
@@ -302,6 +337,34 @@ class PortfolioIssues {
   final groups = <IssueKind, Set<IssueDetail>>{};
   static String _date(String date) =>
       date.isEmpty ? 'Data a confirmar' : date.split('-').reversed.join('/');
+  static DateTime? _day(Object? date) => date is String && date.length >= 10
+      ? DateTime.tryParse('${date.substring(0, 10)}T00:00:00Z')
+      : null;
+  static String? _dayBefore(String date) =>
+      _day(date)?.subtract(const Duration(days: 1)).toIso8601String();
+  static Object? _latest(Object? a, Object? b) {
+    final x = _day(a), y = _day(b);
+    if (x == null) return b;
+    return y == null || x.isAfter(y) ? a : b;
+  }
+
+  /// The sources publish on the next business day. An unknown or inconsistent
+  /// date never counts as normal.
+  static bool _normalLag(Object? published, Object? through) {
+    final from = _day(published), to = _day(through);
+    return from != null &&
+        to != null &&
+        to.isAfter(from) &&
+        BrazilBusinessDays.between(from, to) <= 1;
+  }
+
+  static bool _overdue(String? exDate, String? cutoff) {
+    final from = _day(exDate), to = _day(cutoff);
+    return from != null &&
+        to != null &&
+        to.difference(from).inDays > paymentWaitDays;
+  }
+
   static String? _month(String date) =>
       date.length >= 7 ? date.substring(0, 7) : null;
 }
