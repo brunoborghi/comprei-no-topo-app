@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A seção "Sua travessia" do boletim, no mesmo desenho das outras seções. Só
-/// existe com uma nota válida. O cartão do boletim ainda não a usa.
+/// existe com uma nota válida, e é a única do boletim com "Gerado por IA".
 class AiJourneyNote extends StatelessWidget {
   const AiJourneyNote(this.note, {super.key});
 

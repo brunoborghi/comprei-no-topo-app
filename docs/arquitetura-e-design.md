@@ -214,7 +214,7 @@ Use `app` para ligar implementações a contratos tipados. A DI registra os BLoC
 
 ## Travessia
 
-A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória e ganha os marcos de topos quando os preços chegam. Uma aba sem fonte não aparece, porque o vazio dela afirmaria uma ausência que ninguém apurou. A nota com os próximos passos ainda espera uma fonte.
+A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos e Retrospectiva. A Retrospectiva sai da leitura que já está em memória e ganha os marcos de topos quando os preços chegam. Uma aba sem fonte não aparece, porque o vazio dela afirmaria uma ausência que ninguém apurou. Acima das abas ficam até dois próximos passos. A nota da IA ainda espera uma fonte, porque a API não a devolve.
 
 | Pedido | Onde alterar |
 | --- | --- |
@@ -231,6 +231,8 @@ A rota `/travessia` tem o cabeçalho e cinco abas: Linha, Topos, Renda, Hábitos
 | Mudar a regra da constância | [`ContributionStreak`](../lib/features/journey/domain/services/contribution_streak.dart), função pura sobre os saldos mensais. Nada é gravado. |
 | Mudar o que um fechamento mostra ou guarda | [`PrepareMonthClosing`](../lib/features/journey/domain/usecases/prepare_month_closing.dart) e [`ClosingRecord`](../lib/features/journey/domain/entities/month_closing.dart). O registro não leva reais nem quantidades. Um campo novo muda antes o contrato e as regras do banco. |
 | Mudar a leitura da situação do imposto | [`taxGuideOf`](../lib/features/explore_fire_tax/domain/services/tax_guide.dart), do domínio de Imposto de Renda, usada pela tela de IR e pelo fechamento. |
+| Mudar um próximo passo | [`journeyNext`](../lib/features/journey/domain/services/journey_next.dart), função pura com a prioridade e os limites. O texto e a ligação ficam em [`journey_next_source.dart`](../lib/features/journey/presentation/widgets/journey_next_source.dart), que não faz leitura. As ações ficam em `lib/app/journey.dart`. O passo de topo abre o Raio-X, nunca o registro de compra. |
+| Mudar o que da Travessia pode ir à IA | [`buildJourneyDigest`](../lib/features/journey/domain/services/journey_digest_builder.dart). Um tipo novo de marco obriga a escolher os campos. |
 | Mudar a lembrança da Visão geral | [`JourneyRecall.pick`](../lib/features/journey/domain/services/journey_recall.dart). O `id` guardado no aparelho não leva ticker, valor nem data de compra. |
 
 A aba é montada quando é aberta pela primeira vez e continua montada, para não perder a escolha nem repetir a entrada dos grafismos.
@@ -264,4 +266,5 @@ A [correção da auditoria funcional da E07](../openspec/changes/e07-auditoria-f
 
 - **Consulta substituível.** A seleção atual é dona da assinatura. Ao trocar o ativo ou sair da tela, encerrar a assinatura e propagar o cancelamento até o transporte. Uma resposta antiga deve ser descartada mesmo que o ticker volte a ser o mesmo. Conferir também o primeiro quadro após a troca. Ver os [testes da CVM](../test/features/assets/cvm_financials_race_test.dart).
 - **Resposta de IA.** Validar o conteúdo antes de publicar sucesso. Preservar a distinção entre resposta inválida, dados históricos insuficientes, cota e indisponibilidade. Ver os [testes de análise e boletim](../test/features/ai_import_export/ai_response_validation_test.dart).
+- **Nota da Travessia.** O resumo [`JourneyDigest`](../lib/core/contracts/journey_digest.dart) leva só tipos de marco, datas, percentuais, contagens e tickers que o pedido já envia: até 8 marcos de 90 dias, sem reais, quantidade nem nome de degrau. A nota recebida passa por [`checkAiJourneyNote`](../lib/features/ai_import_export/domain/services/ai_journey_note_check.dart). A reprovada é descartada inteira, com o motivo, e o boletim continua válido. O envio e a leitura ainda não estão ligados: dependem da API (`openspec/changes/travessia-5-narracao/api.md`).
 - **Sessão privada.** Compartilhar somente o trabalho pendente de uma mesma conta e geração. Conferir a identidade também após a leitura. Uma conclusão antiga não pode liberar a requisição vigente. Testar as duas ordens de chegada e o novo login do mesmo titular. Ver os [testes de autorização e perfil](../test/features/auth/authorized_profile_test.dart).

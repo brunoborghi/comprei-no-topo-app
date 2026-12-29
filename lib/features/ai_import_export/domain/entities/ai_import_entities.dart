@@ -83,6 +83,7 @@ final class AiMarketBriefingEntity extends Equatable {
     required this.model,
     required this.usedFallback,
     required this.cached,
+    this.journeyNote,
   });
 
   final String headline;
@@ -96,6 +97,10 @@ final class AiMarketBriefingEntity extends Equatable {
   final bool usedFallback;
   final bool cached;
 
+  /// A nota da Travessia, já conferida por `checkAiJourneyNote`. Nula sem nota:
+  /// a API ainda não a envia.
+  final String? journeyNote;
+
   @override
   List<Object?> get props => [
     headline,
@@ -108,6 +113,7 @@ final class AiMarketBriefingEntity extends Equatable {
     model,
     usedFallback,
     cached,
+    journeyNote,
   ];
 }
 
