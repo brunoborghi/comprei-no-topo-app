@@ -24,6 +24,8 @@ abstract final class CntFailureCopy {
   static const unknown = 'Algo não saiu como esperado. Tente de novo.';
   static const notEnoughToSell =
       'Você não tem quantidade suficiente para esta venda.';
+  static const cannotAmortize =
+      'Amortização só entra em título de renda fixa cujo contrato amortiza.';
 
   static String access(String? code) => switch (code) {
     'EMAIL_NOT_VERIFIED' =>
@@ -36,6 +38,13 @@ abstract final class CntFailureCopy {
     // The API sends this rejection with the same code as an outdated wallet.
     if (serverText == 'Quantidade disponível insuficiente para a venda.') {
       return notEnoughToSell;
+    }
+    // On a file, the API puts the line number before the same sentence.
+    if (serverText is String &&
+        serverText.contains(
+          'Amortização exige uma posição de renda fixa com contrato que amortiza.',
+        )) {
+      return cannotAmortize;
     }
     return switch (status) {
       400 || 413 || 422 => invalid,

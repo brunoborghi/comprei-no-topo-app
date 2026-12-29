@@ -194,6 +194,34 @@ void main() {
       expect(revoked, 1);
     });
 
+    test('503 de identidade ou de disputa não encerra a sessão nem repete a gravação', () async {
+      const path = '/api/v1/portfolio/statements/import';
+      for (final body in [
+        {'code': 'IDENTITY_UNAVAILABLE'},
+        {'error': 'Os dados estão em uso por outra operação.'},
+      ]) {
+        var revoked = 0, calls = 0;
+        final dio = DioClientFactory.create(
+          tokenProvider: ({bool forceRefresh = false}) async => 'token',
+          onForbidden: (_, _) => revoked++,
+        );
+        dio.httpClientAdapter = _FakeHttpClientAdapter((_) async {
+          calls++;
+          return _jsonBody(body, 503);
+        });
+        try {
+          await dio.post<dynamic>(path);
+          fail('esperava 503');
+        } on DioException catch (e) {
+          final failure = DioClientFactory.mapDioException(e);
+          expect(failure, isA<ServerFailure>());
+          expect((failure as ServerFailure).statusCode, 503);
+          expect(failure.message, CntFailureCopy.unavailable);
+        }
+        expect((revoked, calls), (0, 1));
+      }
+    });
+
     test('remove apenas cópias globais e preserva recibos de A e B', () async {
       SharedPreferences.setMockInitialValues({
         'comprei_no_topo_local_portfolio_v1': 'private',
