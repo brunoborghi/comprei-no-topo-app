@@ -5,7 +5,7 @@
 - [x] 0.2 `CntYearRings` e `CntStepRail`, com história e imagens de referência (casos: 1 e 4 anos; 6 e 8 anos, que mostram só os 4 mais recentes; ano corrente incompleto; a versão em lista).
 - [x] 0.3 Aba Hábitos e o roteiro do fechamento montados com os dados fictícios do protótipo, sem carteira e sem Firestore.
 - [x] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, nas duas vozes, e a lista com escala de texto de 200%.
-- [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
+- [x] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Constância
 - [ ] 1.1 `contribution_streak.dart` com as regras de `design.md` 1. Testes: folga única, duas folgas em 12 meses, dois meses seguidos sem aporte, mês corrente sem aporte, lacuna de um mês e de dois, retirada no mês.

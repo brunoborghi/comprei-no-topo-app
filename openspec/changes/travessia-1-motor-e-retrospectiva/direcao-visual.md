@@ -120,3 +120,16 @@ O responsável aprovou a etapa 0 da mudança 1 e os componentes das mudanças 2,
 - **Peça do museu.** O alfinete do dia da compra usa `cnt.pin`, a cor de compra perto da máxima no resto do app. Datas no padrão do app (10/07/2025).
 - **Bola de neve.** Com valores ocultos, o percentual do Magic Number fica mascarado.
 - **Anéis de aporte.** No máximo os 4 anos mais recentes; a folga é um tracejado grosso.
+
+## 9. Decisões da aprovação da etapa 0 das mudanças 2 a 5 (29/12/2026)
+
+O responsável aprovou a etapa 0 das mudanças 2, 3, 4 e 5, com estas decisões:
+
+- **Linha.** `CntJourneyChart` é um componente irmão de `CntSummitChart`, que não muda. No celular o gráfico cabe na largura e o arraste do dedo é a leitura do mês. A leitura de um mês passado diz "n% abaixo do topo de hoje".
+- **Museu.** A grade mantém 4 colunas em 1440 px sem a barra lateral.
+- **Linha do tempo.** `CntJourneyTimeline` ganha mais espaço entre um ano com um só marco e o divisor seguinte.
+- **Renda.** A renda média usa `poster`, e não `posterSm`. O último degrau chama "Independência". Com todos os degraus cobertos, o texto é "Todos os degraus cobertos" nas duas vozes. Nos degraus derivados da meta ("10% da meta", "25% da meta", "Independência"), o texto é o seco mesmo com o tom descontraído. A ordem da bola de neve pelo percentual do Magic Number vale também com valores ocultos.
+- **Malha de pontos.** O palco da retrospectiva usa a mesma cor da escada (`borderStrong`).
+- **Hábitos.** O título do fechamento é "<Mês> está disponível". O desenho de cada passo do roteiro é revisto pelo responsável quando houver dados reais.
+- **Nota.** No boletim, só a seção "Sua travessia" leva "Gerado por IA". Sem nota, os próximos passos ocupam a esquerda.
+- **Cartão de compartilhar.** Com o ano em aberto, o rótulo é "proventos sobre o mesmo período de <ano anterior>".

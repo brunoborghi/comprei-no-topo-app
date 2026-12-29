@@ -5,7 +5,7 @@
 - [x] 0.2 `CntIncomeStairs` e `CntProgressRing`, com história e imagens de referência (casos: 2, 7 e 12 degraus; nenhum coberto; todos cobertos).
 - [x] 0.3 Aba Renda e cartão "Próximo degrau" montados com os dados fictícios do protótipo, sem carteira e sem Firestore.
 - [x] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
-- [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
+- [x] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Contrato e regras (antes de qualquer tela)
 - [ ] 1.1 No repositório da API: permitir, nas regras do Firestore, a escrita do campo `journey` de `/users/{uid}` pelo próprio titular, com os limites de `design.md` 5. Se este executor não tiver acesso a esse repositório, **parar aqui** e avisar o responsável. Não contornar com gravação local.

@@ -4,7 +4,7 @@
 - [x] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e `../travessia-1-motor-e-retrospectiva/prototipo/Main.dc.html` (cabeçalho da página).
 - [x] 0.2 Cabeçalho da Travessia com a nota e os próximos passos, e a seção "Sua travessia" do boletim, montados com os textos fictícios do protótipo, sem chamar a IA.
 - [x] 0.3 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, nas duas vozes, com nota, sem nota e sem próximos passos.
-- [ ] 0.4 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
+- [x] 0.4 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Contrato (antes do app)
 - [ ] 1.1 No repositório da API: campo `journey` na requisição, `journeyNote` na resposta e o prompt, conforme `design.md` 2. Sem acesso a esse repositório, **parar aqui** e avisar o responsável; as tarefas 2.x podem seguir, as demais não.
