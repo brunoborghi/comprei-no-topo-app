@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
@@ -28,6 +29,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -180,6 +182,105 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  final tip = find.byKey(const ValueKey('cnt-chart-tooltip'));
+  var pointer = Offset.zero;
+
+  /// Leva o cursor ao dia, sem depender das margens do desenho.
+  Future<void> hoverDay(WidgetTester tester, String day) async {
+    final area = tester.getRect(inCard(find.byType(LineChart)));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    for (var x = area.left + 1; x < area.right; x += 3) {
+      pointer = Offset(x, area.center.dy);
+      await mouse.moveTo(pointer);
+      await tester.pump();
+      final shown = find.descendant(
+        of: tip,
+        matching: find.textContaining(day),
+      );
+      if (shown.evaluate().isNotEmpty) {
+        await mouse.removePointer();
+        // A dica fica até o próximo quadro.
+        return;
+      }
+    }
+    await mouse.removePointer();
+    fail('Nenhum ponto do gráfico mostra $day');
+  }
+
+  /// Tudo o que o leitor de tela diz no card.
+  String spoken(WidgetTester tester) {
+    final said = <String>[];
+    bool visit(SemanticsNode node) {
+      said.addAll([
+        node.label,
+        node.value,
+        node.increasedValue,
+        node.decreasedValue,
+        node.tooltip,
+        node.hint,
+      ]);
+      node.visitChildren(visit);
+      return true;
+    }
+
+    visit(tester.getSemantics(card));
+    return said.join('\n');
+  }
+
+  /// Todo texto desenhado no card, com a dica e a tabela.
+  String written(WidgetTester tester) => tester
+      .widgetList<RichText>(inCard(find.byType(RichText)))
+      .map((text) => text.text.toPlainText())
+      .join('\n');
+
+  for (final width in [390.0, 800.0, 1440.0]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        'valores ocultos no desenho, na dica, na tabela e na voz · $width · '
+        '${dark ? 'escuro' : 'claro'}',
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          final money = RegExp(r'R\$\s*\d|\d{2,3}[.,]\d{3}|\d+ mil');
+          for (final masked in [false, true]) {
+            answer(() => Success(_series(estimatedFrom: 50, adjusted: 20)));
+            await open(
+              tester,
+              width: width,
+              dark: dark,
+              masked: masked,
+              readings: true,
+              snapshot: _snapshot(indicators: true),
+            );
+            await choose(tester, '3M');
+            // Sem a máscara o dinheiro aparece: a busca abaixo não é vazia.
+            final seen = masked ? isNot(contains(money)) : contains(money);
+            expect(written(tester), seen);
+            expect(spoken(tester), seen);
+            expect(written(tester), contains('25,0%'));
+            expect(spoken(tester), contains('queda de 25,0%'));
+            if (width > 600) {
+              await hoverDay(tester, '21/10/2026');
+              expect(written(tester), seen);
+            }
+            final data = inCard(find.byTooltip('Ver dados do gráfico'));
+            await tester.ensureVisible(data);
+            await tester.pumpAndSettle();
+            await tester.tap(data);
+            await tester.pumpAndSettle();
+            expect(inCard(find.text('Dados · 60 registros')), findsOne);
+            expect(written(tester), seen);
+            expect(spoken(tester), seen);
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox());
+            await getIt.reset();
+          }
+          semantics.dispose();
+        },
+      );
+    }
+  }
+
   for (final width in [390.0, 800.0, 1440.0]) {
     for (final dark in [false, true]) {
       testWidgets(
@@ -226,6 +327,83 @@ void main() {
     expect(calls(), 1);
     expect(chart(tester).data, hasLength(60));
     expect(store.getString('comprei_no_topo_wealth_period'), 'm3');
+  });
+
+  for (final (label, months) in [('1M', 1), ('3M', 3), ('6M', 6), ('1A', 12)]) {
+    testWidgets('$label pede a série dos últimos $months meses', (
+      tester,
+    ) async {
+      answer(() => Success(_series()));
+      await open(tester);
+      await choose(tester, label);
+      final [from as DateTime, to as DateTime] = verify(
+        () => repo.wealthDaily(
+          'uid',
+          captureAny(),
+          captureAny(),
+          cancellation: any(named: 'cancellation'),
+        ),
+      ).captured;
+      expect(from, WealthDailyBloc.monthsBefore(to, months));
+      expect(chart(tester).data, hasLength(60));
+    });
+  }
+
+  testWidgets('"Tudo" continua mensal, mesmo com a série lida', (tester) async {
+    answer(() => Success(_series()));
+    await open(tester);
+    List<String> labels() => [for (final p in chart(tester).data) p.label];
+    final monthly = labels();
+    await choose(tester, '3M');
+    await choose(tester, 'Tudo');
+    expect(labels(), monthly);
+    expect(chart(tester).readout, isNull);
+  });
+
+  testWidgets('a dica do dia ajustado diz o motivo', (tester) async {
+    answer(() => Success(_series(adjusted: 20)));
+    await open(tester);
+    await choose(tester, '3M');
+    await hoverDay(tester, '21/10/2026');
+    expect(
+      find.descendant(
+        of: tip,
+        matching: find.text(
+          'Saldo ajustado pelo fechamento ou por saldo informado',
+        ),
+      ),
+      findsOne,
+    );
+    await hoverDay(tester, '22/10/2026');
+    expect(
+      find.descendant(of: tip, matching: find.textContaining('ajustado')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('o leitor de tela diz o topo, o ajuste e a estimativa', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    answer(() => Success(_series(estimatedFrom: 50, adjusted: 20)));
+    await open(tester);
+    await choose(tester, '3M');
+    expect(
+      spoken(tester),
+      contains(
+        'Maior patrimônio do período: R\$ 200 mil, em 31/10/2026. '
+        'Desde então, queda de 25,0%.',
+      ),
+    );
+    expect(spoken(tester), contains('Estimado'));
+    await hoverDay(tester, '21/10/2026');
+    await tester.tapAt(pointer);
+    await tester.pumpAndSettle();
+    expect(
+      spoken(tester),
+      contains('Saldo ajustado pelo fechamento ou por saldo informado'),
+    );
+    semantics.dispose();
   });
 
   testWidgets('o período escolhido volta na próxima abertura', (tester) async {
