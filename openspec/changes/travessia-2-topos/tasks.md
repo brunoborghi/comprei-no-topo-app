@@ -1,10 +1,10 @@
 # Tarefas
 
 ## 0. Aprovação visual (antes de qualquer outra tarefa)
-- [ ] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e, em `../travessia-1-motor-e-retrospectiva/prototipo/`, `Main.dc.html` (abas Linha e Topos) e `Lembranca.dc.html`.
-- [ ] 0.2 `CntCrossingFrame` e a extensão de `CntSummitChart` (alfinetes `CntJourneyPin`, faixas por ano, leitura mês a mês), com história e imagens de referência.
-- [ ] 0.3 Abas Linha e Topos e a linha de lembrança montadas com os dados fictícios do protótipo, sem velas e sem carteira.
-- [ ] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
+- [x] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e, em `../travessia-1-motor-e-retrospectiva/prototipo/`, `Main.dc.html` (abas Linha e Topos) e `Lembranca.dc.html`.
+- [x] 0.2 `CntCrossingFrame` e a extensão de `CntSummitChart` (alfinetes `CntJourneyPin`, faixas por ano, leitura mês a mês), com história e imagens de referência.
+- [x] 0.3 Abas Linha e Topos e a linha de lembrança montadas com os dados fictícios do protótipo, sem velas e sem carteira.
+- [x] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
 - [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Domínio de Ativos
@@ -47,4 +47,12 @@
 - Nenhum marco é criado para queda ainda não recuperada nem para venda.
 
 ## Desvios
-(preencher na execução)
+Etapa 0:
+
+- **Gráfico irmão.** `CntSummitChart` não foi estendido. Ele é montado sobre `CntChartFrame` e `fl_chart`, com eixo, balão e medição de trecho, e a Linha não usa nada disso. O desenho novo é `CntJourneyChart`, em `lib/core/widgets/charts/`, que reaproveita `WealthPoint`, `CntHighWater`, `CntJourneyPin`, `CntEntrance`, a malha de pontos e as pinturas de `cnt_pin_marks.dart`. Em `CntSummitChart` só mudou o comentário de `pins`.
+- **Celular.** O protótipo rola o gráfico na horizontal. Aqui ele cabe na largura, com alfinetes pequenos, porque o arraste do dedo é a leitura mês a mês.
+- **Toque nos alfinetes.** O toque vai para o alfinete mais perto, até 22 px, e não para o que está por cima. As setas do teclado também leem os meses.
+- **Marcos do protótipo.** Os de renda e hábitos ficaram fora, por serem das mudanças 3 e 4, e o filtro Hábitos também. Entrou "Compra durante queda" em junho de 2026, que o protótipo não tem, para mostrar o alfinete com contagem.
+- **Filtro.** `CntFilterChip` e `CntChoiceChips` ganharam uma marca opcional antes do rótulo, para o glifo do grupo. Sem ela, nada muda.
+- **Números do museu.** A ordem é contínua entre as duas seções, como no protótipo. "Maior travessia" conta só as superadas.
+- **Fora da página.** As abas são slivers para `CntPageScaffold.slivers`. As capturas não trazem o cabeçalho nem as abas, que são da página (tarefa 3.1).
