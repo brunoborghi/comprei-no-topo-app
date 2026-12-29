@@ -1,10 +1,16 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_mini_bars.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_month_dots.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -13,6 +19,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_rail.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_closing_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_tab.dart';
@@ -228,7 +235,7 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
   };
 
   Widget _content(BuildContext context, JourneyClosingState state) {
-    final JourneyClosingView(:month, :incomeBrl, :payments, :contributed) =
+    final JourneyClosingView(:month, :incomeBrl, :received, :contributed) =
         widget.view;
     return switch (_step) {
       0 => _Step(
@@ -237,7 +244,7 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
             ? null
             : CntAmount(incomeBrl, size: CntAmountSize.posterSm),
         text: _unknown,
-        note: switch (payments) {
+        note: switch (received?.length) {
           _ when incomeBrl == null =>
             'Não foi possível ler os proventos. O mês pode ser fechado assim.',
           null => 'O número de pagamentos do mês não está disponível.',
@@ -245,7 +252,10 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
           final count =>
             '${CntFormat.plural(count, 'pagamento', 'pagamentos')} no mês.',
         },
-        action: 'Ver proventos',
+        body: _IncomeBody.of(widget.view),
+        action: (received?.length ?? 0) > _IncomeBody.limit
+            ? 'Ver todos os proventos'
+            : 'Ver proventos',
         onAction: () => _leave(JourneyClosingExit.income),
       ),
       1 => _Step(
@@ -256,6 +266,9 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
           false => 'Se houve aporte, registre antes de fechar.',
           null => 'O histórico não informa os aportes deste mês.',
         },
+        body: widget.view.contributionYear?.nonNulls.isEmpty ?? true
+            ? null
+            : _ContributionBody(widget.view),
         action: 'Registrar aporte',
         onAction: () => _leave(JourneyClosingExit.contribution),
       ),
@@ -276,6 +289,19 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
             'Fora da meta: ao menos uma classe está a mais de 5 pontos '
                 'percentuais.',
         },
+        body: widget.view.classes.isEmpty
+            ? null
+            : CntDriftChart(
+                tolerance: PrepareMonthClosing.balancedGapPp,
+                items: [
+                  for (final entry in widget.view.classes)
+                    CntDriftItem(
+                      label: entry.assetClass.label,
+                      current: entry.actualPct,
+                      target: entry.targetPct,
+                    ),
+                ],
+              ),
       ),
       _ => _Step(
         label: 'Imposto de $month',
@@ -319,6 +345,18 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
             ),
           ],
         ),
+        if (widget.view.magic.isNotEmpty)
+          _Block(
+            title: 'Magic Number atingido',
+            child: Wrap(
+              spacing: CntSpace.x2,
+              runSpacing: CntSpace.x2,
+              children: [
+                for (final ticker in widget.view.magic)
+                  CntBadge(CntFormat.friendlyTicker(ticker)),
+              ],
+            ),
+          ),
         Text(
           'Um mês fechado não é reaberto. O registro não guarda valores em '
           'reais nem quantidades.',
@@ -335,13 +373,14 @@ class _JourneyClosingFlowState extends State<JourneyClosingFlow> {
   }
 }
 
-/// Um dado em cartaz, a explicação e o atalho.
+/// Um dado em cartaz, a explicação, os detalhes e o atalho.
 class _Step extends StatelessWidget {
   const _Step({
     required this.label,
     this.value,
     this.text = '',
     required this.note,
+    this.body,
     this.action,
     this.onAction,
   });
@@ -350,6 +389,9 @@ class _Step extends StatelessWidget {
 
   /// No lugar de [text], quando o valor precisa de máscara.
   final Widget? value;
+
+  /// Os detalhes, na largura do passo.
+  final Widget? body;
   final String? action;
   final VoidCallback? onAction;
 
@@ -368,6 +410,11 @@ class _Step extends StatelessWidget {
               style: t.posterSm,
             ),
         Text(note, style: t.body.copyWith(color: context.cnt.textSecondary)),
+        if (body case final body?)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: CntSpace.x3),
+            child: SizedBox(width: double.infinity, child: body),
+          ),
         if (action case final action?)
           CntButton.secondary(
             label: action,
@@ -378,3 +425,149 @@ class _Step extends StatelessWidget {
     );
   }
 }
+
+/// Um detalhe do passo, com o seu título.
+class _Block extends StatelessWidget {
+  const _Block({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CntSpace.x3,
+    children: [
+      Text(title, style: context.cntText.labelStrong),
+      child,
+    ],
+  );
+}
+
+/// Os doze meses até o que está sendo fechado e os pagamentos dele.
+class _IncomeBody extends StatelessWidget {
+  const _IncomeBody(this.view);
+
+  /// Nulo quando não há o que detalhar.
+  static Widget? of(JourneyClosingView view) =>
+      _paid(view) || (view.received?.isNotEmpty ?? false)
+      ? _IncomeBody(view)
+      : null;
+
+  static bool _paid(JourneyClosingView view) =>
+      view.incomeYear?.any((value) => (value ?? 0) > 0) ?? false;
+
+  /// Quantos pagamentos cabem no passo. Os outros ficam em Proventos.
+  static const limit = 5;
+
+  final JourneyClosingView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final masked = context.select<PrivacyCubit?, bool>(
+      (cubit) => cubit?.state ?? false,
+    );
+    final year = view.incomeYear ?? const [];
+    final received = view.received ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x6,
+      children: [
+        if (_paid(view))
+          _Block(
+            title: 'Últimos 12 meses',
+            child: CntMiniBars(
+              values: year,
+              endsAt: view.number,
+              label: masked
+                  ? 'Proventos por mês, com valores ocultos'
+                  : [
+                      for (final (i, value) in year.indexed)
+                        if (value != null)
+                          '${closingCapital(_nameAt(view, i))}: '
+                              '${CntFormat.moneySpoken(value)}',
+                    ].join('. '),
+            ),
+          ),
+        if (received.isNotEmpty)
+          _Block(
+            title: received.length > limit
+                ? '$limit pagamentos mais recentes'
+                : 'Pagamentos',
+            child: CntKeyValueList(
+              children: [
+                for (final entry in received.take(limit))
+                  CntKeyValue(
+                    label:
+                        '${CntFormat.friendlyTicker(entry.ticker)} em '
+                        '${CntFormat.dateBr(entry.day)}',
+                    value: CntAmount(entry.totalBrl),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Os doze meses até o que está sendo fechado e a sequência de hoje.
+class _ContributionBody extends StatelessWidget {
+  const _ContributionBody(this.view);
+
+  final JourneyClosingView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final year = view.contributionYear ?? const <bool?>[];
+    final known = year.nonNulls.length;
+    List<int> where(bool? status) => [
+      for (final (i, value) in year.indexed)
+        if (value == status) i,
+    ];
+    final contributed = where(true);
+    String names(List<int> at) =>
+        joinNames([for (final i in at) _nameAt(view, i)]);
+    Set<int> months(List<int> at) => {
+      for (final i in at) _monthAt(view, i) + 1,
+    };
+    return _Block(
+      title: 'Últimos 12 meses',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x4,
+        children: [
+          CntMonthDots(
+            months: months(contributed),
+            unknown: months(where(null)),
+            endsAt: view.number,
+            label: [
+              contributed.isEmpty
+                  ? 'Nenhum mês com aporte'
+                  : 'Aporte em ${names(contributed)}',
+              if (where(null) case final missing when missing.isNotEmpty)
+                'Sem informação em ${names(missing)}',
+            ].join('. '),
+          ),
+          CntKeyValueList(
+            children: [
+              CntKeyValue(
+                label: 'Meses com aporte',
+                value: Text('${contributed.length} de $known'),
+              ),
+              CntKeyValue(
+                label: 'Sequência atual',
+                value: Text(CntFormat.plural(view.streak, 'mês', 'meses')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// O mês da coluna [i] de doze, de 0 a 11.
+int _monthAt(JourneyClosingView view, int i) => (view.number + i) % 12;
+
+String _nameAt(JourneyClosingView view, int i) => monthNames[_monthAt(view, i)];

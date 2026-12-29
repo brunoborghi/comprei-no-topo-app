@@ -13,7 +13,7 @@
 
 ## 2. Fechamento
 - [x] 2.1 Regra de situação do imposto movida para o domínio de `explore_fire_tax`, com a tela de IR inalterada (os testes atuais da tela passam sem mudança).
-- [x] 2.2 Caso de uso `PrepareMonthClosing`: monta os quatro passos a partir da carteira e do relatório fiscal. Testes: sem metas por classe, relatório provisório, falha do relatório, mês fora da janela (M−2).
+- [x] 2.2 Caso de uso `PrepareMonthClosing`: monta os quatro passos a partir da carteira e do relatório fiscal. Testes: sem metas por classe, a mesma situação da tela de IR, falha do relatório, mês fora da janela (M−2).
 - [ ] 2.3 Contrato Firestore com `journey.closings`; as regras do repositório da API mudam conforme `regras-firestore.md`. Sem acesso a ele, parar e avisar o responsável.
 - [x] 2.4 `closeMonth` no repositório e no adaptador. Testes: mês já fechado é recusado, `incomeSteps` preservado, corte em 60 meses, sem rede devolve falha, conta A → troca → conta B.
 - [x] 2.5 Quatro `JourneyKind` de fechamento no motor (testes: nulo interrompe a sequência, Magic Number só no primeiro fechamento em que aparece).
@@ -24,6 +24,7 @@
 - [x] 3.3 Aviso do fechamento na linha de lembrança, se `travessia-2` estiver aplicada.
 - [x] 3.4 Textos nas duas vozes; `Semantics` do calendário; valores ocultos no passo de proventos.
 - [x] 3.5 Testes de widget em 390, 768, 1200 e 1440 px, nos dois temas, com teclado no roteiro.
+- [x] 3.6 Passos com detalhes: pagamentos e doze meses de proventos, doze meses de aporte, desvio por classe e tickers no Magic Number. Testes em 390 e 1440 px, com valores visíveis e ocultos.
 
 ## 4. Especificação e verificação
 - [x] 4.1 `openspec validate travessia-4-habitos --strict` válido.
@@ -59,11 +60,12 @@ Tarefas 1 a 4:
 - **Aporte zero e sem informação.** `WealthHistory` devolvia nulo nos dois casos, e a regra da lacuna precisa separá-los. Agora zero é um mês informado sem entrada (inclusive retirada), e nulo é falta de informação. Os gráficos do topo continuam sem marca nos dois casos.
 - **Folga na contagem.** Entra na sequência quando vem outro aporte depois dela. Um marco que cairia na folga vale a partir desse aporte. Dois meses seguidos sem aporte desfazem a folga do primeiro.
 - **Marco no mês corrente.** A data seria o fim do mês, no futuro: até lá, vale o dia de hoje.
-- **Relatório provisório.** É `settlement.provisional`, que a API já envia e a tela de IR não usa. O fechamento guarda nulo e mostra "A conferir", mesmo quando a tela de IR diz "Sem DARF". O mesmo vale se o relatório não chega ao fim do mês.
 - **Sem metas por classe.** Quem nunca gravou metas recebe as sugeridas do app. Elas não contam como metas da pessoa: valem só com `targetRevision` maior que zero ou valores diferentes dos sugeridos. Sem o preço de um ativo, os pesos ficam "A conferir".
 - **Dois meses na janela.** O cartão oferece M e, em segundo plano, M−1. Um mês anterior ao começo da carteira não é oferecido. M−1 fechado depois de M entra na sequência, e o marco leva a última data.
 - **Alocação e Magic Number de M−1.** São os do momento do fechamento, não os do fim do mês fechado.
-- **Sequência encerrada.** "Aparece uma vez" foi lido ao pé da letra: na primeira visita à aba, e não volta neste aparelho (`streak-ended/<aaaa-mm>`). Um mês isolado não conta como sequência. A maior sequência continua visível.
+- **Doze meses nos gráficos.** `CntMiniBars` e `CntMonthDots` só mostravam de janeiro a dezembro. Ganharam `endsAt`, opcional: a janela termina no mês fechado, que leva o destaque. Sem ele, nada muda. `CntMonthDots` também ganhou `unknown`, para meses sem informação.
+- **Imposto sem detalhes.** O passo mostra a situação, a frase e o atalho. O relatório traz valores, mas eles são da tela de IR.
+- **Pagamentos sem logotipo.** A imagem seria uma leitura de rede só para enfeitar.
 - **Sem aportes no histórico.** Só o cartão da constância fica vazio. O fechamento continua disponível.
 - **Leitura na Visão geral.** O aviso precisa saber se o mês foi fechado. A leitura da conta só acontece do dia 1 ao dia 10 e enquanto o aviso não foi dispensado. Se falha, não há aviso. O toque abre a aba Hábitos.
 - **Avançar no passo Imposto** antes da resposta cancela a leitura e deixa "A conferir". Voltar ao passo lê de novo.

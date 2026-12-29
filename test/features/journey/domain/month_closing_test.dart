@@ -3,8 +3,8 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/repositories/tax_report_repository.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_guide.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_tax_report.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_assessment.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_memory.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/features/journey/domain/services/journey_eng
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_recall.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,7 +108,20 @@ void main() {
   group('PrepareMonthClosing', () {
     test('monta os passos de novembro', () {
       final draft = prepare(input(), portfolio(), '2026-11')!;
-      expect((draft.incomeBrl, draft.payments), (100, 2));
+      expect(draft.incomeBrl, 100);
+      // Do mais recente ao mais antigo, sem o que ainda vai cair.
+      expect(
+        [
+          for (final it in draft.received!)
+            (it.ticker, it.day.day, it.totalBrl),
+        ],
+        [('KNCR11', 14, 60), ('MXRF11', 10, 40)],
+      );
+      expect(draft.incomeYear, [...List.filled(10, null), 30, 100]);
+      expect(
+        [for (final it in draft.classes) it.assetClass],
+        [AssetClass.fiis, AssetClass.etfs],
+      );
       expect(draft.contributed, isTrue);
       expect((draft.balanced, draft.maxGapPp), (true, 3.2));
       expect(draft.magic, ['MXRF11']);
@@ -146,6 +160,7 @@ void main() {
     test('sem metas por classe, ou sem os pesos, nada é guardado', () {
       final none = prepare(input(), portfolio(hasTargets: false), '2026-11')!;
       expect((none.balanced, none.maxGapPp), (null, null));
+      expect(none.classes, isEmpty);
       final unknown = prepare(
         input(),
         const ClosingPortfolio(hasTargets: true),
@@ -183,13 +198,14 @@ void main() {
         portfolio(),
         '2026-11',
       )!;
-      expect((cut.incomeBrl, cut.payments), (100, null));
+      expect((cut.incomeBrl, cut.received), (100, null));
       final unread = prepare(
         input(),
         const ClosingPortfolio(incomeKnown: false),
         '2026-11',
       )!;
-      expect((unread.incomeBrl, unread.payments), (null, null));
+      expect((unread.incomeBrl, unread.received), (null, null));
+      expect(unread.incomeYear, isNull);
     });
   });
 
@@ -233,22 +249,32 @@ void main() {
       }
     });
 
-    test('relatório provisório, incompleto ou com falha: a conferir', () async {
+    test('o fechamento diz o mesmo que Imposto de Renda', () async {
+      for (final fields in <Map<String, dynamic>>[
+        {'principal': 90, 'outstanding': 0, 'provisional': true},
+        {'principal': 90, 'outstanding': 90, 'provisional': true},
+        {'principal': 90, 'outstanding': -1},
+        {'principal': 0, 'deferred': 4, 'provisional': true},
+        {'principal': 0, 'provisional': true},
+        {'provisional': true},
+      ]) {
+        for (final asOf in [null, DateTime.utc(2026, 11, 29)]) {
+          expect(
+            closingTaxLabel(await read(Success(report(fields, asOf: asOf)))),
+            taxGuideStatus(fields).label,
+            reason: '$fields',
+          );
+        }
+      }
+    });
+
+    test('falha ou mês fora do relatório: a conferir', () async {
       for (final answer in <Result<TaxReport>>[
-        Success(report({'principal': 0, 'provisional': true})),
-        Success(report({'principal': 0}, asOf: DateTime.utc(2026, 11, 29))),
         Success(report({'principal': 0}, month: 10)),
         const Err(NetworkFailure()),
       ]) {
         expect(await read(answer), isNull);
       }
-      expect(
-        settledTaxGuide(
-          report({'principal': 0}, asOf: DateTime.utc(2026, 11, 30)),
-          11,
-        ),
-        TaxGuide.none,
-      );
     });
   });
 

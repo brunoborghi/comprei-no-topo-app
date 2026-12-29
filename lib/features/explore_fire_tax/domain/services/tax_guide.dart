@@ -17,25 +17,16 @@ TaxGuide taxGuideOf(TaxFields? settlement) {
       : TaxGuide.none;
 }
 
-/// A situação do mês [month], de 1 a 12, para guardar como definitiva. Um mês
-/// que o relatório não cobre inteiro, ou que a API marca como provisório, fica a
-/// conferir.
-TaxGuide settledTaxGuide(TaxReport report, int month) {
-  final end = DateTime.utc(report.year, month + 1, 0);
-  final asOf = report.asOf;
-  final through = DateTime.utc(asOf.year, asOf.month, asOf.day);
+/// A situação do mês [month], de 1 a 12, como o cartão do mês em Imposto de
+/// Renda a mostra. Sem o mês no relatório, fica a conferir.
+TaxGuide taxGuideOfMonth(TaxReport report, int month) {
   final assessment = report.fields['assessment'];
-  if (through.isBefore(end) || assessment is! TaxFields) {
-    return TaxGuide.toCheck;
-  }
-  final periods = assessment['periods'];
+  final periods = assessment is TaxFields ? assessment['periods'] : null;
   if (periods is! List) return TaxGuide.toCheck;
   for (final period in periods) {
     if (period is! TaxFields || period['month'] != month) continue;
     final settlement = period['settlement'];
-    return settlement is! TaxFields || settlement['provisional'] == true
-        ? TaxGuide.toCheck
-        : taxGuideOf(settlement);
+    return taxGuideOf(settlement is TaxFields ? settlement : null);
   }
   return TaxGuide.toCheck;
 }

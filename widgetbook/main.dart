@@ -380,8 +380,8 @@ List<WidgetbookNode> get _screens => [
       ),
       _case(
         'Fechamento com passos sem dado',
-        const CatalogJourneyHabits(
-          key: ValueKey('gaps'),
+        CatalogJourneyHabits(
+          key: const ValueKey('gaps'),
           closing: journeyClosingWithGaps,
         ),
       ),

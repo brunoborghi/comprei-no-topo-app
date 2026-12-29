@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_mini_bars.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_month_dots.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_year_rings.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_rail.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
 import 'package:flutter/services.dart';
@@ -165,7 +168,7 @@ void main() {
   testWidgets('passo sem dado não bloqueia o fechamento', (tester) async {
     await show(
       tester,
-      const CatalogJourneyHabits(closing: journeyClosingWithGaps),
+      CatalogJourneyHabits(closing: journeyClosingWithGaps),
       size: const Size(390, 844),
     );
     await tester.ensureVisible(find.text('Fechar novembro'));
@@ -179,6 +182,101 @@ void main() {
     await next(tester, 'Continuar');
     await next(tester, 'Fechar novembro');
     expect(find.text('Novembro fechado'), findsOneWidget);
+  });
+
+  for (final width in [390.0, 1440.0]) {
+    for (final masked in [false, true]) {
+      testWidgets('os passos têm corpo em $width, oculto $masked', (
+        tester,
+      ) async {
+        final size = Size(width, width < 600 ? 844 : 900);
+        void footer() {
+          final button = tester.getRect(find.text('Continuar').hitTestable());
+          expect(button.bottom, greaterThan(size.height - 80));
+          expect(tester.takeException(), isNull);
+        }
+
+        final handle = tester.ensureSemantics();
+        await show(
+          tester,
+          const CatalogJourneyHabits(),
+          size: size,
+          masked: masked,
+        );
+        await tester.ensureVisible(find.text('Fechar novembro'));
+        await next(tester, 'Fechar novembro');
+        footer();
+        expect(find.text('5 pagamentos no mês.'), findsOneWidget);
+        expect(find.text('KNCR11 em 14/11/2026'), findsOneWidget);
+        final payment = find.textContaining('62,00', findRichText: true);
+        expect(payment, masked ? findsNothing : findsOneWidget);
+        final bars = tester.widget<CntMiniBars>(find.byType(CntMiniBars));
+        expect((bars.endsAt, bars.values.last), (11, 236));
+        expect(bars.label.contains('236'), !masked);
+        expect(find.text('Ver proventos'), findsOneWidget);
+
+        await next(tester, 'Continuar');
+        footer();
+        final dots = tester.widget<CntMonthDots>(find.byType(CntMonthDots));
+        expect((dots.endsAt, dots.months.length), (11, 12));
+        expect(find.text('12 de 12'), findsOneWidget);
+        expect(find.text('25 meses'), findsOneWidget);
+
+        await next(tester, 'Continuar');
+        footer();
+        // Percentual não é valor em reais: continua com os valores ocultos.
+        expect(find.text('3,2 p.p.'), findsOneWidget);
+        expect(find.text('71,2% de 68%'), findsOneWidget);
+        expect(find.text('28,8% de 32%'), findsOneWidget);
+        expect(find.text('Na meta'), findsNWidgets(2));
+
+        await next(tester, 'Continuar');
+        footer();
+        expect(find.text('Sem DARF'), findsOneWidget);
+        expect(
+          find.text('Pelos seus registros, e não pela Receita.'),
+          findsOneWidget,
+        );
+        await next(tester, 'Continuar');
+        expect(find.text('Magic Number atingido'), findsOneWidget);
+        expect(find.text('MXRF11'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+    }
+  }
+
+  testWidgets('mais de cinco pagamentos: os recentes e o atalho para todos', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      CatalogJourneyHabits(
+        closing: JourneyClosingView(
+          id: '2026-11',
+          month: 'novembro',
+          incomeBrl: 21,
+          received: [
+            for (var i = 6; i > 0; i--)
+              (
+                day: DateTime.utc(2026, 11, i),
+                ticker: 'AAAA$i',
+                totalBrl: i.toDouble(),
+              ),
+          ],
+          contributed: null,
+        ),
+      ),
+    );
+    await next(tester, 'Fechar novembro');
+    expect(find.text('5 pagamentos mais recentes'), findsOneWidget);
+    expect(find.textContaining('AAAA2'), findsOneWidget);
+    expect(find.textContaining('AAAA1'), findsNothing);
+    expect(find.text('Ver todos os proventos'), findsOneWidget);
+    expect(find.byType(CntMiniBars), findsNothing);
+    await next(tester, 'Continuar');
+    // Sem histórico de aportes, o passo fica só com a situação.
+    expect(find.byType(CntMonthDots), findsNothing);
   });
 
   testWidgets('com valores ocultos, o roteiro não mostra reais', (

@@ -35,17 +35,22 @@ final class ClosingPortfolio extends Equatable {
   List<Object?> get props => [assets, allocations, hasTargets, incomeKnown];
 }
 
+/// Um provento recebido no mês.
+typedef ClosingPayment = ({DateTime day, String ticker, double totalBrl});
+
 /// O que o roteiro mostra de um mês. O que é nulo não pôde ser apurado. O
 /// imposto vem à parte, do relatório fiscal.
 final class MonthClosingDraft extends Equatable {
   const MonthClosingDraft({
     required this.month,
     required this.incomeBrl,
-    required this.payments,
+    required this.received,
+    required this.incomeYear,
     required this.contributed,
     required this.hasTargets,
     required this.balanced,
     required this.maxGapPp,
+    required this.classes,
     required this.magic,
   });
 
@@ -54,12 +59,21 @@ final class MonthClosingDraft extends Equatable {
 
   /// Só para mostrar: não é guardado.
   final double? incomeBrl;
-  final int? payments;
+
+  /// Os pagamentos do mês, do mais recente ao mais antigo. Nulo quando a lista
+  /// de proventos não cobre o mês.
+  final List<ClosingPayment>? received;
+
+  /// O recebido em doze meses, até [month]. Nulo é mês sem dado.
+  final List<double?>? incomeYear;
   final bool? contributed;
 
   final bool hasTargets;
   final bool? balanced;
   final double? maxGapPp;
+
+  /// As classes com meta ou saldo, só para mostrar. Vazio sem [maxGapPp].
+  final List<ClassAllocationEntry> classes;
   final List<String> magic;
 
   ClosingRecord record(ClosingTax? tax) => ClosingRecord(
@@ -73,11 +87,13 @@ final class MonthClosingDraft extends Equatable {
   List<Object?> get props => [
     month,
     incomeBrl,
-    payments,
+    received,
+    incomeYear,
     contributed,
     hasTargets,
     balanced,
     maxGapPp,
+    classes,
     magic,
   ];
 }
@@ -109,7 +125,8 @@ final class PrepareMonthClosing {
     return MonthClosingDraft(
       month: month,
       incomeBrl: portfolio.incomeKnown ? _income(input, month) : null,
-      payments: portfolio.incomeKnown ? _payments(input, month) : null,
+      received: portfolio.incomeKnown ? _received(input, month) : null,
+      incomeYear: portfolio.incomeKnown ? _incomeYear(input, month) : null,
       contributed: switch (input.balances
           .where((point) => point.month == month)
           .firstOrNull
@@ -120,6 +137,11 @@ final class PrepareMonthClosing {
       hasTargets: portfolio.hasTargets,
       balanced: gap == null ? null : gap <= balancedGapPp,
       maxGapPp: gap,
+      classes: [
+        if (gap != null)
+          for (final entry in portfolio.allocations!)
+            if (entry.actualPct != 0 || entry.targetPct != 0) entry,
+      ],
       magic: _magic(input, portfolio.assets),
     );
   }
@@ -142,20 +164,33 @@ final class PrepareMonthClosing {
       .fold(0, (sum, point) => sum + point.total);
 
   /// Nulo quando a lista de proventos veio cortada antes do fim do mês.
-  static int? _payments(JourneyInput input, String month) {
+  static List<double?> _incomeYear(JourneyInput input, String month) {
+    final last = ClosingMonths.index(month)!;
+    final totals = <int, double>{};
+    for (final point in input.incomeMonths) {
+      final index = ClosingMonths.index(point.month);
+      if (index == null || !point.total.isFinite) continue;
+      totals[index] = (totals[index] ?? 0) + point.total;
+    }
+    return [for (var i = last - 11; i <= last; i++) totals[i]];
+  }
+
+  static List<ClosingPayment>? _received(JourneyInput input, String month) {
     final index = ClosingMonths.index(month)!;
     final since = input.incomeEntriesSince;
     if (since != null &&
         !since.isBefore(DateTime.utc(index ~/ 12, index % 12 + 1))) {
       return null;
     }
-    return input.received
-        .where(
-          (entry) =>
-              entry.totalBrl > 0 &&
-              entry.day.year * 12 + entry.day.month - 1 == index,
-        )
-        .length;
+    return [
+      for (final entry in input.received)
+        if (entry.totalBrl > 0 &&
+            entry.day.year * 12 + entry.day.month - 1 == index)
+          entry,
+    ]..sort((a, b) {
+      final day = b.day.compareTo(a.day);
+      return day != 0 ? day : a.ticker.compareTo(b.ticker);
+    });
   }
 
   /// Com a precisão de um centésimo de ponto, para a soma não mudar a situação.
@@ -182,14 +217,14 @@ final class PrepareMonthClosing {
         }.take(ClosingRecord.maxMagic),
       );
 
-  /// A situação do imposto de [month], de uma leitura do relatório do ano. Nula
-  /// quando a leitura falha, é cancelada ou não é definitiva.
+  /// A situação do imposto de [month], a mesma que Imposto de Renda mostra. Nula
+  /// quando a leitura falha, é cancelada ou o próprio mês está a conferir.
   static Future<ClosingTax?> readTax(QueryTaxReport query, String month) async {
     final index = ClosingMonths.index(month);
     if (index == null) return null;
     final result = await query.read(index ~/ 12, null);
     return switch (result) {
-      Success(:final data) => switch (settledTaxGuide(data, index % 12 + 1)) {
+      Success(:final data) => switch (taxGuideOfMonth(data, index % 12 + 1)) {
         TaxGuide.paid => ClosingTax.paid,
         TaxGuide.due => ClosingTax.due,
         TaxGuide.below => ClosingTax.below,

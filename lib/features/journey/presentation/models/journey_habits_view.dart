@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closi
 import 'package:comprei_no_topo_app/features/journey/domain/services/contribution_streak.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:equatable/equatable.dart';
 
 /// "novembro", ou "novembro de 2026" com [year], de um mês `AAAA-MM`.
@@ -62,7 +63,7 @@ class JourneyHabitsView extends Equatable {
       },
       endedStreak: announceEnd ? streak.ended?.length : null,
       closings: switch (habits.closings) {
-        final reading? => JourneyClosingsView.of(reading),
+        final reading? => JourneyClosingsView.of(reading, streak),
         null => null,
       },
     );
@@ -112,23 +113,25 @@ class JourneyClosingsView extends Equatable {
     this.closedSince,
   });
 
-  factory JourneyClosingsView.of(ClosingsReading reading) =>
-      JourneyClosingsView(
-        month: switch (reading.month) {
-          final month? => closingMonthName(month),
-          null => null,
-        },
-        closed: reading.closed,
-        latest: JourneyClosingView.of(reading.latest),
-        previous: JourneyClosingView.of(reading.previous),
-        closedStreak: reading.closedRun?.length ?? 0,
-        balancedStreak: reading.balancedRun?.length ?? 0,
-        taxStreak: reading.taxRun?.length ?? 0,
-        closedSince: switch (reading.closedRun?.start) {
-          final month? => closingMonthName(month, year: true),
-          null => null,
-        },
-      );
+  factory JourneyClosingsView.of(
+    ClosingsReading reading,
+    ContributionStreak streak,
+  ) => JourneyClosingsView(
+    month: switch (reading.month) {
+      final month? => closingMonthName(month),
+      null => null,
+    },
+    closed: reading.closed,
+    latest: JourneyClosingView.of(reading.latest, streak),
+    previous: JourneyClosingView.of(reading.previous, streak),
+    closedStreak: reading.closedRun?.length ?? 0,
+    balancedStreak: reading.balancedRun?.length ?? 0,
+    taxStreak: reading.taxRun?.length ?? 0,
+    closedSince: switch (reading.closedRun?.start) {
+      final month? => closingMonthName(month, year: true),
+      null => null,
+    },
+  );
 
   /// "novembro", o mês que acabou por último. Nulo se a carteira é mais nova.
   final String? month;
@@ -172,20 +175,31 @@ class JourneyClosingView extends Equatable {
     required this.id,
     required this.month,
     required this.incomeBrl,
-    required this.payments,
+    required this.received,
     required this.contributed,
+    this.incomeYear,
+    this.contributionYear,
+    this.streak = 0,
     this.hasTargets = true,
     this.allocation,
+    this.classes = const [],
+    this.magic = const [],
   });
 
-  static JourneyClosingView? of(MonthClosingDraft? draft) => draft == null
+  static JourneyClosingView? of(
+    MonthClosingDraft? draft,
+    ContributionStreak streak,
+  ) => draft == null
       ? null
       : JourneyClosingView(
           id: draft.month,
           month: closingMonthName(draft.month),
           incomeBrl: draft.incomeBrl,
-          payments: draft.payments,
+          received: draft.received,
+          incomeYear: draft.incomeYear,
           contributed: draft.contributed,
+          contributionYear: _contributionYear(draft.month, streak),
+          streak: streak.length,
           hasTargets: draft.hasTargets,
           allocation: switch ((draft.balanced, draft.maxGapPp)) {
             (final balanced?, final gap?) => (
@@ -194,7 +208,24 @@ class JourneyClosingView extends Equatable {
             ),
             _ => null,
           },
+          classes: draft.classes,
+          magic: draft.magic,
         );
+
+  static List<bool?> _contributionYear(
+    String month,
+    ContributionStreak streak,
+  ) {
+    final last = ClosingMonths.index(month)!;
+    return [
+      for (var i = last - 11; i <= last; i++)
+        switch (streak.months[i]) {
+          ContributionStatus.contribution => true,
+          ContributionStatus.grace || ContributionStatus.missed => false,
+          null => null,
+        },
+    ];
+  }
 
   /// `AAAA-MM`.
   final String id;
@@ -204,8 +235,15 @@ class JourneyClosingView extends Equatable {
 
   /// Nulos quando a origem não informa.
   final double? incomeBrl;
-  final int? payments;
+  final List<ClosingPayment>? received;
   final bool? contributed;
+
+  /// Doze meses até [id]: o recebido e se houve aporte. Nulo é mês sem dado.
+  final List<double?>? incomeYear;
+  final List<bool?>? contributionYear;
+
+  /// Meses seguidos com aporte, hoje.
+  final int streak;
 
   /// Falso, a pessoa não definiu metas por classe.
   final bool hasTargets;
@@ -213,14 +251,28 @@ class JourneyClosingView extends Equatable {
   /// [maxGapPp] é o maior desvio de uma classe. Nulo sem meta ou sem os pesos.
   final ({bool balanced, double maxGapPp})? allocation;
 
+  /// O peso de cada classe diante da meta. Vazio sem [allocation].
+  final List<ClassAllocationEntry> classes;
+
+  /// Os tickers no Magic Number.
+  final List<String> magic;
+
+  /// De 1 a 12.
+  int get number => ClosingMonths.index(id)! % 12 + 1;
+
   @override
   List<Object?> get props => [
     id,
     month,
     incomeBrl,
-    payments,
+    received,
     contributed,
+    incomeYear,
+    contributionYear,
+    streak,
     hasTargets,
     allocation,
+    classes,
+    magic,
   ];
 }

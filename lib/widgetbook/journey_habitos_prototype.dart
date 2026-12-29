@@ -88,9 +88,7 @@ class _CatalogJourneyHabitsState extends State<CatalogJourneyHabits> {
   @override
   Widget build(BuildContext context) {
     final closing = widget.closing;
-    final view = closing == null
-        ? journeyHabitsPrototype(closed: _closed)
-        : journeyHabitsPrototype(closed: _closed, closing: closing);
+    final view = journeyHabitsPrototype(closed: _closed, closing: closing);
     return Scaffold(
       backgroundColor: context.cnt.canvas,
       body: CntPageScaffold(

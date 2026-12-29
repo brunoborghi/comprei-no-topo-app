@@ -22,19 +22,20 @@ Roteiro, em um painel (`showCntRightDrawer` a partir de 1200 px, página cheia a
 
 | Passo | Mostra | Origem | Guardado |
 |---|---|---|---|
-| 1. Proventos | total recebido em M (mascarável), número de pagamentos, atalho para Proventos | série mensal da carteira | nada |
-| 2. Aporte | se M teve aporte; atalho para registrar | `balances` | nada |
-| 3. Alocação | maior desvio entre a meta e o peso atual das classes, em pontos percentuais; "dentro da meta" quando todas as classes estão a até 5 pontos | `classTargets` e as alocações do resumo da carteira | `balanced`, `maxGapPp` |
+| 1. Proventos | total recebido em M (mascarável), número de pagamentos, os doze meses até M em barras, os 5 pagamentos mais recentes de M, atalho para Proventos | série mensal da carteira | nada |
+| 2. Aporte | se M teve aporte; os doze meses até M em pontos, os meses com aporte e a sequência de hoje; atalho para registrar | `balances` | nada |
+| 3. Alocação | maior desvio entre a meta e o peso atual das classes, em pontos percentuais; "dentro da meta" quando todas as classes estão a até 5 pontos; e cada classe com o peso atual, a meta e o desvio | `classTargets` e as alocações do resumo da carteira | `balanced`, `maxGapPp` |
 | 4. Imposto | situação de M, com atalho para Imposto de Renda | relatório fiscal do ano de M (`QueryTaxReport`), pela mesma leitura de `taxGuideStatus` (`lib/features/explore_fire_tax/presentation/pages/tax_assessment.dart`) | `darf` |
-| Fim | resumo e o botão "Fechar <mês>" | | `closedAt`, `magic` |
+| Fim | resumo, os tickers no Magic Number e o botão "Fechar <mês>" | | `closedAt`, `magic` |
 
 Regras:
 
-- **Sem metas por classe**: o passo 3 informa que não há meta e guarda `balanced: null`. Não inventa meta.
-- **Relatório fiscal**: uma leitura ao chegar ao passo 4, cancelada ao sair. Falha ou relatório provisório guardam `darf: null` e o passo mostra "A conferir". O fechamento continua possível.
+- **Sem metas por classe**: o passo 3 informa que não há meta e guarda `balanced: null`. Não inventa meta: as metas sugeridas pelo app não contam como metas da pessoa enquanto ela não as gravar.
+- **Relatório fiscal**: uma leitura ao chegar ao passo 4, cancelada ao sair. O passo e o `darf` gravado dizem o mesmo que o cartão do mês em Imposto de Renda, pela mesma função (`taxGuideOf`) e sobre o mesmo `settlement`. `settlement.provisional` não muda a situação. Só a falha da leitura, ou o mês que a própria tela de IR mostra "A conferir", guarda `darf: null`. O fechamento continua possível.
 - A leitura de situação do imposto hoje vive na apresentação de `explore_fire_tax`. Mover a regra para o domínio dessa funcionalidade (sem mudar o comportamento da tela de IR) e consumir dali. `journey` não importa apresentação alheia.
 - "Imposto pago" vem dos ajustes do próprio investidor, não da Receita. O texto do passo diz "pelos seus registros".
 - **`magic`**: lista dos tickers com quantidade maior ou igual ao Magic Number no momento do fechamento (`MagicNumberService`), no máximo 60.
+- **Detalhes dos passos**: vêm do que a carteira já carregou, sem leitura nova de rede, e não são gravados. O que a origem não informa não aparece. A máscara cobre os valores em reais; percentuais, contagens e datas continuam visíveis.
 - Nenhum passo bloqueia o seguinte. O fechamento registra o que a pessoa viu, não exige que tudo esteja em ordem.
 
 ## 3. Persistência (`journey.closings`)
@@ -98,7 +99,7 @@ Não há notificação do sistema, selo no ícone do app nem contagem regressiva
 | `magicNumber` | Magic Number atingido em <ticker> | <ticker> já se paga sozinho |
 | Fechamento disponível | Fechamento de <mês> disponível | <mês> acabou. Dois minutos e fecha |
 
-A sequência encerrada aparece uma vez, na aba Hábitos, sem cor de erro e sem destaque. Não vira lembrança na Visão geral.
+A sequência encerrada aparece uma vez, na aba Hábitos, sem cor de erro e sem destaque. Não vira lembrança na Visão geral. "Uma vez" é uma visita por aparelho: a frase aparece na primeira visita à aba depois do fim da sequência e não volta naquele aparelho (`streak-ended/<aaaa-mm>`, na lista de lembranças já vistas). Um mês isolado não é sequência. A maior sequência continua visível.
 
 ## 8. Fora desta mudança
 
