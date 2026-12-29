@@ -161,7 +161,7 @@ class CntCrossingFrame extends StatelessWidget {
                     valley: fadedInk(c.textSecondary, CntOpacity.areaTopLight),
                     gain: fadedInk(c.primary, context.cntChart.areaTop),
                     level: c.textTertiary,
-                    pin: c.textPrimary,
+                    pin: c.pin,
                     surface: context.cntChart.surface,
                     reveal: reveal,
                   ),
