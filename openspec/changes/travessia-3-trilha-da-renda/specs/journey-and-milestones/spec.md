@@ -70,8 +70,8 @@ A aba Renda MUST mostrar, por ativo elegível, o progresso em direção ao Magic
 
 #### Scenario: Valores ocultos
 - **WHEN** o modo de privacidade está ativo
-- **THEN** as cotas ficam mascaradas
-- **AND** os percentuais continuam visíveis
+- **THEN** as cotas e o percentual do Magic Number ficam mascarados, na tela e no leitor de tela
+- **AND** o percentual dos proventos sobre a posição continua visível
 
 ### Requirement: Escada da renda
 A trilha MUST ser exibida como uma escada, do menor degrau ao maior, com o trecho coberto diferenciado do restante e a posição atual marcada entre o último degrau coberto e o próximo. O valor de cada degrau MUST estar escrito, porque a altura dos patamares indica ordem e MUST NOT ser apresentada como proporção.
