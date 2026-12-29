@@ -1,0 +1,121 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart'
+    show JourneyIncomeView;
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter/widgets.dart';
+
+/// As abas da página, na ordem. [id] vai na URL e não muda.
+enum JourneyTab {
+  line('linha', 'Linha'),
+  tops('topos', 'Topos'),
+  income('renda', 'Renda'),
+  habits('habitos', 'Hábitos'),
+  retrospective('retrospectiva', 'Retrospectiva');
+
+  const JourneyTab(this.id, this.label);
+  final String id, label;
+
+  /// Endereço para links cruzados: "/travessia?tab=renda".
+  String get path => '${AppDestination.travessia.path}?tab=$id';
+
+  /// Nulo sem aba no endereço, ou com uma desconhecida.
+  static JourneyTab? parse(String? id) =>
+      values.where((tab) => tab.id == id).firstOrNull;
+}
+
+/// O que uma aba tem para mostrar.
+sealed class JourneyTabState<T> extends Equatable {
+  const JourneyTabState();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+final class JourneyTabLoading<T> extends JourneyTabState<T> {
+  const JourneyTabLoading();
+}
+
+/// A história não tem o que esta aba conta.
+final class JourneyTabEmpty<T> extends JourneyTabState<T> {
+  const JourneyTabEmpty();
+}
+
+/// Nada pôde ser lido. Uma falha parcial é [JourneyTabReady] com um aviso em
+/// [JourneySources.notices].
+final class JourneyTabFailure<T> extends JourneyTabState<T> {
+  const JourneyTabFailure({required this.onRetry, this.retrying = false});
+  final VoidCallback onRetry;
+  final bool retrying;
+
+  @override
+  List<Object?> get props => [retrying];
+}
+
+final class JourneyTabReady<T> extends JourneyTabState<T> {
+  const JourneyTabReady(this.view);
+
+  /// Passe a mesma instância enquanto o dado não mudar.
+  final T view;
+
+  @override
+  List<Object?> get props => [view];
+}
+
+/// Lê o estado de uma aba no `build` dela, com `context.select` ou
+/// `context.watch`. Só a aba e o resumo do alto são refeitos.
+typedef JourneySource<T> = JourneyTabState<T> Function(BuildContext context);
+
+/// A nota escrita pela IA e o dia em que foi gerada.
+typedef JourneyNote = ({String text, DateTime generatedAt});
+
+/// Um próximo passo, com o texto já na voz escolhida.
+typedef JourneyStepLink = ({String text, VoidCallback onTap});
+
+/// De onde a página tira o que a retrospectiva não traz. A composição do app
+/// liga os Cubits; o catálogo e os testes, as fixtures. Sem fonte, a aba mostra
+/// o vazio dela.
+class JourneySources {
+  const JourneySources({
+    this.line,
+    this.tops,
+    this.income,
+    this.habits,
+    this.notices = const {},
+    this.note,
+    this.steps,
+    this.onEditSteps,
+    this.onCloseMonth,
+  }) : assert(income == null || onEditSteps != null),
+       assert(habits == null || onCloseMonth != null);
+
+  final JourneySource<JourneyLineView>? line;
+
+  /// Também informa os topos superados do alto da página.
+  final JourneySource<JourneyTopsView>? tops;
+  final JourneySource<JourneyIncomeView>? income;
+
+  /// Também informa a constância do alto da página.
+  final JourneySource<JourneyHabitsView>? habits;
+
+  /// Aviso acima do conteúdo da aba, como o progresso ou uma falha parcial.
+  /// Cada um é refeito sozinho. Nulo não ocupa espaço.
+  final Map<JourneyTab, Widget? Function(BuildContext context)> notices;
+
+  final JourneyNote? Function(BuildContext context)? note;
+
+  /// No máximo dois, do mais ao menos importante.
+  final List<JourneyStepLink> Function(BuildContext context)? steps;
+
+  /// Abre o editor de degraus.
+  final void Function(BuildContext context)? onEditSteps;
+
+  /// Abre o roteiro do fechamento.
+  final void Function(BuildContext context, JourneyClosingView closing)?
+  onCloseMonth;
+
+  /// A aba de um endereço sem aba: a Linha, quando há o que mostrar nela.
+  JourneyTab get initial =>
+      line == null ? JourneyTab.retrospective : JourneyTab.line;
+}

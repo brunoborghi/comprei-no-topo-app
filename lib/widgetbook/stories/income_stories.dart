@@ -34,7 +34,7 @@ final _trail = _steps(const [
   ('10% da meta', 800, r'R$ 800,00', '28%', _distant),
   ('Mercado', 1200, r'R$ 1.200,00', '19%', _distant),
   ('25% da meta', 2000, r'R$ 2.000,00', '11%', _distant),
-  ('Meta de independência', 8000, r'R$ 8.000,00', '3%', _distant),
+  ('Independência', 8000, r'R$ 8.000,00', '3%', _distant),
 ]);
 
 final _twelve = _steps(const [
@@ -49,7 +49,7 @@ final _twelve = _steps(const [
   ('Mercado', 1200, r'R$ 1.200,00', '19%', _distant),
   ('Aluguel', 2500, r'R$ 2.500,00', '9%', _distant),
   ('50% da meta', 4000, r'R$ 4.000,00', '5%', _distant),
-  ('Meta de independência', 8000, r'R$ 8.000,00', '2%', _distant),
+  ('Independência', 8000, r'R$ 8.000,00', '2%', _distant),
 ]);
 
 /// Rótulos no limite de 40 caracteres.

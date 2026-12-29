@@ -98,7 +98,7 @@ class _CntStoryStageState extends State<CntStoryStage>
         children: [
           Positioned.fill(
             child: RepaintBoundary(
-              child: CustomPaint(painter: DotGridPainter(c.borderFaint)),
+              child: CustomPaint(painter: DotGridPainter(c.borderStrong)),
             ),
           ),
           Positioned.fill(

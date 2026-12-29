@@ -4,10 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 /// O nome da página em cartaz e o resumo ao lado, ou abaixo no celular.
 class JourneyHeader extends StatelessWidget {
-  const JourneyHeader({super.key, this.months, this.pinCount});
+  const JourneyHeader({
+    super.key,
+    this.months,
+    this.pinCount,
+    this.overcome,
+    this.streak,
+  });
 
   /// Nulos, ficam fora: a história ainda não foi apurada.
   final int? months, pinCount;
+
+  /// Topos superados e meses seguidos com aporte. Zero também fica fora.
+  final int? overcome, streak;
 
   static String _span(int months) => [
     if (months >= 12) CntFormat.plural(months ~/ 12, 'ano', 'anos'),
@@ -48,6 +57,13 @@ class JourneyHeader extends StatelessWidget {
                 stat(_span(months), 'de travessia'),
               if (pinCount case final count?)
                 stat('$count', count == 1 ? 'marco' : 'marcos'),
+              if (overcome case final count? when count > 0)
+                stat(
+                  '$count',
+                  count == 1 ? 'topo superado' : 'topos superados',
+                ),
+              if (streak case final months? when months > 0)
+                stat(CntFormat.plural(months, 'mês', 'meses'), 'de constância'),
             ],
           ),
       ],

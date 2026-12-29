@@ -33,6 +33,15 @@ const _entries = [
   ),
 ];
 
+const _single = [
+  CntJourneyEntry(
+    group: CntJourneyGroup.tops,
+    title: 'Novo topo do patrimônio',
+    date: '31 dez',
+    detail: 'O ano terminou no ponto mais alto',
+  ),
+];
+
 const _first = [
   CntJourneyEntry(
     group: CntJourneyGroup.marks,
@@ -142,6 +151,7 @@ final journeyStories = <CatalogStory>[
         'Com o ano em cartaz',
         _timeline(const [
           (year: 2026, title: null, entries: _entries),
+          (year: 2025, title: null, entries: _single),
           (year: 2023, title: null, entries: _first),
         ]),
       ),

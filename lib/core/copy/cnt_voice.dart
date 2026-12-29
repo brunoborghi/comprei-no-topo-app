@@ -63,8 +63,17 @@ final class CntVoiceCopy {
   String get quietYear =>
       playful ? 'Ano calmo. Acontece' : 'Nenhum marco neste ano';
 
-  /// Quanto falta para a renda mensal cobrir o próximo degrau.
-  String nextIncomeStep(int missingPct, String label) => playful
+  String get noIncomeYet => playful
+      ? 'Nenhum provento ainda. Paciência'
+      : 'A trilha começa no primeiro provento';
+
+  /// Quanto falta para a renda mensal cobrir o próximo degrau. Um degrau
+  /// derivado da meta não é uma conta de que se livrar: o texto é sempre o seco.
+  String nextIncomeStep(
+    int missingPct,
+    String label, {
+    bool fromGoal = false,
+  }) => playful && !fromGoal
       ? '$missingPct% para se livrar de $label'
       : '${missingPct == 1 ? 'Falta' : 'Faltam'} $missingPct% para $label';
 

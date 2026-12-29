@@ -17,6 +17,7 @@ export 'package:comprei_no_topo_app/core/utils/cnt_format.dart'
 enum CntAmountSize {
   /// Cartazes das páginas narrativas: palco e bloco.
   posterXl,
+  poster,
   posterSm,
 
   /// Valor principal da tela, um por tela.
@@ -36,6 +37,7 @@ enum CntAmountSize {
     final t = context.cntText;
     return switch (this) {
       posterXl => t.posterXl,
+      poster => t.poster,
       posterSm => t.posterSm,
       figure => t.figure,
       hero => t.hero,

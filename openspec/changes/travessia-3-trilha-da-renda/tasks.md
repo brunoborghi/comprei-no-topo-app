@@ -47,7 +47,7 @@ Etapa 0:
 - **Texto pequeno na história.** Era a história: um palco de 1200 px encolhido para a prancha de 800. A escada agora é mostrada no tamanho real e rola.
 - **"Coberto · mar 2024" em duas linhas.** Era o componente: a coluna mínima não contava a situação. Agora conta, e a escada rola também quando as situações não cabem em uma linha, mesmo acima de 900 px e com até 8 degraus. O recuo depois do texto e a folga das bordas caíram um passo da escala, para os sete degraus do protótipo caberem ao lado da barra lateral em 1440 px.
 - **Malha de pontos.** A escada usa `DotGridPainter`, o do palco. Só a troca não mudaria nada, porque a cor e o tamanho eram os mesmos (`borderFaint`): na escada, a cor passou a ser `borderStrong`. O palco da retrospectiva não mudou.
-- **Rótulo da meta.** As telas usam "Independência", como o protótipo. `design.md` 2 diz "Meta de independência".
+- **Rótulo da meta.** O último degrau se chama "Independência" nas telas e em `design.md` 2, como o protótipo.
 - **Renda média em cartaz.** Usa `posterSm` (60 e 44 px), o maior papel de dinheiro para um bloco. O protótipo usa 104 px.
 - **Ajuda da altura.** É uma frase sempre visível abaixo da escada, e não um balão.
 - **Todos os degraus cobertos.** `design.md` 8 não tem esse texto. Ficou "Todos os degraus cobertos", igual nas duas vozes.

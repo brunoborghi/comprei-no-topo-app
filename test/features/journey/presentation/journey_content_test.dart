@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_share_card.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
@@ -48,7 +49,10 @@ void main() {
   }
 
   CatalogJourneyPage page([ValueChanged<JourneyYearView>? onShare]) =>
-      CatalogJourneyPage(onShare: onShare ?? (_) {});
+      CatalogJourneyPage(
+        tab: JourneyTab.retrospective,
+        onShare: onShare ?? (_) {},
+      );
   int slide(WidgetTester tester) =>
       tester.widget<CntStoryStage>(find.byType(CntStoryStage)).index;
 
@@ -87,6 +91,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Marcos de 2026'), findsOneWidget);
         // Nenhuma animação com movimento reduzido.
+        // A borda esmaecida das abas pede um quadro a mais.
+        await tester.pump();
         expect(tester.hasRunningAnimations, isFalse);
       });
     }
@@ -165,5 +171,34 @@ void main() {
       JourneyShareCard.size * JourneyShareCard.pixelRatio,
       const Size(1080, 1350),
     );
+  });
+
+  testWidgets('o cartão do ano aberto diz com que período compara', (
+    tester,
+  ) async {
+    for (final (open, label) in [
+      (true, 'proventos sobre o mesmo período de 2025'),
+      (false, 'proventos sobre 2025'),
+    ]) {
+      await show(
+        tester,
+        JourneyShareCard(
+          JourneyYearView(
+            year: 2026,
+            open: open,
+            monthsElapsed: 7,
+            contributionMonths: const {1, 2, 3},
+            incomeBrl: 900,
+            incomeByMonth: List.filled(12, null),
+            incomeGrowthPct: 38,
+            summitMonths: const {1, 2},
+            investingYears: 3,
+            wealth: List.filled(12, null),
+          ),
+        ),
+      );
+      expect(find.text(label), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 }

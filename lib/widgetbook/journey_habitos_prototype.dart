@@ -16,6 +16,26 @@ import 'package:material_ui/material_ui.dart';
 void _say(BuildContext context, String message) =>
     ScaffoldMessenger.of(context).showSnackBar(cntSnackBar(message));
 
+/// O roteiro do fechamento. Um aviso diz para onde cada atalho iria no app.
+Future<void> openCatalogClosing(
+  BuildContext context,
+  JourneyClosingView closing,
+  VoidCallback onClosed,
+) async {
+  final exit = await showJourneyClosing(context, closing);
+  if (exit == null || !context.mounted) return;
+  switch (exit) {
+    case JourneyClosingExit.closed:
+      onClosed();
+    case JourneyClosingExit.income:
+      _say(context, 'No app, abre Proventos.');
+    case JourneyClosingExit.contribution:
+      _say(context, 'No app, abre o registro de aporte.');
+    case JourneyClosingExit.tax:
+      _say(context, 'No app, abre Imposto de Renda.');
+  }
+}
+
 /// A aba Hábitos com o roteiro do fechamento. Fechar o mês muda só este estado
 /// local.
 class CatalogJourneyHabits extends StatefulWidget {
@@ -31,21 +51,10 @@ class CatalogJourneyHabits extends StatefulWidget {
 class _CatalogJourneyHabitsState extends State<CatalogJourneyHabits> {
   late var _closed = widget.closed;
 
-  Future<void> _open(JourneyClosingView closing) async {
-    final exit = await showJourneyClosing(context, closing);
-    if (!mounted) return;
-    switch (exit) {
-      case null:
-      case JourneyClosingExit.closed:
-        if (exit != null) setState(() => _closed = true);
-      case JourneyClosingExit.income:
-        _say(context, 'No app, abre Proventos.');
-      case JourneyClosingExit.contribution:
-        _say(context, 'No app, abre o registro de aporte.');
-      case JourneyClosingExit.tax:
-        _say(context, 'No app, abre Imposto de Renda.');
-    }
-  }
+  Future<void> _open(JourneyClosingView closing) =>
+      openCatalogClosing(context, closing, () {
+        setState(() => _closed = true);
+      });
 
   @override
   Widget build(BuildContext context) {

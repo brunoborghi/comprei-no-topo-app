@@ -1,11 +1,19 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_income_stairs.dart';
 import 'package:equatable/equatable.dart';
 
 /// O menor degrau que a renda mensal ainda não cobre.
 class JourneyNextStep extends Equatable {
-  const JourneyNextStep({required this.label, required this.percent});
+  const JourneyNextStep({
+    required this.label,
+    required this.percent,
+    this.fromGoal = false,
+  });
 
   final String label;
+
+  /// Derivado da meta, como "25% da meta" e "Independência".
+  final bool fromGoal;
 
   /// Quanto a renda média cobre do degrau, arredondado para baixo: 100 só
   /// depois de cobrir.
@@ -13,8 +21,11 @@ class JourneyNextStep extends Equatable {
 
   int get missing => 100 - percent;
 
+  String text(CntVoiceCopy voice) =>
+      voice.nextIncomeStep(missing, label, fromGoal: fromGoal);
+
   @override
-  List<Object?> get props => [label, percent];
+  List<Object?> get props => [label, percent, fromGoal];
 }
 
 /// Um ativo da bola de neve.

@@ -31,10 +31,7 @@ class JourneyNextStepCard extends StatelessWidget {
             textScaler: CntTextStyles.displayScaler(context),
             style: t.posterSm,
           ),
-          Text(
-            CntVoice.of(context).nextIncomeStep(step.missing, step.label),
-            style: t.body,
-          ),
+          Text(step.text(CntVoice.of(context)), style: t.body),
           const SizedBox(height: CntSpace.x1),
           RepaintBoundary(
             child: CustomPaint(

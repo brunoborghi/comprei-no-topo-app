@@ -79,6 +79,8 @@ void main() {
                 onOpenComposer: () {},
                 body: JourneyPage(
                   share: (_, _) async => true,
+                  onTabChanged: (_) {},
+                  onOpenAsset: (_) {},
                   create: () => JourneyBloc(const BuildJourney()),
                   now: () => journeyNow,
                 ),

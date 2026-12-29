@@ -212,6 +212,7 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.expand = true,
+    this.display = false,
     this.iconFor,
     this.disabled = const {},
   });
@@ -222,6 +223,7 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     required T selected,
     required ValueChanged<T> onChanged,
     bool expand = false,
+    bool display = false,
     IconData? Function(T)? iconFor,
     Set<T> disabled = const {},
   }) => CntUnderlineTabs<T>(
@@ -232,6 +234,7 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     selected: selected,
     onChanged: onChanged,
     expand: expand,
+    display: display,
     iconFor: iconFor,
     disabled: disabled,
   );
@@ -240,6 +243,9 @@ class CntUnderlineTabs<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onChanged;
   final bool expand;
+
+  /// Rótulos na voz de display, para uma página narrativa.
+  final bool display;
   final IconData? Function(T)? iconFor;
 
   /// Abas que existem e não podem ser abertas agora.
@@ -254,10 +260,18 @@ class CntUnderlineTabs<T> extends StatelessWidget {
         final compact =
             box.maxWidth < 292 || (items.length > 2 && box.maxWidth < 420);
         final inset = compact ? CntSpace.x2 : CntSpace.x3;
-        final strong = compact ? t.labelStrong : t.bodyStrong;
-        final regular = (compact ? t.label : t.body).copyWith(
-          color: c.textSecondary,
-        );
+        final strong = display
+            ? t.heading
+            : compact
+            ? t.labelStrong
+            : t.bodyStrong;
+        final regular =
+            (display
+                    ? t.heading
+                    : compact
+                    ? t.label
+                    : t.body)
+                .copyWith(color: c.textSecondary);
         final icons = [for (final item in items) iconFor?.call(item.id)];
         // A largura é sempre a do rótulo escolhido, para a troca não mover nada.
         final labels = [
