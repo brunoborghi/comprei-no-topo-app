@@ -3,6 +3,15 @@ part of 'quick_composer_sheet.dart';
 /// Opção do seletor que abre um cadastro em branco.
 const _newProduct = '';
 
+/// Nome à vista das categorias gravadas.
+const customCategoryLabels = {
+  'Previdência Privada (VGBL)': 'Previdência privada (VGBL)',
+  'Previdência Privada (PGBL)': 'Previdência privada (PGBL)',
+  'Renda Fixa Customizada': 'Renda fixa',
+  'Fundo de Investimento': 'Fundo de investimento',
+  'Outro': 'Outro',
+};
+
 /// Preço e quantidade de cripto passam de oito casas.
 const _unitDecimals = 12;
 
@@ -53,12 +62,25 @@ extension _Custom on _QuickComposerSheetState {
                   .replaceFirst('.', ',');
         onChanged();
       },
-      error: _showErrors ? _validate(text) : null,
+      onBlur: () => _check(text),
+      error: _errorOf(text),
     ),
   );
 
+  String? _errorOf(TextEditingController field) =>
+      _wrong.contains(field) ? _validate(field) : null;
+
+  /// Ao sair do campo. O que ficou vazio só é cobrado ao enviar: passar por ele
+  /// ainda não é um erro.
+  void _check(TextEditingController field) {
+    if (!mounted || field.text.trim().isEmpty || _validate(field) == null) {
+      return;
+    }
+    _updateView(() => _wrong.add(field));
+  }
+
   void _revalidate(String _) {
-    if (_showErrors) _updateView(() {});
+    if (_wrong.isNotEmpty) _updateView(() {});
   }
 
   Widget _buildCustomProductFields(
@@ -70,7 +92,8 @@ extension _Custom on _QuickComposerSheetState {
     final categories = {
       ..._categories,
       if (!_categories.containsKey(_customCategory))
-        _customCategory: _customCategory,
+        _customCategory:
+            customCategoryLabels[_customCategory] ?? _customCategory,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,27 +127,25 @@ extension _Custom on _QuickComposerSheetState {
               });
             },
           ),
-        CntFieldPair(
-          first: CntTextField(
-            label: 'Código',
-            hint: 'VGBL-IPCA',
-            readOnly: locked,
-            reserveMessage: false,
-            controller: _tickerCtrl,
-            focusNode: _fieldFocus[_tickerCtrl],
-            textInputAction: TextInputAction.next,
-            inputFormatters: const [_UpperCase()],
-            error: _showErrors ? _validate(_tickerCtrl) : null,
-          ),
-          second: CntSelectField<String>(
-            label: 'Categoria',
-            value: _customCategory,
-            options: categories,
-            onChanged: (category) {
-              CntHaptics.selection();
-              _updateView(() => _customCategory = category);
-            },
-          ),
+        CntTextField(
+          label: 'Código',
+          hint: 'VGBL-IPCA',
+          readOnly: locked,
+          reserveMessage: false,
+          controller: _tickerCtrl,
+          focusNode: _fieldFocus[_tickerCtrl],
+          textInputAction: TextInputAction.next,
+          inputFormatters: const [_UpperCase()],
+          error: _errorOf(_tickerCtrl),
+        ),
+        CntSelectField<String>(
+          label: 'Categoria',
+          value: _customCategory,
+          options: categories,
+          onChanged: (category) {
+            CntHaptics.selection();
+            _updateView(() => _customCategory = category);
+          },
         ),
         CntTextField(
           key: const Key('composer_institution'),
@@ -136,7 +157,7 @@ extension _Custom on _QuickComposerSheetState {
           focusNode: _fieldFocus[_institutionCtrl],
           textInputAction: TextInputAction.next,
           onChanged: _revalidate,
-          error: _showErrors ? _validate(_institutionCtrl) : null,
+          error: _errorOf(_institutionCtrl),
         ),
         CntTextField(
           label: 'Nome do produto',
@@ -149,7 +170,7 @@ extension _Custom on _QuickComposerSheetState {
         ),
         CntFieldPair(
           first: CntSelectField<YieldCurveType>(
-            label: 'Curva anualizada',
+            label: 'Curva de juros',
             value: _curveType,
             options: {
               for (final type in YieldCurveType.values) type: type.label,
@@ -163,18 +184,15 @@ extension _Custom on _QuickComposerSheetState {
               });
             },
           ),
-          second: CntTextField(
+          second: _amount(
+            _rateCtrl,
             label: 'Taxa',
+            kind: CntNumberKind.percent,
             suffix: _curveType == YieldCurveType.pctCdi
                 ? '% do CDI'
                 : '% ao ano',
-            reserveMessage: false,
-            controller: _rateCtrl,
-            focusNode: _fieldFocus[_rateCtrl],
-            textInputAction: TextInputAction.next,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: _revalidate,
-            error: _showErrors ? _validate(_rateCtrl) : null,
+            cents: false,
+            onChanged: () => _revalidate(''),
           ),
         ),
         Column(
@@ -193,8 +211,7 @@ extension _Custom on _QuickComposerSheetState {
                 label: 'Valores rápidos',
                 options: {
                   for (final amount in const [500, 1000, 2500, 5000])
-                    amount:
-                        'R\$ ${CntFormat.decimal(amount.toDouble(), decimals: 0)}',
+                    amount: CntFormat.brl(amount.toDouble(), decimals: 0),
                 },
                 value: OrderAmounts.brl(value.text)?.round(),
                 onChanged: (amount) =>
@@ -209,7 +226,7 @@ extension _Custom on _QuickComposerSheetState {
 
   String? _validate(TextEditingController field) =>
       switch (_order().validate(_fields[field]!)) {
-        OrderIssue.missingTicker => 'Informe o ticker do ativo.',
+        OrderIssue.missingTicker => 'Informe o código do ativo.',
         OrderIssue.missingProduct => 'Informe o código do produto.',
         OrderIssue.positiveQuantity => 'Informe uma quantidade maior que zero.',
         OrderIssue.positivePrice => 'Informe um preço unitário maior que zero.',
@@ -253,19 +270,22 @@ extension _Custom on _QuickComposerSheetState {
       });
       return;
     }
-    final invalid = _fields.keys
-        .where((field) => order.validate(_fields[field]!) != null)
-        .firstOrNull;
+    final invalid = [
+      for (final MapEntry(key: field, value: kind) in _fields.entries)
+        if (order.validate(kind) != null) field,
+    ];
     final dateMissing = _dateCtrl.text.isEmpty;
-    if (invalid != null || dateMissing) {
+    if (invalid.isNotEmpty || dateMissing) {
       _updateView(() {
-        _showErrors = true;
+        _wrong.addAll(invalid);
         _dateMissing = dateMissing;
         _formError = null;
       });
-      invalid == null
-          ? CntHaptics.heavy()
-          : focusInvalidField(_fieldFocus[invalid]!);
+      // Na tela, a data vem antes das taxas.
+      final first = dateMissing && invalid.every((f) => f == _feesCtrl)
+          ? _dateFocus.traversalDescendants.firstOrNull
+          : _fieldFocus[invalid.first];
+      first == null ? CntHaptics.heavy() : focusInvalidField(first);
       return;
     }
     FocusScope.of(context).unfocus();

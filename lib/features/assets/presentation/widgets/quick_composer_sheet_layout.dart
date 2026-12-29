@@ -46,6 +46,13 @@ extension _Layout on _QuickComposerSheetState {
     final busy =
         _pending ||
         portfolioState.transactionStatus == PortfolioTransactionStatus.pending;
+    // Ler a carteira não é falha: o aviso só diz por que é preciso esperar.
+    final reading =
+        portfolioState.readInProgress &&
+        !portfolioState.readFailed &&
+        portfolioState.transactionStatus !=
+            PortfolioTransactionStatus.uncertain &&
+        _formError == null;
     final matchedAsset = _findMatchingAsset(portfolioState.assets);
 
     return BlocListener<PortfolioFeed, PortfolioView>(
@@ -92,7 +99,13 @@ extension _Layout on _QuickComposerSheetState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x4,
             children: [
-              if (_formError != null || blocked)
+              if (reading)
+                const CntNotice(
+                  type: CntNoticeType.info,
+                  message:
+                      'Atualizando a carteira. O registro libera em seguida.',
+                )
+              else if (_formError != null || blocked)
                 CntNotice(
                   type: CntNoticeType.error,
                   message:
@@ -297,7 +310,9 @@ extension _Layout on _QuickComposerSheetState {
         number: 1,
         title: 'Dados',
         state: CntStepState.done,
-        summary: '${_review!.quantityText} ${_review!.symbol}',
+        summary:
+            '${_QuickComposerSheetState._localized(_review!.quantityText)} '
+            '${_review!.symbol}',
       ),
       CntStepHeading(
         number: 2,
@@ -312,6 +327,7 @@ extension _Layout on _QuickComposerSheetState {
   Widget _actions({required bool busy, required bool blocked}) {
     final review = _txType == TransactionType.venda && !_reviewing;
     return CntActionBar(
+      busyMessage: busy ? 'Gravando o registro na carteira…' : null,
       leading: _reviewing
           ? CntButton.ghost(
               label: 'Editar venda',
@@ -367,9 +383,10 @@ extension _Layout on _QuickComposerSheetState {
         _buildCustomProductFields(context, products)
       else
         _buildStandardFields(context, matchedAsset, held),
-      CntFieldPair(
-        minFieldWidth: 150,
-        first: CntDateField(
+      Focus(
+        focusNode: _dateFocus,
+        includeSemantics: false,
+        child: CntDateField(
           label: 'Data',
           value: DateTime.tryParse(_dateCtrl.text),
           firstDate: DateTime(2000),
@@ -381,12 +398,12 @@ extension _Layout on _QuickComposerSheetState {
           }),
           onCleared: () => _updateView(_dateCtrl.clear),
         ),
-        second: _amount(
-          _feesCtrl,
-          label: 'Taxas',
-          hint: '0,00',
-          onChanged: () => _revalidate(''),
-        ),
+      ),
+      _amount(
+        _feesCtrl,
+        label: 'Taxas',
+        hint: '0,00',
+        onChanged: () => _revalidate(''),
       ),
       CntTextField(
         label: 'Observações',
@@ -394,6 +411,9 @@ extension _Layout on _QuickComposerSheetState {
         optional: true,
         reserveMessage: false,
         controller: _notesCtrl,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) =>
+            _txType == TransactionType.venda ? _reviewSale() : _submit(),
         inputFormatters: [LengthLimitingTextInputFormatter(280)],
       ),
     ],
