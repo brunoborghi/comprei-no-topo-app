@@ -22,3 +22,16 @@ O app MUST ler `estimates` e `blockers` do retorno diário como mapas abertos e 
 - **GIVEN** um mês com um código que o app não conhece
 - **WHEN** o detalhe é exibido
 - **THEN** aparece "Outros dados do cálculo"
+
+### Requirement: Nomes neutros do retorno
+O app MUST aceitar o nome neutro e o nome com `rdb` do mesmo valor, com o mesmo resultado na tela, e MUST NOT contar um sinal duas vezes por causa de `neutralSignals`.
+
+#### Scenario: Os dois nomes presentes
+- **GIVEN** `dailyTwr` com `scope` `portfolio_including_rdb` e `neutralScope` `portfolio_including_fixed_income`
+- **WHEN** o retorno é lido
+- **THEN** a série aparece igual à de uma resposta só com `scope`
+
+#### Scenario: Só o nome neutro
+- **GIVEN** `managementScope` só com `neutralScope` `portfolio_ex_deferred_fixed_income`
+- **WHEN** o retorno é lido
+- **THEN** a série aparece, e não como indisponível

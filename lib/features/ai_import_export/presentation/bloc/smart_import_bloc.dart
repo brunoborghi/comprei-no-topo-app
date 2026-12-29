@@ -187,7 +187,8 @@ final class SmartImportReviewingProposal extends SmartImportState {
   int get actionableCount => rows.where(canApply).length;
   static bool canApply(ImportPreviewRowEntity r) =>
       r.action == ImportRowAction.importar &&
-      r.type != TransactionType.amortizacao &&
+      (r.type != TransactionType.amortizacao ||
+          (r.assetClass == AssetClass.rendaFixa && r.totalBrl > 0)) &&
       (r.type.isCorporateEvent || r.totalBrl > 0 || r.quantity > 0);
 
   @override

@@ -126,6 +126,66 @@ void main() {
     },
   );
   test(
+    'campos novos da renda fixa e nomes neutros não quebram a leitura',
+    () async {
+      Future<PortfolioSnapshot> load() =>
+          repo.watchPortfolio(ownerId: 'a', isAuthenticated: true).first;
+      Map<String, dynamic> body({required bool neutral}) => {
+        'incomeEvidence': server.evidence,
+        'consolidatedSummary': {
+          'returns': {
+            'revision': 'R1',
+            'through': '2026-11-30',
+            if (neutral) 'neutralSignals': {'rdb_curve': 'unsupported_curve'},
+            'dailyTwr': {
+              'method': 'daily_twr',
+              'managementOnly': true,
+              'scope': 'portfolio_including_rdb',
+              'rdbSource': 'investidor10',
+              if (neutral) ...{
+                'neutralScope': 'portfolio_including_fixed_income',
+                'fixedIncomeSource': 'investidor10',
+              },
+              'months': [
+                {'month': '2026-11', 'returnPct': 1, 'linkedPct': 1},
+              ],
+            },
+            'managementScope': {
+              'managementOnly': true,
+              'scope': 'portfolio_ex_rdb',
+              if (neutral) 'neutralScope': 'portfolio_ex_deferred_fixed_income',
+              'months': [
+                {
+                  'month': '2026-11',
+                  'returnPct': 1,
+                  'deferredRdb': 2,
+                  if (neutral) 'deferredFixedIncome': 2,
+                },
+              ],
+            },
+          },
+        },
+        if (neutral)
+          'liquidityNotices': [
+            {
+              'ticker': 'CDB-TESTE',
+              'contractId': 'custom-CDB-TESTE',
+              'reason': 'grace_period',
+              'redeemableFrom': '2027-06-30',
+            },
+          ],
+      };
+      server.addition = body(neutral: false);
+      final before = (await load()).returnReport!.management;
+      server.addition = body(neutral: true);
+      final after = (await load()).returnReport!.management;
+      expect(after.daily!.rdbSource, 'investidor10');
+      expect(after.daily!.months.single.returnPct, 1);
+      expect(after.dietz!.months.single.deferredRdb, 2);
+      expect(after.daily!.months.length, before.daily!.months.length);
+    },
+  );
+  test(
     'leitura parcial não herda blocos nem altera o resultado anterior',
     () async {
       Future<PortfolioSnapshot> load(String id) =>

@@ -29,6 +29,7 @@ import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_topos.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_renda.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/portfolio_issues_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_journey_preview.dart';
 
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
@@ -330,6 +331,19 @@ List<WidgetbookNode> get _screens => [
           ),
       ],
     ),
+  WidgetbookComponent(
+    name: 'Pendências',
+    useCases: [
+      _case(
+        'A conferir e automáticas',
+        const CatalogIssues(key: ValueKey('review')),
+      ),
+      _case(
+        'Só automáticas',
+        const CatalogIssues(key: ValueKey('automatic'), review: false),
+      ),
+    ],
+  ),
   WidgetbookComponent(
     name: 'Travessia (protótipo)',
     useCases: [

@@ -35,7 +35,7 @@ void main() {
   const registry = ImportPresetRegistry();
 
   group('Investidor10PresetDetector & ImportPresetRegistry', () {
-    test('Amortização do Investidor10 fica fora do lote', () {
+    test('Amortização do Investidor10 espera a decisão da pessoa', () {
       const sheet = ParsedSheetData(
         sheetName: 'carteira_investidor10_movimentacoes.csv',
         headers: [
@@ -73,8 +73,8 @@ void main() {
       );
       final row = (match as PresetMatched).rows.single;
       expect(row.type, TransactionType.amortizacao);
-      expect(row.action, ImportRowAction.ignorar);
-      expect(row.reason, contains('Amortização'));
+      expect(row.action, ImportRowAction.revisar);
+      expect(row.reason, contains('contrato'));
     });
 
     test('detects Investidor10 movements with BOM, USD, Conversão, Split and CDI curve', () {
