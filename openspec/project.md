@@ -8,16 +8,21 @@
 
 O **Comprei no Topo** é uma plataforma brasileira de gestão de patrimônio, análise fundamentalista, proventos, mercado ao vivo, dados abertos Gov.BR (BCB/Tesouro), CVM 10 anos, simulação FIRE, apuração de Imposto de Renda e inteligência artificial para investidores pessoa física.
 
-Esta pasta `openspec/` atua como o **contrato vivo e agnóstico de framework** entre:
-1. **Repositório A (AI Studio Web + Backend `.NET 10` Cloud Run & Node.js Preview)**: Laboratório rápido de UX/produto e fonte canônica dos contratos `/api/market/*`, `/api/ai/*` e `/api/auth/*`.
-2. **Repositório B (Google Antigravity Flutter)**: Aplicação multiplataforma (Android, iOS e Web responsivo) estruturada em **Clean Architecture (Feature-First)** + **BLoC/Cubit**, compartilhando o mesmo projeto **Firebase Auth + Cloud Firestore** e a mesma API **`.NET 10` no Cloud Run**.
+Esta pasta `openspec/` é a do **app** (`comprei-no-topo-app`): Flutter para Android, iOS e Web, em Clean Architecture (Feature-First) com BLoC/Cubit. A API .NET 10 tem a própria pasta `openspec/`, em `comprei-no-topo-api`. O protótipo web saiu do escopo.
 
 ## 2. Convenções OpenSpec
 
 - `openspec/specs/<capability>/spec.md`: Especificações consolidadas (fonte de verdade atual). Toda regra normativa usa `MUST`, `SHOULD` ou `MAY`, sempre acompanhada de cenários testáveis `#### Scenario:` no formato `GIVEN / WHEN / THEN`.
-- `openspec/changes/<change-id>/`: Mudanças incrementais propostas no protótipo web antes de serem aplicadas no Flutter. Contém `proposal.md`, `design.md` (opcional), `tasks.md` e `specs/<capability>/spec.md` usando seções `## ADDED Requirements`, `## MODIFIED Requirements` e `## REMOVED Requirements`.
+- `openspec/changes/<change-id>/`: Mudanças do app. Contém `proposal.md`, `design.md` (opcional), `tasks.md` e `specs/<capability>/spec.md` usando seções `## ADDED Requirements`, `## MODIFIED Requirements` e `## REMOVED Requirements`.
 - `openspec/contracts/`: Contratos legíveis por máquina (`openapi.yaml`, `firestore-contract.json`, `design-tokens.json`).
 - `openspec/antigravity/`: Constituição (`AGENTS.md`), regras modulares (`.agents/rules/`) e workflows executáveis (`.agents/workflows/`) prontos para o Google Antigravity IDE.
+
+### Um OpenSpec por repositório
+
+- **O requisito mora em quem o cumpre.** Cálculo, persistência, rota, coleta e regra do banco são da API. Tela, texto, estado local, envio e tratamento da resposta são do app. O outro lado cita, não copia.
+- **Entrega nos dois repositórios:** uma mudança em cada um, com o mesmo nome. Cada `tasks.md` tem só as tarefas do próprio repositório e diz de qual tarefa do outro depende. Cada uma é arquivada quando a sua parte termina.
+- **Contratos têm um lugar só, aqui:** `openapi.yaml` e `firestore-contract.json` descrevem o que a API publica e o app consome, e o verificador do app os compara com a captura da API. Uma mudança da API que altera o contrato inclui a tarefa de atualizá-los.
+- **O arquivo anterior a 29/12/2026 fica inteiro em `openspec/changes/archive/` do app,** inclusive o das entregas da API.
 
 ## 3. Invariantes de Produto (Zero Regressão)
 
@@ -43,3 +48,4 @@ Esta pasta `openspec/` atua como o **contrato vivo e agnóstico de framework** e
 | `dados-de-mercado-public-and-dumps` | Onda 2 / 3 | Acessos públicos Gov.BR (BCB SGS, Focus, Tesouro Transparente), Curva ETTJ, Fluxo B3, CVM 10 anos, Central de Dumps `.jsonl.zip` e `/marketSnapshots` no Firestore |
 | `explore-fire-and-tax` | Onda 3 | Screener, FIIs, Comparador 4 ativos, Alertas de Preço, Simulador FIRE e IR/DARF |
 | `ai-and-smart-import-export` | Onda 3 | Orquestração IA resiliente (Resumo, Raio-X, Importador XLSX/CSV/JSON) e Exportação multi-formato |
+| `portfolio-client` | Onda 1 | Carga, lançamento, importação, limpeza e apresentação da carteira servida pela API |

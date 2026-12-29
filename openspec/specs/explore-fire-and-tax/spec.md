@@ -210,35 +210,20 @@ O módulo SHALL distinguir ano-calendário e exercício, simulação e obrigaç�
 - **THEN** preservar a proporção entre zero e um sem preenchimento mínimo, identificar o limite exato e impedir margem negativa
 - **AND** solicitar conferência se o arredondamento ocultar diferença em relação a zero ou ao limite, preservando a base de cálculo
 
-### Requirement: Matriz fiscal e contenção de resultados indevidos
-A simulação SHALL distinguir produto sem regra, dado incompleto e zero confirmado, preservando as salvaguardas de renda fixa no relatório e na exportação.
+### Requirement: Relatório fiscal sem conclusão indevida
+A tela, a cópia e a exportação do relatório fiscal SHALL distinguir produto sem regra, dado incompleto e zero confirmado, preservando as salvaguardas de renda fixa.
 
-#### Scenario: Uma carteira contém apenas produtos de renda fixa e Tesouro dos casos de homologação
+#### Scenario: CSV de uma carteira só com renda fixa e Tesouro
 - **WHEN** uma carteira contém apenas produtos de renda fixa e Tesouro dos casos de homologação
-- **THEN** o fluxo mensal de renda variável não cria DARF nem pendência desses produtos e o CSV mantém a separação
+- **THEN** o CSV mantém a separação do fluxo de renda variável
 
 #### Scenario: Um CDB com unidades internas aparece em Bens e Direitos
 - **WHEN** um CDB com unidades internas aparece em Bens e Direitos
 - **THEN** a descrição e a cópia não apresentam unidades ou preço médio e a quantidade anual exportada fica vazia, preservando o lançamento
 
 #### Scenario: Ausência de regra aprovada
-- **WHEN** o exercício escolhido não possui regra homologada para a combinação de classe e modalidade
+- **WHEN** a API informa que não há regra homologada para a combinação
 - **THEN** o relatório sinaliza revisão necessária sem concluir saldo devido, quitação ou isenção
-
-### Requirement: Apuração por exercício e conciliação com informes
-O relatório por exercício SHALL reconciliar operações, créditos, custos e informes por produto e instituição, mantendo incertezas fora de resultados conclusivos.
-
-#### Scenario: O exercício possui duas instituições, operações no mesmo dia e posição encerrada antes de dezembro
-- **WHEN** o exercício possui duas instituições, operações no mesmo dia e posição encerrada antes de dezembro
-- **THEN** a memória explica cada parcela e conserva os documentos de origem e as regras vigentes sem inferir a partir da posição atual
-
-#### Scenario: Faltam histórico, classificação ou regra homologada
-- **WHEN** faltam histórico, classificação ou regra homologada
-- **THEN** o item fica pendente com motivo e não contamina o imposto de outro regime nem indica valor pagável indevido
-
-#### Scenario: Fechamento após venda posterior
-- **WHEN** um título presente em 31 de dezembro é vendido no exercício seguinte
-- **THEN** a posição histórica não desaparece do exercício anterior e sua base é reconciliada com o informe
 
 ### Requirement: Fundamentos, Comparador e indicadores por classe
 O comparador SHALL expor valores comparáveis por período, classe e unidade, impedindo que referências e substitutos recebam pontuação de dados observados.

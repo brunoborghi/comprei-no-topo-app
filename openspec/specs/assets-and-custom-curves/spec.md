@@ -241,7 +241,7 @@ A experiência de Explorar SHALL manter o contexto de pesquisa, distinguir indis
 O `SecurityRaioXPane` no aplicativo Flutter MUST renderizar cabeçalho, faixa de posição, métricas e abas estritamente conforme o `displayProfile` e os campos calculados retornados pelo BFF, proibindo fallbacks sintéticos no cliente (como `dy = 5.5%`, `lpa` ou `vpa` estimados a partir do preço, ou `Score` calculado para classes não elegíveis).
 
 #### Scenario: Raio-X de Renda Fixa ou Previdência / Outros
-- **WHEN** o usuário abre o Raio-X de um ativo com `displayProfile.profileKind == "fixed_income"` (ex.: `RDB-NU-FII` ou `PREV-IFM-B3`)
+- **WHEN** o usuário abre o Raio-X de um ativo com `displayProfile.profileKind == "fixed_income"` (ex.: `RDB-EXEMPLO` ou `PREV-EXEMPLO`)
 - **THEN** o cabeçalho exibe o badge da curva contratada sem preço unitário e sem Score; a faixa de posição exibe **Saldo Bruto** (com **Saldo Líquido estimado**), **Valor Aplicado**, **Rendimento Bruto e Líquido (`R$` e `%`)** e **Curva** (sem `Qtd.`, sem `PM`, sem `YoC`); e apenas a aba `Extrato de Movimentações` é exibida (sem Valuation, Checklist, IA, Múltiplos/DRE ou Proventos)
 
 #### Scenario: Raio-X de Tesouro Direto
@@ -263,10 +263,10 @@ Para ativos com `displayProfile.hasDailyChange == true`, o `SecurityRaioXPane` M
 ### Requirement: Formatação coerente de moeda nativa (`US$` vs `R$`) no Raio-X de Stocks EUA
 Para ativos com `currency == "USD"`, o `SecurityRaioXPane` MUST formatar preço principal, `PM`, `Atual`, `Saldo Nativo` e `Custo Nativo` em dólar (`US$`), exibindo a posição consolidada e o custo convertido em reais (`R$`) com indicação clara do câmbio aplicado.
 
-#### Scenario: Visualização de Stock EUA (`IRS`) no Raio-X
-- **GIVEN** o ativo `IRS` com `currency = "USD"`, `avgPrice = 8.31`, `currentPrice = 11.76`, `fxRate = 5.65` e `balanceBrl = 12251.61`
-- **WHEN** o usuário abre o Raio-X de `IRS`
-- **THEN** `PM` é exibido como `US$ 8,31`, `Atual` é exibido como `US$ 11,76` (nunca `R$ 8,31` ou `R$ 11,76`), e a posição consolidada em reais é exibida em `R$` junto ao retorno real calculado pelo BFF
+#### Scenario: Visualização de Stock EUA (`ACME`) no Raio-X
+- **GIVEN** o ativo `ACME` com `currency = "USD"`, `avgPrice = 8.00`, `currentPrice = 12.00`, `fxRate = 5.00` e `balanceBrl = 6000.00`
+- **WHEN** o usuário abre o Raio-X de `ACME`
+- **THEN** `PM` é exibido como `US$ 8,00`, `Atual` é exibido como `US$ 12,00` (nunca `R$ 8,00` ou `R$ 12,00`), e a posição consolidada em reais é exibida em `R$` junto ao retorno real calculado pelo BFF
 
 ### Requirement: Exibição simultânea de Variação e Rentabilidade (TWR) na Carteira e no Raio-X
 `Meus ativos` e o Raio-X MUST exibir o resultado sobre o custo e a rentabilidade como números distintos, a partir dos campos calculados pela API, sem recalcular TWR no cliente. A origem da rentabilidade de cada ativo MUST seguir `Origem da rentabilidade por ativo`, e a de cada classe, `Rentabilidade da classe pelo resumo gerencial`.
@@ -278,21 +278,6 @@ Para ativos com `currency == "USD"`, o `SecurityRaioXPane` MUST formatar preço 
 #### Scenario: Métricas no Raio-X do ativo
 - **WHEN** o usuário abre o Raio-X de qualquer ativo
 - **THEN** o painel mostra o resultado sobre o custo e a rentabilidade acumulada recebidos da API
-
-### Requirement: Avaliação por classe e produtos personalizados
-A avaliação SHALL expor base, moeda, data e método aplicáveis à classe sem substituir ausência por preço fictício ou saldo presumido.
-
-#### Scenario: Um produto tem saldo manual e outra posição da mesma classe usa curva
-- **WHEN** um produto tem saldo manual e outra posição da mesma classe usa curva
-- **THEN** cada posição explica sua base, data e método e apenas a elegível recebe atualização automática
-
-#### Scenario: O preço do título não foi publicado ou o custo está em moeda diferente do saldo
-- **WHEN** o preço do título não foi publicado ou o custo está em moeda diferente do saldo
-- **THEN** a API não substitui preço por custo nem calcula retorno com moedas incompatíveis
-
-#### Scenario: Duas posições do mesmo emissor
-- **WHEN** dois instrumentos privados têm vencimentos e taxas distintos e um recebe ajuste manual
-- **THEN** a revisão afeta somente o contrato selecionado e conserva a trilha da avaliação anterior
 
 ### Requirement: Origem da rentabilidade por ativo
 `Meus ativos` e o Raio-X MUST exibir a rentabilidade do ativo a partir de `managementScope.instruments` quando o relatório trouxer o bloco, e a partir do acumulado da série estrita quando não trouxer. O app MUST NOT recalcular a rentabilidade nem substituí-la pela variação sobre o custo.

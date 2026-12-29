@@ -85,19 +85,15 @@ Os destinos SHALL explicar termos técnicos no contexto de uso.
 - **THEN** há explicação breve de significado e unidade sem alterar o indicador
 
 ### Requirement: Risco, correlações e sensibilidade a juros
-O cálculo de risco SHALL usar observações temporais comparáveis e indicar amostra e origem em vez de preencher pares desconhecidos com números ilustrativos.
+O app SHALL mostrar amostra e origem do risco, sem preencher pares desconhecidos com números ilustrativos.
 
 #### Scenario: Um par de ativos não tem pontos comuns suficientes
-- **WHEN** um par de ativos não tem pontos comuns suficientes
-- **THEN** a correlação é indisponível com número de observações e não recebe coeficiente ilustrativo
+- **WHEN** a API informa correlação indisponível para um par
+- **THEN** a matriz mostra a indisponibilidade com o número de observações, sem coeficiente ilustrativo
 
 #### Scenario: Um produto não tem duração observada
 - **WHEN** um produto não tem duração observada
 - **THEN** a simulação informa cobertura e hipótese, sem atribuir precisão ou salvar alterações de metas
-
-#### Scenario: Referência sem variância
-- **WHEN** o benchmark permanece constante durante a janela comum
-- **THEN** a estimativa dependente de sua variância é indisponível com explicação, sem erro de divisão
 
 ### Requirement: Risco lido por pergunta
 Risco e metas MUST agrupar os indicadores em concentração, volatilidade e retorno ajustado ao risco. A diversificação MUST mostrar a leitura em palavras com as mesmas faixas da Visão geral. Volatilidade, Sharpe e Beta MUST ser comparados com uma referência na ajuda do indicador e MUST NOT receber juízo como bom, ruim, alto ou baixo.

@@ -1,35 +1,15 @@
-# Tasks: Pendências da carteira
+# Tasks: Pendências da carteira (app)
 
-Ler `proposal.md` e `design.md` desta pasta antes de começar. A Onda 1 e os itens 2.1 a 2.6 são na API (`comprei-no-topo-api`); 2.7 em diante são no app. Cada onda é um PR por repositório. Nenhum ticker, saldo ou valor do titular entra em arquivo versionado.
+Ler `proposal.md` e `design.md` desta pasta antes de começar. As tarefas 1.1 a 2.6 e a 2.12 são da API e estão na mudança de mesmo nome em `comprei-no-topo-api`. A numeração foi mantida. Nenhum ticker, saldo ou valor do titular entra em arquivo versionado.
 
-Aceite comum da API: `dotnet format CompreiNoTopo.sln --verify-no-changes --no-restore`, `node tools/architecture/check.cjs`, build Release sem avisos e testes unitários 100% verdes, sem alterar expectativa existente. Aceite comum do app: `flutter analyze` com 0 problemas, `flutter test` 100% verde, `node tool/architecture/check.cjs` e `node tool/contracts/check.cjs`.
+Aceite comum do app: `flutter analyze` com 0 problemas, `flutter test` 100% verde, `node tool/architecture/check.cjs` e `node tool/contracts/check.cjs`.
 
-## 1. Onda 1 · Proventos e preços que faltam (API)
+## 2. Onda 2 · Pendências honestas
 
-- [x] 1.1 Diagnóstico de D1.0: parcela gêmea, bonificação, brapi ausente e preço diário. Escrever `diagnostico.md` e atualizar a coluna "Estado" de `proposal.md`. Se um achado contrariar o design, ajustar o design antes de seguir.
-- [x] 1.2 Testes de D1.1 e parcelas por data de pagamento no canonicalizador; identificador do calendário com a data de pagamento.
-- [x] 1.3 Testes de D1.2 e versão de reposição no documento de histórico, com expiração escalonada; rótulo sem acento.
-- [x] 1.4 Testes de D1.3: uma consulta ao brapi por ativo por dia, orçamento por reconciliação, falha por fonte, pausa no `429`, formato por ticker e `RecordDate` a partir de `lastDatePrior`.
-- [ ] 1.4a Quando a cota permitir: ler a resposta do brapi para a ação com bonificação e fechar o item 2 de `diagnostico.md`.
-- [x] 1.5 Testes de D1.4 e data de pagamento por evidência e por arquivo importado, com os códigos `payment_date_evidence` e `reference_payment_date`.
-- [x] 1.6 D1.5: `incomeBook.rightsTotal` e `incomeBook.unresolved`; `fire.income.unresolved` pelo histórico inteiro.
-- [x] 1.7 Testes de D1.6 e preço diário de Tesouro e de cripto no retorno diário.
-- [x] 1.8 Contrato: atualizar `openspec/contracts/openapi.yaml` no app com os campos e códigos novos, no mesmo ciclo do PR da API.
-- [ ] 1.9 Aceite comum da API.
-- [ ] 1.10 Depois de publicado e com o pedido do titular: reconciliação e contagem de `design.md` (Validação) em `validacao.md`.
+Depende da Onda 2 da API publicada.
 
-## 2. Onda 2 · Pendências honestas (API e app)
-
-Depende da Onda 1 publicada.
-
-- [ ] 2.1 Testes de D2.1 e contagem só em dia de pregão do mercado do ativo; dia corrente fora.
-- [ ] 2.2 Testes de D2.2 e comparação de proventos com janela de data e tolerância de valor.
-- [ ] 2.3 Testes de D2.3: `known_payments_only` condicional, `tax` só com alíquota maior que zero, `ptax` só no mês da compra, `rdb_gross_cdi` por mês, mapa `evidence`, mês `verified`, `lastPtaxDate` pelo fim da série.
-- [ ] 2.4 Testes de D2.4 e `income_coverage` por ticker e só no período com posição.
-- [ ] 2.5 Contrato: `evidence`, `verified` no retorno diário e a nova leitura de `lastPtaxDate` em `openspec/contracts/openapi.yaml`.
-- [ ] 2.6 Aceite comum da API.
 - [ ] 2.7 App: `ReturnReport` e os modelos leem `incomeBook.unresolved`, `rightsTotal` e `evidence`, tolerando a ausência dos três.
 - [ ] 2.8 App: `PortfolioIssues` conforme D2.5, com testes de unidade para os 90 dias, para a resposta sem `unresolved` e para o atraso de um dia útil.
 - [ ] 2.9 App: textos dos códigos novos em `return_reasons.dart` e do item "Confira o pagamento de proventos"; conferir no Widgetbook os dois grupos da tela.
 - [ ] 2.10 Aceite comum do app.
-- [ ] 2.11 Depois de publicado e com o pedido do titular: reconciliação, contagem final em `validacao.md` e conferência da tela Pendências em produção.
+- [ ] 2.11 Depois de publicado e com o pedido do titular: conferir a tela Pendências em produção, junto com a 2.12 da API.

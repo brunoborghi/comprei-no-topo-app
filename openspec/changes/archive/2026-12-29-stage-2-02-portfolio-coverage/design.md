@@ -6,7 +6,7 @@ FirestorePortfolioRepository.GetSnapshotAsync limita ativos a 500 e transações
 
 [Plano de execução](../2026-12-29-stage-2-01-contracts/plano.md) · [Estrutura de dados](../2026-12-29-stage-2-01-contracts/dados.md)
 
-[Mapa de arquivos e testes](../2026-12-29-stage-2-01-contracts/execucao.md) · [Especificação vigente](../../../specs/portfolio-api-and-persistence/spec.md)
+[Mapa de arquivos e testes](../2026-12-29-stage-2-01-contracts/execucao.md) · `openspec/specs/portfolio-api-and-persistence/spec.md` (hoje em `comprei-no-topo-api`)
 
 ## Goals / Non-Goals
 

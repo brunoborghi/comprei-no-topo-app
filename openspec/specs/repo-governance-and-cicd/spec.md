@@ -1,41 +1,9 @@
 # repo-governance-and-cicd Specification
 
 ## Purpose
-
-Define a segregação operacional entre os repositórios `comprei-no-topo-api`, `comprei-no-topo-app` e `comprei-no-topo-web`, bem como o comportamento das esteiras automatizadas de CI/CD para Cloud Run, Render Static Site e distribuição de APK Android.
+Define as esteiras do `comprei-no-topo-app` (Render Static Site e APK Android), a proteção da branch `main` e as condições da homologação do app. As regras do repositório da API estão na especificação de mesmo nome em `comprei-no-topo-api`.
 
 ## Requirements
-
-### Requirement: Segregação de responsabilidades entre repositórios
-O ecossistema Comprei no Topo MUST manter o backend `.NET 10` exclusivamente na raiz do repositório `comprei-no-topo-api`, remover `backend-dotnet/` do repositório `comprei-no-topo-web` e preservar `comprei-no-topo-app` como cliente Flutter multiplataforma independente.
-
-#### Scenario: Repositório API isolado e compilável
-- **GIVEN** o conteúdo migrado de `backend-dotnet/` na raiz de `comprei-no-topo-api`
-- **WHEN** o build `.NET 10` é executado na raiz de `comprei-no-topo-api`
-- **THEN** o projeto compila e publica sem depender de arquivos de `comprei-no-topo-web`
-
-#### Scenario: Protótipo Web sem backend .NET duplicado
-- **GIVEN** o repositório `comprei-no-topo-web` após a limpeza
-- **WHEN** sua árvore de diretórios é inspecionada
-- **THEN** o diretório `backend-dotnet/` não existe e o protótipo conceitual permanece funcional de forma independente
-
-### Requirement: Deploy automático da API .NET 10 no Google Cloud Run via WIF
-A esteira de CI/CD de `comprei-no-topo-api` MUST autenticar no projeto GCP `comprei-no-topo-api` exclusivamente via Workload Identity Federation (sem chaves JSON estáticas), validar o build `.NET 10` e implantar o serviço no Cloud Run (`us-west2`) preservando segredos no Secret Manager e o contrato de `openspec/contracts/openapi.yaml`.
-
-#### Scenario: Deploy disparado por push na branch main
-- **GIVEN** um commit integrado na branch `main` de `comprei-no-topo-api` com credenciais WIF configuradas
-- **WHEN** o workflow de deploy é executado
-- **THEN** o build `.NET 10` é validado, o deploy no Cloud Run `us-west2` conclui com sucesso e `GET /api/health` responde `200 OK`
-
-#### Scenario: Bloqueio de deploy em falha de build
-- **GIVEN** um commit em `comprei-no-topo-api` com erro de compilação ou teste
-- **WHEN** o workflow de CI/CD é executado
-- **THEN** a etapa de build falha e o deploy no Cloud Run não é iniciado
-
-#### Scenario: Política CORS e segredos preservados no Cloud Run
-- **GIVEN** a aplicação Flutter Web hospedada no Render e os segredos gerenciados no Secret Manager
-- **WHEN** o deploy do serviço Cloud Run é concluído
-- **THEN** `CORS_ALLOWED_ORIGINS` autoriza a origem HTTPS do Render sem wildcard `*`, `FIREBASE_PROJECT_ID` permanece `manifest-camera-vlhpf` e nenhum segredo é gravado em código ou logs
 
 ### Requirement: Deploy automático da aplicação Flutter Web no Render Static Site
 A esteira Web de `comprei-no-topo-app` MUST validar o código Flutter (`analyze` e `test`), compilar o bundle release com `API_BASE_URL` apontando para o Cloud Run e publicar o artefato estático na branch dedicada `deploy/web` para publicação contínua em um Render Static Site com fallback SPA.
@@ -74,12 +42,7 @@ A esteira Android de `comprei-no-topo-app` MUST operar de forma independente da 
 - **THEN** arquivos `*.jks`, `*.keystore` e `key.properties` são ignorados pelo `.gitignore` e o build local continua funcionando com fallback seguro para assinatura debug
 
 ### Requirement: Validação automática de CI em Pull Requests para main
-Cada repositório do ecossistema (`comprei-no-topo-api`, `comprei-no-topo-app` e `comprei-no-topo-web`) MUST executar um workflow dedicado de CI em eventos `pull_request` direcionados à branch `main`, sem disparar deploys de produção durante a validação do PR.
-
-#### Scenario: Pull Request válido na API .NET 10
-- **GIVEN** um Pull Request aberto contra `main` em `comprei-no-topo-api`
-- **WHEN** o workflow `ci-pr.yml` é executado
-- **THEN** `dotnet restore`, `dotnet build -c Release` e `dotnet test` (quando houver projetos de teste) são executados e reportam status check verde sem acionar deploy no Cloud Run
+Os repositórios `comprei-no-topo-app` e `comprei-no-topo-web` MUST executar um workflow dedicado de CI em eventos `pull_request` direcionados à branch `main`, sem disparar deploys de produção durante a validação do PR.
 
 #### Scenario: Pull Request válido no APP Flutter
 - **GIVEN** um Pull Request aberto contra `main` em `comprei-no-topo-app`
@@ -107,7 +70,7 @@ Cada repositório do ecossistema (`comprei-no-topo-api`, `comprei-no-topo-app` e
 - **THEN** a verificação completa é executada e o deploy só prossegue se ela for aprovada
 
 ### Requirement: Proteção da branch main via GitHub Rulesets
-A branch `main` dos repositórios `comprei-no-topo-api`, `comprei-no-topo-app` e `comprei-no-topo-web` MUST ser protegida por um GitHub Ruleset que bloqueia `force-push`, bloqueia exclusão da branch e exige integração via Pull Request com status check de CI aprovado.
+A branch `main` dos repositórios `comprei-no-topo-app` e `comprei-no-topo-web` MUST ser protegida por um GitHub Ruleset que bloqueia `force-push`, bloqueia exclusão da branch e exige integração via Pull Request com status check de CI aprovado.
 
 #### Scenario: Tentativa de force-push ou exclusão da branch main
 - **GIVEN** o Ruleset ativo na branch `main`
@@ -145,21 +108,6 @@ O inventário e o verificador SHALL distinguir contrato publicado, caminho físi
 - **WHEN** a API inclui POST reconcile e PUT valuation mas a cópia do app os omite
 - **THEN** o inventário registra ambos com caminho, autenticação, versão e cliente, sem criar caminhos duplicados
 
-### Requirement: Reconciliação integrada, custo e liberação
-A liberação SHALL exigir evidência de reconciliação, isolamento, custo e reversão por domínio e manter explícitos os impedimentos externos.
-
-#### Scenario: A versão candidata diverge do oráculo, vaza dado privado ou requer despesa nova
-- **WHEN** a versão candidata diverge do oráculo, vaza dado privado ou requer despesa nova
-- **THEN** o domínio afetado não é liberado e há versão anterior ou modo seguro para recuperação
-
-#### Scenario: Uma dependência externa ou validação fiscal não está disponível
-- **WHEN** uma dependência externa ou validação fiscal não está disponível
-- **THEN** o relatório distingue impedido, executado e aprovado por plataforma e produto, sem fechar o item por suposição
-
-#### Scenario: Retorno ao contrato anterior
-- **WHEN** uma geração de projeção falha após registrar uma tentativa confirmada
-- **THEN** a reversão preserva a operação, mantém o acesso ao recibo e impede confirmação duplicada
-
 ### Requirement: Rastreabilidade da homologação integrada por versão
 A homologação SHALL preservar os identificadores dos checklists da etapa 2, das fases de UX e dos riscos registrados após os ensaios, com decisão separada por domínio e plataforma.
 
@@ -170,17 +118,6 @@ A homologação SHALL preservar os identificadores dos checklists da etapa 2, da
 #### Scenario: Ausência de dependência externa
 - **WHEN** faltam ambiente autenticado, dispositivo, fonte, documento ou revisão independente
 - **THEN** o escopo permanece impedido com motivo e condição de retomada, sem herdar aprovação de outro ambiente
-
-### Requirement: Medição comparável e proteção contra promoção insegura
-A candidata SHALL ter integridade, custo, desempenho e reversão avaliados com as mesmas massas e critérios predefinidos.
-
-#### Scenario: Comparação de recuperação e consumo
-- **WHEN** uma nova implementação é comparada com a recuperação segmentada da 23
-- **THEN** a evidência separa tempo por fase, indisponibilidade, alocações, pico de memória e operações de armazenamento, discriminando medição e estimativa
-
-#### Scenario: Divergência ou falha de reversão
-- **WHEN** existe divergência fora da tolerância, exposição privada, nova despesa sem aprovação ou recuperação não demonstrada
-- **THEN** a promoção fica bloqueada e o modo seguro mantém os recibos e as transferências admitidas
 
 ### Requirement: Independência dos aceites financeiro, fiscal e visual
 Cada frente SHALL comprovar suas próprias condições antes da publicação.
