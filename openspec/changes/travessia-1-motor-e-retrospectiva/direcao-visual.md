@@ -71,7 +71,7 @@ Título "Travessia" em display de cartaz. Ao lado, números de resumo com legend
 - Abertura: a renda mensal média em cartaz, com a frase do próximo degrau e "Editar degraus" ao lado.
 - `CntIncomeStairs` em um bloco com borda, com rolagem horizontal abaixo de 900 px. Sobre cada patamar: a situação ("Coberto · mar 2024" ou o percentual), o rótulo em display e o valor por mês.
 - **A altura dos patamares usa escala logarítmica do valor**, para caber do menor degrau à meta. A altura é ordem, não proporção: o valor está sempre escrito. Diga isso na ajuda do bloco.
-- "Bola de neve": uma grade de `CntProgressRing`, um por ativo, com o ticker e a frase "Proventos já somam n% da posição".
+- "Bola de neve": uma grade de `CntProgressRing`, um por ativo, com o ticker e a frase "Proventos já somam n% da posição". Com valores ocultos, o percentual do anel fica mascarado, porque revela a quantidade de cotas; o da frase continua visível.
 
 ### Hábitos (mudança 4)
 

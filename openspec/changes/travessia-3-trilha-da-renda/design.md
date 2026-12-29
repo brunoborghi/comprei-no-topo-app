@@ -88,7 +88,7 @@ Quarta aba de `CntSegmentedTabs`, preguiçosa: **Linha**, **Topos**, **Renda**, 
 3. **Ação "Editar degraus"**: `showCntRightDrawer` a partir de 1200 px e folha inferior abaixo; formulário com `CntFieldWell`, valores em reais com as regras de digitação de `OrderAmounts` (`1.250` são mil duzentos e cinquenta reais).
 4. **Bola de neve**: grade de `CntProgressRing`, um por ativo elegível, ordenada pelo percentual do Magic Number, com o ticker e a frase dos proventos como parte da posição (seção 4). Tocar abre o Raio-X.
 
-Valores ocultos: valores dos degraus, renda média e cotas ficam mascarados; percentuais e datas ficam visíveis.
+Valores ocultos: valores dos degraus, renda média, cotas e o percentual do Magic Number ficam mascarados (`CntProgressRing` com `masked`); os demais percentuais e as datas ficam visíveis. O percentual do Magic Number é a exceção porque, junto com o Magic Number do ativo, revela a quantidade de cotas; é a mesma regra de `CntMagicNumber`.
 
 Estados: sem proventos recebidos ("A trilha começa no primeiro provento"), sem meta e sem degraus próprios (convite a criar), falha de leitura dos degraus próprios (a escada padrão continua, com aviso e "Tentar de novo"), gravando, falha de gravação.
 
