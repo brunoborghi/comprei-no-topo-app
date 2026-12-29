@@ -118,7 +118,7 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 A mudança `marca-travessia` foi arquivada em `openspec/changes/archive/2026-12-29-marca-travessia/` com três tarefas abertas:
 
 - 9: conferir a marca nas molduras grafite do catálogo (`lib/widgetbook/direcao_cume.dart`), que ainda usam as cores do tema claro.
-- 11: ícone adaptativo do Android. Feito na mudança `marca-travessia-android`: o ícone existia e ainda desenhava o logotipo antigo. Falta conferir num aparelho o ícone nas máscaras do lançador, o ícone temático e a abertura.
+- 11: ícone adaptativo do Android. Feito na mudança `marca-travessia-android`, encerrada em `openspec/changes/archive/2026-12-29-marca-travessia-android/`: o ícone existia e ainda desenhava o logotipo antigo. A conferência em aparelho passou para `acessibilidade-em-aparelho`, tarefas 1.5 a 1.7.
 - 12: assinatura com o nome alinhada pela tipografia (`design.md` da mudança). O encaixe está descrito em `marca/README.md`, seção 4, e vale hoje só para os arquivos de fora do app.
 
 Fora das tarefas, por decisão:

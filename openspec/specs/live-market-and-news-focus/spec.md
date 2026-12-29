@@ -265,31 +265,16 @@ O app SHALL identificar o contexto temporal, a cobertura e as limitações dos d
 - **THEN** usar horizontes disponíveis do mesmo boletim e impedir que respostas antigas substituam o intervalo solicitado
 - **AND** evitar projeções semanais artificiais e comparações entre frequências incompatíveis
 
-### Requirement: Cotações, macroeconomia, Focus, Tesouro e fluxo
-Cada série SHALL informar sua própria origem e referência temporal e distinguir estimativa, negociação, observação e coleta.
+### Requirement: Cobertura e horários das notícias e da agenda
+O feed e o calendário SHALL mostrar a cobertura recebida e distinguir publicação, data do evento e coleta.
 
-#### Scenario: Uma única série foi atualizada e as outras usam referência ou estão vencidas
-- **WHEN** uma única série foi atualizada e as outras usam referência ou estão vencidas
-- **THEN** o carimbo recente só vale para a série correspondente e nenhuma referência vira cotação operacional
-
-#### Scenario: Faltam preços de comparação ou dois intervalos têm frequências incompatíveis
-- **WHEN** faltam preços de comparação ou dois intervalos têm frequências incompatíveis
-- **THEN** a variação fica indisponível sem inventar zero, enquanto uma variação medida de zero é mantida
-
-#### Scenario: Mudança de ano no Focus
-- **WHEN** a fonte publica um horizonte posterior a 2029 com apenas três observações semanais
-- **THEN** o novo ano é consultável e o histórico mostra somente as semanas realmente disponíveis
-
-### Requirement: Cobertura das notícias e agenda de eventos
-O feed e o calendário SHALL identificar cobertura por fonte e manter publicação, data do evento e coleta independentes.
-
-#### Scenario: Uma notícia se repete em dois lotes ou um evento aparece sem data
-- **WHEN** uma notícia se repete em dois lotes ou um evento aparece sem data
-- **THEN** há um item por identidade, ausência explícita e acesso ao detalhe sem perder o filtro
+#### Scenario: Detalhe sem perder o filtro
+- **WHEN** a pessoa abre o detalhe de uma notícia ou de um evento sem data
+- **THEN** a ausência da data é explícita e o filtro continua aplicado na volta
 
 #### Scenario: Todas as fontes de uma janela falham
-- **WHEN** todas as fontes de uma janela falham
-- **THEN** a API informa indisponibilidade e a tela oferece recuperação em vez de afirmar que não há eventos
+- **WHEN** a API informa que todas as fontes de uma janela falharam
+- **THEN** a tela oferece recuperação em vez de afirmar que não há eventos
 
 #### Scenario: Separação de horários
 - **WHEN** a manchete foi coletada hoje sem data editorial nem URL de origem
