@@ -12,7 +12,8 @@ class JourneyNextStep extends Equatable {
 
   final String label;
 
-  /// Derivado da meta, como "25% da meta" e "Independência".
+  /// Derivado da meta, como "25% da meta" e "Independência". O texto é o seco
+  /// nas duas vozes.
   final bool fromGoal;
 
   /// Quanto a renda média cobre do degrau, arredondado para baixo: 100 só

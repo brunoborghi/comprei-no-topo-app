@@ -96,6 +96,8 @@ Estados: sem proventos recebidos ("A trilha começa no primeiro provento"), sem 
 
 "Próximo degrau": legenda, o percentual em display, a frase e uma linha fina de progresso com o ponto atual e o ponto do degrau. Tocar leva a `/travessia` na aba Renda. Proventos não pode importar `journey`: o cartão entra como espaço preenchido pela composição em `lib/app`, e some quando não há próximo degrau. O cálculo usa a leitura da carteira que Proventos já tem; os degraus próprios são lidos uma vez por sessão.
 
+Se a leitura dos degraus próprios falhar e não houver leitura anterior confirmada na sessão, o cartão some com o seu espaço, sem aviso: o próximo degrau da meta poderia pular um degrau próprio menor. A aba Renda, que tem onde avisar, continua com a escada da meta e "Tentar de novo" (seção 6). Com a leitura feita e nenhum degrau próprio gravado, o cartão mostra o degrau da meta.
+
 ## 8. Textos (`CntVoiceCopy`)
 
 | Fato | Seco | Descontraído |

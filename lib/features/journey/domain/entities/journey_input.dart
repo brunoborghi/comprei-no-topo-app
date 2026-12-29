@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/dividends/domain/services/income_status.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:equatable/equatable.dart';
@@ -24,6 +25,7 @@ final class JourneyInput extends Equatable {
     required this.complete,
     required DateTime now,
     this.incomeEntriesSince,
+    this.incomeSteps = const [],
   }) : now = DateTime.utc(now.year, now.month, now.day);
 
   final List<PortfolioTransactionEntity> transactions;
@@ -42,6 +44,9 @@ final class JourneyInput extends Equatable {
   /// Quando a origem corta a lista de proventos, o dia do mais antigo que veio.
   /// Até ele podem faltar pagamentos. Nulo, a lista está inteira.
   final DateTime? incomeEntriesSince;
+
+  /// Os degraus da trilha da renda, da meta e próprios.
+  final List<IncomeStep> incomeSteps;
 
   /// A lista de proventos tem todos os pagamentos de [year].
   bool hasIncomeEntriesOf(int year) =>
@@ -84,5 +89,6 @@ final class JourneyInput extends Equatable {
     complete,
     now,
     incomeEntriesSince,
+    incomeSteps,
   ];
 }

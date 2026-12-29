@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
@@ -19,24 +20,34 @@ Object journeyFields(PortfolioView view) => (
   view.snapshot.consolidatedHistory,
   view.snapshot.returnReport,
   view.snapshot.dividendsSummary,
+  view.snapshot.fire?.goal,
   view.snapshot.assets.any((asset) => asset.lacksValuation),
   view.summary?.totalBalanceBrl,
   view.summary?.totalInvestedBrl,
 );
 
-/// Traduz a leitura da carteira para o motor. [now] é o instante atual.
-JourneyPortfolioChanged journeyReading(PortfolioView view, {DateTime? now}) {
+/// Traduz a leitura da carteira para o motor. [now] é o instante atual, e
+/// [ownSteps], os degraus gravados na conta.
+JourneyPortfolioChanged journeyReading(
+  PortfolioView view, {
+  DateTime? now,
+  List<IncomeStep> ownSteps = const [],
+}) {
   final instant = now ?? DateTime.now();
   return JourneyPortfolioChanged(
     ownerId: view.ownerId,
     authenticated: view.isAuthenticated,
     pending: view.pending,
     unavailable: view.unavailable,
-    input: view.summary == null ? null : _input(view, instant),
+    input: view.summary == null ? null : _input(view, instant, ownSteps),
   );
 }
 
-JourneyInput _input(PortfolioView view, DateTime now) {
+JourneyInput _input(
+  PortfolioView view,
+  DateTime now,
+  List<IncomeStep> ownSteps,
+) {
   final snapshot = view.snapshot, dividends = snapshot.dividendsSummary;
   final entries = dividends?.entries ?? const [];
   return JourneyInput(
@@ -63,6 +74,7 @@ JourneyInput _input(PortfolioView view, DateTime now) {
     incomeEntriesSince: entries.length < _entriesLimit
         ? null
         : JourneyInput.dayOf(entries.last.date),
+    incomeSteps: IncomeStep.trail(snapshot.fire?.goal, ownSteps),
     // A leitura só recebe revisão quando a API confirma a cobertura
     // (`coverage.complete`). Sem ela, a história pode estar cortada.
     complete: snapshot.revision != null,

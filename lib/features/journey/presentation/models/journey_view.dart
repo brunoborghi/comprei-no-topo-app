@@ -3,8 +3,12 @@ import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_crossing_span.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_year.dart';
+
+/// O texto que não depende da preferência de tom.
+const dryVoice = CntVoiceCopy();
 
 /// O que a página Travessia mostra, já apurado pelo motor. O catálogo e os
 /// testes visuais o preenchem com os números do protótipo.
@@ -150,6 +154,7 @@ class JourneyMarkView {
       ),
       JourneyKind.heldThroughDrop => voice.heldThroughDrop(_drop(pin)),
       JourneyKind.boughtTheDrop => voice.boughtTheDrop(_drop(pin)),
+      JourneyKind.incomeStep => _stepTitle(pin, voice),
     },
     amountBrl: pin.amountBrl,
     detail: switch (pin.kind) {
@@ -166,6 +171,7 @@ class JourneyMarkView {
       JourneyKind.boughtTheDrop =>
         '${pin.ticker} · '
             '${CntFormat.plural(pin.count ?? 0, 'compra', 'compras')}',
+      JourneyKind.incomeStep => 'Na média de 12 meses',
     },
   );
 
@@ -177,6 +183,13 @@ class JourneyMarkView {
     return rate.contains(RegExp('[1-9]'))
         ? '$rate acima do preço pago'
         : 'no preço pago';
+  }
+
+  /// Nos degraus da meta, o texto é o seco nas duas vozes.
+  static String _stepTitle(JourneyPin pin, CntVoiceCopy voice) {
+    final step = pin.id.split('/').last, label = pin.label ?? 'o degrau';
+    if (step == IncomeStep.wholeGoalId) return CntVoiceCopy.incomeGoal;
+    return (IncomeStep.isGoalId(step) ? dryVoice : voice).incomeStep(label);
   }
 
   /// "Agosto a outubro". Com um mês só, a data já diz qual é.

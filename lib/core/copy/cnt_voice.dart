@@ -77,6 +77,18 @@ final class CntVoiceCopy {
       ? '$missingPct% para se livrar de $label'
       : '${missingPct == 1 ? 'Falta' : 'Faltam'} $missingPct% para $label';
 
+  /// O primeiro mês em que a renda média cobriu o degrau.
+  String incomeStep(String label) =>
+      playful ? '$label agora é por conta da casa' : 'Proventos cobrem $label';
+
+  /// Não depende da preferência.
+  static const incomeGoal = 'Proventos cobrem a meta de independência';
+
+  /// Um degrau já coberto que a renda de hoje não alcança.
+  String lapsedStep(int pct) => playful
+      ? 'Já pagou. Deu uma escorregada · $pct%'
+      : 'Já coberto, hoje em $pct%';
+
   /// Não depende da preferência.
   static const missingPage = 'Página não encontrada.';
 

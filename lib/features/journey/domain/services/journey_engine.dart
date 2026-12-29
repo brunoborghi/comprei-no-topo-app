@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_tops.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/services/income_trail.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
@@ -38,6 +39,7 @@ abstract final class JourneyEngine {
         ..._incomeRecords(input),
         if (start != null) ..._anniversaries(start.date, input.now),
         for (final asset in tops) ..._tops(asset),
+        ..._incomeSteps(input),
       ]..sort((a, b) {
         final byDate = a.date.compareTo(b.date);
         if (byDate != 0) return byDate;
@@ -154,6 +156,23 @@ abstract final class JourneyEngine {
         // O mês corrente ainda não terminou.
         date: end.isAfter(now) ? now : end,
         amountBrl: point.total,
+      );
+    }
+  }
+
+  /// A primeira vez que a renda média cobriu cada degrau. Se ela cair depois, o
+  /// marco continua.
+  static Iterable<JourneyPin> _incomeSteps(JourneyInput input) sync* {
+    if (input.incomeSteps.isEmpty) return;
+    final trail = IncomeTrail(input);
+    for (final step in input.incomeSteps) {
+      final date = trail.coveredAt(step);
+      if (date == null) continue;
+      yield JourneyPin(
+        id: 'income-step/${step.id}',
+        kind: JourneyKind.incomeStep,
+        date: date,
+        label: step.label,
       );
     }
   }
