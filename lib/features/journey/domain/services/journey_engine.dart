@@ -1,0 +1,191 @@
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_pin.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
+
+/// Um mês com saldo. [index] conta os meses desde o ano zero.
+typedef KnownBalance = ({
+  int index,
+  DateTime date,
+  double wealth,
+
+  /// Superou todos os meses anteriores.
+  bool summit,
+});
+
+/// Tira os marcos da história da carteira. Função pura: a mesma leitura dá os
+/// mesmos marcos. Nenhum marco nasce de rentabilidade nem de número de
+/// operações.
+abstract final class JourneyEngine {
+  /// Antes disto, quase todo mês seria novo topo ou recorde.
+  static const _balancesBeforeSummit = 3, _monthsBeforeRecord = 6;
+
+  static List<JourneyPin> pins(JourneyInput input) {
+    // Sem a história inteira não há "primeiro" nem "recorde".
+    if (!input.complete) return const [];
+    final start = _start(input);
+    return List.unmodifiable(
+      <JourneyPin>[
+        ?start,
+        ?_firstIncome(input),
+        ..._summits(input),
+        ..._incomeRecords(input),
+        if (start != null) ..._anniversaries(start.date, input.now),
+      ]..sort((a, b) {
+        final byDate = a.date.compareTo(b.date);
+        return byDate != 0 ? byDate : a.kind.index.compareTo(b.kind.index);
+      }),
+    );
+  }
+
+  static JourneyPin? _start(JourneyInput input) {
+    final purchases = input.settled.where(
+      (row) => row.$2.type == TransactionType.compra,
+    );
+    if (purchases.isEmpty) return null;
+    final day = purchases
+        .map((row) => row.$1)
+        .reduce((a, b) => b.isBefore(a) ? b : a);
+    final tickers = {
+      for (final (date, tx) in purchases)
+        if (date == day) (tx.ticker ?? '').trim().toUpperCase(),
+    };
+    return JourneyPin(
+      id: 'start',
+      kind: JourneyKind.start,
+      date: day,
+      ticker: tickers.length == 1 && tickers.single.isNotEmpty
+          ? tickers.single
+          : null,
+    );
+  }
+
+  static JourneyPin? _firstIncome(JourneyInput input) {
+    // Com a lista cortada, o mais antigo que veio não é o primeiro.
+    if (input.incomeEntriesSince != null) return null;
+    final received = input.received.where((entry) => entry.totalBrl > 0);
+    if (received.isEmpty) return null;
+    final first = received.reduce((a, b) {
+      final byDay = b.day.compareTo(a.day);
+      return byDay < 0 || byDay == 0 && b.ticker.compareTo(a.ticker) < 0
+          ? b
+          : a;
+    });
+    return JourneyPin(
+      id: 'first-income',
+      kind: JourneyKind.firstIncome,
+      date: first.day,
+      ticker: first.ticker.isEmpty ? null : first.ticker,
+    );
+  }
+
+  /// Os meses com saldo, em ordem. Mês sem saldo é lacuna: fica fora e não
+  /// quebra nem cria sequência.
+  static List<KnownBalance> balances(Iterable<MonthBalance> months) {
+    final known = [
+      for (final point in months)
+        if ((ManagementReport.monthIndex(point.month), point.wealth)
+            case (final index?, final wealth?) when wealth.isFinite)
+          (index: index, date: _closing(index, point.date), wealth: wealth),
+    ]..sort((a, b) => a.index.compareTo(b.index));
+    var top = double.negativeInfinity;
+    return [
+      for (final (i, point) in known.indexed)
+        () {
+          final above = point.wealth > top;
+          if (above) top = point.wealth;
+          return (
+            index: point.index,
+            date: point.date,
+            wealth: point.wealth,
+            summit: above && i >= _balancesBeforeSummit,
+          );
+        }(),
+    ];
+  }
+
+  /// Topos seguidos viram um marco só, no último mês da sequência.
+  static Iterable<JourneyPin> _summits(JourneyInput input) sync* {
+    final run = <KnownBalance>[];
+    JourneyPin close() => JourneyPin(
+      id: 'summit/${_month(run.last.index)}',
+      kind: JourneyKind.wealthSummit,
+      date: run.last.date,
+      since: run.length > 1 ? run.first.date : null,
+      count: run.length,
+    );
+    for (final point in balances(input.balances)) {
+      if (point.summit) {
+        run.add(point);
+      } else if (run.isNotEmpty) {
+        yield close();
+        run.clear();
+      }
+    }
+    if (run.isNotEmpty) yield close();
+  }
+
+  static Iterable<JourneyPin> _incomeRecords(JourneyInput input) sync* {
+    final now = input.now, current = now.year * 12 + now.month - 1;
+    final months = [
+      for (final point in input.incomeMonths)
+        if (ManagementReport.monthIndex(point.month) case final index?
+            when index <= current && point.total.isFinite && point.total > 0)
+          (index: index, total: point.total),
+    ]..sort((a, b) => a.index.compareTo(b.index));
+    var best = 0.0;
+    for (final point in months) {
+      if (point.total <= best) continue;
+      best = point.total;
+      if (point.index - months.first.index < _monthsBeforeRecord) continue;
+      final end = _closing(point.index, null);
+      yield JourneyPin(
+        id: 'income-record/${_month(point.index)}',
+        kind: JourneyKind.incomeRecord,
+        // O mês corrente ainda não terminou.
+        date: end.isAfter(now) ? now : end,
+        amountBrl: point.total,
+      );
+    }
+  }
+
+  static Iterable<JourneyPin> _anniversaries(
+    DateTime start,
+    DateTime now,
+  ) sync* {
+    for (var n = 1; ; n++) {
+      final date = addMonths(start, n * 12);
+      if (date.isAfter(now)) return;
+      yield JourneyPin(
+        id: 'anniversary/$n',
+        kind: JourneyKind.anniversary,
+        date: date,
+        count: n,
+      );
+    }
+  }
+
+  /// O mesmo dia, [months] depois, ou o último do mês quando ele não existe: 29
+  /// de fevereiro vira 28.
+  static DateTime addMonths(DateTime day, int months) {
+    final last = DateTime.utc(day.year, day.month + months + 1, 0);
+    return last.day <= day.day
+        ? last
+        : DateTime.utc(last.year, last.month, day.day);
+  }
+
+  /// Meses completos de [from] a [to].
+  static int monthsBetween(DateTime from, DateTime to) {
+    if (to.isBefore(from)) return 0;
+    final months = (to.year - from.year) * 12 + to.month - from.month;
+    return addMonths(from, months).isAfter(to) ? months - 1 : months;
+  }
+
+  static DateTime _closing(int index, DateTime? date) => date == null
+      ? DateTime.utc(index ~/ 12, index % 12 + 2, 0)
+      : DateTime.utc(date.year, date.month, date.day);
+
+  static String _month(int index) =>
+      '${index ~/ 12}-${'${index % 12 + 1}'.padLeft(2, '0')}';
+}
