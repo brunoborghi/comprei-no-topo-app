@@ -206,10 +206,9 @@ class CntColors extends ThemeExtension<CntColors> {
 
   static const _otherClasses = 'Previdência / Outros';
 
-  /// Gradiente e ponto do logotipo. Não são usados fora da marca.
-  static const Color brandGradStart = Color(0xFF8B5CF6);
-  static const Color brandGradEnd = Color(0xFF5B21B6);
-  static const Color brandPeakDot = Color(0xFFE9D5FF);
+  /// Rosa do alfinete do logotipo sobre fundo claro. As outras tintas da
+  /// marca vêm do tema. Não é usado fora dela.
+  static const Color brandPinOnLight = Color(0xFFE8455E);
 
   /// Borda na cor de um tom, em selo de contorno e zona de risco.
   Color toneBorder(Color ink) => ink.withValues(alpha: .4);

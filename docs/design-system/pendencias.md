@@ -36,6 +36,16 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 | Raio-X de ação dos EUA | A linha da cotação termina em "BRL" com o preço em dólar. Conferir com a API real |
 | Proventos com valores ocultos | A seção "Proventos de stocks" some inteira |
 
+## Logotipo Travessia (mudança `logo-travessia`, 29/12/2026)
+
+| Item | Situação |
+|---|---|
+| Imagens de referência | A marca aparece em `marca/cnt_brand_mark` e em toda prancha com a moldura ou a entrada. As imagens novas saem do artefato `golden-diff` do CI |
+| Ícone no aparelho | Conferir o ícone adaptativo e o monocromático num Android real, e o conjunto do iOS num iPhone |
+| Ícone alternativo violeta | O arquivo existe em `marca/icone-violeta.svg`. Trocar de ícone no iOS pede `CFBundleAlternateIcons` e uma tela: não foi feito |
+| Abertura no iOS | `LaunchImage` continua vazia, com o fundo `#0E0E12`. A marca só aparece quando o Flutter assume |
+| Assinatura horizontal | No app é uma linha com a marca e o nome. O encaixe fino na tipografia, descrito em `marca/README.md` 4, vale para os arquivos de fora do app |
+
 ## Backend e contrato
 
 **Campos que a API tem e o app não lê**

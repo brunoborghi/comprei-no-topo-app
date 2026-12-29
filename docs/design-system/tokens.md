@@ -119,6 +119,8 @@ Contraste medido (texto sobre `card`): primário 15,5 e 17,3. Secundário 9,1 e 
 | `focusOnChrome` **N** | `#C6B9FE` | `#5D25B8` | Substitui `chromeAccent` no anel |
 | `selection` **N** | primary 28% | primary 20% | Seleção de texto |
 
+**Logotipo.** `CntBrandMark` lê `primary`, `pin` e `textPrimary` do tema. A única cor própria é `CntColors.brandPinOnLight` (`#E8455E`), o alfinete sobre fundo claro. `brandGradStart`, `brandGradEnd` e `brandPeakDot`, do logotipo anterior, foram removidos. As cores das versões que ficam fora do app estão em [marca/README.md](marca/README.md).
+
 ### 3.3 Moldura
 
 | Campo | Escuro | Claro |

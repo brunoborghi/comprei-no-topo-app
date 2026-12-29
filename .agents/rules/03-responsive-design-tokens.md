@@ -7,7 +7,7 @@ description: Identidade visual Flutter do Comprei no Topo (a linha e o alfinete,
 
 > O Flutter lidera a identidade visual. `openspec/contracts/design-tokens.json` (4.0.0) é gerado do tema e traz todos os valores. Esta regra explica como usá-los. Em widgets, leia `context.cnt`, `context.cntText`, `context.cntDensity`, `context.cntChart` e as constantes de `lib/core/theme/cnt_tokens.dart`.
 
-A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimônio, o alfinete da compra, o nível do topo tracejado e o ponto de chegada. O gradiente `#8B5CF6` -> `#5B21B6` fica restrito ao logotipo (`CntBrandMark`).
+A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimônio, o alfinete da compra, o nível do topo tracejado e o ponto de chegada. O logotipo é o símbolo Travessia (`CntBrandMark`), definido em `docs/design-system/marca/README.md`: a linha, o alfinete da compra e o topo antigo, direto sobre a superfície. Não há gradiente no produto.
 
 ---
 

@@ -501,7 +501,7 @@ class _HeroCopy extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CntBrandMark(size: phone ? 34 : 40),
+                  CntBrandMark(size: phone ? 34 : 40, colors: c),
                   const SizedBox(width: CntSpace.x3),
                   Text(
                     'Comprei no Topo',
