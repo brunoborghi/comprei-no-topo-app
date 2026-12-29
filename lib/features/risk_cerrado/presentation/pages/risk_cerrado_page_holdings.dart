@@ -26,6 +26,29 @@ Widget _noteColumns({
   );
 }
 
+/// O ativo pelo código e pela empresa. A classe fica na cor e no leitor de tela,
+/// e aparece por escrito quando não há outro nome.
+class _RiskAsset extends StatelessWidget {
+  const _RiskAsset(this.item);
+  final CerradoAssetAllocation item;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = item.assetClass.label, name = item.name.trim();
+    final named = name.isNotEmpty && name != item.ticker;
+    final cell = CntAssetCell(
+      ticker: item.ticker,
+      name: named ? name : kind,
+      accentColor: context.cnt.assetClassColor(kind),
+    );
+    return named
+        ? MergeSemantics(
+            child: Semantics(label: kind, child: cell),
+          )
+        : cell;
+  }
+}
+
 class _CerradoRow extends StatelessWidget {
   const _CerradoRow({
     super.key,
@@ -47,19 +70,21 @@ class _CerradoRow extends StatelessWidget {
     final t = context.cntText;
     final color = context.cnt.assetClassColor(item.assetClass.label);
     String percent(double value) => CntFormat.percent(value, decimals: 1);
-    final asset = CntAssetCell(
-      ticker: item.ticker,
-      name: item.assetClass.label,
-      accentColor: color,
-    );
-    final note = CntSliderField(
-      label: 'Nota',
-      min: 1,
-      max: 10,
-      divisions: 9,
-      value: item.score.toDouble(),
-      format: (v) => '${v.round()}/10',
-      onChangeEnd: (v) => onNoteChanged(v.round()),
+    final asset = _RiskAsset(item);
+    // O nome do controle diz de qual ativo é a nota.
+    final note = MergeSemantics(
+      child: Semantics(
+        label: item.ticker,
+        child: CntSliderField(
+          label: 'Nota',
+          min: 1,
+          max: 10,
+          divisions: 9,
+          value: item.score.toDouble(),
+          format: (v) => '${v.round()}/10',
+          onChangeEnd: (v) => onNoteChanged(v.round()),
+        ),
+      ),
     );
     final weight = Column(
       mainAxisSize: MainAxisSize.min,
@@ -125,7 +150,7 @@ class _CerradoRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: CntSpace.x1_5,
               children: [
-                Text('Desvio', style: t.caption),
+                Text(CntTerm.desvioDaMeta.shortLabel, style: t.caption),
                 gap,
               ],
             ),

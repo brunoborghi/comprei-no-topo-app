@@ -2,7 +2,6 @@ part of 'risk_cerrado_page.dart';
 
 extension _Layout on _RiskCerradoViewState {
   Widget _content(BuildContext context) {
-    final t = context.cntText;
     final portfolio = context.select(
       (PortfolioFeed b) => (
         readFailed: b.state.readFailed,
@@ -15,6 +14,7 @@ extension _Layout on _RiskCerradoViewState {
         classTargets: b.state.snapshot.classTargets,
         returnReport: b.state.snapshot.returnReport,
         drawdown: b.state.snapshot.maxDrawdown,
+        quotedAt: b.state.lastQuotesUpdatedAt,
         summary: b.state.summary,
         ownerId: b.state.ownerId,
         isAuthenticated: b.state.isAuthenticated,
@@ -27,12 +27,15 @@ extension _Layout on _RiskCerradoViewState {
         portfolio.status == PortfolioLoadStatus.loading ||
         portfolio.status == PortfolioLoadStatus.initial ||
         portfolio.status == PortfolioLoadStatus.refreshing;
+    void retry() => context.read<PortfolioRefresh>().retry(
+      context.read<PortfolioFeed>().state,
+    );
+    final quotedAt = portfolio.quotedAt;
     Widget recovery(bool stale) => CntLoadFailure(
       subject: 'a carteira',
       stale: stale,
-      onRetry: () => context.read<PortfolioRefresh>().retry(
-        context.read<PortfolioFeed>().state,
-      ),
+      staleSince: quotedAt == null ? null : CntFormat.dateTimeBr(quotedAt),
+      onRetry: retry,
     );
     final report = context.select((RiskCerradoBloc bloc) => bloc.state.summary);
     final rows = context.select(
@@ -44,6 +47,7 @@ extension _Layout on _RiskCerradoViewState {
     final empty = portfolio.empty && !loading && !failed;
     if (summary == null && failed) {
       return CntPageScaffold(
+        fill: true,
         status: CntPageStatus.error,
         error: recovery(false),
         body: const [],
@@ -75,7 +79,7 @@ extension _Layout on _RiskCerradoViewState {
             ),
     ];
     // Fica montado nas outras abas, para não perder a edição.
-    final goals = _goalsOpened && portfolio.summary != null
+    final goals = _goalsOpened && portfolio.summary != null && !empty
         ? ExcludeFocus(
             excluding: !targets,
             child: Offstage(
@@ -91,6 +95,8 @@ extension _Layout on _RiskCerradoViewState {
           )
         : null;
     return CntPageScaffold(
+      fill: true,
+      notice: CntOfflineNotice(onRetry: retry),
       controller: _scroll,
       tabs: CntUnderlineTabs<_Tab>.labels(
         expand: false,
@@ -98,18 +104,6 @@ extension _Layout on _RiskCerradoViewState {
         onChanged: _chooseTab,
         items: _riskTabs,
       ),
-      controls: summary == null || empty
-          ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: CntSpace.x2,
-              children: [
-                Text('Patrimônio', style: t.label),
-                Flexible(
-                  child: CntAmount(totalBalanceBrl, size: CntAmountSize.body),
-                ),
-              ],
-            ),
       lead: [
         if (GoRouter.maybeOf(context) != null &&
             context.findAncestorWidgetOfExactType<AppShell>() == null)
@@ -118,7 +112,7 @@ extension _Layout on _RiskCerradoViewState {
           recovery(true)
         else if (loading && summary != null)
           const CntRefreshMark(),
-        if (targets && portfolio.summary == null && summary != null)
+        if (targets && portfolio.summary == null && summary != null && !empty)
           const CntEmptyState(
             kind: CntEmptyKind.unavailable,
             size: CntStateSize.section,
@@ -132,7 +126,7 @@ extension _Layout on _RiskCerradoViewState {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ?goals,
-            if (_tab == _Tab.risk && empty)
+            if (empty)
               portfolio.closed
                   ? const CntClosedPortfolioState()
                   : const CntEmptyPortfolioState(
@@ -158,9 +152,27 @@ extension _Layout on _RiskCerradoViewState {
                   _Tab.stress => 'Simulador de estresse',
                   _ => 'Metas de alocação',
                 },
-                loadingPlaceholder: const CntShapedSkeleton.table(
-                  columns: [3, 3, 2],
-                ),
+                loadingPlaceholder: switch (_tab) {
+                  _Tab.notes => const CntShapedSkeleton.table(
+                    columns: [3, 4, 4, 2, 3],
+                  ),
+                  _Tab.stress => const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: CntSpace.x6,
+                    children: [
+                      CntShapedSkeleton.table(columns: [1, 1, 1], rows: 2),
+                      CntBone(1, CntSize.progress),
+                    ],
+                  ),
+                  _ => const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: CntSpace.x5,
+                    children: [
+                      CntBone(1, CntSize.progress),
+                      CntShapedSkeleton.table(columns: [4, 2, 5, 2, 3]),
+                    ],
+                  ),
+                },
                 child: const SizedBox.shrink(),
               )
             else if (_tab == _Tab.stress)
@@ -203,62 +215,116 @@ extension _Layout on _RiskCerradoViewState {
     required List<CntDriftItem> drift,
     required MaxDrawdown? drawdown,
   }) {
-    final gap = context.cntDensity.sectionGap;
-    final comparisons = [
-      if (summary != null && rows.isNotEmpty) ...[
-        _exposure(context, rows),
-        if (drift.isNotEmpty)
-          CntSectionCard(
-            title: 'Diferença da meta',
-            footer: CntButton.quiet(
-              label: 'Ver metas',
-              size: CntControlSize.sm,
-              onPressed: () => _selectTab(_Tab.targets),
-            ),
-            child: CntDriftChart(items: drift),
-          ),
-      ],
-    ];
+    Widget waiting(String title, Widget placeholder) => CntSectionCard(
+      title: title,
+      loadingPlaceholder: placeholder,
+      child: const SizedBox.shrink(),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: gap,
+      spacing: context.cntDensity.sectionGap,
       children: [
         RiskKpiStrip(summary: summary, estimate: estimate, drawdown: drawdown),
-        if (comparisons.length == 2)
-          LayoutBuilder(
-            builder: (context, box) =>
-                box.maxWidth >= MediaQuery.textScalerOf(context).scale(900)
-                ? CntEqualHeightRow(gap: CntSpace.x6, children: comparisons)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: gap,
-                    children: comparisons,
-                  ),
+        if (summary == null)
+          // As seções guardam o lugar enquanto a leitura carrega.
+          _riskGrid(
+            context,
+            classes: 0,
+            exposure: waiting(
+              'Maiores exposições',
+              const CntShapedSkeleton.table(columns: [3, 4, 2]),
+            ),
+            drift: waiting(
+              CntTerm.desvioDaMeta.label,
+              const CntShapedSkeleton.table(columns: [2, 4, 2]),
+            ),
+            correlation: waiting(
+              'Correlação entre classes',
+              CntShapedSkeleton.grid(columns: 6, rows: 5, height: 260),
+            ),
+            observations: ({required open}) => waiting(
+              'Amostras por classe e ativo',
+              const CntShapedSkeleton.table(columns: [3, 2]),
+            ),
           )
         else
-          ...comparisons,
-        // As seções guardam o lugar enquanto a leitura carrega.
-        if (summary == null) ...[
-          const CntSectionCard(
-            title: 'Maiores exposições',
-            loadingPlaceholder: CntShapedSkeleton.table(columns: [3, 4, 2]),
-            child: SizedBox.shrink(),
+          _riskGrid(
+            context,
+            classes: _compared(summary).length,
+            exposure: rows.isEmpty ? null : _exposure(context, rows),
+            drift: rows.isEmpty || drift.isEmpty
+                ? null
+                : CntSectionCard(
+                    title: CntTerm.desvioDaMeta.label,
+                    footer: CntButton.quiet(
+                      label: 'Ver metas',
+                      size: CntControlSize.sm,
+                      onPressed: () => _selectTab(_Tab.targets),
+                    ),
+                    child: CntDriftChart(
+                      title: '${CntTerm.desvioDaMeta.label} por classe',
+                      items: drift,
+                    ),
+                  ),
+            correlation: _correlation(context, summary),
+            observations: ({required open}) =>
+                _RiskObservations(summary: summary, open: open),
           ),
-          CntSectionCard(
-            title: 'Correlação entre classes',
-            loadingPlaceholder: CntShapedSkeleton.grid(
-              columns: 6,
-              rows: 5,
-              height: 260,
-            ),
-            child: const SizedBox.shrink(),
-          ),
-        ],
-        if (summary != null) ...[
-          _correlation(context, summary),
-          _RiskObservations(summary: summary),
-        ],
       ],
+    );
+  }
+
+  /// Quatro blocos em até três colunas. A coluna tem a largura que a grade de
+  /// correlação de [classes] pede. Antes disso, só os dois primeiros, mais
+  /// estreitos, dividem a linha.
+  Widget _riskGrid(
+    BuildContext context, {
+    required int classes,
+    required Widget? exposure,
+    required Widget? drift,
+    required Widget correlation,
+    required Widget Function({required bool open}) observations,
+  }) {
+    // Meia área de 900: o que exposições e desvio pedem para ficar em par.
+    const pair = 438.0;
+    final padding = context.cntDensity.cardPadding * 2;
+    final least = math.max(pair, _matrixWidth(classes) + padding);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = CntFlowGrid.columnsFor(
+          box.maxWidth,
+          minItemWidth: MediaQuery.textScalerOf(context).scale(least),
+          maxColumns: 3,
+        );
+        final first = [
+          if (exposure != null)
+            KeyedSubtree(key: const ValueKey('exposicoes'), child: exposure),
+          if (drift != null)
+            KeyedSubtree(key: const ValueKey('desvio'), child: drift),
+        ];
+        final count = first.length + 2;
+        return CntFlowGrid(
+          minItemWidth: least,
+          maxColumns: 3,
+          fillLastRow: true,
+          children: [
+            if (columns == 1 && first.length == 2)
+              CntFlowGrid(
+                key: const ValueKey('par'),
+                minItemWidth: pair,
+                children: first,
+              )
+            else
+              ...first,
+            KeyedSubtree(key: const ValueKey('correlacao'), child: correlation),
+            KeyedSubtree(
+              key: const ValueKey('amostras'),
+              // Fechada ao lado da grade, deixaria um card vazio.
+              child: observations(open: columns > 1 && count % columns != 1),
+            ),
+          ],
+        );
+      },
     );
   }
 }

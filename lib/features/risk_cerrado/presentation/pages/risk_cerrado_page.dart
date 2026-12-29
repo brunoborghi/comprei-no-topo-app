@@ -8,6 +8,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_meter.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -62,9 +64,9 @@ part 'risk_cerrado_page_notes.dart';
 enum _Tab { risk, targets, notes, stress }
 
 enum _StressScenario {
-  mild('Queda −10%', -0.10),
-  moderate('Queda −20%', -0.20),
-  severe('Crise −30%', -0.30),
+  mild('Queda de 10%', -0.10),
+  moderate('Queda de 20%', -0.20),
+  severe('Crise de 30%', -0.30),
   selicShock('Selic +2 p.p.', 0);
 
   const _StressScenario(this.label, this.equityShock);
@@ -149,7 +151,9 @@ class RiskKpiStrip extends StatelessWidget {
       value: number(summary?.top3ConcentrationPct, percent: true),
       caption: 'Três maiores posições',
     );
+    // A resposta da aba: o único destaque.
     final where = CntSectionCard(
+      tone: CntCardTone.featured,
       title: 'Concentração',
       child: LayoutBuilder(
         builder: (context, box) =>
@@ -173,6 +177,7 @@ class RiskKpiStrip extends StatelessWidget {
       title: 'Volatilidade',
       child: CntStatStrip(
         minItemWidth: 138,
+        maxItemWidth: CntStatStrip.itemMax,
         children: [
           metric(
             term: CntTerm.oscilacao,
@@ -217,6 +222,7 @@ class RiskKpiStrip extends StatelessWidget {
       title: 'Retorno ajustado ao risco',
       child: CntStatStrip(
         minItemWidth: 138,
+        maxItemWidth: CntStatStrip.itemMax,
         children: [
           metric(
             term: CntTerm.retornoPeloRisco,
@@ -249,7 +255,11 @@ class RiskKpiStrip extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) =>
           box.maxWidth >= MediaQuery.textScalerOf(context).scale(1040)
-          ? CntEqualHeightRow(gap: CntSpace.x6, children: [where, readings])
+          ? CntEqualHeightRow(
+              gap: CntSpace.x6,
+              flexes: const [1, 2],
+              children: [where, readings],
+            )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: context.cntDensity.sectionGap,
