@@ -100,20 +100,20 @@ void main() {
       final painter = find.byType(CustomPaint);
       await tester.pumpWidget(mark());
       for (var cycle = 0; cycle < 3; cycle++) {
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 200));
         expect(painter, paintsExactlyCountTimes(#drawPath, 1));
         expect(painter, paintsExactlyCountTimes(#drawCircle, 0));
-        await tester.pump(const Duration(milliseconds: 700));
-        expect(painter, paints..circle(color: CntColors.brandPeakDot));
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(painter, paints..circle(color: CntColors.dark.pin));
         await tester.pump(const Duration(milliseconds: 200));
       }
       await tester.pumpWidget(mark(reduced: true));
-      expect(painter, paints..circle(color: CntColors.brandPeakDot));
+      expect(painter, paints..circle(color: CntColors.dark.pin));
       expect(tester.binding.transientCallbackCount, 0);
       await tester.pumpWidget(mark());
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpWidget(mark(loading: false));
-      expect(painter, paints..circle(color: CntColors.brandPeakDot));
+      expect(painter, paints..circle(color: CntColors.dark.pin));
       expect(tester.binding.transientCallbackCount, 0);
     },
   );

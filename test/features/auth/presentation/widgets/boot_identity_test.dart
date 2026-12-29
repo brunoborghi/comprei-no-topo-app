@@ -49,7 +49,7 @@ void main() {
     matching: find.byType(CustomPaint),
   );
 
-  testWidgets('startup redraws the line, area and peak while it waits', (
+  testWidgets('startup redraws the line, pin and valley while it waits', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -57,17 +57,17 @@ void main() {
     );
     expect(tester.getSize(markPaint()), const Size.square(112));
     expect(markPaint(), paintsExactlyCountTimes(#drawPath, 0));
+    expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
+    // A linha sobe até o topo e o alfinete marca a compra.
     await tester.pump(const Duration(milliseconds: 300));
     expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 2));
-    expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
-    // Passado o ciclo de 1200 ms, a linha recomeça sem o ponto do topo.
-    await tester.pump(const Duration(milliseconds: 550));
+    expect(markPaint(), paints..circle(color: CntColors.light.pin));
+    // No vale, a hachura entra recortada e o alfinete já assentou.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(markPaint(), paintsExactlyCountTimes(#clipPath, 1));
+    expect(markPaint(), paints..circle(radius: 4.7 * 1.75));
+    // Passado o ciclo de 1200 ms, a linha recomeça sem o alfinete.
+    await tester.pump(const Duration(milliseconds: 450));
     expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
     expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
     await pumpLoading(tester);
@@ -124,7 +124,7 @@ void main() {
     expect(scaffold.backgroundColor, CntColors.dark.canvas);
     expect(find.text('Preparando sua carteira...'), findsOneWidget);
     expect(find.text('#120E20'), findsNothing);
-    expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));
+    expect(markPaint(), paints..circle(color: CntColors.dark.pin));
     expect(tester.binding.transientCallbackCount, 0);
   });
 }
