@@ -1,4 +1,6 @@
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/ai_journey_note_check.dart';
 
 /// DTOs aligned 1:1 with `openspec/contracts/openapi.yaml` (`/api/ai/*`).
 final class AiStatusModel {
@@ -80,10 +82,32 @@ final class AiAssetAnalysisModel {
   }
 }
 
+/// `journey` do pedido do boletim. O que não se sabe não vai.
+Map<String, dynamic> journeyDigestJson(JourneyDigest digest) => {
+  'pins': [
+    for (final pin in digest.pins)
+      {
+        'kind': pin.kind,
+        'date': pin.date.toIso8601String().substring(0, 10),
+        'ticker': ?pin.ticker,
+        'pct': ?pin.pct,
+        'count': ?pin.count,
+      },
+  ],
+  'crossing': ?digest.crossing,
+  'overcome': ?digest.overcome,
+  'streakMonths': ?digest.streakMonths,
+  'nextStepPct': ?digest.nextStepPct,
+  'playful': digest.playful,
+};
+
 final class AiMarketBriefingModel {
-  const AiMarketBriefingModel({required this.entity});
+  const AiMarketBriefingModel({required this.entity, this.noteIssue});
 
   final AiMarketBriefingEntity entity;
+
+  /// Por que a nota recebida foi descartada. O boletim continua válido.
+  final AiJourneyNoteIssue? noteIssue;
 
   factory AiMarketBriefingModel.fromJson(Map<String, dynamic> json) {
     final body = _content(json, 'briefing');
@@ -97,7 +121,9 @@ final class AiMarketBriefingModel {
       throw const FormatException('Sentimento de mercado inválido');
     }
     final metadata = identical(body, json) ? body : {...json, ...body};
+    final (:note, :issue) = checkAiJourneyNote(body['journeyNote']);
     return AiMarketBriefingModel(
+      noteIssue: issue,
       entity: AiMarketBriefingEntity(
         headline: _text(body['headline']),
         summary: _text(body['summary']),
@@ -109,6 +135,7 @@ final class AiMarketBriefingModel {
         model: _text(metadata['model']),
         usedFallback: _flag(metadata, 'usedFallback'),
         cached: _flag(metadata, 'cached'),
+        journeyNote: note,
       ),
     );
   }

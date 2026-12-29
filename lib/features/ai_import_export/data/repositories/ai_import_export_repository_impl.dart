@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/cancellable_request.dart';
@@ -85,6 +86,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     required Map<String, double> allocationSummary,
     required List<String> headlines,
     required List<Map<String, dynamic>> focus,
+    JourneyDigest? journey,
     CancellationSignal? cancellation,
     bool forceRefresh = false,
   }) async {
@@ -99,6 +101,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
           'allocationSummary': allocationSummary,
           'headlines': headlines.take(8).toList(growable: false),
           'focus': focus,
+          'journey': ?(journey == null ? null : journeyDigestJson(journey)),
           'forceRefresh': forceRefresh,
         },
       );

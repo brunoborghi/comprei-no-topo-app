@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
@@ -27,10 +28,14 @@ class AiMarketBriefingCard extends StatelessWidget {
     super.key,
     required this.headlines,
     required this.focusIndicators,
+    this.narrator,
   });
 
   final List<String> headlines;
   final List<FocusIndicatorEntity> focusIndicators;
+
+  /// Dá o resumo da Travessia ao pedido e recebe a nota. Nulo, o boletim sai sem.
+  final JourneyNarrator? narrator;
 
   @override
   Widget build(BuildContext context) {
@@ -55,19 +60,30 @@ class AiMarketBriefingCard extends StatelessWidget {
       child: _AiMarketBriefingBody(
         headlines: headlines,
         focusIndicators: focusIndicators,
+        narrator: narrator,
       ),
     );
   }
 }
 
-class _AiMarketBriefingBody extends StatelessWidget {
+class _AiMarketBriefingBody extends StatefulWidget {
   const _AiMarketBriefingBody({
     required this.headlines,
     required this.focusIndicators,
+    required this.narrator,
   });
 
   final List<String> headlines;
   final List<FocusIndicatorEntity> focusIndicators;
+  final JourneyNarrator? narrator;
+
+  @override
+  State<_AiMarketBriefingBody> createState() => _AiMarketBriefingBodyState();
+}
+
+class _AiMarketBriefingBodyState extends State<_AiMarketBriefingBody> {
+  /// A narração do pedido em curso.
+  JourneyNarrationRequest? _narration;
 
   void _trigger(BuildContext context, {bool forceRefresh = false}) {
     final pState = context.read<PortfolioFeed>().state;
@@ -79,7 +95,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
       for (final a in (pState.summary?.allocations ?? const []))
         a.assetClass.label as String: a.actualPct as double,
     };
-    final focusJson = focusIndicators
+    final focusJson = widget.focusIndicators
         .map(
           (f) => <String, dynamic>{
             'name': f.name,
@@ -90,12 +106,14 @@ class _AiMarketBriefingBody extends StatelessWidget {
         )
         .toList(growable: false);
 
+    final narration = _narration = widget.narrator?.call(tickers);
     context.read<AiAnalystBloc>().add(
       AiMarketBriefingRequested(
         portfolioTickers: tickers,
         allocationSummary: allocation,
-        headlines: headlines,
+        headlines: widget.headlines,
         focus: focusJson,
+        journey: narration?.digest,
         forceRefresh: forceRefresh,
       ),
     );
@@ -104,7 +122,15 @@ class _AiMarketBriefingBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    return BlocBuilder<AiAnalystBloc, AiAnalystState>(
+    return BlocConsumer<AiAnalystBloc, AiAnalystState>(
+      listenWhen: (before, after) =>
+          before.briefingStatus != after.briefingStatus &&
+          after.briefingStatus == AiLoadStatus.ready,
+      listener: (_, state) {
+        if (state.briefing case final briefing?) {
+          _narration?.deliver(briefing.journeyNote, briefing.generatedAt);
+        }
+      },
       builder: (context, state) {
         final briefing = state.briefing;
         final isLoading = state.briefingStatus == AiLoadStatus.loading;
@@ -165,8 +191,10 @@ class _AiMarketBriefingBody extends StatelessWidget {
 }
 
 const _sentToAi =
-    'Ela recebe até 12 códigos de ativos, o peso de cada classe, as manchetes e '
-    'as projeções do Boletim Focus. Quantidades e valores em reais não são enviados.';
+    'Ela recebe até 12 códigos de ativos, o peso de cada classe, as manchetes, '
+    'as projeções do Boletim Focus e um resumo da sua Travessia, com tipos de '
+    'marco, datas, percentuais e contagens de meses e de compras. Quantidades e '
+    'valores em reais não são enviados.';
 
 /// The finished summary. Model and data sent open in "Sobre este resumo".
 class AiBriefingContent extends StatelessWidget {

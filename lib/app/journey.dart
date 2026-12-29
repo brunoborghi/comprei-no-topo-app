@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/app/journey_asset.dart';
+import 'package:comprei_no_topo_app/app/journey_narration.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/transfer_files.dart';
@@ -59,15 +60,17 @@ class AppJourneyPage extends StatelessWidget {
             now: now,
             ownSteps: ownSteps,
             closings: closings,
-            child: JourneyPage(
-              share: share,
-              tab: tab,
-              onTabChanged: (tab) => context.go(tab.path),
-              onOpenAsset: (ticker) => openJourneyAsset(context, ticker),
-              sources: _sources,
-              ownSteps: ownSteps,
-              closings: closings,
-              now: now,
+            child: JourneyNarrationLink(
+              child: JourneyPage(
+                share: share,
+                tab: tab,
+                onTabChanged: (tab) => context.go(tab.path),
+                onOpenAsset: (ticker) => openJourneyAsset(context, ticker),
+                sources: _sources,
+                ownSteps: ownSteps,
+                closings: closings,
+                now: now,
+              ),
             ),
           );
         },
@@ -75,15 +78,15 @@ class AppJourneyPage extends StatelessWidget {
     ),
   );
 
-  /// Ponto único de ligação das abas e do alto da página. `note` fica sem fonte
-  /// até a API devolver `journeyNote`: sem ela, os próximos passos ocupam a
-  /// esquerda e nada diz "Gerado por IA".
+  /// Ponto único de ligação das abas e do alto da página. Sem nota nesta
+  /// sessão, os próximos passos ocupam a esquerda e nada diz "Gerado por IA".
   static const _sources = JourneySources(
     line: journeyLineSource,
     tops: journeyTopsSource,
     income: journeyIncomeSource,
     habits: journeyHabitsSource,
     history: journeyHistory,
+    note: _note,
     steps: _steps,
     onReevaluate: journeyReevaluate,
     notices: {
@@ -96,6 +99,10 @@ class AppJourneyPage extends StatelessWidget {
     onCloseMonth: _closeMonth,
     onStreakEndShown: _endShown,
   );
+
+  /// A do último boletim. A página não pede um.
+  static JourneyNote? _note(BuildContext context) =>
+      context.watch<JourneyNarration?>()?.state;
 
   static List<JourneyStepLink> _steps(BuildContext context) => journeySteps(
     context,

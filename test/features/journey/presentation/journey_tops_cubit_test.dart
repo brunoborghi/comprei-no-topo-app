@@ -175,6 +175,27 @@ void main() {
     await other.close();
   });
 
+  test(
+    'fora da tela, uma revisão nova deixa o conteúdo desatualizado',
+    () async {
+      final cubit = build()
+        ..setVisible(true)
+        ..show(reading(input: full));
+      await pumpEventQueue();
+      expect(cubit.current, isTrue);
+      cubit
+        ..setVisible(false)
+        ..show(reading(input: full, revision: 2));
+      await pumpEventQueue();
+      expect(cubit.state, isA<JourneyTopsLoaded>());
+      expect(cubit.current, isFalse);
+      cubit.setVisible(true);
+      await pumpEventQueue();
+      expect(cubit.current, isTrue);
+      await cubit.close();
+    },
+  );
+
   test('sair da tela cancela, e voltar retoma', () async {
     final cubit = build()
       ..setVisible(true)

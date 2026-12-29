@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -37,6 +38,7 @@ abstract interface class AiImportExportRepository {
     required Map<String, double> allocationSummary,
     required List<String> headlines,
     required List<Map<String, dynamic>> focus,
+    JourneyDigest? journey,
     CancellationSignal? cancellation,
     bool forceRefresh = false,
   });

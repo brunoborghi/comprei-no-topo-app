@@ -16,16 +16,16 @@
 - [x] 2.2 Faixa de próximos passos na página Travessia, com as ações.
 
 ## 3. Narração
-- [ ] 3.1 `JourneyDigest` em `lib/core/contracts/` e a montagem na composição (teste: nunca contém valor em reais, quantidade nem rótulo de degrau próprio; no máximo 8 marcos de 90 dias).
-  - Feito: o tipo e `buildJourneyDigest`, função pura do domínio `journey`, com os testes. Em aberto: a chamada em `lib/app`, que só faz sentido com o envio (3.2).
-- [ ] 3.2 Envio opcional no pedido do boletim (testes: Travessia não pronta omite o campo; o boletim não espera nem pede velas).
-  - Em aberto: montar o resumo e enviá-lo. A API já aceita o campo.
-- [ ] 3.3 Leitura e validação de `journeyNote` (testes: vazia, longa, com valor monetário, com recomendação, ausente na API antiga).
-  - Feito: `checkAiJourneyNote`, com os testes. Em aberto: ler o campo em `AiMarketBriefingModel.fromJson`, depois da API.
-- [ ] 3.4 Seção "Sua travessia" no cartão do boletim e a linha na página Travessia, com "Gerado por IA".
-  - Feito: a seção no cartão, que aparece quando `AiMarketBriefingEntity.journeyNote` não é nulo, e a nota no alto da página, com dados falsos nos testes e no Widgetbook. Em aberto: entregar a nota à página por `JourneySources.note`. Hoje ninguém preenche os dois campos.
-- [ ] 3.5 Descarte na troca de conta (teste conta A → B).
-  - Em aberto: ainda não há nota guardada fora do cartão, que já é refeito a cada titular.
+- [x] 3.1 `JourneyDigest` em `lib/core/contracts/` e a montagem na composição (teste: nunca contém valor em reais, quantidade nem rótulo de degrau próprio; no máximo 8 marcos de 90 dias).
+  - `buildJourneyDigest` é chamada por `JourneyNarration`, em `lib/app/journey_narration.dart`.
+- [x] 3.2 Envio opcional no pedido do boletim (testes: Travessia não pronta omite o campo; o boletim não espera nem pede velas).
+  - Testes em `test/app/journey_narration_test.dart` e `ai_journey_request_test.dart`.
+- [x] 3.3 Leitura e validação de `journeyNote` (testes: vazia, longa, com valor monetário, com recomendação, ausente na API antiga).
+  - O motivo do descarte fica em `AiMarketBriefingModel.noteIssue`. O app não tem registro de eventos onde gravá-lo.
+- [x] 3.4 Seção "Sua travessia" no cartão do boletim e a linha na página Travessia, com "Gerado por IA".
+  - A nota chega à página por `JourneySources.note`.
+- [x] 3.5 Descarte na troca de conta (teste conta A → B).
+  - Vale também para a resposta que chega depois da troca e para o mesmo titular que entra de novo.
 
 ## 4. Especificação e verificação
 - [x] 4.1 `openspec validate travessia-5-narracao --strict` válido.
@@ -62,4 +62,8 @@ Parte do app sem a API (29/12/2026), capturas em `evidencias/app/`:
 - **Marcos de hábito.** `contributionStreak`, `closingStreak`, `balancedStreak` e `taxClear` vão com `count`; `magicNumber`, com `ticker`. A API precisa incluí-los na tabela, ou os descarta.
 - **Dinheiro na nota.** Um cifrão reprova mesmo sem número. O nome da moeda reprova junto de número, em algarismo ou por extenso. "Ganhos reais" passa.
 - **"Venda" na nota.** A palavra reprova também como substantivo ("nenhuma venda"), pela regra literal. Mantido por decisão de 29/12/2026.
+- **Travessia pronta.** O resumo é montado na hora do pedido, com a carteira completa que já está em memória, mesmo sem a página Travessia aberta. Nesse caso leva só os marcos que saem da carteira. As contagens de topos, a sequência de aportes, o próximo degrau e os marcos de topos, degraus próprios e fechamentos só entram depois de a página os ter apurado. A confirmar pelo responsável.
+- **Página fora da tela.** Os topos só valem se forem da revisão atual da carteira, e as contagens deles, só com todos os preços lidos.
+- **Boletim sem nota.** A nota da página é a do último boletim. Um boletim novo sem nota a retira. Uma falha do boletim a mantém.
+- **O que é enviado.** O texto do cartão do boletim passou a citar o resumo da Travessia.
 - **Teste do fechamento.** `journey_closing_test.dart` mudou em uma linha: "Fechar novembro" agora também aparece no alto da página.
