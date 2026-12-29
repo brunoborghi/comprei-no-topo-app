@@ -332,7 +332,8 @@ void main() {
       expect(review, findsNothing);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
-      final check = find.text('Conferir');
+      // No celular a faixa inteira é a ação.
+      final check = review;
       await tester.ensureVisible(check);
       await tester.pump();
       await tester.tap(check);
