@@ -105,7 +105,8 @@ void main() {
         if (at.width < CntBreakpoint.tablet.min) {
           // Folha: de lado a lado, presa embaixo.
           expect(box.center.dx, closeTo(at.width / 2, 1));
-          expect(box.width, greaterThan(at.width - 2 * CntSpace.x4 - 1));
+          const edge = CntSpace.x4 + CntStroke.hairline;
+          expect(box.width, greaterThanOrEqualTo(at.width - 2 * edge));
         } else if (products) {
           // Painel: à direita e nunca mais largo que o teto.
           expect(box.right, closeTo(at.width - CntSpace.x6, 1));

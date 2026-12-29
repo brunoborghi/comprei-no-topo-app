@@ -82,10 +82,10 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Falha de Produtos sem código", "Estados desenhados por região".
 - **Testes:** conferir `asset_order_journey_test.dart`, `ux_phase_1_surfaces_test.dart`, `ux_phase_1_command_transfer_test.dart`. Nasce `cume_registro_test.dart`.
 
-- [ ] 5.1 Produtos sem código: falha com "Tentar de novo", distinta do vazio (AT-39).
-- [ ] 5.2 Formulário conforme `padroes.md` 3: uma coluna, rótulo acima, erro abaixo do campo, foco no primeiro inválido, frase de espera depois de 4 s.
-- [ ] 5.3 Demais lacunas AT do registro: vocabulário, formato e alvo de 44.
-- [ ] 5.4 História e `cume_registro_test.dart` ativo, como folha em 390 e diálogo em 1200 e 2560, com o teclado aberto em 320.
+- [x] 5.1 Produtos sem código: falha com "Tentar de novo", distinta do vazio (AT-39).
+- [x] 5.2 Formulário conforme `padroes.md` 3: uma coluna, rótulo acima, erro abaixo do campo, foco no primeiro inválido, frase de espera depois de 4 s.
+- [x] 5.3 Demais lacunas AT do registro: vocabulário, formato e alvo de 44.
+- [x] 5.4 História e `cume_registro_test.dart` ativo, como folha em 390 e diálogo em 1200 e 2560, com o teclado aberto em 320.
 
 ## Onda 6. Proventos e Extrato
 
