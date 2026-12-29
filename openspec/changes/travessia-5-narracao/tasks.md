@@ -1,9 +1,9 @@
 # Tarefas
 
 ## 0. Aprovação visual (antes de qualquer outra tarefa)
-- [ ] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e `../travessia-1-motor-e-retrospectiva/prototipo/Main.dc.html` (cabeçalho da página).
-- [ ] 0.2 Cabeçalho da Travessia com a nota e os próximos passos, e a seção "Sua travessia" do boletim, montados com os textos fictícios do protótipo, sem chamar a IA.
-- [ ] 0.3 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, nas duas vozes, com nota, sem nota e sem próximos passos.
+- [x] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e `../travessia-1-motor-e-retrospectiva/prototipo/Main.dc.html` (cabeçalho da página).
+- [x] 0.2 Cabeçalho da Travessia com a nota e os próximos passos, e a seção "Sua travessia" do boletim, montados com os textos fictícios do protótipo, sem chamar a IA.
+- [x] 0.3 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, nas duas vozes, com nota, sem nota e sem próximos passos.
 - [ ] 0.4 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
 
 ## 1. Contrato (antes do app)
@@ -34,4 +34,11 @@
 - A página Travessia não dispara o boletim.
 
 ## Desvios
-(preencher na execução)
+Etapa 0:
+
+- **Data.** 28/12/2026, no padrão do app, conforme a seção 8 da direção visual. O protótipo escreve "28 dez 2026".
+- **Sem nota.** Os próximos passos começam na margem esquerda, na largura de leitura. A lembrança de `JourneyRecall`, que ocuparia o lugar da nota, não foi montada: vem de `travessia-2`.
+- **Boletim.** `AiJourneyNote` fica em `ai_import_export`, porque as duas funcionalidades não se importam. O cartão real não a usa ainda. A captura é uma imitação dele, com uma manchete e um impacto inventados. A nota ali também leva "Gerado por IA", embora as outras seções do boletim não levem.
+- **Número de meses na nota.** O texto é o do protótipo. Depois de fechar novembro no catálogo, a nota não muda.
+- **Onde abrir.** Casos em Telas, "Travessia: hábitos e nota (protótipo)", no Widgetbook. O título e os números acima da nota são o `JourneyHeader` da mudança 1, sem alteração, e por isso mostram 6 marcos.
+- **Capturas.** Sem as abas da página e sem a moldura do app.
