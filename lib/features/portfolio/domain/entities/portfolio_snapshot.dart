@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:equatable/equatable.dart';
 
 import 'management_report.dart';
+import 'wealth_daily.dart';
 
 final class MonthlyWealthPointEntity extends Equatable {
   const MonthlyWealthPointEntity({
@@ -227,6 +228,19 @@ final class PortfolioSnapshot extends Equatable {
   final String? lastProjectionAt;
   final String? recoveredOperation;
 
+  /// Da série diária do servidor. Nulos quando ele não os publicou.
+  final WealthPeak? wealthPeak;
+  final MaxDrawdown? maxDrawdown;
+
+  /// Saldo atual contra o de [wealthPeak], em porcento. Zero ou negativo.
+  final double? fromPeakPct;
+
+  /// O servidor já avisou que não há série: nem vale pedir.
+  final bool wealthDailyUnavailable;
+
+  /// A revisão a que a série diária tem de corresponder.
+  int? get wealthRevision => projectionRevision ?? revision;
+
   const PortfolioSnapshot({
     this.resetPreview,
     this.importEpoch = 0,
@@ -237,6 +251,10 @@ final class PortfolioSnapshot extends Equatable {
     this.projectionRevision,
     this.lastProjectionAt,
     this.recoveredOperation,
+    this.wealthPeak,
+    this.maxDrawdown,
+    this.fromPeakPct,
+    this.wealthDailyUnavailable = false,
     this.assets = const [],
     this.transactions = const [],
     this.customProducts = const [],
@@ -305,6 +323,10 @@ final class PortfolioSnapshot extends Equatable {
       projectionRevision: projectionRevision,
       lastProjectionAt: lastProjectionAt,
       recoveredOperation: recoveredOperation,
+      wealthPeak: wealthPeak,
+      maxDrawdown: maxDrawdown,
+      fromPeakPct: fromPeakPct,
+      wealthDailyUnavailable: wealthDailyUnavailable,
       assets: assets ?? this.assets,
       transactions: transactions ?? this.transactions,
       customProducts: customProducts ?? this.customProducts,
@@ -332,6 +354,10 @@ final class PortfolioSnapshot extends Equatable {
     projectionRevision,
     lastProjectionAt,
     recoveredOperation,
+    wealthPeak,
+    maxDrawdown,
+    fromPeakPct,
+    wealthDailyUnavailable,
     assets,
     transactions,
     customProducts,

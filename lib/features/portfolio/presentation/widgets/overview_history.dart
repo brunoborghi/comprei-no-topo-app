@@ -1,12 +1,100 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 
 import '../../domain/entities/benchmark_history.dart';
 import '../../domain/entities/management_report.dart';
+import '../../domain/entities/wealth_daily.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// O que o gráfico por dia mostra, montado uma vez por série.
+class OverviewDaily {
+  const OverviewDaily._(this.points, this.pins, this.readout, this.note);
+
+  factory OverviewDaily.of(WealthDailySeries series, {required bool masked}) {
+    final days = series.days, contributed = series.contributed;
+    final points = [
+      for (final (i, day) in days.indexed)
+        WealthPoint(
+          label: CntFormat.dateBr(day.date),
+          date: day.date,
+          wealth: day.balanceBrl,
+          invested: contributed?[i],
+          contribution: switch (day.netFlowBrl) {
+            final flow? when flow > 0 => flow,
+            _ => null,
+          },
+          estimated: day.estimated,
+        ),
+    ];
+    final high = WealthPoint.highWater(points);
+    CntSummitPin pin(int index, String text, {bool peak = false}) =>
+        CntSummitPin(
+          index,
+          nearTop: peak,
+          spoken: text,
+          label: (context) => Text(text, style: context.cntText.caption),
+        );
+    return OverviewDaily._(
+      points,
+      [
+        if (high != null)
+          pin(high.peak, 'Maior patrimônio do período', peak: true),
+        for (final (i, day) in days.indexed)
+          if (day.adjusted) pin(i, adjustedNote),
+      ],
+      _readout(high, days, masked: masked),
+      [
+        CntFormat.plural(days.length, 'dia', 'dias'),
+        if (days.any((day) => day.estimated)) 'Tracejado: saldo estimado',
+        if (days.any((day) => day.adjusted)) 'Pontos na linha: saldo ajustado',
+        if (points.any((p) => p.contribution != null))
+          'Marcas na base: aportes',
+      ].join(' · '),
+    );
+  }
+
+  /// O servidor diz que houve ajuste, e não qual.
+  static const adjustedNote =
+      'Saldo ajustado pelo fechamento ou por saldo informado';
+
+  final List<WealthPoint> points;
+  final List<CntSummitPin> pins;
+  final CntReadout readout;
+
+  /// A explicação das marcas, sob o gráfico.
+  final String note;
+
+  /// "Maior patrimônio do período: R$ 970 mil, em 14/10/2026. Desde então,
+  /// queda de 9,0%."
+  static CntReadout _readout(
+    CntHighWater? high,
+    List<WealthDay> days, {
+    required bool masked,
+  }) {
+    if (high == null) {
+      return const CntReadout('Sem variação para medir o maior patrimônio.');
+    }
+    final day = days[high.peak];
+    final drop = CntFormat.percent(high.distance, decimals: 1);
+    return CntReadout(
+      [
+        'Maior patrimônio do período',
+        if (!masked) ': ${CntFormat.brlWords(high.top)}',
+        ', em ${CntFormat.dateBr(day.date)}',
+        if (day.estimated) ', estimado',
+        high.atTop ? ', no último dia.' : '. Desde então, queda de $drop.',
+      ].join(),
+      strong: high.atTop ? null : drop,
+    );
+  }
+}
 
 /// Both views share the same calendar window. Only a contiguous run may be
 /// drawn as a line. A missing month ends the run, never a zero-value point.

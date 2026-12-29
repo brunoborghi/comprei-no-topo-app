@@ -29,6 +29,7 @@ class WealthPoint {
     this.invested,
     this.contribution,
     this.date,
+    this.estimated = false,
   });
 
   final String label;
@@ -42,6 +43,9 @@ class WealthPoint {
 
   /// Quando o saldo foi apurado. Sem ela, a frase não diz há quanto tempo.
   final DateTime? date;
+
+  /// O saldo usa preço carregado ou custo. A linha fica tracejada ali.
+  final bool estimated;
 
   static CntHighWater? highWater(List<WealthPoint> points) => CntHighWater.of(
     points.length,
@@ -68,6 +72,9 @@ class CntSummitChart extends StatefulWidget {
     this.celebrate = false,
     this.pins = const [],
     this.summit,
+    this.readout,
+    this.investedLabel = ('Valor investido', 'Investido'),
+    this.gainOver = 'do investido',
   }) : _compact = false;
 
   /// Altura fixa e sem eixo, para um card. Não tem cursor: o card leva ao
@@ -84,6 +91,9 @@ class CntSummitChart extends StatefulWidget {
        showContributions = false,
        celebrate = false,
        summit = null,
+       readout = null,
+       investedLabel = const ('', ''),
+       gainOver = '',
        pins = const [];
 
   static const compactHeight = 120.0;
@@ -107,6 +117,14 @@ class CntSummitChart extends StatefulWidget {
   /// O topo de toda a história, quando [data] é só um período dela. A frase é
   /// sempre a dele. Se ele ficou fora do período, o desenho não marca outro.
   final CntHighWater? summit;
+
+  /// A frase de um período à parte, no lugar da do topo de toda a história. O
+  /// maior valor é então só o do período, e nunca um "Novo topo".
+  final CntReadout? readout;
+
+  /// Nome da segunda linha, inteiro e na legenda, e como a leitura a cita.
+  final (String, String) investedLabel;
+  final String gainOver;
   final bool _compact;
 
   @override
@@ -151,8 +169,8 @@ class _CntSummitChartState extends State<CntSummitChart> {
         '${summitDistance(high.below(wealth))} abaixo do topo',
       if (gain.abs() >= .005)
         widget.isMasked
-            ? '${widget.seriesLabel} $side do investido'
-            : '${CntFormat.brlWords(gain.abs())} $side do investido',
+            ? '${widget.seriesLabel} $side ${widget.gainOver}'
+            : '${CntFormat.brlWords(gain.abs())} $side ${widget.gainOver}',
     ].join(' · ');
   }
 
@@ -162,8 +180,9 @@ class _CntSummitChartState extends State<CntSummitChart> {
   Widget build(BuildContext context) {
     final CntSummitChart(:data, :isMasked, :loading) = widget;
     final told = CntReadings.of(context);
-    final readout = highWaterReadout(_told, masked: isMasked);
-    final atTop = _told?.atTop ?? false;
+    final own = widget.readout;
+    final readout = own ?? highWaterReadout(_told, masked: isMasked);
+    final atTop = own == null && (_told?.atTop ?? false);
     final sentence = loading && !told
         ? null
         : loading
@@ -228,10 +247,10 @@ class _CntSummitChartState extends State<CntSummitChart> {
         CntSeries(widget.seriesLabel, c.primary, (i) => data[i].wealth),
         if (loading || data.any((p) => p.invested != null))
           CntSeries(
-            'Valor investido',
+            widget.investedLabel.$1,
             c.textTertiary,
             (i) => data[i].invested,
-            legendLabel: 'Investido',
+            legendLabel: widget.investedLabel.$2,
             dash: CntChartTheme.investedDash,
           ),
       ],
@@ -239,10 +258,12 @@ class _CntSummitChartState extends State<CntSummitChart> {
       readout: readout,
       showReadout: false,
       note: (i) => i == null ? null : _note(i, told: told),
-      moment: high == null ? null : (i) => voice.moment(high.phases[i]),
+      moment: high == null || widget.readout != null
+          ? null
+          : (i) => voice.moment(high.phases[i]),
       celebrate: widget.celebrate && (_told?.atTop ?? false),
       marks: [
-        if (high != null) CntTopMark(high),
+        if (high != null) CntTopMark(high, ofPeriod: widget.readout != null),
         if (widget.showContributions) CntBaseTicks(_contributed),
         ...widget.pins,
       ],
@@ -252,6 +273,7 @@ class _CntSummitChartState extends State<CntSummitChart> {
               if (_contributed(i))
                 ('Aporte', AppFormatters.brl(data[i].contribution!)),
             ],
+      estimated: data.any((p) => p.estimated) ? (i) => data[i].estimated : null,
       missing: 'Indisponível',
       masked: isMasked,
       axisPrefix: 'R\$ ',

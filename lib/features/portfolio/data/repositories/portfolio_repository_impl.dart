@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:dio/dio.dart';
@@ -36,6 +37,38 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       ownerId: ownerId,
       forSubscription: true,
     );
+  }
+
+  @override
+  Future<Result<WealthDailySeries>> wealthDaily(
+    String ownerId,
+    DateTime from,
+    DateTime to, {
+    CancellationSignal? cancellation,
+  }) async {
+    if (ownerId == 'guest') {
+      return const Err(AuthFailure(message: 'Conta não confirmada'));
+    }
+    try {
+      return Success(
+        await _apiDataSource.wealthDaily(
+          ownerId,
+          from,
+          to,
+          cancellation: cancellation,
+        ),
+      );
+    } on DioException catch (error) {
+      // Uma API anterior à rota equivale a uma carteira sem a série.
+      if (error.response?.statusCode == 404) {
+        return Success(WealthDailySeries(unavailable: true));
+      }
+      return Err(DioClientFactory.mapDioException(error));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível ler o patrimônio por dia.'),
+      );
+    }
   }
 
   @override

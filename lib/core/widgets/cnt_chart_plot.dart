@@ -757,19 +757,62 @@ List<LineChartBarData> _lines(
     ),
     _ => null,
   };
+  final stretches = switch (chart.estimated) {
+    final estimated? when partial == null => _stretches(estimated, layout),
+    _ => null,
+  };
+  final lead = chart.series[chart.primaryIndex];
+  // O degradê da área vale para a linha inteira. Por trecho, ele recomeçaria a
+  // cada emenda.
+  LineChartBarData bare(LineChartBarData bar) =>
+      stretches == null ? bar : bar.copyWith(belowBarData: BarAreaData());
   // Tests and callers find each series by position: the partial stretch of the
-  // main line goes last.
+  // main line, and every estimated one after the first, go last.
   return [
     for (final (i, line) in chart.series.indexed)
       if (!line.reference && line.form != CntSeriesForm.band)
-        _line(
-          theme,
-          layout,
-          line,
-          i,
-          chart.primaryIndex,
-          until: i == chart.primaryIndex ? partial : null,
+        if (i != chart.primaryIndex)
+          _line(theme, layout, line, i, chart.primaryIndex)
+        else
+          bare(
+            _line(
+              theme,
+              layout,
+              line,
+              i,
+              i,
+              until: partial ?? stretches?.first.until,
+              dash: (stretches?.first.dashed ?? false)
+                  ? CntChartTheme.investedDash
+                  : null,
+            ),
+          ),
+    if (stretches != null) ...[
+      _line(
+        theme,
+        layout,
+        lead,
+        chart.primaryIndex,
+        chart.primaryIndex,
+      ).copyWith(
+        color: Colors.transparent,
+        shadow: const Shadow(color: Colors.transparent),
+        dotData: const FlDotData(show: false),
+      ),
+      for (final part in stretches.skip(1))
+        bare(
+          _line(
+            theme,
+            layout,
+            lead,
+            chart.primaryIndex,
+            chart.primaryIndex,
+            from: part.from,
+            until: part.until,
+            dash: part.dashed ? CntChartTheme.investedDash : null,
+          ),
         ),
+    ],
     if (partial != null && partial < layout.count)
       _line(
         theme,
@@ -781,6 +824,29 @@ List<LineChartBarData> _lines(
         dash: CntChartTheme.investedDash,
       ),
   ];
+}
+
+typedef _Stretch = ({int from, int until, bool dashed});
+
+/// A linha principal em trechos medidos e estimados, na ordem. Vizinhos dividem
+/// o ponto da emenda.
+List<_Stretch> _stretches(
+  bool Function(int index) estimated,
+  CntPlotLayout layout,
+) {
+  final last = layout.count - 1;
+  bool dashed(int i) =>
+      estimated(layout.start + i - 1) || estimated(layout.start + i);
+  final parts = <_Stretch>[];
+  var from = 0;
+  for (var i = 1; i <= last; i++) {
+    if (i < last && dashed(i) == dashed(i + 1)) continue;
+    parts.add((from: from, until: i + 1, dashed: dashed(i)));
+    from = i;
+  }
+  return parts.isEmpty
+      ? [(from: 0, until: layout.count, dashed: false)]
+      : parts;
 }
 
 LineChartBarData _line(

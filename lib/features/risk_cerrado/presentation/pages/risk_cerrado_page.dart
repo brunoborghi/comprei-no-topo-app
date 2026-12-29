@@ -23,6 +23,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -79,7 +80,10 @@ const _riskTabs = [
 ];
 
 class RiskKpiStrip extends StatelessWidget {
-  const RiskKpiStrip({super.key, this.summary, this.estimate});
+  const RiskKpiStrip({super.key, this.summary, this.estimate, this.drawdown});
+
+  /// A maior queda, quando o servidor a publica. Sem ela, não há indicador.
+  final MaxDrawdown? drawdown;
   final ManagementVolatility? estimate;
   final RiskMetricsSummary? summary;
   @override
@@ -185,6 +189,26 @@ class RiskKpiStrip extends StatelessWidget {
             reading: PortfolioRiskMetrics.betaReading(summary?.weightedBeta),
             caption: summary?.caption('beta') ?? '',
           ),
+          if (drawdown case final drawdown? when summary != null)
+            CntMetric(
+              term: CntTerm.quedaMaxima,
+              value: Text(CntFormat.percent(0 - drawdown.pct, decimals: 1)),
+              caption: Wrap(
+                spacing: CntSpace.x2,
+                runSpacing: CntSpace.x1,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    drawdown.pct == 0
+                        ? 'Nenhuma queda até agora'
+                        : 'De ${CntFormat.dateBr(drawdown.peakDate)} a '
+                              '${CntFormat.dateBr(drawdown.troughDate)}',
+                  ),
+                  if (drawdown.estimated || drawdown.partial)
+                    CntBadge.status(CntStatus.estimated),
+                ],
+              ),
+            ),
         ],
       ),
     );

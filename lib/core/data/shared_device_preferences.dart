@@ -20,6 +20,7 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _readings = 'comprei_no_topo_chart_readings';
   static const _lens = 'comprei_no_topo_lens';
   static const _bench = 'comprei_no_topo_bench';
+  static const _wealth = 'comprei_no_topo_wealth_period';
   static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
   static const _moments = 'comprei_no_topo_moments';
 
@@ -72,6 +73,9 @@ final class SharedDevicePreferences implements DevicePreferences {
       _value<List<Object?>>(_columns(lens))?.whereType<String>().toList();
 
   @override
+  String? get wealthPeriod => _value<String>(_wealth);
+
+  @override
   bool get sidebarCollapsed => _value<bool>(_sidebar) ?? false;
 
   @override
@@ -120,6 +124,10 @@ final class SharedDevicePreferences implements DevicePreferences {
       columns == null
       ? _store.remove(_columns(lens))
       : _store.setStringList(_columns(lens), columns);
+
+  @override
+  Future<void> setWealthPeriod(String period) =>
+      _store.setString(_wealth, period);
 
   @override
   Future<void> setSidebarCollapsed(bool collapsed) =>
