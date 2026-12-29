@@ -273,6 +273,41 @@ void main() {
     expect(find.text('Conta de luz'), findsOneWidget);
   });
 
+  testWidgets('Cartão de Proventos: some com o espaço se a leitura falha', (
+    tester,
+  ) async {
+    repo.failRead = const NetworkFailure();
+    final slot = JourneyNextStepSlot(
+      onOpen: () {},
+      padding: const EdgeInsets.all(24),
+    );
+    await show(tester, child: slot);
+    expect(find.byType(JourneyNextStepCard), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(JourneyNextStepSlot),
+        matching: find.byType(Padding),
+      ),
+      findsNothing,
+    );
+    expect(find.textContaining('indisponíveis'), findsNothing);
+    // A leitura que chega depois traz o cartão, com o degrau próprio.
+    repo.announce(repo.saved);
+    await tester.pumpAndSettle();
+    expect(find.byType(JourneyNextStepCard), findsOneWidget);
+    expect(find.text('80%'), findsOneWidget);
+  });
+
+  testWidgets('Cartão de Proventos: sem degraus próprios, o da meta', (
+    tester,
+  ) async {
+    repo = FakeJourneySettings();
+    await show(tester, child: JourneyNextStepSlot(onOpen: () {}));
+    expect(find.byType(JourneyNextStepCard), findsOneWidget);
+    expect(find.textContaining('10% da meta'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+  });
+
   testWidgets('Cartão de Proventos: mostra, abre e some', (tester) async {
     var opened = 0;
     final slot = JourneyNextStepSlot(onOpen: () => opened++);

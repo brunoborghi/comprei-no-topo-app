@@ -107,7 +107,8 @@ class JourneyIncomePane extends StatelessWidget {
 }
 
 /// O cartão "Próximo degrau" ligado ao cubit, para Proventos. Some quando não há
-/// próximo degrau, provento ou leitura completa.
+/// próximo degrau, provento ou leitura completa, e quando a leitura dos degraus
+/// próprios falhou.
 class JourneyNextStepSlot extends StatelessWidget {
   const JourneyNextStepSlot({super.key, required this.onOpen, this.padding});
 
@@ -121,8 +122,7 @@ class JourneyNextStepSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final next = context.select<JourneyIncomeCubit, JourneyIncomeReady?>(
       (cubit) => switch (cubit.state) {
-        final JourneyIncomeReady ready when ready.income.trail.hasIncome =>
-          ready,
+        final JourneyIncomeReady ready when ready.nextStepKnown => ready,
         _ => null,
       },
     );

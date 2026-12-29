@@ -41,6 +41,10 @@ final class JourneyIncomeReady extends JourneyIncomeState {
   /// A atualização da carteira falhou. Vale a leitura anterior.
   final bool stale;
 
+  /// O próximo degrau é certo. Sem os degraus próprios, um menor que o da meta
+  /// ficaria de fora.
+  bool get nextStepKnown => settings != null && income.trail.hasIncome;
+
   @override
   List<Object?> get props => [income, settings, retrying, stale];
 }
