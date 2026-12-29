@@ -84,3 +84,16 @@ A Travessia MUST NOT emitir notificação do sistema, e MUST NOT destacar o fim 
 - **WHEN** a aba Hábitos é exibida
 - **THEN** a maior sequência mostra 9 meses
 - **AND** a Visão geral não mostra lembrança sobre o fim da sequência
+
+### Requirement: Anéis de aporte com alternativa em lista
+A constância MUST ser exibida em anéis, um por ano, com um segmento por mês em três estados (aporte, folga, sem aporte). Cada mês MUST ser alcançável pelo leitor de tela com o nome do mês e o estado. A aba MUST oferecer os mesmos meses em lista, e a lista MUST ser a apresentação padrão em telas estreitas e com escala de texto ampliada.
+
+#### Scenario: Leitor de tela em um mês
+- **WHEN** o leitor de tela alcança o segmento de março de 2026
+- **THEN** ele anuncia "Março de 2026: aporte"
+
+#### Scenario: Tela estreita
+- **GIVEN** uma tela com menos de 480 px de largura
+- **WHEN** a aba Hábitos é aberta
+- **THEN** a constância aparece em lista
+- **AND** a pessoa pode alternar para os anéis

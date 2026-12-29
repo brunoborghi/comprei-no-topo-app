@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Página Travessia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+a{color:inherit}a:hover{opacity:.85}
+.t-dark{--bg:#0E0E12;--card:#19191E;--rise:#202027;--line:#2B2B34;--tx:#F2F2F5;--mu:#A3A3B0;--ac:#AF97FF;--cta:#7B3AEC;--ok:#5FD39A;--wash:rgba(175,151,255,.10);--dip:rgba(255,255,255,.06);--onac:#14101F}
+.t-light{--bg:#F5F5F8;--card:#FFFFFF;--rise:#F3F2F8;--line:#E1E1E8;--tx:#17171C;--mu:#5C5C69;--ac:#6725CC;--cta:#6725CC;--ok:#14784A;--wash:rgba(103,37,204,.08);--dip:rgba(20,20,30,.06);--onac:#FFFFFF}
+.nav{display:flex;flex-direction:column;gap:2px}
+@media(max-width:760px){.nav{flex-direction:row;flex-wrap:wrap}}
+.num{font-variant-numeric:tabular-nums}
+.disp{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.cap{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);font-weight:500}
+.card{border:1px solid var(--line);border-radius:24px;background:var(--card)}
+.grid{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px}
+.reveal{animation:reveal 1.5s cubic-bezier(.2,.7,.2,1) both}
+.drop{animation:drop .5s cubic-bezier(.2,.9,.3,1.3) both}
+.rise{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.pulse{animation:pulse 2.4s ease-out infinite}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes drop{from{opacity:0;transform:translateY(-14px)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes pulse{from{box-shadow:0 0 0 0 var(--ac)}to{box-shadow:0 0 0 16px transparent}}
+@media(prefers-reduced-motion:reduce){.reveal,.drop,.rise,.pulse{animation:none}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; line-height: 1.45">
+
+<nav aria-label="Navegação" style="flex: 1 1 216px; box-sizing: border-box; padding: 24px 14px; border-right: 1px solid var(--line)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 26px">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 28 28" fill="none"><path d="M3 22 L9 16 L13 19 L19 9 L25 12" style="stroke: var(--ac)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 9V3" style="stroke: var(--ac)" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="9" r="3" style="fill: var(--ac)"/></svg>
+<span class="disp" style="font-size: 16px; font-weight: 700; white-space: nowrap">Comprei no Topo</span>
+</div>
+<div class="nav">
+<sc-for list="{{ navItems }}" as="n" hint-placeholder-count="6">
+<span aria-current="{{ n.current }}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: {{ n.bg }}; color: {{ n.fg }}; font-weight: {{ n.w }}">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.d }}"/></svg>{{ n.label }}</span>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 44px 80px; display: flex; flex-direction: column; gap: 32px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px">
+<h1 class="disp" style="margin: 0; font-size: 88px; line-height: .9; font-weight: 800; letter-spacing: -0.04em">Travessia</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 36px">
+<sc-for list="{{ headStats }}" as="h" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="disp num" style="font-size: 30px; line-height: 1; font-weight: 700">{{ h.value }}</span><span class="cap">{{ h.label }}</span></div>
+</sc-for>
+<button onClick="{{ toggleMask }}" aria-pressed="{{ maskedAttr }}" style="min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--tx)">{{ maskLabel }}</button>
+</div>
+</header>
+
+<section style="display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
+<div aria-label="Sua travessia" style="flex: 3 1 420px; display: flex; gap: 18px">
+<span aria-hidden="true" style="flex: 0 0 3px; border-radius: 3px; background: var(--ac)"></span>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="disp" style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 500; max-width: 700px; letter-spacing: -0.01em">{{ aiNote }}</p>
+<span class="cap">Gerado por IA · 28 dez 2026</span>
+</div>
+</div>
+<div aria-label="Próximos passos" style="flex: 2 1 300px; display: flex; flex-direction: column">
+<span class="cap" style="padding-bottom: 8px">Próximos passos</span>
+<sc-for list="{{ nextSteps }}" as="s" hint-placeholder-count="2">
+<button onClick="{{ s.go }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--tx); text-align: left">
+<span style="font-weight: 500; font-size: 15px">{{ s.text }}</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke: var(--ac)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</button>
+</sc-for>
+</div>
+</section>
+
+<div role="tablist" aria-label="Seções da Travessia" style="display: flex; flex-wrap: wrap; gap: 4px 28px; border-bottom: 1px solid var(--line)">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}" class="disp" style="min-height: 48px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid {{ t.bd }}; background: transparent; font-size: 20px; font-weight: 600; color: {{ t.fg }}">{{ t.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ isLinha }}" hint-placeholder-val="{{ true }}">
+<section class="rise" style="display: flex; flex-direction: column; gap: 32px">
+<div class="card" style="overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 30px 34px 0">
+<div aria-live="polite">
+<span class="cap">{{ readCap }}</span>
+<div class="disp num" style="font-size: 60px; line-height: 1.02; font-weight: 700">{{ readValue }}</div>
+<span class="num" style="color: var(--mu)">{{ readSub }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+<button aria-pressed="{{ f.sel }}" onClick="{{ f.pick }}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="{{ f.glyph }}" style="fill: {{ f.dot }}"/></svg>{{ f.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="overflow-x: auto">
+<div class="grid" onMouseMove="{{ scrub }}" onMouseLeave="{{ unscrub }}" style="position: relative; min-width: 860px; height: 440px">
+<sc-for list="{{ bands }}" as="b" hint-placeholder-count="2">
+<span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{ b.left }}; width: {{ b.width }}; background: var(--dip)"></span>
+</sc-for>
+<svg class="reveal" role="img" aria-label="Linha do patrimônio de março de 2023 a dezembro de 2026, com um alfinete em cada mês que tem marcos" viewBox="0 0 1000 440" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<path d="{{ areaPath }}" style="fill: var(--wash)"/>
+<line x1="0" y1="{{ topY }}" x2="1000" y2="{{ topY }}" style="stroke: var(--mu)" stroke-width="1" stroke-dasharray="3 7" vector-effect="non-scaling-stroke"/>
+<path d="{{ linePath }}" fill="none" style="stroke: var(--ac)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+</svg>
+<span class="cap" style="position: absolute; left: 34px; top: {{ topLabelTop }}">Topo · out 2026</span>
+<sc-if value="{{ hovering }}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{ hoverLeft }}; width: 1px; background: var(--mu); pointer-events: none"></span>
+<span aria-hidden="true" style="position: absolute; left: {{ hoverLeft }}; top: {{ hoverTop }}; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; background: var(--card); border: 2px solid var(--ac); box-sizing: border-box; pointer-events: none"></span>
+</sc-if>
+<span aria-hidden="true" class="pulse" style="position: absolute; left: {{ endLeft }}; top: {{ endTop }}; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 999px; background: var(--tx)"></span>
+<sc-for list="{{ pins }}" as="p" hint-placeholder-count="8">
+<button aria-label="{{ p.aria }}" aria-pressed="{{ p.sel }}" onClick="{{ p.pick }}" style="position: absolute; left: {{ p.left }}; top: {{ p.top }}; transform: translate(-50%, -100%); padding: 0; border: 0; background: transparent">
+<span class="drop" style="display: flex; flex-direction: column; align-items: center; animation-delay: {{ p.delay }}">
+<span class="num" style="width: {{ p.size }}; height: {{ p.size }}; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; background: {{ p.bg }}; color: {{ p.fg }}; box-shadow: {{ p.ring }}">
+<sc-if value="{{ p.single }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="{{ p.glyph }}" fill="currentColor"/></svg></sc-if>
+<sc-if value="{{ p.multi }}" hint-placeholder-val="{{ false }}">{{ p.n }}</sc-if>
+</span>
+<span style="width: 1.5px; height: {{ p.stem }}; background: {{ p.bg }}"></span>
+<span style="width: 7px; height: 7px; margin-bottom: -3.5px; border-radius: 999px; background: {{ p.bg }}"></span>
+</span>
+</button>
+</sc-for>
+<sc-for list="{{ axis }}" as="a" hint-placeholder-count="4">
+<span class="disp num" style="position: absolute; bottom: 12px; left: {{ a.left }}; padding-left: 10px; color: var(--mu); font-size: 22px; font-weight: 700; opacity: .7">{{ a.label }}</span>
+</sc-for>
+</div>
+</div>
+<div aria-live="polite" style="display: flex; flex-wrap: wrap; gap: 8px 36px; align-items: baseline; padding: 22px 34px 26px; border-top: 1px solid var(--line); background: var(--rise)">
+<span class="disp" style="flex: 0 0 auto; font-size: 22px; font-weight: 700">{{ pinWhen }}</span>
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ pinMarks }}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline"><span style="font-weight: 600; font-size: 15px">{{ m.title }}</span><span class="num" style="color: var(--mu)">{{ m.extra }}</span></div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ timeline }}" as="y" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 40px; padding-top: 22px; border-top: 1px solid var(--line)">
+<span class="disp num" style="flex: 0 0 190px; font-size: 80px; line-height: .9; font-weight: 800; letter-spacing: -0.04em; color: var(--mu)">{{ y.year }}</span>
+<div style="flex: 1 1 420px; display: flex; flex-direction: column">
+<sc-for list="{{ y.items }}" as="m" hint-placeholder-count="3">
+<div style="display: flex; gap: 18px">
+<div aria-hidden="true" style="flex: 0 0 28px; display: flex; flex-direction: column; align-items: center">
+<span style="width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: {{ m.bg }}; color: {{ m.fg }}"><svg width="12" height="12" viewBox="0 0 12 12"><path d="{{ m.glyph }}" fill="currentColor"/></svg></span>
+<span style="flex: 1; width: 1.5px; background: var(--line)"></span>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; padding-bottom: 24px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="disp" style="font-weight: 600; font-size: 20px; letter-spacing: -0.01em">{{ m.title }}</span><span class="num" style="color: var(--mu)">{{ m.extra }}</span></div>
+<span class="num cap">{{ m.day }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isTopos }}" hint-placeholder-val="{{ false }}">
+<section class="rise" style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px">
+<p class="disp" style="margin: 0; font-size: 64px; line-height: .98; font-weight: 800; letter-spacing: -0.03em; max-width: 720px">{{ toposLead }}</p>
+<div style="display: flex; gap: 40px">
+<div><div class="disp num" style="font-size: 30px; line-height: 1; font-weight: 700">14 meses</div><span class="cap">Maior travessia</span></div>
+<div><div class="disp num" style="font-size: 30px; line-height: 1; font-weight: 700">3</div><span class="cap">Compras não avaliadas</span></div>
+</div>
+</div>
+<sc-for list="{{ topoGroups }}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 16px"><span class="disp" style="font-size: 22px; font-weight: 700">{{ g.title }}</span><span aria-hidden="true" style="flex: 1; height: 1px; background: var(--line)"></span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px">
+<sc-for list="{{ g.items }}" as="c" hint-placeholder-count="2">
+<article class="card" style="display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 24px 26px 0">
+<span class="cap num">{{ c.no }}</span>
+<span class="num" style="font-size: 15px; font-weight: 600; color: {{ c.pctColor }}">{{ c.pct }}</span>
+</div>
+<span class="disp" style="padding: 2px 26px 0; font-size: 30px; font-weight: 700">{{ c.ticker }}</span>
+<div style="position: relative; height: 150px; margin-top: 10px">
+<svg role="img" aria-label="{{ c.aria }}" viewBox="0 0 300 150" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<svg x="0" y="{{ c.levelY }}" width="300" height="{{ c.below }}" viewBox="0 {{ c.levelY }} 300 {{ c.below }}" preserveAspectRatio="none"><path d="{{ c.area }}" style="fill: var(--dip)"/></svg>
+<svg x="0" y="0" width="300" height="{{ c.levelY }}" viewBox="0 0 300 {{ c.levelY }}" preserveAspectRatio="none"><path d="{{ c.area }}" style="fill: var(--wash)"/></svg>
+<line x1="0" y1="{{ c.levelY }}" x2="300" y2="{{ c.levelY }}" style="stroke: var(--mu)" stroke-width="1" stroke-dasharray="3 6" vector-effect="non-scaling-stroke"/>
+<path d="{{ c.path }}" fill="none" style="stroke: {{ c.stroke }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M26 {{ c.levelY }} V16" style="stroke: var(--tx)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+</svg>
+<span aria-hidden="true" style="position: absolute; left: 8.667%; top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 999px; background: var(--tx)"></span>
+<span aria-hidden="true" style="position: absolute; right: 3.333%; top: {{ c.endTop }}; width: 10px; height: 10px; margin: -5px -5px 0 0; border-radius: 999px; background: {{ c.stroke }}"></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 26px 24px">
+<span class="disp num" style="font-size: 44px; line-height: 1; font-weight: 700">{{ c.span }}</span>
+<span style="font-size: 15px">{{ c.status }}</span>
+<span class="num" style="color: var(--mu); padding-top: 10px">Compra em {{ c.bought }} · pago {{ c.paid }}</span>
+</div>
+</article>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<p style="margin: 0; color: var(--mu)">A linha tracejada é o preço pago e o alfinete marca o dia da compra. A área abaixo dela é o vale atravessado. Só entram compras feitas perto da máxima.</p>
+</section>
+</sc-if>
+
+<sc-if value="{{ isRenda }}" hint-placeholder-val="{{ false }}">
+<section class="rise" style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px">
+<div>
+<span class="cap">Renda mensal média · últimos 12 meses</span>
+<div class="disp num" style="font-size: 104px; line-height: .95; font-weight: 800; letter-spacing: -0.04em; padding-top: 6px">{{ avgIncome }}</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+<p class="disp" style="margin: 0; font-size: 24px; font-weight: 600; max-width: 360px; line-height: 1.2">{{ nextStepText }}</p>
+<button style="min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--tx); font-weight: 600">Editar degraus</button>
+</div>
+</div>
+<div class="card" style="overflow: hidden">
+<div style="overflow-x: auto">
+<div class="grid" style="position: relative; min-width: 900px; height: 420px">
+<svg class="reveal" role="img" aria-label="Escada da renda: sete degraus, dois cobertos, o terceiro em 91 por cento" viewBox="0 0 1000 420" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<path d="{{ stairDone }} V420 H0 Z" style="fill: var(--wash)"/>
+<path d="{{ stairAll }}" fill="none" style="stroke: var(--mu)" stroke-width="1.5" stroke-dasharray="4 6" vector-effect="non-scaling-stroke"/>
+<path d="{{ stairDone }}" fill="none" style="stroke: var(--ac)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+</svg>
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="7">
+<div style="position: absolute; left: {{ s.left }}; top: {{ s.top }}; width: 14.2857%; box-sizing: border-box; transform: translateY(-100%); padding: 0 8px 10px 14px; display: flex; flex-direction: column; gap: 1px">
+<span class="num" style="font-size: 12px; font-weight: 600; color: {{ s.statusColor }}">{{ s.status }}</span>
+<span class="disp" style="font-size: 17px; line-height: 1.15; font-weight: 700; color: {{ s.fg }}">{{ s.label }}</span>
+<span class="num" style="font-size: 13px; color: var(--mu)">{{ s.value }}</span>
+</div>
+</sc-for>
+<span aria-hidden="true" class="pulse" style="position: absolute; left: {{ youLeft }}; top: {{ youTop }}; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 999px; background: var(--tx)"></span>
+<span class="num" style="position: absolute; left: {{ youLeft }}; top: {{ youTop }}; transform: translate(14px, 14px); white-space: nowrap; font-weight: 600">Você está aqui · {{ avgIncome }}</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 16px"><span class="disp" style="font-size: 22px; font-weight: 700">Bola de neve</span><span aria-hidden="true" style="flex: 1; height: 1px; background: var(--line)"></span><span style="color: var(--mu)">Quanto das cotas do Magic Number você já tem</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px">
+<sc-for list="{{ snow }}" as="b" hint-placeholder-count="4">
+<div class="card" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 18px; text-align: center">
+<div style="position: relative; width: 132px; height: 132px">
+<svg aria-hidden="true" viewBox="0 0 132 132" style="width: 132px; height: 132px; transform: rotate(-90deg)"><circle cx="66" cy="66" r="59" fill="none" style="stroke: var(--line)" stroke-width="6"/><circle cx="66" cy="66" r="59" fill="none" style="stroke: var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="{{ b.dash }}"/></svg>
+<span class="disp num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700">{{ b.magic }}</span>
+</div>
+<span class="disp" style="font-size: 20px; font-weight: 700">{{ b.ticker }}</span>
+<span class="num" style="color: var(--mu); font-size: 13px">{{ b.note }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isHabitos }}" hint-placeholder-val="{{ false }}">
+<section class="rise" style="display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px 56px; padding: 40px 44px">
+<div style="flex: 0 1 380px; margin: 0 auto; position: relative">
+<svg role="img" aria-label="Anéis de aporte de 2023 a 2026, de dentro para fora. 39 de 46 meses com aporte; uma folga em agosto de 2025" viewBox="0 0 320 320" style="display: block; width: 100%; height: auto">
+<path d="{{ ringNone }}" fill="none" style="stroke: var(--line)" stroke-width="13"/>
+<path d="{{ ringGap }}" fill="none" style="stroke: var(--ac)" stroke-width="2" stroke-dasharray="3 4"/>
+<path class="reveal" d="{{ ringOn }}" fill="none" style="stroke: var(--ac)" stroke-width="13"/>
+<g style="fill: var(--mu)" font-size="10" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Sans, sans-serif"><text x="198.3" y="17">J</text><text x="264.7" y="55.3">F</text><text x="303" y="121.7">M</text><text x="303" y="198.3">A</text><text x="264.7" y="264.7">M</text><text x="198.3" y="303">J</text><text x="121.7" y="303">J</text><text x="55.3" y="264.7">A</text><text x="17" y="198.3">S</text><text x="17" y="121.7">O</text><text x="55.3" y="55.3">N</text><text x="121.7" y="17">D</text></g>
+</svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span class="disp num" style="font-size: 54px; line-height: 1; font-weight: 800; letter-spacing: -0.04em">25</span><span class="cap">meses</span></div>
+</div>
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 14px">
+<span class="cap">Constância</span>
+<p class="disp" style="margin: 0; font-size: 48px; line-height: 1; font-weight: 800; letter-spacing: -0.03em">25 meses seguidos com aporte</p>
+<p style="margin: 0; font-size: 16px; color: var(--mu); max-width: 420px">{{ streakNote }} Cada anel é um ano, de 2023 no centro a 2026 na borda. São 39 de 46 meses com aporte desde o começo.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--mu); font-size: 13px; padding-top: 6px">
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 8px; border-radius: 2px; background: var(--ac)"></span>Aporte</span>
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 0; border-top: 2px dashed var(--ac)"></span>Folga</span>
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 8px; border-radius: 2px; background: var(--line)"></span>Sem aporte</span>
+</div>
+</div>
+</div>
+
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px 44px; padding: 30px 36px">
+<div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px"><span class="cap">Fechamento mensal</span><span class="disp" style="font-size: 28px; line-height: 1.12; font-weight: 700">{{ closingTitle }}</span></div>
+<div style="flex: 2 1 380px; display: flex; align-items: flex-start">
+<sc-for list="{{ closingSteps }}" as="c" hint-placeholder-count="4">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<div aria-hidden="true" style="display: flex; align-items: center"><span class="num" style="flex: 0 0 30px; height: 30px; box-sizing: border-box; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; border: 1.5px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.n }}</span><span style="flex: 1; height: 1.5px; background: {{ c.rail }}"></span></div>
+<span style="font-size: 13px; color: var(--mu)">{{ c.label }}</span>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ canClose }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ closeMonth }}" style="min-height: 48px; padding: 0 26px; border-radius: 12px; border: 0; background: var(--cta); color: #FFFFFF; font-weight: 600">Fechar novembro</button>
+</sc-if>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px">
+<sc-for list="{{ streaks }}" as="s" hint-placeholder-count="3">
+<div class="card" style="display: flex; flex-direction: column; gap: 6px; padding: 26px 30px">
+<span class="cap">{{ s.label }}</span>
+<span class="disp num" style="font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -0.03em">{{ s.value }}</span>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; padding: 6px 0 4px"><sc-for list="{{ s.ticks }}" as="k" hint-placeholder-count="12"><span style="height: 4px; border-radius: 2px; background: {{ k.bg }}"></span></sc-for></div>
+<span style="color: var(--mu)">{{ s.note }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isRetro }}" hint-placeholder-val="{{ false }}">
+<section class="rise" style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px">
+<sc-for list="{{ years }}" as="y" hint-placeholder-count="3">
+<button aria-pressed="{{ y.sel }}" onClick="{{ y.pick }}" class="disp num" style="min-height: 44px; padding: 0; border: 0; background: transparent; font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-size: {{ y.size }}; color: {{ y.fg }}">{{ y.label }}</button>
+</sc-for>
+</div>
+<a href="Compartilhar.dc.html" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 12px; background: var(--cta); color: #FFFFFF; font-weight: 600; text-decoration: none">Compartilhar</a>
+</div>
+
+<div class="card grid" style="position: relative; overflow: hidden; min-height: 500px; padding: 28px 40px 30px; display: flex; flex-direction: column; gap: 22px">
+<span aria-hidden="true" class="disp num" style="position: absolute; right: -24px; bottom: -70px; font-size: 380px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: var(--dip)">{{ year }}</span>
+<div aria-hidden="true" style="position: relative; display: flex; gap: 6px">
+<sc-for list="{{ slideBar }}" as="b" hint-placeholder-count="9"><span style="flex: 1; height: 3px; border-radius: 2px; background: {{ b.bg }}"></span></sc-for>
+</div>
+<div aria-live="polite" style="position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px">
+<span class="cap">{{ sl.label }}</span>
+<span class="disp num" style="font-size: {{ sl.stage }}; line-height: .92; font-weight: 800; letter-spacing: -0.045em">{{ sl.value }}</span>
+<p class="disp" style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 500; max-width: 620px">{{ sl.note }}</p>
+<sc-if value="{{ sl.hasDots }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; padding-top: 18px; max-width: 620px">
+<sc-for list="{{ sl.dots }}" as="d" hint-placeholder-count="12"><span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="width: 100%; max-width: 34px; aspect-ratio: 1 / 1; box-sizing: border-box; border-radius: 999px; background: {{ d.bg }}; border: 1.5px solid {{ d.bd }}"></span><span style="font-size: 12px; color: var(--mu)">{{ d.l }}</span></span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sl.hasBars }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="display: flex; align-items: flex-end; gap: 10px; height: 110px; padding-top: 18px; max-width: 620px">
+<sc-for list="{{ sl.bars }}" as="b" hint-placeholder-count="12"><span style="flex: 1; height: {{ b.h }}; border-radius: 4px; background: {{ b.bg }}"></span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sl.hasShare }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="height: 10px; margin-top: 18px; max-width: 620px; border-radius: 999px; background: var(--line)"><div style="width: {{ sl.share }}; height: 10px; border-radius: 999px; background: var(--ac)"></div></div>
+</sc-if>
+</div>
+<div style="position: relative; display: flex; align-items: center; gap: 10px">
+<button aria-label="Anterior" onClick="{{ prevSlide }}" style="width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--tx); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+<button aria-label="Próximo" onClick="{{ nextSlide }}" style="width: 48px; height: 48px; border-radius: 999px; border: 0; background: var(--tx); color: var(--bg); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<span class="num" style="padding-left: 8px; color: var(--mu)">{{ slideCount }}</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+<sc-for list="{{ yearCards }}" as="k" hint-placeholder-count="9">
+<button aria-pressed="{{ k.sel }}" onClick="{{ k.pick }}" style="display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 18px; border: 1px solid {{ k.bd }}; background: var(--card); color: var(--tx); text-align: left">
+<span class="cap">{{ k.label }}</span>
+<span class="disp num" style="font-size: 26px; line-height: 1.1; font-weight: 700">{{ k.value }}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px 40px; padding-top: 22px; border-top: 1px solid var(--line)">
+<span class="disp" style="flex: 0 0 190px; font-size: 22px; font-weight: 700">Marcos de {{ year }}</span>
+<div style="flex: 1 1 420px; display: flex; flex-direction: column">
+<sc-if value="{{ yearEmpty }}" hint-placeholder-val="{{ false }}"><p class="disp" style="margin: 0; font-size: 22px; font-weight: 600; color: var(--mu)">{{ emptyText }}</p></sc-if>
+<sc-for list="{{ yearMarks }}" as="m" hint-placeholder-count="4">
+<div style="display: flex; gap: 18px">
+<div aria-hidden="true" style="flex: 0 0 28px; display: flex; flex-direction: column; align-items: center">
+<span style="width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: {{ m.bg }}; color: {{ m.fg }}"><svg width="12" height="12" viewBox="0 0 12 12"><path d="{{ m.glyph }}" fill="currentColor"/></svg></span>
+<span style="flex: 1; width: 1.5px; background: var(--line)"></span>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; padding-bottom: 24px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="disp" style="font-weight: 600; font-size: 20px; letter-spacing: -0.01em">{{ m.title }}</span><span class="num" style="color: var(--mu)">{{ m.extra }}</span></div>
+<span class="num cap">{{ m.day }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["Grafite","Claro"],"default":"Grafite"},"tomDescontraido":{"editor":"boolean","default":false},"$preview":{"width":1360,"height":2080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'linha', filter: 'all', masked: false, year: 2026, closed: false, pin: 44, hover: null, slide: 0 };
+  }
+  smooth(pts) {
+    const r = (n) => Math.round(n * 10) / 10;
+    let d = 'M' + r(pts[0][0]) + ' ' + r(pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ' C' + r(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + r(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + r(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + r(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + r(p2[0]) + ' ' + r(p2[1]);
+    }
+    return d;
+  }
+  renderVals() {
+    const st = this.state;
+    const playful = this.props.tomDescontraido ?? false;
+    const light = (this.props.tema ?? 'Grafite') === 'Claro';
+    const v = (dry, fun) => (playful ? fun : dry);
+    const money = (s) => (st.masked ? 'R$ ••••' : s);
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const G = {
+      tops: { glyph: 'M6 1.5 L11 10.5 H1 Z', bg: 'var(--ac)', fg: 'var(--onac)' },
+      marks: { glyph: 'M6 2a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z', bg: 'var(--tx)', fg: 'var(--bg)' },
+      habits: { glyph: 'M6 1 L11 6 L6 11 L1 6 Z', bg: 'var(--ok)', fg: 'var(--bg)' },
+    };
+
+    const navItems = [
+      ['Visão geral', 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z'],
+      ['Meus ativos', 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'],
+      ['Proventos', 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v10M9.5 9.5h4a1.75 1.75 0 0 1 0 3.5h-3a1.75 1.75 0 0 0 0 3.5h4'],
+      ['Mercado', 'M8 4v16M16 4v16M6 8h4v8H6zM14 6h4v7h-4z'],
+      ['Independência', 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z'],
+      ['Travessia', 'M5 21V4M5 4h11l-2 4l2 4H5'],
+    ].map(([label, d]) => {
+      const cur = label === 'Travessia';
+      return { label, d, current: cur ? 'page' : 'false', bg: cur ? 'var(--card)' : 'transparent', fg: cur ? 'var(--tx)' : 'var(--mu)', w: cur ? 600 : 400 };
+    });
+
+    const tabs = [['linha', 'Linha'], ['topos', 'Topos'], ['renda', 'Renda'], ['habitos', 'Hábitos'], ['retro', 'Retrospectiva']]
+      .map(([id, label]) => ({ label, sel: st.tab === id ? 'true' : 'false', fg: st.tab === id ? 'var(--tx)' : 'var(--mu)', bd: st.tab === id ? 'var(--ac)' : 'transparent', pick: () => this.setState({ tab: id }) }));
+    const filters = [['all', 'Todos'], ['tops', 'Topos'], ['marks', 'Marcos'], ['habits', 'Hábitos']].map(([id, label]) => {
+      const on = st.filter === id;
+      return { label, sel: on ? 'true' : 'false', bg: on ? 'var(--rise)' : 'transparent', bd: on ? 'var(--mu)' : 'var(--line)', fg: on ? 'var(--tx)' : 'var(--mu)',
+        glyph: id === 'all' ? 'M1 5h10v2H1z' : G[id].glyph, dot: id === 'all' ? 'var(--mu)' : G[id].bg, pick: () => this.setState({ filter: id }) };
+    });
+
+    const allMarks = [
+      { i: 44, y: 2026, day: '30 nov', g: 'habits', title: v('24 meses seguidos com aporte', '24 meses seguidos. O boleto que lute'), extra: 'Desde dezembro de 2024' },
+      { i: 43, y: 2026, day: '31 out', g: 'tops', title: v('3 meses seguidos de novo topo', '3 meses seguidos no topo. Não se acostume'), extra: 'Agosto a outubro' },
+      { i: 42, y: 2026, day: '12 set', g: 'tops', title: v('Topo superado em 14 meses', '14 meses de fé. Valeu'), extra: 'WEGE3 · 6,2% acima do preço pago' },
+      { i: 41, y: 2026, day: '31 ago', g: 'marks', title: v('Proventos cobrem Internet', 'Internet agora é por conta da casa'), extra: 'Degrau de ' + money('R$ 200,00') + ' por mês' },
+      { i: 39, y: 2026, day: '04 jun', g: 'tops', title: v('Posição mantida em queda de 23%', 'Mão de aço. Ou esqueceu a senha'), extra: 'ITSA4 · 118 dias do pico à recuperação' },
+      { i: 38, y: 2026, day: '31 mai', g: 'marks', title: v('Mês recorde de proventos', 'Recorde de proventos. O boleto agradece'), extra: money('R$ 412,80') + ' recebidos em maio' },
+      { i: 36, y: 2026, day: '15 mar', g: 'marks', title: v('3 anos investindo', '3 anos. E ainda aqui'), extra: 'Desde a primeira compra' },
+      { i: 36, y: 2026, day: '05 mar', g: 'habits', title: v('3 meses fechados em sequência', '3 meses em dia. Quem diria'), extra: 'Dezembro a fevereiro' },
+      { i: 33, y: 2025, day: '31 dez', g: 'tops', title: v('Novo topo do patrimônio', 'Novo topo. Desta vez ele é seu'), extra: 'O ano terminou no ponto mais alto' },
+      { i: 5, y: 2023, day: '10 ago', g: 'marks', title: v('Primeiro provento recebido', 'O primeiro pingou. Guarde o comprovante'), extra: 'MXRF11' },
+      { i: 0, y: 2023, day: '15 mar', g: 'marks', title: v('Primeira compra', 'Onde tudo começou. Provavelmente no topo'), extra: 'ITSA4' },
+    ].map((m) => ({ ...m, glyph: G[m.g].glyph, bg: G[m.g].bg, fg: G[m.g].fg }));
+    const shown = allMarks.filter((m) => st.filter === 'all' || m.g === st.filter);
+
+    const wealth = [8, 11, 14, 18, 21, 26, 25, 29, 34, 38, 43, 47, 52, 50, 46, 44, 49, 55, 61, 66, 64, 70, 76, 82, 88, 85, 91, 97, 103, 101, 108, 114, 119, 126, 124, 129, 134, 131, 122, 118, 127, 136, 142, 150.4, 149, 148.32];
+    const H = 440;
+    const X = (i) => 14 + (i / 45) * 972, Y = (w) => 372 - (w / 150.4) * 232;
+    const linePath = this.smooth(wealth.map((w, i) => [X(i), Y(w)]));
+    const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const monthOf = (i) => monthNames[(i + 2) % 12] + ' de ' + (2023 + Math.floor((i + 2) / 12));
+    const byMonth = {};
+    shown.forEach((m) => { (byMonth[m.i] = byMonth[m.i] || []).push(m); });
+    const idxs = Object.keys(byMonth).map(Number).sort((a, b) => a - b);
+    const sel = byMonth[st.pin] ? st.pin : idxs[idxs.length - 1];
+    const pins = idxs.map((i, k) => {
+      const list = byMonth[i], g = G[list[0].g], on = i === sel;
+      return { n: list.length, single: list.length === 1, multi: list.length > 1, glyph: g.glyph, bg: g.bg, fg: g.fg, size: on ? '34px' : '28px',
+        left: X(i) / 10 + '%', top: Y(wealth[i]) / H * 100 + '%', stem: (k % 2 ? 62 : 28) + 'px', sel: on ? 'true' : 'false', delay: (0.7 + k * 0.09).toFixed(2) + 's',
+        ring: on ? '0 0 0 4px var(--card), 0 0 0 5.5px ' + g.bg : 'none',
+        aria: monthOf(i) + ', ' + list.length + (list.length > 1 ? ' marcos' : ' marco'), pick: () => this.setState({ pin: i }) };
+    });
+    const timeline = [2026, 2025, 2024, 2023].map((year) => ({ year, items: shown.filter((m) => m.y === year) })).filter((y) => y.items.length);
+    const hov = st.hover;
+    const brl = (w) => 'R$ ' + (w * 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const scrub = (e) => {
+      const b = e.currentTarget.getBoundingClientRect();
+      const i = Math.max(0, Math.min(45, Math.round((((e.clientX - b.left) / b.width) * 1000 - 14) / 972 * 45)));
+      if (i !== this.state.hover) this.setState({ hover: i });
+    };
+
+    const spark = (vals) => {
+      const min = Math.min(...vals), max = Math.max(...vals), sy = (q) => 126 - ((q - min) / (max - min || 1)) * 92;
+      const path = this.smooth(vals.map((q, i) => [26 + (i / (vals.length - 1)) * 264, sy(q)]));
+      const levelY = r1(sy(100));
+      return { path, levelY, below: r1(150 - levelY), area: path + ' L290 ' + levelY + ' L26 ' + levelY + ' Z', endTop: sy(vals[vals.length - 1]) / 150 * 100 + '%' };
+    };
+    let no = 0;
+    const topo = (ticker, vals, span, status, bought, paid, pct, okk) => ({ ticker, ...spark(vals), span, status, bought, paid: money(paid), pct, no: 'Nº ' + String(++no).padStart(2, '0'),
+      pctColor: okk ? 'var(--ok)' : 'var(--mu)', stroke: okk ? 'var(--ac)' : 'var(--mu)', aria: ticker + ': preço desde a compra, contra o preço pago' });
+    const topoGroups = [
+      { title: 'Em travessia', items: [
+        topo('PETR4', [100, 96, 91, 84, 80, 83, 86, 88.6], '7 meses', v('Em travessia há 7 meses', '7 meses e contando. Segura'), '08 mai 2026', 'R$ 41,20', '−11,4%', false),
+        topo('BBAS3', [100, 97, 93, 94, 95, 96.2], '2 meses', v('Em travessia há 2 meses', '2 meses e contando. Segura'), '20 out 2026', 'R$ 29,85', '−3,8%', false),
+      ] },
+      { title: 'Superados', items: [
+        topo('WEGE3', [100, 94, 88, 82, 79, 83, 88, 93, 97, 101, 104, 106.2], '14 meses', v('Topo superado em 14 meses', '14 meses de fé. Valeu'), '10 jul 2025', 'R$ 52,10', '+6,2%', true),
+        topo('ITSA4', [100, 95, 89, 86, 90, 96, 101, 107, 110, 112.5], '9 meses', v('Topo superado em 9 meses', '9 meses de fé. Valeu'), '03 fev 2025', 'R$ 10,94', '+12,5%', true),
+        topo('IVVB11', [100, 96, 92, 97, 103, 108, 113, 118.9], '4 meses', v('Topo superado em 4 meses', '4 meses de fé. Valeu'), '19 ago 2024', 'R$ 318,40', '+18,9%', true),
+        topo('TAEE11', [100, 97, 95, 98, 101, 102, 103, 104.1], '47 dias', v('Topo superado em 47 dias', '47 dias de fé. Valeu'), '02 abr 2024', 'R$ 36,70', '+4,1%', true),
+      ] },
+    ];
+
+    const SH = 420, sw = 1000 / 7;
+    const stepDefs = [['Streaming', 55, 'R$ 55,00', 'Coberto · mar 2024', 2], ['Internet', 200, 'R$ 200,00', 'Coberto · ago 2026', 2], ['Conta de luz', 250, 'R$ 250,00', '91%', 1], ['10% da meta', 800, 'R$ 800,00', '28%', 0], ['Mercado', 1200, 'R$ 1.200,00', '19%', 0], ['25% da meta', 2000, 'R$ 2.000,00', '11%', 0], ['Independência', 8000, 'R$ 8.000,00', '3%', 0]];
+    const sy = stepDefs.map((d) => 380 - ((Math.log(d[1]) - Math.log(40)) / (Math.log(8000) - Math.log(40))) * 250);
+    let stairAll = 'M0 ' + SH;
+    sy.forEach((y, k) => { stairAll += ' V' + r1(y) + ' H' + r1((k + 1) * sw); });
+    const youY = sy[1] + (sy[2] - sy[1]) * 0.55;
+    const stairDone = 'M0 ' + SH + ' V' + r1(sy[0]) + ' H' + r1(sw) + ' V' + r1(sy[1]) + ' H' + r1(2 * sw) + ' V' + r1(youY);
+    const steps = stepDefs.map(([label, , value, status, lvl], k) => ({ label, value: money(value) + ' por mês', status, left: k * sw / 10 + '%', top: sy[k] / SH * 100 + '%',
+      fg: lvl ? 'var(--tx)' : 'var(--mu)', statusColor: lvl === 2 ? 'var(--ok)' : lvl === 1 ? 'var(--ac)' : 'var(--mu)' }));
+    const C = 2 * Math.PI * 59;
+    const snow = [['MXRF11', 100, 31], ['KNCR11', 64, 18], ['ITSA4', 22, 14], ['TAEE11', 9, 11]]
+      .map(([ticker, p, share]) => ({ ticker, magic: p + '%', dash: (C * p / 100).toFixed(1) + ' ' + C.toFixed(1), note: 'Proventos já somam ' + share + '% da posição' }));
+
+    const rings = { on: '', gap: '', none: '' };
+    ['nnaasaaassaa', 'aaaassaaaasa', 'aaaaaaafaaaa', 'aaaaaaaaaaaa'].forEach((row, yi) => {
+      const R = 62 + yi * 22;
+      row.split('').forEach((c, m) => {
+        if (c === 'n') return;
+        const a0 = (-90 + m * 30 + 2.4) * Math.PI / 180, a1 = (-90 + (m + 1) * 30 - 2.4) * Math.PI / 180;
+        const seg = 'M' + r1(160 + R * Math.cos(a0)) + ' ' + r1(160 + R * Math.sin(a0)) + ' A' + R + ' ' + R + ' 0 0 1 ' + r1(160 + R * Math.cos(a1)) + ' ' + r1(160 + R * Math.sin(a1)) + ' ';
+        rings[c === 'a' ? 'on' : c === 'f' ? 'gap' : 'none'] += seg;
+      });
+    });
+    const initials = 'JFMAMJJASOND'.split('');
+    const closingSteps = ['Proventos', 'Aporte', 'Alocação', 'Imposto'].map((label, i) => ({ label, n: i + 1,
+      bd: st.closed ? 'var(--ac)' : 'var(--mu)', bg: st.closed ? 'var(--ac)' : 'transparent', fg: st.closed ? 'var(--onac)' : 'var(--tx)', rail: i === 3 ? 'transparent' : (st.closed ? 'var(--ac)' : 'var(--line)') }));
+    const nClosed = st.closed ? 12 : 11;
+    const ticks = (n) => Array.from({ length: 12 }, (_, i) => ({ bg: i < n ? 'var(--ac)' : 'var(--line)' }));
+    const streaks = [
+      { label: 'Meses fechados', value: String(nClosed), ticks: ticks(nClosed), note: v('Em sequência, desde dezembro de 2025', 'Em dia desde dezembro. Quem diria') },
+      { label: 'Dentro da meta', value: '4', ticks: ticks(4), note: v('Fechamentos seguidos com a alocação na meta', 'Quatro meses no prumo') },
+      { label: 'Imposto em dia', value: String(nClosed), ticks: ticks(nClosed), note: v('Pelos seus registros', 'Nada devendo ao Leão, pelos seus registros') },
+    ];
+
+    const dots = (row) => row.split('').map((c, i) => ({ l: initials[i], bg: c === '1' ? 'var(--ac)' : 'transparent', bd: c === '1' ? 'var(--ac)' : 'var(--line)' }));
+    const bars = (vals) => { const mx = Math.max(...vals); return vals.map((q) => ({ h: Math.max(6, Math.round(q / mx * 100)) + '%', bg: q === mx ? 'var(--ac)' : 'var(--mu)' })); };
+    const card = (label, value, note, extra) => ({ label, value, note, hasDots: false, hasBars: false, hasShare: false, stage: String(value).length > 8 ? 'clamp(56px, 9vw, 128px)' : 'clamp(80px, 14vw, 208px)', ...extra });
+    const cardsByYear = {
+      2026: [
+        card('Aportes', '12 de 12', v('Aportes em todos os meses.', 'Doze de doze. Nem a academia viu isso.'), { hasDots: true, dots: dots('111111111111') }),
+        card('Proventos do ano', money('R$ 2.730,00'), 'Maio foi o melhor mês.', { hasBars: true, bars: bars([150, 170, 190, 210, 413, 205, 215, 230, 228, 240, 236, 243]) }),
+        card('Crescimento dos proventos', '+38%', 'Sobre o que você recebeu em 2025.'),
+        card('Topos do ano', '6 meses', 'Meses que terminaram em novo topo do patrimônio.', { hasDots: true, dots: dots('011100011100') }),
+        card('Maior pagador', 'MXRF11', '24% dos proventos do ano vieram dele.', { hasShare: true, share: '24%' }),
+        card('Mais comprado', 'ITSA4', '7 compras ao longo do ano.'),
+        card('Distância do topo', '1,4%', 'Abaixo do maior saldo, de outubro.'),
+        card('Topos superados', '2', 'Compras perto da máxima que voltaram ao preço pago.'),
+        card('Maior travessia', '14 meses', 'WEGE3, de julho de 2025 a setembro de 2026.'),
+      ],
+      2025: [
+        card('Aportes', '11 de 12', 'Uma folga, em agosto.', { hasDots: true, dots: dots('111111101111') }),
+        card('Proventos do ano', money('R$ 1.978,00'), 'Dezembro foi o melhor mês.', { hasBars: true, bars: bars([120, 128, 140, 150, 155, 160, 168, 170, 182, 190, 200, 215]) }),
+        card('Crescimento dos proventos', '+52%', 'Sobre o que você recebeu em 2024.'),
+        card('Topos do ano', '4 meses', 'Meses que terminaram em novo topo do patrimônio.', { hasDots: true, dots: dots('000000101011') }),
+        card('Maior pagador', 'MXRF11', '31% dos proventos do ano vieram dele.', { hasShare: true, share: '31%' }),
+        card('Mais comprado', 'WEGE3', '5 compras ao longo do ano.'),
+        card('Distância do topo', '0%', 'O ano terminou no topo.'),
+        card('Topos superados', '1', 'Compra perto da máxima que voltou ao preço pago.'),
+      ],
+      2024: [
+        card('Aportes', '9 de 12', 'Três meses sem aporte.', { hasDots: true, dots: dots('111100111101') }),
+        card('Proventos do ano', money('R$ 1.301,00'), 'Novembro foi o melhor mês.', { hasBars: true, bars: bars([70, 78, 85, 90, 96, 100, 108, 112, 120, 128, 160, 154]) }),
+        card('Crescimento dos proventos', '+210%', 'Sobre o que você recebeu em 2023.'),
+        card('Topos do ano', '3 meses', 'Meses que terminaram em novo topo do patrimônio.', { hasDots: true, dots: dots('000000001101') }),
+        card('Maior pagador', 'MXRF11', '44% dos proventos do ano vieram dele.', { hasShare: true, share: '44%' }),
+        card('Mais comprado', 'MXRF11', '6 compras ao longo do ano.'),
+        card('Distância do topo', '3,2%', 'Abaixo do maior saldo.'),
+      ],
+    };
+    const list = cardsByYear[st.year], nS = list.length, cur = Math.min(st.slide, nS - 1);
+    const yearCards = list.map((k, i) => ({ ...k, sel: i === cur ? 'true' : 'false', bd: i === cur ? 'var(--ac)' : 'var(--line)', pick: () => this.setState({ slide: i }) }));
+    const years = [2024, 2025, 2026].map((y) => ({ label: String(y), sel: st.year === y ? 'true' : 'false', size: st.year === y ? '72px' : '32px', fg: st.year === y ? 'var(--tx)' : 'var(--mu)', pick: () => this.setState({ year: y, slide: 0 }) }));
+    const yearMarks = allMarks.filter((m) => m.y === st.year);
+
+    const nextSteps = [];
+    if (!st.closed) nextSteps.push({ text: v('Fechar novembro', 'Novembro acabou. Dois minutos e fecha'), go: () => this.setState({ tab: 'habitos' }) });
+    nextSteps.push({ text: v('Faltam 9% para Conta de luz', '9% para se livrar de Conta de luz'), go: () => this.setState({ tab: 'renda' }) });
+
+    return {
+      themeClass: light ? 't-light' : 't-dark',
+      navItems, tabs, filters, nextSteps,
+      headStats: [['3 anos e 9 meses', 'de travessia'], ['11', 'marcos'], ['4', 'topos superados'], ['25 meses', 'de constância']].map(([value, label]) => ({ value, label })),
+      maskLabel: st.masked ? 'Mostrar valores' : 'Ocultar valores',
+      maskedAttr: st.masked ? 'true' : 'false',
+      toggleMask: () => this.setState({ masked: !st.masked }),
+      aiNote: v('Você fechou onze meses seguidos e manteve os aportes durante a queda do meio do ano. O próximo degrau da renda está a 9%.', 'Onze meses fechados em sequência e nenhum susto na queda do meio do ano. O próximo degrau da renda está a 9%: quase lá.'),
+      readCap: hov === null ? 'Patrimônio hoje' : monthOf(hov),
+      readValue: money(brl(hov === null ? 148.32 : wealth[hov])),
+      readSub: hov === null ? '1,4% abaixo do topo' : (wealth[hov] >= 150.4 ? 'O topo' : ((1 - wealth[hov] / 150.4) * 100).toFixed(1).replace('.', ',') + '% abaixo do topo de hoje'),
+      scrub, unscrub: () => this.setState({ hover: null }),
+      hovering: hov !== null, hoverLeft: hov === null ? '0%' : X(hov) / 10 + '%', hoverTop: hov === null ? '0%' : Y(wealth[hov]) / H * 100 + '%',
+      linePath, areaPath: linePath + ' L' + X(45) + ' ' + H + ' L' + X(0) + ' ' + H + ' Z',
+      topY: Y(150.4), topLabelTop: (Y(150.4) - 24) + 'px',
+      endLeft: X(45) / 10 + '%', endTop: Y(148.32) / H * 100 + '%',
+      bands: [[10, 22], [34, null]].map(([a, b]) => ({ left: X(a) / 10 + "%", width: (b === null ? 100 - X(a) / 10 : (X(b) - X(a)) / 10) + "%" })),
+      pins, pinWhen: sel === undefined ? 'Nenhum marco neste filtro' : monthOf(sel), pinMarks: sel === undefined ? [] : byMonth[sel],
+      axis: [[0, '2023'], [10, '2024'], [22, '2025'], [34, '2026']].map(([i, label]) => ({ label, left: X(i) / 10 + '%' })),
+      timeline,
+      isLinha: st.tab === 'linha', isTopos: st.tab === 'topos', isRenda: st.tab === 'renda', isHabitos: st.tab === 'habitos', isRetro: st.tab === 'retro',
+      toposLead: v('4 superados, 2 em travessia.', '4 vencidos, 2 em andamento.'),
+      topoGroups,
+      avgIncome: money('R$ 227,50'),
+      nextStepText: v('Faltam 9% para Conta de luz', '9% para se livrar de Conta de luz'),
+      steps, stairAll, stairDone, youLeft: 2 * sw / 10 + '%', youTop: youY / SH * 100 + '%', snow,
+      ringOn: rings.on, ringGap: rings.gap, ringNone: rings.none,
+      closingTitle: st.closed ? 'Novembro fechado' : v('Novembro está disponível', 'Novembro acabou. Dois minutos e fecha'),
+      closingSteps, canClose: !st.closed, closeMonth: () => this.setState({ closed: true }),
+      streakNote: v('Folga usada em agosto de 2025.', 'Agosto de 2025 foi folga. Todo mundo merece.'),
+      streaks,
+      years, year: String(st.year), yearCards, sl: list[cur],
+      slideBar: list.map((_, i) => ({ bg: i <= cur ? 'var(--tx)' : 'var(--line)' })),
+      slideCount: (cur + 1) + ' de ' + nS,
+      prevSlide: () => this.setState({ slide: (cur + nS - 1) % nS }),
+      nextSlide: () => this.setState({ slide: (cur + 1) % nS }),
+      yearMarks, yearEmpty: yearMarks.length === 0,
+      emptyText: v('Nenhum marco neste ano', 'Ano calmo. Acontece'),
+    };
+  }
+}
+</script>
+</body>
+</html>

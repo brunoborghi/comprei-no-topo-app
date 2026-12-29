@@ -1,5 +1,12 @@
 # Tarefas
 
+## 0. Aprovação visual (antes de qualquer outra tarefa)
+- [ ] 0.1 Ler `direcao-visual.md` e os arquivos de `prototipo/`.
+- [ ] 0.2 Componentes `CntJourneyPin`, `CntJourneyTimeline`, `CntStoryStage`, `CntMonthDots` e `CntMiniBars` em `lib/core/widgets`, com história no Widgetbook e imagens de referência; estilos de cartaz que faltarem em `CntTextStyles`, com o contrato republicado.
+- [ ] 0.3 Página Travessia e cartão de compartilhar montados com os dados fictícios do protótipo, sem motor e sem carteira.
+- [ ] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes; e o cartão de compartilhar.
+- [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela. Ajustes pedidos são feitos aqui.
+
 ## 1. Motor
 - [ ] 1.1 Entidades `JourneyPin`, `JourneyKind`, `JourneyGroup`, `JourneyInput`, `JourneyYear` em `lib/features/journey/domain/entities/` (Dart puro, `Equatable`).
 - [ ] 1.2 `JourneyEngine.pins` com as cinco regras de `design.md` 3. Um teste por linha da tabela e por detalhe: topos seguidos, mês nulo, leitura incompleta, 29 de fevereiro, empate de datas.
@@ -12,7 +19,8 @@
 
 ## 3. Página
 - [ ] 3.1 Destino, rota e `mobileOverflow`; contagens dos testes de navegação atualizadas.
-- [ ] 3.2 Página com seletor de ano, cartões, lista de marcos e os cinco estados.
+- [ ] 3.2 Página ligada ao estado: seletor de ano, palco, índice, linha do tempo dos marcos e os cinco estados.
+- [ ] 3.2a Movimento de entrada uma vez por visita e nada animado com movimento reduzido (teste de widget com `MediaQuery.disableAnimations`).
 - [ ] 3.3 Textos nas duas vozes em `CntVoiceCopy` (teste das duas versões por tipo).
 - [ ] 3.4 Valores ocultos e `Semantics` (teste: nenhum `R$` na árvore nem nos rótulos com a máscara ligada).
 - [ ] 3.5 Compartilhar: cartão 1080 × 1350 e entrega pelo contrato de arquivos (teste de que o cartão não tem reais, quantidades nem tickers).
@@ -33,6 +41,7 @@
 - Os marcos são os mesmos em duas leituras seguidas da mesma carteira (ids estáveis).
 - Com leitura incompleta não aparece marco algum.
 - Com valores ocultos não há valor em reais na tela, no leitor de tela nem na imagem compartilhada.
+- O responsável aprovou as capturas da etapa 0, e as capturas finais correspondem a elas.
 
 ## Desvios
 (preencher na execução)

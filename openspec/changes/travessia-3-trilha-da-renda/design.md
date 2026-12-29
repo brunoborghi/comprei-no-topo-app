@@ -1,5 +1,7 @@
 # Desenho
 
+A aparência segue `../travessia-1-motor-e-retrospectiva/direcao-visual.md` (seção 5, "Renda" e "Lembrança na Visão geral e cartão em Proventos"). Onde este arquivo e aquele divergirem sobre aparência, vale aquele.
+
 ## 1. Renda mensal média
 
 Serviço puro `income_trail.dart` em `lib/features/journey/domain/services/`.
@@ -82,9 +84,9 @@ Implementação, espelhando as notas do Cerrado (`lib/features/risk_cerrado/data
 Quarta aba de `CntSegmentedTabs`, preguiçosa: **Linha**, **Topos**, **Renda**, **Retrospectiva**. Se `travessia-2` não estiver aplicada, a página passa a ter duas abas: **Renda** e **Retrospectiva**.
 
 1. **Cabeçalho**: a renda mensal média (dinheiro, `CntAmount`) e o próximo degrau com "Faltam n%".
-2. **Trilha**: os degraus em coluna, do menor ao maior, ligados por uma linha vertical; o grafismo é o da marca (linha, ponto de chegada no degrau atual, nível tracejado no próximo). Cada degrau: rótulo, valor (mascarável), situação ("Coberto desde mar/2025", "62%", "Já coberto, hoje em 91%").
+2. **Trilha**: `CntIncomeStairs`, a escada da renda, do menor degrau ao maior, da esquerda para a direita. O trecho coberto vem em linha cheia com a área preenchida, o restante tracejado, e o ponto "Você está aqui" fica na subida para o próximo degrau, na fração `(average − degrau anterior) ÷ (próximo − degrau anterior)`. Sobre cada patamar: a situação ("Coberto · mar 2025", "62%", "Já coberto, hoje em 91%"), o rótulo e o valor (mascarável). A altura dos patamares segue o logaritmo do valor e indica ordem, não proporção; a ajuda do bloco diz isso. Com mais de 8 degraus, ou abaixo de 900 px, a escada rola na horizontal e começa posicionada no ponto atual. O cálculo das alturas e da fração é função pura no domínio, com teste.
 3. **Ação "Editar degraus"**: `showCntRightDrawer` a partir de 1200 px e folha inferior abaixo; formulário com `CntFieldWell`, valores em reais com as regras de digitação de `OrderAmounts` (`1.250` são mil duzentos e cinquenta reais).
-4. **Bola de neve**: lista dos ativos elegíveis, ordenada pelo percentual do Magic Number, com as duas leituras da seção 4. Tocar abre o Raio-X.
+4. **Bola de neve**: grade de `CntProgressRing`, um por ativo elegível, ordenada pelo percentual do Magic Number, com o ticker e a frase dos proventos como parte da posição (seção 4). Tocar abre o Raio-X.
 
 Valores ocultos: valores dos degraus, renda média e cotas ficam mascarados; percentuais e datas ficam visíveis.
 
@@ -92,7 +94,7 @@ Estados: sem proventos recebidos ("A trilha começa no primeiro provento"), sem 
 
 ## 7. Cartão em Proventos
 
-"Próximo degrau": rótulo, percentual e a barra. Tocar leva a `/travessia` na aba Renda. Proventos não pode importar `journey`: o cartão entra como espaço preenchido pela composição em `lib/app`, e some quando não há próximo degrau. O cálculo usa a leitura da carteira que Proventos já tem; os degraus próprios são lidos uma vez por sessão.
+"Próximo degrau": legenda, o percentual em display, a frase e uma linha fina de progresso com o ponto atual e o ponto do degrau. Tocar leva a `/travessia` na aba Renda. Proventos não pode importar `journey`: o cartão entra como espaço preenchido pela composição em `lib/app`, e some quando não há próximo degrau. O cálculo usa a leitura da carteira que Proventos já tem; os degraus próprios são lidos uma vez por sessão.
 
 ## 8. Textos (`CntVoiceCopy`)
 

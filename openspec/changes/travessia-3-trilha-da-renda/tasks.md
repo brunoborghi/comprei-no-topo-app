@@ -1,5 +1,12 @@
 # Tarefas
 
+## 0. Aprovação visual (antes de qualquer outra tarefa)
+- [ ] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e, em `../travessia-1-motor-e-retrospectiva/prototipo/`, `Main.dc.html` (aba Renda) e `Lembranca.dc.html`.
+- [ ] 0.2 `CntIncomeStairs` e `CntProgressRing`, com história e imagens de referência (casos: 2, 7 e 12 degraus; nenhum coberto; todos cobertos).
+- [ ] 0.3 Aba Renda e cartão "Próximo degrau" montados com os dados fictícios do protótipo, sem carteira e sem Firestore.
+- [ ] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
+- [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
+
 ## 1. Contrato e regras (antes de qualquer tela)
 - [ ] 1.1 No repositório da API: permitir, nas regras do Firestore, a escrita do campo `journey` de `/users/{uid}` pelo próprio titular, com os limites de `design.md` 5. Se este executor não tiver acesso a esse repositório, **parar aqui** e avisar o responsável. Não contornar com gravação local.
 - [ ] 1.2 `openspec/contracts/firestore-contract.json`: campo `journey`. Rodar `node tool/contracts/check.cjs` e `node --test tool/contracts/check.test.cjs`.

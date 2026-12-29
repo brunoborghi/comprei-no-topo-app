@@ -1,5 +1,7 @@
 # Desenho
 
+A aparência segue `../travessia-1-motor-e-retrospectiva/direcao-visual.md` (seção 5, "Cabeçalho da página"). Onde este arquivo e aquele divergirem sobre aparência, vale aquele.
+
 ## 1. Próximos passos (determinístico)
 
 Serviço puro `journey_next.dart` em `lib/features/journey/domain/services/`. Devolve no máximo dois, nesta prioridade, pulando o que não existir na instalação:
@@ -11,7 +13,7 @@ Serviço puro `journey_next.dart` em `lib/features/journey/domain/services/`. De
 | Aporte | depois do dia 20, mês corrente sem aporte e sequência atual de 3 meses ou mais (`travessia-4`) | Este mês ainda sem aporte | registrar |
 | Topo | compra em travessia a 5% ou menos do preço pago (`travessia-2`) | <ticker> a n% de superar o topo | Raio-X |
 
-Os passos aparecem só na página Travessia, acima das abas. Não viram notificação nem lembrança na Visão geral. O passo de aporte é informativo: sem cor de alerta e sem contagem de dias.
+Os passos aparecem só na página Travessia, acima das abas, à direita da nota, como linhas com seta sob a legenda "Próximos passos". Não viram notificação nem lembrança na Visão geral. O passo de aporte é informativo: sem cor de alerta e sem contagem de dias.
 
 O passo "Topo" **não** é convite a comprar: o texto só informa a distância, e a ação abre o Raio-X, não o registro de compra.
 
@@ -77,7 +79,7 @@ Nota reprovada é descartada em silêncio: o boletim continua válido e a págin
 ## 4. Onde aparece
 
 - **Cartão do boletim** (`lib/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart`): seção "Sua travessia" depois de `portfolioImpact`, só quando há nota válida.
-- **Página Travessia**: uma linha no topo, acima dos próximos passos, com o selo textual "Gerado por IA" e a data. A página **não pede** o boletim: mostra a nota do último boletim gerado nesta sessão, se houver. Sem nota, mostra a lembrança de `JourneyRecall` (`travessia-2`); sem ela, nada.
+- **Página Travessia**: no topo, à esquerda dos próximos passos, em display médio, com um filete de acento à esquerda e, abaixo, o selo textual "Gerado por IA" e a data. A página **não pede** o boletim: mostra a nota do último boletim gerado nesta sessão, se houver. Sem nota, mostra a lembrança de `JourneyRecall` (`travessia-2`); sem ela, nada.
 
 `ai_import_export` não importa `journey`, e vice-versa. A composição em `lib/app` monta o resumo da Travessia e o entrega ao pedido do boletim por um contrato puro (um tipo `JourneyDigest` em `lib/core/contracts/`, sem dependência de funcionalidade), e entrega a nota à página.
 

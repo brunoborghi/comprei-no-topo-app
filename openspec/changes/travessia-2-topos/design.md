@@ -1,5 +1,7 @@
 # Desenho
 
+A aparência segue `../travessia-1-motor-e-retrospectiva/direcao-visual.md` (seções 5, "Linha" e "Topos", e 6). Onde este arquivo e aquele divergirem sobre aparência, vale aquele.
+
 ## 1. Travessia de uma compra (domínio de Ativos)
 
 Arquivo novo: `lib/features/assets/domain/services/purchase_crossing.dart`. Função pura `readCrossings(PurchaseReading reading, List<CandleBarEntity> candles, {required bool holding})`, que devolve um `PurchaseCrossing` por compra com `nearTop == true` e `adjustedPrice` não nulo. Reaproveita a ordenação e o dia da vela de `purchase_reading.dart`; não duplica o ajuste de desdobramento.
@@ -67,20 +69,23 @@ Custo: uma chamada por ativo por sessão, no máximo 40. Registrar no PR a medi�
 `CntSummitChart` com a série mensal da carteira (`WealthHistory.ofSnapshot`), o mesmo dado da Visão geral, e os marcos em `pins`.
 
 - O comentário de `CntSummitChart.pins` diz "só no gráfico de uma posição; no da carteira inteira seriam dezenas". Esta mudança revê essa decisão **só para a página Travessia**: os marcos são agrupados **por mês**, um alfinete por mês com a contagem. Atualizar o comentário. A Visão geral continua sem alfinetes.
-- Se `CntSummitPin` não aceitar contagem ou tipo, estender o componente em `lib/core/widgets/charts/`, com a história e as imagens de referência atualizadas (`node tool/design/catalog_check.cjs`). O alfinete de compra perto da máxima mantém o tom reservado; os demais tipos usam os papéis de cor já publicados, sem cor nova.
+- Os alfinetes da página usam `CntJourneyPin` (de `travessia-1`): glifo por grupo, contagem quando o mês tem mais de um marco, hastes de duas alturas alternadas. `CntSummitChart` é estendido em `lib/core/widgets/charts/` para recebê-los, para as faixas por ano e para a leitura mês a mês, com a história e as imagens de referência atualizadas (`node tool/design/catalog_check.cjs`). O alfinete de compra perto da máxima do gráfico de posição não muda.
+- **Leitura mês a mês**: o ponteiro (ou o dedo arrastado) marca um mês com uma linha vertical e um ponto, e o bloco do alto mostra o mês, o patrimônio dele e a distância para o topo; ao sair, volta ao valor de hoje. O estado do ponteiro fica isolado em `ValueNotifier` ou `BlocSelector` próprio.
 - Filtro por grupo acima do gráfico: Todos, Topos, Marcos. (Hábitos entra em `travessia-4`.)
-- Tocar um alfinete abre os marcos daquele mês: `showCntRightDrawer` a partir de 1200 px, folha inferior abaixo disso.
-- Sem animação além da que o gráfico já tem. `RepaintBoundary` no gráfico. `isMasked` repassado.
-- Abaixo do gráfico, a lista de marcos de toda a história, mais recente primeiro, com o mesmo filtro, em lista preguiçosa.
+- Tocar um alfinete seleciona o mês: os marcos dele aparecem na faixa inferior do bloco do gráfico, sem abrir painel. O alfinete mais recente vem selecionado.
+- Movimento: só a entrada de `direcao-visual.md` 6 (a linha se revela, os alfinetes entram em sequência), uma vez por visita. `RepaintBoundary` no gráfico. `isMasked` repassado.
+- Abaixo do gráfico, `CntJourneyTimeline` com os marcos de toda a história, agrupados por ano, mais recente primeiro, com o mesmo filtro.
 
 ### Topos (o museu)
 
-Cabeçalho com três números: superados, em travessia, maior travessia (em meses). Depois duas seções:
+Abertura com a frase "n superados, n em travessia." em cartaz, a maior travessia e as compras não avaliadas ao lado. Depois duas seções, cada uma uma grade de `CntCrossingFrame`:
 
-- **Em travessia**, da mais funda para a mais rasa: logo (`CntAssetLogo`), ticker, data da compra, "há 5 meses", `gapPct`.
-- **Superados**, do mais recente para o mais antigo: logo, ticker, data da compra, "em 14 meses", `gainPct`.
+- **Em travessia**, da mais funda para a mais rasa.
+- **Superados**, do mais recente para o mais antigo.
 
-Tocar a linha abre o Raio-X por `AssetDestinations` (`lib/shared/portfolio/asset_destinations.dart`). Rodapé: "n compras não avaliadas", com a explicação na ajuda (anteriores ao histórico de preços, ou fora dos 40 ativos).
+Cada peça traz o número de ordem, o percentual (`gapPct` ou `gainPct`), o ticker, o grafismo, a duração em cartaz, a frase da situação e "Compra em … · pago …". O grafismo usa as velas já carregadas daquele ativo, do dia da compra até a última, reduzidas a no máximo 60 pontos por amostragem uniforme (função pura no domínio de `journey`, com teste). Nenhuma requisição nova.
+
+Tocar a peça abre o Raio-X por `AssetDestinations` (`lib/shared/portfolio/asset_destinations.dart`). Rodapé: "n compras não avaliadas", com a explicação na ajuda (anteriores ao histórico de preços, ou fora dos 40 ativos).
 
 Vazio: "Nenhuma compra perto da máxima." Não é erro e não ganha ilustração de falha.
 
@@ -100,7 +105,7 @@ Serviço puro `JourneyRecall.pick(pins, transactions, assets, now, seen)` em `jo
 
 A Visão geral não dispara o carregamento de velas. Ela usa só os marcos de `travessia-1` e as lembranças do item 2.
 
-Exibição: uma linha logo abaixo do cabeçalho da Visão geral, com o texto, o atalho "Ver na Travessia" e um botão de fechar (`CntPressable`, rótulo acessível "Dispensar"). Fechar grava o `id` em `DevicePreferences` (chave nova `comprei_no_topo_journey_seen`, lista com prefixo do titular, limite de 200, no adaptador `lib/core/data/shared_device_preferences.dart`). Uma lembrança dispensada não volta. Sem lembrança, a linha não ocupa altura.
+Exibição: uma linha logo abaixo do cabeçalho da Visão geral, com o glifo do grupo em uma cabeça de alfinete, o texto, o atalho "Ver na Travessia" e um botão de fechar (`CntPressable`, rótulo acessível "Dispensar"). Fechar grava o `id` em `DevicePreferences` (chave nova `comprei_no_topo_journey_seen`, lista com prefixo do titular, limite de 200, no adaptador `lib/core/data/shared_device_preferences.dart`). Uma lembrança dispensada não volta. Sem lembrança, a linha não ocupa altura.
 
 A Visão geral é de `portfolio` e não pode importar a apresentação de `journey`: a linha entra como espaço preenchido pela composição em `lib/app/portfolio_overview.dart`, como o painel de Mercado.
 

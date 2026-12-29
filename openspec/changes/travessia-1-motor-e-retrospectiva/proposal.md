@@ -28,3 +28,7 @@ Contrato HTTP, schema Firestore, tokens visuais, cálculo de qualquer indicador 
 ## Impacto
 
 Nova funcionalidade `lib/features/journey/`, um destino a mais na navegação (13), novos textos em `lib/core/copy/cnt_voice.dart`, nova capacidade OpenSpec `journey-and-milestones`, testes de contagem de destinos.
+
+## Direção visual
+
+A aparência foi definida em um protótipo aprovado pelo responsável e está em `direcao-visual.md`. Ela pede componentes novos no design system e uma etapa de aprovação visual antes do motor (`tasks.md` 0).

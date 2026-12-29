@@ -1,5 +1,12 @@
 # Tarefas
 
+## 0. Aprovação visual (antes de qualquer outra tarefa)
+- [ ] 0.1 Ler `../travessia-1-motor-e-retrospectiva/direcao-visual.md` e, em `../travessia-1-motor-e-retrospectiva/prototipo/`, `Main.dc.html` (abas Linha e Topos) e `Lembranca.dc.html`.
+- [ ] 0.2 `CntCrossingFrame` e a extensão de `CntSummitChart` (alfinetes `CntJourneyPin`, faixas por ano, leitura mês a mês), com história e imagens de referência.
+- [ ] 0.3 Abas Linha e Topos e a linha de lembrança montadas com os dados fictícios do protótipo, sem velas e sem carteira.
+- [ ] 0.4 Capturas em `evidencias/etapa-0/`: 390, 768 e 1440 px, claro e escuro, com e sem valores ocultos, nas duas vozes.
+- [ ] 0.5 **Parar e pedir a aprovação do responsável.** As tarefas 1 em diante só começam depois dela.
+
 ## 1. Domínio de Ativos
 - [ ] 1.1 `readCrossings` com as cinco situações de `design.md` 1. Um teste por linha da tabela, mais: desdobramento entre a compra e hoje, volta em menos de 30 dias, posição encerrada.
 - [ ] 1.2 `readDrops` com as regras de `design.md` 2. Testes: episódio aberto não gera nada, venda parcial no meio, dois episódios seguidos, compra durante a queda.

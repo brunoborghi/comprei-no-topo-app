@@ -25,3 +25,7 @@ Cada mudança é um PR próprio, aplicado com `/apply-openspec-change` e arquiva
 - Dinheiro e quantidade mascaráveis; percentual, data, contagem e ticker visíveis.
 - O que não tem histórico não é estimado: equilíbrio, imposto em dia e Magic Number atingido contam a partir do primeiro fechamento.
 - `journey` nunca é importada por outra funcionalidade; a ligação é feita em `lib/app`.
+
+## Direção visual
+
+`direcao-visual.md`, nesta pasta, vale para as cinco mudanças: princípios, componentes novos, composição de cada tela e movimento. O código do protótipo aprovado está em `prototipo/`. Cada mudança começa por uma etapa 0 de aprovação visual, em que o executor monta as telas com dados fictícios, entrega as capturas e para até o responsável aprovar.

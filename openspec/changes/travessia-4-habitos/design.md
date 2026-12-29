@@ -1,5 +1,7 @@
 # Desenho
 
+A aparência segue `../travessia-1-motor-e-retrospectiva/direcao-visual.md` (seção 5, "Hábitos"). Onde este arquivo e aquele divergirem sobre aparência, vale aquele.
+
 ## 1. Constância (pura, sem gravação)
 
 Serviço `contribution_streak.dart` em `lib/features/journey/domain/services/`, sobre `balances` de `JourneyInput` (`MonthBalance.contribution`).
@@ -70,9 +72,10 @@ O motor recebe os fechamentos como entrada opcional. Sem eles, a saída é a das
 
 Entre **Renda** e **Retrospectiva**. O filtro da aba Linha ganha "Hábitos".
 
-1. **Fechamento**: cartão com o mês disponível e o botão "Fechar <mês>", ou "<mês> fechado" quando não há pendência. É a ação principal da aba.
-2. **Constância**: sequência atual (número em display), maior sequência, e o **calendário de aportes**: uma linha por ano, 12 células, três estados (aporte, folga, sem aporte). É binário de propósito: não mostra quanto foi aportado, então não precisa de máscara. Cada célula tem rótulo acessível ("Março de 2026: aporte"). Não é mapa de calor e não usa escala de cor: usa os papéis de cor já publicados.
-3. **Sequências**: meses fechados, dentro da meta, imposto em dia, cada uma com a contagem atual.
+1. **Constância**: `CntYearRings` (um anel por ano, o mais antigo no centro, doze segmentos, três estados: aporte, folga, sem aporte), com a sequência atual no centro. Ao lado, "n meses seguidos com aporte" em cartaz, a frase da folga, a explicação dos anéis e a legenda. É binário de propósito: não mostra quanto foi aportado, então não precisa de máscara. Não é mapa de calor e não usa escala de cor: usa os papéis de cor já publicados. Com mais de 6 anos de história, os anéis mostram os 6 mais recentes e a lista mostra todos.
+2. **Acessibilidade dos anéis**: rótulo com o resumo no grafismo; cada segmento alcançável pelo leitor de tela ("Março de 2026: aporte"); e "Ver como lista", que mostra os mesmos meses em linhas por ano. A lista é o padrão abaixo de 480 px e com escala de texto de 200%.
+3. **Fechamento**: bloco com o mês disponível, `CntStepRail` com os quatro passos e o botão "Fechar <mês>"; ou "<mês> fechado", com os passos preenchidos e sem botão. É a ação principal da aba.
+4. **Sequências**: meses fechados, dentro da meta e imposto em dia, cada uma com o número em display, doze traços que enchem conforme a contagem e a frase de apoio.
 
 Estados: sem aportes no histórico, fechamentos não lidos (a constância continua, com aviso), gravando, falha de gravação, mês já fechado em outro aparelho (recarrega e mostra como fechado).
 

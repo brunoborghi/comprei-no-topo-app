@@ -36,7 +36,7 @@ A página Travessia MUST oferecer a retrospectiva de cada ano com histórico: me
 #### Scenario: Primeiro ano
 - **GIVEN** uma carteira que começou em 2026
 - **WHEN** a retrospectiva de 2026 é exibida
-- **THEN** o cartão de variação dos proventos não aparece
+- **THEN** a tela de variação dos proventos não existe no palco nem no índice
 
 #### Scenario: Janeiro
 - **GIVEN** a data atual em janeiro de 2027
@@ -44,7 +44,7 @@ A página Travessia MUST oferecer a retrospectiva de cada ano com histórico: me
 - **THEN** o ano selecionado é 2026
 
 ### Requirement: Travessia com valores ocultos
-A Travessia MUST mascarar dinheiro e quantidade e MUST manter visíveis percentuais, contagens, datas e tickers. A frase de acessibilidade de cada cartão MUST seguir a mesma regra.
+A Travessia MUST mascarar dinheiro e quantidade e MUST manter visíveis percentuais, contagens, datas e tickers. A frase de acessibilidade de cada tela e de cada cartão MUST seguir a mesma regra.
 
 #### Scenario: Modo de privacidade ativo
 - **WHEN** a página Travessia é exibida com valores ocultos
@@ -77,3 +77,41 @@ A Travessia MUST NOT usar pontos, níveis, medalhas, ranking, confete ou notific
 - **WHEN** um marco novo passa a existir
 - **THEN** ele aparece na lista de marcos
 - **AND** nenhuma animação comemorativa ou modal é exibido
+
+### Requirement: Retrospectiva em palco
+A retrospectiva MUST apresentar um número por tela, em um palco com voltar e avançar, e MUST oferecer abaixo dele um índice com todos os números do ano. O palco MUST NOT avançar sozinho.
+
+#### Scenario: Avançar
+- **GIVEN** a retrospectiva de 2026 na tela de aportes
+- **WHEN** a pessoa aciona avançar
+- **THEN** o palco mostra a tela de proventos do ano
+
+#### Scenario: Ir pelo índice
+- **WHEN** a pessoa toca o cartão "Maior pagador" no índice
+- **THEN** o palco mostra a tela do maior pagador
+- **AND** esse cartão fica destacado
+
+#### Scenario: Trocar de ano
+- **GIVEN** o palco na quarta tela de 2026
+- **WHEN** a pessoa escolhe 2025
+- **THEN** o palco mostra a primeira tela de 2025
+
+### Requirement: Marcos identificados por forma e cor
+Cada marco MUST mostrar o grupo dele (topos, marcos ou hábitos) por um glifo próprio além da cor. A cor MUST NOT ser o único sinal do grupo.
+
+#### Scenario: Marco de topo
+- **WHEN** um marco do grupo topos é exibido
+- **THEN** ele traz o glifo de triângulo
+
+### Requirement: Movimento só de entrada
+A Travessia MUST limitar o movimento à entrada do conteúdo, uma vez por visita, e MUST exibir tudo no estado final, sem animação, quando o sistema pede movimento reduzido.
+
+#### Scenario: Movimento reduzido
+- **GIVEN** o sistema com movimento reduzido
+- **WHEN** a página Travessia é aberta
+- **THEN** nenhum elemento é animado
+
+#### Scenario: Atualização de dados
+- **GIVEN** a página já aberta
+- **WHEN** a carteira é atualizada
+- **THEN** a animação de entrada não se repete

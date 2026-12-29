@@ -75,3 +75,25 @@ A avaliação das travessias MUST carregar as velas uma vez por sessão ao abrir
 - **WHEN** o carregamento termina
 - **THEN** os outros nove aparecem avaliados
 - **AND** há a ação de tentar de novo só o que falhou
+
+### Requirement: Leitura mês a mês na linha
+O gráfico da aba Linha MUST permitir ler o patrimônio de cada mês com o ponteiro ou com o dedo, mostrando o mês, o valor e a distância para o topo, e MUST voltar ao valor de hoje quando a leitura termina. O valor lido MUST respeitar o modo de privacidade.
+
+#### Scenario: Ponteiro sobre um mês
+- **WHEN** o ponteiro fica sobre março de 2025 no gráfico
+- **THEN** o bloco do alto mostra "Março de 2025", o patrimônio daquele mês e a distância para o topo
+
+#### Scenario: Leitura com valores ocultos
+- **GIVEN** o modo de privacidade ativo
+- **WHEN** o ponteiro fica sobre um mês
+- **THEN** o valor aparece mascarado
+- **AND** o mês e o percentual continuam visíveis
+
+### Requirement: Peça do museu com o vale atravessado
+Cada compra do museu MUST ser exibida com a curva do preço desde a compra, o preço pago como nível tracejado e o dia da compra marcado. A área entre a curva e o nível MUST distinguir o trecho abaixo do preço pago do trecho acima. A peça MUST NOT disparar requisição própria.
+
+#### Scenario: Compra superada
+- **GIVEN** uma compra com situação superada
+- **WHEN** a peça é exibida
+- **THEN** a curva termina acima do nível do preço pago
+- **AND** a peça traz a duração da travessia e o percentual desde a compra

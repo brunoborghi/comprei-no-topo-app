@@ -1,5 +1,7 @@
 # Desenho
 
+A aparência segue `direcao-visual.md`, nesta pasta. Onde este arquivo e aquele divergirem sobre aparência, vale aquele.
+
 Leia antes: `AGENTS.md`, `docs/arquitetura-e-design.md` (seções "Consumidores da Carteira", "Apresentações independentes" e "Design e acessibilidade") e `tool/contracts/README.md`.
 
 ## 1. Onde fica
@@ -110,20 +112,21 @@ Destino novo em `lib/core/navigation/app_destination.dart`:
 - `StatefulShellBranch` no **mesmo índice** do enum em `lib/app/router/app_router.dart`.
 - Atualizar as contagens em `test/widget_test.dart` e as asserções de `mobileOverflow` em `test/features/admin/admin_panel_and_personal_actions_test.dart` e `test/features/dividends/robust_dividends_and_admin_menu_test.dart`.
 
-Composição, de cima para baixo:
+Composição, de cima para baixo (detalhe em `direcao-visual.md` 5):
 
-1. Título de página "Travessia" (display) e o seletor de ano, com `CntSegmentedTabs`; acima de 5 anos, o seletor rola na horizontal.
-2. **Retrospectiva**: grade de cartões `CntSectionCard`, um número por cartão, nesta ordem: aportes (meses), proventos do ano, crescimento dos proventos, maior pagador, mais comprado, topos do ano, distância do topo. 1 coluna abaixo de 768 px, 2 até 1199 px, 3 a partir de 1200 px. Cartão sem dado não aparece.
-3. **Marcos** do ano: `ListView.builder` ou equivalente em sliver, mais recente primeiro. Cada linha: data, título, complemento. Ícone do tipo por `CntIcon`.
-4. Ação "Compartilhar" no cabeçalho da Retrospectiva.
+1. Título de página "Travessia" em display de cartaz, com os números de resumo ao lado: tempo de travessia e total de marcos.
+2. **Retrospectiva**. O seletor de ano é o próprio ano em display (o selecionado em cartaz, os outros menores); acima de 5 anos, rola na horizontal. Ação "Compartilhar" ao lado.
+3. **Palco** (`CntStoryStage`): um número por tela, nesta ordem: aportes (meses), proventos do ano, crescimento dos proventos, topos do ano, maior pagador, mais comprado, distância do topo. Tela sem dado não existe. Voltar e avançar por botão; não avança sozinho; trocar de ano volta à primeira tela.
+4. **Índice**: os mesmos números em cartões pequenos, em grade (2 colunas abaixo de 768 px, 4 até 1199 px, 5 ou mais a partir de 1200 px). Tocar um leva o palco àquela tela.
+5. **Marcos** do ano em `CntJourneyTimeline`, mais recente primeiro.
 
-Estados: carregando (esqueleto dos cartões), carteira vazia (`CntEmptyPortfolioState`, com a ação de registrar), histórico parcial (aviso e a ação "Tentar de novo" por `PortfolioRefresh`), erro da carteira (o estado de leitura compartilhado, `lib/shared/portfolio/portfolio_read_status.dart`), ano sem marcos (os cartões e uma linha "Nenhum marco neste ano").
+Estados: carregando (esqueleto do palco e do índice), carteira vazia (`CntEmptyPortfolioState`, com a ação de registrar), histórico parcial (aviso e a ação "Tentar de novo" por `PortfolioRefresh`), erro da carteira (o estado de leitura compartilhado, `lib/shared/portfolio/portfolio_read_status.dart`), ano sem marcos (o palco, o índice e uma linha "Nenhum marco neste ano").
 
-Regras visuais: só componentes Cnt, tokens do tema, `context.cntText`, números tabulares, zero literal novo (`node tool/design/literals_check.cjs`). Nada de animação comemorativa, confete ou modal. Nenhum componente novo em `lib/core/widgets`; se um for inevitável, ele ganha história e imagens de referência (`node tool/design/catalog_check.cjs`).
+Regras visuais: só componentes Cnt, tokens do tema, `context.cntText`, números tabulares, zero literal novo (`node tool/design/literals_check.cjs`). Nada de animação comemorativa, confete ou modal; o movimento é só o de entrada descrito em `direcao-visual.md` 6. Os componentes novos desta mudança são `CntJourneyPin`, `CntJourneyTimeline`, `CntStoryStage`, `CntMonthDots` e `CntMiniBars` (`direcao-visual.md` 3), cada um com história e imagens de referência (`node tool/design/catalog_check.cjs`).
 
 Valores ocultos: dinheiro por `CntAmount` ou `CntMaskedValue`. Percentuais, contagens, meses e tickers ficam visíveis.
 
-Acessibilidade: cada cartão tem `Semantics` com a frase inteira ("Em 2026 você aportou em 9 de 12 meses"). Com valores ocultos, a frase não traz reais. Foco por teclado na ordem visual.
+Acessibilidade: cada tela do palco e cada cartão do índice têm `Semantics` com a frase inteira ("Em 2026 você aportou em 9 de 12 meses"). Com valores ocultos, a frase não traz reais. Foco por teclado na ordem visual.
 
 ## 6. Textos (`lib/core/copy/cnt_voice.dart`)
 
@@ -144,7 +147,7 @@ Acrescentar a `CntVoiceCopy` um método por tipo. Seco é o padrão; descontraí
 
 ## 7. Compartilhar
 
-Cartão fixo de 1080 × 1350 px, tema grafite nos dois temas (como o painel da marca), desenhado fora da tela em um `RepaintBoundary` e exportado em PNG. Conteúdo: "Travessia <ano>", meses com aporte, crescimento dos proventos em percentual, topos do ano, anos investindo e a marca. **Sem reais, sem quantidades e sem tickers**, independentemente do modo de privacidade.
+Cartão fixo de 1080 × 1350 px, tema grafite nos dois temas (como o painel da marca), desenhado fora da tela em um `RepaintBoundary` e exportado em PNG. Conteúdo: a marca, "Travessia", o ano em display gigante, a linha do ano com o nível do topo e um alfinete em cada mês com marco, e quatro números: meses com aporte, crescimento dos proventos em percentual, topos do ano e anos investindo. **Sem reais, sem quantidades e sem tickers**, independentemente do modo de privacidade.
 
 A entrega do arquivo usa o contrato de arquivos que já existe (`lib/features/ai_import_export/domain/repositories/transfer_files.dart`), fornecido pela composição em `lib/app`. A página não chama plugin. Cancelar o compartilhamento não é erro.
 
