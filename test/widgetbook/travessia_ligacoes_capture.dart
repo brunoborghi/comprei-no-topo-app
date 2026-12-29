@@ -45,8 +45,9 @@ import '../support/raiox_fixture.dart';
 
 const _changes = '../../openspec/changes';
 const _links =
-    '$_changes/travessia-1-motor-e-retrospectiva/evidencias/ligacoes';
-const _raiox = '$_changes/travessia-2-topos/evidencias/raio-x';
+    '$_changes/archive/2026-12-29-travessia-1-motor-e-retrospectiva/evidencias/ligacoes';
+const _raiox =
+    '$_changes/archive/2026-12-29-travessia-2-topos/evidencias/raio-x';
 const _capture = Key('capture');
 
 class _Portfolio extends Mock implements PortfolioBloc {}

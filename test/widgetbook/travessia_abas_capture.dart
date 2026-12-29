@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/cnt_app.dart';
 
 const _folder =
-    '../../openspec/changes/travessia-1-motor-e-retrospectiva/evidencias/abas';
+    '../../openspec/changes/archive/2026-12-29-travessia-1-motor-e-retrospectiva/evidencias/abas';
 const _capture = Key('capture');
 
 void main() {

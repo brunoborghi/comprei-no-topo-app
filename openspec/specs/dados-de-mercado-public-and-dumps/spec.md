@@ -74,3 +74,42 @@ Tesouro Direto e Fluxo de Investidores B3 MUST ocupar abas ou seções distintas
 - **GIVEN** a série do Fluxo B3 tem o período atual e o período anterior
 - **WHEN** o usuário abre `30d`, `12m` ou `5y`
 - **THEN** a tela mostra saldo por perfil, a sequência recente e a diferença contra o intervalo anterior
+
+### Requirement: Identidade dos instrumentos, origem e unidades
+Todo valor consumido pelos novos contratos SHALL manter identidade, unidade, origem, natureza e referência temporal rastreáveis sem confundir ausência com zero.
+
+#### Scenario: O mesmo emissor possui duas classes de ação e uma delas muda de ticker
+- **WHEN** o mesmo emissor possui duas classes de ação e uma delas muda de ticker
+- **THEN** os históricos seguem o instrumento correto e dados comuns do emissor podem ser compartilhados sem fundir posições
+
+#### Scenario: Uma resposta contém zero observado, ausência, preço vencido e valor ilustrativo
+- **WHEN** uma resposta contém zero observado, ausência, preço vencido e valor ilustrativo
+- **THEN** as quatro situações continuam distinguíveis no JSON, no modelo Dart e nos consumidores
+
+#### Scenario: Ambiguidade de identidade
+- **WHEN** o mesmo símbolo está ativo em duas praças e a consulta omite a praça
+- **THEN** o serviço pede desambiguação ou devolve candidatos sem juntar as séries das duas listagens
+
+### Requirement: Séries oficiais, calendários e sincronização incremental
+Cada execução da coleta SHALL publicar apenas partições verificadas e informar cobertura, revisão e lacunas por fonte sem depender de amostra silenciosa de usuários.
+
+#### Scenario: O mesmo período é carregado duas vezes e uma observação foi retificada
+- **WHEN** o mesmo período é carregado duas vezes e uma observação foi retificada
+- **THEN** uma nova revisão substitui somente os pontos alterados, preserva histórico da origem e não duplica eventos
+
+#### Scenario: O arquivo está incompleto ou o provedor indisponível
+- **WHEN** o arquivo está incompleto ou o provedor indisponível
+- **THEN** a última versão íntegra permanece datada e a sincronização informa intervalos pendentes sem publicar sucesso integral
+
+#### Scenario: Comparação pública reproduzível
+- **WHEN** uma série SGS aparece em unidade diária em uma consulta e anual em outra
+- **THEN** a comparação registra as bases, aplica apenas transformação documentada e guarda divergências sem alterar a fonte para forçar igualdade
+
+### Requirement: Abertura do mercado sem consulta administrativa
+
+O carregamento inicial de inteligência de mercado MUST consultar apenas macro, Tesouro e fluxo de investidores, preservando o carregamento independente de cada seção.
+
+#### Scenario: Mercado aberto no Flutter
+- **WHEN** a página solicita a carga inicial
+- **THEN** nenhuma requisição de status ou envio de arquivo é feita
+- **AND** o servidor continua lendo séries e eventos anteriormente materializados

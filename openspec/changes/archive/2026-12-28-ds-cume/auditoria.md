@@ -1,6 +1,6 @@
 # Auditoria do design system
 
-Levantamento de 27/12/2026 em `feat/ux-proventos-risco`. Contagens feitas por busca textual em `lib/`. As capturas citadas estão em `openspec/changes/ux-experiencia-clara/evidencias/`.
+Levantamento de 27/12/2026 em `feat/ux-proventos-risco`. Contagens feitas por busca textual em `lib/`. As capturas citadas estão em `openspec/changes/archive/2026-12-29-ux-experiencia-clara/evidencias/`.
 
 ## O que está bom e deve ser preservado
 

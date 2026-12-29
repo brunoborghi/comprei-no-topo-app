@@ -67,3 +67,33 @@ O perfil do usuário MUST persistir `textScale`, `highContrast` e `reduceMotion`
 - **WHEN** a gravação no Firestore falha
 - **THEN** a preferência local permanece aplicada
 - **AND** o app informa a falha sem reaplicar o perfil anterior da nuvem
+
+### Requirement: Backup verificável, reset e restauração
+Um reset SHALL exigir cópia íntegra, recuperável e vinculada à revisão e ao proprietário antes de excluir o primeiro documento.
+
+#### Scenario: Há falha após o lote 400 de 850 documentos ou perda de resposta após conclusão
+- **WHEN** há falha após o lote 400 de 850 documentos ou perda de resposta após conclusão
+- **THEN** uma consulta recupera o estado e o backup validado permite concluir ou restaurar sem apagar outra carteira
+
+#### Scenario: O manifesto está incompleto, vencido, pertence a outra conta ou diverge da revisão
+- **WHEN** o manifesto está incompleto, vencido, pertence a outra conta ou diverge da revisão
+- **THEN** nenhuma exclusão é iniciada e a interface explica o impedimento
+
+#### Scenario: Backup maior do que o limite de leitura
+- **WHEN** existem 5001 movimentos e o manifesto registra apenas 5000
+- **THEN** o servidor rejeita o reset antes do primeiro delete e mantém alertas e perfil conforme o escopo acordado
+
+### Requirement: Metas, notas, alertas e estado de sincronização
+A sincronização SHALL preservar autoria e versão por carteira, aceitar somente alocação válida após arredondar e sinalizar conflitos e falhas parciais.
+
+#### Scenario: Duas sessões editam o mesmo mapa e uma salva com revisão antiga
+- **WHEN** duas sessões editam o mesmo mapa e uma salva com revisão antiga
+- **THEN** a segunda recebe conflito com versão atual sem perda silenciosa e a soma inválida não é persistida
+
+#### Scenario: Há login válido e o serviço de preferências falha
+- **WHEN** há login válido e o serviço de preferências falha
+- **THEN** a interface distingue acesso, leitura da carteira e última sincronização sem expor nota de outro proprietário
+
+#### Scenario: Arredondamento e confirmação
+- **WHEN** uma alocação passa antes de arredondar mas falha com a precisão homologada
+- **THEN** servidor e cliente rejeitam o mesmo caso e preservam o mapa confirmado anterior

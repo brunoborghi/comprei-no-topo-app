@@ -85,17 +85,17 @@ The `Imposto de Renda` workspace MUST aggregate sales by month and asset class (
 - **AND** a UI deixa claro que o número é simulação, não parecer fiscal
 
 ### Requirement: Número Mágico a partir do histórico real de proventos
-O card `Número Mágico` MUST incluir ativos listados com histórico de proventos ou DY disponível. O corte rígido `DY > 2` MUST NOT excluir um pagador que já tenha histórico. Se não houver DY nem histórico, o ativo MUST ficar de fora e a UI MUST mostrar empty state honesto, sem inventar rendimento.
+O card `Magic Number` MUST incluir ativos listados com histórico de proventos ou DY disponível. A ajuda MUST explicar o termo como a quantidade de cotas para comprar mais uma por mês. O corte rígido `DY > 2` MUST NOT excluir um pagador que já tenha histórico. Se não houver DY nem histórico, o ativo MUST ficar de fora e a UI MUST mostrar empty state honesto, sem inventar rendimento.
 
 #### Scenario: Pagador com histórico e DY ausente
 - **GIVEN** um FII da carteira já recebeu proventos e `dy12m` está nulo
-- **WHEN** o Simulador FIRE renderiza o Número Mágico
+- **WHEN** o Simulador FIRE renderiza o card
 - **THEN** o ativo aparece no grid com o cálculo baseado no histórico disponível
 
 #### Scenario: Sem pagadores elegíveis
 - **GIVEN** a carteira não tem ativo listado com DY nem histórico de proventos
-- **WHEN** o Número Mágico renderiza
-- **THEN** o empty state explica que faltam pagadores elegíveis, sem cards zerados
+- **WHEN** o card renderiza
+- **THEN** o empty state explica que faltam ativos com proventos, sem cards zerados
 
 ### Requirement: Explorar distingue carga de filtro vazio
 Enquanto o catálogo de Explorar ainda carrega e a lista está vazia, a tela MUST mostrar skeleton ou o estado de carregamento do design system. A mensagem de filtro sem resultado MUST aparecer só depois da resposta.
@@ -128,3 +128,170 @@ Com privacidade ativa, sliders e valores em reais do Simulador FIRE MUST mascara
 - **WHEN** a lista renderiza
 - **THEN** o custo não aparece em claro
 - **AND** a página usa a escala tipográfica da identidade
+
+### Requirement: Revisão explícita da venda real
+O IR SHALL identificar efeitos persistentes antes de gravar.
+
+#### Scenario: Cancelamento
+- **WHEN** a pessoa abre Registrar venda pelo relatório e cancela
+- **THEN** a quantidade começa vazia salvo atalho explícito e nenhuma gravação ocorre
+
+### Requirement: Consistência dos indicadores de mercado
+O Buscador SHALL distinguir espera, nulo, zero e negativo desde o contrato.
+
+#### Scenario: Paridade V10
+- **WHEN** a mesma amostra congelada alterna entre tabela e cartões
+- **THEN** ordem e contagem coincidem, nulo não recebe sinal positivo, zero conhecido permanece numérico e espera não anuncia zero resultados
+
+### Requirement: Escopo dos cenários financeiros
+A interface SHALL identificar horizonte, limites e efeitos das ações de FIRE e IR.
+
+#### Scenario: Revisão de cenário
+- **WHEN** a pessoa compara projeções ou examina a faixa fiscal
+- **THEN** premissas, base e arredondamento são verificáveis sem alterar o cálculo ou registrar uma operação
+
+### Requirement: Projeção FIRE rastreável
+A tela SHALL separar o saldo carregado das alterações locais, explicitar as premissas e permitir comparar prazos e saldos em valores reais.
+
+#### Scenario: Dados pendentes
+- **WHEN** a primeira leitura demora ou falha sem carteira disponível
+- **THEN** a tela mostra o skeleton oficial ou nova tentativa, sem patrimônio fictício
+
+#### Scenario: Simulação local
+- **WHEN** a pessoa altera o saldo, aporte, renda, retorno, retirada ou horizonte
+- **THEN** os indicadores, pontos anuais, tabela e composição refletem a mesma projeção, sem gravar operações
+- **AND** a restauração usa a carteira atual e a meta compartilhada
+
+#### Scenario: Base do Número Mágico
+- **WHEN** o único dado disponível é o total histórico sem período
+- **THEN** a tela sinaliza a lacuna e omite meta e progresso numéricos
+
+#### Scenario: Comparação responsiva
+- **WHEN** o horizonte varia entre 10, 20, 30 e 40 anos
+- **THEN** os cenários usam a data corrente e indicam meta já atingida, mês do primeiro alcance ou ausência de alcance no intervalo
+- **AND** progresso e composição permanecem legíveis nos dois temas em mobile e desktop
+
+### Requirement: Imposto de Renda verificável
+O módulo SHALL distinguir ano-calendário e exercício, simulação e obrigação fiscal, origem do custo e limites de cobertura.
+
+#### Scenario: Alteração do período
+- **WHEN** o usuário escolhe outro ano
+- **THEN** as duas abas e o CSV refletem o ano selecionado, a paginação reinicia e o limite volta ao último mês disponível
+- **AND** selecionar um mês altera apenas a referência do limite de vendas
+
+#### Scenario: Apuração incompleta
+- **WHEN** falta custo utilizável, há potencial day trade ou a classe não está coberta
+- **THEN** a competência da classe recebe Revisar, fica fora da soma e tem campos fiscais sem valor no CSV
+- **AND** a interface identifica o total parcial e a memória permite examinar o motivo
+
+#### Scenario: Memória mensal
+- **WHEN** a pessoa expande uma competência elegível
+- **THEN** são exibidos lançamentos, despesas, origem do custo, base, alíquota e resultado
+- **AND** resultado zero sem perda utilizada não é descrito como compensação
+
+#### Scenario: Posição e exportação
+- **WHEN** a aba anual lista bens
+- **THEN** distingue compras reconstruídas de posição atual e identifica câmbio inferido
+- **AND** cada CSV inclui todas as páginas da aba ativa e o ano no arquivo
+
+#### Scenario: Proteção e disponibilidade
+- **WHEN** a privacidade está ativa
+- **THEN** a interface oculta valores, desabilita copiar e exportar e omite os detalhes monetários
+- **WHEN** a primeira leitura demora ou falha sem dados
+- **THEN** a tela exibe skeleton oficial ou nova tentativa e preserva o relatório disponível durante atualizações
+
+#### Scenario: Renda fixa e CDB na revisão da carteira
+- **WHEN** o relatório processa renda fixa e Tesouro
+- **THEN** essas classes ficam fora da apuração mensal de DARF e do CSV mensal
+- **AND** o texto anual de renda fixa não exibe quantidade ou preço unitário e a coluna de quantidade fica vazia no CSV
+
+#### Scenario: Limite mensal de vendas
+- **WHEN** o resumo apresenta vendas iguais a zero, um centavo, limite exato ou excesso
+- **THEN** preservar a proporção entre zero e um sem preenchimento mínimo, identificar o limite exato e impedir margem negativa
+- **AND** solicitar conferência se o arredondamento ocultar diferença em relação a zero ou ao limite, preservando a base de cálculo
+
+### Requirement: Matriz fiscal e contenção de resultados indevidos
+A simulação SHALL distinguir produto sem regra, dado incompleto e zero confirmado, preservando as salvaguardas de renda fixa no relatório e na exportação.
+
+#### Scenario: Uma carteira contém apenas produtos de renda fixa e Tesouro dos casos de homologação
+- **WHEN** uma carteira contém apenas produtos de renda fixa e Tesouro dos casos de homologação
+- **THEN** o fluxo mensal de renda variável não cria DARF nem pendência desses produtos e o CSV mantém a separação
+
+#### Scenario: Um CDB com unidades internas aparece em Bens e Direitos
+- **WHEN** um CDB com unidades internas aparece em Bens e Direitos
+- **THEN** a descrição e a cópia não apresentam unidades ou preço médio e a quantidade anual exportada fica vazia, preservando o lançamento
+
+#### Scenario: Ausência de regra aprovada
+- **WHEN** o exercício escolhido não possui regra homologada para a combinação de classe e modalidade
+- **THEN** o relatório sinaliza revisão necessária sem concluir saldo devido, quitação ou isenção
+
+### Requirement: Apuração por exercício e conciliação com informes
+O relatório por exercício SHALL reconciliar operações, créditos, custos e informes por produto e instituição, mantendo incertezas fora de resultados conclusivos.
+
+#### Scenario: O exercício possui duas instituições, operações no mesmo dia e posição encerrada antes de dezembro
+- **WHEN** o exercício possui duas instituições, operações no mesmo dia e posição encerrada antes de dezembro
+- **THEN** a memória explica cada parcela e conserva os documentos de origem e as regras vigentes sem inferir a partir da posição atual
+
+#### Scenario: Faltam histórico, classificação ou regra homologada
+- **WHEN** faltam histórico, classificação ou regra homologada
+- **THEN** o item fica pendente com motivo e não contamina o imposto de outro regime nem indica valor pagável indevido
+
+#### Scenario: Fechamento após venda posterior
+- **WHEN** um título presente em 31 de dezembro é vendido no exercício seguinte
+- **THEN** a posição histórica não desaparece do exercício anterior e sua base é reconciliada com o informe
+
+### Requirement: Fundamentos, Comparador e indicadores por classe
+O comparador SHALL expor valores comparáveis por período, classe e unidade, impedindo que referências e substitutos recebam pontuação de dados observados.
+
+#### Scenario: Há cinco exercícios ou um ano intermediário ausente
+- **WHEN** há cinco exercícios ou um ano intermediário ausente
+- **THEN** CAGR de cinco anos permanece indisponível e a justificativa acompanha o campo
+
+#### Scenario: ROIC não foi apurado mas existe ROE ou um múltiplo está ausente
+- **WHEN** ROIC não foi apurado mas existe ROE ou um múltiplo está ausente
+- **THEN** o indicador não é fabricado, não recebe pontos e a interface mantém zero observado distinto de ausência
+
+#### Scenario: Unidade e classe
+- **WHEN** o contrato fornece volume em unidades e não fornece liquidez financeira média
+- **THEN** a interface não rotula o volume como média em reais nem utiliza esse campo para pontuação incompatível
+
+### Requirement: FIRE, renda histórica e hipóteses de projeção
+A projeção SHALL separar hipóteses locais, metas persistidas, renda observada e extrapolada sem gravar parâmetros por mera simulação.
+
+#### Scenario: Uma compra ocorreu no fim da janela de doze meses
+- **WHEN** uma compra ocorreu no fim da janela de doze meses
+- **THEN** renda recebida reflete o direito histórico e qualquer extrapolação com posição atual é identificada
+
+#### Scenario: A pessoa muda premissas locais ou não há taxa verificável
+- **WHEN** a pessoa muda premissas locais ou não há taxa verificável
+- **THEN** a meta da carteira não é alterada e o resultado mostra a hipótese ou indisponibilidade correspondente
+
+#### Scenario: Cenário sem alcance
+- **WHEN** a renda desejada não é alcançada no horizonte da simulação
+- **THEN** o resumo e a tabela informam a limitação do período e não projetam uma data artificial
+
+### Requirement: Independência financeira começa pela resposta
+O Simulador FIRE MUST abrir com o patrimônio alvo, o prazo estimado e a renda passiva estimada, antes do gráfico e das premissas. O patrimônio alvo MUST NOT ser apresentado como o patrimônio atual da pessoa. As premissas MUST permanecer visíveis junto da projeção.
+
+#### Scenario: Meta alcançável no horizonte
+- **WHEN** a projeção alcança a meta dentro do horizonte
+- **THEN** os indicadores iniciais mostram o patrimônio alvo com o percentual alcançado e o prazo com o mês de chegada
+
+#### Scenario: Meta fora do horizonte
+- **WHEN** a projeção não alcança a meta no prazo escolhido
+- **THEN** o prazo informa isso, sem mês de chegada
+
+### Requirement: Ações nomeadas em Explorar
+Cada ativo em Explorar MUST ter uma ação com texto e reunir as demais em um menu com nomes. Os indicadores do cabeçalho MUST abrir a ajuda.
+
+#### Scenario: Ações no celular
+- **WHEN** a pessoa abre o menu de um ativo no celular
+- **THEN** encontra `Ver gráfico`, `Criar alerta` e `Registrar compra`
+
+### Requirement: Imposto organizado por ano e etapa
+O Imposto de Renda MUST destacar o ano dos fatos e informar o ano da declaração como apoio. O aviso de cálculo auxiliar MUST ficar junto do valor estimado. Cada etapa MUST ter uma ação principal.
+
+#### Scenario: Ano de 2026
+- **WHEN** a pessoa consulta 2026
+- **THEN** o título mostra `Imposto de 2026` e o apoio informa a declaração em 2027
+- **AND** o valor estimado traz o aviso de que não substitui a apuração oficial

@@ -395,7 +395,7 @@
   },
   "collections": {
     "taxInputs": "9aae086031b593110b822055dee26cffb2a2a18523a9df82014fee488fa195ba",
-    "users": "77c4ab8fad0e9e92419ace108235d4af09b05bac4df16f62dc21219f7212104e",
+    "users": "ec9d591d937c0031b23bae4ac5ff23d6d37c4fda0c164a6d95df7dc7839df410",
     "assets": "ac45cd417915e71026419ff9c09b6b2fbd70674a59baea42d15a54fae5565d82",
     "transactions": "9b50c2ee8a8be6c7b0087eeb2039f9310e580ea45a79f5a63218eb1660061701",
     "customProducts": "dcb69d80f0391303eaadfdccc186b2e2c9011a24c3dad7e7321b5924df74d4ea",
@@ -421,6 +421,6 @@
     "marketCorporateEvents": "e2dba529f9925baf214b07ce7f46e12a60a1d8b20fc39abe8777541a6d8d38cd",
     "marketBrapiUsage": "641e22b980e23af7fde18ff97017e53d894d68589d0151bde731f495a7413dbb"
   },
-  "store": "02a9081e1a3b933ce129ffdd97b44c3ac26cb450eff264474ab86df4c38075d4",
+  "store": "459818ea901ecfcbf76f3714e30b9d0344312c95bca9717fe35906da26c6876b",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }

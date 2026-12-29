@@ -7,7 +7,7 @@ const api = '../comprei-no-topo-api';
 const yaml = require(require.resolve('js-yaml',{paths:[root]}));
 const read = f => fs.readFileSync(path.resolve(root,f),'utf8').replaceAll('\r\n','\n');
 const json = f => JSON.parse(read(f));
-const dir = 'openspec/changes/stage-2-01-contracts/';
+const dir = 'openspec/changes/archive/2026-12-29-stage-2-01-contracts/';
 const canonical = x => JSON.stringify(x,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
   ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
 const digest = x => createHash('sha256').update(canonical(x)).digest('hex');

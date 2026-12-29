@@ -31,7 +31,8 @@ import '../support/journey_fixture.dart';
 import '../support/journey_income_fixture.dart';
 import '../support/journey_tops_fixture.dart';
 
-const _folder = '../../openspec/changes/travessia-4-habitos/evidencias/motor';
+const _folder =
+    '../../openspec/changes/archive/2026-12-29-travessia-4-habitos/evidencias/motor';
 const _capture = Key('capture');
 
 class _Portfolio extends Mock implements PortfolioBloc {}

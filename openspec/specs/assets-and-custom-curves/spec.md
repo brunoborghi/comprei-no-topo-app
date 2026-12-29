@@ -28,7 +28,7 @@ On Desktop and tablet (`>= 768px`), `Meus Ativos` MUST display the filterable as
 - **THEN** o Raio-X abre no drawer direito e a lista permanece visível por baixo
 
 ### Requirement: Lançamento de Previdência Privada / Outros com Curva Anualizada
-The Quick Composer MUST offer a dedicated `Outros / Previdência` mode allowing the user to select or register a `CustomProduct` (VGBL, PGBL, Renda Fixa Customizada, Fundo, Outro) and MUST always require and record an annualized `YieldCurveConfig` (`prefixado`, `pct_cdi`, `ipca_plus`, `cdi_plus`) on every transaction.
+The Quick Composer MUST offer a dedicated `Previdência e outros` mode allowing the user to select or register a `CustomProduct` (VGBL, PGBL, Renda Fixa Customizada, Fundo, Outro) and MUST always require and record an annualized `YieldCurveConfig` (`prefixado`, `pct_cdi`, `ipca_plus`, `cdi_plus`) on every transaction.
 
 #### Scenario: Capitalização composta automática por curva de juros
 - GIVEN a user records a contribution of `R$ 10.000,00` on a past date with curve `ipca_plus` at `6.5%` (effective annual rate `((1 + ipcaRef) * (1 + 0.065) - 1)`)
@@ -62,12 +62,12 @@ The Portfolio top bar SHALL NOT display the standalone `Carteira / Pagadores` se
 - **THEN** the `Pagadores` segmented tab is absent from the top bar and dividend-payer filtering remains accessible inside the `Filtros` panel
 
 ### Requirement: Rentabilidade de classe listada exibida a partir do BFF corrigido
-O cabeçalho de classe em `Meus Ativos` MUST exibir `Var.` e `Rent.` das classes listadas (`FIIs`, `Ações BR`, `Stocks EUA`, `BDRs`, `Cripto`) exclusivamente a partir de `classSummaries` do BFF após a reconciliação. A `Rent.` MUST permanecer distinta da `Var.` quando o TWR da classe divergir do retorno sobre o custo remanescente.
+O cabeçalho de classe em `Meus ativos` MUST exibir o resultado sobre o custo das classes listadas (`FIIs`, `Ações BR`, `Stocks EUA`, `BDRs`, `Cripto`) a partir de `classSummaries`, e a rentabilidade conforme `Rentabilidade da classe pelo resumo gerencial`, com `classSummaries` como fonte quando o relatório não traz `managementScope.classes`. Os dois números MUST permanecer distintos quando divergirem. O cliente MUST NOT recalcular TWR.
 
 #### Scenario: Cabeçalho de FIIs após reconciliação
-- **GIVEN** um snapshot consolidado em que a classe `FIIs` possui `variationPct` negativa e `profitabilityPct` positiva
-- **WHEN** o usuário abre `Meus Ativos` agrupado por classe
-- **THEN** o cabeçalho de `FIIs` mostra a variação negativa e a rentabilidade positiva vindas do BFF, sem recalcular TWR no cliente
+- **GIVEN** um snapshot consolidado em que a classe `FIIs` tem resultado sobre o custo negativo e rentabilidade positiva
+- **WHEN** o usuário abre `Meus ativos` agrupado por classe
+- **THEN** o cabeçalho de `FIIs` mostra os dois números vindos da API, cada um com o próprio sinal
 
 ### Requirement: Movimentações do Raio-X paginadas
 A lista de movimentações do ativo no Raio-X MUST paginar pelo contrato de plataforma: pager em `>= 768px` e lazy load em `< 768px`. O cabeçalho MUST continuar mostrando o total de lançamentos.
@@ -88,12 +88,12 @@ Ao registrar compra, aporte ou importar um ticker listado ainda ausente da carte
 - **AND** Proventos, calendário e DY passam a poder usar os eventos hidratados após a reconciliação
 
 ### Requirement: Linha de posição com sparkline e valores à direita
-Na linha de uma posição em `Meus Ativos`, logo, ticker e nome MUST permanecer à esquerda. Quando o sparkline estiver visível, ele MUST formar com o saldo, a `Var.` e a `Rent.` um único grupo ancorado à direita da linha. O sparkline MUST NOT ficar no meio do vão entre o ticker e os valores.
+Na linha de uma posição, logo, ticker e nome MUST ficar à esquerda, com o nome antes da cotação. O sparkline visível MUST formar com saldo, resultado sobre o custo e rentabilidade um único grupo ancorado à direita, sem ocupar o meio do vão. A linha MUST NOT usar `Var.` e `Rent.`. A data da cotação MUST aparecer somente quando diferir da informada no topo da lista.
 
 #### Scenario: Sparkline alinhado à direita no desktop
-- **GIVEN** `Meus Ativos` em um viewport `>= 768px` com uma posição que tem sparkline
+- **GIVEN** `Meus ativos` em um viewport `>= 768px` com uma posição que tem sparkline
 - **WHEN** a lista renderiza a linha
-- **THEN** o sparkline fica imediatamente à esquerda do saldo e de `Var.`/`Rent.`
+- **THEN** o sparkline fica imediatamente à esquerda do saldo e dos resultados
 - **AND** o grupo de sparkline e valores encosta na borda direita da linha
 - **AND** o ticker e o nome ocupam o espaço restante à esquerda
 
@@ -101,7 +101,12 @@ Na linha de uma posição em `Meus Ativos`, logo, ticker e nome MUST permanecer 
 - **GIVEN** a largura da tela é menor que `420px`
 - **WHEN** a linha da posição renderiza
 - **THEN** o sparkline não aparece
-- **AND** saldo, `Var.` e `Rent.` permanecem alinhados à direita
+- **AND** saldo, resultado sobre o custo e rentabilidade permanecem alinhados à direita
+
+#### Scenario: Cotação de outro dia
+- **GIVEN** uma posição com cotação anterior à do restante da lista
+- **WHEN** a linha renderiza
+- **THEN** a data aparece como informação secundária abaixo do nome
 
 ### Requirement: Raio-X sem fundamento inventado
 O Raio-X MUST mostrar preço, DY, P/L, P/VP, ROE, margem, LPA, VPA, Graham, Bazin e DRE somente quando o perfil, a cotação ou o demonstrativo trouxerem o dado. Campo ausente MUST aparecer como `—`. A UI MUST NOT completar múltiplo, preço ou série com constante, divisor fixo ou semente do ticker.
@@ -186,3 +191,188 @@ O Raio-X de fundo imobiliário MUST mostrar quantas cotas fazem o rendimento men
 - **WHEN** o bloco é exibido
 - **THEN** o número não é calculado
 - **AND** o bloco informa quantos meses faltam
+
+### Requirement: Continuidade entre lista e ativo
+A consulta SHALL preservar a origem e identificar cobertura parcial.
+
+#### Scenario: Detalhe e retorno
+- **WHEN** a pessoa filtra Meus Ativos ou Explorar, consulta um detalhe e volta
+- **THEN** classe, filtros e posição são restaurados. Métricas disponíveis têm prioridade e ausências são explícitas
+
+#### Scenario: Filtro sem correspondência
+- **WHEN** existe custódia e nenhuma posição corresponde à pesquisa
+- **THEN** permitir remover a consulta ou todos os critérios sem sugerir uma nova operação
+- **AND** manter o modo de exibição selecionado e impedir que totais globais sejam apresentados como valores do subconjunto
+
+#### Scenario: Operação contextual e privacidade
+- **WHEN** a pessoa escolhe lançar pela linha de um ativo
+- **THEN** abrir o formulário com ticker e classe da posição, sem confirmar ou salvar ao abrir
+- **AND** ao ocultar valores na lista, mascarar saldo, peso, variação e rentabilidade
+
+### Requirement: Consulta de mercado e detalhe por perfil
+A experiência de Explorar SHALL manter o contexto de pesquisa, distinguir indisponibilidade de zero e usar o skeleton oficial durante a primeira carga de cada região.
+
+#### Scenario: Catálogos independentes
+- **WHEN** a pessoa alterna entre Buscador, FIIs, Comparador e Alertas durante uma consulta
+- **THEN** cada área deve preservar seus critérios e mostrar o carregamento apenas enquanto aguarda os dados necessários
+- **AND** oferecer nova tentativa em caso de falha e indicar a cobertura parcial do radar
+
+#### Scenario: Comparação com lacunas
+- **WHEN** os ativos selecionados têm indicadores incompletos
+- **THEN** priorizar os indicadores disponíveis, identificar ausências e exigir ao menos dois valores válidos para destacar um vencedor
+- **AND** impedir gráficos ou pontuações baseados em zeros substitutos
+
+#### Scenario: Detalhamento e alerta contextual
+- **WHEN** a pessoa abre o Raio-X de um ativo fora da carteira
+- **THEN** apresentar dados apropriados à classe e à moeda e permitir o retorno à pesquisa
+- **AND** ao iniciar um alerta, preencher o ticker, limpar o alvo anterior e só confirmar após sucesso do serviço
+
+#### Scenario: Paginação anterior ao filtro de classe
+- **WHEN** o fornecedor pagina fundos antes da classificação em FIIs
+- **THEN** percorrer as páginas indicadas pelo total bruto, inclusive depois de uma página filtrada vazia, respeitando o limite da API
+- **AND** contar tickers únicos e informar o limite se atingido
+
+#### Scenario: Indicadores por fonte
+- **WHEN** houver uma seleção de ações brasileiras
+- **THEN** complementar os perfis com demonstrações identificadas, descartar séries de referência e excluir o ROIC estimado do dump
+- **AND** permitir consultar indicadores ausentes e tentar novamente sem dar vitórias a campos informativos
+
+### Requirement: Raio-X de ativo declarativo dirigido pelo contrato BFF (`displayProfile`)
+O `SecurityRaioXPane` no aplicativo Flutter MUST renderizar cabeçalho, faixa de posição, métricas e abas estritamente conforme o `displayProfile` e os campos calculados retornados pelo BFF, proibindo fallbacks sintéticos no cliente (como `dy = 5.5%`, `lpa` ou `vpa` estimados a partir do preço, ou `Score` calculado para classes não elegíveis).
+
+#### Scenario: Raio-X de Renda Fixa ou Previdência / Outros
+- **WHEN** o usuário abre o Raio-X de um ativo com `displayProfile.profileKind == "fixed_income"` (ex.: `RDB-NU-FII` ou `PREV-IFM-B3`)
+- **THEN** o cabeçalho exibe o badge da curva contratada sem preço unitário e sem Score; a faixa de posição exibe **Saldo Bruto** (com **Saldo Líquido estimado**), **Valor Aplicado**, **Rendimento Bruto e Líquido (`R$` e `%`)** e **Curva** (sem `Qtd.`, sem `PM`, sem `YoC`); e apenas a aba `Extrato de Movimentações` é exibida (sem Valuation, Checklist, IA, Múltiplos/DRE ou Proventos)
+
+#### Scenario: Raio-X de Tesouro Direto
+- **WHEN** o usuário abre o Raio-X de um ativo com `displayProfile.profileKind == "treasury"` (ex.: `TESOURO-IPCA45`)
+- **THEN** o cabeçalho exibe o PU atual em `R$` sem Score; a faixa de posição exibe Saldo Bruto/Líquido, Cotas, PU Médio vs PU Atual, Rendimento (`R$` e `%`) e Valor Aplicado; e apenas a aba `Extrato de Movimentações` é exibida
+
+#### Scenario: Raio-X de Cripto ou ETF
+- **WHEN** o usuário abre o Raio-X de um ativo com `displayProfile.profileKind == "crypto"` ou `"etf"`
+- **THEN** o cabeçalho exibe preço na moeda nativa + variação do dia sem Score de ações; a faixa de posição exibe Posição, Qtd., PM vs Atual na moeda nativa, Retorno (`R$` e `%`) e Custo; e o painel omite Valuation Bazin/Graham, Checklist fundamentalista, Múltiplos/DRE e IA fundamentalista
+
+### Requirement: Variação diária posicionada no cabeçalho junto ao preço principal
+Para ativos com `displayProfile.hasDailyChange == true`, o `SecurityRaioXPane` MUST exibir a variação diária (`dailyChangePct`) ao lado do preço principal no cabeçalho do ativo, e MUST NOT exibir a variação diária dentro do card `Preço médio vs Atual`.
+
+#### Scenario: Visualização de variação do pregão em Renda Variável
+- **GIVEN** um ativo de Renda Variável com `currentPrice = 111.08`, `avgPrice = 121.87` e `dailyChangePct = -2.60`
+- **WHEN** o usuário abre o Raio-X do ativo
+- **THEN** `-2,60%` é exibido ao lado de `R$ 111,08` no cabeçalho superior, e o card `Preço médio vs Atual` exibe exclusivamente a comparação entre PM (`R$ 121,87`) e Atual (`R$ 111,08`) sem a variação diária misturada
+
+### Requirement: Formatação coerente de moeda nativa (`US$` vs `R$`) no Raio-X de Stocks EUA
+Para ativos com `currency == "USD"`, o `SecurityRaioXPane` MUST formatar preço principal, `PM`, `Atual`, `Saldo Nativo` e `Custo Nativo` em dólar (`US$`), exibindo a posição consolidada e o custo convertido em reais (`R$`) com indicação clara do câmbio aplicado.
+
+#### Scenario: Visualização de Stock EUA (`IRS`) no Raio-X
+- **GIVEN** o ativo `IRS` com `currency = "USD"`, `avgPrice = 8.31`, `currentPrice = 11.76`, `fxRate = 5.65` e `balanceBrl = 12251.61`
+- **WHEN** o usuário abre o Raio-X de `IRS`
+- **THEN** `PM` é exibido como `US$ 8,31`, `Atual` é exibido como `US$ 11,76` (nunca `R$ 8,31` ou `R$ 11,76`), e a posição consolidada em reais é exibida em `R$` junto ao retorno real calculado pelo BFF
+
+### Requirement: Exibição simultânea de Variação e Rentabilidade (TWR) na Carteira e no Raio-X
+`Meus ativos` e o Raio-X MUST exibir o resultado sobre o custo e a rentabilidade como números distintos, a partir dos campos calculados pela API, sem recalcular TWR no cliente. A origem da rentabilidade de cada ativo MUST seguir `Origem da rentabilidade por ativo`, e a de cada classe, `Rentabilidade da classe pelo resumo gerencial`.
+
+#### Scenario: Cabeçalho de classe e linhas de ativo
+- **WHEN** o usuário visualiza a lista agrupada por classe em `Meus ativos`
+- **THEN** o cabeçalho do grupo e cada linha mostram o saldo, o resultado sobre o custo e a rentabilidade, claramente diferenciados
+
+#### Scenario: Métricas no Raio-X do ativo
+- **WHEN** o usuário abre o Raio-X de qualquer ativo
+- **THEN** o painel mostra o resultado sobre o custo e a rentabilidade acumulada recebidos da API
+
+### Requirement: Avaliação por classe e produtos personalizados
+A avaliação SHALL expor base, moeda, data e método aplicáveis à classe sem substituir ausência por preço fictício ou saldo presumido.
+
+#### Scenario: Um produto tem saldo manual e outra posição da mesma classe usa curva
+- **WHEN** um produto tem saldo manual e outra posição da mesma classe usa curva
+- **THEN** cada posição explica sua base, data e método e apenas a elegível recebe atualização automática
+
+#### Scenario: O preço do título não foi publicado ou o custo está em moeda diferente do saldo
+- **WHEN** o preço do título não foi publicado ou o custo está em moeda diferente do saldo
+- **THEN** a API não substitui preço por custo nem calcula retorno com moedas incompatíveis
+
+#### Scenario: Duas posições do mesmo emissor
+- **WHEN** dois instrumentos privados têm vencimentos e taxas distintos e um recebe ajuste manual
+- **THEN** a revisão afeta somente o contrato selecionado e conserva a trilha da avaliação anterior
+
+### Requirement: Origem da rentabilidade por ativo
+`Meus ativos` e o Raio-X MUST exibir a rentabilidade do ativo a partir de `managementScope.instruments` quando o relatório trouxer o bloco, e a partir do acumulado da série estrita quando não trouxer. O app MUST NOT recalcular a rentabilidade nem substituí-la pela variação sobre o custo.
+
+#### Scenario: Relatório com resumo por ativo
+- **GIVEN** um relatório com `managementScope.instruments`
+- **WHEN** a carteira é lida
+- **THEN** cada ativo recebe `linkedPct`, a qualidade e o motivo de bloqueio do seu registro, casado pelo ticker sem espaços e em maiúsculas
+- **AND** o valor da série estrita é ignorado para esse ativo
+
+#### Scenario: Relatório anterior à mudança
+- **GIVEN** um relatório sem `managementScope.instruments`
+- **WHEN** a carteira é lida
+- **THEN** a rentabilidade por ativo é a mesma de antes desta mudança
+
+### Requirement: Qualidade e motivo da rentabilidade no Raio-X
+O Raio-X MUST indicar quando a rentabilidade do ativo é estimada e, quando ela está indisponível, MUST informar o motivo recebido da API.
+
+#### Scenario: Rentabilidade estimada
+- **GIVEN** um ativo com qualidade `estimated`
+- **WHEN** o usuário abre o Raio-X
+- **THEN** o texto da rentabilidade termina em "· Estimada"
+
+#### Scenario: Rentabilidade indisponível com motivo
+- **GIVEN** um ativo sem rentabilidade e com motivo de bloqueio
+- **WHEN** o usuário abre o Raio-X ou o detalhe da linha em `Meus ativos`
+- **THEN** o motivo aparece em português, com o mesmo texto usado na tabela de rentabilidade da carteira
+
+#### Scenario: Modo privacidade
+- **GIVEN** o modo privacidade ativo
+- **WHEN** o usuário abre o Raio-X
+- **THEN** a rentabilidade continua mascarada como hoje
+
+### Requirement: Posição sem preço identificada
+Posição ou classe sem valor disponível MUST mostrar `Sem preço` no lugar do saldo e MUST NOT exibir `R$ 0,00`. Quando a classe tiver parte dos valores, o total MUST indicar quantas posições ficaram de fora.
+
+#### Scenario: Classe inteira sem preço
+- **GIVEN** a única posição de renda fixa não tem taxa nem saldo informado
+- **WHEN** a pessoa abre Meus ativos por classe
+- **THEN** a classe mostra `Sem preço` e o caminho para informar o saldo
+
+### Requirement: Rentabilidade sem substituição
+A interface MUST NOT exibir o resultado sobre o custo no lugar de uma rentabilidade ausente, qualquer que seja o método informado. A média da classe MUST desconsiderar rentabilidades ausentes.
+
+#### Scenario: Rentabilidade ausente
+- **GIVEN** uma posição com rentabilidade nula e método `unavailable`
+- **WHEN** a linha e o Raio-X são exibidos
+- **THEN** a rentabilidade aparece como indisponível e o resultado sobre o custo permanece com o próprio nome
+
+### Requirement: Raio-X orientado ao conteúdo
+O Raio-X MUST usar abas com nomes curtos e abrir na primeira que tiver conteúdo. A falta de dados de análise MUST ser explicada sem siglas.
+
+#### Scenario: Ativo sem dados de análise
+- **GIVEN** um ativo sem lucro ou patrimônio por ação
+- **WHEN** a pessoa abre o Raio-X
+- **THEN** a primeira aba com conteúdo aparece selecionada
+- **AND** a aba Análise informa quais dados faltam por extenso
+
+### Requirement: Registro guiado pelo tipo
+O formulário MUST usar o tipo da operação no título e no botão. A classe MUST vir preenchida quando o ativo for reconhecido e MUST continuar editável.
+
+#### Scenario: Compra de ativo reconhecido
+- **WHEN** a pessoa escolhe `HGLG11` em uma compra
+- **THEN** a classe `FIIs` vem preenchida e editável
+- **AND** o título e o botão exibem `Registrar compra`
+
+### Requirement: Travessia das compras perto da máxima no Raio-X
+O Raio-X MUST mostrar, para cada compra perto da máxima, se o preço já superou o valor pago e em quanto tempo, ou há quanto tempo a compra está abaixo dele. O cálculo MUST usar as velas que o Raio-X já carrega, sem requisição nova.
+
+#### Scenario: Compra superada
+- **GIVEN** uma compra perto da máxima que ficou 14 meses abaixo do preço pago e hoje está acima
+- **WHEN** o bloco de compras do Raio-X é exibido
+- **THEN** a compra traz "Superada em 14 meses"
+
+#### Scenario: Compra em travessia
+- **GIVEN** uma compra perto da máxima com o preço atual abaixo do pago
+- **WHEN** o bloco de compras é exibido
+- **THEN** a compra traz "Em travessia há" seguido do tempo decorrido
+
+#### Scenario: Compra que nunca ficou abaixo
+- **GIVEN** uma compra perto da máxima cujo preço nunca fechou abaixo do pago
+- **WHEN** o bloco de compras é exibido
+- **THEN** a compra não traz situação de travessia

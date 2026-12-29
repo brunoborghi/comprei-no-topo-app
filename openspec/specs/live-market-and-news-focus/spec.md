@@ -41,12 +41,16 @@ The `Notícias e Focus` workspace MUST fetch real headlines via `GET /api/market
 - THEN only news whose `relatedTickers` intersect the user's owned tickers MUST remain visible.
 
 ### Requirement: Resumo Diário Inteligente com IA
-The user MUST be able to trigger `POST /api/ai/market-briefing` passing portfolio tickers, allocation summary, top headlines, and Focus expectations, displaying sentiment, macro highlights, portfolio impact, watch items, and the exact model metadata (`model`, `usedFallback`, `cached`).
+The user MUST be able to trigger `POST /api/ai/market-briefing` passing portfolio tickers, allocation summary, top headlines, and Focus expectations, displaying sentiment, macro highlights, portfolio impact and watch items under the title `Resumo do dia`. The exact model metadata (`model`, `usedFallback`, `cached`) and the data sent to the AI MUST be available in `Sobre este resumo`, in plain Portuguese.
 
 #### Scenario: Resposta rápida e tolerante a falhas
 - GIVEN the user requests the daily market briefing
 - WHEN the Cloud Run Express backend responds (primary model with 7s circuit breaker or fast fallback `gemini-3.5-flash-lite`)
 - THEN the UI MUST render the structured briefing within a 25s client abort guard, or show a clear error message with a `Tentar novamente` action without hanging.
+
+#### Scenario: Origem do resumo
+- **WHEN** a pessoa abre `Sobre este resumo`
+- **THEN** vê o modelo, o horário e os dados enviados, sem os termos `fallback` e `cache`
 
 ### Requirement: Notícias e calendário paginados
 O feed de notícias e o calendário MUST paginar com o contrato de plataforma. O total exibido MUST ser o total do recorte devolvido pela API, e não o tamanho de uma página intermediária. O teto de 28 notícias MUST deixar de valer.
@@ -223,3 +227,101 @@ O gráfico de velas MUST aceitar marcadores de compra, venda e provento e a linh
 #### Scenario: Ativo que o titular não possui
 - **WHEN** o gráfico é de um ativo sem movimentações
 - **THEN** nenhum marcador e nenhuma linha de preço médio aparecem
+
+### Requirement: Contexto temporal de mercado
+A superfície SHALL distinguir espera e atualização em notícias, agenda e cotações.
+
+#### Scenario: Consulta incompleta
+- **WHEN** uma cotação está pendente ou um evento não tem data
+- **THEN** a interface sinaliza a lacuna sem fabricar valor, data ou horário de atualização
+
+#### Scenario: Mercado sem variação confirmada
+- **WHEN** o índice não tem preço utilizável ou a origem não trouxe variação
+- **THEN** a faixa mostra um traço neutro e reserva zero para valor informado
+
+#### Scenario: Leitura temporal e restauração
+- **WHEN** a pessoa consulta uma vela e amplia a série
+- **THEN** distinguir a atualização da cotação da consulta da série e da vela lida
+- **AND** restaurar a janela completa com escala automática sem mudar ativo ou intervalo
+
+### Requirement: Consulta independente de notícias, indicadores e eventos
+O app SHALL identificar o contexto temporal, a cobertura e as limitações dos dados nas abas de Panorama de mercado.
+
+#### Scenario: Fontes em velocidades diferentes
+- **WHEN** uma das consultas demora ou falha
+- **THEN** exibir as respostas disponíveis, usar skeleton oficial na primeira carga pendente e permitir nova tentativa na fonte com falha
+- **AND** preservar o dado anterior somente quando pertencer à mesma consulta
+
+#### Scenario: Manchete ou evento incompleto
+- **WHEN** a pessoa abrir uma manchete ou um evento sem data válida
+- **THEN** apresentar o detalhe local com indicação da lacuna e somente ações compatíveis com os dados disponíveis
+
+#### Scenario: Série de referência
+- **WHEN** Tesouro ou Fluxo B3 retornar uma série ilustrativa
+- **THEN** identificá-la antes dos valores e ocultar a ação de aporte do título de referência
+
+#### Scenario: Comparação por período
+- **WHEN** a pessoa selecionar um indicador Focus ou mudar o intervalo do fluxo
+- **THEN** usar horizontes disponíveis do mesmo boletim e impedir que respostas antigas substituam o intervalo solicitado
+- **AND** evitar projeções semanais artificiais e comparações entre frequências incompatíveis
+
+### Requirement: Cotações, macroeconomia, Focus, Tesouro e fluxo
+Cada série SHALL informar sua própria origem e referência temporal e distinguir estimativa, negociação, observação e coleta.
+
+#### Scenario: Uma única série foi atualizada e as outras usam referência ou estão vencidas
+- **WHEN** uma única série foi atualizada e as outras usam referência ou estão vencidas
+- **THEN** o carimbo recente só vale para a série correspondente e nenhuma referência vira cotação operacional
+
+#### Scenario: Faltam preços de comparação ou dois intervalos têm frequências incompatíveis
+- **WHEN** faltam preços de comparação ou dois intervalos têm frequências incompatíveis
+- **THEN** a variação fica indisponível sem inventar zero, enquanto uma variação medida de zero é mantida
+
+#### Scenario: Mudança de ano no Focus
+- **WHEN** a fonte publica um horizonte posterior a 2029 com apenas três observações semanais
+- **THEN** o novo ano é consultável e o histórico mostra somente as semanas realmente disponíveis
+
+### Requirement: Cobertura das notícias e agenda de eventos
+O feed e o calendário SHALL identificar cobertura por fonte e manter publicação, data do evento e coleta independentes.
+
+#### Scenario: Uma notícia se repete em dois lotes ou um evento aparece sem data
+- **WHEN** uma notícia se repete em dois lotes ou um evento aparece sem data
+- **THEN** há um item por identidade, ausência explícita e acesso ao detalhe sem perder o filtro
+
+#### Scenario: Todas as fontes de uma janela falham
+- **WHEN** todas as fontes de uma janela falham
+- **THEN** a API informa indisponibilidade e a tela oferece recuperação em vez de afirmar que não há eventos
+
+#### Scenario: Separação de horários
+- **WHEN** a manchete foi coletada hoje sem data editorial nem URL de origem
+- **THEN** o horário de coleta não é exibido como publicação e não é oferecido link vazio
+
+### Requirement: Selo de atualização fiel ao dado
+O selo do Mercado MUST refletir a última resposta válida, a situação do pregão e a pausa. Ele MUST NOT indicar atualização ao vivo durante uma falha.
+
+#### Scenario: Falha com preço anterior
+- **GIVEN** um preço recebido às 14h07
+- **WHEN** a atualização seguinte falha
+- **THEN** o preço permanece e o selo mostra `Sem atualização desde 14h07`, com nova tentativa
+
+#### Scenario: Falha sem preço
+- **WHEN** a primeira consulta falha
+- **THEN** a tela mostra a falha e nenhum selo de atualização
+
+#### Scenario: Pregão fechado
+- **WHEN** o pregão está fechado
+- **THEN** o selo informa que está fechado e a data do último preço
+
+### Requirement: Cabeçalho da cotação com uma referência
+O cabeçalho MUST mostrar ativo, preço, variação e um único horário de referência. Fonte e intervalo de atualização MUST ficar nas opções. Uma origem ausente MUST NOT ser substituída pelo nome de uma biblioteca.
+
+#### Scenario: Origem ausente
+- **WHEN** a cotação não informa a bolsa
+- **THEN** o cabeçalho omite a origem
+
+### Requirement: Indicadores técnicos com nome completo
+Os indicadores do gráfico MUST ser apresentados em um seletor com nome completo e sigla.
+
+#### Scenario: Escolher um indicador
+- **WHEN** a pessoa abre `Indicadores`
+- **THEN** encontra `Força relativa (RSI)` e os demais com nome e sigla
+- **AND** a escolha não recarrega a cotação

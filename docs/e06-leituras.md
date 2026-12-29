@@ -1,6 +1,6 @@
 # E06 · Leitura de carteira no Flutter
 
-[Contrato](../tool/contracts/README.md) · [OpenSpec](../openspec/changes/e06-leitura-carteira/specs/portfolio-api-and-persistence/spec.md) · [Autoridade da E05](e05-autoridade.md)
+[Contrato](../tool/contracts/README.md) · [OpenSpec](../openspec/changes/archive/2026-12-29-e06-leitura-carteira/specs/portfolio-api-and-persistence/spec.md) · [Autoridade da E05](e05-autoridade.md)
 
 ## Abertura
 
@@ -14,13 +14,13 @@ A leitura autenticada da carteira e a consulta legada de evidência dispensam a 
 
 A assinatura da carteira pede `GET /api/v1/portfolio?includeIncomeEvidence=true&useProjection=true`. A API valida o resumo do titular e a revisão dentro da leitura. O Flutter continua recebendo todas as posições e transações necessárias à tela, inclusive em uma API anterior que ignore a opção. A confirmação de escrita usa a leitura integral. A chave de deduplicação distingue os dois usos.
 
-O [contrato do resumo](../openspec/changes/e06-resumo-versionado/specs/portfolio-api-and-persistence/spec.md) também oferece `GET /api/v1/portfolio/summary` e `GET /api/v1/portfolio/positions?revision=R&size=50`. Para continuar a lista, usar o valor de `nextAfter` em `after` com a mesma revisão. Em 409 descartar as páginas e obter uma revisão válida antes de prosseguir. A assinatura atual evita essas chamadas HTTP adicionais. O servidor lê posições em lotes e pode reaproveitar os lançamentos validados por até cinco minutos na mesma réplica, enquanto a revisão e o instante de publicação forem iguais.
+O [contrato do resumo](../openspec/changes/archive/2026-12-29-e06-resumo-versionado/specs/portfolio-api-and-persistence/spec.md) também oferece `GET /api/v1/portfolio/summary` e `GET /api/v1/portfolio/positions?revision=R&size=50`. Para continuar a lista, usar o valor de `nextAfter` em `after` com a mesma revisão. Em 409 descartar as páginas e obter uma revisão válida antes de prosseguir. A assinatura atual evita essas chamadas HTTP adicionais. O servidor lê posições em lotes e pode reaproveitar os lançamentos validados por até cinco minutos na mesma réplica, enquanto a revisão e o instante de publicação forem iguais.
 
 Para desligar o reaproveitamento no servidor, definir `Portfolio__DisableOpeningCache=true` e reiniciar as réplicas. Para reverter só o cliente, retirar `useProjection` e manter a inclusão de evidências. A resposta completa tem o mesmo formato. A redução diz respeito aos documentos retornados pelo Firestore no emulador. A transferência do corpo HTTP completo até o app continua.
 
 ## Extrato paginado
 
-O [OpenSpec do extrato](../openspec/changes/e06-extrato-paginado/specs/portfolio-api-and-persistence/spec.md) mantém `GET /api/v1/portfolio/ledger`. A paginação ocorre dentro da API. O Flutter continua solicitando 50 linhas por padrão, com os mesmos parâmetros e escopo de sessão. `cursor` e `queryId` são opacos. Para avançar, enviar o `nextCursor` com os mesmos filtros. Para exportar, enviar apenas `exportQuery` com a identificação da consulta além dos filtros, sem cursor. Um 409 requer reiniciar a consulta.
+O [OpenSpec do extrato](../openspec/changes/archive/2026-12-29-e06-extrato-paginado/specs/portfolio-api-and-persistence/spec.md) mantém `GET /api/v1/portfolio/ledger`. A paginação ocorre dentro da API. O Flutter continua solicitando 50 linhas por padrão, com os mesmos parâmetros e escopo de sessão. `cursor` e `queryId` são opacos. Para avançar, enviar o `nextCursor` com os mesmos filtros. Para exportar, enviar apenas `exportQuery` com a identificação da consulta além dos filtros, sem cursor. Um 409 requer reiniciar a consulta.
 
 Os movimentos sem filtros ou apenas com datas podem usar os totais diários da revisão. O app não lê esse campo no Firestore. Busca, renda, direitos, filtros adicionais e CSV seguem a validação integral. A API pode voltar ao caminho integral sem mudar o cliente. O painel preserva a máscara de privacidade e o bloqueio de exportação incompleta.
 
@@ -28,7 +28,7 @@ A [amostra de integração](../test/fixtures/e06/ledger-pages.json) vem do teste
 
 ## Atualização automática
 
-O [OpenSpec da atualização](../openspec/changes/e06-atualizacao-automatica/specs/market-refresh/spec.md) cobre carteira e Mercado ao Vivo. O [controle de visibilidade](../lib/core/widgets/visible_refresh.dart) combina ciclo de vida, aba ativa, rota local e sobreposição do navegador principal. A tela suspende o relógio ao perder visibilidade. Ao voltar, mantém o prazo pendente ou executa uma vez cada trabalho vencido. A ação de pausar gráfico e referências continua independente do pulso da carteira.
+O [OpenSpec da atualização](../openspec/changes/archive/2026-12-29-e06-atualizacao-automatica/specs/market-refresh/spec.md) cobre carteira e Mercado ao Vivo. O [controle de visibilidade](../lib/core/widgets/visible_refresh.dart) combina ciclo de vida, aba ativa, rota local e sobreposição do navegador principal. A tela suspende o relógio ao perder visibilidade. Ao voltar, mantém o prazo pendente ou executa uma vez cada trabalho vencido. A ação de pausar gráfico e referências continua independente do pulso da carteira.
 
 - A carteira pede cotações a cada 15 s, com até 25 símbolos por lote. O gráfico e as referências preservam 15 ou 30 s. Cada segundo do contador atualiza apenas o texto. Uma referência nova carrega ao aparecer, desde que a atualização esteja habilitada.
 - [MarketReads](../lib/features/market_news/data/datasources/market_reads.dart) compartilha o GET em andamento por geração, rota, parâmetros e política de cancelamento. O lote preserva a ordem original. O mapa libera a entrada em sucesso ou falha. A próxima tentativa manual pode ir à rede imediatamente. A autenticação mantém a renovação única em 401.

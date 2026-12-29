@@ -29,7 +29,7 @@ import '../support/cnt_app.dart';
 import '../support/journey_fixture.dart';
 
 const _folder =
-    '../../openspec/changes/travessia-1-motor-e-retrospectiva/evidencias/final';
+    '../../openspec/changes/archive/2026-12-29-travessia-1-motor-e-retrospectiva/evidencias/final';
 const _capture = Key('capture');
 
 class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>

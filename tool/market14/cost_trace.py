@@ -45,7 +45,7 @@ def audit(export,pdf):
     fund=Counter()
     rd={}
     cb={}
-    for x in read(Path('openspec/changes/stage-2-14e-financial-acceptance/independente-fiis.json')):
+    for x in read(Path('openspec/changes/archive/2026-12-29-stage-2-14e-financial-acceptance/independente-fiis.json')):
         s,m=byid[x['id']],x['month']
         k=s+'/'+m
         if k in data['split']:fund['split']+=1
