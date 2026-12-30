@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_correlation_matrix.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
@@ -124,6 +125,62 @@ void main() {
         },
       );
     }
+
+    for (final (width, masked) in [
+      (1440.0, false),
+      (1920.0, false),
+      (2560.0, false),
+      (2560.0, true),
+    ]) {
+      testWidgets('$width: Volatilidade em cima do retorno, ao lado do medidor'
+          '${masked ? ' · valores ocultos' : ''}', (tester) async {
+        await showCume(
+          tester,
+          const CatalogRiskPage(),
+          _at(width, masked: masked),
+          height: 4000,
+        );
+        for (var step = 0; step < 4; step++) {
+          await tester.pump(const Duration(milliseconds: 600));
+          expect(tester.takeException(), isNull, reason: 'Etapa $step');
+        }
+        final where = _card(tester, 'Concentração');
+        final swings = _card(tester, 'Volatilidade');
+        final worth = _card(tester, 'Retorno ajustado ao risco');
+        final surface = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Retorno ajustado ao risco'),
+                matching: find.byType(CntCardSurface),
+              )
+              .first,
+        );
+        expect(surface.top, where.top);
+        expect(surface.bottom, closeTo(where.bottom, .5));
+        expect(worth.left, swings.left);
+        expect(worth.top, greaterThan(swings.bottom));
+        if (width < 1920) return;
+        // Vazio embaixo do Sharpe, além do que o vizinho deixa.
+        final caption = tester.getRect(
+          find.textContaining('Índice pelo peso das posições'),
+        );
+        final extra =
+            (surface.bottom - worth.bottom) - (where.bottom - caption.bottom);
+        expect(extra, lessThan(worth.height / 2));
+        if (width >= 2560) expect(extra, lessThan(CntSpace.x6));
+      });
+    }
+
+    testWidgets('1200: Volatilidade e retorno lado a lado, sob o medidor', (
+      tester,
+    ) async {
+      await _show(tester, 1200);
+      final swings = _card(tester, 'Volatilidade');
+      final worth = _card(tester, 'Retorno ajustado ao risco');
+      expect(worth.top, swings.top);
+      expect(worth.left, greaterThan(swings.right));
+      expect(swings.top, greaterThan(_card(tester, 'Concentração').bottom));
+    });
 
     for (final width in [1440.0, 1920.0]) {
       testWidgets('$width: a correlação divide a linha com as amostras', (
