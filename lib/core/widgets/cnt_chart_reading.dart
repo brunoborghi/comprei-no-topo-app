@@ -393,7 +393,11 @@ extension on _CntChartFrameState {
     final t = context.cntText;
     final period = 104 * scale;
     final column = (widget.axisPrefix.isEmpty ? 96 : 124) * scale;
-    final needed = period + column * widget.series.length + CntSpace.x1 * 2;
+    final needed =
+        period +
+        column * widget.series.length +
+        CntSpace.x3 * 2 +
+        CntDataRow.arrowWidth;
     Widget cells(Widget first, Iterable<Widget> others) => Row(
       children: [
         SizedBox(width: period, child: first),
@@ -432,7 +436,8 @@ extension on _CntChartFrameState {
               child: Column(
                 children: [
                   CntTableHeader(
-                    inset: CntSpace.x1,
+                    inset: CntSpace.x3,
+                    arrow: true,
                     child: cells(const Text('Período'), [
                       for (final line in widget.series)
                         Text(line.shortLabel, textAlign: TextAlign.end),
@@ -455,7 +460,8 @@ extension on _CntChartFrameState {
                         onTap: () => select(i),
                         child: CntDataRow(
                           dense: true,
-                          inset: CntSpace.x1,
+                          // A lista recorta: o respiro fica dentro da linha.
+                          inset: CntSpace.x3,
                           selected: i == index,
                           onTap: () => select(i),
                           child: cells(Text(widget.labels[i], style: t.label), [

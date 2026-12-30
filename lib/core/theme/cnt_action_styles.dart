@@ -48,6 +48,7 @@ abstract final class CntActionStyles {
     size: size,
     chosen: selected,
     tight: tight,
+    motion: CntMotion.of(context),
   );
 
   /// O Material só tem alvo de 48. Um ponto a menos de densidade o leva a 44 e
@@ -63,6 +64,7 @@ abstract final class CntActionStyles {
     CntControlSize size = CntControlSize.md,
     bool chosen = false,
     bool tight = false,
+    CntMotion motion = CntMotion.regular,
   }) {
     final primary =
         kind == CntActionKind.primary || kind == CntActionKind.iconPrimary;
@@ -96,8 +98,8 @@ abstract final class CntActionStyles {
       CntControlSize.lg => icon ? CntSize.touch : CntSize.controlLg,
     };
     final (horizontal, vertical) = switch (size) {
-      CntControlSize.sm => (CntSpace.x3, CntSpace.x1_5),
-      CntControlSize.md => (CntSpace.x4, compact ? CntSpace.x1_5 : CntSpace.x2),
+      CntControlSize.sm => (CntSpace.x3, CntSpace.x2),
+      CntControlSize.md => (CntSpace.x4, CntSpace.x2),
       CntControlSize.lg => (CntSpace.x5, CntSpace.x3),
     };
     bool selected(Set<WidgetState> states) =>
@@ -211,7 +213,7 @@ abstract final class CntActionStyles {
       elevation: const WidgetStatePropertyAll(0),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
-      animationDuration: CntMotion.regular.instant,
+      animationDuration: motion.instant,
     );
   }
 }

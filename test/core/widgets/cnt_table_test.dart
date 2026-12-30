@@ -47,7 +47,7 @@ void main() {
       final value = tester.getRect(find.text(amount));
       final subtitle = tester.getRect(find.text(detail));
       final row = tester.getRect(find.byType(CntDataRow));
-      expect(value.right, closeTo(row.right - 10, 0.1));
+      expect(value.right, closeTo(row.right - 10 - CntDataRow.arrowWidth, 0.1));
       expect(value.overlaps(subtitle), isFalse);
       if (scale > 1) {
         expect(value.top, greaterThan(subtitle.bottom));
@@ -188,14 +188,23 @@ void main() {
           privacy: privacy,
         ),
       );
-      expect(find.byIcon(LucideIcons.chevronRight), findsNothing);
+      final arrow = find.byIcon(LucideIcons.chevronRight);
+      double shown() => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(of: arrow, matching: find.byType(FadeTransition))
+                .first,
+          )
+          .opacity
+          .value;
+      expect(shown(), 0);
       final text = tester.getRect(find.text('ALFA3'));
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: const Offset(1000, 700));
       await mouse.moveTo(text.center);
-      await tester.pump();
-      expect(find.byIcon(LucideIcons.chevronRight), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(shown(), 1);
       expect(tester.getRect(find.text('ALFA3')), text);
     });
 

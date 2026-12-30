@@ -427,7 +427,6 @@ class _SuggestionRow extends StatelessWidget {
           inset: true,
           child: CntPressable(
             borderRadius: CntRadius.controls,
-            pressedScale: 1,
             haptic: CntHapticLevel.selection,
             selected: active,
             onTap: onTap,
@@ -435,7 +434,7 @@ class _SuggestionRow extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: CntSize.touch),
               padding: const EdgeInsets.symmetric(
                 horizontal: CntSpace.x2,
-                vertical: CntSpace.x1_5,
+                vertical: CntSpace.x2,
               ),
               color: active ? context.cnt.hover : null,
               child: Row(

@@ -59,7 +59,7 @@ class CntFilterChip extends StatelessWidget {
       child: Icon(LucideIcons.x, size: CntSize.iconXs, color: ink),
     );
 
-    Widget body(Set<WidgetState> states) => AnimatedContainer(
+    Widget face() => AnimatedContainer(
       duration: CntMotion.of(context).fast,
       curve: CntMotion.standard,
       constraints: const BoxConstraints(minHeight: CntSize.controlSm),
@@ -67,16 +67,11 @@ class CntFilterChip extends StatelessWidget {
         left: CntSpace.x3,
         // O X próprio traz a sua margem.
         right: split ? CntSpace.x8 : CntSpace.x3,
-        top: CntSpace.x1,
-        bottom: CntSpace.x1,
+        top: CntSpace.x2,
+        bottom: CntSpace.x2,
       ),
       foregroundDecoration: CntShape.box(
         radius: CntRadius.controls,
-        color: states.contains(WidgetState.pressed)
-            ? c.pressed
-            : states.contains(WidgetState.hovered)
-            ? c.hover
-            : null,
         side: !selected
             ? BorderSide(color: c.borderSubtle)
             : c.highContrast
@@ -116,6 +111,26 @@ class CntFilterChip extends StatelessWidget {
         ],
       ),
     );
+
+    // O véu tem tempo próprio: o hover é mais rápido que a escolha.
+    Widget body(Set<WidgetState> states) {
+      final pressed = states.contains(WidgetState.pressed);
+      return AnimatedContainer(
+        duration: pressed
+            ? CntMotion.of(context).fast
+            : CntMotion.of(context).instant,
+        curve: CntMotion.standard,
+        foregroundDecoration: CntShape.box(
+          radius: CntRadius.controls,
+          color: pressed
+              ? c.pressed
+              : states.contains(WidgetState.hovered)
+              ? c.hover
+              : null,
+        ),
+        child: face(),
+      );
+    }
 
     // Só com o X, o rótulo é texto: não ganha foco nem toque.
     final chip = split && onTap == null

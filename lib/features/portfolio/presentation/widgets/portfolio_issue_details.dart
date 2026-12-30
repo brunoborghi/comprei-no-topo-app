@@ -86,7 +86,8 @@ class IssueLink extends StatelessWidget {
         hint: label,
         child: CntPressable(
           onTap: open,
-          pressedScale: 1,
+          pressedScale: CntPressable.pressScale,
+          bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x2),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: CntSize.touch),
             child: Padding(

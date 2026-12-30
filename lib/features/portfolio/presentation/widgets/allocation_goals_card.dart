@@ -342,6 +342,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                         builder: (_, selected, row) => CntDataRow(
                           divider: i < breakdown.length - 1,
                           selected: selected == item.assetClass,
+                          bleed: CntSpace.x3,
                           child: row!,
                         ),
                         child: _GoalRow(

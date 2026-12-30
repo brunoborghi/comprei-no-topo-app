@@ -117,7 +117,7 @@ class AssetClassRow extends StatelessWidget {
             onTap: onToggle,
             haptic: CntHapticLevel.selection,
             borderRadius: BorderRadius.zero,
-            pressedScale: 1,
+            pressedScale: CntPressable.pressScale,
             child: CntDataRow(
               inset: inset,
               divider: false,

@@ -1045,6 +1045,7 @@ final class CntTheme {
     ThemeData theme, {
     required bool compact,
     double? viewportWidth,
+    CntMotion motion = CntMotion.regular,
   }) {
     final extensions = theme.extensions.values
         .where((extension) => extension is! CntDensity)
@@ -1055,8 +1056,13 @@ final class CntTheme {
             ? CntColors.dark
             : CntColors.light);
     final text = textStylesFor(colors, isMobile: false, compact: compact);
-    ButtonStyle action(CntActionKind kind) =>
-        CntActionStyles._style(colors, text, kind, compact: compact);
+    ButtonStyle action(CntActionKind kind) => CntActionStyles._style(
+      colors,
+      text,
+      kind,
+      compact: compact,
+      motion: motion,
+    );
     return theme.copyWith(
       snackBarTheme: viewportWidth == null
           ? theme.snackBarTheme

@@ -104,6 +104,7 @@ class _RiskObservations extends StatelessWidget {
           return CntDataRow(
             divider: i < rows.length - 1,
             onTap: () => open(row),
+            arrow: false,
             child: wide
                 ? DefaultTextStyle.merge(
                     style: t.body,

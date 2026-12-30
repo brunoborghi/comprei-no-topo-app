@@ -461,6 +461,12 @@ class _TreasuryBondRow extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final title = CntPressable(
+      borderRadius: CntRadius.controls,
+      // No registro, o apoio vem logo abaixo do nome.
+      bleed: EdgeInsets.symmetric(
+        horizontal: CntSpace.x2,
+        vertical: useTable ? CntSpace.x2 : 0,
+      ),
       onTap: () => showCntRightDrawer<void>(
         context: context,
         title: bond.name,
@@ -515,11 +521,15 @@ class _TreasuryBondRow extends StatelessWidget {
           ],
         ),
       ),
-      child: Row(
-        children: [
-          Flexible(child: Text(bond.name, style: t.bodyStrong)),
-          Icon(CntIcons.expand, size: CntSize.iconSm, color: c.textSecondary),
-        ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: useTable ? 0 : CntSpace.x2),
+        child: Row(
+          spacing: CntSpace.x2,
+          children: [
+            Flexible(child: Text(bond.name, style: t.bodyStrong)),
+            Icon(CntIcons.expand, size: CntSize.iconSm, color: c.textSecondary),
+          ],
+        ),
       ),
     );
     final rate = Text(

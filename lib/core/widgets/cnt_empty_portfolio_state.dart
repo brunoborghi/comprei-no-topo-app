@@ -229,6 +229,7 @@ class _EmptyAction extends StatelessWidget {
       onTap: onTap,
       haptic: CntHapticLevel.light,
       borderRadius: CntRadius.cards,
+      pressedScale: CntPressable.pressScale,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: CntShape.box(

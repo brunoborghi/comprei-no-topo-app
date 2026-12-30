@@ -60,7 +60,7 @@ class _JourneyYearPickerState extends State<JourneyYearPicker> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
-          spacing: CntSpace.x4,
+          spacing: CntSpace.x2,
           children: [
             for (final year in widget.years)
               Semantics(
@@ -78,7 +78,7 @@ class _JourneyYearPickerState extends State<JourneyYearPicker> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: CntSpace.x1,
+                        horizontal: CntSpace.x2,
                       ),
                       child: Text(
                         '$year',

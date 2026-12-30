@@ -270,6 +270,7 @@ class _PageButton extends StatelessWidget {
                   minWidth: CntSize.controlSm,
                   minHeight: CntSize.controlSm,
                 ),
+                padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
                 decoration: current
                     ? CntShape.box(
                         color: c.primarySoft,
@@ -486,6 +487,8 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
     _notifyVisible(items);
     final list = ListView.builder(
       shrinkWrap: true,
+      // A lista não rola: o recorte só cortaria o realce das linhas.
+      clipBehavior: Clip.none,
       physics: widget.physics ?? const NeverScrollableScrollPhysics(),
       padding: widget.padding,
       itemCount: items.length,
@@ -564,6 +567,10 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
     return ListView.builder(
       controller: _scrollController,
       shrinkWrap: widget.shrinkWrap,
+      // Sem rolagem própria, o recorte só cortaria o realce das linhas.
+      clipBehavior: widget.physics is NeverScrollableScrollPhysics
+          ? Clip.none
+          : Clip.hardEdge,
       physics: widget.physics,
       padding: widget.padding,
       itemCount: items.length + (hasMore || widget.footer != null ? 1 : 0),

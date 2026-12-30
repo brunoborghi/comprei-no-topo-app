@@ -22,6 +22,18 @@ O tema MUST publicar escalas de espaço, traço, duração e curva. Widgets de f
 - **WHEN** o calendário abre, um tooltip aparece ou um botão recebe o ponteiro
 - **THEN** a mudança é imediata
 
+### Requirement: Tabela em modo bancada
+A partir de 1200 px, Meus ativos MUST oferecer o modo chamado "Tabela" na interface: linhas de 36 px, cabeçalho e totais sempre à vista, rolagem só na vertical e navegação por teclado. Atalhos de uma tecla MUST NOT agir com um campo de texto em foco. A busca global MUST encontrar o modo por "Tabela" e por "Bancada".
+
+#### Scenario: Navegar pelo teclado
+- **GIVEN** a tabela aberta com uma linha em foco
+- **WHEN** a pessoa pressiona Enter
+- **THEN** o Raio-X do ativo da linha abre
+
+#### Scenario: Altura da linha
+- **WHEN** a Tabela é exibida
+- **THEN** cada linha tem 36 px, com pelo menos 8 px entre o realce e o conteúdo acima e abaixo
+
 ## ADDED Requirements
 
 ### Requirement: Resposta ao ponteiro e ao toque
@@ -87,12 +99,17 @@ Toda animação em laço fora de esqueleto e indicador de espera, e todo conteú
 - **THEN** encontra o halo da escada da renda e o ponto de hoje da Linha como exceções, com a referência à mudança da Travessia
 
 ### Requirement: Respiro do realce e das setas
-O realce de hover, pressão e foco de um alvo MUST ficar a pelo menos 8 px do conteúdo interno, sem deslocar o conteúdo. Uma seta MUST ficar a pelo menos 8 px do texto vizinho e 12 px da borda do realce. Uma linha MUST NOT mostrar duas setas.
+O realce de hover, pressão, foco e seleção de um alvo MUST ficar a pelo menos 8 px do conteúdo interno, dos quatro lados. Dos lados, o realce cresce para fora sem deslocar o conteúdo. Na vertical, o alvo MUST ter altura para isso, e o realce MUST NOT cobrir o alvo vizinho. Uma seta MUST ficar a pelo menos 8 px do texto vizinho e 12 px da borda do realce. Uma linha MUST NOT mostrar duas setas.
 
 #### Scenario: Hover numa linha de tabela
 - **WHEN** o ponteiro entra numa linha clicável de uma tabela
 - **THEN** o realce passa pelo menos 8 px além do texto de cada lado
 - **AND** o texto continua alinhado ao título do card
+
+#### Scenario: Respiro acima e abaixo
+- **WHEN** o ponteiro entra num alvo baixo, como uma aba, um chip ou uma linha
+- **THEN** o realce passa pelo menos 8 px acima e abaixo do texto
+- **AND** o realce não cobre o alvo vizinho
 
 #### Scenario: Seta do hover
 - **WHEN** o ponteiro entra numa linha clicável sem seta própria

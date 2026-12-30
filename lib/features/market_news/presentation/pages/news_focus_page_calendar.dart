@@ -114,6 +114,7 @@ extension _Calendar on _NewsFocusViewState {
               itemBuilder: (context, e, i) {
                 return CntDataRow(
                   inset: CntSpace.x3,
+                  arrow: false,
                   divider: i < events.length - 1,
                   onTap: () => _details(
                     context,

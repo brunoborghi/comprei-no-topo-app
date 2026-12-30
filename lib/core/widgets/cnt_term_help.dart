@@ -125,7 +125,7 @@ class CntTermHelpButton extends StatelessWidget {
           borderRadius: CntRadius.controls,
           onTap: onTap,
           child: SizedBox(
-            width: CntSpace.x6,
+            width: CntSize.controlSm,
             height: MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min
                 ? CntSize.touch
                 : CntSize.controlSm,
@@ -182,8 +182,8 @@ class CntTermHelp extends StatelessWidget {
         child: CntPressable(
           haptic: CntHapticLevel.light,
           focusNode: node,
-          // The metric has no padding: a larger corner would cut its text.
           borderRadius: CntRadius.tags,
+          bleed: const EdgeInsets.all(CntSpace.x2),
           onTap: onTap,
           child: child,
         ),

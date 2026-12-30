@@ -40,7 +40,8 @@ void main() {
   ) async {
     for (final compact in [false, true]) {
       for (final (size, button, icon) in [
-        (CntControlSize.sm, 32.0, 32.0),
+        // A linha do texto com 8 acima e abaixo.
+        (CntControlSize.sm, 34.0, 32.0),
         (CntControlSize.md, compact ? 36.0 : 40.0, compact ? 36.0 : 40.0),
         (CntControlSize.lg, 48.0, 44.0),
       ]) {

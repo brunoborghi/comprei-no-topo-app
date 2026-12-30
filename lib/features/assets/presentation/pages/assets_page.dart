@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -601,7 +602,7 @@ class _AssetsPageState extends State<AssetsPage> {
                       height: math.max(
                         math.max(
                           height * _benchShare,
-                          CntSize.benchRow * _benchLines * scale,
+                          CntDataGrid.rowExtent(context) * _benchLines,
                         ),
                         left,
                       ),
@@ -901,11 +902,13 @@ class AssetPositionRow extends StatelessWidget {
             CntPressable(
               borderRadius: CntRadius.tags,
               selected: selected,
-              pressedScale: 1,
+              pressedScale: CntPressable.pressScale,
+              bleed: EdgeInsets.symmetric(horizontal: table ? 0 : CntSpace.x3),
               onTap: open,
               child: CntDataRow(
                 selected: selected || expanded,
                 inset: table ? CntSpace.x4 : 0,
+                bleed: table ? 0 : CntSpace.x3,
                 dense: table,
                 divider: false,
                 child: row,

@@ -585,6 +585,10 @@ class _CntChartFrameState extends State<CntChartFrame>
                     widget.kind == CntPlotKind.line
                 ? SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
+                    // O recorte da rolagem cortaria o realce da ponta.
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CntSpace.x1,
+                    ),
                     child: legend,
                   )
                 : legend,
