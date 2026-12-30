@@ -270,6 +270,10 @@ Dívida que os verificadores passaram a mostrar:
 
 - `material_check.cjs` lê agora `lib/app` e `lib/widgetbook` e achou controles do Material que já existiam: 7 em `lib/app` e 37 no catálogo. O inventário foi regravado uma vez, maior, com eles. Os de `lib/app` (barra de comandos, `missing_page.dart`, `foundation_overview_page.dart`) cabem na onda 15.
 
+Testes pendentes por área (1.12):
+
+- O CI recusa teste pulado (`tool/contracts/check-reports.cjs`). Em vez de `skip`, `cumePending` confere que a área ainda não tem tela no catálogo e falha quando ela entra sem `testCume`. Um teste verde de `cumePending` não quer dizer tela conferida.
+
 Imagens de referência:
 
 - Cada componente tem uma só prancha. Variante nova muda a imagem que já existe, ao contrário do que o texto da onda previa. Mudaram nove pranchas: `CntActionBar`, `CntDataGrid`, `CntLoadFailure`, `CntMetricGrid`, `CntPageScaffold`, `CntPager`, `CntSectionCard`, `CntSmallMultiples` e `CntStatStrip`. As outras têm o mesmo desenho da base, comparadas no Windows.
