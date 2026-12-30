@@ -156,6 +156,7 @@ extension _Layout on _RiskCerradoViewState {
         // não podem sair.
         body: [
           Column(
+            key: _body,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ?goals,

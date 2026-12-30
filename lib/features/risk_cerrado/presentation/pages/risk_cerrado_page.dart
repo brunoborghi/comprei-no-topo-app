@@ -338,6 +338,10 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   final _tickerFilter = TextEditingController();
   final _scroll = ScrollController();
 
+  /// A frase entra e sai da lista com a aba e muda o índice do conteúdo. Com a
+  /// chave, a edição das metas não se perde.
+  final _body = GlobalKey();
+
   /// A soma e as ações das metas em edição, presas ao pé da tela.
   final _goalsFooter = ValueNotifier<Widget?>(null);
 
