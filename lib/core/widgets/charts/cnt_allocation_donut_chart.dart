@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -294,55 +295,53 @@ class _CntAllocationDonutChartState extends State<CntAllocationDonutChart> {
           alignment: Alignment.center,
           children: [
             RepaintBoundary(
-              // Uma vez, ao montar. Trocar os dados não reanima.
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: CntMotion.of(context).deliberate,
-                curve: CntMotion.enter,
-                builder: (_, sweep, child) =>
-                    ClipPath(clipper: _Clockwise(sweep), child: child),
-                child: Stack(
-                  children: [
-                    PieChart(
-                      PieChartData(
-                        startDegreeOffset: -90,
-                        sectionsSpace: parts.length == 1 ? 0 : gap,
-                        centerSpaceRadius: inner,
-                        sections: [
-                          for (final (i, part) in parts.indexed)
-                            PieChartSectionData(
-                              value: part.slice.percentage,
-                              color: color(i),
-                              cornerRadius: parts.length == 1
-                                  ? 0
-                                  : math.max(0, corner(part.slice)),
-                              radius: focus == i ? stroke + _grow : stroke,
-                              showTitle: false,
-                            ),
-                        ],
-                        pieTouchData: PieTouchData(
-                          touchCallback: (event, response) =>
-                              _touch(parts, pinned, event, geometry),
+              // Uma vez, ao montar. Trocar os dados ou rolar não reanima.
+              child: CntEntrance(
+                builder: (_, progress) => ClipPath(
+                  clipper: _Clockwise(progress),
+                  child: Stack(
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          startDegreeOffset: -90,
+                          sectionsSpace: parts.length == 1 ? 0 : gap,
+                          centerSpaceRadius: inner,
+                          sections: [
+                            for (final (i, part) in parts.indexed)
+                              PieChartSectionData(
+                                value: part.slice.percentage,
+                                color: color(i),
+                                cornerRadius: parts.length == 1
+                                    ? 0
+                                    : math.max(0, corner(part.slice)),
+                                radius: focus == i ? stroke + _grow : stroke,
+                                showTitle: false,
+                              ),
+                          ],
+                          pieTouchData: PieTouchData(
+                            touchCallback: (event, response) =>
+                                _touch(parts, pinned, event, geometry),
+                          ),
                         ),
+                        duration: Duration.zero,
                       ),
-                      duration: Duration.zero,
-                    ),
-                    if (marked || c.highContrast)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: _RingMarks(
-                              geometry,
-                              context.cntChart,
-                              c.textPrimary,
-                              focus,
-                              patterns: c.highContrast,
-                              grow: _grow,
+                      if (marked || c.highContrast)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _RingMarks(
+                                geometry,
+                                context.cntChart,
+                                c.textPrimary,
+                                focus,
+                                patterns: c.highContrast,
+                                grow: _grow,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -532,12 +531,13 @@ class _RingMarks extends CustomPainter {
 
 /// O anel se desenha no sentido horário, a partir do alto.
 class _Clockwise extends CustomClipper<Path> {
-  const _Clockwise(this.sweep);
-  final double sweep;
+  _Clockwise(this.progress) : super(reclip: progress);
+  final Animation<double> progress;
 
   @override
   Path getClip(Size size) {
     final whole = Offset.zero & size;
+    final sweep = CntMotion.enter.transform(progress.value);
     if (sweep >= 1) return Path()..addRect(whole);
     final center = whole.center;
     return Path()
@@ -552,5 +552,5 @@ class _Clockwise extends CustomClipper<Path> {
   }
 
   @override
-  bool shouldReclip(_Clockwise old) => old.sweep != sweep;
+  bool shouldReclip(_Clockwise old) => old.progress != progress;
 }

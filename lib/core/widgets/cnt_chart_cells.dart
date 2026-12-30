@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_cells.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -66,6 +67,7 @@ class ChartCellBoard extends StatefulWidget {
     this.freshness,
     this.first = 0,
     this.reveal,
+    this.entry,
     this.rowOf,
     this.onTap,
     this.tapHint,
@@ -105,6 +107,10 @@ class ChartCellBoard extends StatefulWidget {
 
   /// Célula à vista na abertura, quando o desenho rola.
   final int? reveal;
+
+  /// Entrada de um `CntEntrance`: revela as células da esquerda para a direita.
+  /// Sem ela, aparecem prontas.
+  final Animation<double>? entry;
 
   /// Linha de cada célula. Com ela, Home e End vão às pontas da linha, e não do
   /// gráfico.
@@ -362,6 +368,7 @@ class _ChartCellBoardState extends State<ChartCellBoard> {
             surface: context.cntChart.surface,
             extra: widget.mark,
           ),
+          entry: widget.entry,
         ),
       ),
     );
@@ -432,17 +439,30 @@ class _ChartCellBoardState extends State<ChartCellBoard> {
   }
 
   /// O desenho parado e, em outra camada, o que segue o foco.
-  Widget _layers(Size size, CustomPainter still, CustomPainter moving) =>
-      SizedBox.fromSize(
-        size: size,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            RepaintBoundary(child: CustomPaint(painter: still)),
-            RepaintBoundary(child: CustomPaint(painter: moving)),
-          ],
-        ),
-      );
+  Widget _layers(
+    Size size,
+    CustomPainter still,
+    CustomPainter moving, {
+    Animation<double>? entry,
+  }) {
+    final drawing = RepaintBoundary(child: CustomPaint(painter: still));
+    return SizedBox.fromSize(
+      size: size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (entry == null)
+            drawing
+          else
+            // O recorte anda por fora: as células não são pintadas de novo.
+            RepaintBoundary(
+              child: ClipRect(clipper: RevealClipper(entry), child: drawing),
+            ),
+          RepaintBoundary(child: CustomPaint(painter: moving)),
+        ],
+      ),
+    );
+  }
 }
 
 /// Contorno da célula em foco e os cabeçalhos dela.

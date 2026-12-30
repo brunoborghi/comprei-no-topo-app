@@ -40,9 +40,9 @@ Fonte: [auditoria-respiro.md](auditoria-respiro.md), com arquivo e linha de cada
 ## 5. Gráficos
 
 - **Sem reentrada:** a chave que recria o gráfico sai da projeção da Independência e do histórico do Focus (ao trocar o ano; trocar de indicador é outro gráfico e pode recriar). Teste: trocar o período não reinicia a entrada.
-- **Entrada nova:** `CntTreemap`, `CntWaterfall` e `CntDriftChart` ganham a revelação única em `deliberate`, pelo mesmo caminho de `CntChartFrame` ou `CntEntrance`, com `RepaintBoundary`, sem reanimar quando o dado muda, e nada com movimento reduzido. A forma da revelação (crescer, esmaecer) segue a que o gráfico de barras já usa; se nenhuma servir, vira pergunta.
-- **Medição:** quadros na Web em 2560 nas telas que ganham entrada (Visão geral, Risco e metas, Raio-X), antes e depois, com o roteiro da tarefa 16.5 de `cume-todas-as-telas`. Se o p95 piorar mais de 2 ms, a entrada daquele gráfico não entra e vira pergunta.
-- **Volta à tela:** conferir se `CntChartFrame` refaz a entrada quando o gráfico sai de uma lista preguiçosa e volta. Se refaz, usar a proteção de `CntEntrance`.
+- **Entrada nova:** `CntTreemap`, `CntWaterfall` e `CntDriftChart` ganham a revelação única em `deliberate`, pelo mesmo caminho de `CntChartFrame` ou `CntEntrance`, com `RepaintBoundary`, sem reanimar quando o dado muda, e nada com movimento reduzido. A forma da revelação (crescer, esmaecer) segue a que o gráfico de barras já usa; se nenhuma servir, vira pergunta. O mapa não tem base de onde crescer e se revela da esquerda para a direita (P-20).
+- **Medição:** quadros na Web em 2560 nas telas que ganham entrada (Visão geral, Risco e metas, Raio-X), antes e depois, com o roteiro da tarefa 16.5 de `cume-todas-as-telas`. Se o p95 piorar mais de 2 ms, a entrada daquele gráfico não entra e vira pergunta. O limite vale para o rolar e para os quadros depois da montagem. Não vale para o quadro que monta a tela, que varia mais que isso entre rodadas da mesma versão: na Independência, de 163 a 249 ms, com mediana de 223,6 antes da cascata e 228,1 depois (P-21).
+- **Volta à tela:** conferir se `CntChartFrame` refaz a entrada quando o gráfico sai de uma lista preguiçosa e volta. Se refaz, usar a proteção de `CntEntrance`. A rosca refazia e ganhou a mesma proteção (P-22).
 - **Registro:** `graficos.md` ganha a lista de quais gráficos têm entrada e quais aparecem prontos.
 
 ## 6. Ondas e paralelo

@@ -62,3 +62,17 @@ Finder findNamed(String name) => find.byElementPredicate((element) {
   return node != null &&
       (node.label.isEmpty ? node.tooltip : node.label) == name;
 }, description: 'controle chamado "$name"');
+
+/// Se o desenho do `CntChartFrame` [chart] já se abriu inteiro. Falso durante a
+/// entrada.
+bool plotRevealed(WidgetTester tester, Finder chart) {
+  final plot = find.descendant(
+    of: chart,
+    matching: find.byKey(const ValueKey('cnt-plot')),
+  );
+  final clip = tester.widget<ClipPath>(
+    find.descendant(of: plot, matching: find.byType(ClipPath)).first,
+  );
+  final size = tester.getSize(plot);
+  return clip.clipper!.getClip(size).getBounds().right > size.width;
+}
