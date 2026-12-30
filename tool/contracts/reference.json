@@ -360,7 +360,9 @@
     "TaxUpdate": "7cedd6c19658c0eab0ccd6c6896d38b1c55c5ec899f58fd20f4e9c40a5044ed4",
     "TaxInputs": "b79527bb48b11c53435bcd024e243fba4cfb2d1fabf7f845cde712dccd137366",
     "TaxBalance": "04246dbfe7876189e35145047f2a1206c8411640781fc8d1378b4ccdb023cfdd",
-    "TaxReport": "efb3ec7f40f058c466d5947a859c648db9ec17979fbcbe75ce680c1313c06180",
+    "TaxListedFund": "7e1dbb79c156a315f74420ca97df560faa6c595510353f41fdcaa67cbbcafcbe",
+    "TaxClassNotice": "65003c7c509af86860d253573ffa90d71f3e9b05eeb0e21656e9162ee00d7d4a",
+    "TaxReport": "f43d33130bda4979e7184a35832dc625013c281a04e038eb683ffe7adca53350",
     "TaxSection": "68ebac4f0747de587c3e0dc844f2b53013674684ef5be1aa4b85bbea9ebec2c3",
     "TaxLine": "0a1c45e63749661ef057281f735d72410ab1cd7f4dfd1ba77a798f840564f4f8",
     "ServerCorporateEvent": "0cf4c37dd40b998c1043e57d35e16494410c8cafbed8c07e6abfb6de34c35473",
@@ -376,9 +378,9 @@
     "Instrument": "fead1f7f4e8fdd1b64e57ce9cc3c39b00d1fb7705fd60f08617b9bc8436a7308",
     "MarketReading": "740c29202f992739dc4c63e6d3cae8b4a8a0ab598f1957487c931f19a19cef93",
     "MarketTrace": "fcf0c7f5e29fd3290c4171643fed4294e9c6e2d8446cd16a8ca299dd2826009c",
-    "MarketSearchItem": "cc1e3d82013ca1fed6a0d61a4b76f8f01fba3d5a0cc77eeef22eec5e164a5393",
+    "MarketSearchItem": "d8ca83038118929d37269f47a9ae790475d8be03acca9536dc279b1e7621bad4",
     "CorporateEvent": "a513f0ea9d239cc1c058fa8479d3f2a7dcafa20a1f94e96e1ddc5939080a7eaa",
-    "DynamicAssetProfile": "3cfd91979bb374b3d2a243914213a897ff4a05ae09ff082bb62115713bcd48e5",
+    "DynamicAssetProfile": "ae1dfbb0fb6b6127bc0a3fb1a7db14fa1159ebd22a4cc14139144b915b55acff",
     "FeedCoverage": "90df657b1fca8e1001a9b4d1c2e5c309547a7fc2ef4b2472c12542c8cd109efd",
     "NewsItem": "75ca89bcb3b10dde49fc7226038c7c7232b60e931bfe756ef3f60413e7879de8",
     "AiAssetAnalysisBody": "1ad45664f798589d875fced40f9a5270813b945c9fa318a267a312eaf6ef562f",
@@ -443,6 +445,6 @@
     "marketCorporateEvents": "e2dba529f9925baf214b07ce7f46e12a60a1d8b20fc39abe8777541a6d8d38cd",
     "marketBrapiUsage": "641e22b980e23af7fde18ff97017e53d894d68589d0151bde731f495a7413dbb"
   },
-  "store": "459818ea901ecfcbf76f3714e30b9d0344312c95bca9717fe35906da26c6876b",
+  "store": "5a34f94d385f113d88ac3c498d9b119da6b9e79160143b137e9dd3e75a2bfa29",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }

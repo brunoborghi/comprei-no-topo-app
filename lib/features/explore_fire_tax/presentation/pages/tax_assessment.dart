@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 
 import '../../domain/services/tax_guide.dart';
+import '../../domain/services/tax_listed_funds.dart';
 import 'tax_data.dart';
 
 /// O caminho das vendas até a base de cálculo de uma modalidade, só com as
@@ -67,9 +68,11 @@ TaxStatus taxMonthStatus(TaxData period, TaxData? assessment) {
       tone: CntTone.neutral,
     );
   }
-  final exempt = (assessment!['balances'] as List? ?? const [])
-      .cast<TaxData>()
-      .any((row) => (row['exempt'] as num? ?? 0) > 0);
+  final exempt =
+      (assessment!['balances'] as List? ?? const []).cast<TaxData>().any(
+        (row) => (row['exempt'] as num? ?? 0) > 0,
+      ) ||
+      taxListedFundsOf(assessment).any((row) => (row.exempt ?? 0) > 0);
   if (exempt && !due && assessment['estimate'] == 0) {
     return (label: 'Isento', tone: CntTone.positive);
   }

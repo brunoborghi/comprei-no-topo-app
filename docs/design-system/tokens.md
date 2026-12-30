@@ -169,6 +169,7 @@ Ordem fixa de atribuição. Os valores passam no verificador: distância mínima
 | 7 | Tesouro | `#F8C829` | `#AB8704` | yellow | 1-3 | vertical |
 | 8 | Renda Fixa | `#B2D18C` | `#5E7F50` | lime | 6-2-2-2 | cruzado |
 | 9 | Previdência e outros | `#91919B` | `#8F9098` | neutral | 3-3 | sem padrão |
+| 10 | Fundos Listados | `#B07A10` | `#5C3A00` | bronze, sem rampa | 5-2-1-2 | losango |
 
 O traço e o padrão são o segundo sinal. Aparecem sempre em alto contraste e sempre que duas classes vizinhas num gráfico tiverem distância abaixo de 0,12. A legenda mostra o mesmo traço ou padrão da marca.
 

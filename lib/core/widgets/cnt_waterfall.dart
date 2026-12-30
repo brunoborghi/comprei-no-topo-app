@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Picture, PictureRecorder;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -8,9 +9,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_cells.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 /// Um passo da conta, em reais. O sinal de [value] diz se soma ou subtrai.
@@ -26,7 +29,8 @@ class CntWaterfallStep {
 }
 
 /// De que é feito um número: o começo, o que soma, o que subtrai e o total.
-/// Em área estreita, vira uma lista com barras horizontais.
+/// Em área estreita, vira uma lista com barras horizontais. Ao montar, as barras
+/// crescem do zero, uma depois da outra. Os textos já estão no lugar.
 class CntWaterfall extends StatelessWidget {
   const CntWaterfall({
     super.key,
@@ -77,7 +81,10 @@ class CntWaterfall extends StatelessWidget {
       final list =
           width < CntChartTheme.mediumWidth ||
           width / steps.length < _minSlot * scale;
-      return _board(context, width, height, scale, list: list);
+      return CntEntrance(
+        builder: (context, progress) =>
+            _board(context, width, height, scale, progress, list: list),
+      );
     },
   );
 
@@ -85,7 +92,8 @@ class CntWaterfall extends StatelessWidget {
     BuildContext context,
     double width,
     double height,
-    double scale, {
+    double scale,
+    Animation<double> progress, {
     required bool list,
   }) {
     final c = context.cnt, t = context.cntText;
@@ -212,118 +220,157 @@ class CntWaterfall extends StatelessWidget {
         ],
       ),
       freshness: freshness,
-      painter: ChartCellPainter((canvas) {
-        final thin = Paint()
-          ..color = theme.zeroLine
-          ..strokeWidth = CntStroke.hairline;
-        final zero = along(0);
-        // Na lista, a linha para no texto e continua na barra.
-        void down(double x, int step, double from, double to) {
-          final text = step * row;
-          if (from < text) {
-            canvas.drawLine(Offset(x, from), Offset(x, text), thin);
+      painter: _GrowingPainter(
+        progress,
+        marks: (canvas, entry) {
+          final thin = Paint()
+            ..color = theme.zeroLine
+            ..strokeWidth = CntStroke.hairline;
+          final zero = along(0);
+          // A faixa de cada passo, aberta do zero para os dois lados.
+          void grow(VoidCallback marks) {
+            if (entry >= 1) return marks();
+            final open = Path();
+            for (var i = 0; i < count; i++) {
+              final g = chartMarkGrowth(entry, i, count);
+              open.addRect(
+                list
+                    ? Rect.fromLTRB(
+                        zero * (1 - g),
+                        i * row,
+                        zero + (width - zero) * g,
+                        (i + 1) * row,
+                      )
+                    : Rect.fromLTRB(
+                        i * slot,
+                        zero - (zero - area.top) * g,
+                        (i + 1) * slot,
+                        zero + (area.bottom - zero) * g,
+                      ),
+              );
+            }
+            canvas
+              ..save()
+              ..clipPath(open);
+            marks();
+            canvas.restore();
           }
-          final below = math.max(from, text + figure);
-          canvas.drawLine(Offset(x, below), Offset(x, to), thin);
-        }
 
-        if (list) {
-          for (var i = 0; i < count; i++) {
-            down(zero, i, i * row, (i + 1) * row);
+          // Na lista, a linha para no texto e continua na barra.
+          void down(double x, int step, double from, double to) {
+            final text = step * row;
+            if (from < text) {
+              canvas.drawLine(Offset(x, from), Offset(x, text), thin);
+            }
+            final below = math.max(from, text + figure);
+            canvas.drawLine(Offset(x, below), Offset(x, to), thin);
           }
-        } else {
-          canvas.drawLine(Offset(0, zero), Offset(width, zero), thin);
-        }
-        for (var i = 0; i < count; i++) {
-          final box = shape(i);
-          // Do fim de um passo ao começo do próximo.
-          if (i < count - 1) {
-            final level = along(spans[i].to), next = shape(i + 1);
-            if (list) {
-              down(level, i + 1, box.bottom, next.top);
-            } else {
+
+          if (list) {
+            for (var i = 0; i < count; i++) {
+              down(zero, i, i * row, (i + 1) * row);
+            }
+          } else {
+            canvas.drawLine(Offset(0, zero), Offset(width, zero), thin);
+          }
+          void paintShape(int i) {
+            final box = shape(i);
+            // Do fim de um passo ao começo do próximo.
+            if (i < count - 1) {
+              final level = along(spans[i].to), next = shape(i + 1);
+              if (list) {
+                down(level, i + 1, box.bottom, next.top);
+              } else {
+                canvas.drawLine(
+                  Offset(box.right, level),
+                  Offset(next.left, level),
+                  thin,
+                );
+              }
+            }
+            final rounded = CntRadius.tags.toRRect(box);
+            final amount = steps[i].value;
+            if (_amount(i, spans) == 0) {
+              // Sem barra, o nível só atravessa o passo.
               canvas.drawLine(
-                Offset(box.right, level),
-                Offset(next.left, level),
+                box.topLeft,
+                list ? box.bottomLeft : box.topRight,
                 thin,
+              );
+            } else if (amount != null && amount < 0) {
+              paintHatch(canvas, rounded, c.textSecondary);
+              canvas.drawRRect(
+                rounded.deflate(CntStroke.hairline / 2),
+                Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = CntStroke.hairline
+                  ..color = c.textSecondary,
+              );
+            } else {
+              canvas.drawRRect(
+                rounded,
+                Paint()
+                  ..color = amount == null
+                      ? CntChartTheme.fade(c.textPrimary, _totalFill)
+                      : c.primary,
               );
             }
           }
-          final rounded = CntRadius.tags.toRRect(box);
-          final amount = steps[i].value;
-          if (_amount(i, spans) == 0) {
-            // Sem barra, o nível só atravessa o passo.
-            canvas.drawLine(
-              box.topLeft,
-              list ? box.bottomLeft : box.topRight,
-              thin,
-            );
-          } else if (amount != null && amount < 0) {
-            paintHatch(canvas, rounded, c.textSecondary);
-            canvas.drawRRect(
-              rounded.deflate(CntStroke.hairline / 2),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = CntStroke.hairline
-                ..color = c.textSecondary,
-            );
-          } else {
-            canvas.drawRRect(
-              rounded,
-              Paint()
-                ..color = amount == null
-                    ? CntChartTheme.fade(c.textPrimary, _totalFill)
-                    : c.primary,
-            );
-          }
 
-          final text = figureOf(i);
-          final name = TextSpan(
-            text: steps[i].label,
-            style: list ? t.label : label,
-          );
-          if (list) {
-            final taken = ink.measure(text).width;
-            final line = Rect.fromLTWH(0, i * row, width, figure);
-            ink
-              ..label(
-                canvas,
-                name,
-                Rect.fromLTRB(
-                  0,
-                  line.top,
-                  math.max(0, width - taken - CntSpace.x2),
-                  line.bottom,
-                ),
-              )
-              ..number(canvas, text, line, at: Alignment.centerRight);
-          } else {
-            ink
-              ..number(
-                canvas,
-                text,
-                Rect.fromLTWH(
-                  i * slot + CntSpace.x0_5,
-                  box.top - figure - CntSpace.x1,
-                  slot - CntSpace.x1,
-                  figure,
-                ),
-              )
-              ..label(
-                canvas,
-                name,
-                Rect.fromLTWH(
-                  i * slot + CntSpace.x0_5,
-                  area.bottom + CntSpace.x2,
-                  slot - CntSpace.x1,
-                  names,
-                ),
-                at: Alignment.topCenter,
-                maxLines: 2,
-              );
+          grow(() => List.generate(count, paintShape));
+        },
+        texts: (canvas) {
+          for (var i = 0; i < count; i++) {
+            final box = shape(i);
+            final text = figureOf(i);
+            final name = TextSpan(
+              text: steps[i].label,
+              style: list ? t.label : label,
+            );
+            if (list) {
+              final taken = ink.measure(text).width;
+              final line = Rect.fromLTWH(0, i * row, width, figure);
+              ink
+                ..label(
+                  canvas,
+                  name,
+                  Rect.fromLTRB(
+                    0,
+                    line.top,
+                    math.max(0, width - taken - CntSpace.x2),
+                    line.bottom,
+                  ),
+                )
+                ..number(canvas, text, line, at: Alignment.centerRight);
+            } else {
+              ink
+                ..number(
+                  canvas,
+                  text,
+                  Rect.fromLTWH(
+                    i * slot + CntSpace.x0_5,
+                    box.top - figure - CntSpace.x1,
+                    slot - CntSpace.x1,
+                    figure,
+                  ),
+                )
+                ..label(
+                  canvas,
+                  name,
+                  Rect.fromLTWH(
+                    i * slot + CntSpace.x0_5,
+                    area.bottom + CntSpace.x2,
+                    slot - CntSpace.x1,
+                    names,
+                  ),
+                  at: Alignment.topCenter,
+                  maxLines: 2,
+                );
+            }
           }
-        }
-      }, [steps, masked, width, height, list, ink, c]),
+        },
+        inputs: [steps, masked, width, height, list, ink, c],
+      ),
     );
   }
 
@@ -352,4 +399,40 @@ class CntWaterfall extends StatelessWidget {
           '${steps[i].label} ${steps[i].value! < 0 ? 'subtrai' : 'soma'} '
               '${CntFormat.brl(steps[i].value!.abs())}',
   ].map((part) => '$part.').join(' ');
+}
+
+/// Pintura que recebe a entrada, de 0 a 1, e só se repete com ela ou quando muda
+/// um dos dados de que depende. Durante a entrada os textos são os mesmos: medir
+/// cada um a cada quadro pesaria.
+class _GrowingPainter extends CustomPainter {
+  _GrowingPainter(
+    this.progress, {
+    required this.marks,
+    required this.texts,
+    required this.inputs,
+  }) : super(repaint: progress);
+  final Animation<double> progress;
+  final void Function(Canvas canvas, double entry) marks;
+  final void Function(Canvas canvas) texts;
+  final List<Object?> inputs;
+  Picture? _texts;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    marks(canvas, progress.value);
+    if (progress.value >= 1) {
+      _texts = null;
+      return texts(canvas);
+    }
+    if (_texts == null) {
+      final recorder = PictureRecorder();
+      texts(Canvas(recorder));
+      _texts = recorder.endRecording();
+    }
+    canvas.drawPicture(_texts!);
+  }
+
+  @override
+  bool shouldRepaint(_GrowingPainter old) =>
+      old.progress != progress || !listEquals(old.inputs, inputs);
 }

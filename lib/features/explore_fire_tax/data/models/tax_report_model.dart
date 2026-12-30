@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../domain/entities/tax_report.dart';
+import '../../domain/services/tax_listed_funds.dart';
 
 TaxReport decodeTaxReport(TaxFields fields) {
   const invalid = FormatException('Relatório fiscal incompatível.');
@@ -76,6 +77,11 @@ TaxReport decodeTaxReport(TaxFields fields) {
       throw invalid;
     }
     validateMonths(assessment['periods']);
+    // A leitura recusa o formato incompatível antes de a tela abrir.
+    for (final period in assessment['periods']! as List) {
+      taxListedFundsOf(period as TaxFields);
+    }
+    taxClassNoticesOf(fields);
   }
   return TaxReport(
     year: year,

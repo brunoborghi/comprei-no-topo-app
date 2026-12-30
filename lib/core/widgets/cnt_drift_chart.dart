@@ -6,8 +6,10 @@ import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_items.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,7 +39,8 @@ class CntDriftItem {
 }
 
 /// Quanto cada classe está longe da meta, da maior distância para a menor. Estar
-/// acima ou abaixo não é ganho nem perda: a escala é a divergente.
+/// acima ou abaixo não é ganho nem perda: a escala é a divergente. Ao montar, as
+/// barras crescem da meta, uma depois da outra. Os textos já estão no lugar.
 class CntDriftChart extends StatelessWidget {
   const CntDriftChart({
     super.key,
@@ -127,58 +130,65 @@ class _DriftChartState extends State<_DriftChart> {
         : item.suggestion == null
         ? CntFormat.missing
         : CntFormat.brl(item.suggestion!);
-    return CntChartData(
-      columns: [
-        'Classe',
-        'Atual',
-        'Meta',
-        'Desvio',
-        if (chart._suggestion) 'Aporte sugerido',
-      ],
-      rows: [
-        for (final item in items)
-          (
-            item.label,
-            [
-              shortPercent(item.current),
-              shortPercent(item.target),
-              signedPoints(item.drift),
-              if (chart._suggestion) amount(item),
-            ],
-          ),
-      ],
-      child: CntChartItems(
-        summary: _summary(items),
-        count: items.length,
-        describe: (i) => _describe(items[i], masked),
-        active: _active,
-        onActive: _activate,
-        borderRadius: CntRadius.controls,
-        bleed: cntChartRowBleed,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final scale = MediaQuery.textScalerOf(context).scale(1);
-            final wide =
-                box.maxWidth / scale >=
-                _wide + (chart._suggestion ? _amount : 0);
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _header(context, wide, scale),
-                for (final (i, item) in items.indexed)
-                  MouseRegion(
-                    onEnter: (_) => _activate(i),
-                    onExit: (_) => _activate(null),
-                    child: cntChartRowVeil(
-                      context,
-                      active: _active == i,
-                      child: _row(context, item, reach, wide, scale),
-                    ),
-                  ),
+    // Por fora da tabela: voltar ao gráfico não refaz a entrada.
+    return CntEntrance(
+      builder: (context, progress) => CntChartData(
+        columns: [
+          'Classe',
+          'Atual',
+          'Meta',
+          'Desvio',
+          if (chart._suggestion) 'Aporte sugerido',
+        ],
+        rows: [
+          for (final item in items)
+            (
+              item.label,
+              [
+                shortPercent(item.current),
+                shortPercent(item.target),
+                signedPoints(item.drift),
+                if (chart._suggestion) amount(item),
               ],
-            );
-          },
+            ),
+        ],
+        child: CntChartItems(
+          summary: _summary(items),
+          count: items.length,
+          describe: (i) => _describe(items[i], masked),
+          active: _active,
+          onActive: _activate,
+          borderRadius: CntRadius.controls,
+          bleed: cntChartRowBleed,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              final wide =
+                  box.maxWidth / scale >=
+                  _wide + (chart._suggestion ? _amount : 0);
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _header(context, wide, scale),
+                  for (final (i, item) in items.indexed)
+                    MouseRegion(
+                      onEnter: (_) => _activate(i),
+                      onExit: (_) => _activate(null),
+                      child: cntChartRowVeil(
+                        context,
+                        active: _active == i,
+                        child: _row(context, item, reach, wide, scale, (
+                          progress: progress,
+                          index: i,
+                          count: items.length,
+                        )),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -260,6 +270,7 @@ class _DriftChartState extends State<_DriftChart> {
     double reach,
     bool wide,
     double scale,
+    _Entry entry,
   ) {
     final c = context.cnt, t = context.cntText;
     final name = Row(
@@ -300,6 +311,7 @@ class _DriftChartState extends State<_DriftChart> {
       reach: reach,
       tolerance: widget.chart.tolerance,
       onTarget: _onTarget(item),
+      entry: entry,
       height: math.max(wide ? CntSize.touch : CntSpace.x6, 20 * scale),
     );
     if (wide) return _columns(scale, name, plot, weights, amount);
@@ -330,6 +342,9 @@ class _DriftChartState extends State<_DriftChart> {
   }
 }
 
+/// A entrada do gráfico e o lugar de uma linha nela.
+typedef _Entry = ({Animation<double> progress, int index, int count});
+
 /// A barra de uma classe, com o desvio escrito na ponta.
 class _DriftPlot extends StatelessWidget {
   const _DriftPlot({
@@ -337,12 +352,14 @@ class _DriftPlot extends StatelessWidget {
     required this.reach,
     required this.tolerance,
     required this.onTarget,
+    required this.entry,
     required this.height,
   });
 
   final CntDriftItem item;
   final double reach, tolerance, height;
   final bool onTarget;
+  final _Entry entry;
 
   /// Menor espaço para a barra mais longa.
   static const _minHalf = CntSpace.x16;
@@ -385,7 +402,9 @@ class _DriftPlot extends StatelessWidget {
                 child: RepaintBoundary(
                   child: CustomPaint(
                     painter: _DriftPainter(
+                      entry: entry,
                       length: right ? length : -length,
+                      half: half,
                       band: math.min(tolerance / reach, 1) * half,
                       color: color,
                       bandColor: c.elevated,
@@ -411,17 +430,24 @@ class _DriftPlot extends StatelessWidget {
 }
 
 class _DriftPainter extends CustomPainter {
-  const _DriftPainter({
+  _DriftPainter({
+    required this.entry,
     required this.length,
+    required this.half,
     required this.band,
     required this.color,
     required this.bandColor,
     required this.edge,
     required this.axis,
-  });
+  }) : super(repaint: entry.progress);
+
+  final _Entry entry;
 
   /// Negativo vai para a esquerda.
   final double length;
+
+  /// Comprimento da barra mais longa possível.
+  final double half;
   final double band;
   final Color color, bandColor, edge, axis;
 
@@ -450,6 +476,16 @@ class _DriftPainter extends CustomPainter {
         y + _thickness / 2,
       );
       final tip = CntRadius.tags.toRRect(box);
+      final grown = chartMarkGrowth(
+        entry.progress.value,
+        entry.index,
+        entry.count,
+      );
+      canvas.save();
+      if (grown < 1) {
+        final open = half * grown;
+        canvas.clipRect(Rect.fromLTRB(x - open, 0, x + open, size.height));
+      }
       canvas.drawRRect(
         RRect.fromRectAndCorners(
           box,
@@ -460,13 +496,16 @@ class _DriftPainter extends CustomPainter {
         ),
         Paint()..color = color,
       );
+      canvas.restore();
     }
     vertical(x, axis);
   }
 
   @override
   bool shouldRepaint(_DriftPainter old) =>
+      old.entry != entry ||
       old.length != length ||
+      old.half != half ||
       old.band != band ||
       old.color != color ||
       old.bandColor != bandColor ||

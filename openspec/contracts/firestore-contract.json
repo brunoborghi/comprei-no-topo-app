@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -35,6 +35,7 @@
       "Ações BR",
       "FIIs",
       "ETFs",
+      "Fundos Listados",
       "BDRs",
       "Stocks EUA",
       "Cripto",

@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, debugOnProfilePaint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -268,5 +270,70 @@ void main() {
         reason: '$scale',
       );
     }
+  });
+
+  testWidgets(
+    'com coluna lateral, rolar não repinta e cada seção é uma camada',
+    (tester) async {
+      final tint = ValueNotifier(false);
+      addTearDown(tint.dispose);
+      await show(
+        tester,
+        CntPageScaffold(
+          lead: [box('valor')],
+          body: [
+            ValueListenableBuilder(
+              valueListenable: tint,
+              builder: (_, on, child) => ColoredBox(
+                color: on ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+                child: child,
+              ),
+              child: box('corpo', height: 900),
+            ),
+            box('outra'),
+          ],
+          aside: [box('lado')],
+          after: [box('largo', height: 900)],
+        ),
+      );
+      final painted = <String>{};
+      // Zerado aqui dentro: o teste confere as variáveis de depuração no fim.
+      Future<void> watch(VoidCallback act) async {
+        painted.clear();
+        debugOnProfilePaint = (object) {
+          if (object is RenderParagraph) painted.add(object.text.toPlainText());
+        };
+        try {
+          act();
+          await tester.pump();
+        } finally {
+          debugOnProfilePaint = null;
+        }
+      }
+
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      await watch(() => position.jumpTo(40));
+      // A primeira rolagem mostra o divisor das abas. As seções só se movem.
+      expect(painted, isEmpty);
+      await watch(() => tint.value = true);
+      expect(painted, {'corpo'});
+    },
+  );
+
+  testWidgets('com coluna lateral, a seção guarda o estado se outra entra', (
+    tester,
+  ) async {
+    Widget page({required bool extra}) => CntPageScaffold(
+      body: [if (extra) box('aviso'), const TextField(), box('fim')],
+      aside: [box('lado')],
+    );
+    await show(tester, page(extra: false));
+    await tester.enterText(find.byType(TextField), 'rascunho');
+    final state = tester.state(find.byType(TextField));
+    await show(tester, page(extra: true));
+    expect(tester.state(find.byType(TextField)), same(state));
+    expect(find.byKey(const ValueKey('aviso')), findsOneWidget);
   });
 }

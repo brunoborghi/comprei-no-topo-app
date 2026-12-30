@@ -298,7 +298,8 @@
         "Cripto": "#FC9252",
         "Tesouro": "#F8C829",
         "Renda Fixa": "#B2D18C",
-        "Previdência / Outros": "#91919B"
+        "Previdência / Outros": "#91919B",
+        "Fundos Listados": "#B07A10"
       },
       "light": {
         "Ações BR": "#5D25B8",
@@ -309,7 +310,8 @@
         "Cripto": "#B24B02",
         "Tesouro": "#AB8704",
         "Renda Fixa": "#5E7F50",
-        "Previdência / Outros": "#8F9098"
+        "Previdência / Outros": "#8F9098",
+        "Fundos Listados": "#5C3A00"
       }
     },
     "benchmark": {
@@ -953,7 +955,8 @@
         "Cripto": [10, 4],
         "Tesouro": [1, 3],
         "Renda Fixa": [6, 2, 2, 2],
-        "Previdência / Outros": [3, 3]
+        "Previdência / Outros": [3, 3],
+        "Fundos Listados": [5, 2, 1, 2]
       }
     },
     "pattern": {
@@ -965,7 +968,8 @@
       "Cripto": "checker",
       "Tesouro": "vertical",
       "Renda Fixa": "crossed",
-      "Previdência / Outros": "solid"
+      "Previdência / Outros": "solid",
+      "Fundos Listados": "diamond"
     }
   },
   "density": {

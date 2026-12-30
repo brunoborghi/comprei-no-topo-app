@@ -289,7 +289,7 @@ class CntChartFrame extends StatefulWidget {
 typedef _Span = ({int from, int to});
 
 class _CntChartFrameState extends State<CntChartFrame>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   static const _window = 6;
   // The pointer previews a column. Leaving the plot restores the pinned row.
   final _preview = ValueNotifier<int?>(null);
@@ -298,6 +298,11 @@ class _CntChartFrameState extends State<CntChartFrame>
   final _measured = ValueNotifier<_Span?>(null);
   late final _inspection = Listenable.merge([_preview, _measured]);
   final _focus = FocusNode(debugLabel: 'Inspecionar gráfico');
+
+  /// Numa lista preguiçosa, rolar para longe e voltar não repete a entrada nem
+  /// solta o ponto escolhido.
+  @override
+  bool get wantKeepAlive => true;
 
   /// Entrada do desenho. Uma vez por montagem, quando há o que mostrar.
   late final _reveal = AnimationController(vsync: this)
@@ -469,6 +474,7 @@ class _CntChartFrameState extends State<CntChartFrame>
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     return LayoutBuilder(
       builder: (context, box) {

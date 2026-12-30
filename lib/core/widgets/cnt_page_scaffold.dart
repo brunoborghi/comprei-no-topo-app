@@ -251,6 +251,31 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
         separatorBuilder: (_, _) => SizedBox(height: gap),
       );
     }
+    // Esta árvore não é preguiçosa e não ganha as camadas da lista. Sem uma
+    // por seção, rolar pintaria a página inteira de novo.
+    List<Widget> layers(List<Widget> sections) {
+      final seen = <(Type, Key?), int>{};
+      return [
+        for (final section in sections)
+          if (section is RepaintBoundary)
+            section
+          else
+            RepaintBoundary(
+              // A seção continua a mesma quando outra entra ou sai.
+              key: ValueKey((
+                section.runtimeType,
+                section.key,
+                seen.update(
+                  (section.runtimeType, section.key),
+                  (n) => n + 1,
+                  ifAbsent: () => 0,
+                ),
+              )),
+              child: section,
+            ),
+      ];
+    }
+
     Widget column(List<Widget> children) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,7 +288,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     );
     return SliverToBoxAdapter(
       child: column([
-        ...lead,
+        ...layers(lead),
         // A mesma árvore nas duas larguras, para as seções não perderem o
         // estado ao redimensionar a janela.
         Flex(
@@ -277,12 +302,15 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
             Flexible(
               flex: wide ? 1 : 0,
               fit: wide ? FlexFit.tight : FlexFit.loose,
-              child: column(body),
+              child: column(layers(body)),
             ),
-            SizedBox(width: wide ? sideWidth : null, child: column(aside)),
+            SizedBox(
+              width: wide ? sideWidth : null,
+              child: column(layers(aside)),
+            ),
           ],
         ),
-        ...after,
+        ...layers(after),
       ]),
     );
   }

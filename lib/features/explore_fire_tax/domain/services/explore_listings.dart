@@ -31,15 +31,24 @@ abstract final class ExploreListings {
       AssetClass.bdrs => 'bdrs',
       AssetClass.stocksEua => 'eua',
       AssetClass.cripto => 'cripto',
+      // A API não tem filtro para a classe: ver [filteredHere].
+      AssetClass.fundosListados ||
       AssetClass.tesouro ||
       AssetClass.rendaFixa ||
       AssetClass.previdenciaOutros => 'todos',
     };
   }
 
+  /// A consulta traz todas as classes e a seleção é feita no app.
+  static bool filteredHere(AssetClass? assetClass) =>
+      assetClass == AssetClass.fundosListados;
+
   static AssetClass _parseAssetClass(MarketSearchItemEntity item) {
     final raw = item.assetClass.toLowerCase();
     final qt = item.quoteType.toLowerCase();
+    if (AssetClass.fromContract(raw) == AssetClass.fundosListados) {
+      return AssetClass.fundosListados;
+    }
     if (raw.contains('fii')) return AssetClass.fiis;
     if (raw.contains('cripto') || qt == 'cryptocurrency') {
       return AssetClass.previdenciaOutros;

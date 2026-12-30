@@ -239,6 +239,7 @@ class CntColors extends ThemeExtension<CntColors> {
     'sp500': classes['Stocks EUA']!,
   };
 
+  // Uma classe nova entra no fim: série sem significado próprio usa a posição.
   static const Map<String, Color> _darkClasses = {
     'Ações BR': Color(0xFFAF97FF),
     'FIIs': Color(0xFF2BDAC1),
@@ -249,6 +250,7 @@ class CntColors extends ThemeExtension<CntColors> {
     'Tesouro': Color(0xFFF8C829),
     'Renda Fixa': Color(0xFFB2D18C),
     _otherClasses: Color(0xFF91919B),
+    'Fundos Listados': Color(0xFFB07A10),
   };
 
   static final CntColors dark = _dark();
@@ -352,6 +354,7 @@ class CntColors extends ThemeExtension<CntColors> {
     'Tesouro': Color(0xFFAB8704),
     'Renda Fixa': Color(0xFF5E7F50),
     _otherClasses: Color(0xFF8F9098),
+    'Fundos Listados': Color(0xFF5C3A00),
   };
 
   static final CntColors light = _light();
