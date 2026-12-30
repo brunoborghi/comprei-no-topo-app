@@ -38,12 +38,13 @@ PortfolioTransactionEntity _tx(
   double total = 100,
   AssetClass assetClass = AssetClass.fiis,
   TransactionType type = TransactionType.rendimento,
+  TransactionGroup? group,
   String status = 'Confirmado',
 }) => PortfolioTransactionEntity(
   id: '$date $type $assetClass $total',
   ownerId: 'x',
   date: date,
-  group: type.defaultGroup,
+  group: group ?? type.defaultGroup,
   type: type,
   ticker: 'ABCD11',
   assetClass: assetClass,
@@ -206,6 +207,43 @@ void main() {
       statementOpening(const StatementTotals(), filtered: true).isEmpty,
       isTrue,
     );
+  });
+
+  test('frase do Extrato: as partes somam o total, com todo tipo', () {
+    int sum(String text) => [
+      for (final part in text.split(': ').last.split(RegExp(', | e ')))
+        int.parse(part.split(' ').first),
+    ].fold(0, (a, b) => a + b);
+    final all = [
+      for (final type in TransactionType.values) _tx('2026-03-10', type: type),
+    ];
+    for (final (items, text) in [
+      (
+        [...all, _tx('2027-01-05', status: 'A Receber')],
+        '13 movimentações: 1 compra, 1 venda, 3 proventos, 1 aporte, '
+            '1 retirada, 1 a receber e 5 outras.',
+      ),
+      // Renda de tipo desconhecido: a leitura a traz como compra.
+      (
+        [
+          all.first,
+          _tx(
+            '2026-03-10',
+            type: TransactionType.compra,
+            group: TransactionGroup.renda,
+          ),
+          _tx('2026-03-10', type: TransactionType.bonificacao),
+        ],
+        '3 movimentações: 1 compra, 1 provento e 1 outra.',
+      ),
+    ]) {
+      final lead = statementOpening(
+        StatementTotals.calculate(items, DateTime.utc(2026, 12, 30)),
+        filtered: false,
+      ).text;
+      expect(lead, text);
+      expect(sum(lead), items.length);
+    }
   });
 
   group('na tela', () {
