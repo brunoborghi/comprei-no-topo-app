@@ -702,6 +702,7 @@ class _CommandRow extends StatelessWidget {
             haptic: CntHapticLevel.selection,
             borderRadius: CntRadius.controls,
             focusInset: true,
+            pressedScale: CntPressable.pressScale,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: CntSize.touch),
               child: Padding(

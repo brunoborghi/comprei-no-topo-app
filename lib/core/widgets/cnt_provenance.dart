@@ -199,6 +199,9 @@ class CntProvenance extends StatelessWidget {
               borderRadius: around == null
                   ? CntRadius.controls
                   : CntRadius.tags,
+              bleed: around == null
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.all(CntSpace.x2),
               onTap: open,
               child:
                   around ??

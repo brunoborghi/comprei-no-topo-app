@@ -166,6 +166,7 @@ class _CntContributionState extends State<CntContribution> {
             spacing: CntSpace.x2,
             children: [
               CntChartItems(
+                bleed: cntChartRowBleed,
                 summary: '${widget.title}. ${readout.spoken}',
                 count: rows.length,
                 describe: (i) => _describe(rows[i], masked),
@@ -231,11 +232,9 @@ class _CntContributionState extends State<CntContribution> {
               _open(row);
             }
           : null,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _active == i ? context.cnt.hover : null,
-          borderRadius: CntRadius.tags,
-        ),
+      child: cntChartRowVeil(
+        context,
+        active: _active == i,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: CntSize.touch),
           child: child,

@@ -427,7 +427,6 @@ class _SuggestionRow extends StatelessWidget {
           inset: true,
           child: CntPressable(
             borderRadius: CntRadius.controls,
-            pressedScale: 1,
             haptic: CntHapticLevel.selection,
             selected: active,
             onTap: onTap,

@@ -37,7 +37,6 @@ class CntTabButton extends StatelessWidget {
         selected: selected,
         haptic: CntHapticLevel.selection,
         focusColor: chrome ? c.focusOnChrome : c.focus,
-        pressedScale: 1,
         // A lista de abas rola e recorta o que passa da borda.
         focusInset: true,
         borderRadius: CntRadius.tabs,
@@ -528,11 +527,6 @@ class CntSegmentedTabs<T> extends StatelessWidget {
             focusNode: node,
             onTap: enabled ? () => onChanged(item.id) : null,
             builder: (context, states) {
-              final veil = states.contains(WidgetState.pressed)
-                  ? c.pressed
-                  : states.contains(WidgetState.hovered) && !active
-                  ? c.hover
-                  : null;
               return Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: _gap / 2,
@@ -540,28 +534,35 @@ class CntSegmentedTabs<T> extends StatelessWidget {
                 ),
                 child: CntFocusRing(
                   focused: states.contains(WidgetState.focused),
-                  child: Container(
-                    key: key,
-                    width: fill ? double.infinity : null,
-                    constraints: BoxConstraints(
-                      minHeight: height,
-                      minWidth: CntSize.touch - _gap,
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: inset,
-                      vertical: CntSpace.x1,
-                    ),
-                    decoration: CntShape.box(
-                      color: veil,
-                      radius: CntRadius.controls,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Text(
-                        item.label,
-                        textAlign: TextAlign.center,
-                        style: active ? strong : regular,
+                  child: cntHoverVeil(
+                    context,
+                    {
+                      for (final state in states)
+                        if (!active || state != WidgetState.hovered) state,
+                    },
+                    (veil, _) => Container(
+                      key: key,
+                      width: fill ? double.infinity : null,
+                      constraints: BoxConstraints(
+                        minHeight: height,
+                        minWidth: CntSize.touch - _gap,
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: inset,
+                        vertical: CntSpace.x1,
+                      ),
+                      decoration: CntShape.box(
+                        color: veil,
+                        radius: CntRadius.controls,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          item.label,
+                          textAlign: TextAlign.center,
+                          style: active ? strong : regular,
+                        ),
                       ),
                     ),
                   ),

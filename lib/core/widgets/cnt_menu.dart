@@ -481,7 +481,6 @@ class _MenuRow<T> extends StatelessWidget {
         child: CntPressable(
           borderRadius: CntRadius.controls,
           focusInset: true,
-          pressedScale: 1,
           haptic: CntHapticLevel.selection,
           enabled: item.enabled,
           focusNode: focusNode,

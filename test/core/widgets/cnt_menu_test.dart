@@ -140,8 +140,7 @@ void main() {
               of: find.text('Editar'),
               matching: find.byType(ScaleTransition),
             )
-            // O primeiro é a pressão da própria linha.
-            .at(1),
+            .first,
       );
       expect(panel.left, greaterThanOrEqualTo(8));
       expect(panel.right, lessThanOrEqualTo(size.width - 8));

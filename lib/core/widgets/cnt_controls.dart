@@ -85,7 +85,7 @@ class CntBreadcrumbs extends StatelessWidget {
   final List<String> path;
   final ValueChanged<int> onNavigate;
 
-  static const _separator = 14.0, _inset = CntSpace.x1;
+  static const _separator = 14.0, _inset = CntSpace.x2;
 
   @override
   Widget build(BuildContext context) {

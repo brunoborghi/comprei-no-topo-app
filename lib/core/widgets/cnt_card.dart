@@ -94,7 +94,9 @@ class CntCardSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    Widget surface({bool hovered = false}) => Container(
+    ShapeDecoration look(bool hovered) =>
+        decoration(c, tone: tone, selected: selected, hovered: hovered);
+    Widget surface([double hover = 0]) => Container(
       padding:
           padding ??
           EdgeInsets.all(
@@ -102,12 +104,7 @@ class CntCardSurface extends StatelessWidget {
                 ? CntSpace.x3
                 : context.cntDensity.cardPadding,
           ),
-      decoration: decoration(
-        c,
-        tone: tone,
-        selected: selected,
-        hovered: hovered,
-      ),
+      decoration: ShapeDecoration.lerp(look(false), look(true), hover),
       clipBehavior: clipBehavior,
       child: switch (tone) {
         CntCardTone.outline => child,
@@ -125,7 +122,12 @@ class CntCardSurface extends StatelessWidget {
             haptic: CntHapticLevel.selection,
             borderRadius: radius(tone),
             selected: selected ? true : null,
-            child: surface(hovered: hovered),
+            pressedScale: CntPressable.pressScale,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: hovered ? 1 : 0),
+              duration: CntMotion.of(context).instant,
+              builder: (_, hover, _) => surface(hover),
+            ),
           ),
         ),
       ),
@@ -257,6 +259,8 @@ class CntLinkCard extends StatelessWidget {
           selected: selected,
           haptic: CntHapticLevel.selection,
           borderRadius: CntRadius.controls,
+          pressedScale: CntPressable.pressScale,
+          bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x3),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
             child: content,
@@ -431,7 +435,7 @@ class CntMetric extends StatelessWidget {
                 child: CntProvenance.dot(context, origin.status),
               ),
             if (linked) ...[
-              const SizedBox(width: CntSpace.x1),
+              const SizedBox(width: CntSpace.x2),
               Container(
                 height: labelHeight + nudge,
                 padding: EdgeInsets.only(top: nudge),
@@ -543,6 +547,7 @@ class CntMetric extends StatelessWidget {
               button: true,
               child: CntPressable(
                 borderRadius: CntRadius.tags,
+                bleed: const EdgeInsets.all(CntSpace.x2),
                 onTap: onTap,
                 child: metric,
               ),

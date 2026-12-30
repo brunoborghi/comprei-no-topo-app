@@ -123,6 +123,20 @@ class _CntFieldWellState extends State<CntFieldWell> {
   bool _focused = false;
   bool _hovered = false;
 
+  /// A última mudança veio do ponteiro: a borda responde em `instant`.
+  bool _byHover = false;
+
+  void _hover(bool on) => setState(() {
+    _hovered = on;
+    _byHover = true;
+  });
+
+  @override
+  void didUpdateWidget(CntFieldWell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _byHover = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
@@ -147,8 +161,9 @@ class _CntFieldWellState extends State<CntFieldWell> {
     );
     final message = error ?? widget.helperText;
 
+    final motion = CntMotion.of(context);
     final well = AnimatedContainer(
-      duration: CntMotion.of(context).fast,
+      duration: _byHover ? motion.instant : motion.fast,
       curve: CntMotion.standard,
       constraints: BoxConstraints(minHeight: CntFieldWell.heightOf(context)),
       padding: widget.padding,
@@ -234,12 +249,15 @@ class _CntFieldWellState extends State<CntFieldWell> {
             skipTraversal: true,
             includeSemantics: false,
             onFocusChange: (focused) {
-              setState(() => _focused = focused);
+              setState(() {
+                _focused = focused;
+                _byHover = false;
+              });
               if (!focused) widget.onBlur?.call();
             },
             child: MouseRegion(
-              onEnter: (_) => setState(() => _hovered = true),
-              onExit: (_) => setState(() => _hovered = false),
+              onEnter: (_) => _hover(true),
+              onExit: (_) => _hover(false),
               child: widget.wrapWell?.call(well) ?? well,
             ),
           ),
@@ -417,10 +435,16 @@ class _CntDropdownState<T> extends State<CntDropdown<T>> {
                     ),
                   ),
                   if (enabled)
-                    Icon(
-                      LucideIcons.chevronDown,
-                      size: CntSize.iconSm,
-                      color: _hovered ? c.textPrimary : c.textSecondary,
+                    TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(
+                        end: _hovered ? c.textPrimary : c.textSecondary,
+                      ),
+                      duration: CntMotion.of(context).instant,
+                      builder: (_, ink, _) => Icon(
+                        LucideIcons.chevronDown,
+                        size: CntSize.iconSm,
+                        color: ink,
+                      ),
                     ),
                 ],
               ),

@@ -240,6 +240,7 @@ class _NotEvaluated extends StatelessWidget {
           haptic: CntHapticLevel.light,
           focusNode: node,
           borderRadius: CntRadius.tags,
+          bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x2),
           onTap: toggle,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: CntSize.touch),

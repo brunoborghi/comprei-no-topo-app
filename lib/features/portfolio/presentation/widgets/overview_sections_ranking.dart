@@ -96,6 +96,7 @@ class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
       return [
         CntTableHeader(
           inset: CntSpace.x3,
+          arrow: true,
           child: Row(
             spacing: CntSpace.x2,
             children: [
@@ -130,6 +131,7 @@ class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
     final top = [
       const CntTableHeader(
         inset: CntSpace.x3,
+        arrow: true,
         child: Row(
           spacing: CntSpace.x2,
           children: [
@@ -239,7 +241,7 @@ class _MoverItemTile extends StatelessWidget {
       inset: CntSpace.x3,
       onTap: () => context.go(_positionPath(asset.ticker)),
       child: CntRecord(
-        minInlineWidth: 218,
+        minInlineWidth: 216,
         leading: CntAssetLogo(
           ticker: asset.ticker,
           brandCode: asset.brandCode,

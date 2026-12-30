@@ -67,11 +67,11 @@ class CntHaptics {
   static void heavy() => trigger(CntHapticLevel.heavy);
 }
 
-/// 100% Isolated Tactile Pressable Button/Surface Wrapper.
-/// Eliminates neighbor press/ripple bleed in Row/Wrap button bars:
-/// - Owns private `_pressed` state per widget instance
-/// - Wraps its `InkWell` inside its own `ClipRRect` + `Material(type: MaterialType.transparency)`
-/// - Applies subtle spring scale (`0.985`, `140ms`, `Curves.easeOutCubic`) + Haptic Touch
+/// Área que responde ao ponteiro, ao toque e ao teclado, com estado próprio: a
+/// pressão de um alvo não vaza para o vizinho.
+///
+/// A cor do realce entra e sai em `instant`; a da pressão é imediata. Só card e
+/// linha de lista encolhem, com [pressScale].
 class CntPressable extends StatefulWidget {
   const CntPressable({
     super.key,
@@ -82,11 +82,15 @@ class CntPressable extends StatefulWidget {
     this.focusNode,
     this.focusColor,
     this.focusInset,
-    this.pressedScale = 0.985,
+    this.pressedScale = 1,
+    this.bleed = EdgeInsets.zero,
     this.enabled = true,
     this.cursor = SystemMouseCursors.click,
     this.selected,
   });
+
+  /// A escala de card e de linha de lista, para [pressedScale].
+  static const pressScale = .985;
 
   final Widget child;
 
@@ -100,7 +104,14 @@ class CntPressable extends StatefulWidget {
   /// Anel de foco por dentro, para alvos que encostam na borda de um recorte.
   /// Sem valor, vale para alvos de cantos retos.
   final bool? focusInset;
+
+  /// Sem valor, não encolhe.
   final double pressedScale;
+
+  /// Quanto o realce e o anel de foco passam da caixa de [child], para o
+  /// conteúdo sem recuo ter respiro. Não muda o layout nem a área de toque, e
+  /// para na borda do card ou do recorte em volta.
+  final EdgeInsets bleed;
 
   /// Falso, o controle existe e não pode ser usado agora: esmaece e sai da
   /// ordem de foco.
@@ -112,94 +123,173 @@ class CntPressable extends StatefulWidget {
   State<CntPressable> createState() => _CntPressableState();
 }
 
-class _CntPressableState extends State<CntPressable> {
+class _CntPressableState extends State<CntPressable>
+    with SingleTickerProviderStateMixin {
   bool _pressed = false;
   bool _focused = false;
-  bool _hovered = false;
+
+  /// Nasce no primeiro hover: a maioria dos alvos de uma tela nunca o recebe.
+  AnimationController? _hover;
 
   void _setPressed(bool next) {
     if (_pressed == next || !mounted) return;
     setState(() => _pressed = next);
   }
 
+  void _setHovered(bool next) {
+    if (!mounted) return;
+    if (_hover == null) {
+      if (!next) return;
+      setState(() => _hover = AnimationController(vsync: this));
+    }
+    final duration = CntMotion.of(context).instant;
+    if (duration == Duration.zero) {
+      _hover!.value = next ? 1 : 0;
+    } else {
+      _hover!.animateTo(next ? 1 : 0, duration: duration);
+    }
+  }
+
+  @override
+  void dispose() {
+    _hover?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final active = widget.enabled && widget.onTap != null;
     final c = context.cnt;
-    // Opaque children (chips, tiles and table rows) would mask an InkWell
-    // highlight. Paint it once, above the child, within the same clipped area.
-    final tint = !active || (!_pressed && !_hovered)
-        ? null
-        : _pressed
-        ? c.pressed
-        : c.hover;
-
-    return Semantics(
-      enabled: active,
-      selected: widget.selected,
-      child: AnimatedScale(
-        scale: (_pressed && active && !reduceMotion)
-            ? widget.pressedScale
-            : 1.0,
-        duration: CntMotion.of(context).fast,
-        curve: CntMotion.standard,
-        child: CntFocusRing(
-          focused: _focused && active,
-          color: widget.focusColor,
-          borderRadius: widget.borderRadius,
-          inset: widget.focusInset ?? widget.borderRadius == BorderRadius.zero,
-          child: ClipRRect(
-            borderRadius: widget.borderRadius,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                focusNode: widget.focusNode,
-                onTap: active
-                    ? () {
-                        CntHaptics.trigger(widget.haptic);
-                        widget.onTap?.call();
-                      }
-                    : null,
-                onHighlightChanged: _setPressed,
-                onHover: (hovered) {
-                  if (mounted && _hovered != hovered) {
-                    setState(() => _hovered = hovered);
-                  }
-                },
-                onFocusChange: (focused) {
-                  if (mounted && _focused != focused) {
-                    setState(() => _focused = focused);
-                  }
-                },
+    final target = CntFocusRing(
+      focused: _focused && active,
+      color: widget.focusColor,
+      borderRadius: widget.borderRadius,
+      inset: widget.focusInset ?? widget.borderRadius == BorderRadius.zero,
+      bleed: widget.bleed,
+      // Um filho opaco (chip, card, linha) esconderia o realce do InkWell. O
+      // véu é pintado uma vez, por cima, e fora do recorte para poder sangrar.
+      child: CustomPaint(
+        foregroundPainter: !active || (_hover == null && !_pressed)
+            ? null
+            : _VeilPainter(
+                target: context,
+                hover: _hover,
+                color: c.hover,
+                pressed: _pressed ? c.pressed : null,
+                edge: c.highContrast ? widget.focusColor ?? c.focus : null,
                 borderRadius: widget.borderRadius,
-                splashFactory: NoSplash.splashFactory,
-                splashColor: Colors.transparent,
-                hoverColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                focusColor: Colors.transparent,
-                mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: CntShape.box(
-                    color: tint,
-                    radius: widget.borderRadius,
-                    side: _hovered && active && c.highContrast
-                        ? BorderSide(color: widget.focusColor ?? c.focus)
-                        : BorderSide.none,
-                  ),
-                  child: Opacity(
-                    opacity: widget.enabled ? 1 : CntOpacity.disabled,
-                    child: widget.child,
-                  ),
-                ),
+                bleed: widget.bleed,
+              ),
+        child: ClipRRect(
+          borderRadius: widget.borderRadius,
+          // Com sangria, o canto do realce não passa pelo conteúdo.
+          clipBehavior: widget.bleed == EdgeInsets.zero
+              ? Clip.antiAlias
+              : Clip.none,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              focusNode: widget.focusNode,
+              onTap: active
+                  ? () {
+                      CntHaptics.trigger(widget.haptic);
+                      widget.onTap?.call();
+                    }
+                  : null,
+              onHighlightChanged: _setPressed,
+              onHover: _setHovered,
+              onFocusChange: (focused) {
+                if (mounted && _focused != focused) {
+                  setState(() => _focused = focused);
+                }
+              },
+              borderRadius: widget.borderRadius,
+              splashFactory: NoSplash.splashFactory,
+              splashColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              focusColor: Colors.transparent,
+              mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
+              child: Opacity(
+                opacity: widget.enabled ? 1 : CntOpacity.disabled,
+                child: widget.child,
               ),
             ),
           ),
         ),
       ),
     );
+    return Semantics(
+      enabled: active,
+      selected: widget.selected,
+      child: widget.pressedScale == 1
+          ? target
+          : AnimatedScale(
+              scale:
+                  _pressed && active && !MediaQuery.disableAnimationsOf(context)
+                  ? widget.pressedScale
+                  : 1,
+              duration: CntMotion.of(context).fast,
+              curve: CntMotion.standard,
+              child: target,
+            ),
+    );
   }
+}
+
+/// O véu de hover e de pressão, na caixa do alvo mais a sangria.
+class _VeilPainter extends CustomPainter {
+  const _VeilPainter({
+    required this.target,
+    required this.hover,
+    required this.color,
+    required this.pressed,
+    required this.edge,
+    required this.borderRadius,
+    required this.bleed,
+  }) : super(repaint: hover);
+
+  final BuildContext target;
+  final Animation<double>? hover;
+  final Color color;
+
+  /// Toma o lugar de [color] na hora, sem transição.
+  final Color? pressed;
+
+  /// Contorno do hover em alto contraste.
+  final Color? edge;
+  final BorderRadius borderRadius;
+  final EdgeInsets bleed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = hover?.value ?? 0;
+    final veil = pressed ?? (t == 0 ? null : fadedInk(color, t));
+    if (veil == null) return;
+    final painter = CntShape.box(
+      color: veil,
+      radius: borderRadius,
+      side: edge == null || t == 0
+          ? BorderSide.none
+          : BorderSide(color: fadedInk(edge!, t)),
+    ).createBoxPainter(() {});
+    final box = cntBleedRoom(
+      target.findRenderObject(),
+      bleed,
+    ).inflateRect(Offset.zero & size);
+    painter
+      ..paint(canvas, box.topLeft, ImageConfiguration(size: box.size))
+      ..dispose();
+  }
+
+  @override
+  bool shouldRepaint(_VeilPainter old) =>
+      old.hover != hover ||
+      old.color != color ||
+      old.pressed != pressed ||
+      old.edge != edge ||
+      old.borderRadius != borderRadius ||
+      old.bleed != bleed;
 }
 
 /// Alvo de 44 px para um controle de desenho menor. [builder] recebe os estados
@@ -278,6 +368,29 @@ class _CntTapTargetState extends State<CntTapTarget> {
       ),
     );
   }
+}
+
+/// O véu de um [CntTapTarget]: a pressão na hora, o hover em `instant`. [builder]
+/// recebe a cor do véu e quanto do hover já entrou, de 0 a 1.
+Widget cntHoverVeil(
+  BuildContext context,
+  Set<WidgetState> states,
+  Widget Function(Color? veil, double hover) builder,
+) {
+  final c = context.cnt;
+  final pressed = states.contains(WidgetState.pressed);
+  return TweenAnimationBuilder<double>(
+    tween: Tween(end: states.contains(WidgetState.hovered) ? 1 : 0),
+    duration: CntMotion.of(context).instant,
+    builder: (_, hover, _) => builder(
+      pressed
+          ? c.pressed
+          : hover == 0
+          ? null
+          : fadedInk(c.hover, hover),
+      hover,
+    ),
+  );
 }
 
 /// A marca: a linha sobe, o alfinete marca a compra no topo, a linha cai e

@@ -330,6 +330,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
         return CntDataRow(
           divider: i < documents.length - 1,
           onTap: linked ? () => openExternalArticle(context, doc.url!) : null,
+          arrow: false,
           child: Row(
             spacing: CntSpace.x3,
             children: [

@@ -17,10 +17,14 @@ class CntTableHeader extends StatelessWidget {
     required this.child,
     this.inset = 0,
     this.expandable = false,
+    this.arrow = false,
   });
 
   final Widget child;
   final double inset;
+
+  /// As linhas abaixo mostram a seta do hover: reserva o mesmo lugar à direita.
+  final bool arrow;
 
   /// As linhas abaixo abrem: reserva o lugar da seta delas.
   final bool expandable;
@@ -55,7 +59,7 @@ class CntTableHeader extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(
           left: inset + (expandable ? CntDataRow.disclosureWidth : 0),
-          right: inset,
+          right: inset + (arrow ? CntDataRow.arrowWidth : 0),
         ),
         child: Align(
           alignment: Alignment.centerLeft,
@@ -98,6 +102,7 @@ class CntSortHeading extends StatelessWidget {
             color: ink,
           )
         : null;
+    final bleed = math.max(0.0, CntSpace.x2 - inset);
     final heading = MergeSemantics(
       child: Semantics(
         header: true,
@@ -107,9 +112,9 @@ class CntSortHeading extends StatelessWidget {
           onTap: onPressed,
           selected: active,
           haptic: CntHapticLevel.selection,
-          pressedScale: 1,
           borderRadius: CntRadius.tags,
           focusInset: true,
+          bleed: EdgeInsets.symmetric(horizontal: bleed),
           child: Container(
             constraints: BoxConstraints(
               minHeight: CntTableHeader.heightOf(context),
@@ -124,7 +129,7 @@ class CntSortHeading extends StatelessWidget {
               mainAxisAlignment: right
                   ? MainAxisAlignment.end
                   : MainAxisAlignment.start,
-              spacing: CntSpace.x1,
+              spacing: CntSpace.x2,
               children: [
                 if (right) ?icon,
                 Flexible(
@@ -157,10 +162,12 @@ class CntSortHeading extends StatelessWidget {
   }
 }
 
-/// Linha de tabela, com o recuo do cabeçalho. Divisor, barra de seleção e seta
-/// são pintados dentro dela, e a largura das colunas não muda.
+/// Linha de tabela, com o recuo do cabeçalho. Divisor, barra de seleção e
+/// realce são pintados sem mudar a largura das colunas.
 ///
-/// Com [detail], a linha abre: [onTap] alterna [expanded].
+/// Com [onTap], a linha guarda à direita o lugar da seta do hover, e o cabeçalho
+/// pede o mesmo em [CntTableHeader.arrow]. Com [detail], a linha abre: [onTap]
+/// alterna [expanded], e a seta fica à esquerda.
 class CntDataRow extends StatefulWidget {
   const CntDataRow({
     super.key,
@@ -173,10 +180,15 @@ class CntDataRow extends StatefulWidget {
     this.divider = true,
     this.expanded = false,
     this.detail,
+    this.arrow = true,
+    this.bleed,
   });
 
   /// Seta à esquerda da linha que abre, com o vão até a primeira coluna.
   static const disclosureWidth = CntSize.iconXs + CntSpace.x2;
+
+  /// Seta do hover, à direita, com o vão até a última coluna.
+  static const arrowWidth = CntSpace.x2 + CntSize.iconXs;
 
   final Widget child;
 
@@ -187,18 +199,37 @@ class CntDataRow extends StatefulWidget {
   final double inset;
   final Widget? detail;
 
+  /// Falso quando o conteúdo já traz a própria seta ou outro sinal de que abre.
+  final bool arrow;
+
+  /// Quanto o realce e a seleção passam da linha, de cada lado. Sem valor, a
+  /// linha com toque completa o recuo até `x3`.
+  final double? bleed;
+
   @override
   State<CntDataRow> createState() => _CntDataRowState();
 }
 
 class _CntDataRowState extends State<CntDataRow> {
-  bool _hovered = false;
+  final _hovered = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _hovered.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final density = context.cntDensity;
-    final CntDataRow(:inset, :onTap, :detail, :expanded) = widget;
+    final CntDataRow(:inset, :onTap, :detail, :expanded, :selected) = widget;
+    final bleed = EdgeInsets.symmetric(
+      horizontal:
+          widget.bleed ??
+          (onTap == null ? 0 : math.max(0, CntSpace.x3 - inset)),
+    );
+    final arrow = onTap != null && detail == null && widget.arrow;
     final line = BorderSide(
       color: c.highContrast ? c.borderStrong : c.borderFaint,
     );
@@ -209,13 +240,32 @@ class _CntDataRowState extends State<CntDataRow> {
         vertical: widget.dense ? density.listGap / 2 : density.listGap,
       ),
       alignment: Alignment.centerLeft,
-      child: detail == null
+      child: detail == null && !arrow
           ? widget.child
           : Row(
               children: [
-                CntDisclosureArrow(expanded, size: CntIconSize.xs),
-                const SizedBox(width: CntSpace.x2),
+                if (detail != null) ...[
+                  CntDisclosureArrow(expanded, size: CntIconSize.xs),
+                  const SizedBox(width: CntSpace.x2),
+                ],
                 Expanded(child: widget.child),
+                if (arrow) ...[
+                  const SizedBox(width: CntSpace.x2),
+                  // Sempre montada: aparecer não refaz o layout da linha.
+                  ValueListenableBuilder(
+                    valueListenable: _hovered,
+                    builder: (context, hovered, icon) => AnimatedOpacity(
+                      opacity: hovered ? 1 : 0,
+                      duration: CntMotion.of(context).instant,
+                      child: icon,
+                    ),
+                    child: Icon(
+                      LucideIcons.chevronRight,
+                      size: CntSize.iconXs,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
               ],
             ),
     );
@@ -228,66 +278,86 @@ class _CntDataRowState extends State<CntDataRow> {
               haptic: CntHapticLevel.selection,
               borderRadius: CntRadius.tags,
               focusInset: true,
-              pressedScale: 1,
+              bleed: bleed,
               child: content,
             ),
           );
-    // A seta usa o recuo da linha. Sem recuo, cobriria a última coluna.
-    if (onTap != null && detail == null && inset >= CntSpace.x2) {
+    if (arrow) {
       row = MouseRegion(
         opaque: false,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: Stack(
-          children: [
-            row,
-            if (_hovered)
-              Positioned.fill(
-                left: null,
-                child: IgnorePointer(
-                  child: Icon(
-                    LucideIcons.chevronRight,
-                    size: CntSize.iconXs,
-                    color: c.textSecondary,
-                  ),
-                ),
-              ),
-          ],
-        ),
+        onEnter: (_) => _hovered.value = true,
+        onExit: (_) => _hovered.value = false,
+        child: row,
       );
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: widget.selected ? c.primarySoft : null,
-        border: Border(
-          left: widget.selected
-              ? BorderSide(color: c.primary, width: CntStroke.focus)
-              : BorderSide.none,
-          bottom: widget.divider ? line : BorderSide.none,
+    return CustomPaint(
+      painter: selected
+          ? _SelectionPainter(
+              target: context,
+              fill: c.primarySoft,
+              bar: c.primary,
+              bleed: bleed,
+            )
+          : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: widget.divider ? line : BorderSide.none),
         ),
-      ),
-      child: detail == null
-          ? row
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                row,
-                CntDisclosureBody(
-                  expanded: expanded,
-                  child: Container(
-                    color: c.elevated,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: math.max(inset, CntSpace.x3),
-                      vertical: CntSpace.x3,
+        child: detail == null
+            ? row
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  row,
+                  CntDisclosureBody(
+                    expanded: expanded,
+                    child: Container(
+                      color: c.elevated,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: math.max(inset, CntSpace.x3),
+                        vertical: CntSpace.x3,
+                      ),
+                      child: detail,
                     ),
-                    child: detail,
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
+}
+
+/// Fundo e barra da linha escolhida, na mesma caixa do realce.
+class _SelectionPainter extends CustomPainter {
+  const _SelectionPainter({
+    required this.target,
+    required this.fill,
+    required this.bar,
+    required this.bleed,
+  });
+
+  final BuildContext target;
+  final Color fill, bar;
+  final EdgeInsets bleed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = cntBleedRoom(
+      target.findRenderObject(),
+      bleed,
+    ).inflateRect(Offset.zero & size);
+    canvas
+      ..drawRect(box, Paint()..color = fill)
+      ..drawRect(
+        Rect.fromLTWH(box.left, box.top, CntStroke.focus, box.height),
+        Paint()..color = bar,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_SelectionPainter old) =>
+      old.fill != fill || old.bar != bar || old.bleed != bleed;
 }
 
 /// Amounts use an independent line before the description becomes too narrow.

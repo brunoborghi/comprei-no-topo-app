@@ -901,11 +901,13 @@ class AssetPositionRow extends StatelessWidget {
             CntPressable(
               borderRadius: CntRadius.tags,
               selected: selected,
-              pressedScale: 1,
+              pressedScale: CntPressable.pressScale,
+              bleed: EdgeInsets.symmetric(horizontal: table ? 0 : CntSpace.x3),
               onTap: open,
               child: CntDataRow(
                 selected: selected || expanded,
                 inset: table ? CntSpace.x4 : 0,
+                bleed: table ? 0 : CntSpace.x3,
                 dense: table,
                 divider: false,
                 child: row,

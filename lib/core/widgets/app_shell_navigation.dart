@@ -33,14 +33,10 @@ class _SidebarNavItem extends StatelessWidget {
         ? '${destination.label}, ${_alertLabel(alerts)}'
         : destination.label;
 
-    Widget draw(BuildContext context, Set<WidgetState> states) {
-      final hovered = states.contains(WidgetState.hovered);
-      final ink = active || hovered ? c.chromeText : c.chromeMuted;
-      final veil = states.contains(WidgetState.pressed)
-          ? c.pressed
-          : hovered
-          ? c.hover
-          : null;
+    Widget draw(Set<WidgetState> states, Color? veil, double hover) {
+      final ink = active
+          ? c.chromeText
+          : Color.lerp(c.chromeMuted, c.chromeText, hover)!;
       return CntFocusRing(
         focused: states.contains(WidgetState.focused),
         color: c.focusOnChrome,
@@ -105,7 +101,14 @@ class _SidebarNavItem extends StatelessWidget {
       button: true,
       selected: active,
       label: name,
-      child: CntTapTarget(onTap: onTap, builder: draw),
+      child: CntTapTarget(
+        onTap: onTap,
+        builder: (context, states) => cntHoverVeil(
+          context,
+          states,
+          (veil, hover) => draw(states, veil, hover),
+        ),
+      ),
     );
     return rail
         ? CntTooltip(message: name, excludeFromSemantics: true, child: item)

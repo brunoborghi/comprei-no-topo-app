@@ -61,6 +61,7 @@ class CntChartReference extends StatelessWidget {
     return CntPressable(
       selected: selected,
       haptic: CntHapticLevel.selection,
+      bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x0_5),
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(

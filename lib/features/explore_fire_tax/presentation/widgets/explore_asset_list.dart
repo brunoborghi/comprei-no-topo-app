@@ -205,13 +205,22 @@ class ExploreAssetActions extends StatelessWidget {
 
 /// Logotipo, código e nome. Com [onOpen], leva ao Raio-X.
 class ExploreAssetIdentity extends StatelessWidget {
-  const ExploreAssetIdentity(this.asset, {super.key, this.about, this.onOpen});
+  const ExploreAssetIdentity(
+    this.asset, {
+    super.key,
+    this.about,
+    this.onOpen,
+    this.asRow = false,
+  });
 
   final Security asset;
 
   /// No lugar do nome e do setor.
   final String? about;
   final VoidCallback? onOpen;
+
+  /// É a linha de uma lista, e encolhe. Numa tabela ou num card, só muda de cor.
+  final bool asRow;
 
   @override
   Widget build(BuildContext context) {
@@ -231,8 +240,12 @@ class ExploreAssetIdentity extends StatelessWidget {
       hint: ExploreAction.details.label,
       child: CntPressable(
         onTap: onOpen,
-        pressedScale: 1,
+        pressedScale: asRow ? CntPressable.pressScale : 1,
         borderRadius: CntRadius.controls,
+        bleed: const EdgeInsets.symmetric(
+          horizontal: CntSpace.x2,
+          vertical: CntSpace.x1,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: CntSize.touch),
           child: Align(alignment: Alignment.centerLeft, child: cell),
@@ -361,11 +374,13 @@ class ExploreAssetList extends StatelessWidget {
     );
   }
 
-  Widget _identity(Security asset) => ExploreAssetIdentity(
-    asset,
-    about: aboutFor?.call(asset),
-    onOpen: onOpen == null ? null : () => onOpen!(asset),
-  );
+  Widget _identity(Security asset, {bool asRow = false}) =>
+      ExploreAssetIdentity(
+        asset,
+        asRow: asRow,
+        about: aboutFor?.call(asset),
+        onOpen: onOpen == null ? null : () => onOpen!(asset),
+      );
 
   Widget _actions(Security asset, WrapAlignment alignment) {
     final added = compared.contains(asset.ticker);
@@ -382,7 +397,10 @@ class ExploreAssetList extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: CntSpace.x2,
     children: [
-      CntRecord(title: _identity(asset), trailing: columns.first.cell(asset)),
+      CntRecord(
+        title: _identity(asset, asRow: true),
+        trailing: columns.first.cell(asset),
+      ),
       CntMetricGrid(
         minWidth: metricMinWidth,
         children: [

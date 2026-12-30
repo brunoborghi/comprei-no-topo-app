@@ -1,5 +1,47 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Quanto o realce de [target] pode crescer além da própria caixa: [bleed], ou
+/// menos quando um recorte ou a borda de um card está mais perto. Chame só na
+/// pintura, com o layout pronto.
+EdgeInsets cntBleedRoom(RenderObject? target, EdgeInsets bleed) {
+  if (bleed == EdgeInsets.zero || target is! RenderBox) return bleed;
+  var room = bleed;
+  RenderObject child = target;
+  while (true) {
+    final parent = child.parent;
+    if (parent == null) break;
+    final edge =
+        parent.describeApproximatePaintClip(child) ??
+        switch (parent) {
+          RenderDecoratedBox(
+            decoration: final ShapeDecoration card,
+            :final size,
+          ) =>
+            card.padding
+                .resolve(TextDirection.ltr)
+                .deflateRect(Offset.zero & size),
+          _ => null,
+        };
+    if (edge != null) {
+      final box = MatrixUtils.transformRect(
+        target.getTransformTo(parent),
+        Offset.zero & target.size,
+      );
+      double fit(double want, double free) => free.clamp(0, want).toDouble();
+      room = EdgeInsets.fromLTRB(
+        fit(room.left, box.left - edge.left),
+        fit(room.top, box.top - edge.top),
+        fit(room.right, edge.right - box.right),
+        fit(room.bottom, edge.bottom - box.bottom),
+      );
+      if (room == EdgeInsets.zero) break;
+    }
+    child = parent;
+  }
+  return room;
+}
 
 /// Desenho único do foco: anel de 2 px, afastado 2 px do controle, com o raio
 /// do controle mais 2. Com [inset], o anel fica dentro da área, para alvos que
@@ -34,10 +76,14 @@ class CntFocusRing extends StatefulWidget {
     this.borderRadius = CntRadius.controls,
     this.color,
     this.inset = false,
+    this.bleed = EdgeInsets.zero,
   });
 
   final bool focused, inset;
   final Widget child;
+
+  /// O mesmo de `CntPressable.bleed`: o anel contorna a caixa do realce.
+  final EdgeInsets bleed;
   final BorderRadius borderRadius;
 
   /// Padrão: `focus`. Sobre a moldura, use `focusOnChrome`.
@@ -75,6 +121,8 @@ class _CntFocusRingState extends State<CntFocusRing> {
             color: widget.color ?? context.cnt.focus,
             borderRadius: widget.borderRadius,
             inset: widget.inset,
+            bleed: widget.bleed,
+            target: context,
           )
         : null,
     child: widget.child,
@@ -86,21 +134,36 @@ class CntFocusRingPainter extends CustomPainter {
     required this.color,
     required this.borderRadius,
     this.inset = false,
+    this.bleed = EdgeInsets.zero,
+    this.target,
   });
 
   final Color color;
   final BorderRadius borderRadius;
   final bool inset;
+  final EdgeInsets bleed;
+
+  /// De quem é o anel, para medir o espaço livre em volta.
+  final BuildContext? target;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      _paintRing(canvas, Offset.zero & size, borderRadius, color, inset: inset);
+  void paint(Canvas canvas, Size size) => _paintRing(
+    canvas,
+    cntBleedRoom(
+      target?.findRenderObject(),
+      bleed,
+    ).inflateRect(Offset.zero & size),
+    borderRadius,
+    color,
+    inset: inset,
+  );
 
   @override
   bool shouldRepaint(CntFocusRingPainter old) =>
       old.color != color ||
       old.borderRadius != borderRadius ||
-      old.inset != inset;
+      old.inset != inset ||
+      old.bleed != bleed;
 }
 
 /// O mesmo anel na forma dos botões do Material, que não aceitam um widget em

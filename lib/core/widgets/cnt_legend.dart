@@ -225,7 +225,7 @@ class _Item extends StatelessWidget {
               onTap: onTap,
               selected: selected,
               haptic: CntHapticLevel.selection,
-              pressedScale: 1,
+              bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x1),
               borderRadius: CntRadius.tags,
               focusInset: true,
               child: ConstrainedBox(
