@@ -576,10 +576,10 @@ class _RollingTextState extends State<_RollingText>
     final from = old.span.toPlainText(), to = widget.span.toPlainText();
     if (from == to && old.scaler == widget.scaler) return;
     _stop();
-    final motion = CntMotion.of(context).base;
+    final CntMotion(:base, :deliberate) = CntMotion.of(context);
     if (from == to ||
         old.value == widget.value ||
-        motion == Duration.zero ||
+        base == Duration.zero ||
         // Mudou numa aba escondida: ao voltar, o número já está lá.
         !TickerMode.valuesOf(context).enabled) {
       return;
@@ -604,7 +604,8 @@ class _RollingTextState extends State<_RollingText>
       length: to.length,
       offset: to.length - from.length,
       rolling: rolling,
-      motion: motion,
+      motion: base,
+      flashing: deliberate,
       rise: rise,
       flash: !widget.flash
           ? null
@@ -660,6 +661,7 @@ class _RollPainter extends CustomPainter {
     required this.offset,
     required this.rolling,
     required this.motion,
+    required this.flashing,
     required this.rise,
     required this.flash,
   }) : super(repaint: animation);
@@ -671,11 +673,16 @@ class _RollPainter extends CustomPainter {
   /// Posições em [to] que rolam, da direita para a esquerda.
   final List<int> rolling;
   final Duration motion;
+
+  /// O realce dura mais que a rolagem.
+  final Duration flashing;
   final bool rise;
   final Color? flash;
 
-  Duration get total =>
-      motion + CntMotion.digitStep * math.max(0, rolling.length - 1);
+  Duration get total {
+    final roll = motion + CntMotion.digitStep * math.max(0, rolling.length - 1);
+    return flash != null && flashing > roll ? flashing : roll;
+  }
 
   static bool _digit(String text, int at) {
     final unit = text.codeUnitAt(at);
@@ -701,11 +708,12 @@ class _RollPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final elapsed = animation.value * total.inMicroseconds;
     if (flash case final color?) {
+      final faded = math.min(1.0, elapsed / flashing.inMicroseconds);
       canvas.drawRRect(
         CntRadius.tags.toRRect((Offset.zero & size).inflate(CntSpace.x0_5)),
-        Paint()
-          ..color = Color.lerp(color, color.withAlpha(0), animation.value)!,
+        Paint()..color = Color.lerp(color, color.withAlpha(0), faded)!,
       );
     }
     final moving = rolling.toSet();
@@ -720,7 +728,6 @@ class _RollPainter extends CustomPainter {
     to.paint(canvas, Offset.zero);
     canvas.restore();
 
-    final elapsed = animation.value * total.inMicroseconds;
     for (final (order, at) in rolling.indexed) {
       final box = _box(to, at);
       if (box == null) continue;

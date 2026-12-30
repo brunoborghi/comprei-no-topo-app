@@ -68,6 +68,43 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('O alfinete esmaece em enter e cai com a curva dele', (
+    tester,
+  ) async {
+    final privacy = await testPrivacy();
+    RenderObject pin() => tester.renderObject(
+      find.descendant(
+        of: find.byType(CntPin),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    void halfway(double t) => expect(
+      pin(),
+      paints
+        ..circle()
+        ..circle(
+          y:
+              CntSize.pinHalo / 2 -
+              CntPinMarks.drop * (1 - Curves.easeOutBack.transform(t)),
+          color: fadedInk(CntColors.dark.pin, CntMotion.enter.transform(t)),
+        ),
+    );
+    await tester.pumpWidget(
+      cntApp(const Center(child: CntPin()), privacy: privacy),
+    );
+    await tester.pump(CntMotion.regular.base ~/ 2);
+    halfway(.5);
+    await tester.pump(CntMotion.regular.base ~/ 2);
+    halfway(1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      cntApp(const Center(child: CntPin()), privacy: privacy, still: true),
+    );
+    await tester.pump();
+    halfway(1);
+  });
+
   testWidgets('A onda acontece uma vez e some com o movimento reduzido', (
     tester,
   ) async {
