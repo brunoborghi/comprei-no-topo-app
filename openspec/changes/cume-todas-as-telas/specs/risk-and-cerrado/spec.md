@@ -34,6 +34,17 @@ Risco e metas MUST ocupar a largura inteira da área útil. A matriz de correla�
 - **WHEN** a pessoa passa o ponteiro sobre uma linha de meta durante a edição
 - **THEN** só o realce da linha muda, e o campo em edição mantém o foco e o texto
 
+### Requirement: Desvio da meta com um nome só
+A distância entre o peso atual e o peso da meta MUST se chamar `Desvio da meta` nos títulos e na leitura falada, e `Desvio` na coluna da tabela de dados do gráfico. `Diferença` e `Distância` MUST NOT dar nome a essa medida nesses lugares.
+
+#### Scenario: Tabela de dados do desvio
+- **WHEN** a pessoa abre os dados do gráfico de desvio por classe
+- **THEN** as colunas são `Classe`, `Atual`, `Meta` e `Desvio`
+
+#### Scenario: Leitura falada do desvio
+- **WHEN** o leitor de tela foca o gráfico de desvio em Risco e metas, na Visão geral ou no fechamento do mês
+- **THEN** a leitura começa por `Desvio da meta por classe`
+
 ## MODIFIED Requirements
 
 ### Requirement: Diagrama do Cerrado e Sugestão de Aporte

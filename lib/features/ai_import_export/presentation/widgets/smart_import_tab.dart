@@ -160,7 +160,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
         _choose(selecting: state is SmartImportSelecting, cancel: cancel),
       ]),
       SmartImportReadingFile(:final fileName) => column(1, [
-        _Reading(fileName, 'Lendo o arquivo neste dispositivo', cancel),
+        _Reading(fileName, 'Lendo o arquivo neste aparelho', cancel),
       ]),
       SmartImportAnalyzingWithAi(:final fileName) => column(1, [
         _Reading(fileName, 'Identificando as colunas com IA', cancel),
@@ -258,7 +258,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
           ),
         CntReadingWidth(
           child: Text(
-            'Backups do app e extratos reconhecidos são lidos neste dispositivo. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do dispositivo.',
+            'Backups do app e extratos reconhecidos são lidos neste aparelho. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do aparelho.',
             style: context.cntText.caption,
           ),
         ),

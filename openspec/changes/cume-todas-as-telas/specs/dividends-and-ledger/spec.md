@@ -35,6 +35,21 @@ O histórico da carteira e o painel do registro MUST mostrar dinheiro, variaçã
 - **WHEN** a pessoa informa um período em que o início vem depois do fim
 - **THEN** o erro aparece abaixo do campo, dizendo como corrigir
 
+### Requirement: Provento a receber com um nome só
+O provento ainda não pago MUST se chamar `A receber` em toda tela que o mostra, na legenda, na tabela de dados, no selo de situação e na leitura falada. Isso inclui os gráficos mensal e anual, o mapa anual, a faixa de meses, a escada de proventos por ação, a Visão geral e a Independência financeira. Uma soma que inclua estimativa MUST NOT se chamar `A receber`.
+
+#### Scenario: Mesmo nome nos cartões e nos gráficos
+- **GIVEN** um ano com proventos recebidos e proventos ainda não pagos
+- **WHEN** a pessoa lê os gráficos de proventos, o mapa anual, a faixa de meses ou a escada de proventos por ação
+- **THEN** a parte hachurada se chama `A receber`, o mesmo nome dos cartões, na legenda, na tabela de dados e na leitura falada
+- **AND** `Previsto` e `Anunciado` não aparecem como nome desse valor
+
+#### Scenario: Provento a receber fora de Proventos
+- **GIVEN** uma carteira com pagamentos ainda não feitos
+- **WHEN** a pessoa abre a Visão geral ou a Independência financeira
+- **THEN** o cartão `Próximos proventos` sem um crédito em destaque diz `Total a receber`
+- **AND** a renda da carteira na Independência separa `Recebido em 12 meses` de `A receber`
+
 ## MODIFIED Requirements
 
 ### Requirement: Recebido do ano exclui proventos anunciados e duplicatas

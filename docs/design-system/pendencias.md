@@ -157,8 +157,6 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 10 | `CntFlowGrid` | Par sem igualar a altura | Sobra espaço sob o card mais baixo |
 | 12 | `CntPageScaffold` | `aside` antes de `body` ao empilhar | O Panorama faz a regra na tela |
 | 13 | `CntCorrelationMatrix` | Largura da grade como função pública | Risco e metas repete a conta |
-| 14 | `CntDriftChart` | "Desvio" no título padrão e na coluna da tabela (V-02) | A tela passa o título. A coluna diz "Diferença" |
-| 15 | Gráficos, selos e grade de proventos | "A receber" no lugar de "Previsto" e "Anunciado" (V-01) | Os cartões dizem "A receber", e os gráficos, não |
 | 16 | `CntInvestorFlowChart` | Os mesmos nomes e casas dos totais, e cores públicas (ME-31) | Gráfico e totais divergem |
 | 17 | `CntSectionCard.subtitle` | Limite de leitura | O Panorama usa `MarketSourceLine` |
 | 18 | `CntDialog` | Cabeçalho e ações presos, e largura que muda (AT-34) | O registro e a moldura de Arquivos usam `Dialog` |
@@ -181,11 +179,10 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 39 | `CntAllocationBar` | Esqueleto do modo `compact` | Meus ativos desenha o próprio |
 | — | `CntFormat.brlCompact` | Duas casas | `exploreMarketCap` cobre a falta no Explorar |
 
-Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b. O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
+Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b. O 14 ("Desvio", V-02) e o 15 ("A receber", V-01) foram fechados na onda 16 ([16-f](../../openspec/changes/cume-todas-as-telas/achados/onda-16-f.md)). O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
 
 Fora do núcleo, também abertos:
 
-- Texto: "Já anunciados" e "Total anunciado a receber" na Visão geral, "Anunciado a receber" na Independência (V-01). "neste dispositivo" em Arquivos.
 - `tool/charts/tv_chart_check.cjs` sem os casos de roda, Ctrl com a roda, Esc e mudança de largura.
 - `lib/app/position_chart.dart` não passa `name` nem `onEscape` às velas do Raio-X.
 - Espaços escritos à mão em `lib/shared/portfolio/portfolio_filters.dart` (VG-28).

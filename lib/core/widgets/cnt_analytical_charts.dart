@@ -231,12 +231,15 @@ class CntStackedDividendsChart extends StatelessWidget {
           name,
     ];
     final announced = some((p) => p.announced);
-    final both = announced && some((p) => p.estimated);
+    final estimated = some((p) => p.estimated);
+    final both = announced && estimated;
+    // "A receber" é o que já tem data. Com estimativa no meio, é previsão.
+    final pending = estimated ? 'previsto' : 'a receber';
     double sum(double Function(MonthlyDividendBarPoint) read) =>
         data.fold(0, (total, p) => total + read(p));
     String split(double received, double expected) =>
         '${CntFormat.brl(received)} recebidos · '
-        '${CntFormat.brl(expected)} previstos';
+        '${CntFormat.brl(expected)} ${estimated ? 'previstos' : pending}';
     final average = averageBrl;
     return CntChartFrame(
       title: 'Proventos mensais',
@@ -252,7 +255,7 @@ class CntStackedDividendsChart extends StatelessWidget {
               both
                   ? 'Previsto'
                   : announced
-                  ? 'Anunciado'
+                  ? 'A receber'
                   : 'Estimado',
               c.primary,
               (i) => data[i].expected,
@@ -269,7 +272,7 @@ class CntStackedDividendsChart extends StatelessWidget {
           for (final name in classes)
             if (some((p) => p.expectedByClass[name] ?? 0))
               CntSeries(
-                '$name, previsto',
+                '$name, $pending',
                 c.assetClassColor(name),
                 (i) => data[i].expectedByClass[name] ?? 0,
                 hatched: true,
@@ -285,7 +288,7 @@ class CntStackedDividendsChart extends StatelessWidget {
       details: !both || classes.isNotEmpty
           ? null
           : (i) => [
-              ('Anunciado', AppFormatters.brl(data[i].announced)),
+              ('A receber', AppFormatters.brl(data[i].announced)),
               ('Estimado', AppFormatters.brl(data[i].estimated)),
             ],
       marks: [
@@ -368,7 +371,7 @@ class CntAnnualDividendsChart extends StatelessWidget {
         CntSeries('Recebido', c.primary, (i) => data[i].total),
         if (data.any((p) => p.expected != 0))
           CntSeries(
-            'Previsto',
+            'A receber',
             c.primary,
             (i) => data[i].expected,
             hatched: true,

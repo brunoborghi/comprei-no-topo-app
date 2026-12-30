@@ -1114,7 +1114,7 @@ final dataStories = <CatalogStory>[
         ('Em linha', CntLegend(items: items)),
         ('Em lista', CntLegend(items: items, layout: CntLegendLayout.list)),
         (
-          'Marcas: linha, tracejada, área e previsto',
+          'Marcas: linha, tracejada, área e a receber',
           CntLegend(
             items: [
               CntLegendItem(
@@ -1134,7 +1134,7 @@ final dataStories = <CatalogStory>[
                 mark: CntLegendMark.square,
               ),
               CntLegendItem(
-                label: 'Previsto',
+                label: 'A receber',
                 color: c.primary,
                 mark: CntLegendMark.square,
                 hatched: true,

@@ -220,7 +220,7 @@ void main() {
     );
     expect(
       reading(tester).label,
-      'Distância da meta por classe. Ações BR é a mais distante, 7,0 p.p. '
+      'Desvio da meta por classe. Ações BR é a mais distante, 7,0 p.p. '
       'abaixo. Mais 1 classe fora da margem.',
     );
     await privacy.setMasked(true);
@@ -318,7 +318,7 @@ void main() {
     final box = tester.getRect(find.byType(CntChartItems));
     await mouse.moveTo(box.bottomRight - const Offset(8, 8));
     await tester.pump();
-    expect(find.text('Dezembro: previsto'), findsOneWidget);
+    expect(find.text('Dezembro: a receber'), findsOneWidget);
     expect(tester.getRect(find.byType(CntChartItems)), box);
     semantics.dispose();
   });

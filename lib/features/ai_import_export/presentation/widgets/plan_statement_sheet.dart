@@ -232,7 +232,7 @@ class _PlanStageState extends State<_PlanStage> {
         const _RevertCard(),
       ]),
       PlanReadingFile(:final fileName) => column(1, [
-        _progress('Lendo o arquivo neste dispositivo', fileName, cancel: true),
+        _progress('Lendo o arquivo neste aparelho', fileName, cancel: true),
       ]),
       PlanPreviewing(:final fileName, :final mode) => column(1, [
         _progress(
