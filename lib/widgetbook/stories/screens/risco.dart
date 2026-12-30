@@ -238,6 +238,12 @@ const _positions = [
   ('PREV MULTI', '', AssetClass.previdenciaOutros, 12860.42),
 ];
 
+/// Só classe em carteira tem amostra e par de correlação.
+final _held = [
+  for (final cls in AssetClass.values)
+    if (_positions.any((position) => position.$3 == cls)) cls,
+];
+
 RiskMetric _metric(double value) => RiskMetric(n: 36, value: value);
 
 final _snapshot = PortfolioSnapshot(
@@ -280,7 +286,7 @@ final _snapshot = PortfolioSnapshot(
         volatility: _metric(14.2),
       ),
       rows: [
-        for (final (i, cls) in AssetClass.values.indexed)
+        for (final (i, cls) in _held.indexed)
           RiskRow(
             scope: 'class',
             key: cls.label,
@@ -299,8 +305,8 @@ final _snapshot = PortfolioSnapshot(
           ),
       ],
       pairs: [
-        for (final (i, a) in AssetClass.values.indexed)
-          for (final (j, b) in AssetClass.values.indexed)
+        for (final (i, a) in _held.indexed)
+          for (final (j, b) in _held.indexed)
             if (j > i)
               RiskPair(
                 scope: 'class',

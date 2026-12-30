@@ -304,8 +304,8 @@ class _DocumentsState extends State<_Documents> {
               credit,
               folder.market
                   ? {
-                      'common': folder.product == 'FIIs'
-                          ? 'FIIs · comum'
+                      'common': folder.fund
+                          ? '${folder.product} · comum'
                           : 'Operações comuns',
                       'day_trade': 'Day trade',
                     }

@@ -13,6 +13,7 @@ enum CntAreaPattern {
   checker,
   vertical,
   crossed,
+  diamond,
 }
 
 /// Tema dos gráficos, montado uma vez por tema em `CntTheme` e lido por
@@ -175,6 +176,7 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
     'Tesouro': [1, 3],
     'Renda Fixa': [6, 2, 2, 2],
     'Previdência / Outros': [3, 3],
+    'Fundos Listados': [5, 2, 1, 2],
   };
 
   static const classPattern = {
@@ -187,6 +189,7 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
     'Tesouro': CntAreaPattern.vertical,
     'Renda Fixa': CntAreaPattern.crossed,
     'Previdência / Outros': CntAreaPattern.solid,
+    'Fundos Listados': CntAreaPattern.diamond,
   };
 
   /// Cores dos indicadores do gráfico de preço, na linha e na legenda.

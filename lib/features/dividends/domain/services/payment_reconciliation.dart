@@ -294,7 +294,7 @@ PaymentReport reconcileIncome(
           ownerId: ledger.first.ownerId,
           date: day,
           group: TransactionGroup.renda,
-          type: asset == AssetClass.fiis
+          type: asset == AssetClass.fiis || asset == AssetClass.fundosListados
               ? TransactionType.rendimento
               : TransactionType.dividendo,
           ticker: ticker,

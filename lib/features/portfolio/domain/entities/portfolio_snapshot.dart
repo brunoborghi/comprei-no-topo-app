@@ -273,6 +273,7 @@ final class PortfolioSnapshot extends Equatable {
     AssetClass.acoesBr: 25.0,
     AssetClass.fiis: 25.0,
     AssetClass.etfs: 0,
+    AssetClass.fundosListados: 0,
     AssetClass.bdrs: 5.0,
     AssetClass.stocksEua: 15.0,
     AssetClass.cripto: 5.0,
