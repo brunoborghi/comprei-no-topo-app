@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -8,6 +10,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
@@ -173,6 +176,12 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         final inline = !widget.isMobile && box.maxWidth >= scaler.scale(580);
         final scroll =
             widget.isMobile || box.maxWidth < tiles.length * scaler.scale(184);
+        // Em área larga a telha para no limite, e a sobra fica à direita.
+        final gaps = CntSpace.x2 * (tiles.length - 1);
+        final share = math.min(
+          scaler.scale(CntStatStrip.itemMax),
+          (box.maxWidth - gaps) / tiles.length,
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -214,7 +223,9 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: CntSpace.x2,
-                children: [for (final tile in tiles) Expanded(child: tile)],
+                children: [
+                  for (final tile in tiles) SizedBox(width: share, child: tile),
+                ],
               ),
           ],
         );
@@ -238,7 +249,7 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
             children: [
               Wrap(
                 spacing: CntSpace.x2,
-                runSpacing: 8,
+                runSpacing: CntSpace.x2,
                 children: [
                   for (final spec in GlobalIndexSpec.catalog)
                     CntFilterChip(

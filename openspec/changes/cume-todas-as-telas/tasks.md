@@ -123,13 +123,13 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** conferir os de `test/features/market_news` e `ux_market_planning_wave_test.dart` (só os casos de mercado). Nasce `cume_mercado_test.dart`.
 - **Cuidado:** o tema das velas e "Opções do gráfico" são Categoria A. A página web das velas não ganha controle nem cor.
 
-- [ ] 8.1 Margem do sistema e refluxo. Cartões de referência e OHLCV com `maxItemWidth` (G-02).
-- [ ] 8.2 O temporizador de atualização é montado também na tela cheia do celular (ME-06). As velas não perdem altura nesse modo (ME-04).
-- [ ] 8.3 O título usa o nome de exibição do índice (ME-08). O preço da lista da carteira não encolhe (defeito de `pendencias.md`; o ajuste em `CntQuoteTile.row` vai por PR de fundamentos).
-- [ ] 8.4 Resumo acessível das velas (ME-19). Demais lacunas ME de acessibilidade e estados.
-- [ ] 8.5 Ordem da primeira dobra e altura das velas. **Dependem de M-04 e M-05:** só "Brasil no exterior" desce, e as velas ocupam a altura que sobra da janela, com mínimo de 460 e sem máximo em px.
-- [ ] 8.6 Roda do mouse e tela cheia sobre a moldura. **Dependem de M-06 e M-07.** Tocam a ponte das velas.
-- [ ] 8.7 História e `cume_mercado_test.dart` ativo. Conferir que as velas não são recriadas ao rolar.
+- [x] 8.1 Margem do sistema e refluxo. Cartões de referência e OHLCV com `maxItemWidth` (G-02).
+- [x] 8.2 O temporizador de atualização é montado também na tela cheia do celular (ME-06). As velas não perdem altura nesse modo (ME-04).
+- [x] 8.3 O título usa o nome de exibição do índice (ME-08). O preço da lista da carteira não encolhe (defeito de `pendencias.md`; o ajuste em `CntQuoteTile.row` vai por PR de fundamentos).
+- [x] 8.4 Resumo acessível das velas (ME-19). Demais lacunas ME de acessibilidade e estados.
+- [x] 8.5 Ordem da primeira dobra e altura das velas. **Dependem de M-04 e M-05:** só "Brasil no exterior" desce, e as velas ocupam a altura que sobra da janela, com mínimo de 460 e sem máximo em px.
+- [x] 8.6 Roda do mouse e tela cheia sobre a moldura. **Dependem de M-06 e M-07.** Tocam a ponte das velas.
+- [x] 8.7 História e `cume_mercado_test.dart` ativo. Conferir que as velas não são recriadas ao rolar.
 
 ## Onda 9. Panorama de mercado
 

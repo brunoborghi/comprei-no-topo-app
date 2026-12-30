@@ -4,9 +4,11 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
@@ -41,15 +43,19 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final t = context.cntText;
-      final count = box.maxWidth >= 720
-          ? 4
-          : box.maxWidth >= 540
-          ? 3
-          : box.maxWidth >= 276
-          ? 2
-          : 1;
-      final tile = (box.maxWidth - CntSpace.x2 * (count - 1)) / count;
+      final scaler = MediaQuery.textScalerOf(context);
       final items = BrazilReference.sections[section]!;
+      // Tantas telhas quantas couberem. A paginação some quando cabem todas.
+      final count = CntFlowGrid.columnsFor(
+        box.maxWidth,
+        minItemWidth: scaler.scale(CntQuoteTile.minWidth),
+        gap: CntSpace.x2,
+        maxColumns: items.length,
+      );
+      final tile = math.min(
+        scaler.scale(CntStatStrip.itemMax),
+        (box.maxWidth - CntSpace.x2 * (count - 1)) / count,
+      );
       final pages = (items.length / count).ceil();
       final current = math.min(page, pages - 1);
       final visible = items.skip(current * count).take(count);

@@ -2,9 +2,11 @@ import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_vie
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_session.dart';
@@ -35,8 +37,6 @@ class LiveMarketPortfolioChips extends StatefulWidget {
 }
 
 class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
-  /// Coluna da lista ao lado do gráfico.
-  static const _watchlist = 266.0;
   AssetClass? _classFilter;
   final _watchlistScroll = ScrollController();
 
@@ -59,6 +59,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
   Widget build(BuildContext context) {
     return BlocBuilder<PortfolioFeed, PortfolioView>(
       buildWhen: (prev, next) =>
+          prev.status != next.status ||
           prev.snapshot.assets != next.snapshot.assets ||
           prev.liveQuotes != next.liveQuotes,
       builder: (context, state) {
@@ -73,7 +74,15 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
             .toList(growable: false);
 
         final chart = widget.chart;
-        if (listed.isEmpty) return chart ?? const SizedBox.shrink();
+        // Carteira ainda em leitura não é carteira vazia: a lista guarda o lugar,
+        // e o gráfico não muda de largura quando ela chega.
+        final waiting =
+            state.snapshot.assets.isEmpty &&
+            (state.status == PortfolioLoadStatus.initial ||
+                state.status == PortfolioLoadStatus.loading);
+        if (listed.isEmpty && !waiting) {
+          return chart ?? const SizedBox.shrink();
+        }
 
         final classes = {for (final asset in listed) asset.assetClass};
         final selectedClass = classes.contains(_classFilter)
@@ -102,15 +111,31 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
         return LayoutBuilder(
           builder: (context, box) {
             final scaler = MediaQuery.textScalerOf(context);
-            if (chart != null && box.maxWidth >= scaler.scale(1130)) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            final least = BoxConstraints(minHeight: box.minHeight);
+            // A regra da coluna lateral do andaime de página.
+            if (chart != null &&
+                MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
+                scaler.scale(1) <= 1.3) {
+              final side = (box.maxWidth * .29).clamp(
+                CntPageScaffold.asideMin,
+                CntPageScaffold.asideMax,
+              );
+              // O gráfico dá a altura, e a lista rola dentro dela.
+              return Stack(
                 children: [
-                  Expanded(child: chart),
-                  const SizedBox(width: CntSpace.x8),
-                  SizedBox(
+                  ConstrainedBox(
+                    constraints: least,
+                    child: Padding(
+                      padding: EdgeInsets.only(right: side + CntSpace.x8),
+                      child: chart,
+                    ),
+                  ),
+                  Positioned(
                     key: const Key('live-market-watchlist'),
-                    width: scaler.scale(_watchlist),
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    width: side,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -121,68 +146,71 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                           runSpacing: CntSpace.x1,
                           children: [
                             heading,
-                            CntFilterMenu<AssetClass?>(
-                              tooltip: 'Filtrar carteira por classe',
-                              compact: true,
-                              options: {
-                                null: 'Todas as classes',
-                                for (final assetClass in classes)
-                                  assetClass: assetClass.label,
-                              },
-                              selected: selectedClass,
-                              active: selectedClass != null,
-                              onSelected: selectClass,
-                            ),
+                            if (!waiting)
+                              CntFilterMenu<AssetClass?>(
+                                tooltip: 'Filtrar carteira por classe',
+                                compact: true,
+                                options: {
+                                  null: 'Todas as classes',
+                                  for (final assetClass in classes)
+                                    assetClass: assetClass.label,
+                                },
+                                selected: selectedClass,
+                                active: selectedClass != null,
+                                onSelected: selectClass,
+                              ),
                           ],
                         ),
                         const SizedBox(height: CntSpace.x2),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 660),
-                          child: Scrollbar(
-                            controller: _watchlistScroll,
-                            child: ListView.builder(
-                              controller: _watchlistScroll,
-                              padding: const EdgeInsets.only(
-                                right: CntSpace.x2,
-                              ),
-                              shrinkWrap: true,
-                              itemCount: filtered.length,
-                              itemBuilder: (_, i) {
-                                final asset = filtered[i];
-                                return CntQuoteTile.row(
-                                  label: asset.ticker,
-                                  name: asset.name == asset.ticker
-                                      ? null
-                                      : asset.name,
-                                  price: asset.currentPrice > 0
-                                      ? asset.currentPrice
-                                      : null,
-                                  format: asset.currency == CurrencyCode.usd
-                                      ? CntFormat.usd
-                                      : CntFormat.brl,
-                                  change: asset.dailyChangePct,
-                                  freshness:
-                                      QuoteSessionClock.forTicker(
-                                            asset.ticker,
-                                            now,
-                                          ) ==
-                                          QuoteSession.closed
-                                      ? const CntFreshness.closed(
-                                          label: 'Fechado',
-                                          detail:
-                                              'Fora do pregão. A variação é a '
-                                              'do último.',
-                                        )
-                                      : null,
-                                  selected:
-                                      widget.selectedSymbol.toUpperCase() ==
-                                      asset.ticker.toUpperCase(),
-                                  onTap: () =>
-                                      widget.onSelectSymbol(asset.ticker),
-                                );
-                              },
-                            ),
-                          ),
+                        Expanded(
+                          child: waiting
+                              ? const _WatchlistSkeleton()
+                              : Scrollbar(
+                                  controller: _watchlistScroll,
+                                  child: ListView.builder(
+                                    controller: _watchlistScroll,
+                                    padding: const EdgeInsets.only(
+                                      right: CntSpace.x2,
+                                    ),
+                                    itemCount: filtered.length,
+                                    itemBuilder: (_, i) {
+                                      final asset = filtered[i];
+                                      return CntQuoteTile.row(
+                                        label: asset.ticker,
+                                        name: asset.name == asset.ticker
+                                            ? null
+                                            : asset.name,
+                                        price: asset.currentPrice > 0
+                                            ? asset.currentPrice
+                                            : null,
+                                        format:
+                                            asset.currency == CurrencyCode.usd
+                                            ? CntFormat.usd
+                                            : CntFormat.brl,
+                                        change: asset.dailyChangePct,
+                                        freshness:
+                                            QuoteSessionClock.forTicker(
+                                                  asset.ticker,
+                                                  now,
+                                                ) ==
+                                                QuoteSession.closed
+                                            ? const CntFreshness.closed(
+                                                label: 'Fechado',
+                                                detail:
+                                                    'Fora do pregão. A variação é a '
+                                                    'do último.',
+                                              )
+                                            : null,
+                                        selected:
+                                            widget.selectedSymbol
+                                                .toUpperCase() ==
+                                            asset.ticker.toUpperCase(),
+                                        onTap: () =>
+                                            widget.onSelectSymbol(asset.ticker),
+                                      );
+                                    },
+                                  ),
+                                ),
                         ),
                       ],
                     ),
@@ -194,7 +222,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (chart != null) ...[
-                  chart,
+                  ConstrainedBox(constraints: least, child: chart),
                   const CntDivider(gap: CntSpace.x6),
                 ],
                 Wrap(
@@ -204,27 +232,31 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                   runSpacing: CntSpace.x1,
                   children: [
                     heading,
-                    CntUnderlineTabs<AssetClass?>.labels(
-                      items: [
-                        (id: null, label: 'Todas'),
-                        for (final assetClass in classes)
-                          (id: assetClass, label: assetClass.label),
-                      ],
-                      selected: selectedClass,
-                      onChanged: selectClass,
-                    ),
+                    if (!waiting)
+                      CntUnderlineTabs<AssetClass?>.labels(
+                        items: [
+                          (id: null, label: 'Todas'),
+                          for (final assetClass in classes)
+                            (id: assetClass, label: assetClass.label),
+                        ],
+                        selected: selectedClass,
+                        onChanged: selectClass,
+                      ),
                   ],
                 ),
                 const SizedBox(height: CntSpace.x2),
-                MarketQuoteStrip(
-                  quotes: [
-                    for (final asset in filtered)
-                      (ticker: asset.ticker, change: asset.dailyChangePct),
-                  ],
-                  selectedSymbol: widget.selectedSymbol,
-                  nowUtc: now,
-                  onSelectSymbol: widget.onSelectSymbol,
-                ),
+                if (waiting)
+                  const _WatchlistSkeleton(rows: 1)
+                else
+                  MarketQuoteStrip(
+                    quotes: [
+                      for (final asset in filtered)
+                        (ticker: asset.ticker, change: asset.dailyChangePct),
+                    ],
+                    selectedSymbol: widget.selectedSymbol,
+                    nowUtc: now,
+                    onSelectSymbol: widget.onSelectSymbol,
+                  ),
               ],
             );
           },
@@ -232,6 +264,31 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
       },
     );
   }
+}
+
+/// O lugar da lista enquanto a carteira é lida pela primeira vez.
+class _WatchlistSkeleton extends StatelessWidget {
+  const _WatchlistSkeleton({this.rows = 6});
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) => CntAreaSkeleton.custom(
+    label: 'Carregando carteira',
+    child: ListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        for (var i = 0; i < rows; i++)
+          SizedBox(
+            height: context.cntDensity.rowMinHeight,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: CntSpace.x2),
+              child: CntBone(1, double.infinity),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class MarketQuoteStrip extends StatelessWidget {

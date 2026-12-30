@@ -22,6 +22,9 @@ class CntTradingViewChartImpl extends StatefulWidget {
     this.onMarker,
     this.onHoverBar,
     this.onChartClick,
+    this.onWheel,
+    this.onEscape,
+    this.title = 'Gráfico',
   });
 
   final CntTvChartData data;
@@ -31,6 +34,15 @@ class CntTradingViewChartImpl extends StatefulWidget {
   final ValueChanged<CntTvMarkerSpot?>? onMarker;
   final ValueChanged<CandleBarEntity?>? onHoverBar;
   final ValueChanged<CntTvClickPoint>? onChartClick;
+
+  /// A roda sobre o gráfico, em pixels. Sem Ctrl, ela é de quem está em volta.
+  final ValueChanged<double>? onWheel;
+
+  /// Esc com o foco dentro da página do gráfico.
+  final VoidCallback? onEscape;
+
+  /// Nome do quadro para o leitor de tela, na Web.
+  final String title;
 
   @override
   State<CntTradingViewChartImpl> createState() =>
@@ -126,6 +138,11 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
       } else if (type == 'click') {
         final pt = parseTvClickPoint(data);
         if (pt != null) widget.onChartClick?.call(pt);
+      } else if (type == 'wheel') {
+        final dy = parseTvWheel(data);
+        if (dy != null) widget.onWheel?.call(dy);
+      } else if (type == 'escape') {
+        widget.onEscape?.call();
       }
     } catch (_) {
       // Ignore malformed bridge messages.
