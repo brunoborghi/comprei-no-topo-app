@@ -33,6 +33,7 @@ const explorarScreens = <ScreenStory>[
     ScreenState('Pronto', _search),
     ScreenState('Carregando', _searchLoading),
     ScreenState('Vazio', _searchEmpty),
+    ScreenState('Filtro sem resultado', _searchNone),
     ScreenState('Falha', _searchFailed),
     ScreenState('Dado antigo', _searchStale),
     ScreenState('Lista parcial', _searchPartial),
@@ -76,6 +77,8 @@ const _pair = ['PETR4', 'WEGE3', 'NUBR3'];
 Widget _search(BuildContext _) => _story('buscador', _Feed.ready);
 Widget _searchLoading(BuildContext _) => _story('buscador', _Feed.loading);
 Widget _searchEmpty(BuildContext _) => _story('buscador', _Feed.empty);
+Widget _searchNone(BuildContext _) =>
+    _story('buscador', _Feed.ready, ticker: 'XYZW9');
 Widget _searchFailed(BuildContext _) => _story('buscador', _Feed.failed);
 Widget _searchStale(BuildContext _) => _story('buscador', _Feed.stale);
 Widget _searchPartial(BuildContext _) => _story('buscador', _Feed.partial);
@@ -110,13 +113,18 @@ Widget _alertsFailed(BuildContext _) => _story('alertas', _Feed.failed);
 Widget _alertsStale(BuildContext _) => _story('alertas', _Feed.stale);
 Widget _alertsOffline(BuildContext _) => _story('alertas', _Feed.offline);
 
-Widget _story(String tab, _Feed feed, {List<String> compared = const []}) =>
-    _ExploreStory(
-      key: ValueKey((tab, feed, compared.length)),
-      tab: tab,
-      feed: feed,
-      compared: compared,
-    );
+Widget _story(
+  String tab,
+  _Feed feed, {
+  List<String> compared = const [],
+  String? ticker,
+}) => _ExploreStory(
+  key: ValueKey((tab, feed, compared.length, ticker)),
+  ticker: ticker,
+  tab: tab,
+  feed: feed,
+  compared: compared,
+);
 
 class _ExploreStory extends StatefulWidget {
   const _ExploreStory({
@@ -124,9 +132,13 @@ class _ExploreStory extends StatefulWidget {
     required this.tab,
     required this.feed,
     required this.compared,
+    this.ticker,
   });
 
   final String tab;
+
+  /// O que já chega digitado na busca.
+  final String? ticker;
   final _Feed feed;
   final List<String> compared;
 
@@ -215,6 +227,7 @@ class _ExploreStoryState extends State<_ExploreStory> {
           backgroundColor: context.cnt.canvas,
           body: ExplorePage(
             initialTab: widget.tab,
+            initialTicker: widget.ticker,
             createCatalog: _catalog,
             createComparison: () => ExploreComparisonBloc(
               CompareSecurities(LoadExploreProfiles(_quotes), const _Reports()),

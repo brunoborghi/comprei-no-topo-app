@@ -27,6 +27,7 @@ const impostoScreens = <ScreenStory>[
     ScreenState('Falha', _failed),
     ScreenState('Falha ao trocar de ano', _yearFailed),
     ScreenState('Ano sem apuração mensal', _plain),
+    ScreenState('Sem DARF a pagar', _settled),
     ScreenState('Sem conexão', _offline),
     ScreenState('Valores ocultos', _ready, masked: true),
   ]),
@@ -40,6 +41,7 @@ Widget _failed(BuildContext _) => const TaxStory(state: TaxStoryState.failed);
 Widget _yearFailed(BuildContext _) =>
     const TaxStory(state: TaxStoryState.yearFailed);
 Widget _plain(BuildContext _) => const TaxStory(state: TaxStoryState.plain);
+Widget _settled(BuildContext _) => const TaxStory(state: TaxStoryState.settled);
 Widget _offline(BuildContext _) => const TaxStory(state: TaxStoryState.offline);
 
 enum TaxStoryState {
@@ -49,6 +51,9 @@ enum TaxStoryState {
   failed,
   yearFailed,
   plain,
+
+  /// A guia de dezembro já foi paga.
+  settled,
   offline,
 }
 
@@ -124,7 +129,13 @@ class _Reports implements TaxReportRepository {
       return Future.value(const Err(NetworkFailure()));
     }
     return Future.value(
-      Success(_report(year ?? 2025, plain: state == TaxStoryState.plain)),
+      Success(
+        _report(
+          year ?? 2025,
+          plain: state == TaxStoryState.plain,
+          settled: state == TaxStoryState.settled,
+        ),
+      ),
     );
   }
 
@@ -148,8 +159,8 @@ class _Reports implements TaxReportRepository {
       );
 }
 
-TaxReport _report(int year, {bool plain = false}) {
-  final fields = _payload(year);
+TaxReport _report(int year, {bool plain = false, bool settled = false}) {
+  final fields = _payload(year, settled: settled);
   if (plain) {
     fields
       ..remove('calendar')
@@ -214,7 +225,7 @@ TaxFields _settlement({
   'provisional': false,
 };
 
-TaxFields _payload(int year) {
+TaxFields _payload(int year, {bool settled = false}) {
   const sales = [2, 0, 3, 1, 0, 2, 0, 0, 1, 4, 0, 2];
   const amounts = [
     18450.0,
@@ -333,7 +344,12 @@ TaxFields _payload(int year) {
         idle[1],
         idle[2],
       ],
-      _settlement(withheld: 1.37, creditUsed: 1.37, principal: 662.72),
+      _settlement(
+        withheld: 1.37,
+        creditUsed: 1.37,
+        principal: 662.72,
+        paid: settled ? 662.72 : null,
+      ),
     ),
   };
   num sum(List<TaxFields> rows, String key) =>
