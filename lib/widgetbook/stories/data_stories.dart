@@ -1227,6 +1227,31 @@ final dataStories = <CatalogStory>[
           ),
         ),
         (
+          'Linha com preço longo: o nome cede o espaço',
+          const SizedBox(
+            width: 320,
+            child: Column(
+              children: [
+                CntQuoteTile.row(
+                  label: 'BTC',
+                  name: 'Bitcoin negociado em reais',
+                  price: 523480,
+                  change: -2.1,
+                  onTap: storyNoop,
+                ),
+                CntQuoteTile.row(
+                  label: 'BRK.A',
+                  name: 'Berkshire Hathaway Inc. Class A',
+                  price: 742150.25,
+                  format: CntFormat.usd,
+                  change: .4,
+                  onTap: storyNoop,
+                ),
+              ],
+            ),
+          ),
+        ),
+        (
           'Ficha',
           storyRow(const [
             CntQuoteTile.chip(label: 'PETR4', change: 1.24, onTap: storyNoop),

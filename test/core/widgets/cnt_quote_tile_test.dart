@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,6 +110,66 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(CntQuoteTile)).height, 44);
+  });
+
+  testWidgets('Na linha, o preço longo não encolhe e o nome cede', (
+    tester,
+  ) async {
+    const name = 'Um nome de empresa comprido o bastante para faltar espaço';
+    for (final (price, format) in [
+      (38.42, CntFormat.brl),
+      (523480.0, CntFormat.brl),
+      (742150.25, CntFormat.usd),
+      (131420.55, (double value) => '${CntFormat.decimal(value)} pts'),
+    ]) {
+      // A lista ao lado do gráfico, nos seus dois limites, e a janela de 390.
+      for (final width in [320.0, 358.0, 392.0]) {
+        await tester.pumpWidget(
+          cntApp(
+            CntQuoteTile.row(
+              label: 'BRK.A',
+              name: name,
+              price: price,
+              format: format,
+              change: -12.34,
+              sparkline: const ColoredBox(color: Colors.blue),
+              onTap: () {},
+            ),
+            privacy: privacy,
+            width: width,
+          ),
+        );
+        final reason = '${format(price)} em $width';
+        expect(tester.takeException(), isNull, reason: reason);
+        final text = find.text(format(price));
+        final t = tester.element(text).cntText;
+        expect(tester.widget<Text>(text).textSpan!.style!.fontSize, 20);
+        expect(t.kpiSm.fontSize, 20);
+        // O retângulo na tela traz a escala do `FittedBox`.
+        expect(
+          tester.getRect(text).size,
+          within<Size>(
+            distance: .01,
+            from: tester.renderObject<RenderBox>(text).size,
+          ),
+          reason: reason,
+        );
+        final row = tester.getRect(find.byType(CntQuoteTile));
+        expect(
+          tester.getRect(text).right,
+          moreOrLessEquals(row.right - CntSpace.x3, epsilon: .5),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.text(name), matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isTrue, reason: reason);
+        expect(
+          tester.getRect(find.text('BRK.A')).width,
+          greaterThan(30),
+          reason: 'O código continua à vista',
+        );
+      }
+    }
   });
 
   testWidgets('O ponto ao vivo faz uma onda por atualização', (tester) async {

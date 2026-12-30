@@ -31,10 +31,8 @@ class _CerradoNotesState extends State<_CerradoNotes> {
         empty: notes.summary?.cerradoAllocations.isEmpty ?? true,
         rows: notes.rows,
         dirty: notes.dirty,
-        saving: notes.saving,
         notesStatus: notes.notesStatus,
         writeStatus: notes.writeStatus,
-        canSave: notes.canSave,
         canImport: notes.canImport,
         failure: notes.failure,
       );
@@ -70,21 +68,6 @@ class _CerradoNotesState extends State<_CerradoNotes> {
             CntButton.ghost(
               label: 'Redefinir notas para 5',
               onPressed: () => bloc.add(const CerradoNotesReset()),
-            ),
-          if (dirty)
-            CntButton.quiet(
-              onPressed: () => bloc.add(const CerradoEditCancelled()),
-              label: 'Cancelar edição',
-            ),
-          if (dirty || state.saving)
-            CntButton(
-              label: 'Salvar notas',
-              icon: LucideIcons.check,
-              loading: state.saving,
-              loadingLabel: 'Salvando…',
-              onPressed: state.canSave && widget.enabled
-                  ? () => bloc.add(const CerradoSaveRequested())
-                  : null,
             ),
           if (state.writeStatus == CerradoWriteStatus.saved && !dirty)
             const CntBadge(
@@ -241,4 +224,90 @@ class _CerradoNotesState extends State<_CerradoNotes> {
       ),
     );
   }
+}
+
+/// "Cancelar edição" e "Salvar notas", presas ao pé da tela durante a edição.
+class _NotesActions extends StatelessWidget {
+  const _NotesActions({required this.enabled, required this.showFailure});
+  final bool enabled;
+
+  /// Fora da aba das notas, o motivo da falha não está à vista em outro lugar.
+  final bool showFailure;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<RiskCerradoBloc>();
+    final (dirty, saving, canSave, failure) = context.select(
+      (RiskCerradoBloc bloc) => (
+        bloc.state.dirty,
+        bloc.state.saving,
+        bloc.state.canSave,
+        bloc.state.failure,
+      ),
+    );
+    final save = CntButton(
+      label: 'Salvar notas',
+      icon: LucideIcons.check,
+      loading: saving,
+      loadingLabel: 'Salvando…',
+      onPressed: canSave && enabled
+          ? () => bloc.add(const CerradoSaveRequested())
+          : null,
+    );
+    final bar = CntActionBar(
+      primary: save,
+      // Durante o envio, só há o que cancelar se outra nota mudou.
+      secondary: CntButton.quiet(
+        label: 'Cancelar edição',
+        onPressed: dirty ? () => bloc.add(const CerradoEditCancelled()) : null,
+      ),
+    );
+    if (!showFailure || failure == null) return bar;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        CntNotice(type: CntNoticeType.error, message: failure.message),
+        bar,
+      ],
+    );
+  }
+}
+
+/// As ações das duas edições abertas, uma embaixo da outra. O nome da aba separa
+/// as que têm o mesmo texto.
+class _BothEdits extends StatelessWidget {
+  const _BothEdits({required this.edits});
+
+  /// A edição da aba aberta vem primeiro.
+  final List<({_Tab tab, Widget actions})> edits;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CntSpace.x3,
+    children: [
+      for (final (i, edit) in edits.indexed) ...[
+        if (i > 0) const CntDivider(),
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x2,
+            children: [
+              Text(
+                _riskTabs.firstWhere((tab) => tab.id == edit.tab).label,
+                style: context.cntText.labelStrong,
+              ),
+              edit.actions,
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
 }

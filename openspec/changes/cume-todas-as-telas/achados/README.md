@@ -119,7 +119,7 @@ Uma linha por escolha feita sem decisão escrita, ou que desvia de uma decisão.
 | 7 | Correlação: par com as amostras em 1440 e 1920, três blocos em 2560. Limite entre lista e grade conta uma coluna a menos | Regra anterior |
 | 7 | Amostras abertas e em páginas ao lado da correlação. Sozinhas, fechadas | Sempre fechadas |
 | 7 | Soma das metas é região viva no fim do card | Rodapé preso (D4), que depende de `lib/core` **Fechado em 15b.4: rodapé preso durante a edição.** |
-| 7 | "Cancelar" e "Salvar notas" ficaram no cabeçalho | Rodapé (RI-18), que pede `MODIFIED` |
+| 7 | "Cancelar" e "Salvar notas" ficaram no cabeçalho | Rodapé (RI-18), que pede `MODIFIED` **Fechado na onda 16: rodapé preso durante a edição (`onda-16-g.md`).** |
 | 7 | Um título para falha de leitura e de gravação das notas | Dois títulos, com o estado separando |
 | 8 | Altura mínima das velas é 460 também com RSI ou MACD. Era 540 | 540 com indicadores. M-05 não distingue **R-09: 540 com indicadores.** |
 | 8 | "Brasil no exterior" passa de quatro colunas para quantas couberem. Há mais consultas | Manter quatro |
@@ -213,9 +213,9 @@ O arquivo vem do achado quando ele cita. Onde está "busca", o achado não cita 
 | V-01 no núcleo | 6 | Em parte. Os cartões dizem "A receber". Gráficos e grade de `lib/core` dizem "Anunciado" e "Previsto" |
 | 7.5 | 7 | Metade. O nome mudou. A frase da Correlação depende de `lib/core` (RI-12) **Fechada em 15b.3.** |
 | 7.6 | 7 | Metade. Falta o rodapé preso para a soma das metas (RI-27, D4) **Fechada em 15b.4.** |
-| RI-18 | 7 | Aberta. Depende de `MODIFIED` e do rodapé preso **O rodapé já existe. As ações continuam no cabeçalho, e a especificação descreve isso. Ver `onda-16-b.md`.** |
+| RI-18 | 7 | Aberta. Depende de `MODIFIED` e do rodapé preso **Fechado na onda 16: ações no rodapé e `MODIFIED` escrito. Ver `onda-16-g.md`.** |
 | D7, "Metas salvas" | 7 | Aberta. O texto vem de `portfolio_commands.dart` **Fechada em 15b.11.** |
-| ME-09 | 8 | Em parte. A coluna cresceu. Preço longo em 1440 ainda sai menor |
+| ME-09 | 8 | Em parte. A coluna cresceu. Preço longo em 1440 ainda sai menor **Fechado na onda 16: ver `onda-16-g.md`.** |
 | ME-11 | 8 | Aberta. 460 e 380 seguem escritos na tela |
 | ME-17 | 8 | Em parte. Datas em `CntFormat`. Volume e índice não |
 | ME-20 | 8 | Aberta. Não corrigido nem investigado |
