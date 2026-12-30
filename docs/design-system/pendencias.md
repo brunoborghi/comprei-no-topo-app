@@ -139,10 +139,12 @@ A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura t
 - Frase da Correlação só com a leitura ligada ou com uma célula em foco.
 - Busca sem borda na barra de comandos.
 - "Salvando…" preso em Produtos sem código. Projeção e Magic Number da Independência fora do `build`. Projeção com valores ocultos sem ano e sem meta.
-- Sobra em 2560 na Visão geral: "Renda passiva" e "Risco" lado a lado, com "Risco" logo depois da renda em Fundamentos (R-20).
+- Sobra em 2560 na Visão geral: "Renda passiva" e "Risco" lado a lado, com "Risco" logo depois da renda em Fundamentos (R-20). O par só se forma quando os dois cards mostram os nomes completos e a ação na linha do título (R-28).
 - Sobras em 2560 no Imposto de Renda: registros em duas colunas (R-23) e a conta aberta ao lado do gráfico (R-22).
 - Sobras em 2560 na Independência: "Renda da carteira" embaixo de "Resultado" (R-22), Magic Number em 3 + 2 (R-26) e falha no meio da tela (R-24).
-- Sobras de 2560 (R-21 a R-27): colunas do Explorar que crescem juntas, marco da Travessia até 680, cartões de índice na linha toda, títulos do Focus na mesma altura, "Proventos por classe" ao lado dos gráficos e falha de Meus ativos no meio da tela.
+- Sobras de 2560 (R-23 a R-27): colunas do Explorar que crescem juntas, marco da Travessia até 680, cartões de índice na linha toda, títulos do Focus na mesma altura e falha de Meus ativos no meio da tela.
+- Falha do Extrato e de Risco e metas com título de página (R-30). Em Proventos o título segue o de seção, porque as abas continuam à vista.
+- Legenda "A receber" repetida na Visão geral e estado `CntStatus.announced`, igual a `expected` (R-31).
 - Os defeitos marcados como fechados na tabela "Defeitos e alvos não atingidos".
 
 ### 1. Pedidos ao núcleo não atendidos
@@ -179,6 +181,8 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 37 | `CntReturnsTable` | Largura máxima da faixa interna | Pendências |
 | 38 | `CntVoice.newSummit` | Título e apoio separados | Um texto só |
 | 39 | `CntAllocationBar` | Esqueleto do modo `compact` | Meus ativos desenha o próprio |
+| — | `CntDataRow` | Seta sempre montada, só com a opacidade mudando. Hoje ela entra e sai no realce e refaz o layout da página | Fica para a mudança `cume-movimento`, tarefa 3.7 (R-32) |
+| — | `CntPageScaffold` com coluna lateral | Uma camada de pintura por seção. Hoje todas são pintadas a cada quadro da rolagem | Fica para a mudança `cume-movimento`, tarefa 3.8 (R-32) |
 | — | `CntFormat.brlCompact` | Duas casas | `exploreMarketCap` cobre a falta no Explorar |
 
 Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b, e o 9 e o 31, na 16. O 14 ("Desvio", V-02) e o 15 ("A receber", V-01) foram fechados na onda 16 ([16-f](../../openspec/changes/cume-todas-as-telas/achados/onda-16-f.md)). O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
@@ -205,7 +209,7 @@ Estão no app e valem até resposta em contrário. A lista completa, com a alter
 | Raio-X | "Queda máxima" com a ressalva mensal. Uma só nova tentativa por falha do perfil. Falha de rede aparece como falha, e não como "Análise indisponível". Uma casa nos seis quadros de resultados |
 | Registro e Produtos | Campo vazio cobrado só ao enviar. Pares de campos desfeitos, menos quantidade e preço, curva e taxa. Ação no fim do formulário. Sem aviso próprio de conexão. Salvar com a lista sem ler não é bloqueado |
 | Proventos e Extrato | Lado a lado a partir de 960 e, no Extrato, de 1200. "Frequência e média" aberta ao lado da grade. Rosca com a lista da tela. Valor unitário com as mesmas casas em todas as linhas. `CntDelta` só no valor principal |
-| Risco e metas | Par da Correlação com as amostras em 1440 e 1920, três blocos em 2560. Volatilidade em cima de Retorno ajustado ao risco sempre que o card fica ao lado do medidor (fechado na onda 16, R-21). "Maiores exposições" segue com cinco posições, e a sobra embaixo dela fica. Amostras abertas ao lado da Correlação. Soma das metas no rodapé só durante a edição; sem edição, no fim do card. Ações das notas no rodapé durante a edição (fechado na onda 16, RI-18). Com metas e notas em edição, as duas ações no rodapé, a da aba aberta primeiro. Um título para as duas falhas das notas |
+| Risco e metas | Par da Correlação com as amostras em 1440 e 1920, três blocos em 2560. Volatilidade em cima de Retorno ajustado ao risco sempre que o card fica ao lado do medidor (fechado na onda 16, R-21). "Maiores exposições" segue com cinco posições, e a sobra embaixo dela fica. Amostras abertas ao lado da Correlação. Soma das metas no rodapé só durante a edição; sem edição, no fim do card. Ações das notas no rodapé durante a edição (fechado na onda 16, RI-18). Com metas e notas em edição, as duas ações no rodapé, a da aba aberta primeiro. "Redefinir notas para 5" e "Salvo" no cabeçalho. "Cancelar edição" desabilitado durante o envio (as três aceitas em 30/12/2026, R-33). Um título para as duas falhas das notas |
 | Mercado | "Brasil no exterior" com quantas colunas couberem, o que aumenta as consultas. Tela cheia sem acionar a do navegador |
 | Panorama | Divisão por seção. Títulos do Focus fora de `CntSectionCard`. Tabela do Tesouro com páginas |
 | Explorar | Larguras mínimas 299, 216, 269 e 520. Tabela com texto grande quando a área comporta. Liquidez com uma casa. Valor de mercado com a unidade automática |
@@ -218,6 +222,8 @@ Estão no app e valem até resposta em contrário. A lista completa, com a alter
 | Catálogo e testes | Inventário do Material regravado com os controles de `lib/app` e do catálogo. Uma prancha por componente, com as variantes nela |
 
 **Pergunta que a R-11 deixou.** A barra e a legenda das metas param em 392. Em 1440 a tabela não chega a 860, a legenda fica em cima, com o aporte ao lado, e sobra espaço à direita. O que entra ali, se algo entrar, está por decidir.
+
+**Sobra aberta em Proventos.** Em 2560, "Proventos por classe" divide a linha com "Maiores pagadores", bem mais alto, e sobram cerca de 270 px embaixo dele. O arranjo com mensais, anuais e classes lado a lado foi feito e desfeito (R-29): tirava o nome de parte dos meses do gráfico mensal e aumentava o vazio embaixo dele. Falta outra saída.
 
 ### 3. Possíveis defeitos antigos não corrigidos
 

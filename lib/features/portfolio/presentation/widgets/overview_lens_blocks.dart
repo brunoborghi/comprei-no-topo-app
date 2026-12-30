@@ -35,6 +35,20 @@ enum OverviewBlock {
   bool _pairsWith(OverviewBlock next) =>
       isChart && next.isChart || isStrip && next.isStrip;
 
+  /// Menor card em que uma faixa de três indicadores os mostra com o nome inteiro
+  /// e a ação fica na linha do título. Medido no card, com texto em 1,0.
+  static const threeWide = 840.0;
+
+  /// O mesmo com quatro indicadores: "Renda passiva" na Técnica.
+  static const fourWide = 1072.0;
+
+  /// O mínimo de cada card do par de faixas: o maior entre os dois da visão, no
+  /// múltiplo de 8 acima. `cume_visao_geral_test` mede os cards e confere.
+  static double stripWidth(CntLens lens) => switch (lens) {
+    CntLens.price => fourWide,
+    CntLens.business => threeWide,
+  };
+
   /// As linhas da página, na ordem de leitura: um bloco sozinho ou um par de
   /// vizinhos, de gráficos ou de faixas de indicadores.
   static List<List<OverviewBlock>> rows(List<OverviewBlock> order) {
@@ -165,11 +179,12 @@ class _Reordered extends StatelessWidget {
               card(row.single)
             else
               CntFlowGrid(
-                // A largura em que um gráfico chega à altura cheia. As faixas de
-                // indicadores usam a mesma.
-                minItemWidth:
-                    CntChartTheme.wideWidth +
-                    2 * context.cntDensity.cardPadding,
+                // Um gráfico precisa da largura em que chega à altura cheia. Uma
+                // faixa de indicadores, da que mostra os nomes inteiros.
+                minItemWidth: row.first.isStrip
+                    ? OverviewBlock.stripWidth(lens)
+                    : CntChartTheme.wideWidth +
+                          2 * context.cntDensity.cardPadding,
                 maxColumns: 2,
                 gap: gap,
                 children: [for (final block in row) card(block)],

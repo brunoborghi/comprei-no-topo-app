@@ -1,17 +1,27 @@
 ## ADDED Requirements
 
 ### Requirement: Proventos e Extrato na largura toda
-Proventos e Extrato MUST ocupar a largura inteira da área útil e refluir pela largura da área. A faixa de indicadores MUST respeitar a largura máxima por item. Em áreas largas, os proventos mensais, os anuais e os por classe MUST dividir a linha em três partes iguais, com a rosca acima da legenda, e os maiores pagadores MUST ocupar a linha seguinte inteira. A tabela do Extrato MUST esticar até a margem direita.
+Proventos e Extrato MUST ocupar a largura inteira da área útil e refluir pela largura da área. A faixa de indicadores MUST respeitar a largura máxima por item. O gráfico mensal de Proventos MUST dividir a linha com o bloco vizinho em áreas largas, em vez de ocupar a linha sozinho. A tabela do Extrato MUST esticar até a margem direita.
 
 #### Scenario: Proventos em 2560
 - **WHEN** Proventos é exibido numa janela de 2560 px
-- **THEN** os proventos mensais, os anuais e os por classe dividem a linha em três partes iguais
-- **AND** os maiores pagadores ocupam a linha seguinte, de margem a margem
+- **THEN** o gráfico mensal divide a linha com o bloco seguinte
 - **AND** os indicadores ficam alinhados à esquerda, sem se espalhar
 
 #### Scenario: Extrato em 2560
 - **WHEN** o Extrato é exibido numa janela de 2560 px
 - **THEN** a tabela "Realizados" vai da margem esquerda à direita da área útil
+
+### Requirement: Falha da carteira no Extrato
+Quando a leitura da carteira falha e não há dado a mostrar, a mensagem de falha MUST ficar no meio da área da página, com o título no tamanho de página e a ação de tentar de novo. Em Proventos, onde as abas continuam à vista, o título MUST ficar no tamanho de seção.
+
+#### Scenario: Falha sem dado na tela
+- **WHEN** o Extrato é aberto e a leitura da carteira falha
+- **THEN** a mensagem aparece no meio da área da página, com título de página e "Tentar de novo"
+
+#### Scenario: Falha em Proventos
+- **WHEN** Proventos é aberto e a leitura da carteira falha
+- **THEN** as abas continuam à vista, e a mensagem usa o título de seção
 
 ### Requirement: Extrato vazio com ação
 O Extrato sem registros MUST mostrar o vazio com o motivo e uma ação. Com filtro aplicado, a ação MUST limpar o filtro. Sem nenhum registro, a ação MUST levar ao registro.
@@ -49,6 +59,7 @@ O provento ainda não pago MUST se chamar `A receber` em toda tela que o mostra,
 - **GIVEN** uma carteira com pagamentos ainda não feitos
 - **WHEN** a pessoa abre a Visão geral ou a Independência financeira
 - **THEN** o cartão `Próximos proventos` sem um crédito em destaque diz `Total a receber`
+- **AND** o indicador `Proventos a receber` da Visão geral não repete o nome na legenda
 - **AND** a renda da carteira na Independência separa `Recebido em 12 meses` de `A receber`
 
 ## MODIFIED Requirements

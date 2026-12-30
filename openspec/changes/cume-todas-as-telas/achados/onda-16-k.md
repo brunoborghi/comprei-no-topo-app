@@ -2,6 +2,8 @@
 
 Aplica a R-20 (30/12/2026).
 
+**Mudou depois:** o mínimo do par deixou de ser o dos gráficos, e em 1920 com a barra aberta os dois empilham (R-28, `onda-16-l.md`).
+
 ## O que mudou
 
 - **Lado a lado.** "Renda passiva" e "Risco" formam par como os gráficos vizinhos: mesma `CntFlowGrid`, mesmo mínimo (720 mais o preenchimento) e mesma altura. Nenhuma medida nova.

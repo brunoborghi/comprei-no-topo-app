@@ -24,7 +24,6 @@ enum CntStatus {
   saved('Salvo', CntTone.positive, CntBadgeVariant.dot),
   expected('A receber', CntTone.info, CntBadgeVariant.outline),
   estimated('Estimado', CntTone.info, CntBadgeVariant.outline),
-  announced('A receber', CntTone.info, CntBadgeVariant.outline),
   pending('Pendente', CntTone.warning, CntBadgeVariant.soft),
   toCheck('A conferir', CntTone.warning, CntBadgeVariant.soft),
   partial('Parcial', CntTone.warning, CntBadgeVariant.soft),

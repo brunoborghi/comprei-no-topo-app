@@ -352,7 +352,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 | Anatomia | Ponto ou ícone opcional (12) e rótulo em `caption` de peso 600. Altura 20, preenchimento 6, raio `tag` |
 | Tons | `neutral`, `brand`, `positive`, `negative`, `warning`, `info` |
 | Variantes | `soft` (fundo `*Soft`, texto na cor), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
-| Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "A receber", "Vencida"). A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
+| Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "A receber", "Vencida"). O provento ainda não pago tem um só estado, `expected`. A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
 | Substitui | `CntStatusText` (escolhe cor por palavra em português, `cnt_primitives.dart:548`, sem nenhum uso), `QuoteStatusText`, o selo de curva (`security_raiox_pane_layout.dart:221`), o selo "n destaques" (`explore_page_comparison_cards.dart:137`), "Usar" (`quick_composer_sheet_standard.dart:389`), "Sem diferença" (`tax_ledger.dart:379`), a situação no extrato (`statement_widgets.dart:445`), "Salvo" (`risk_cerrado_page_notes.dart:104`) |
 
 Mapa de estados do domínio para tom:

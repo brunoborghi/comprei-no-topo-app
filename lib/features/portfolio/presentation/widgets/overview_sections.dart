@@ -192,7 +192,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
           : noProjection
           ? const Text('Projeção indisponível')
           : announcedOnly
-          ? const Text('A receber')
+          ? null
           : Wrap(
               spacing: CntSpace.x1,
               children: [

@@ -46,6 +46,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
     );
     return CntSectionCard(
       title: 'Risco',
+      minInlineWidth: OverviewBlock.threeWide,
       action: CntActionLink(
         label: 'Ver risco',
         onTap: () => context.go(AppDestination.risco.path),

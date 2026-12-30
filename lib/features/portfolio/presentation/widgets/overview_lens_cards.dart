@@ -424,6 +424,7 @@ class OverviewIncomeCard extends StatelessWidget {
         );
     return CntSectionCard(
       title: 'Renda passiva',
+      minInlineWidth: OverviewBlock.threeWide,
       action: _toIncome(context),
       child: CntStatStrip(
         maxItemWidth: CntStatStrip.itemMax,

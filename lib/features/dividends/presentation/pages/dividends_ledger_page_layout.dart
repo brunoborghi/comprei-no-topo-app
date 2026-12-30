@@ -5,8 +5,8 @@ abstract final class _Reflow {
   /// Comparativo anual ao lado das classes, em 8 + 4.
   static const pair = 1040.0;
 
-  /// Mensais, anuais e classes em 4 + 4 + 4, com os pagadores na linha toda. O
-  /// valor é o de quando os pagadores ficavam em oito colunas.
+  /// Mensais e anuais em 6 + 6, classes e pagadores em 4 + 8. É a área em que
+  /// oito colunas ainda guardam a tabela de pagadores completa.
   static const full =
       (DividendPayersCard.tableMax + CntSpace.x10) * 3 / 2 + CntSpace.x6;
 
@@ -52,7 +52,10 @@ extension _Layout on _DividendsLedgerViewState {
                   tabs: statement ? null : _pageTabs(),
                   controls: statement ? null : _pageYear(),
                   status: CntPageStatus.error,
-                  error: const PortfolioReadFailure(),
+                  error: PortfolioReadFailure(
+                    // Em Proventos as abas continuam à vista.
+                    size: statement ? CntStateSize.page : CntStateSize.section,
+                  ),
                   body: const [],
                 );
               }
@@ -185,11 +188,7 @@ extension _Layout on _DividendsLedgerViewState {
                         monthlyBars: monthlyBars,
                         isMasked: isMasked,
                       ),
-                      classes: _buildClassIncomeCard(
-                        context,
-                        summary,
-                        inThirds: area >= _Reflow.full,
-                      ),
+                      classes: _buildClassIncomeCard(context, summary),
                       payers: _payersCard(
                         context,
                         summary: summary,
@@ -275,24 +274,22 @@ extension _Layout on _DividendsLedgerViewState {
     required Widget classes,
     required Widget payers,
   }) {
-    if (area >= _Reflow.full) {
-      return [
+    Widget pair(List<int> flexes, Widget first, Widget second) =>
         CntEqualHeightRow(
           gap: CntSpace.x6,
-          flexes: const [4, 4, 4],
-          children: [monthly, annual, classes],
-        ),
-        payers,
+          flexes: flexes,
+          children: [first, second],
+        );
+    if (area >= _Reflow.full) {
+      return [
+        pair(const [6, 6], monthly, annual),
+        pair(const [4, 8], classes, payers),
       ];
     }
     return [
       monthly,
       if (area >= _Reflow.pair)
-        CntEqualHeightRow(
-          gap: CntSpace.x6,
-          flexes: const [8, 4],
-          children: [annual, classes],
-        )
+        pair(const [8, 4], annual, classes)
       else ...[
         annual,
         classes,

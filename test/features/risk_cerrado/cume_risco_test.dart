@@ -597,6 +597,18 @@ void main() {
     expect(find.text('Diversificação'), findsOneWidget);
   });
 
+  testWidgets('A falha fica no meio, com título grande', (tester) async {
+    final failed = riscoScreens.single.states.singleWhere(
+      (state) => state.name == 'Falha',
+    );
+    for (final width in cumeWidths) {
+      await showCume(tester, Builder(builder: failed.builder), _at(width));
+      await tester.pump(const Duration(seconds: 1));
+      expectPageFailure(tester, '$width');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   for (final (name, stale, offline) in [
     ('Dado antigo', true, false),
     ('Dado antigo sem conexão', true, true),

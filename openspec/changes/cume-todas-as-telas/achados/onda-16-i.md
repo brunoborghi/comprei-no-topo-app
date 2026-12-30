@@ -2,6 +2,8 @@
 
 30/12/2026. Respostas R-21 (Proventos), R-23 (Explorar e Travessia), R-24 (Meus ativos), R-25 e R-27. Medidas tiradas de captura ou de teste, com os dados do catálogo. Nenhum número novo.
 
+**Desfeito depois:** o arranjo de Proventos voltou ao anterior (R-29, `onda-16-l.md`).
+
 ## O que mudou
 
 | Tela | Antes, em 2560 | Agora |

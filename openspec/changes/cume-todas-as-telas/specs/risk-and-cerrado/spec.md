@@ -8,6 +8,13 @@ Com a carteira vazia, toda aba de Risco e metas MUST mostrar o vazio de primeiro
 - **THEN** a aba mostra o vazio com a ação de registrar
 - **AND** "R$ 0,00" não aparece como resultado de simulação
 
+### Requirement: Falha da carteira em Risco e metas
+Quando a leitura da carteira falha e não há dado a mostrar, a mensagem de falha MUST ficar no meio da área da página, com o título no tamanho de página e a ação de tentar de novo.
+
+#### Scenario: Falha sem dado na tela
+- **WHEN** Risco e metas é aberto e a leitura da carteira falha
+- **THEN** a mensagem aparece no meio da área da página, com título de página e "Tentar de novo"
+
 ### Requirement: Nota identificada pelo ativo
 Cada controle de nota MUST ter nome acessível com o ativo a que se refere. Falha, consulta em andamento e importação das notas MUST aparecer como estado da região, e não só no subtítulo do card.
 

@@ -37,7 +37,7 @@ extension _Layout on _RiskCerradoViewState {
     if (summary == null && failed) {
       return const CntPageScaffold(
         status: CntPageStatus.error,
-        error: PortfolioReadFailure(),
+        error: PortfolioReadFailure(size: CntStateSize.page),
         body: [],
       );
     }

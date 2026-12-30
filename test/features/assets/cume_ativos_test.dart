@@ -6,7 +6,6 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
@@ -228,17 +227,7 @@ void main() {
   testWidgets('A falha fica no meio, com título grande', (tester) async {
     for (final width in cumeWidths) {
       await open(tester, _named(_list, 'Falha'), width: width);
-      expect(tester.takeException(), isNull);
-      final title = find.text('Não foi possível carregar a carteira');
-      expect(
-        tester.widget<CntStateLayout>(find.byType(CntStateLayout)).size,
-        CntStateSize.page,
-      );
-      final page = tester.getRect(find.byType(CntPageScaffold));
-      final top = tester.getRect(title).top;
-      final bottom = tester.getRect(find.text('Tentar de novo')).bottom;
-      expect(top, greaterThan(page.height / 4), reason: '$width');
-      expect(bottom, lessThan(page.height * 3 / 4), reason: '$width');
+      expectPageFailure(tester, '$width');
       await tester.pumpWidget(const SizedBox());
     }
   });

@@ -33,5 +33,5 @@ As perguntas estão em `openspec/changes/cume-todas-as-telas/decisoes.md`, seç�
 | M-09 | Travessia, Topos | Mais colunas, com mínimo de `300px` | Passa de quatro colunas só quando uma coleção tem mais de quatro peças |
 | M-10 | Travessia | Abas presas ao topo | O cabeçalho do número fica abaixo delas |
 | M-11 | Entrada | Manter o nome, a frase e a proporção das colunas | Exceção à prancha, em `padroes.md` 1.5 |
-| M-12 | Visão geral | Pares de gráficos vizinhos, na ordem de cada visão | Só quando cada card tem `720px` de área. Ordem mudada em 30/12/2026 (R-20): em Fundamentos, "Risco" vem logo depois de "Renda passiva", em toda largura. Os dois também formam par, com o mesmo mínimo. A ordem da Técnica não mudou |
+| M-12 | Visão geral | Pares de gráficos vizinhos, na ordem de cada visão | Só quando cada card tem `720px` de área. Ordem mudada em 30/12/2026 (R-20): em Fundamentos, "Risco" vem logo depois de "Renda passiva", em toda largura. Os dois também formam par, mas só quando mostram os nomes completos e a ação na linha do título (R-28): `840px` por card em Fundamentos e `1072px` em Técnica. A ordem da Técnica não mudou |
 | M-13 | Meus ativos, por classe | Todas as classes abertas | Todas começam abertas |
