@@ -74,8 +74,9 @@ extension _Exposure on _RiskCerradoViewState {
   }
 
   /// Largura em que a grade de [classes] mostra o número em cada célula. Abaixo
-  /// dela, vale a lista de pares.
-  double _matrixWidth(int classes) => 120 + CntSize.touch * classes;
+  /// dela, vale a lista de pares. A grade é o triângulo: uma coluna a menos.
+  double _matrixWidth(int classes) =>
+      120 + CntSize.touch * math.max(0, classes - 1);
 
   /// As classes com algum par. As outras só trariam traços.
   List<int> _compared(RiskMetricsSummary summary) => [

@@ -128,15 +128,17 @@ class _CerradoNotesState extends State<_CerradoNotes> {
             spacing: CntSpace.x4,
             children: [
               ?switch (state.notesStatus) {
-                CerradoNotesStatus.unavailable => CntLoadFailure(
-                  subject: 'as notas da conta',
-                  title: 'Não foi possível confirmar as notas da conta',
-                  cause: [
-                    ?state.failure?.message,
-                    'A prévia continua disponível.',
-                  ].join(' '),
-                  size: CntStateSize.inline,
-                  onRetry: () => bloc.add(const CerradoReloadRequested()),
+                CerradoNotesStatus.unavailable => CntReadingWidth(
+                  child: CntLoadFailure(
+                    subject: 'as notas da conta',
+                    title: 'Não foi possível confirmar as notas da conta',
+                    cause: [
+                      ?state.failure?.message,
+                      'A prévia continua disponível.',
+                    ].join(' '),
+                    size: CntStateSize.inline,
+                    onRetry: () => bloc.add(const CerradoReloadRequested()),
+                  ),
                 ),
                 CerradoNotesStatus.loading => CntRefreshMark(
                   child: Semantics(

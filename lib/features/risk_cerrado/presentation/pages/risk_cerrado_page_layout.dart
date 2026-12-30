@@ -274,9 +274,9 @@ extension _Layout on _RiskCerradoViewState {
     );
   }
 
-  /// Quatro blocos em até três colunas. A coluna tem a largura que a grade de
-  /// correlação de [classes] pede. Antes disso, só os dois primeiros, mais
-  /// estreitos, dividem a linha.
+  /// Quatro blocos em até três colunas. Em duas, a coluna tem a largura em que a
+  /// correlação de [classes] cabe em grade. Em três, a da grade inteira. Antes
+  /// disso, só os dois primeiros, mais estreitos, dividem a linha.
   Widget _riskGrid(
     BuildContext context, {
     required int classes,
@@ -288,14 +288,18 @@ extension _Layout on _RiskCerradoViewState {
     // Meia área de 900: o que exposições e desvio pedem para ficar em par.
     const pair = 438.0;
     final padding = context.cntDensity.cardPadding * 2;
-    final least = math.max(pair, _matrixWidth(classes) + padding);
+    final legible = math.max(pair, _matrixWidth(classes) + padding);
+    // O tamanho em que `CntCorrelationMatrix` para de crescer.
+    final whole = math.max(pair, 136 + 66.0 * (classes - 1) + padding);
     return LayoutBuilder(
       builder: (context, box) {
-        final columns = CntFlowGrid.columnsFor(
+        int fit(double least, int most) => CntFlowGrid.columnsFor(
           box.maxWidth,
           minItemWidth: MediaQuery.textScalerOf(context).scale(least),
-          maxColumns: 3,
+          maxColumns: most,
         );
+        final three = fit(whole, 3) == 3;
+        final columns = three ? 3 : fit(legible, 2);
         final first = [
           if (exposure != null)
             KeyedSubtree(key: const ValueKey('exposicoes'), child: exposure),
@@ -304,8 +308,8 @@ extension _Layout on _RiskCerradoViewState {
         ];
         final count = first.length + 2;
         return CntFlowGrid(
-          minItemWidth: least,
-          maxColumns: 3,
+          minItemWidth: three ? whole : legible,
+          maxColumns: three ? 3 : 2,
           fillLastRow: true,
           children: [
             if (columns == 1 && first.length == 2)
