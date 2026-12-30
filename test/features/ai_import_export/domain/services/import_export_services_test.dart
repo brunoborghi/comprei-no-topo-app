@@ -267,10 +267,20 @@ void main() {
   });
 
   group('ImportDeduplicationService', () {
-    test('Amortização fica fora do lote, que a API recusaria inteiro', () {
-      const headers = ['Data', 'Tipo', 'Ticker', 'Quantidade', 'Total'];
-      List<ImportPreviewRowEntity> read(PortfolioSnapshot book) {
-        const sheets = [
+    test('Amortização de renda fixa espera a decisão da pessoa', () {
+      const headers = [
+        'Data',
+        'Tipo',
+        'Ticker',
+        'Classe',
+        'Quantidade',
+        'Total',
+      ];
+      List<ImportPreviewRowEntity> read(
+        PortfolioSnapshot book, [
+        String assetClass = 'Renda Fixa',
+      ]) {
+        final sheets = [
           ParsedSheetData(
             sheetName: 'Extrato',
             headers: headers,
@@ -279,6 +289,7 @@ void main() {
                 'Data': '2026-09-10',
                 'Tipo': 'Amortização',
                 'Ticker': 'CDB-TESTE',
+                'Classe': assetClass,
                 'Quantidade': '',
                 'Total': '400,00',
               },
@@ -294,16 +305,22 @@ void main() {
 
       final row = read(snapshot).single;
       expect(row.type.label, 'Amortização');
-      expect(row.matchStatus, ImportMatchStatus.conflito);
-      expect(row.action, ImportRowAction.ignorar);
-      expect(row.reason, contains('Amortização'));
-      // Marcar a linha à mão não a envia: a decisão do lote continua `ignore`.
-      expect(
-        SmartImportReviewingProposal.canApply(
-          row.copyWith(action: ImportRowAction.importar),
-        ),
-        isFalse,
-      );
+      expect(row.assetClass, AssetClass.rendaFixa);
+      expect(row.matchStatus, ImportMatchStatus.novo);
+      expect(row.action, ImportRowAction.revisar);
+      expect(row.reason, contains('contrato'));
+      bool applies(ImportPreviewRowEntity r) =>
+          SmartImportReviewingProposal.canApply(
+            r.copyWith(action: ImportRowAction.importar),
+          );
+      expect(SmartImportReviewingProposal.canApply(row), isFalse);
+      expect(applies(row), isTrue);
+
+      // Fora da renda fixa a API recusa o lote inteiro: a decisão continua `ignore`.
+      final fund = read(snapshot, 'FIIs').single;
+      expect(fund.matchStatus, ImportMatchStatus.conflito);
+      expect(fund.action, ImportRowAction.ignorar);
+      expect(applies(fund), isFalse);
 
       final book = PortfolioSnapshot(
         transactions: [
@@ -330,7 +347,8 @@ void main() {
         existingSnapshot: snapshot,
       );
       expect(backup.single.type.label, 'Amortização');
-      expect(backup.single.action, ImportRowAction.ignorar);
+      expect(backup.single.action, ImportRowAction.revisar);
+      expect(applies(backup.single), isTrue);
     });
 
     test('classifies novo, duplicado, and conflito deterministically', () {

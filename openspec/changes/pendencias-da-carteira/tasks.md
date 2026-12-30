@@ -8,8 +8,8 @@ Aceite comum do app: `flutter analyze` com 0 problemas, `flutter test` 100% verd
 
 Depende da Onda 2 da API publicada.
 
-- [ ] 2.7 App: `ReturnReport` e os modelos leem `incomeBook.unresolved`, `rightsTotal` e `evidence`, tolerando a ausência dos três.
-- [ ] 2.8 App: `PortfolioIssues` conforme D2.5, com testes de unidade para os 90 dias, para a resposta sem `unresolved` e para o atraso de um dia útil.
-- [ ] 2.9 App: textos dos códigos novos em `return_reasons.dart` e do item "Confira o pagamento de proventos"; conferir no Widgetbook os dois grupos da tela.
-- [ ] 2.10 Aceite comum do app.
+- [x] 2.7 App: `ReturnReport` e os modelos leem `incomeBook.unresolved`, `rightsTotal` e `evidence`, tolerando a ausência dos três. `evidence` é lido nos meses das duas séries; o `openapi.yaml` ainda não o descreve (tarefa 2.5 da API).
+- [x] 2.8 App: `PortfolioIssues` conforme D2.5, com testes de unidade para os 90 dias, para a resposta sem `unresolved` e para o atraso de um dia útil.
+- [x] 2.9 App: textos dos códigos novos em `return_reasons.dart` e do item "Confira o pagamento de proventos"; conferir no Widgetbook os dois grupos da tela.
+- [x] 2.10 Aceite comum do app. As imagens de referência valem no CI Linux: no Windows, falham as mesmas 92 da `main`.
 - [ ] 2.11 Depois de publicado e com o pedido do titular: conferir a tela Pendências em produção, junto com a 2.12 da API.
