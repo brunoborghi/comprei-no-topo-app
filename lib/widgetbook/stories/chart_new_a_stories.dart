@@ -81,7 +81,8 @@ final chartNewAStories = <CatalogStory>[
     'CntDriftChart',
     StoryFamily.charts,
     'Desvio da meta em cada classe, do maior para o menor.\n'
-        'Acima e abaixo não são ganho nem perda. A faixa é a margem aceita.',
+        'Acima e abaixo não são ganho nem perda. A faixa é a margem aceita.\n'
+        'As barras crescem da meta uma vez, ao montar. Os textos não se movem.',
     (_) => [
       ('Normal', _card(const CntDriftChart(items: _drift))),
       (

@@ -147,10 +147,8 @@ class FocusCharts extends StatelessWidget {
     );
     final history = year == null
         ? Text('Sem observações semanais para este indicador.', style: t.label)
-        : area(
-            _history(weekly[year]!),
-            id: 'focus-weekly-${indicator.name}-$year',
-          );
+        // Sem o ano na chave: trocar de ano não refaz a entrada.
+        : area(_history(weekly[year]!), id: 'focus-weekly-${indicator.name}');
 
     return LayoutBuilder(
       builder: (context, box) {

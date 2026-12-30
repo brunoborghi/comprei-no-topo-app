@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/cnt_app.dart';
 import '../../support/cume_widths.dart';
 
 final _states = independenciaScreens.single.states;
@@ -252,6 +253,27 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('trocar o prazo não refaz a entrada da projeção', (tester) async {
+    await showCume(
+      tester,
+      _story('Pronto'),
+      _at(1440),
+      height: 3000,
+      still: false,
+    );
+    await tester.pump(const Duration(seconds: 2));
+    final state = tester.state(find.byType(CntChartFrame));
+    final before = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
+    expect(plotRevealed(tester, find.byType(CntChartFrame)), isTrue);
+    await tester.tap(find.text('20 anos'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final after = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
+    expect(after.labels, isNot(before.labels));
+    expect(tester.state(find.byType(CntChartFrame)), same(state));
+    expect(plotRevealed(tester, find.byType(CntChartFrame)), isTrue);
+  });
 
   testWidgets('mudar a janela mantém o prazo escolhido', (tester) async {
     await showCume(tester, _story('Pronto'), _at(1440), height: 3000);

@@ -115,7 +115,26 @@ Com texto a 200%, a altura cresce 20% e os rótulos do eixo X caem pela metade.
 
 ### 2.8 Entrada
 
-A linha se revela da esquerda para a direita por um recorte sobre o `RepaintBoundary`, em `deliberate`. As barras crescem da base, com 12 ms de atraso entre vizinhas, até o teto de 240 ms no total. A rosca se desenha no sentido horário. Acontece uma vez por montagem. Trocar de período ou de série não reanima: a troca é direta. `fl_chart` continua com `duration: Duration.zero`.
+A linha se revela da esquerda para a direita por um recorte sobre o `RepaintBoundary`, em `deliberate`. As barras crescem da base, com 12 ms de atraso entre vizinhas, até o teto de 240 ms no total. A rosca se desenha no sentido horário. Acontece uma vez por montagem. Trocar de período ou de série não reanima: a troca é direta. Quem usa o gráfico não põe o período nem o ano na chave dele. `fl_chart` continua com `duration: Duration.zero`.
+
+Numa lista preguiçosa, `CntChartFrame` e `CntEntrance` guardam o estado: rolar para longe e voltar não refaz a entrada nem solta o ponto escolhido. A rosca ainda não faz isso. Com movimento reduzido, todo gráfico nasce pronto.
+
+**Com entrada**
+
+| Gráfico | Como entra |
+|---|---|
+| Os de `CntChartFrame` em linha: `CntSummitChart`, `CntBenchmarkReturnChart`, `CntFocusHistoryChart`, `FocusCharts`, `CntFireProjectionChart`, `CntYieldCurveChart` | Da esquerda para a direita |
+| Os de `CntChartFrame` em barra: `CntStackedDividendsChart`, `CntAnnualDividendsChart`, `CntMonthlyComparisonBarChart`, `CntFundamentalsBarChart`, `CntInvestorFlowChart` | As barras crescem do zero, em sequência |
+| `CntAllocationDonutChart` | No sentido horário |
+| `CntWaterfall` | As barras crescem do zero, em sequência, em pé ou em lista. Nomes e valores já estão no lugar |
+| `CntDriftChart` | As barras crescem da meta para os lados, uma linha depois da outra. O desvio escrito já está no lugar |
+| Da Travessia: `CntJourneyChart`, `CntJourneyTimeline`, `CntMonthDots`, `CntMiniBars`, `CntIncomeStairs`, `CntYearRings`, `CntCrossingFrame` | Cada um como a Travessia definiu, uma vez. `CntCrossingFrame` só quando a tela pede |
+
+**Aparecem prontos**
+
+`CntSparkline`, `CntAllocationBar`, `CntHeatGrid`, `CntMonthStrip`, `CntCorrelationMatrix`, `CntMeter`, `CntRangeBar`, `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution`, `CntDistribution`, `CntDividendLadder`, `CntValuationStrip` e `CntSmallMultiples`.
+
+`CntTreemap` também aparece pronto por enquanto: não tem base de onde crescer, e a forma da entrada dele está em aberto em [decisoes.md](../../openspec/changes/cume-movimento/decisoes.md) (Q-3.1).
 
 ### 2.9 Acessibilidade
 

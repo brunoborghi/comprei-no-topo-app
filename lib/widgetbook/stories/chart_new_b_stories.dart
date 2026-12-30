@@ -206,7 +206,8 @@ final chartNewBStories = <CatalogStory>[
     'CntWaterfall',
     StoryFamily.charts,
     'De que é feito um número: o que soma, o que subtrai e o total.\n'
-        'O total é calculado. Em área estreita, vira lista.',
+        'O total é calculado. Em área estreita, vira lista.\n'
+        'As barras crescem do zero uma vez, ao montar. Os textos não se movem.',
     (_) {
       Widget steps(
         List<CntWaterfallStep> steps, {

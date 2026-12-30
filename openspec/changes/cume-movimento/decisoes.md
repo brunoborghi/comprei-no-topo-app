@@ -30,4 +30,6 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 ## Perguntas em aberto
 
-Nenhuma. O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+
+- **Q-3.1, entrada do mapa de posições (`CntTreemap`).** As barras crescem de uma base. O mapa não tem base: cada retângulo nasce no lugar, e crescer mudaria a área, que é o dado. Por isso ele continua aparecendo pronto. Opções: (a) revelar da esquerda para a direita, como as linhas, com o recorte que `CntMonthDots` e `CntMiniBars` já usam, em `deliberate`; (b) esmaecer; (c) ficar pronto. **Recomendação: (a)**, porque não cria movimento novo. Medida em [onda-3](achados/onda-3.md).
