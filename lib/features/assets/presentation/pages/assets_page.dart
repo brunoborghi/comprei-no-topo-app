@@ -17,9 +17,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
@@ -33,8 +35,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
@@ -42,6 +46,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_
 import '../widgets/open_portfolio_position.dart';
 import '../widgets/position_summit.dart';
 
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_opening.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -200,6 +205,9 @@ class _AssetsPageState extends State<AssetsPage> {
     return BlocBuilder<PortfolioFeed, PortfolioView>(
       builder: (context, state) {
         final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
+        final opening = context.select<PortfolioFeed, AssetsOpening>(
+          (feed) => AssetsOpening.of(feed.state.snapshot.assets),
+        );
         final allAssets = state.snapshot.assets;
         final query = _query.trim().toLowerCase();
 
@@ -287,6 +295,7 @@ class _AssetsPageState extends State<AssetsPage> {
               hydratingTickers: state.hydratingTickers,
               walletEmpty: allAssets.isEmpty,
               readState: state,
+              opening: opening,
             );
           },
         );
@@ -304,6 +313,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required Set<String> hydratingTickers,
     required bool walletEmpty,
     required PortfolioView readState,
+    required AssetsOpening opening,
   }) {
     final c = context.cnt;
     final margin = CntPageScaffold.marginFor(MediaQuery.sizeOf(context).width);
@@ -532,6 +542,17 @@ class _AssetsPageState extends State<AssetsPage> {
         Widget separator(BuildContext context, int i) => const CntDivider();
         final gap = mobile ? CntSpace.x4 : context.cntDensity.sectionGap;
         final all = readState.snapshot.assets.length;
+        final lead = CntLeadLine.optional(opening.lead);
+        final paths = walletEmpty
+            ? null
+            : CntPathList.optional(context, [
+                ?crossingsPath(CntJourneySignals.crossingsOf(context)),
+                ?opening.topPosition,
+              ]);
+        Widget section(Widget child) => SliverPadding(
+          padding: side.copyWith(top: gap),
+          sliver: SliverToBoxAdapter(child: child),
+        );
         final top = <Widget>[
           CntNoticeSliver(
             padding: side.copyWith(top: gap),
@@ -539,6 +560,7 @@ class _AssetsPageState extends State<AssetsPage> {
               failed: !walletEmpty && readState.unavailable,
             ),
           ),
+          if (lead != null) section(lead),
           SliverPadding(
             padding: side.copyWith(top: gap),
             sliver: SliverToBoxAdapter(
@@ -560,6 +582,7 @@ class _AssetsPageState extends State<AssetsPage> {
                     ),
             ),
           ),
+          if (paths != null) section(CntReadingWidth(child: paths)),
         ];
         if (bench) {
           final opened = _panel;
