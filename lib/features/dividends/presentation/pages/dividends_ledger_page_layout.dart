@@ -154,49 +154,54 @@ extension _Layout on _DividendsLedgerViewState {
                           ? 'Cobertura parcial de proventos. Os totais incluem os pagamentos disponíveis e podem mudar.'
                           : 'Cobertura parcial. Os totais incluem os pagamentos disponíveis e podem mudar.',
                     ),
-                  if (income)
-                    ?CntLeadLine.optional(
-                      incomeOpening(
-                        report,
-                        complete:
-                            state.eventsFailure == null &&
-                            !state.isLoadingEvents,
-                        voice: CntVoice.of(context),
-                      ),
-                    ),
                   if (_subTab == _DividendsSubTab.analise)
-                    // Juntos: vazio, o espaço não deixa um vão entre as seções.
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _DividendMetrics(
-                          year: _year,
-                          compareYear: _compareYear,
-                          eventsFailed: state.eventsFailure != null,
-                          masked: isMasked,
-                          summary: summary,
-                          bestMonth: bestMonth,
-                          nextPaymentDay: report?.nextPaymentDay,
-                        ),
-                        ?widget.nextStep,
-                      ],
+                    _opened(
+                      context,
+                      income
+                          ? CntLeadLine.optional(
+                              incomeOpening(
+                                report,
+                                complete:
+                                    state.eventsFailure == null &&
+                                    !state.isLoadingEvents,
+                                voice: CntVoice.of(context),
+                              ),
+                            )
+                          : null,
+                      // Juntos: vazio, o espaço não deixa um vão entre as seções.
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _DividendMetrics(
+                            year: _year,
+                            compareYear: _compareYear,
+                            eventsFailed: state.eventsFailure != null,
+                            masked: isMasked,
+                            summary: summary,
+                            bestMonth: bestMonth,
+                            nextPaymentDay: report?.nextPaymentDay,
+                          ),
+                          ?widget.nextStep,
+                        ],
+                      ),
                     )
                   else if (_subTab == _DividendsSubTab.mapa)
                     ..._mapLead(summary, assets, state),
                 ],
                 body: switch (_subTab) {
                   _DividendsSubTab.analise => [
-                    if (income)
-                      ?CntPathList.optional(
-                        context,
-                        incomePaths(
-                          report,
-                          onClasses: () => _reveal(_classesKey),
-                        ),
-                      ),
                     ..._analysis(
                       context,
                       area: area,
+                      paths: income
+                          ? CntPathList.optional(
+                              context,
+                              incomePaths(
+                                report,
+                                onClasses: () => _reveal(_classesKey),
+                              ),
+                            )
+                          : null,
                       monthly: _MonthlyIncomeChart(
                         year: _year,
                         selectedMonth: _selectedMonthIdx,
@@ -296,10 +301,21 @@ extension _Layout on _DividendsLedgerViewState {
     ),
   );
 
+  /// A frase e os caminhos entram e saem conforme a leitura. No mesmo item da
+  /// seção seguinte, eles não mudam a posição das que vêm depois, e a
+  /// conferência aberta continua aberta.
+  Widget _opened(BuildContext context, Widget? opening, Widget section) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.cntDensity.sectionGap,
+        children: [?opening, section],
+      );
+
   /// A ordem de leitura é a mesma em toda largura.
   List<Widget> _analysis(
     BuildContext context, {
     required double area,
+    required Widget? paths,
     required Widget monthly,
     required Widget annual,
     required Widget classes,
@@ -313,12 +329,12 @@ extension _Layout on _DividendsLedgerViewState {
         );
     if (area >= _Reflow.full) {
       return [
-        pair(const [6, 6], monthly, annual),
+        _opened(context, paths, pair(const [6, 6], monthly, annual)),
         pair(const [4, 8], classes, payers),
       ];
     }
     return [
-      monthly,
+      _opened(context, paths, monthly),
       if (area >= _Reflow.pair)
         pair(const [8, 4], annual, classes)
       else ...[

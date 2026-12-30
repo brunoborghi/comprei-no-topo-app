@@ -549,7 +549,10 @@ class _AssetsPageState extends State<AssetsPage> {
                 ?crossingsPath(CntJourneySignals.crossingsOf(context)),
                 ?opening.topPosition,
               ]);
-        Widget section(Widget child) => SliverPadding(
+        // A frase e os caminhos entram e saem. Com chave, a busca e a lista abaixo
+        // continuam as mesmas, com o foco.
+        Widget section(String id, Widget child) => SliverPadding(
+          key: ValueKey(id),
           padding: side.copyWith(top: gap),
           sliver: SliverToBoxAdapter(child: child),
         );
@@ -560,8 +563,9 @@ class _AssetsPageState extends State<AssetsPage> {
               failed: !walletEmpty && readState.unavailable,
             ),
           ),
-          if (lead != null) section(lead),
+          if (lead != null) section('lead', lead),
           SliverPadding(
+            key: const ValueKey('summary'),
             padding: side.copyWith(top: gap),
             sliver: SliverToBoxAdapter(
               child: bench
@@ -582,7 +586,7 @@ class _AssetsPageState extends State<AssetsPage> {
                     ),
             ),
           ),
-          if (paths != null) section(CntReadingWidth(child: paths)),
+          if (paths != null) section('paths', CntReadingWidth(child: paths)),
         ];
         if (bench) {
           final opened = _panel;
