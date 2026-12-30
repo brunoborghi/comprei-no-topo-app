@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
@@ -154,7 +155,7 @@ List<CntStorySlide> journeySlides(
             ? 'Abaixo do maior saldo.'
             : 'Abaixo do maior saldo, de ${monthNames[y.summitMonth! - 1]}.';
         return CntStorySlide(
-          label: 'Distância do topo',
+          label: CntTerm.distanciaDoPico.label,
           value: pct,
           note: top ? 'O ano $verb no topo.' : from,
           spoken: top

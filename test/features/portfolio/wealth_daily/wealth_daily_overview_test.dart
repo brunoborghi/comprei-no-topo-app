@@ -558,15 +558,14 @@ void main() {
       tester,
     ) async {
       // Ao lado do valor principal, a faixa pode usar o rótulo curto.
-      final highest = find.byWidgetPredicate(
-        (w) =>
-            w is Text &&
-            (w.data == CntTerm.maiorPatrimonio.label ||
-                w.data == CntTerm.maiorPatrimonio.shortLabel),
+      Finder named(CntTerm term) => find.byWidgetPredicate(
+        (w) => w is Text && (w.data == term.label || w.data == term.shortLabel),
       );
+      final highest = named(CntTerm.maiorPatrimonio);
+      final distance = named(CntTerm.distanciaDoPico);
       await open(tester, lens: lens, snapshot: _snapshot(indicators: true));
       expect(highest, findsOne);
-      expect(find.text(CntTerm.distanciaDoPico.label), findsOne);
+      expect(distance, findsOne);
       expect(find.textContaining('Em 31/10/2026'), findsOne);
       expect(find.text('Pelo saldo, com aportes e retiradas'), findsOne);
       expect(find.text('${CntFormat.minus}25,0%'), findsOne);
@@ -574,7 +573,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await open(tester, lens: lens);
       expect(highest, findsNothing);
-      expect(find.text(CntTerm.distanciaDoPico.label), findsNothing);
+      // A visão Técnica mede a distância pela série, com o mesmo nome.
+      expect(find.text('Pelo saldo, com aportes e retiradas'), findsNothing);
     });
   }
 

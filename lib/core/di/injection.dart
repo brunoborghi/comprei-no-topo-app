@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
+import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_tops_cubit.dart';
@@ -140,6 +141,10 @@ abstract final class ScreenFactory {
       getIt<DividendsLedgerBloc>();
   static JourneyBloc journeyBloc() => getIt<JourneyBloc>();
   static JourneyTopsCubit journeyTopsCubit() => getIt<JourneyTopsCubit>();
+  static LoadJourneyCandles? loadJourneyCandles() =>
+      getIt.isRegistered<LoadJourneyCandles>()
+      ? getIt<LoadJourneyCandles>()
+      : null;
   static JourneyRecallCubit journeyRecallCubit() => getIt<JourneyRecallCubit>();
   static JourneyIncomeCubit journeyIncomeCubit() => getIt<JourneyIncomeCubit>();
   static JourneyHabitsCubit journeyHabitsCubit() => getIt<JourneyHabitsCubit>();

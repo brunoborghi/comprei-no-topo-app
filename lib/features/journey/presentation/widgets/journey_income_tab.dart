@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -120,7 +121,10 @@ class _Opening extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x1_5,
             children: [
-              Text('Renda mensal média · últimos 12 meses', style: t.label),
+              Text(
+                '${CntTerm.mediaMensal.label} · últimos 12 meses',
+                style: t.label,
+              ),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,

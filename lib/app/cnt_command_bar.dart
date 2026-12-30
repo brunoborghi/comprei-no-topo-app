@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
@@ -65,7 +66,7 @@ class CntCommandBar extends StatefulWidget {
         transfer == _CommandTransfer.calendar) {
       final calendar = transfer == _CommandTransfer.calendar;
       await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
+        CntPageRoute<void>(
           builder: (_) => _LayerPage(
             title: calendar
                 ? AppDestination.noticias.label

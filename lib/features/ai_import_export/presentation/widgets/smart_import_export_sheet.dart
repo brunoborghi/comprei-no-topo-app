@@ -175,11 +175,12 @@ class _TransferPanelState extends State<_TransferPanel> {
                     (id: 1, label: 'Exportar'),
                   ],
                   selected: tabs.index,
-                  onChanged: tabs.animateTo,
+                  onChanged: (tab) => tabs.index = tab,
                 ),
               ),
               Expanded(
-                child: TabBarView(
+                child: _TransferTabs(
+                  tabs: tabs,
                   children: [
                     if (bloc != null)
                       BlocProvider.value(
@@ -204,6 +205,44 @@ class _TransferPanelState extends State<_TransferPanel> {
       ),
     );
   }
+}
+
+/// O conteúdo troca direto. Cada aba monta na primeira visita e depois fica,
+/// com o que foi preenchido e a posição da rolagem.
+class _TransferTabs extends StatefulWidget {
+  const _TransferTabs({required this.tabs, required this.children});
+  final TabController tabs;
+  final List<Widget> children;
+
+  @override
+  State<_TransferTabs> createState() => _TransferTabsState();
+}
+
+class _TransferTabsState extends State<_TransferTabs> {
+  final _seen = <int>{};
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.tabs,
+    builder: (context, _) {
+      final current = widget.tabs.index;
+      _seen.add(current);
+      return IndexedStack(
+        index: current,
+        sizing: StackFit.expand,
+        children: [
+          for (final (i, tab) in widget.children.indexed)
+            if (_seen.contains(i))
+              ExcludeFocus(
+                excluding: i != current,
+                child: TickerMode(enabled: i == current, child: tab),
+              )
+            else
+              const SizedBox.shrink(),
+        ],
+      );
+    },
+  );
 }
 
 /// Trabalho que não tem andamento próprio na aba à vista.

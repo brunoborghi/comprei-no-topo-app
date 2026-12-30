@@ -36,6 +36,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -84,6 +85,7 @@ class DividendsLedgerPage extends StatelessWidget {
     this.history = ScreenFactory.ledgerFactory,
     this.initialSearch,
     this.openLedger = false,
+    this.openReceivables = false,
     this.initialTicker,
     this.showMap = false,
     this.nextStep,
@@ -92,6 +94,9 @@ class DividendsLedgerPage extends StatelessWidget {
   final String? initialTicker;
   final bool showMap;
   final bool openLedger;
+
+  /// O endereço pede a seção A receber do Extrato (`?tab=a-receber`).
+  final bool openReceivables;
 
   final String? initialMonth;
   final String? initialSearch;
