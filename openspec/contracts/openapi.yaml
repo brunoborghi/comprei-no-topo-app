@@ -258,6 +258,9 @@ paths:
     get:
       operationId: getMarketQuotes
       summary: Cotações em até 3 lotes de 35 tickers
+      description: |
+        Ativos e índices da B3: BRAPI, depois Yahoo, depois o último valor guardado, com a data original.
+        EUA, cripto, câmbio e índices de fora: só Yahoo. `source` diz qual fonte serviu cada ticker.
       parameters:
         - name: tickers
           in: query
@@ -287,6 +290,10 @@ paths:
     get:
       operationId: getMarketCandles
       summary: Velas OHLCV para gráfico Candlestick
+      description: |
+        Ativos e índices da B3: BRAPI, depois Yahoo. EUA, cripto, câmbio e índices de fora: só Yahoo. A fonte que serviu está em `clock.source`.
+        A BRAPI só tem intraday dos últimos 7 dias, e nenhum de IFIX, IDIV e SMLL: esses pedidos vão ao Yahoo no intervalo pedido.
+        Só se o Yahoo também falhar a série vem com `interval = 1d` e `isIntraday = false`.
       parameters:
         - name: symbol
           in: query
@@ -319,7 +326,10 @@ paths:
   /api/market/search:
     get:
       operationId: searchMarketSymbols
-      summary: Busca unificada universal (B3 completa via Brapi + EUA/ETFs/Cripto via Yahoo)
+      summary: Busca unificada universal (B3 pela BRAPI, EUA e cripto pelo Yahoo)
+      description: |
+        Ativos da B3 vêm da lista da BRAPI guardada pela API, coletada uma vez por dia. EUA e cripto vêm do Yahoo e, depois, da lista fixa da API.
+        No mesmo ativo vence a BRAPI. `source` diz de onde veio cada item: `brapi`, `yahoo` ou `preset`.
       parameters:
         - name: q
           in: query
@@ -349,6 +359,9 @@ paths:
     get:
       operationId: getMarketCatalog
       summary: Catálogo aberto paginado (B3 Ações, FIIs, ETFs, BDRs + EUA + Cripto)
+      description: |
+        Ativos da B3 vêm da lista da BRAPI guardada pela API, coletada uma vez por dia, com `source = brapi`. `fetchedAt` é a hora dessa coleta.
+        Sem coleta nenhuma, `status` é `interrupted` e a lista vem vazia. EUA e cripto vêm da lista fixa da API (`preset`) e, numa busca com poucos resultados, também do Yahoo.
       parameters:
         - name: market
           in: query
@@ -404,6 +417,9 @@ paths:
     get:
       operationId: getMarketAssetProfile
       summary: Perfil dinâmico sob demanda (Raio-X instantâneo) para qualquer ticker B3, EUA ou Cripto
+      description: |
+        Ativos da B3: BRAPI, depois Yahoo, depois o último valor guardado. EUA e cripto: só Yahoo.
+        `source` é `brapi` ou `yahoo` quando uma só fonte serviu, e `hybrid` quando as duas serviram.
       parameters:
         - name: ticker
           in: path
@@ -677,7 +693,7 @@ paths:
   /api/market/financials/{ticker}:
     get:
       operationId: getMarketCvmFinancials
-      summary: Demonstrativos CVM de 10 anos (DRE, Balanço Patrimonial, DFC e Fatos Relevantes) para empresas B3
+      summary: Demonstrações de empresa da B3. Apelido de /api/v1/market/financials/{ticker}
       parameters:
         - name: ticker
           in: path
@@ -685,42 +701,18 @@ paths:
           schema:
             type: string
             pattern: '^[A-Z][A-Z0-9]{3,7}$'
+        - $ref: '#/components/parameters/StatementPeriod'
       responses:
         '200':
-          description: Série padronizada CVM de até 10 anos + indicadores e documentos CVM
+          description: Demonstrações e indicadores. O que a fonte não informa vem nulo, nunca zero.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  ticker: { type: string }
-                  companyName: { type: string }
-                  cvmCode: { type: integer, nullable: true }
-                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference] }
-                  updatedAt: { type: string, format: date-time }
-                  method: { type: [string, 'null'], description: annual.v1 para demonstrativos anuais reconciliados }
-                  fiscalYear: { type: [integer, 'null'] }
-                  revisions: { type: [object, 'null'], additionalProperties: { type: [number, 'null'] } }
-                  reasons: { type: [object, 'null'], additionalProperties: { type: string } }
-                  ratios:
-                    type: object
-                    properties:
-                      roePct: { type: [number, 'null'] }
-                      roicPct: { type: [number, 'null'] }
-                      netMarginPct: { type: [number, 'null'] }
-                      ebitdaMarginPct: { type: [number, 'null'] }
-                      netDebtToEbitda: { type: [number, 'null'] }
-                      currentLiquidity: { type: [number, 'null'] }
-                      cagrRevenue5yPct: { type: [number, 'null'] }
-                      cagrNetIncome5yPct: { type: [number, 'null'] }
-                  incomes: { type: array, items: { type: object } }
-                  balances: { type: array, items: { type: object } }
-                  cashFlows: { type: array, items: { type: object } }
-                  documents: { type: array, items: { type: object } }
+                $ref: '#/components/schemas/CvmFinancialsPayload'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '404':
-          $ref: '#/components/responses/ErrorResponse'
+          $ref: '#/components/responses/ReadingUnavailable'
 
   /api/v1/intelligence/dumps/status:
     get:
@@ -969,6 +961,104 @@ paths:
         '401': { description: Sessão necessária }
         '404': { description: Indicadores indisponíveis }
 
+  /api/v1/market/financials/{ticker}:
+    get:
+      operationId: getMarketFinancialsV1
+      summary: Demonstrações de empresa da B3, por exercício ou por trimestre isolado
+      description: |
+        Mesma resposta em `/api/market/financials/{ticker}` e em `/api/v1/intelligence/financials/{ticker}`, o endereço mais antigo.
+        Anual: até 10 exercícios. Trimestral: até 12 trimestres isolados, não acumulados.
+        Enquanto a API não preenche a leitura, todo ticker válido recebe `404` com `reason = not_available`.
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/financials/{ticker}
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/StatementPeriod'
+      responses:
+        '200':
+          description: Demonstrações e indicadores. O que a fonte não informa vem nulo, nunca zero.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CvmFinancialsPayload' }
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
+  /api/v1/market/fii/{ticker}:
+    get:
+      operationId: getMarketFiiV1
+      summary: Indicadores, vacância, imóveis e alocação de um fundo imobiliário
+      description: Enquanto a API não preenche a leitura, todo ticker válido recebe `404` com `reason = not_available`. Código que não é de FII recebe `not_applicable`.
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/fii/{ticker}
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Leitura do fundo. Cada bloco traz a própria data de referência.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FiiReading' }
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
+  /api/v1/market/screener:
+    get:
+      operationId: getMarketScreenerV1
+      summary: Buscador de ações e FIIs da B3 por indicador
+      description: |
+        Chaves de ações: `pl`, `pvp`, `dividendYieldPct`, `roePct`, `netMarginPct`, `ebitdaMarginPct`, `netDebtToEbitda`, `evEbitda`, `revenueGrowthPct`, `marketCapBn`.
+        Chaves de FIIs: `pvp`, `dividendYieldPct`, `lastDividend`, `equityBn`, `totalInvestors`, `dailyTradedValueMn`, `change12mPct`.
+        Enquanto a API não preenche a leitura, todo pedido válido recebe `404` com `reason = not_available`.
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/screener
+      parameters:
+        - name: market
+          in: query
+          required: true
+          description: Sem ele a API recusa com `400`. A captura o mostra como opcional.
+          schema: { type: string, enum: [acoes, fiis] }
+        - { name: search, in: query, description: Parte do código ou do nome. A API corta em 40 caracteres, schema: { type: string } }
+        - { name: sector, in: query, description: Um dos nomes de `sectors`. A API corta em 60 caracteres, schema: { type: string } }
+        - name: sortBy
+          in: query
+          description: Uma chave do mercado pedido ou `symbol`, `name`, `price` e `changePct`. Padrão `marketCapBn` em ações e `dailyTradedValueMn` em FIIs.
+          schema: { type: string }
+        - { name: sortOrder, in: query, schema: { type: string, enum: [asc, desc], default: desc } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - { name: limit, in: query, description: Acima de 60 a API usa 60, schema: { type: integer, minimum: 1, maximum: 60, default: 20 } }
+        - name: ranges
+          in: query
+          description: Limites inclusivos `{chave}Min` e `{chave}Max`, cada um um parâmetro próprio, como `roePctMin=15`. Percentual em pontos percentuais. A captura não os mostra.
+          style: form
+          explode: true
+          schema:
+            type: object
+            propertyNames: { pattern: '^[A-Za-z0-9]+(Min|Max)$' }
+            additionalProperties: { type: number }
+      responses:
+        '200':
+          description: Página de ativos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScreenerReading' }
+        '400':
+          description: Parâmetro recusado, com os valores aceitos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScreenerRefusal' }
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
   /api/v1/portfolio/fundamentals:
     get:
       operationId: getPortfolioFundamentals
@@ -1027,6 +1117,30 @@ paths:
                           description: Variação mensal em percentual por chave AAAA-MM
                           additionalProperties: { type: number }
         '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/portfolio/exposure:
+    get:
+      operationId: getPortfolioExposure
+      summary: Exposição por empresa, setor e país, com o que há dentro dos fundos
+      description: Só percentuais. Nenhum valor em reais. Resposta privada, sem cache. Enquanto a API não preenche a leitura, recebe `404` com `reason = not_available`.
+      tags: [Carteira]
+      x-policy: AllowlistedInvestor
+      responses:
+        '200':
+          description: Exposição da carteira do titular
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExposureReading' }
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+        '409':
+          description: A carteira mudou durante a leitura
+          content:
+            application/json:
+              schema: { type: object, required: [code, error], properties: { code: { type: string, enum: [portfolio_conflict] }, error: { type: string } } }
+        '503':
           $ref: '#/components/responses/ErrorResponse'
 
   /api/v1/portfolio/summary:
@@ -1806,14 +1920,36 @@ paths:
         '410':
           description: Operação desativada. Resposta sem corpo.
 
+  /api/v1/admin/market/fundamentals/compare:
+    get:
+      operationId: adminCompareFundamentalsV1
+      summary: Diferença entre os indicadores da BRAPI e os da coleta anterior
+      description: Somente leitura, sem cache. Enquanto nada foi comparado, recebe `404` com `reason = not_available`.
+      tags: [Administração]
+      x-policy: AdminInvestor
+      responses:
+        '200':
+          description: Diferença por indicador
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FundamentalsComparison' }
+        '401': { description: Sessão necessária }
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
   /api/v1/admin/system/status:
     get:
       operationId: adminGetSystemStatusV1
       tags: [Administração]
-      summary: Diagnóstico administrativo completo (dumps, snapshots globais, IA e Firestore)
+      summary: Diagnóstico administrativo completo (dumps, snapshots globais, IA, Firestore, consumo da BRAPI e trocas de código)
       responses:
         '200':
           description: Status administrativo do sistema
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemStatusResponse' }
         '403':
           $ref: '#/components/responses/ErrorResponse'
 
@@ -1842,6 +1978,12 @@ components:
       in: header
       required: true
       schema: { type: integer, minimum: 0, format: int64 }
+    StatementPeriod:
+      name: period
+      in: query
+      required: false
+      description: Outro valor recebe 400.
+      schema: { type: string, enum: [annual, quarterly], default: annual }
   requestBodies:
     StatementPdf:
       required: true
@@ -1860,6 +2002,12 @@ components:
             required: [error]
             properties:
               error: { type: string }
+
+    ReadingUnavailable:
+      description: Sem leitura para mostrar. reason diz se é agora (not_available) ou se não se aplica ao ativo (not_applicable).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ReadingUnavailable' }
 
     TransactionRefused:
       description: O livro recusa a mudança. O app traduz code e reason e não mostra error.
@@ -1890,6 +2038,334 @@ components:
           schema: { type: object, properties: { code: { type: string }, error: { type: string } } }
 
   schemas:
+    BrapiUsage:
+      type: object
+      description: 'Consumo da chave da BRAPI. Nulo é desconhecido, nunca zero.'
+      required: [configured, day, sent, dailyLimit, monthRemaining, monthLimit, monthReset, pausedUntil]
+      properties:
+        configured: { type: boolean, description: 'A chave existe no servidor. O valor dela nunca aparece' }
+        day: { type: [string, 'null'], description: 'Dia a que sent se refere' }
+        sent: { type: [integer, 'null'], description: 'Chamadas do dia' }
+        dailyLimit: { type: integer, description: 'Teto diário da API, menor que a cota da fonte' }
+        monthRemaining: { type: [integer, 'null'], format: int64, description: 'Cota do mês informada pela fonte' }
+        monthLimit: { type: [integer, 'null'], format: int64 }
+        monthReset: { type: [string, 'null'], description: 'Quando a cota do mês recomeça' }
+        pausedUntil: { type: [string, 'null'], description: 'Fim da pausa após um 429, só do processo que responde' }
+    CvmBalanceRow:
+      type: object
+      required: [year, totalAssetsBn, cashAndEquivalentsBn, grossDebtBn, netDebtBn, equityBn]
+      properties:
+        year: { type: integer }
+        totalAssetsBn: { type: [number, 'null'] }
+        cashAndEquivalentsBn: { type: [number, 'null'] }
+        grossDebtBn: { type: [number, 'null'] }
+        netDebtBn: { type: [number, 'null'] }
+        equityBn: { type: [number, 'null'], description: 'Inclui a participação de minoritários. Sem ela, só o patrimônio dos controladores' }
+        endDate: { type: [string, 'null'] }
+        filingDate: { type: [string, 'null'], description: 'Nulo antes de 2011' }
+        consolidation: { type: [string, 'null'] }
+    CvmCashFlowRow:
+      type: object
+      required: [year, operatingCfBn, investingCfBn, financingCfBn, freeCashFlowBn]
+      properties:
+        year: { type: integer }
+        operatingCfBn: { type: [number, 'null'] }
+        investingCfBn: { type: [number, 'null'] }
+        financingCfBn: { type: [number, 'null'] }
+        freeCashFlowBn: { type: [number, 'null'] }
+        endDate: { type: [string, 'null'] }
+        filingDate: { type: [string, 'null'], description: 'Nulo antes de 2011' }
+        consolidation: { type: [string, 'null'] }
+    CvmDocumentItem:
+      type: object
+      required: [id, date, category, title, url]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        category: { type: string }
+        title: { type: string }
+        url: { type: [string, 'null'] }
+    CvmFinancialsPayload:
+      type: object
+      description: 'Dinheiro de empresa em bilhões de reais. Percentual em pontos percentuais.'
+      required: [ticker, companyName, cvmCode, source, updatedAt, ratios, incomes, balances, cashFlows, documents]
+      properties:
+        ticker: { type: string }
+        companyName: { type: string }
+        cvmCode: { type: [integer, 'null'] }
+        source: { type: string, enum: [brapi, dump, dadosdemercado_api, bcb_public, reference], description: 'brapi na leitura nova. dump, dadosdemercado_api, bcb_public e reference são de leituras anteriores' }
+        updatedAt: { type: string }
+        ratios: { $ref: '#/components/schemas/CvmRatios' }
+        incomes: { type: array, items: { $ref: '#/components/schemas/CvmIncomeRow' } }
+        balances: { type: array, items: { $ref: '#/components/schemas/CvmBalanceRow' } }
+        cashFlows: { type: array, items: { $ref: '#/components/schemas/CvmCashFlowRow' } }
+        documents: { type: array, items: { $ref: '#/components/schemas/CvmDocumentItem' }, description: 'Vazio com source igual a brapi: a fonte não traz documentos' }
+        method: { type: [string, 'null'], description: 'annual.v1 para demonstrativos anuais reconciliados' }
+        fiscalYear: { type: [integer, 'null'] }
+        reasons: { type: [object, 'null'], additionalProperties: { type: string }, description: 'Motivo por indicador que ficou nulo' }
+        revisions: { type: [object, 'null'], additionalProperties: { type: [number, 'null'] } }
+        period: { type: [string, 'null'], enum: [annual, quarterly, null], description: 'annual ou quarterly' }
+        fetchedAt: { type: [string, 'null'] }
+        referenceDate: { type: [string, 'null'] }
+    CvmIncomeRow:
+      type: object
+      required: [year, period, revenueBn, grossProfitBn, ebitdaBn, ebitBn, netIncomeBn, netMarginPct]
+      properties:
+        year: { type: integer }
+        period: { type: string }
+        revenueBn: { type: [number, 'null'] }
+        grossProfitBn: { type: [number, 'null'] }
+        ebitdaBn: { type: [number, 'null'] }
+        ebitBn: { type: [number, 'null'] }
+        netIncomeBn: { type: [number, 'null'] }
+        netMarginPct: { type: [number, 'null'] }
+        endDate: { type: [string, 'null'] }
+        filingDate: { type: [string, 'null'], description: 'Nulo antes de 2011' }
+        consolidation: { type: [string, 'null'] }
+        epsBrl: { type: [number, 'null'], description: 'Lucro por ação do período. Nulo no quarto trimestre isolado, que a fonte não publica' }
+    CvmRatios:
+      type: object
+      required: [roePct, roicPct, netMarginPct, ebitdaMarginPct, netDebtToEbitda, currentLiquidity, cagrRevenue5yPct, cagrNetIncome5yPct]
+      properties:
+        roePct: { type: [number, 'null'] }
+        roicPct: { type: [number, 'null'] }
+        netMarginPct: { type: [number, 'null'] }
+        ebitdaMarginPct: { type: [number, 'null'] }
+        netDebtToEbitda: { type: [number, 'null'] }
+        currentLiquidity: { type: [number, 'null'] }
+        cagrRevenue5yPct: { type: [number, 'null'] }
+        cagrNetIncome5yPct: { type: [number, 'null'] }
+        asOf: { type: [string, 'null'], description: 'Data de referência dos indicadores' }
+    DumpDatasetMeta:
+      type: object
+      required: [key, label, description, expectedFilePrefix, loaded, fileName, ingestedAt, recordCount, tickersIndexed, bytesStored]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        description: { type: string }
+        expectedFilePrefix: { type: string }
+        loaded: { type: boolean }
+        fileName: { type: [string, 'null'] }
+        ingestedAt: { type: [string, 'null'] }
+        recordCount: { type: integer }
+        tickersIndexed: { type: integer }
+        bytesStored: { type: integer, format: int64 }
+    DumpStatusSummary:
+      type: object
+      required: [dadosDeMercadoConfigured, loadedCount, totalSupported, totalRecordsIndexed, updatedAt, datasets]
+      properties:
+        dadosDeMercadoConfigured: { type: boolean }
+        loadedCount: { type: integer }
+        totalSupported: { type: integer }
+        totalRecordsIndexed: { type: integer }
+        updatedAt: { type: string }
+        datasets: { type: array, items: { $ref: '#/components/schemas/DumpDatasetMeta' } }
+    ExposureCompany:
+      type: object
+      required: [symbol, name, weightPct, directPct, indirectPct, via]
+      properties:
+        symbol: { type: [string, 'null'], description: 'Nulo para empresa sem código na composição do fundo' }
+        name: { type: string }
+        weightPct: { type: number, description: 'Soma de directPct e indirectPct' }
+        directPct: { type: number }
+        indirectPct: { type: number }
+        via: { type: array, items: { type: string }, description: 'Códigos dos fundos que contêm a empresa' }
+    ExposureFund:
+      type: object
+      required: [symbol, referenceDate, covered]
+      properties:
+        symbol: { type: string }
+        referenceDate: { type: [string, 'null'] }
+        covered: { type: boolean, description: 'Falso quando a composição do fundo não é conhecida' }
+    ExposureReading:
+      type: object
+      description: 'Só percentuais da carteira. Nenhum valor em reais.'
+      required: [asOf, fetchedAt, coveragePct, source, reasons, companies, sectors, countries, funds]
+      properties:
+        asOf: { type: string }
+        fetchedAt: { type: string }
+        coveragePct: { type: [number, 'null'], description: 'Parte da carteira com composição conhecida' }
+        source: { type: string, enum: [brapi] }
+        reasons: { type: array, items: { type: string }, description: 'O que falta, como holdings_unavailable' }
+        companies: { type: array, items: { $ref: '#/components/schemas/ExposureCompany' }, description: 'Até 30' }
+        sectors: { type: array, items: { $ref: '#/components/schemas/ExposureSlice' } }
+        countries: { type: array, items: { $ref: '#/components/schemas/ExposureSlice' } }
+        funds: { type: array, items: { $ref: '#/components/schemas/ExposureFund' } }
+    ExposureSlice:
+      type: object
+      required: [name, weightPct]
+      properties:
+        name: { type: string }
+        weightPct: { type: number }
+    FiiAllocation:
+      type: object
+      required: [assetClass, valueBn, sharePct]
+      properties:
+        assetClass: { type: string }
+        valueBn: { type: [number, 'null'], description: 'Nulo em real_estate: a fonte só traz a contagem' }
+        sharePct: { type: [number, 'null'], description: 'Nulo em real_estate. As frações das demais classes não são do fundo inteiro' }
+    FiiAllocations:
+      type: object
+      required: [referenceDate, items]
+      properties:
+        referenceDate: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/FiiAllocation' } }
+    FiiIndicators:
+      type: object
+      required: [asOfDate, price, navPerShare, pvp, dividendYield12mPct, dividendYield1mPct, totalInvestors, equityBn]
+      properties:
+        asOfDate: { type: [string, 'null'] }
+        price: { type: [number, 'null'] }
+        navPerShare: { type: [number, 'null'] }
+        pvp: { type: [number, 'null'] }
+        dividendYield12mPct: { type: [number, 'null'] }
+        dividendYield1mPct: { type: [number, 'null'] }
+        totalInvestors: { type: [number, 'null'] }
+        equityBn: { type: [number, 'null'] }
+    FiiMonth:
+      type: object
+      required: [referenceDate, pvp, dividendYield12mPct, navPerShare, totalInvestors]
+      properties:
+        referenceDate: { type: string }
+        pvp: { type: [number, 'null'] }
+        dividendYield12mPct: { type: [number, 'null'] }
+        navPerShare: { type: [number, 'null'] }
+        totalInvestors: { type: [number, 'null'] }
+    FiiProperty:
+      type: object
+      required: [name, propertyClass, areaM2, vacancyPct, delinquencyPct, revenueSharePct]
+      properties:
+        name: { type: string }
+        propertyClass: { type: [string, 'null'] }
+        areaM2: { type: [number, 'null'] }
+        vacancyPct: { type: [number, 'null'] }
+        delinquencyPct: { type: [number, 'null'] }
+        revenueSharePct: { type: [number, 'null'] }
+    FiiReading:
+      type: object
+      description: 'Percentual em pontos percentuais e patrimônio em bilhões de reais.'
+      required: [ticker, name, cnpj, segmentType, segment, managementType, source, fetchedAt, reasons, indicators, history, vacancy, vacancyHistory, properties, allocations]
+      properties:
+        ticker: { type: string }
+        name: { type: [string, 'null'] }
+        cnpj: { type: [string, 'null'] }
+        segmentType: { type: [string, 'null'], description: 'Como papel ou tijolo. Não decide se há imóveis' }
+        segment: { type: [string, 'null'] }
+        managementType: { type: [string, 'null'] }
+        source: { type: string, enum: [brapi] }
+        fetchedAt: { type: string }
+        reasons: { type: array, items: { type: string }, description: 'O que falta na leitura, como no_properties' }
+        indicators: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/FiiIndicators' }] }
+        history: { type: array, items: { $ref: '#/components/schemas/FiiMonth' }, description: 'Mensal, do mais antigo ao mais novo, até 60 meses' }
+        vacancy: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/FiiVacancy' }], description: 'Nulo sem imóveis. Com imóveis e sem taxa, vem com as taxas nulas' }
+        vacancyHistory: { type: array, items: { $ref: '#/components/schemas/FiiVacancyPoint' }, description: 'Trimestral' }
+        properties: { type: array, items: { $ref: '#/components/schemas/FiiProperty' }, description: 'Até 50, por peso na receita. Fundo de papel também pode ter imóveis' }
+        allocations: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/FiiAllocations' }] }
+    FiiVacancy:
+      type: object
+      required: [referenceDate, vacancyPct, averageVacancyPct, propertyCount, totalAreaM2]
+      properties:
+        referenceDate: { type: string }
+        vacancyPct: { type: [number, 'null'] }
+        averageVacancyPct: { type: [number, 'null'] }
+        propertyCount: { type: integer }
+        totalAreaM2: { type: [number, 'null'] }
+    FiiVacancyPoint:
+      type: object
+      required: [referenceDate, vacancyPct]
+      properties:
+        referenceDate: { type: string }
+        vacancyPct: { type: [number, 'null'] }
+    FundamentalsComparison:
+      type: object
+      required: [indicators]
+      properties:
+        indicators: { type: array, items: { $ref: '#/components/schemas/IndicatorComparison' } }
+    IndicatorComparison:
+      type: object
+      required: [indicator, compared, medianDiffPct, above5Pct, since, until]
+      properties:
+        indicator: { type: string }
+        compared: { type: integer, description: 'Ativos comparados' }
+        medianDiffPct: { type: [number, 'null'] }
+        above5Pct: { type: array, items: { type: string }, description: 'Tickers com diferença acima de 5%' }
+        since: { type: [string, 'null'] }
+        until: { type: [string, 'null'] }
+    ReadingUnavailable:
+      type: object
+      description: 'Corpo do 404 das leituras de fundamentos. O app decide por reason e não mostra error.'
+      required: [reason, error]
+      properties:
+        reason: { type: string, enum: [not_available, not_applicable], description: 'not_available: nada a mostrar agora. not_applicable: a classe do ativo não tem esse dado' }
+        error: { type: string }
+    ScreenerItem:
+      type: object
+      required: [symbol, name, assetClass, sector, price, changePct, metrics]
+      properties:
+        symbol: { type: string }
+        name: { type: string }
+        assetClass: { type: string }
+        sector: { type: [string, 'null'] }
+        price: { type: [number, 'null'] }
+        changePct: { type: [number, 'null'] }
+        metrics: { type: object, additionalProperties: { type: [number, 'null'] }, description: 'Todas as chaves do mercado pedido. Indicador restrito vem nulo' }
+    ScreenerReading:
+      type: object
+      required: [items, totalCount, page, hasMore, sectors, source, fetchedAt]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ScreenerItem' } }
+        totalCount: { type: integer }
+        page: { type: integer }
+        hasMore: { type: boolean }
+        sectors: { type: array, items: { type: string }, description: 'Nomes aceitos em sector, tirados do catálogo guardado' }
+        source: { type: string, enum: [brapi] }
+        fetchedAt: { type: string }
+    ScreenerRefusal:
+      type: object
+      required: [error, parameter, accepted]
+      properties:
+        error: { type: string }
+        parameter: { type: string }
+        accepted: { type: array, items: { type: string }, description: 'Valores aceitos. Vazio quando o nome está certo e o valor não' }
+    SharedMarketSnapshot:
+      type: object
+      required: [snapshotKey, source, summary, recordCount, updatedBy, updatedAt]
+      properties:
+        snapshotKey: { type: string }
+        source: { type: string }
+        summary: { type: object }
+        recordCount: { type: integer }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: string }
+    SystemStatusResponse:
+      type: object
+      required: [service, version, firestoreConfigured, sharedSnapshotsCount, sharedSnapshots, dumps, ai, brapi, tickerRenames, checkedAt]
+      properties:
+        service: { type: string }
+        version: { type: string }
+        firestoreConfigured: { type: boolean }
+        sharedSnapshotsCount: { type: integer }
+        sharedSnapshots: { type: array, items: { $ref: '#/components/schemas/SharedMarketSnapshot' } }
+        dumps: { $ref: '#/components/schemas/DumpStatusSummary' }
+        ai: { description: 'Estado do provedor de IA, sem tipo na captura' }
+        brapi: { $ref: '#/components/schemas/BrapiUsage' }
+        tickerRenames: { $ref: '#/components/schemas/TickerRenameNotice' }
+        checkedAt: { type: string }
+    TickerRename:
+      type: object
+      required: [oldSymbol, newSymbol, effectiveDate, conversionRatio]
+      properties:
+        oldSymbol: { type: string }
+        newSymbol: { type: string }
+        effectiveDate: { type: [string, 'null'] }
+        conversionRatio: { type: [number, 'null'], description: 'Ações novas por ação antiga. Nulo sem confirmação da fonte' }
+    TickerRenameNotice:
+      type: object
+      description: 'Trocas de código que a fonte conhece e o livro não. É só um aviso: nenhum código é alterado.'
+      required: [checkedAt, pending]
+      properties:
+        checkedAt: { type: [string, 'null'], description: 'Nulo quando nunca houve coleta' }
+        pending: { type: [array, 'null'], items: { $ref: '#/components/schemas/TickerRename' }, description: 'Nulo quando nunca houve coleta. Vazio é nenhuma troca pendente' }
     AddTransactionRequest:
       type: object
       required: [date, type, assetClass, totalBrl]
@@ -3211,7 +3687,7 @@ components:
     MarketClock:
       type: object
       properties:
-        source: { type: string }
+        source: { type: string, description: 'Fonte que serviu o preço ou a série, como brapi ou yahoo' }
         tradedAt: { type: [string, 'null'], format: date-time }
         timeZone: { type: [string, 'null'] }
         session: { type: string }

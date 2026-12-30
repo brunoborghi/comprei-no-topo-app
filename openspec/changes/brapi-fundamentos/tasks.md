@@ -6,7 +6,7 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 0. Onda 0 · Dados e encaixes (sozinha)
 
-- [ ] 0.1 Contrato: `openapi.yaml`, captura e SHA-256.
+- [x] 0.1 Contrato: `openapi.yaml`, captura e SHA-256.
 - [ ] 0.2 Testes e código de modelos, fonte de dados, repositório e casos de uso.
 - [ ] 0.3 `CntTerm` novos, com ajuda e busca.
 - [ ] 0.4 Encaixes no Raio-X e no Risco, sem mudar o que já aparece.

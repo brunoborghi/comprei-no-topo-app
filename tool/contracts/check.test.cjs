@@ -199,3 +199,47 @@ test('extrato de previdência e produto por contrato: delta da API aprovado camp
     assert.throws(()=>verifyRuntime(changed,published));
   }
 });
+
+test('BRAPI: consumo, trocas de código e leituras de fundamentos seguem a captura campo a campo',()=>{
+  const {verifyRuntime,operations}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  const [spec]=current();
+  const names=['SystemStatusResponse','SharedMarketSnapshot','DumpStatusSummary','DumpDatasetMeta','BrapiUsage','TickerRenameNotice','TickerRename',
+    'CvmFinancialsPayload','CvmRatios','CvmIncomeRow','CvmBalanceRow','CvmCashFlowRow','CvmDocumentItem','ReadingUnavailable',
+    'FiiReading','FiiIndicators','FiiMonth','FiiVacancy','FiiVacancyPoint','FiiProperty','FiiAllocations','FiiAllocation',
+    'ScreenerReading','ScreenerItem','ScreenerRefusal','ExposureReading','ExposureCompany','ExposureSlice','ExposureFund',
+    'FundamentalsComparison','IndicatorComparison'];
+  // A captura aceita número também como texto. O contrato do app fica só com o número.
+  const shape=s=>{
+    if(s.$ref) return s.$ref;
+    if(s.oneOf) return s.oneOf.map(shape).sort();
+    const types=[].concat(s.type || []), numeric=types.some(t=>t==='integer' || t==='number');
+    return [types.filter(t=>!(numeric && t==='string')).sort(),s.items && shape(s.items),
+      s.additionalProperties && shape(s.additionalProperties)];
+  };
+  for(const name of names){
+    const app=spec.components.schemas[name], api=runtime.schemas[name];
+    assert.deepEqual(app.required,api.required,name);
+    assert.deepEqual(Object.keys(app.properties),Object.keys(api.properties),name);
+    for(const key of Object.keys(api.properties)) assert.deepEqual(shape(app.properties[key]),shape(api.properties[key]),name+'.'+key);
+  }
+  const ops=operations(spec.paths);
+  for(const [route,policy] of [['GET /api/v1/market/financials/{ticker}','AllowlistedInvestor'],['GET /api/v1/market/fii/{ticker}','AllowlistedInvestor'],
+    ['GET /api/v1/market/screener','AllowlistedInvestor'],['GET /api/v1/portfolio/exposure','AllowlistedInvestor'],
+    ['GET /api/v1/admin/market/fundamentals/compare','AdminInvestor']]){
+    assert.equal(ops[route]['x-policy'],policy);
+    assert.equal(ops[route].responses['404'].$ref,'#/components/responses/ReadingUnavailable',route);
+  }
+  for(const mutate of [
+    x=>{x.routes['GET /api/v1/portfolio/exposure']='no-policy';},
+    x=>{x.routes['GET /api/v1/admin/market/fundamentals/compare']='AllowlistedInvestor';},
+    x=>{delete x.paths['/api/v1/market/fii/{ticker}'].get.responses['404'];},
+    x=>{x.paths['/api/v1/market/screener'].get.parameters.pop();},
+    x=>{x.paths['/api/v1/intelligence/financials/{ticker}'].get.parameters.pop();},
+    x=>{delete x.paths['/api/v1/admin/system/status'].get.responses['200'].content;}
+  ]){
+    const changed=structuredClone(runtime);
+    mutate(changed);
+    assert.throws(()=>verifyRuntime(changed,published));
+  }
+});
