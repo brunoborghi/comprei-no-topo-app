@@ -36,6 +36,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/br
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_asset_lead.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_fill_column.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
@@ -108,6 +109,8 @@ String resolveLiveMarketStartSymbol({
 }
 
 /// Mercado ao vivo:
+/// - Opening sentence and path about the selected asset (`MarketAssetLead`, `MarketAssetPath`),
+///   isolated from quote ticks
 /// - 5 Global Indices strip (`IBOV`, `S&P 500`, `Dólar`, `IFIX`, `BTC`) via `CntLiveMarketHelpers.formatBenchmarkPrice`
 /// - `CntCombobox` search. Its list is an overlay, so it takes the chart's pointer on the Web (`disablePointerEvents`)
 /// - Exchange-only `Carteira:` quick chips (`CntLiveMarketHelpers.isExchangeTradedAsset`)
