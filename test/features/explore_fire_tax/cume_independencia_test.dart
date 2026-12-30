@@ -198,7 +198,8 @@ void main() {
       );
       final chart = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
       expect(chart.masked, isTrue);
-      expect(chart.zeroBaseline, isTrue);
+      // Sem partir do zero, a altura da curva não dá o prazo (R-15).
+      expect(chart.zeroBaseline, isFalse);
       expect(chart.series.any((line) => line.reference), isFalse);
       expect(chart.marks.whereType<CntArrivalMark>(), isEmpty);
       expect(tester.takeException(), isNull);

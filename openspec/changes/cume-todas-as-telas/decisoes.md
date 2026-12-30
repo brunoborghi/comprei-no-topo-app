@@ -110,5 +110,6 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-12 | Aviso sem conexão na Independência | Igual às outras telas: aviso único com a hora da carteira. A frase própria sai |
 | R-13 | Projeção da Independência com valores ocultos | Usa `CntFireProjectionChart` com `isMasked`, com a escala partindo do zero. O desenho próprio da tela sai |
 | R-14 | Frase de leitura da Correlação com célula em foco | Quadro flutuante ao lado da célula, como a onda 15b fez |
+| R-15 | Escala da projeção com valores ocultos | Não parte do zero. Do zero, a altura da curva e a porcentagem alcançada, que segue visível, permitiam estimar o ano da chegada. Corrige R-13 nesse ponto |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.

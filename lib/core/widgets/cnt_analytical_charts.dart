@@ -777,7 +777,9 @@ class CntFireProjectionChart extends StatelessWidget {
         const CntStartMark('Hoje'),
         if (!isMasked && data.length > 1) _arrival(),
       ],
-      zeroBaseline: true,
+      // Com valores ocultos a escala não parte do zero: do zero, a altura da
+      // curva e a parte alcançada da meta, que segue à vista, dariam o prazo.
+      zeroBaseline: !isMasked,
       masked: isMasked,
       axisPrefix: 'R\$ ',
       format: AppFormatters.brl,
