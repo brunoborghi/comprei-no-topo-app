@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
@@ -186,21 +185,16 @@ List<String> _shown(WidgetTester tester) {
       .answer!;
   final strip = tester.widget<FireKpiStrip>(find.byType(FireKpiStrip));
   final kpis = strip.data!;
-  final chart = tester
-      .widgetList<CntFireProjectionChart>(find.byType(CntFireProjectionChart))
-      .firstOrNull;
-  final frame = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
-  final labels = chart == null
-      ? frame.labels
-      : [for (final p in chart.data) p.yearLabel];
+  final chart = tester.widget<CntFireProjectionChart>(
+    find.byType(CntFireProjectionChart),
+  );
+  final labels = [for (final p in chart.data) p.yearLabel];
   final last = labels.length - 1;
-  List<double?> values(int i) => chart == null
-      ? [for (final s in frame.series) s.at(i)]
-      : [
-          chart.data[i].baseBrl,
-          chart.data[i].optimisticBrl,
-          chart.data[i].conservativeBrl,
-        ];
+  List<double> values(int i) => [
+    chart.data[i].baseBrl,
+    chart.data[i].optimisticBrl,
+    chart.data[i].conservativeBrl,
+  ];
   expect(labels, [for (var i = 0; i <= last; i++) '${now.year + i}']);
   expect(kpis.baseMonth, FireAnswer.month(answer.years, now));
   String within(Finder area) => [
@@ -219,7 +213,7 @@ List<String> _shown(WidgetTester tester) {
     'indicadores ${kpis.fireNumberBrl} ${kpis.progressPct} '
         '${kpis.baseTimeLabel}; ${kpis.optimisticTimeLabel}; '
         '${kpis.finalMonthlyIncome}',
-    if (chart != null) 'alvo ${chart.fireTargetBrl}',
+    'alvo ${chart.fireTargetBrl}',
     for (final i in [0, 1, last]) 'ano $i ${values(i).join(' ')}',
     'parcelas ${[for (final s in tester.widget<CntWaterfall>(find.byType(CntWaterfall)).steps) s.value].join(' ')}',
     for (final metric in find.byType(CntMetric).evaluate())
@@ -272,6 +266,7 @@ const _expected = <String, List<String>>{
   'ocultos': [
     'resposta 3000.0 1200000.0 116742.25 9.728520833333333 15.083333333333334 30 6.5 5.0',
     'indicadores 1200000.0 9.728520833333333 15 anos e 1 mês; 13 anos e 3 meses; 16555.228670139226',
+    'alvo 1200000.0',
     'ano 0 116742.25 116742.25 116742.25',
     'ano 1 161390.8022540994 164047.18512489044 158732.2504281656',
     'ano 30 3973254.8808334144 5992711.767194965 2678429.130992352',

@@ -254,7 +254,7 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 - **Arquivos:** `lib/shared/portfolio/**` (menos `portfolio_filters.dart`, da frente C), `lib/features/portfolio/presentation/bloc/**`, `lib/core/widgets/cnt_offline_notice.dart`, os avisos de dado antigo em Meus ativos, Extrato, Proventos e Travessia, e os testes desses arquivos. A tela da Independência é da frente C: o que ela precisar para mostrar a hora vira achado.
 
 - [x] 15b.8 O estado da carteira guarda a hora da última leitura que deu certo, e o aviso de dado antigo mostra essa hora (PE-13, VG-16). Hoje só existe a hora das cotações.
-- [ ] 15b.9 Sem conexão e com leitura falha, aparece um aviso só, com uma nova tentativa (VG-17, R-02). Falta a Independência: a frase própria do aviso de conexão, sem hora, espera decisão do responsável.
+- [x] 15b.9 Sem conexão e com leitura falha, aparece um aviso só, com uma nova tentativa (VG-17, R-02).
 - [x] 15b.10 "Salvando…" preso em Produtos sem código (R-02): primeiro um teste do bloc que reproduz o defeito descrito em `achados/onda-5.md`. Se o teste não reproduzir, a tarefa fecha com o teste e a anotação, sem mudar o bloc.
 - [x] 15b.11 "Metas de alocação salvas." passa a "Metas salvas" (D7, R-03).
 
