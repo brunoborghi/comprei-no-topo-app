@@ -23,3 +23,14 @@ As imagens novas e alteradas vêm do CI Linux. A lista está em "Imagens que mud
 
 - `docs/design-system/graficos.md` 4.4 e `componentes.md` (`CntSearchField` e `CntPageScaffold`) ainda não descrevem a frase flutuante, a busca sem borda e o rodapé preso.
 - As ações das notas (RI-18) continuam no cabeçalho, para 16.6.
+
+## Imagens que mudam
+
+Dez histórias, cada uma em claro e escuro (20 imagens). A lista saiu da comparação das histórias desenhadas na mesma máquina, antes e depois, fora do repositório.
+
+- `camadas/cnt_command_bar`: campo liso.
+- `entrada/cnt_search_field`: dois exemplos novos, sem borda.
+- `superficie/cnt_page_scaffold`: dois exemplos novos, com rodapé preso.
+- `graficos/cnt_correlation_matrix`: sem a frase em repouso, e um exemplo novo com a leitura ligada.
+- `graficos/cnt_fire_projection_chart`: valores ocultos sem ano e sem meta.
+- `dados/cnt_market_value`, `graficos/cnt_dividend_ladder`, `graficos/cnt_fundamentals_bar_chart`, `graficos/cnt_heat_grid` e `graficos/cnt_treemap`: travessão.
