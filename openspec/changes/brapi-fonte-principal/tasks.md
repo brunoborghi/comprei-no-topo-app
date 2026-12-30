@@ -30,7 +30,7 @@ Esta onda mexe em `portfolio_enums.dart`, usado em todo o app. Ela roda sozinha:
 - [x] 1F.4 Cor e traço da classe no tema (`lib/core/theme`), junto das demais classes, com contraste AA nos dois temas e distinta de `FIIs` e `ETFs`. Regenerar `design-tokens.json` com `flutter test tool/design/publish_tokens.dart`; nunca editar à mão.
 - [x] 1F.5 Imposto: nenhuma regra no app. A apuração vem da API (onda 1T de `comprei-no-topo-api`). Conferir que as telas de imposto exibem uma linha de `Fundos Listados` com ganho isento e uma marcada a conferir sem quebrar, com teste de widget sobre resposta de exemplo.
 - [x] 1F.6 Posições já gravadas não são migradas. Um ativo da carteira gravado como `FIIs` continua `FIIs` até o titular editar a classe no Raio-X. Teste: a leitura de um documento antigo não muda de classe.
-- [ ] 1F.7 Aceite comum. Conferir no app publicado, com um FI-Infra de teste: aparece em Explorar no filtro Fundos Listados, com preço, e o registro aceita a classe.
+- [x] 1F.7 Aceite comum. Conferir no app publicado, com um FI-Infra de teste: aparece em Explorar no filtro Fundos Listados, com preço, e o registro aceita a classe. Conferido em 30/12/2026 com um FI-Infra: filtro com preço, registro com a classe já escolhida e compra de teste que manteve a classe após recarregar (apagada em seguida). A gravação descartou proventos recentes até "Recalcular carteira"; a correção é da API.
 
 ## 1G. Onda 1G · Imposto dos Fundos Listados na tela (um PR, depois da onda 1T da API)
 
@@ -42,6 +42,7 @@ A API apura e o app exibe: nenhum valor é calculado, somado ou deduzido aqui. F
 - [x] 1G.4 Teste: mês com total nulo mostra "A conferir" no total, no selo do mês e na guia.
 - [x] 1G.5 Teste e código dos avisos de classe, com o texto da API e o caminho para o Raio-X do ativo.
 - [x] 1G.6 Aceite comum. No Windows, 90 imagens de referência diferem por poucos pixels também na `main`; vale o resultado do CI.
+- [x] 1G.7 Teste e código do PDF em `tax_document.dart` (PR próprio): ficha "Fundos Listados por mês" com vendas, custo, despesas, resultado, ganho isento e imposto; venda sem regra com "A conferir", nunca zero; ganho isento de FI-Infra também na ficha de rendimentos isentos, em tabela separada da de ações e sem soma. O teste lê o texto do PDF gerado.
 
 ## 2. Onda 2 · Índices, pendência e Tesouro (depois da Onda 2 da API)
 
