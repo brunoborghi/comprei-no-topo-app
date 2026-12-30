@@ -208,11 +208,11 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Boas-vindas com o movimento do sistema".
 - **Testes:** mudam `auth_login_gate_and_avatar_test.dart`, `account_a11y_menu_test.dart`, `first_access_layout_test.dart`. Nasce `cume_entrada_test.dart`.
 
-- [ ] 14.1 Boas-vindas: curva de `CntMotion` (DS-42) e saída por Esc, Enter e Espaço, com ação para o leitor de tela (TM-16).
-- [ ] 14.2 Nome do produto e proporção em 2560. **Depende de M-11:** fica como está, e a exceção vai para `padroes.md` na onda 16.
-- [ ] 14.3 Textos da conta. **"Ocultar valores" depende de V-03.**
-- [ ] 14.4 Demais lacunas TM da entrada e da conta.
-- [ ] 14.5 História e `cume_entrada_test.dart` ativo, com a entrada em 390, 1440 e 2560.
+- [x] 14.1 Boas-vindas: curva de `CntMotion` (DS-42) e saída por Esc, Enter e Espaço, com ação para o leitor de tela (TM-16).
+- [x] 14.2 Nome do produto e proporção em 2560. **Depende de M-11:** fica como está, e a exceção vai para `padroes.md` na onda 16.
+- [x] 14.3 Textos da conta. **"Ocultar valores" depende de V-03.**
+- [x] 14.4 Demais lacunas TM da entrada e da conta.
+- [x] 14.5 História e `cume_entrada_test.dart` ativo, com a entrada em 390, 1440 e 2560.
 
 ## Onda 15. Moldura, Arquivos, IA e Administração
 
