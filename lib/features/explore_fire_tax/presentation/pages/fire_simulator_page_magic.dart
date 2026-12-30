@@ -42,19 +42,31 @@ class _FireMagicNumbers extends StatelessWidget {
             title: 'Faltam ativos com proventos',
             message: 'O cálculo precisa do histórico de pagamentos ou do DY.',
           )
-        : CntFlowGrid(
-            minItemWidth: _minCard,
-            maxColumns: _maxColumns,
-            gap: CntSpace.x3,
-            rowGap: CntSpace.x3,
-            children: [
-              for (final position in positions)
-                _MagicCard(
-                  position,
-                  masked: masked,
-                  key: ValueKey(position.asset.id),
+        : LayoutBuilder(
+            builder: (context, box) => CntFlowGrid(
+              minItemWidth: _minCard,
+              // Cinco cartões ficam em 3 + 2, e não em 4 + 1.
+              maxColumns: cntEvenColumns(
+                positions.length,
+                CntFlowGrid.columnsFor(
+                  box.maxWidth,
+                  minItemWidth: MediaQuery.textScalerOf(context)
+                      .scale(_minCard),
+                  gap: CntSpace.x3,
+                  maxColumns: _maxColumns,
                 ),
-            ],
+              ),
+              gap: CntSpace.x3,
+              rowGap: CntSpace.x3,
+              children: [
+                for (final position in positions)
+                  _MagicCard(
+                    position,
+                    masked: masked,
+                    key: ValueKey(position.asset.id),
+                  ),
+              ],
+            ),
           ),
   );
 }

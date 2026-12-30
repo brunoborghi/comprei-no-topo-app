@@ -139,6 +139,8 @@ A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura t
 - Frase da Correlação só com a leitura ligada ou com uma célula em foco.
 - Busca sem borda na barra de comandos.
 - "Salvando…" preso em Produtos sem código. Projeção e Magic Number da Independência fora do `build`. Projeção com valores ocultos sem ano e sem meta.
+- Sobras em 2560 no Imposto de Renda: registros em duas colunas (R-23) e a conta aberta ao lado do gráfico (R-22).
+- Sobras em 2560 na Independência: "Renda da carteira" embaixo de "Resultado" (R-22), Magic Number em 3 + 2 (R-26) e falha no meio da tela (R-24).
 - Os defeitos marcados como fechados na tabela "Defeitos e alvos não atingidos".
 
 ### 1. Pedidos ao núcleo não atendidos
@@ -238,7 +240,6 @@ Vistos na leitura do código, a maioria sem teste que os reproduza.
 | Explorar | O erro de gravação de um alerta aparece com "Tentar de novo", que só recarrega |
 | Explorar | A ajuda de Volatilidade e Beta fala da carteira, e não do ativo |
 | Imposto de Renda | O "✓" dos informes faz parte do rótulo |
-| Imposto de Renda | Em 2560, nome e valor do registro ficam em pontas opostas |
 | Travessia | Em 2560, a data do marco fica a mais de 1.500 px do título |
 | Independência | A página soma o saldo dos ativos no `build` quando a carteira não traz o resumo |
 | Pendências | Com valores ocultos, o histórico de rentabilidade some inteiro, embora traga percentuais |

@@ -1,7 +1,33 @@
 part of 'fire_simulator_page.dart';
 
 class _FireResult extends StatelessWidget {
-  const _FireResult({
+  const _FireResult({required this.outcome, required this.loading});
+
+  final _FireOutcome outcome;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => CntSectionCard(
+    embedded: true,
+    title: 'Resultado em ${outcome.lastYear}',
+    subtitle: 'Estimativa',
+    child: CntStatStrip(
+      minItemWidth: 200,
+      maxItemWidth: CntStatStrip.itemMax,
+      children: [
+        for (final scenario in outcome.scenarios)
+          CntMetric(
+            label: '${scenario.name} · ${scenario.rate}',
+            value: loading ? null : CntAmount(scenario.balanceBrl),
+            caption: loading ? null : _FireDeadline(scenario.deadline),
+          ),
+      ],
+    ),
+  );
+}
+
+class _FireComposition extends StatelessWidget {
+  const _FireComposition({
     required this.outcome,
     required this.loading,
     required this.masked,
@@ -10,34 +36,18 @@ class _FireResult extends StatelessWidget {
   final _FireOutcome outcome;
   final bool loading, masked;
 
+  static const _title = 'Composição do saldo · cenário base';
+
   @override
   Widget build(BuildContext context) => CntSectionCard(
     embedded: true,
-    title: 'Resultado em ${outcome.lastYear}',
-    subtitle: 'Estimativa',
+    title: _title,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x3,
       children: [
-        CntStatStrip(
-          minItemWidth: 200,
-          maxItemWidth: CntStatStrip.itemMax,
-          children: [
-            for (final scenario in outcome.scenarios)
-              CntMetric(
-                label: '${scenario.name} · ${scenario.rate}',
-                value: loading ? null : CntAmount(scenario.balanceBrl),
-                caption: loading ? null : _FireDeadline(scenario.deadline),
-              ),
-          ],
-        ),
-        const SizedBox(height: CntSpace.x8),
-        Semantics(
-          header: true,
-          child: Text(_origin, style: context.cntText.bodyStrong),
-        ),
-        const SizedBox(height: CntSpace.x3),
         CntWaterfall(
-          title: _origin,
+          title: _title,
           masked: masked,
           loading: loading,
           steps: [
@@ -47,7 +57,6 @@ class _FireResult extends StatelessWidget {
             CntWaterfallStep.total('Saldo em ${outcome.lastYear}'),
           ],
         ),
-        const SizedBox(height: CntSpace.x3),
         Wrap(
           spacing: CntSpace.x2,
           children: [
@@ -72,8 +81,6 @@ class _FireResult extends StatelessWidget {
       ],
     ),
   );
-
-  static const _origin = 'Composição do saldo · cenário base';
 }
 
 class _FirePremises extends StatelessWidget {

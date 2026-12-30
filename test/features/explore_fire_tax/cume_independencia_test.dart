@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
@@ -33,6 +34,8 @@ Finder _card(String ticker) => find.ancestor(
   of: find.text(ticker).first,
   matching: find.byType(CntCardSurface),
 );
+
+const _composition = 'Composição do saldo · cenário base';
 
 void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
@@ -92,15 +95,24 @@ void main() {
     );
     double top(String title) => tester.getTopLeft(find.text(title)).dy;
     expect(top('Parâmetros'), top('Projeção do patrimônio'));
+    final result = tester.getTopLeft(find.textContaining('Resultado em'));
+    final income = tester.getTopLeft(find.text('Renda da carteira'));
+    final chart = tester.getTopLeft(find.text(_composition));
+    expect(chart.dy, result.dy);
+    expect(chart.dx, greaterThan(result.dx));
+    expect(income.dx, result.dx);
+    expect(income.dy, greaterThan(result.dy));
+    // A renda termina antes do gráfico: a linha não ficou mais alta.
     expect(
-      tester.getTopLeft(find.text('Renda da carteira')).dy,
-      tester.getTopLeft(find.textContaining('Resultado em')).dy,
+      tester.getBottomLeft(find.text('Ver proventos')).dy,
+      lessThan(tester.getBottomLeft(find.text('Premissas do cálculo')).dy),
     );
     final cards = [
       for (final ticker in ['VALE3', 'HGLG11', 'ITUB4', 'MXRF11', 'BBAS3'])
         tester.getTopLeft(_card(ticker)).dy,
     ];
-    expect(cards.take(4).toSet(), hasLength(1));
+    expect(cards.take(3).toSet(), hasLength(1));
+    expect(cards.skip(3).toSet(), hasLength(1));
     expect(cards.last, greaterThan(cards.first));
     expect(
       tester
@@ -109,6 +121,40 @@ void main() {
       isFalse,
     );
   });
+
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('em ${width.toInt()} a renda vem antes da composição', (
+      tester,
+    ) async {
+      await showCume(tester, _story('Pronto'), _at(width), height: 5000);
+      await tester.pump(const Duration(seconds: 2));
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final income = top(find.text('Renda da carteira'));
+      expect(income, greaterThan(top(find.textContaining('Resultado em'))));
+      expect(top(find.text(_composition)), greaterThan(income));
+    });
+  }
+
+  for (final width in [390.0, 1440.0, 2560.0]) {
+    testWidgets('em ${width.toInt()} a falha fica no meio da tela', (
+      tester,
+    ) async {
+      await showCume(tester, _story('Falha'), _at(width));
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        tester.widget<CntLoadFailure>(find.byType(CntLoadFailure)).size,
+        CntStateSize.page,
+      );
+      final title = tester.getRect(
+        find.text('Não foi possível carregar a carteira'),
+      );
+      final action = tester.getRect(find.text('Tentar de novo'));
+      // A tela tem 1000 de altura. O desenho fica acima do título.
+      expect(title.top, greaterThan(400));
+      expect(action.bottom, lessThan(700));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('empilhada, a resposta se repete junto dos parâmetros', (
     tester,

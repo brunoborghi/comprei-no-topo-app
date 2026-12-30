@@ -29,7 +29,7 @@ As perguntas estão em `openspec/changes/cume-todas-as-telas/decisoes.md`, seç�
 | M-05 | Velas do Mercado | Acompanham a altura da janela, com mínimo e sem máximo | Mínimo de `460px`, ou `540px` com RSI ou MACD (R-09). Abaixo de `768px`, `380px` |
 | M-06 | Velas | A roda rola a página, e Ctrl com a roda amplia | Vale no Mercado e no Raio-X |
 | M-07 | Mercado | A tela cheia cobre também a moldura | Cobre a janela do app. Esc sai. Não aciona a do navegador |
-| M-08 | Independência | Manter o andaime próprio e acertar a margem | A tela continua abrindo com a resposta, com a margem de `CntPageScaffold` |
+| M-08 | Independência | Manter o andaime próprio e acertar a margem | A tela continua abrindo com a resposta, com a margem de `CntPageScaffold`. Ordem mudada em 30/12/2026 (R-22): "Renda da carteira" fica embaixo de "Resultado" e antes de "Composição do saldo", em toda largura. Só a falha sem carteira usa `CntPageScaffold`, no meio da tela (R-24) |
 | M-09 | Travessia, Topos | Mais colunas, com mínimo de `300px` | Passa de quatro colunas só quando uma coleção tem mais de quatro peças |
 | M-10 | Travessia | Abas presas ao topo | O cabeçalho do número fica abaixo delas |
 | M-11 | Entrada | Manter o nome, a frase e a proporção das colunas | Exceção à prancha, em `padroes.md` 1.5 |
