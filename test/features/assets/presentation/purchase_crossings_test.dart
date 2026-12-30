@@ -1,9 +1,12 @@
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/purchase_reading.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/purchase_crossings.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/purchase_reading_scope.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +15,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/cnt_app.dart';
 import '../../../support/journey_tops_fixture.dart';
 
+Widget _opener(ValueChanged<CntPathTarget>? onOpen, Widget child) {
+  final page = SingleChildScrollView(child: child);
+  return onOpen == null ? page : CntPathOpener(onOpen: onOpen, child: page);
+}
+
 void main() {
   Future<void> show(
     WidgetTester tester,
@@ -19,6 +27,7 @@ void main() {
     List<PortfolioTransactionEntity>? buys,
     bool holding = true,
     double scale = 1,
+    ValueChanged<CntPathTarget>? onOpen,
   }) {
     final series = topsSeries('WEGE3', closes);
     return tester.pumpWidget(
@@ -27,8 +36,9 @@ void main() {
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
           child: Scaffold(
-            body: SingleChildScrollView(
-              child: PurchaseCrossings(
+            body: _opener(
+              onOpen,
+              PurchaseCrossings(
                 holding: holding,
                 state: (
                   loading: false,
@@ -60,6 +70,32 @@ void main() {
     await show(tester, crossingCloses, scale: 2);
     expect(find.text('Em travessia há 17 meses'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a linha em travessia leva aos Topos, sem abrir o registro', (
+    tester,
+  ) async {
+    final opened = <CntPathTarget>[];
+    await show(tester, crossingCloses, scale: 2, onOpen: opened.add);
+    expect(tester.takeException(), isNull);
+    final row = find.byType(CntPressable);
+    expect(tester.getSize(row).height, greaterThanOrEqualTo(CntSize.touch));
+    // A data é parte do alvo.
+    await tester.tap(find.text('10/07/2025'));
+    await tester.pumpAndSettle();
+    expect(opened, [CntPathTarget.tops]);
+    expect(find.byType(QuickComposerSheet), findsNothing);
+  });
+
+  testWidgets('a superada, e a em travessia sem destino, são só texto', (
+    tester,
+  ) async {
+    await show(tester, overcomeCloses, onOpen: (_) {});
+    expect(find.text('Superada em 14 meses'), findsOneWidget);
+    expect(find.byType(CntPressable), findsNothing);
+    await show(tester, crossingCloses);
+    expect(find.text('Em travessia há 17 meses'), findsOneWidget);
+    expect(find.byType(CntPressable), findsNothing);
   });
 
   testWidgets('a que nunca ficou abaixo, ou foi encerrada, vem sem situação', (

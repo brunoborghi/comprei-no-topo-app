@@ -25,6 +25,7 @@ const ativosScreens = <ScreenStory>[
     ScreenState('Carregando', _loading),
     ScreenState('Vazio', _empty),
     ScreenState('Falha', _failure),
+    ScreenState('Uma classe só', _single),
     ScreenState('Posição sem preço', _unpriced),
     ScreenState('Dado antigo', _stale),
     ScreenState('Sem conexão', _offline),
@@ -47,6 +48,8 @@ Widget _empty(BuildContext context) =>
     const _Assets(PortfolioState(status: PortfolioLoadStatus.ready));
 Widget _failure(BuildContext context) =>
     const _Assets(PortfolioState(status: PortfolioLoadStatus.failure));
+Widget _single(BuildContext context) =>
+    _Assets(_state(only: AssetClass.acoesBr));
 Widget _unpriced(BuildContext context) => _Assets(_state(unpriced: true));
 Widget _stale(BuildContext context) =>
     _Assets(_state().copyWith(readFailed: true));
@@ -118,10 +121,13 @@ const _positions = [
 
 final _at = DateTime.utc(2026, 12, 28, 18, 5);
 
-PortfolioState _state({bool unpriced = false}) {
+/// Com [only], a maior posição passa de 25% e vira caminho.
+PortfolioState _state({bool unpriced = false, AssetClass? only}) {
   final positions = [
     for (final position in _positions)
-      if (unpriced || position.$5 > 0) position,
+      if ((unpriced || position.$5 > 0) &&
+          (only == null || position.$3 == only))
+        position,
   ];
   final total = positions.fold(0.0, (sum, p) => sum + p.$4 * p.$5);
   final invested = positions.fold(0.0, (sum, p) => sum + p.$4 * p.$6);

@@ -2,7 +2,6 @@ import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -17,8 +16,10 @@ import '../widgets/overview_lens_data.dart';
 import '../widgets/overview_wealth_card.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
@@ -26,10 +27,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 
 import 'package:intl/intl.dart' show DateFormat;
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
-
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
@@ -257,18 +255,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final unpriced = state.snapshot.assets
                     .where((asset) => asset.lacksValuation)
                     .length;
-                final history = OverviewHistory.points(
-                  WealthHistory.ofSnapshot(
-                    state.snapshot,
-                    balance: summary?.totalBalanceBrl,
-                    invested: summary?.totalInvestedBrl,
-                  ),
-                );
-                // Sempre do histórico inteiro: o período do gráfico não muda o
-                // topo da carteira.
-                // Sem o preço de um ativo, falta o saldo de agora.
-                final known = WealthPoint.highWater(history);
-                final summit = summary == null || unpriced > 0 ? null : known;
+                final summit = data.summit;
                 final celebrate = _reachedSummit(state.ownerId, summit);
                 // Os blocos fixos, cada um na sua camada: rolar move as camadas
                 // em vez de pintar todos de novo a cada quadro.
@@ -279,8 +266,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     ownerId: state.ownerId,
                     horizon: _horizon,
                     onHorizon: _choose,
-                    history: history,
-                    summit: known,
+                    history: data.history,
+                    summit: data.known,
                     isMasked: isMasked,
                     celebrate: celebrate,
                     loading: summary == null,
@@ -425,6 +412,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           style: context.cntText.pageTitle,
                         ),
                       ),
+                    if (summary == null)
+                      const _LeadBone()
+                    else
+                      ?CntLeadLine.optional(data.lead(masked: isMasked)),
                     // Juntos: vazio, o espaço não deixa um vão entre as seções.
                     RepaintBoundary(
                       child: widget.recall == null
@@ -462,4 +453,15 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
     return ColoredBox(color: context.cnt.canvas, child: pulse);
   }
+}
+
+/// A linha da frase de abertura, enquanto a carteira carrega.
+class _LeadBone extends StatelessWidget {
+  const _LeadBone();
+
+  @override
+  Widget build(BuildContext context) => CntAreaSkeleton.custom(
+    label: 'Carregando resumo',
+    child: CntBone(.6, MediaQuery.textScalerOf(context).scale(CntSpace.x5)),
+  );
 }
