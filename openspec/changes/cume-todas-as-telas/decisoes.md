@@ -115,5 +115,13 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-17 | Textos que ainda contrariam decisões | Corrigir antes de arquivar: "A receber" em tudo (V-01), "Desvio" no gráfico (V-02) e "neste aparelho" em Arquivos |
 | R-18 | Comportamentos que não cumprem decisão | Corrigir antes de arquivar: preço longo na lista do Mercado (ME-09), histórico de rentabilidade visível em Pendências com valores ocultos, ações das notas no rodapé preso (RI-18) |
 | R-19 | Sobras de espaço em 2560 vistas nas capturas | Tratar agora, antes de arquivar, com uma pergunta por decisão |
+| R-20 | Visão geral em 2560: "Renda passiva" e "Risco" pela metade | Lado a lado em 2560. Em Fundamentos, "Risco" sobe para depois de "Renda passiva", também em 1440 |
+| R-21 | Cards mais baixos que o vizinho | Versão mínima: só Volatilidade (empilha, como em 1440) e "Proventos por classe". Nenhum número novo |
+| R-22 | Vazio ao lado da composição | Imposto: itens em uma coluna e o gráfico já aberto. Independência: "Renda da carteira" embaixo de "Resultado", também em 1440 |
+| R-23 | Nome longe do valor em listas | Imposto em duas colunas de registros; Explorar com todas as colunas crescendo juntas; Travessia com a linha até 680 e a data perto do título |
+| R-24 | Mensagem de falha da tela | No meio, com título grande, quando a falha é tudo o que há na tela. Travessia e Imposto seguem no alto |
+| R-25 | Cartões de índice do Mercado em 2560 | Ocupam a linha toda com cinco ou mais. Exceção a G-02 |
+| R-26 | Último item sozinho na linha | Só o Magic Number, de 4 + 1 para 3 + 2. O Raio-X fica |
+| R-27 | Título do Focus e formulário de alerta | Só o título do Focus, com a frase de instrução como subtítulo. Alertas, textos da IA e Administração ficam |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.
