@@ -27,6 +27,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/app/journey.dart';
 import 'package:comprei_no_topo_app/app/journey_income.dart';
+import 'package:comprei_no_topo_app/app/journey_signals.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
@@ -162,8 +163,10 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.ativos.path,
                   name: AppDestination.ativos.id,
-                  builder: (context, state) => AssetsPage(
-                    initialTicker: state.uri.queryParameters['ticker'],
+                  builder: (context, state) => AppCrossingsSignal(
+                    child: AssetsPage(
+                      initialTicker: state.uri.queryParameters['ticker'],
+                    ),
                   ),
                 ),
               ],
@@ -208,6 +211,8 @@ final class AppRouter {
                     initialSearch: state.uri.queryParameters['q'],
                     initialTicker: state.uri.queryParameters['ticker'],
                     openLedger: true,
+                    openReceivables:
+                        state.uri.queryParameters['tab'] == 'a-receber',
                   ),
                 ),
               ],
@@ -217,8 +222,10 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.risco.path,
                   name: AppDestination.risco.id,
-                  builder: (context, state) => AppRiskCerradoPage(
-                    openTargets: state.uri.queryParameters['tab'] == 'metas',
+                  builder: (context, state) => AppCrossingsSignal(
+                    child: AppRiskCerradoPage(
+                      openTargets: state.uri.queryParameters['tab'] == 'metas',
+                    ),
                   ),
                 ),
               ],
@@ -264,7 +271,8 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.fire.path,
                   name: AppDestination.fire.id,
-                  builder: (context, state) => const FireSimulatorPage(),
+                  builder: (context, state) =>
+                      const AppIncomeStepSignal(child: FireSimulatorPage()),
                 ),
               ],
             ),

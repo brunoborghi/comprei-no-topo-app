@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
@@ -262,6 +264,37 @@ final navigationStories = <CatalogStory>[
         ),
       ),
     ],
+  ),
+  CatalogStory(
+    'CntPathList',
+    StoryFamily.navigation,
+    'Até três caminhos de uma tela, tirados dos dados dela, do mais ao menos importante.\n'
+        'Vêm de cnt_paths.dart. Sem dado ou sem como abrir, o caminho não aparece.',
+    (_) {
+      final paths = [
+        ?goalDriftPath(const [(name: 'Ações BR', driftPp: 9)]),
+        ?crossingsPath(2),
+        ?topPositionPath(const [(ticker: 'ITSA4', weightPct: 34)]),
+      ];
+      return [
+        ('Três caminhos', CntPathList(paths)),
+        (
+          'Um, com outro título',
+          CntPathList([paths[1]], title: 'Próximos passos'),
+        ),
+        (
+          'Celular, com texto longo',
+          StoryPhone(
+            CntPathList([
+              ?topPayingClassPath(const [
+                (name: 'Previdência / Outros', sharePct: 58),
+              ], onOpen: storyNoop),
+              ?nextPaymentPath(DateTime(2027, 1, 5)),
+            ]),
+          ),
+        ),
+      ];
+    },
   ),
   CatalogStory(
     'CntPortfolioBackLinks',

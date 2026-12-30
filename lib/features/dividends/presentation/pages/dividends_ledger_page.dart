@@ -85,6 +85,7 @@ class DividendsLedgerPage extends StatelessWidget {
     this.history = ScreenFactory.ledgerFactory,
     this.initialSearch,
     this.openLedger = false,
+    this.openReceivables = false,
     this.initialTicker,
     this.showMap = false,
     this.nextStep,
@@ -93,6 +94,9 @@ class DividendsLedgerPage extends StatelessWidget {
   final String? initialTicker;
   final bool showMap;
   final bool openLedger;
+
+  /// O endereço pede a seção A receber do Extrato (`?tab=a-receber`).
+  final bool openReceivables;
 
   final String? initialMonth;
   final String? initialSearch;

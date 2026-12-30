@@ -6,7 +6,9 @@ import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
+import 'package:comprei_no_topo_app/app/path_opener.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
@@ -62,6 +64,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
     getIt<AuthBloc>().add(const AuthStarted());
     getIt<ApiHealthCubit>().checkHealth();
   }
+
+  void _openPath(CntPathTarget target) => openPath(_router, target);
 
   @override
   void dispose() {
@@ -298,11 +302,14 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                               sessionKey: owner,
                               child: AppPortfolioEntry(
                                 child: AppMarketActions(
-                                  child: CntVoice(
-                                    playful: a11y.playfulTone,
-                                    child: CntReadings(
-                                      shown: a11y.chartReadings,
-                                      child: themed,
+                                  child: CntPathOpener(
+                                    onOpen: _openPath,
+                                    child: CntVoice(
+                                      playful: a11y.playfulTone,
+                                      child: CntReadings(
+                                        shown: a11y.chartReadings,
+                                        child: themed,
+                                      ),
                                     ),
                                   ),
                                 ),

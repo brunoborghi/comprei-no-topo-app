@@ -14,6 +14,9 @@ import 'package:equatable/equatable.dart';
 final class CntReadout extends Equatable {
   const CntReadout(this.text, {this.strong}) : notice = false;
 
+  /// Não há o que dizer: nem leitura nem espaço para ela.
+  static const none = CntReadout('');
+
   /// O que falta para haver resposta. Não é leitura: aparece sempre.
   const CntReadout.notice(this.text) : strong = null, notice = true;
 
@@ -22,6 +25,8 @@ final class CntReadout extends Equatable {
 
   /// O dado principal, um trecho de [text].
   final String? strong;
+
+  bool get isEmpty => text.isEmpty;
 
   /// Para o leitor de tela, sem abreviação nem sinal que ele não diga.
   String get spoken => text
@@ -169,7 +174,7 @@ CntReadout riskReturnReadout({
   ].every(_known)) {
     return const CntReadout.notice('Sem dados para comparar com a carteira.');
   }
-  final verb = plural ?? _isPlural(name) ? 'renderam' : 'rendeu';
+  final verb = plural ?? isPluralName(name) ? 'renderam' : 'rendeu';
   // A comparação vale para o número mostrado, com uma casa.
   final gain = switch (_compare(returnPct!, portfolioReturnPct!)) {
     > 0 => 'mais que',
@@ -206,7 +211,7 @@ CntReadout contributionReadout(
   final lead = known.reduce(
     (a, b) => (loss ? b.value < a.value : b.value > a.value) ? b : a,
   );
-  final many = plural ?? _isPlural(lead.name);
+  final many = plural ?? isPluralName(lead.name);
   // Com ganhos e perdas juntos, a parte é sobre a soma dos ganhos, como na linha
   // do gráfico. Sobre o saldo dos dois, passaria do todo.
   final mixed = mixedSigns(known.map((p) => p.value));
@@ -479,9 +484,9 @@ bool _known(double? value) => value != null && value.isFinite;
 int _compare(double a, double b) =>
     (a * 10).round().compareTo((b * 10).round());
 
-/// Classes no plural terminam em "s" minúsculo. Código de negociação é todo
-/// maiúsculo.
-bool _isPlural(String name) => name.trim().split(' ').first.endsWith('s');
+/// O número do nome, pela primeira palavra: "Ações BR" é plural, "Cripto" e um
+/// código não.
+bool isPluralName(String name) => name.trim().split(' ').first.endsWith('s');
 
 ({String verb, String text, String strong, bool flat}) _rate(
   double pct,
