@@ -280,7 +280,7 @@ Só depois de as ondas 2 a 15 e a 15b estarem na `main`.
 - [ ] 16.2 Largura total passa a ser o único comportamento: sai o parâmetro `fill`, sai `CntSize.contentMax` do tema e de `token_tables.dart`. **Depende de G-08.**
 - [ ] 16.3 Republicar o contrato com `flutter test tool/design/publish_tokens.dart`, com a versão maior incrementada, e atualizar a versão citada em `AGENTS.md`.
 - [ ] 16.4 Documentos: `tokens.md` (sem `contentMax`), `padroes.md` (exceções aprovadas), `componentes.md`, `pendencias.md` (o que esta mudança fechou e o que abriu) e `flutter-overrides.md` (o que o responsável decidiu em M-01 a M-13).
-- [ ] 16.5 Medir de novo os quadros na Web em 2560 nas cinco telas principais e comparar com 1.14.
+- [x] 16.5 Medir de novo os quadros na Web em 2560 nas cinco telas principais e comparar com 1.14.
 - [ ] 16.6 Acrescentar a esta mudança os `MODIFIED` aprovados em E-01 a E-05 e em V-01, com o texto completo de cada requisito, e validar com `openspec validate cume-todas-as-telas --strict`.
 - [ ] 16.7 Conferência do responsável nas capturas de 2560 de todas as telas. Depois, arquivar.
 
