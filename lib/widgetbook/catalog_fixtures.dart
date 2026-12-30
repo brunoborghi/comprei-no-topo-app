@@ -408,9 +408,7 @@ class CatalogKpiPreview extends StatelessWidget {
             data: (
               fireNumberBrl: 2400000.0,
               progressPct: 17.86,
-              baseTimeLabel: '14 anos e 5 meses',
               optimisticTimeLabel: '11 anos e 8 meses',
-              baseMonth: 'mai/2041',
               optimisticMonth: 'ago/2038',
               finalMonthlyIncome: 8934.90,
             ),

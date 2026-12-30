@@ -21,6 +21,13 @@ enum CntTerm {
     technical: 'Rentabilidade (método mensal), Dietz modificado',
     help: 'Estimativa que considera quando cada aporte entrou no mês. Pode ser um pouco diferente da rentabilidade calculada dia a dia.',
   ),
+  patrimonio(
+    label: 'Patrimônio',
+    shortLabel: 'Patrimônio',
+    technical: 'Saldo em ativos',
+    help: 'Quanto suas posições valem hoje, pelas últimas cotações. Um ativo sem preço fica de fora até a cotação chegar.',
+    calculation: 'Quantidade × preço atual de cada posição, somado em toda a carteira. O que está em dólar entra convertido em reais.',
+  ),
   maiorPatrimonio(
     label: 'Maior patrimônio',
     shortLabel: 'Maior patr.',

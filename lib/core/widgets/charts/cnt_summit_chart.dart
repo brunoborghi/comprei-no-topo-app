@@ -58,6 +58,11 @@ class WealthPoint {
 /// Uma compra, ou um grupo delas, sobre a série.
 typedef CntSummitPin = CntPinMark;
 
+/// Em quais pontos a nota do gráfico diz a distância do topo. Sai de onde a tela já
+/// traz um percentual, para não haver dois números para a mesma coisa. Com
+/// `never`, não há nota, nem o espaço dela.
+enum CntSummitGap { always, exceptLast, never }
+
 /// Quanto o investidor tem, onde esteve o topo e a distância até ele: a linha e
 /// o alfinete da marca com o dado real. A frase vem antes do desenho.
 class CntSummitChart extends StatefulWidget {
@@ -76,6 +81,7 @@ class CntSummitChart extends StatefulWidget {
     this.readout,
     this.investedLabel = ('Valor investido', 'Investido'),
     this.gainOver = 'do investido',
+    this.gap = CntSummitGap.always,
   }) : _compact = false;
 
   /// Altura fixa e sem eixo, para um card. Não tem cursor: o card leva ao
@@ -95,6 +101,7 @@ class CntSummitChart extends StatefulWidget {
        readout = null,
        investedLabel = const ('', ''),
        gainOver = '',
+       gap = CntSummitGap.always,
        pins = const [];
 
   static const compactHeight = 120.0;
@@ -127,6 +134,10 @@ class CntSummitChart extends StatefulWidget {
   /// Nome da segunda linha, inteiro e na legenda, e como a leitura a cita.
   final (String, String) investedLabel;
   final String gainOver;
+
+  /// Com "Mostrar leitura dos gráficos", o último ponto nunca a diz: a frase está
+  /// logo acima.
+  final CntSummitGap gap;
   final bool _compact;
 
   @override
@@ -166,7 +177,7 @@ class _CntSummitChartState extends State<CntSummitChart> {
         if (pin.index == i) pin.spoken,
       if (high != null &&
           i > high.peak &&
-          (!told || i < high.last) &&
+          (i < high.last || !told && widget.gap == CntSummitGap.always) &&
           wealth < high.top)
         '${summitDistance(high.below(wealth))} abaixo do topo',
       if (gain.abs() >= .005)
@@ -259,7 +270,9 @@ class _CntSummitChartState extends State<CntSummitChart> {
       // Fora da tela, a frase vai ao leitor de tela com o desenho.
       readout: readout,
       showReadout: false,
-      note: (i) => i == null ? null : _note(i, told: told),
+      note: widget.gap == CntSummitGap.never
+          ? null
+          : (i) => i == null ? null : _note(i, told: told),
       moment: high == null || widget.readout != null
           ? null
           : (i) => voice.moment(high.phases[i]),

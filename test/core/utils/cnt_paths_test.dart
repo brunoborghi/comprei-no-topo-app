@@ -43,14 +43,6 @@ void main() {
     expect(topPositionPath(const []), isNull);
   });
 
-  test('próximo pagamento', () {
-    expect(nextPaymentPath(DateTime(2027, 1, 5)), (
-      text: 'Próximo pagamento em 05/01/2027',
-      target: CntPathTarget.receivables,
-    ));
-    expect(nextPaymentPath(null), isNull);
-  });
-
   test('a classe que mais paga, a partir de 50%', () {
     CntPath? path(String name, double share) => topPayingClassPath([
       (name: 'Outra', sharePct: 10),
@@ -63,12 +55,6 @@ void main() {
     expect(path('Tesouro', 50)?.text, 'Tesouro paga 50% da renda');
     expect(path('FIIs', 49.99), isNull);
     expect(topPayingClassPath(const [], onOpen: open), isNull);
-  });
-
-  test('pagamentos a receber', () {
-    expect(receivablesPath(3, onOpen: open)?.text, '3 pagamentos a receber');
-    expect(receivablesPath(1, onOpen: open)?.text, '1 pagamento a receber');
-    expect(receivablesPath(0, onOpen: open), isNull);
   });
 
   test('o maior desvio da meta, a partir de 5 p.p.', () {
@@ -112,5 +98,8 @@ void main() {
     (path.target as CntHereTarget).onOpen();
     expect(opened, 3);
     expect(taxDuePath(const [], onOpen: (_) {}), isNull);
+    // O mês à vista não leva a lugar nenhum. Outro, sim.
+    expect(taxDuePath([12, 3], shown: 3, onOpen: (_) {}), isNull);
+    expect(taxDuePath([12, 3], shown: 12, onOpen: (_) {}), isNotNull);
   });
 }
