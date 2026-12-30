@@ -123,5 +123,11 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-25 | Cartões de índice do Mercado em 2560 | Ocupam a linha toda com cinco ou mais. Exceção a G-02 |
 | R-26 | Último item sozinho na linha | Só o Magic Number, de 4 + 1 para 3 + 2. O Raio-X fica |
 | R-27 | Título do Focus e formulário de alerta | Só o título do Focus, com a frase de instrução como subtítulo. Alertas, textos da IA e Administração ficam |
+| R-28 | Par "Renda passiva" e "Risco" em 1920, com cards estreitos | Lado a lado só quando os dois cabem inteiros, com os nomes completos e a ação na linha do título. A medida sai do conteúdo |
+| R-29 | Proventos em 2560 depois de R-21: vazio maior sob "Proventos mensais" e meses sem nome | Desfazer em Proventos. A tela volta ao arranjo anterior |
+| R-30 | Título grande nas falhas de Proventos, Extrato e Risco | Extrato e Risco sim. Proventos fica, porque as abas continuam à vista |
+| R-31 | Redundâncias de "A receber" | Sai a legenda repetida da Visão geral e sai a variante duplicada do selo |
+| R-32 | Desperdícios de pintura no núcleo (seta da linha de tabela; camada por seção com coluna lateral) | Tratar na mudança `cume-movimento`. Aqui ficam em `pendencias.md` |
+| R-33 | Escolhas na edição das notas (dois grupos no rodapé; "Redefinir" e "Salvo" no cabeçalho; "Cancelar edição" desabilitado no envio) | Aceitas como estão |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.
