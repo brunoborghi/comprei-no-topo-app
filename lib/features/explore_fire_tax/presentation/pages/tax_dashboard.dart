@@ -166,6 +166,35 @@ class _MonthTile extends StatelessWidget {
   }
 }
 
+/// Fundo gravado numa classe que o catálogo não confirma. O texto é o da API e só
+/// cita o ativo e a classe, então continua à vista com valores ocultos.
+class _ClassNotice extends StatelessWidget {
+  const _ClassNotice(this.notice);
+  final TaxClassNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = CntPathOpener.actionOf(
+      context,
+      CntPathTarget.asset(notice.ticker),
+    );
+    return CntReadingWidth(
+      child: CntNotice(
+        type: CntNoticeType.warning,
+        title: 'Classe a conferir',
+        message: notice.message,
+        action: open == null
+            ? null
+            : CntButton.ghost(
+                label: 'Abrir Raio-X',
+                size: CntControlSize.sm,
+                onPressed: open,
+              ),
+      ),
+    );
+  }
+}
+
 class _ReviewProgress extends StatelessWidget {
   const _ReviewProgress({
     required this.reviewed,

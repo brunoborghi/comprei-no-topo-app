@@ -35,6 +35,38 @@ final class TaxReport {
   final TaxFields fields;
 }
 
+/// Regra que a API aplicou a uma linha de Fundos Listados. Uma modalidade que o
+/// app não conhece fica [toCheck].
+enum TaxListedRule { exempt, toCheck }
+
+/// Vendas de Fundos Listados de um mês, fora das três modalidades. Valor nulo
+/// está a conferir.
+final class TaxListedFund {
+  const TaxListedFund({
+    required this.rule,
+    required this.sales,
+    required this.fees,
+    required this.cost,
+    required this.result,
+    required this.exempt,
+    required this.estimatedFees,
+  });
+  final TaxListedRule rule;
+  final num? sales, fees, cost, result, exempt;
+  final bool estimatedFees;
+}
+
+/// Fundo gravado numa classe diferente da que o catálogo indica.
+final class TaxClassNotice {
+  const TaxClassNotice({
+    required this.ticker,
+    required this.assetClass,
+    required this.kind,
+    required this.message,
+  });
+  final String ticker, assetClass, kind, message;
+}
+
 final class TaxScenario {
   const TaxScenario({
     required this.year,
