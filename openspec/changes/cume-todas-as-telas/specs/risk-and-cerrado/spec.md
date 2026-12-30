@@ -33,3 +33,47 @@ Risco e metas MUST ocupar a largura inteira da área útil. A matriz de correla�
 #### Scenario: Ponteiro sobre uma meta
 - **WHEN** a pessoa passa o ponteiro sobre uma linha de meta durante a edição
 - **THEN** só o realce da linha muda, e o campo em edição mantém o foco e o texto
+
+## MODIFIED Requirements
+
+### Requirement: Diagrama do Cerrado e Sugestão de Aporte
+The system MUST allow assigning a conviction score (`1` to `10`) to each portfolio asset, persisting `cerradoNotes` in `/users/{uid}`, and computing ideal target weights proportional to score (`score / sum(scores)`) to suggest where to allocate a new cash contribution.
+
+#### Scenario: Edição de notas no mobile sem quebra de cabeçalho
+- GIVEN the user opens `Risco e Metas` on a mobile viewport (`< 768px`) and drags any asset conviction slider
+- WHEN the action buttons (`Redefinir notas para 5`, `Cancelar edição` and `Salvar notas`) appear in the `Diagrama do Cerrado` card header
+- THEN the card title and subtitle MUST remain full-width above the action buttons without collapsing into vertical single-character lines
+- AND `Redefinir notas para 5` MUST appear only while some score differs from 5, and `Cancelar edição` only while there are unsaved scores.
+
+#### Scenario: Simulação de novo aporte pelo Diagrama do Cerrado
+- GIVEN the user enters a new contribution amount (e.g., `R$ 5.000,00`)
+- WHEN the allocation engine runs
+- THEN it MUST prioritize assets with the largest negative gap between ideal score weight and current portfolio weight, never recommending negative buys.
+
+### Requirement: Selic de referência e aporte mascarado
+O Sharpe de `Risco e metas` MUST usar o CDI mensal do relatório de retornos, com 12 meses em comum ou mais. A tela MUST dizer que a comparação é com o CDI e MUST NOT exibir a taxa em número. Com valores ocultos, o campo `Aporte simulado` MUST mascarar o valor em reais. A tela MUST oferecer volta para Visão geral, Ativos ou Proventos. Diversificação e saúde MUST usar o mesmo serviço da Visão Geral.
+
+#### Scenario: Taxa de referência visível
+- **GIVEN** o snapshot macro com a Selic do dia
+- **WHEN** `Risco e metas` mostra o Sharpe
+- **THEN** a tela diz que o Sharpe compara com o CDI
+- **AND** nenhuma taxa da Selic ou do CDI aparece em número
+
+#### Scenario: Menos de 12 meses em comum
+- **GIVEN** um relatório de retornos com menos de 12 meses em comum com o CDI
+- **WHEN** o Sharpe é exibido
+- **THEN** o valor é o travessão, com quantos meses são precisos e quantos existem
+
+#### Scenario: Aporte mascarado
+- **GIVEN** valores ocultos em `Risco e metas`
+- **WHEN** o campo `Aporte simulado` é exibido
+- **THEN** o valor em reais não aparece em claro
+- **AND** o campo fica só para leitura
+
+### Requirement: Leitura em palavras sob privacidade
+Valores ocultos cobrem dinheiro e quantidade. A leitura em palavras derivada de um índice, e o próprio índice, MUST continuar na tela e na semântica.
+
+#### Scenario: Valores ocultos
+- **WHEN** a pessoa oculta os valores
+- **THEN** `Diversificada`, o Sharpe, o Beta e a concentração continuam visíveis e são anunciados
+- **AND** a comparação com o Ibovespa continua na ajuda do Beta
