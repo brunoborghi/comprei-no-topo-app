@@ -15,6 +15,10 @@ Respondidas pelo responsável em 30/12/2026, por questionário.
 | P-09 | O lugar reservado da seta tira 22 px de toda linha clicável (era Q-01) | Manter como está: em toda linha e em toda largura, inclusive nas manchetes e no toque. A página um pouco mais alta é aceita |
 | P-10 | Os 8 px valem acima e abaixo? (era Q-02) | Também na vertical, em hover, pressão, foco e seleção. O alvo baixo ganha altura, e listas e tabelas ficam mais altas. O realce não cobre a linha vizinha |
 | P-11 | Faixa de aviso do celular, item de menu e opção de combobox (eram Q-03 e Q-04) | Nenhum encolhe |
+| P-12 | Quatro mudanças visíveis sem o ponteiro (ajuda de 24 para 32 de largura; "Maior alta" e "Maior queda" no meio da altura do alvo; recuo de 12 na tabela de dados do gráfico; 4 px nas pontas da legenda que rola) | Aceitas as quatro, depois de ver as imagens |
+| P-13 | Linha da Tabela de Meus ativos com o respiro vertical (Q-05) | 36 px. A especificação passa a dizer 36 |
+| P-14 | Passo de 2 px da seta do link de ação no hover (Q-06) | Fica. A medida de 12 px vale com a seta parada |
+| P-15 | Crescimento dos alvos e das páginas com o respiro vertical | Mantido como medido na onda 1 |
 
 ## Como aplicar P-01
 
@@ -26,10 +30,4 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 ## Perguntas em aberto
 
-O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
-
-| # | Onda | Pergunta | O que está no código | Recomendação |
-|---|---|---|---|---|
-| P-12 | 1 | Quatro mudanças aparecem sem o ponteiro: ajuda de 24 para 32 de largura; "Maior alta" e "Maior queda" no meio da altura do alvo; recuo de 12 na tabela de dados do gráfico; 4 px nas pontas da legenda que rola. Aceita? | As quatro no lugar. O responsável pediu para ver as imagens antes de responder | Aceitar. Sem elas o realce cola no texto ou é cortado pela rolagem |
-| Q-05 | 1 | A especificação viva da Tabela diz "linhas de 32 px" (`shell-and-design-system`, Meus ativos). Com P-10 a linha tem 36. O texto muda? | 36: o logo de 20 com 8 acima e abaixo. O requisito não foi reescrito | Trocar 32 por 36 no requisito, nesta mudança. Cabem cerca de 11% menos linhas |
-| Q-06 | 1 | A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda. P-07 pede 12. Vale parada ou também no fim do passo? | O passo de 2 px é anterior a esta mudança e ficou. O teste de medida desconta 2 px só nesse componente | Aceitar. A seta parada está a 12, e o passo é o sinal do link |
+Nenhuma. O que aparecer durante a execução entra aqui, com a recomendação de quem achou.

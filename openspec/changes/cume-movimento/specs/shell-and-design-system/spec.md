@@ -22,6 +22,18 @@ O tema MUST publicar escalas de espaço, traço, duração e curva. Widgets de f
 - **WHEN** o calendário abre, um tooltip aparece ou um botão recebe o ponteiro
 - **THEN** a mudança é imediata
 
+### Requirement: Tabela em modo bancada
+A partir de 1200 px, Meus ativos MUST oferecer o modo chamado "Tabela" na interface: linhas de 36 px, cabeçalho e totais sempre à vista, rolagem só na vertical e navegação por teclado. Atalhos de uma tecla MUST NOT agir com um campo de texto em foco. A busca global MUST encontrar o modo por "Tabela" e por "Bancada".
+
+#### Scenario: Navegar pelo teclado
+- **GIVEN** a tabela aberta com uma linha em foco
+- **WHEN** a pessoa pressiona Enter
+- **THEN** o Raio-X do ativo da linha abre
+
+#### Scenario: Altura da linha
+- **WHEN** a Tabela é exibida
+- **THEN** cada linha tem 36 px, com pelo menos 8 px entre o realce e o conteúdo acima e abaixo
+
 ## ADDED Requirements
 
 ### Requirement: Resposta ao ponteiro e ao toque
