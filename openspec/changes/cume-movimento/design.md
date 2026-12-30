@@ -42,7 +42,7 @@ A onda 1 roda sozinha, porque inverte o padrão de `CntPressable` e mexe no tema
 |---|---|
 | 1 | `lib/core/theme/**`, `cnt_primitives.dart`, `cnt_card.dart`, `cnt_chips.dart`, `cnt_fields.dart`, `cnt_menu.dart`, e toda chamada de `CntPressable` com escala |
 | 2 | `cnt_popover.dart`, `cnt_combobox.dart`, `cnt_calendar.dart`, `cnt_dates.dart`, `cnt_layers.dart`, a rota nova, os seis lugares de página empilhada, `smart_import_export_sheet.dart`, `ledger_date_range.dart` |
-| 3 | `cnt_chart_frame.dart`, `cnt_treemap.dart`, `cnt_waterfall.dart`, `cnt_drift_chart.dart`, `fire_simulator_page_projection.dart`, `focus_charts.dart`, `graficos.md` |
+| 3 | `cnt_table.dart` (`CntDataRow`), `cnt_page_scaffold.dart`, `cnt_chart_frame.dart`, `cnt_treemap.dart`, `cnt_waterfall.dart`, `cnt_drift_chart.dart`, `fire_simulator_page_projection.dart`, `focus_charts.dart`, `graficos.md` |
 | 4 | `security_raiox_pane_body.dart`, `live_market_page_layout.dart`, `cnt_numbers.dart`, `cnt_asset_logo.dart`, `cnt_pin_marks.dart`, `cnt_lens_switch.dart` |
 | 5 | testes, `padroes.md`, `tokens.md`, `componentes.md`, `pendencias.md` |
 

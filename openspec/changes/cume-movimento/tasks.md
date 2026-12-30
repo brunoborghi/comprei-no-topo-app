@@ -32,6 +32,8 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 - [ ] 3.4 Medir de novo. Se o p95 piorar mais de 2 ms numa tela, retirar a entrada daquele gráfico e registrar a pergunta.
 - [ ] 3.5 Conferir a reentrada ao rolar para longe e voltar; proteger `CntChartFrame` se for o caso.
 - [ ] 3.6 `graficos.md`: lista dos gráficos com entrada e dos que aparecem prontos, incluindo `CntSparkline`.
+- [ ] 3.7 `CntDataRow`: a seta do realce fica montada e muda só a opacidade, para o realce não refazer o layout. Medir antes e depois (achado da onda 16-e de `cume-todas-as-telas`, R-32).
+- [ ] 3.8 `CntPageScaffold` com coluna lateral: medir se falta camada de pintura por seção nas telas com `aside`; se o ganho se confirmar, uma camada por seção, com teste de que rolar não repinta (R-32).
 
 ## Onda 4. Telas e detalhes
 
