@@ -493,7 +493,7 @@ class ExploreAssetList extends StatelessWidget {
           const SizedBox(height: CntSpace.x2),
           CntReadingWidth(
             child: Text(
-              '${CntFormat.missing} indicador indisponível. A ordenação considera só os ativos já carregados.',
+              'Travessão: indicador indisponível. A ordenação considera só os ativos já carregados.',
               style: context.cntText.caption,
             ),
           ),

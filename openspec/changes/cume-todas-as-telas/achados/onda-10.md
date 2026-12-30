@@ -19,12 +19,13 @@ Nenhum número novo. Cada mínimo sai de uma quebra que a tela já tinha, e cres
 
 ## Escolhas de formato
 
-- **DY com uma casa** em toda a Explorar (EX-03). `padroes.md` 4.1 não cita o DY. A lista, os fundos e os filtros já usavam uma, e o comparador usava duas.
+- **DY com uma casa** na lista, nos fundos, nos filtros e no comparador (EX-03). O gráfico "DY e ROE" ainda usa duas, fixas em `CntFundamentalsBarChart`. `padroes.md` 4.1 não cita o DY. A lista, os fundos e os filtros já usavam uma, e o comparador usava duas.
 - **Valor de mercado com uma casa** no comparador ("R$ 233,1 bi"), que é o formato de `CntFormat.brlCompact`. Antes eram duas.
 - "Liquidez média financeira" virou "Liquidez", como na aba de fundos.
 
 ## Para um PR de fundamentos
 
+- **O gráfico "DY e ROE" escreve "s/d"** onde a tabela mostra travessão. Vem de `CntFundamentalsBarChart`.
 - **`CntMarketValue` ainda escreve "N/D".** `ExploreValue`, em `explore_asset_list.dart`, mostra o travessão enquanto isso. Quando o componente mudar (V-09), ele sai.
 - **"N/D" em `lib/widgetbook/analysis_preview.dart`.** A história de `AssetComparison` passa o texto pronto. Agora o ausente é `null`.
 - **Siglas sem termo em `CntTerm`:** LPA, VPA, margem EBITDA e CAGR ficam sem ajuda no comparador. Volatilidade anual e Beta têm termo, mas o texto fala da carteira, e não de um ativo.
