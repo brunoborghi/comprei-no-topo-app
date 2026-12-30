@@ -15,10 +15,7 @@
 
 ## Imagens de referência a gerar no CI
 
-Mudam de propósito e não foram regravadas, porque as versionadas são as do Linux:
-
-- `CntCommandBar`: campo do sistema, "Registrar compra, venda, aporte ou provento" e "Ocultar valores".
-- As pranchas que mostram a barra lateral e o cabeçalho: `/fire` passa a se chamar "Independência financeira" (V-05) e a margem do cabeçalho muda até 1439 (M-01).
+Uma só prancha muda de propósito: `CntCommandBar`, clara e escura (campo do sistema, "Registrar compra, venda, aporte ou provento" e "Ocultar valores"). Não foi regravada, porque as versionadas são as do Linux. A de `CntDesktopSidebar` não mudou.
 
 O CI de PR só roda contra a `main`. O artefato `golden-diff` sai quando a pilha chegar lá.
 
