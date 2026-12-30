@@ -233,6 +233,20 @@ final inputStories = <CatalogStory>[
         'Desabilitado',
         const CntSearchField(hint: 'Buscar ativo', enabled: false),
       ),
+      (
+        'Sem borda, no topo de uma camada',
+        const CntSearchField.command(hint: 'Ativo, seção ou ação'),
+      ),
+      (
+        'Sem borda, com texto',
+        _Filled(
+          'lume',
+          (text) => CntSearchField.command(
+            hint: 'Ativo, seção ou ação',
+            controller: text,
+          ),
+        ),
+      ),
     ],
   ),
   CatalogStory(

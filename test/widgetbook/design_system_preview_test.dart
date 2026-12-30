@@ -219,7 +219,7 @@ void main() {
             tester.getSemantics(find.byType(CntMaskedValue)).label,
             contains('valor oculto'),
           );
-          expect(find.text('N/D'), findsOneWidget);
+          expect(find.text('—'), findsOneWidget);
           expect(find.text('0,00%'), findsOneWidget);
           expect(tester.takeException(), isNull);
           semantics.dispose();

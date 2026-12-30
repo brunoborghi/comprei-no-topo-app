@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -409,7 +410,7 @@ void main() {
         full.barGroups.first.barRods.first.borderRadius!.bottomLeft.x,
         greaterThan(0),
       );
-      expect(find.text('N/D'), findsOneWidget);
+      expect(find.text(CntFormat.missing), findsOneWidget);
       await tester.tap(find.byTooltip('Ampliar seis pontos'));
       await tester.pumpAndSettle();
       expect(tester.widget<BarChart>(bars).data.minY, full.minY);

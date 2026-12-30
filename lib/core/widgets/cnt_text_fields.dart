@@ -631,8 +631,32 @@ class CntSearchField extends StatefulWidget {
     this.onChanged,
     this.onSearch,
     this.onSubmitted,
-  });
+  }) : _command = false;
 
+  /// Sem poço nem borda, no papel `command`: o campo que ocupa o topo de uma
+  /// camada, como a barra de comandos. A camada desenha o limite.
+  const CntSearchField.command({
+    super.key,
+    required this.hint,
+    this.label,
+    this.keepFocus = false,
+    this.controller,
+    this.focusNode,
+    this.autofocus = false,
+    this.onChanged,
+    this.onSearch,
+    this.onSubmitted,
+  }) : _command = true,
+       labelVisible = false,
+       helper = null,
+       error = null,
+       wrapWell = null,
+       enabled = true,
+       loading = false,
+       shortcut = null,
+       trailing = null;
+
+  final bool _command;
   final String hint;
 
   /// Nome no leitor de tela. Padrão: [hint].
@@ -698,6 +722,7 @@ class _CntSearchFieldState extends State<CntSearchField> {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    if (widget._command) return _bare(context);
     return CntFieldWell(
       label: widget.label ?? widget.hint,
       labelVisible: widget.labelVisible,
@@ -735,24 +760,76 @@ class _CntSearchFieldState extends State<CntSearchField> {
           ],
         ),
       ),
-      child: TextField(
-        controller: _text,
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        enabled: widget.enabled,
-        textInputAction: TextInputAction.search,
-        // Sem folga em cima: ao digitar, a página não rola sob o dedo que vai
-        // ao botão de limpar.
-        scrollPadding: const EdgeInsets.only(bottom: CntSpace.x5),
-        style: context.cntText.body,
-        decoration: CntFieldWell.innerDecoration(
-          context,
-          hintText: widget.hint,
-        ),
-        onChanged: _changed,
-        onSubmitted: _submitted,
-        onEditingComplete: widget.keepFocus ? () {} : null,
+      child: _input(
+        context.cntText.body,
+        CntFieldWell.innerDecoration(context, hintText: widget.hint),
       ),
     );
   }
+
+  static const _commandHeight = 52.0;
+
+  Widget _bare(BuildContext context) {
+    final c = context.cnt, style = context.cntText.command;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _commandHeight),
+      child: Row(
+        children: [
+          Icon(
+            LucideIcons.search,
+            size: CntSize.iconLg,
+            color: c.textSecondary,
+          ),
+          const SizedBox(width: CntSpace.x3),
+          Expanded(
+            child: Semantics(
+              label: widget.label ?? widget.hint,
+              child: _input(
+                style,
+                CntFieldWell.innerDecoration(
+                  context,
+                  hintText: widget.hint,
+                ).copyWith(
+                  hintMaxLines: 1,
+                  hintStyle: style.copyWith(color: c.textSecondary),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: CntSpace.x3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ValueListenableBuilder(
+            valueListenable: _text,
+            builder: (context, value, _) => value.text.isEmpty
+                ? const SizedBox.shrink()
+                : CntIconButton(
+                    icon: LucideIcons.circleX,
+                    tooltip: 'Limpar busca',
+                    onPressed: () {
+                      _text.clear();
+                      _changed('');
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _input(TextStyle style, InputDecoration decoration) => TextField(
+    controller: _text,
+    focusNode: widget.focusNode,
+    autofocus: widget.autofocus,
+    enabled: widget.enabled,
+    textInputAction: TextInputAction.search,
+    // Sem folga em cima: ao digitar, a página não rola sob o dedo que vai ao
+    // botão de limpar.
+    scrollPadding: const EdgeInsets.only(bottom: CntSpace.x5),
+    style: style,
+    decoration: decoration,
+    onChanged: _changed,
+    onSubmitted: _submitted,
+    onEditingComplete: widget.keepFocus ? () {} : null,
+  );
 }

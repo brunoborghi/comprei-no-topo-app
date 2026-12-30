@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_meter.dart';
@@ -29,6 +28,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_da
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -291,6 +291,7 @@ typedef RiskAllocationPanels = ({
     required Key key,
     required PortfolioSummaryEntity summary,
     required Map<AssetClass, double> serverTargets,
+    ValueNotifier<Widget?>? footer,
   })
   goals,
 });
@@ -360,6 +361,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   final _tickerFilter = TextEditingController();
   final _scroll = ScrollController();
 
+  /// A soma e as ações das metas em edição, presas ao pé da tela.
+  final _goalsFooter = ValueNotifier<Widget?>(null);
+
   void _selectTab(_Tab tab) => setState(() {
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _tab = tab;
@@ -389,6 +393,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   void dispose() {
     _stress.dispose();
     _scroll.dispose();
+    _goalsFooter.dispose();
     _tickerFilter.dispose();
     super.dispose();
   }

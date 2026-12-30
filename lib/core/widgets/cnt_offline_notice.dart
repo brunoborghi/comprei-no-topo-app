@@ -1,8 +1,10 @@
+
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:flutter/rendering.dart';
@@ -71,6 +73,11 @@ class _ConnectionState extends InheritedWidget {
 /// andaime, num [CntNoticeSliver] antes do conteúdo.
 class CntOfflineNotice extends StatelessWidget {
   const CntOfflineNotice({super.key, this.stillValid, this.onRetry});
+
+  /// A data e a hora de uma leitura, na forma que o aviso usa em [stillValid].
+  /// Fica aqui para quem monta o aviso fora de `lib/core` não depender do
+  /// formatador.
+  static String stamp(DateTime at) => CntFormat.dateTimeBr(at);
 
   /// O que continua valendo, numa frase. Padrão: os dados já carregados.
   final String? stillValid;

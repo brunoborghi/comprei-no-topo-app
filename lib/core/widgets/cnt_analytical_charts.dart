@@ -546,7 +546,7 @@ class CntFundamentalsBarChart extends StatelessWidget {
                   form: CntSeriesForm.line,
                 ),
             ],
-      missingMark: 's/d',
+      missingMark: CntFormat.missing,
       axisSuffix: valueSuffix,
       format: (v) => _reading(v, valueSuffix),
     );
@@ -680,6 +680,9 @@ class CntFireProjectionChart extends StatelessWidget {
 
   final List<FireChartPoint> data;
   final double fireTargetBrl;
+
+  /// Só a forma das curvas. A meta e o ponto da chegada dizem o prazo, e o prazo
+  /// revela o tamanho da carteira.
   final bool isMasked;
   final bool showScenarios;
 
@@ -693,6 +696,7 @@ class CntFireProjectionChart extends StatelessWidget {
       chartCrossing(data.length, (i) => data[i].baseBrl, fireTargetBrl);
 
   CntReadout? _readout() {
+    if (isMasked) return null;
     final reach = _reach();
     final last = int.tryParse(data.lastOrNull?.yearLabel ?? '');
     if (last == null) return null;
@@ -704,7 +708,6 @@ class CntFireProjectionChart extends StatelessWidget {
         _ => null,
       },
       reached: reach?.index == 0,
-      masked: isMasked,
     );
   }
 
@@ -757,20 +760,26 @@ class CntFireProjectionChart extends StatelessWidget {
             form: CntSeriesForm.band,
           ),
         ],
-        CntSeries(
-          'Patrimônio alvo',
-          c.textSecondary,
-          (_) => fireTargetBrl,
-          legendLabel: 'Meta',
-          dash: const [9, 4],
-          reference: true,
-        ),
+        if (!isMasked)
+          CntSeries(
+            'Patrimônio alvo',
+            c.textSecondary,
+            (_) => fireTargetBrl,
+            legendLabel: 'Meta',
+            dash: const [9, 4],
+            reference: true,
+          ),
       ],
       readout: _readout(),
       // A tela da projeção já abre com a chegada em destaque.
       showReadout: false,
-      marks: [const CntStartMark('Hoje'), if (data.length > 1) _arrival()],
-      zeroBaseline: true,
+      marks: [
+        const CntStartMark('Hoje'),
+        if (!isMasked && data.length > 1) _arrival(),
+      ],
+      // Com valores ocultos a escala não parte do zero: do zero, a altura da
+      // curva e a parte alcançada da meta, que segue à vista, dariam o prazo.
+      zeroBaseline: !isMasked,
       masked: isMasked,
       axisPrefix: 'R\$ ',
       format: AppFormatters.brl,

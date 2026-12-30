@@ -82,7 +82,13 @@ extension on _CntChartFrameState {
               spacing: CntSpace.x2,
               children: [
                 if (value == null)
-                  Text(widget.missing, style: t.kpiSm)
+                  Text(
+                    widget.missing,
+                    style: t.kpiSm,
+                    semanticsLabel: widget.missing == CntFormat.missing
+                        ? 'sem dado'
+                        : null,
+                  )
                 else if (widget._isMoney)
                   CntAmount(
                     value,

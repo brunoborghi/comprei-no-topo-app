@@ -58,7 +58,11 @@ void main() {
   });
   tearDown(() => privacy.close());
 
-  Future<void> show(WidgetTester tester, double width) async {
+  Future<void> show(
+    WidgetTester tester,
+    double width, {
+    ValueNotifier<Widget?>? footer,
+  }) async {
     tester.view.physicalSize = Size(width, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -66,9 +70,25 @@ void main() {
       cntApp(
         BlocProvider<PortfolioBloc>.value(
           value: bloc,
-          child: const AllocationGoalsCard(
-            summary: _summary,
-            serverTargets: {AssetClass.acoesBr: 50, AssetClass.fiis: 50},
+          child: Column(
+            children: [
+              AllocationGoalsCard(
+                summary: _summary,
+                serverTargets: const {
+                  AssetClass.acoesBr: 50,
+                  AssetClass.fiis: 50,
+                },
+                footer: footer,
+              ),
+              if (footer != null)
+                ValueListenableBuilder(
+                  valueListenable: footer,
+                  builder: (_, value, _) => KeyedSubtree(
+                    key: const Key('rodapé'),
+                    child: value ?? const SizedBox.shrink(),
+                  ),
+                ),
+            ],
           ),
         ),
         privacy: privacy,
@@ -128,6 +148,36 @@ void main() {
       expect(saved.targets[AssetClass.acoesBr], 40);
       expect(saved.targets[AssetClass.fiis], 60.03);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Em edição, a soma e as ações vão para o rodapé · $width', (
+      tester,
+    ) async {
+      final slot = ValueNotifier<Widget?>(null);
+      addTearDown(slot.dispose);
+      await show(tester, width, footer: slot);
+      Finder pinned(String text) => find.descendant(
+        of: find.byKey(const Key('rodapé')),
+        matching: find.text(text),
+      );
+      expect(find.text('Soma das metas'), findsOneWidget);
+      expect(pinned('Soma das metas'), findsNothing);
+
+      await tester.enterText(goal(AssetClass.acoesBr), '46');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Soma das metas'), findsOneWidget);
+      expect(pinned('Faltam 4 p.p.'), findsOneWidget);
+      await tester.tap(pinned('Normalizar para 100%'));
+      await tester.pumpAndSettle();
+      expect(pinned('100%'), findsOneWidget);
+      await tester.tap(pinned('Salvar metas'));
+      verify(() => bloc.add(any(that: isA<PortfolioClassTargetsSaved>())))
+          .called(1);
+      await tester.tap(pinned('Cancelar edição'));
+      await tester.pumpAndSettle();
+      expect(slot.value, isNull);
+      expect(find.text('Soma das metas'), findsOneWidget);
     });
 
     testWidgets('Com valores ocultos, só o dinheiro some · $width', (

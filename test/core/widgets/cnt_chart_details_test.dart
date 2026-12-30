@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
@@ -300,32 +302,59 @@ void main() {
       ),
     );
     expect(find.text('BETA4'), findsOneWidget);
-    expect(find.text('N/D'), findsOneWidget);
+    expect(find.text(CntFormat.missing), findsOneWidget);
     expect(find.text('0,00%'), findsNothing);
   });
 
   group('Projeção', () {
-    CntFireProjectionChart fire(double target, {int? age}) =>
-        CntFireProjectionChart(
-          isMasked: false,
-          showScenarios: true,
-          fireTargetBrl: target,
-          currentAge: age,
-          data: [
-            for (var i = 0; i < 6; i++)
-              FireChartPoint(
-                yearLabel: '${2026 + i}',
-                baseBrl: 100.0 + i * 100,
-                conservativeBrl: 100.0 + i * 80,
-                optimisticBrl: 100.0 + i * 120,
-              ),
-          ],
-        );
+    CntFireProjectionChart fire(
+      double target, {
+      int? age,
+      bool masked = false,
+    }) => CntFireProjectionChart(
+      isMasked: masked,
+      showScenarios: true,
+      fireTargetBrl: target,
+      currentAge: age,
+      data: [
+        for (var i = 0; i < 6; i++)
+          FireChartPoint(
+            yearLabel: '${2026 + i}',
+            baseBrl: 100.0 + i * 100,
+            conservativeBrl: 100.0 + i * 80,
+            optimisticBrl: 100.0 + i * 120,
+          ),
+      ],
+    );
 
     testWidgets('marca o ano da chegada e a idade', (tester) async {
       await pump(tester, fire(350, age: 40));
       expect(find.text('Hoje'), findsOneWidget);
       expect(find.text('2029 · aos 43 anos'), findsOneWidget);
+    });
+
+    testWidgets('com valores ocultos, nem o ano da chegada nem a meta', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final target in [350.0, 9000.0, 50.0]) {
+        await pump(tester, fire(target, age: 40, masked: true));
+        expect(find.text('Hoje'), findsOneWidget);
+        for (final told in ['aos 43', 'Depois de', 'alcançada', 'Meta']) {
+          expect(find.textContaining(told), findsNothing, reason: told);
+        }
+        expect(
+          find.bySemanticsLabel(RegExp('chega lá|já chegou|A meta')),
+          findsNothing,
+        );
+        final frame = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
+        expect(frame.series.map((line) => line.label), [
+          'Base',
+          'Otimista',
+          'Conservador',
+        ]);
+      }
+      handle.dispose();
     });
 
     testWidgets('diz quando não chega no horizonte e quando já chegou', (

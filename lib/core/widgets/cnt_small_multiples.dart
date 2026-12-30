@@ -110,6 +110,11 @@ class _Grid extends StatelessWidget {
   );
 }
 
+/// Uma casa em todos os quadros: a dívida em milhões fica ao lado da receita em
+/// bilhões.
+CntMoneyParts _amount(double value) =>
+    CntFormat.moneyParts(value, compact: true, compactDecimals: 1);
+
 double _line(TextStyle style, double scale) =>
     (style.fontSize! * style.height! * scale).ceilToDouble();
 
@@ -147,7 +152,7 @@ class _MultiplesState extends State<_Multiples> {
   String _text(CntBusinessMeasure measure, double? value) {
     if (value == null) return CntFormat.missing;
     if (measure.isRate) return CntFormat.percent(value, decimals: 1);
-    final parts = CntFormat.moneyParts(value, compact: true);
+    final parts = _amount(value);
     return '${parts.sign}${widget.chart.currency.symbol}'
         '${CntFormat.thinSpace}${parts.whole}${parts.cents}'
         '${parts.unit.isEmpty ? '' : '\u00A0${parts.unit}'}';
@@ -474,7 +479,7 @@ class _ValuePainter extends CustomPainter {
         style: style,
       );
     } else {
-      final parts = CntFormat.moneyParts(value, compact: true);
+      final parts = _amount(value);
       text = TextSpan(
         style: style,
         children: [

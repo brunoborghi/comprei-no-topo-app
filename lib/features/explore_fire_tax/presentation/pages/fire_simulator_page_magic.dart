@@ -1,13 +1,13 @@
 part of 'fire_simulator_page.dart';
 
 class _FireMagicNumbers extends StatelessWidget {
-  const _FireMagicNumbers({
-    required this.snapshot,
+  const _FireMagicNumbers(
+    this.positions, {
     required this.loading,
     required this.masked,
   });
 
-  final PortfolioSnapshot snapshot;
+  final List<MagicNumberPosition> positions;
   final bool loading, masked;
 
   /// A menor largura do cartão, a mesma da coluna lateral, e a divisão em quatro
@@ -15,57 +15,48 @@ class _FireMagicNumbers extends StatelessWidget {
   static const _minCard = CntPageScaffold.asideMin;
   static const _maxColumns = 4;
 
-  static const _service = MagicNumberService();
-
   @override
-  Widget build(BuildContext context) {
-    final assets = [
-      for (final asset in snapshot.assets)
-        if (_service.isEligible(asset, snapshot.transactions)) asset,
-    ];
-    return CntSectionCard(
-      embedded: true,
-      title: CntTerm.cotasMaisUma.label,
-      action: CntButton.ghost(
-        label: 'Como funciona',
-        icon: LucideIcons.circleQuestionMark,
-        size: CntControlSize.sm,
-        onPressed: () => showCntTermHelp(context, CntTerm.cotasMaisUma),
-      ),
-      child: loading
-          ? const CntAreaSkeleton.custom(
-              label: 'Carregando os ativos com proventos',
-              child: CntFlowGrid(
-                minItemWidth: _minCard,
-                maxColumns: _maxColumns,
-                gap: CntSpace.x3,
-                rowGap: CntSpace.x3,
-                children: [_MagicBones(), _MagicBones(), _MagicBones()],
-              ),
-            )
-          : assets.isEmpty
-          ? const CntEmptyState(
-              kind: CntEmptyKind.unavailable,
-              title: 'Faltam ativos com proventos',
-              message: 'O cálculo precisa do histórico de pagamentos ou do DY.',
-            )
-          : CntFlowGrid(
+  Widget build(BuildContext context) => CntSectionCard(
+    embedded: true,
+    title: CntTerm.cotasMaisUma.label,
+    action: CntButton.ghost(
+      label: 'Como funciona',
+      icon: LucideIcons.circleQuestionMark,
+      size: CntControlSize.sm,
+      onPressed: () => showCntTermHelp(context, CntTerm.cotasMaisUma),
+    ),
+    child: loading
+        ? const CntAreaSkeleton.custom(
+            label: 'Carregando os ativos com proventos',
+            child: CntFlowGrid(
               minItemWidth: _minCard,
               maxColumns: _maxColumns,
               gap: CntSpace.x3,
               rowGap: CntSpace.x3,
-              children: [
-                for (final asset in assets)
-                  _MagicCard(
-                    asset,
-                    snapshot.transactions,
-                    masked: masked,
-                    key: ValueKey(asset.id),
-                  ),
-              ],
+              children: [_MagicBones(), _MagicBones(), _MagicBones()],
             ),
-    );
-  }
+          )
+        : positions.isEmpty
+        ? const CntEmptyState(
+            kind: CntEmptyKind.unavailable,
+            title: 'Faltam ativos com proventos',
+            message: 'O cálculo precisa do histórico de pagamentos ou do DY.',
+          )
+        : CntFlowGrid(
+            minItemWidth: _minCard,
+            maxColumns: _maxColumns,
+            gap: CntSpace.x3,
+            rowGap: CntSpace.x3,
+            children: [
+              for (final position in positions)
+                _MagicCard(
+                  position,
+                  masked: masked,
+                  key: ValueKey(position.asset.id),
+                ),
+            ],
+          ),
+  );
 }
 
 class _MagicBones extends StatelessWidget {
@@ -88,29 +79,23 @@ class _MagicBones extends StatelessWidget {
 }
 
 class _MagicCard extends StatelessWidget {
-  const _MagicCard(
-    this.asset,
-    this.transactions, {
-    super.key,
-    required this.masked,
-  });
+  const _MagicCard(this.position, {super.key, required this.masked});
 
-  final PortfolioAssetEntity asset;
-  final List<PortfolioTransactionEntity> transactions;
+  final MagicNumberPosition position;
 
   /// Some a quantidade e a proporção, que diria quantas cotas a pessoa tem.
   final bool masked;
 
   @override
   Widget build(BuildContext context) {
-    const service = _FireMagicNumbers._service;
     final t = context.cntText;
-    final a = asset;
-    final units = service.magicUnits(a, transactions);
-    final known = units > 0;
-    final missing = (units - a.quantity).ceil();
-    final yearly =
-        service.monthlyIncomePerUnit(a, transactions) * a.quantity * 12;
+    final MagicNumberPosition(
+      asset: a,
+      :units,
+      :known,
+      :reached,
+      missingUnits: missing,
+    ) = position;
     String terms(String income) => [
       'DY ${CntFormat.percent(a.dy12m!)}',
       '$income por ano, estimado',
@@ -137,10 +122,10 @@ class _MagicCard extends StatelessWidget {
               ),
               if (known && !masked)
                 CntBadge(
-                  missing <= 0
+                  reached
                       ? 'Alcançado'
                       : '${missing == 1 ? 'Falta' : 'Faltam'} ${CntFormat.plural(missing, 'cota', 'cotas')}',
-                  tone: missing <= 0 ? CntTone.positive : CntTone.neutral,
+                  tone: reached ? CntTone.positive : CntTone.neutral,
                 ),
             ],
           ),
@@ -156,17 +141,17 @@ class _MagicCard extends StatelessWidget {
             )
           else if (known)
             CntProgress(
-              a.quantity / units,
+              position.progress,
               label:
                   '${CntFormat.plural(a.quantity.floor(), 'cota', 'cotas')} de $units',
               detail: Text(
                 CntFormat.percent(
-                  a.quantity / units * 100,
+                  position.progress * 100,
                   decimals: 0,
                   showPlusSign: false,
                 ),
               ),
-              tone: missing <= 0 ? CntTone.positive : CntTone.brand,
+              tone: reached ? CntTone.positive : CntTone.brand,
             ),
           if (!known)
             Text('DY ou preço indisponível', style: t.caption)
@@ -176,7 +161,10 @@ class _MagicCard extends StatelessWidget {
               semanticsLabel: terms(maskedValueLabel),
             )
           else
-            Text(terms(CntFormat.brl(yearly)), style: t.caption),
+            Text(
+              terms(CntFormat.brl(position.yearlyIncomeBrl)),
+              style: t.caption,
+            ),
           if (!known)
             Text(
               'Falta o período dos proventos para calcular',

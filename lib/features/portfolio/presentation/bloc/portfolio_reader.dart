@@ -130,6 +130,7 @@ final class PortfolioReader {
           status: PortfolioLoadStatus.ready,
           snapshot: enriched,
           summary: summary,
+          lastReadAt: DateTime.now(),
           hydratingTickers: hydrating,
           readFailed: false,
           readInProgress: false,

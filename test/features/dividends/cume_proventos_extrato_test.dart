@@ -80,11 +80,21 @@ void main() {
       ) async {
         await open(tester, view, state);
         expect(
-          find.text('Você está sem conexão'),
-          state == DividendsSampleState.offline ? findsOneWidget : findsNothing,
+          find.textContaining('Você está sem conexão'),
+          state.isOffline ? findsOneWidget : findsNothing,
         );
-        if (state == DividendsSampleState.failed &&
-            view != DividendsSampleView.statement) {
+        // Sem conexão e com leitura falha, um aviso só.
+        expect(
+          find.text('Tentar de novo'),
+          state.isOffline || state.isStale || state.isFailed
+              ? findsOneWidget
+              : findsNothing,
+        );
+        expect(
+          find.textContaining('Exibindo os dados de 28/12/2026 14:02.'),
+          state.isStale ? findsOneWidget : findsNothing,
+        );
+        if (state.isFailed && view != DividendsSampleView.statement) {
           expect(find.text('Mapa anual'), findsOneWidget);
         }
       });

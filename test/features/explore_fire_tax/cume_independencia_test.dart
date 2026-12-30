@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
@@ -48,18 +49,29 @@ void main() {
         );
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
+        final failed = state.name.startsWith('Falha');
+        final stale = state.name.startsWith('Dado antigo');
+        final offline = state.name.toLowerCase().endsWith('sem conexão');
+        // Um aviso só, com uma nova tentativa, mesmo com as duas causas.
         expect(
-          find.text('Você está sem conexão'),
-          state.name == 'Sem conexão' ? findsOneWidget : findsNothing,
+          find.textContaining('Você está sem conexão'),
+          offline ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('Tentar de novo'),
+          failed || stale || offline ? findsOneWidget : findsNothing,
         );
         expect(
           find.byType(CntLoadFailure),
-          {'Falha', 'Dado antigo'}.contains(state.name)
-              ? findsOneWidget
-              : findsNothing,
+          failed || (stale && !offline) ? findsOneWidget : findsNothing,
+        );
+        // A hora é a da carteira. A das cotações, 14:02, é outra.
+        expect(
+          find.textContaining('Exibindo os dados de 28/12/2026 13:40.'),
+          stale ? findsOneWidget : findsNothing,
         );
         // A resposta vem antes de tudo o que não é aviso.
-        if (state.name != 'Falha') {
+        if (!failed) {
           expect(
             tester.getTopLeft(find.byType(FireAnswerPanel)).dy,
             lessThan(tester.getTopLeft(find.byType(FireKpiStrip)).dy),
@@ -116,6 +128,7 @@ void main() {
     testWidgets('ocultar valores mantém a estrutura em ${width.toInt()}', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
       await showCume(tester, _story('Pronto'), _at(width), height: 5000);
       await tester.pump(const Duration(seconds: 2));
       const titles = [
@@ -128,11 +141,28 @@ void main() {
         for (final title in titles) tester.getTopLeft(find.text(title)).dy,
       ];
       final before = tops();
-      final year = tester
+      final answer = tester
           .widget<FireAnswerPanel>(find.byType(FireAnswerPanel))
-          .answer!
-          .verdict
-          .$2!;
+          .answer!;
+      final year = answer.verdict.$2!;
+      final told = RegExp(
+        '${RegExp.escape(CntFormat.brlWords(answer.neededBrl))}|$year|'
+        r'R\$\s?[0-9]|chega lá|já chegou|A meta|Patrimônio alvo: [^v]|'
+        r'Depois de \d|já alcançada',
+      );
+      SemanticsFinder spoken() => find.semantics.byPredicate((node) {
+        final data = node.getSemanticsData();
+        return [
+          data.label,
+          data.value,
+          data.increasedValue,
+          data.decreasedValue,
+          data.hint,
+          data.tooltip,
+        ].any(told.hasMatch);
+      });
+      // Com valores à vista, a mesma busca encontra o que não pode vazar.
+      expect(spoken(), findsWidgets);
       await tester
           .element(find.byType(FireSimulatorPage))
           .read<PrivacyCubit>()
@@ -157,12 +187,23 @@ void main() {
       expect(find.textContaining(year, findRichText: true), findsNothing);
       expect(find.textContaining(RegExp(r'\d cotas?$')), findsNothing);
       expect(find.text('Alcançado'), findsNothing);
-      // A forma das curvas fica, sem a meta nem a chegada, que dão o prazo.
-      expect(find.byType(CntFireProjectionChart), findsNothing);
+      expect(spoken(), findsNothing);
+      // A forma das curvas fica, na escala de antes, sem a meta nem a chegada,
+      // que dão o prazo.
+      expect(
+        tester
+            .widget<CntFireProjectionChart>(find.byType(CntFireProjectionChart))
+            .isMasked,
+        isTrue,
+      );
       final chart = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
       expect(chart.masked, isTrue);
+      // Sem partir do zero, a altura da curva não dá o prazo (R-15).
+      expect(chart.zeroBaseline, isFalse);
       expect(chart.series.any((line) => line.reference), isFalse);
+      expect(chart.marks.whereType<CntArrivalMark>(), isEmpty);
       expect(tester.takeException(), isNull);
+      handle.dispose();
     });
   }
 

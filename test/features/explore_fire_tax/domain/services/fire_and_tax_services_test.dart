@@ -48,6 +48,31 @@ void main() {
     );
   });
 
+  test('resumo do prazo: aportes, rendimento, renda e cenários', () {
+    const service = FireProjectionService();
+    final result = service.project(
+      currentBalanceBrl: 100000,
+      monthlyContributionBrl: 1000,
+      targetMonthlyIncomeBrl: 5000,
+      expectedRealReturnPct: 6,
+      swrPct: 4,
+      horizonYears: 10,
+    );
+    final summary = service.summarize(
+      result,
+      currentBalanceBrl: 100000,
+      monthlyContributionBrl: 1000,
+      expectedRealReturnPct: 6,
+      swrPct: 4,
+    );
+    final end = result.trajectory.last.baseBrl;
+    expect(summary.investedBrl, 120000);
+    expect(summary.yieldBrl, end - 220000);
+    expect(summary.finalMonthlyIncomeBrl, closeTo(end * .04 / 12, 1e-9));
+    expect(summary.conservativeRatePct, 4);
+    expect(summary.optimisticRatePct, 8);
+  });
+
   group('MagicNumberService', () {
     const magic = MagicNumberService();
     final now = DateTime.utc(2026, 12, 18);
@@ -74,6 +99,53 @@ void main() {
 
       expect(magic.isEligible(fii, const []), isTrue);
       expect(magic.magicUnits(fii, const []), 0);
+    });
+
+    test('posições: faltam cotas, alcançado, sem DY e fora da lista', () {
+      PortfolioAssetEntity asset(
+        String ticker,
+        double quantity, {
+        double? dy,
+        double? received,
+      }) => PortfolioAssetEntity(
+        id: ticker,
+        ownerId: 'u',
+        ticker: ticker,
+        name: ticker,
+        assetClass: AssetClass.acoesBr,
+        sector: 'Exemplo',
+        currency: CurrencyCode.brl,
+        quantity: quantity,
+        avgPrice: 10,
+        currentPrice: 10,
+        fxRate: 1,
+        balanceBrl: quantity * 10,
+        investedBrl: quantity * 10,
+        dy12m: dy,
+        totalDividendsBrl: received,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final positions = magic.positions([
+        asset('FALTA3', 30, dy: 12),
+        asset('CHEGA3', 100, dy: 12),
+        asset('SEMDY3', 5, received: 10),
+        asset('FORA3', 5),
+      ], const []);
+      expect(
+        [
+          for (final p in positions)
+            (p.asset.ticker, p.units, p.missingUnits, p.known, p.reached),
+        ],
+        [
+          ('FALTA3', 100, 70, true, false),
+          ('CHEGA3', 100, 0, true, true),
+          ('SEMDY3', 0, 0, false, false),
+        ],
+      );
+      expect(positions.first.progress, .3);
+      expect(positions.first.yearlyIncomeBrl, closeTo(36, 1e-9));
+      expect(positions.last.yearlyIncomeBrl, 0);
     });
 
     test('sem DY e sem histórico fica de fora', () {

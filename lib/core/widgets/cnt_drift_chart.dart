@@ -125,7 +125,7 @@ class _DriftChartState extends State<_DriftChart> {
     String amount(CntDriftItem item) => masked
         ? moneyMask(CntCurrency.brl.symbol)
         : item.suggestion == null
-        ? 'N/D'
+        ? CntFormat.missing
         : CntFormat.brl(item.suggestion!);
     return CntChartData(
       columns: [

@@ -29,7 +29,7 @@ class CntMarketValue extends StatelessWidget {
     final number = value;
     final missing = number == null || !number.isFinite;
     final text = missing
-        ? 'N/D'
+        ? CntFormat.missing
         : switch (unit) {
             CntMarketUnit.usd => AppFormatters.usd(number),
             CntMarketUnit.brl => CntFormat.brl(number),

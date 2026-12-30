@@ -1,5 +1,14 @@
 part of 'explore_page.dart';
 
+/// `R$ 233,10 bi`, a partir de bilhões. Duas casas, e não a única de
+/// [CntFormat.brlCompact]. Abaixo de um bilhão, em milhões.
+String exploreMarketCap(double billions) {
+  final (value, unit) = billions.abs() >= .999995
+      ? (billions, 'bi')
+      : (billions * 1000, 'mi');
+  return '${CntFormat.brl(value)}\u00A0$unit';
+}
+
 class _CompareMetricSpec {
   const _CompareMetricSpec({
     required this.group,
@@ -69,7 +78,7 @@ class _ComparisonMetrics {
             label: 'Valor de mercado',
             term: CntTerm.valorMercado,
             extract: (s) => s.marketCapBi,
-            format: (v) => CntFormat.brlCompact(v * 1e9),
+            format: exploreMarketCap,
           ),
           _CompareMetricSpec(
             group: 'Mercado',
@@ -181,7 +190,7 @@ class _ComparisonMetrics {
         term: CntTerm.rendimento12m,
         higherIsBetter: true,
         extract: (s) => s.metric(ScreenerMetric.dy),
-        format: (v) => CntFormat.percent(v, decimals: 1),
+        format: CntFormat.percent,
       ),
       _CompareMetricSpec(
         group: 'Rentabilidade',

@@ -73,7 +73,7 @@ void main() {
       'unknown': 'Nenhuma gravação',
       'saving': 'Salvando preferências',
       'failed': 'Não foi possível salvar',
-      'local': 'Preferências salvas neste dispositivo',
+      'local': 'Preferências salvas neste aparelho',
       'confirmed': 'Preferências salvas na conta',
     }.entries) {
       await tester.pumpWidget(

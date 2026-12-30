@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -11,6 +13,8 @@ final class FireSimulatorState extends Equatable {
     required this.expectedRealReturnPct,
     required this.swrPct,
     required this.projection,
+    required this.summary,
+    this.magicNumbers = const [],
   });
 
   final double currentBalanceBrl;
@@ -19,6 +23,10 @@ final class FireSimulatorState extends Equatable {
   final double expectedRealReturnPct;
   final double swrPct;
   final FireProjectionResult projection;
+  final FireOutcomeSummary summary;
+
+  /// Os ativos da carteira com proventos. Não dependem das premissas.
+  final List<MagicNumberPosition> magicNumbers;
 
   @override
   List<Object?> get props => [
@@ -28,6 +36,8 @@ final class FireSimulatorState extends Equatable {
     expectedRealReturnPct,
     swrPct,
     projection,
+    summary,
+    magicNumbers,
   ];
 }
 
@@ -46,6 +56,7 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
       );
 
   final FireProjectionService _service;
+  static const _magic = MagicNumberService();
 
   static FireSimulatorState _buildState({
     required FireProjectionService service,
@@ -55,25 +66,42 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
     required double expectedRealReturnPct,
     required double swrPct,
     int horizonYears = 30,
+    List<MagicNumberPosition> magicNumbers = const [],
   }) {
+    final projection = service.project(
+      horizonYears: horizonYears,
+      currentBalanceBrl: currentBalanceBrl,
+      monthlyContributionBrl: monthlyContributionBrl,
+      targetMonthlyIncomeBrl: targetMonthlyIncomeBrl,
+      expectedRealReturnPct: expectedRealReturnPct,
+      swrPct: swrPct,
+    );
     return FireSimulatorState(
       currentBalanceBrl: currentBalanceBrl,
       monthlyContributionBrl: monthlyContributionBrl,
       targetMonthlyIncomeBrl: targetMonthlyIncomeBrl,
       expectedRealReturnPct: expectedRealReturnPct,
       swrPct: swrPct,
-      projection: service.project(
-        horizonYears: horizonYears,
+      projection: projection,
+      summary: service.summarize(
+        projection,
         currentBalanceBrl: currentBalanceBrl,
         monthlyContributionBrl: monthlyContributionBrl,
-        targetMonthlyIncomeBrl: targetMonthlyIncomeBrl,
         expectedRealReturnPct: expectedRealReturnPct,
         swrPct: swrPct,
       ),
+      magicNumbers: magicNumbers,
     );
   }
 
-  void start(double balance, FireGoal goal) {
+  static List<MagicNumberPosition> _magicOf(PortfolioSnapshot wallet) =>
+      _magic.positions(wallet.assets, wallet.transactions);
+
+  void start(
+    double balance,
+    FireGoal goal, {
+    PortfolioSnapshot wallet = const PortfolioSnapshot(),
+  }) {
     emit(
       _buildState(
         service: _service,
@@ -82,6 +110,7 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
         targetMonthlyIncomeBrl: goal.income,
         expectedRealReturnPct: 6.5,
         swrPct: goal.swr,
+        magicNumbers: _magicOf(wallet),
       ),
     );
   }
@@ -93,6 +122,7 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
     double? expectedRealReturnPct,
     double? swrPct,
     int? horizonYears,
+    PortfolioSnapshot? wallet,
   }) {
     emit(
       _buildState(
@@ -106,6 +136,7 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
         expectedRealReturnPct:
             expectedRealReturnPct ?? state.expectedRealReturnPct,
         swrPct: swrPct ?? state.swrPct,
+        magicNumbers: wallet == null ? state.magicNumbers : _magicOf(wallet),
       ),
     );
   }

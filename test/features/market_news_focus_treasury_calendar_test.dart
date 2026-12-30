@@ -854,7 +854,7 @@ void main() {
       expect(frame(1).labels.first, '04/12/2026');
       expect(frame(1).labels.last, '18/12/2026');
       expect(frame(1).series.single.at(1), isNull);
-      expect(frame(1).reading(frame(1).series.single, 1), 'N/D');
+      expect(frame(1).reading(frame(1).series.single, 1), '—');
       await tester.tap(find.byTooltip('Próximo ponto').first);
       await tester.pumpAndSettle();
       expect(year, '2032');
@@ -1335,12 +1335,14 @@ void main() {
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Datas-Com').first);
+    expect(find.text('Datas-Com'), findsNothing);
+    await tester.tap(find.text('Data-com').last);
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();
     expect(find.text('Provento WEGE3'), findsOneWidget);
     expect(find.text('Balanço WEGE3'), findsNothing);
+    expect(find.text('Datas-Com'), findsNothing);
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();

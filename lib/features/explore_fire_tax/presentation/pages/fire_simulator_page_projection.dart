@@ -35,62 +35,15 @@ class _FireProjection extends StatelessWidget {
             onChanged: onYears,
           ),
         ),
-        if (masked && !loading)
-          _MaskedProjection(outcome.points, scenarios: compare)
-        else
-          CntFireProjectionChart(
-            key: ValueKey(years),
-            data: outcome.points,
-            fireTargetBrl: outcome.neededBrl,
-            isMasked: masked,
-            showScenarios: compare,
-            loading: loading,
-          ),
+        CntFireProjectionChart(
+          key: ValueKey(years),
+          data: outcome.points,
+          fireTargetBrl: outcome.neededBrl,
+          isMasked: masked,
+          showScenarios: compare,
+          loading: loading,
+        ),
       ],
     ),
   );
-}
-
-/// Só a forma das curvas. A meta e o ponto da chegada dizem o prazo, que
-/// continua coberto com os valores ocultos.
-class _MaskedProjection extends StatelessWidget {
-  const _MaskedProjection(this.points, {required this.scenarios});
-
-  final List<FireChartPoint> points;
-  final bool scenarios;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.cnt.primary;
-    return CntChartFrame(
-      title: 'Projeção do patrimônio',
-      masked: true,
-      format: CntFormat.brl,
-      axisPrefix: r'R$ ',
-      labels: [for (final point in points) point.yearLabel],
-      marks: const [CntStartMark('Hoje')],
-      series: [
-        CntSeries(
-          'Base',
-          color,
-          (i) => points[i].baseBrl,
-          dash: CntChartTheme.projectionDash,
-        ),
-        if (scenarios) ...[
-          CntSeries(
-            'Otimista',
-            color,
-            (i) => points[i].optimisticBrl,
-            form: CntSeriesForm.band,
-          ),
-          CntSeries(
-            'Conservador',
-            color,
-            (i) => points[i].conservativeBrl,
-            form: CntSeriesForm.band,
-          ),
-        ],
-      ],
-    );
-  }
 }

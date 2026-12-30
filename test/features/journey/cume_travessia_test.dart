@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/models/journey
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_skeleton.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
+import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/travessia.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -193,5 +194,33 @@ void main() {
       tester.getTopLeft(find.byType(CntOfflineNotice)).dy,
       greaterThanOrEqualTo(tester.getRect(find.byType(JourneyTabBar)).bottom),
     );
+  });
+
+  testWidgets('sem conexão e com leitura falha, um aviso só', (tester) async {
+    for (final (read, offline) in [
+      (CatalogJourneyRead.stale, false),
+      (CatalogJourneyRead.stale, true),
+      (CatalogJourneyRead.failure, true),
+    ]) {
+      await show(
+        tester,
+        ConnectionScope(
+          key: UniqueKey(),
+          signal: FixedConnection(offline: offline),
+          child: CatalogJourneyState(read),
+        ),
+        const Size(1440, 900),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        find.textContaining('Você está sem conexão'),
+        offline ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      expect(
+        find.textContaining('Exibindo os dados de 28/12/2026 14:02.'),
+        read == CatalogJourneyRead.stale ? findsOneWidget : findsNothing,
+      );
+    }
   });
 }

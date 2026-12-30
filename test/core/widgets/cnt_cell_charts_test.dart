@@ -117,6 +117,7 @@ void main() {
     double width = 720,
     double scale = 1,
     Size screen = const Size(1200, 800),
+    bool readings = false,
   }) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
@@ -128,6 +129,7 @@ void main() {
         width: width,
         scale: scale,
         still: true,
+        readings: readings,
         screen: screen,
       ),
     );
@@ -219,7 +221,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await show(tester, _matrix());
+      await show(tester, _matrix(), readings: true);
       const top = 'FIIs e Ações BR andam juntos na maior parte do tempo (0,72)';
       expect(find.text(top), findsWidgets);
       expect(node(tester).label, contains('3 pares. Maior correlação: $top'));
@@ -236,6 +238,36 @@ void main() {
       await key(tester, LogicalKeyboardKey.escape);
       expect(find.text(below), findsNothing);
       handle.dispose();
+    });
+
+    testWidgets('sem a leitura ligada, a frase só aparece no foco', (
+      tester,
+    ) async {
+      const near =
+          'FIIs e Ações BR andam juntos na maior parte do tempo (0,72)';
+      const far = 'Cripto e Ações BR andam em sentidos opostos (−0,40)';
+      for (final layout in CntCorrelationLayout.values) {
+        await show(tester, _matrix(layout: layout));
+        expect(find.textContaining('andam'), findsNothing);
+        final still = tester.getRect(cells);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(still.topLeft + const Offset(20, 10));
+        await tester.pump();
+        expect(find.text(near), findsOneWidget);
+        // O desenho não foge do ponteiro.
+        expect(tester.getRect(cells), still);
+        await mouse.removePointer();
+        await tester.pump();
+        expect(find.text(near), findsNothing);
+
+        await tester.tapAt(still.topLeft + const Offset(20, 10));
+        await key(tester, LogicalKeyboardKey.arrowDown);
+        expect(find.text(far), findsOneWidget);
+        expect(tester.getRect(cells), still);
+        await key(tester, LogicalKeyboardKey.escape);
+        expect(find.textContaining('andam'), findsNothing);
+      }
     });
 
     testWidgets('a lista vai da maior para a menor, sem dado no fim', (

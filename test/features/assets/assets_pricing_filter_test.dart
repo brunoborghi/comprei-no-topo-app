@@ -257,6 +257,7 @@ void main() {
       } else {
         await tester.tap(find.byTooltip('Ordenar posições'));
         await tester.pumpAndSettle();
+        expect(find.text('Ativo'), findsOneWidget);
         await tester.tap(find.text('Pregão').last);
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Detalhes · TAEE11'));

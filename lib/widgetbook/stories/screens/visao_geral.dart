@@ -34,6 +34,8 @@ const visaoGeralScreens = <ScreenStory>[
     ScreenState('Dado antigo', _overviewStale),
     ScreenState('Valores ocultos', _overview, masked: true),
     ScreenState('Sem conexão', _overviewOffline),
+    ScreenState('Dado antigo sem conexão', _overviewStaleOffline),
+    ScreenState('Falha sem conexão', _overviewFailedOffline),
   ]),
   ScreenStory('Pendências, tela', [
     ScreenState('Pronta', _issues),
@@ -43,6 +45,8 @@ const visaoGeralScreens = <ScreenStory>[
     ScreenState('Dado antigo', _issuesStale),
     ScreenState('Valores ocultos', _issues, masked: true),
     ScreenState('Sem conexão', _issuesOffline),
+    ScreenState('Dado antigo sem conexão', _issuesStaleOffline),
+    ScreenState('Falha sem conexão', _issuesFailedOffline),
   ]),
 ];
 
@@ -52,6 +56,10 @@ Widget _overviewEmpty(BuildContext _) => const _Screen(_Case.empty);
 Widget _overviewFailed(BuildContext _) => const _Screen(_Case.failed);
 Widget _overviewStale(BuildContext _) => const _Screen(_Case.stale);
 Widget _overviewOffline(BuildContext _) => const _Screen(_Case.offline);
+Widget _overviewStaleOffline(BuildContext _) =>
+    const _Screen(_Case.staleOffline);
+Widget _overviewFailedOffline(BuildContext _) =>
+    const _Screen(_Case.failedOffline);
 Widget _issues(BuildContext _) => const _Screen(_Case.ready, issues: true);
 Widget _issuesLoading(BuildContext _) =>
     const _Screen(_Case.loading, issues: true);
@@ -61,8 +69,24 @@ Widget _issuesFailed(BuildContext _) =>
 Widget _issuesStale(BuildContext _) => const _Screen(_Case.stale, issues: true);
 Widget _issuesOffline(BuildContext _) =>
     const _Screen(_Case.offline, issues: true);
+Widget _issuesStaleOffline(BuildContext _) =>
+    const _Screen(_Case.staleOffline, issues: true);
+Widget _issuesFailedOffline(BuildContext _) =>
+    const _Screen(_Case.failedOffline, issues: true);
 
-enum _Case { ready, loading, empty, failed, stale, offline }
+enum _Case {
+  ready,
+  loading,
+  empty,
+  failed,
+  stale,
+  offline(disconnected: true),
+  staleOffline(disconnected: true),
+  failedOffline(disconnected: true);
+
+  const _Case({this.disconnected = false});
+  final bool disconnected;
+}
 
 /// A página de verdade, na moldura, com um estado fixo da carteira.
 class _Screen extends StatefulWidget {
@@ -102,7 +126,7 @@ class _ScreenState extends State<_Screen> {
   Widget build(BuildContext context) => InheritedGoRouter(
     goRouter: _router,
     child: ConnectionScope(
-      signal: FixedConnection(offline: widget.at == _Case.offline),
+      signal: FixedConnection(offline: widget.at.disconnected),
       child: PortfolioEntryActions(
         compose: (_) {},
         importData: (_) {},
@@ -151,7 +175,7 @@ PortfolioState _stateOf(_Case at) => switch (at) {
     status: PortfolioLoadStatus.loading,
     readInProgress: true,
   ),
-  _Case.failed => const PortfolioState(
+  _Case.failed || _Case.failedOffline => const PortfolioState(
     isAuthenticated: true,
     status: PortfolioLoadStatus.failure,
     readFailed: true,
@@ -164,12 +188,16 @@ PortfolioState _stateOf(_Case at) => switch (at) {
       const PortfolioSnapshot(),
     ),
   ),
-  _Case.ready || _Case.stale || _Case.offline => PortfolioState(
+  _Case.ready ||
+  _Case.stale ||
+  _Case.offline ||
+  _Case.staleOffline => PortfolioState(
     isAuthenticated: true,
     status: PortfolioLoadStatus.ready,
-    readFailed: at == _Case.stale,
+    readFailed: at == _Case.stale || at == _Case.staleOffline,
     quotesSettled: true,
     lastQuotesUpdatedAt: DateTime(2026, 12, 28, 14, 2),
+    lastReadAt: DateTime(2026, 12, 28, 13, 40),
     liveQuotes: _quotes,
     snapshot: _snapshot,
     summary: const PortfolioValuationService().computeSummary(_snapshot),

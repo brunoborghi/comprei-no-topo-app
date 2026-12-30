@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_cells.dart';
@@ -19,7 +20,8 @@ enum CntCorrelationLayout {
   list,
 }
 
-/// O que anda junto na carteira. A leitura traduz o número do par em foco.
+/// O que anda junto na carteira. A leitura traduz o número do par em foco: ao
+/// lado da célula ou, com [CntReadings], em cima do desenho e também em repouso.
 ///
 /// O coeficiente não é dinheiro: continua visível com valores ocultos.
 class CntCorrelationMatrix extends StatelessWidget {
@@ -321,6 +323,7 @@ class CntCorrelationMatrix extends StatelessWidget {
     void Function(Canvas canvas, int cell)? mark,
   }) {
     final c = context.cnt, t = context.cntText;
+    final told = CntReadings.of(context);
     final sentences = [for (final pair in pairs) _sentence(pair)];
     // A maior frase reserva a altura: o desenho não se move com o foco.
     final longest = sentences.reduce((a, b) => b.length > a.length ? b : a);
@@ -331,17 +334,18 @@ class CntCorrelationMatrix extends StatelessWidget {
         children: [
           Stack(
             children: [
-              Visibility(
-                visible: false,
-                maintainState: true,
-                maintainAnimation: true,
-                maintainSize: true,
-                child: Text(longest, style: t.bodyStrong),
-              ),
+              if (told)
+                Visibility(
+                  visible: false,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  maintainSize: true,
+                  child: Text(longest, style: t.bodyStrong),
+                ),
               Text(sentences[i], style: t.bodyStrong),
             ],
           ),
-          if (pairNote != null)
+          if (told ? pairNote != null : note != null)
             Text(
               note ?? '',
               maxLines: 1,
@@ -366,7 +370,9 @@ class CntCorrelationMatrix extends StatelessWidget {
       first: top,
       describe: (i) =>
           [sentences[i], ?pairNote?.call(pairs[i].$1, pairs[i].$2)].join('. '),
-      reading: (context, i) => reading(i ?? top),
+      reading: (context, i) => told ? reading(i ?? top) : null,
+      tooltip: told ? null : (context, i) => reading(i),
+      tooltipOnPin: true,
       table: () => (
         columns: ['Par', 'Correlação', if (pairNote != null) 'Amostra'],
         rows: [

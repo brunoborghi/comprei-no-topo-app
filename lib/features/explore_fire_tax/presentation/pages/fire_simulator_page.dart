@@ -15,7 +15,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
@@ -36,17 +35,15 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/fire_answer.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -65,10 +62,8 @@ part 'fire_simulator_page_result.dart';
 class FireSimulatorPage extends StatelessWidget {
   const FireSimulatorPage({
     super.key,
-    this.projection = ScreenFactory.fireProjectionService,
     this.simulator = ScreenFactory.fireSimulatorCubit,
   });
-  final FireProjectionService Function() projection;
   final FireSimulatorCubit Function() simulator;
 
   @override
@@ -93,9 +88,6 @@ class FireSimulatorPage extends StatelessWidget {
     final failed =
         state.readFailed || state.status == PortfolioLoadStatus.failure;
     final empty = state.summary == null && state.snapshot.assets.isEmpty;
-    void retry() => context.read<PortfolioRefresh>().retry(
-      context.read<PortfolioFeed>().state,
-    );
     if (empty && failed) {
       return _FireFrame(
         child: CntLoadFailure(
@@ -104,7 +96,9 @@ class FireSimulatorPage extends StatelessWidget {
           cause: ConnectionScope.offlineOf(context)
               ? 'Você está sem conexão.'
               : null,
-          onRetry: retry,
+          onRetry: () => context.read<PortfolioRefresh>().retry(
+            context.read<PortfolioFeed>().state,
+          ),
         ),
       );
     }
@@ -118,10 +112,14 @@ class FireSimulatorPage extends StatelessWidget {
             .toDouble();
     return BlocProvider<FireSimulatorCubit>(
       key: ValueKey((state.ownerId, empty && busy)),
-      create: (_) =>
-          simulator()..start(balance, state.snapshot.fire.effectiveGoal),
+      create: (_) => simulator()
+        ..start(
+          balance,
+          state.snapshot.fire.effectiveGoal,
+          wallet: state.snapshot,
+        ),
       child: _FireSimulatorView(
-        projection,
+        snapshot: state.snapshot,
         ownerId: state.ownerId,
         balance: balance,
         goal: state.snapshot.fire.effectiveGoal,
@@ -133,19 +131,17 @@ class FireSimulatorPage extends StatelessWidget {
             balance >= state.snapshot.fire.effectiveGoal.capital,
         refreshing: busy && !failed,
         failed: failed,
-        onRetry: retry,
       ),
     );
   }
 }
 
-/// A rolagem da tela, com as margens do sistema. Com [onRetry], o aviso de
-/// conexão entra no topo.
+/// A rolagem da tela, com as margens do sistema. [notice] entra no topo.
 class _FireFrame extends StatelessWidget {
-  const _FireFrame({required this.child, this.onRetry});
+  const _FireFrame({required this.child, this.notice});
 
   final Widget child;
-  final VoidCallback? onRetry;
+  final Widget? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -153,14 +149,10 @@ class _FireFrame extends StatelessWidget {
     final gap = context.cntDensity.sectionGap;
     return CustomScrollView(
       slivers: [
-        if (onRetry != null)
+        if (notice case final notice?)
           CntNoticeSliver(
             padding: EdgeInsets.fromLTRB(margin, gap, margin, 0),
-            child: CntOfflineNotice(
-              stillValid:
-                  'A simulação continua, com a última carteira carregada.',
-              onRetry: onRetry,
-            ),
+            child: notice,
           ),
         SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: margin, vertical: gap),
@@ -172,8 +164,8 @@ class _FireFrame extends StatelessWidget {
 }
 
 class _FireSimulatorView extends StatefulWidget {
-  const _FireSimulatorView(
-    this.projection, {
+  const _FireSimulatorView({
+    required this.snapshot,
     required this.ownerId,
     required this.balance,
     required this.goal,
@@ -181,10 +173,9 @@ class _FireSimulatorView extends StatefulWidget {
     required this.reached,
     required this.refreshing,
     required this.failed,
-    required this.onRetry,
   });
 
-  final FireProjectionService Function() projection;
+  final PortfolioSnapshot snapshot;
   final String? ownerId;
   final double balance;
   final FireGoal goal;
@@ -196,7 +187,6 @@ class _FireSimulatorView extends StatefulWidget {
 
   /// A última leitura falhou, e o que se vê é a carteira de antes.
   final bool failed;
-  final VoidCallback onRetry;
 
   @override
   State<_FireSimulatorView> createState() => _FireSimulatorViewState();
@@ -206,7 +196,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   static const _contribution = 3000.0;
   static const _realReturn = 6.5;
 
-  late final FireProjectionService _service = widget.projection();
   late _FireDraft _draft;
   int _years = 30;
   bool _manual = false, _compareScenarios = true;
@@ -232,6 +221,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   void didUpdateWidget(_FireSimulatorView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.reached && !oldWidget.reached) _celebrate();
+    if (oldWidget.snapshot != widget.snapshot) {
+      context.read<FireSimulatorCubit>().update(wallet: widget.snapshot);
+    }
     final updateGoal =
         oldWidget.goal.revision != widget.goal.revision &&
         _draft.targetMonthlyIncomeBrl == oldWidget.goal.income &&
@@ -332,14 +324,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   @override
   Widget build(BuildContext context) {
     final masked = context.select<PrivacyCubit, bool>((p) => p.state);
-    final snapshot = context.select<PortfolioFeed, PortfolioSnapshot>(
-      (b) => b.state.snapshot,
-    );
     final loading = widget.loading;
+    final simulation = context.watch<FireSimulatorCubit>().state;
     final outcome = _FireOutcome.of(
-      _service,
-      _draft,
-      years: _years,
+      simulation,
       now: DateTime.now(),
       simulated: _manual,
     );
@@ -379,7 +367,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             context.findAncestorWidgetOfExactType<AppShell>() != null;
 
         return _FireFrame(
-          onRetry: widget.onRetry,
+          notice: PortfolioReadNotice(failed: widget.failed),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -397,14 +385,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 const SizedBox(height: CntSpace.x6),
               ],
               if (widget.refreshing) const CntRefreshMark(),
-              if (widget.failed) ...[
-                CntLoadFailure(
-                  subject: 'a carteira',
-                  stale: true,
-                  onRetry: widget.onRetry,
-                ),
-                const SizedBox(height: CntSpace.x6),
-              ],
               FireAnswerPanel(loading ? null : outcome.answer),
               const SizedBox(height: CntSpace.x4),
               Wrap(
@@ -450,12 +430,12 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                     loading: loading,
                     masked: masked,
                   ),
-                  _FireIncome(snapshot.fire?.income, loading: loading),
+                  _FireIncome(widget.snapshot.fire?.income, loading: loading),
                 ],
               ),
               const CntDivider(gap: CntSpace.x8),
               _FireMagicNumbers(
-                snapshot: snapshot,
+                simulation.magicNumbers,
                 loading: loading,
                 masked: masked,
               ),
@@ -467,7 +447,8 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   }
 }
 
-/// O que a simulação responde, pronto para as regiões da tela.
+/// O que a simulação responde, escrito para as regiões da tela. As contas vêm
+/// prontas em [FireSimulatorState].
 class _FireOutcome {
   const _FireOutcome._({
     required this.answer,
@@ -482,34 +463,25 @@ class _FireOutcome {
   });
 
   factory _FireOutcome.of(
-    FireProjectionService service,
-    _FireDraft draft, {
-    required int years,
+    FireSimulatorState simulation, {
     required DateTime now,
     required bool simulated,
   }) {
-    final result = service.project(
-      currentBalanceBrl: draft.currentBalanceBrl,
-      monthlyContributionBrl: draft.monthlyContributionBrl,
-      targetMonthlyIncomeBrl: draft.targetMonthlyIncomeBrl,
-      expectedRealReturnPct: draft.expectedRealReturnPct,
-      swrPct: draft.swrPct,
-      horizonYears: years,
-    );
+    final FireSimulatorState(projection: result, :summary) = simulation;
     final end = result.trajectory.last;
-    final invested = draft.monthlyContributionBrl * 12 * years;
-    final rate = draft.expectedRealReturnPct;
+    final years = end.year;
+    final rate = simulation.expectedRealReturnPct;
     final base = result.yearsToFireBase, best = result.yearsToFireOptimistic;
     return _FireOutcome._(
       answer: FireAnswer(
-        contributionBrl: draft.monthlyContributionBrl,
+        contributionBrl: simulation.monthlyContributionBrl,
         neededBrl: result.fireNumberBrl,
-        balanceBrl: draft.currentBalanceBrl,
+        balanceBrl: simulation.currentBalanceBrl,
         progressPct: result.currentProgressPct,
         years: base,
         horizonYears: years,
         realReturnPct: rate,
-        withdrawalPct: draft.swrPct,
+        withdrawalPct: simulation.swrPct,
         now: now,
         simulatedBalance: simulated,
       ),
@@ -520,7 +492,7 @@ class _FireOutcome {
         optimisticMonth: FireAnswer.month(best, now),
         baseTimeLabel: FireAnswer.span(base, years),
         optimisticTimeLabel: FireAnswer.span(best, years),
-        finalMonthlyIncome: end.baseBrl * (draft.swrPct / 100) / 12,
+        finalMonthlyIncome: summary.finalMonthlyIncomeBrl,
       ),
       points: [
         for (final point in result.trajectory)
@@ -536,12 +508,12 @@ class _FireOutcome {
         for (final (name, rate, balance, span) in [
           (
             'Conservador',
-            rate - 2,
+            summary.conservativeRatePct,
             end.conservativeBrl,
             result.yearsToFireConservative,
           ),
           ('Base', rate, end.baseBrl, base),
-          ('Otimista', rate + 2, end.optimisticBrl, best),
+          ('Otimista', summary.optimisticRatePct, end.optimisticBrl, best),
         ])
           (
             name: name,
@@ -550,9 +522,9 @@ class _FireOutcome {
             deadline: FireAnswer.deadline(span, now, years),
           ),
       ],
-      startBrl: draft.currentBalanceBrl,
-      investedBrl: invested,
-      yieldBrl: end.baseBrl - invested - draft.currentBalanceBrl,
+      startBrl: simulation.currentBalanceBrl,
+      investedBrl: summary.investedBrl,
+      yieldBrl: summary.yieldBrl,
       lastYear: now.year + years,
     );
   }

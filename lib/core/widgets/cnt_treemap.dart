@@ -305,7 +305,7 @@ class _CntTreemapState extends State<CntTreemap> {
                 _weight(widget.items[i].value),
                 switch (widget.items[i].change) {
                   final change? when change.isFinite => _percent(change),
-                  _ => 'N/D',
+                  _ => CntFormat.missing,
                 },
               ],
         ],
@@ -421,7 +421,7 @@ class _CntTreemapState extends State<CntTreemap> {
     final detail = tile.members.length > 1
         ? CntFormat.plural(tile.members.length, 'posição', 'posições')
         : change == null
-        ? 'N/D'
+        ? CntFormat.missing
         : _percent(change);
     if (rect.height >= strong + small + margin) {
       return (detail: detail, stacked: true);
@@ -502,7 +502,11 @@ class _CntTreemapState extends State<CntTreemap> {
           context,
           'Variação ${widget.period}',
           change == null
-              ? Text('N/D', style: t.bodyStrong)
+              ? Text(
+                  CntFormat.missing,
+                  semanticsLabel: 'sem dado',
+                  style: t.bodyStrong,
+                )
               : CntDelta(change, decimals: 1),
         ),
     ];

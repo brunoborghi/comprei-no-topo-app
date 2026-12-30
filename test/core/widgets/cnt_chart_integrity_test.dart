@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
@@ -148,7 +149,7 @@ void main() {
     expect(chart.lineBarsData[2].spots[1].isNull(), isTrue);
     await tester.tap(find.byTooltip('Ponto anterior'));
     await tester.pumpAndSettle();
-    expect(find.text('N/D'), findsOneWidget);
+    expect(find.text(CntFormat.missing), findsOneWidget);
     expect(find.bySemanticsLabel('2029, 3,60%'), findsOneWidget);
   });
   testWidgets(

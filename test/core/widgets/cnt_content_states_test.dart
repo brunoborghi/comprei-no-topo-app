@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -20,6 +22,19 @@ import 'package:mocktail/mocktail.dart';
 class _Logos extends Mock implements AssetLogos {}
 
 void main() {
+  test('Dado ausente é travessão em todo componente (V-09)', () {
+    for (final file in Directory(
+      'lib/core/widgets',
+    ).listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      expect(
+        RegExp("'(N/D|s/d)'").hasMatch(file.readAsStringSync()),
+        isFalse,
+        reason: file.path,
+      );
+    }
+  });
+
   Widget page(Widget child, {bool compact = false}) => MaterialApp(
     theme: compact ? CntTheme.dark(highContrast: true) : CntTheme.light(),
     home: MediaQuery(
@@ -211,7 +226,7 @@ void main() {
       ),
     );
     expect(find.bySemanticsLabel('ROE, indisponível'), findsOneWidget);
-    expect(find.text('N/D'), findsOneWidget);
+    expect(find.text(CntFormat.missing), findsOneWidget);
     expect(find.text('0,0%'), findsOneWidget);
   });
 

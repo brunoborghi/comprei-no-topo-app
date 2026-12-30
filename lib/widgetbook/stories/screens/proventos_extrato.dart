@@ -41,6 +41,8 @@ const proventosExtratoScreens = <ScreenStory>[
     ScreenState('Falha', _analysisFailed),
     ScreenState('Dado antigo', _analysisStale),
     ScreenState('Sem conexão', _analysisOffline),
+    ScreenState('Dado antigo sem conexão', _analysisStaleOffline),
+    ScreenState('Falha sem conexão', _analysisFailedOffline),
     ScreenState('Valores ocultos', _analysisReady, masked: true),
   ]),
   ScreenStory('Proventos · Mapa anual', [
@@ -50,6 +52,7 @@ const proventosExtratoScreens = <ScreenStory>[
     ScreenState('Falha', _mapFailed),
     ScreenState('Dado antigo', _mapStale),
     ScreenState('Sem conexão', _mapOffline),
+    ScreenState('Dado antigo sem conexão', _mapStaleOffline),
     ScreenState('Valores ocultos', _mapReady, masked: true),
   ]),
   ScreenStory('Extrato', [
@@ -59,6 +62,7 @@ const proventosExtratoScreens = <ScreenStory>[
     ScreenState('Falha', _statementFailed),
     ScreenState('Dado antigo', _statementStale),
     ScreenState('Sem conexão', _statementOffline),
+    ScreenState('Dado antigo sem conexão', _statementStaleOffline),
     ScreenState('Valores ocultos', _statementReady, masked: true),
   ]),
 ];
@@ -81,6 +85,14 @@ Widget _analysisStale(BuildContext _) => const DividendsSample(
   DividendsSampleView.analysis,
   DividendsSampleState.stale,
 );
+Widget _analysisStaleOffline(BuildContext _) => const DividendsSample(
+  DividendsSampleView.analysis,
+  DividendsSampleState.staleOffline,
+);
+Widget _analysisFailedOffline(BuildContext _) => const DividendsSample(
+  DividendsSampleView.analysis,
+  DividendsSampleState.failedOffline,
+);
 Widget _analysisOffline(BuildContext _) => const DividendsSample(
   DividendsSampleView.analysis,
   DividendsSampleState.offline,
@@ -98,6 +110,10 @@ Widget _mapFailed(BuildContext _) =>
     const DividendsSample(DividendsSampleView.map, DividendsSampleState.failed);
 Widget _mapStale(BuildContext _) =>
     const DividendsSample(DividendsSampleView.map, DividendsSampleState.stale);
+Widget _mapStaleOffline(BuildContext _) => const DividendsSample(
+  DividendsSampleView.map,
+  DividendsSampleState.staleOffline,
+);
 Widget _mapOffline(BuildContext _) => const DividendsSample(
   DividendsSampleView.map,
   DividendsSampleState.offline,
@@ -121,6 +137,10 @@ Widget _statementStale(BuildContext _) => const DividendsSample(
   DividendsSampleView.statement,
   DividendsSampleState.stale,
 );
+Widget _statementStaleOffline(BuildContext _) => const DividendsSample(
+  DividendsSampleView.statement,
+  DividendsSampleState.staleOffline,
+);
 Widget _statementOffline(BuildContext _) => const DividendsSample(
   DividendsSampleView.statement,
   DividendsSampleState.offline,
@@ -128,7 +148,21 @@ Widget _statementOffline(BuildContext _) => const DividendsSample(
 
 enum DividendsSampleView { analysis, map, statement }
 
-enum DividendsSampleState { ready, loading, empty, failed, stale, offline }
+enum DividendsSampleState {
+  ready,
+  loading,
+  empty,
+  failed,
+  stale,
+  offline,
+  staleOffline,
+  failedOffline;
+
+  bool get isOffline =>
+      this == offline || this == staleOffline || this == failedOffline;
+  bool get isStale => this == stale || this == staleOffline;
+  bool get isFailed => this == failed || this == failedOffline;
+}
 
 /// A página de verdade com uma carteira fictícia, sem rede.
 class DividendsSample extends StatefulWidget {
@@ -203,9 +237,7 @@ class _DividendsSampleState extends State<DividendsSample> {
       compose: (_) {},
       importData: (_) {},
       child: ConnectionScope(
-        signal: FixedConnection(
-          offline: widget.state == DividendsSampleState.offline,
-        ),
+        signal: FixedConnection(offline: widget.state.isOffline),
         child: DividendsLedgerPage(
           openLedger: widget.view == DividendsSampleView.statement,
           showMap: widget.view == DividendsSampleView.map,
@@ -313,14 +345,17 @@ PortfolioView _view(DividendsSampleState state) => PortfolioState(
   isAuthenticated: true,
   status: switch (state) {
     DividendsSampleState.loading => PortfolioLoadStatus.loading,
-    DividendsSampleState.failed => PortfolioLoadStatus.failure,
+    DividendsSampleState.failed ||
+    DividendsSampleState.failedOffline => PortfolioLoadStatus.failure,
     _ => PortfolioLoadStatus.ready,
   },
-  readFailed: state == DividendsSampleState.stale,
+  readFailed: state.isStale,
+  lastReadAt: DateTime(2026, 12, 28, 14, 2),
   snapshot: switch (state) {
     DividendsSampleState.loading ||
     DividendsSampleState.empty ||
-    DividendsSampleState.failed => const PortfolioSnapshot(),
+    DividendsSampleState.failed ||
+    DividendsSampleState.failedOffline => const PortfolioSnapshot(),
     _ => _snapshot(DateTime.now()),
   },
 );

@@ -159,7 +159,7 @@ class _JourneyBodyState extends State<_JourneyBody> {
       JourneyReady(:final view, :final year, :final stale) => JourneyContent(
         view: view,
         year: year,
-        notice: stale ? const PortfolioReadFailure(stale: true) : null,
+        notice: PortfolioReadNotice(failed: stale),
         onYearChanged: (year) =>
             context.read<JourneyBloc>().add(JourneyYearChanged(year)),
         onShare: _share,
@@ -168,10 +168,13 @@ class _JourneyBodyState extends State<_JourneyBody> {
         onTabChanged: widget.page.onTabChanged,
         onOpenAsset: widget.page.onOpenAsset,
         sources: widget.page.sources,
-        onRetry: _retry,
       ),
       JourneyLoading() => _loading(),
-      JourneyFailure() => const _Waiting(PortfolioReadFailure()),
+      JourneyFailure() => const _Waiting(
+        PortfolioReadFailure(),
+        // A falha já diz que está sem conexão.
+        notice: null,
+      ),
       JourneyEmpty() => _Waiting(
         CntEmptyPortfolioState.start(
           title: CntVoice.of(context).emptyPortfolio,
@@ -199,15 +202,19 @@ class _JourneyBodyState extends State<_JourneyBody> {
 
 /// O nome da página, que o cabeçalho do app não traz, e o estado abaixo.
 class _Waiting extends StatelessWidget {
-  const _Waiting(this.child, {this.tabs});
+  const _Waiting(
+    this.child, {
+    this.tabs,
+    this.notice = const CntOfflineNotice(),
+  });
   final Widget child;
-  final Widget? tabs;
+  final Widget? tabs, notice;
 
   @override
   Widget build(BuildContext context) => CntPageScaffold(
     fill: true,
     tabs: tabs,
-    notice: const CntOfflineNotice(),
+    notice: notice,
     body: [const JourneyHeader(), child],
   );
 }
