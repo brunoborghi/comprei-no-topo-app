@@ -2,36 +2,90 @@ part of 'tax_report_page.dart';
 
 class _Documents extends StatefulWidget {
   const _Documents({
-    required this.initial,
+    required this.draft,
     required this.report,
     required this.onDraft,
     required this.download,
     required this.submit,
+    required this.form,
   });
-  final TaxDraft? initial;
+  final TaxDraft draft;
   final TaxData report;
   final ValueChanged<TaxDraft> onDraft;
   final ValueChanged<String?> download;
   final ValueChanged<Uint8List> submit;
+  final _PanelForm form;
   @override
   State<_Documents> createState() => _DocumentsState();
 }
 
 class _DocumentsState extends State<_Documents> {
-  late final draft = widget.initial ?? TaxDraft(widget.report);
-  bool editing = false;
+  late final draft = widget.draft;
   int index = 0, entry = 0, step = 0;
   String? error;
+  _Rejection? rejection;
+  bool get editing => widget.form.editing.value;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.form
+      ..editing.value = false
+      ..onStart = start
+      ..onBack = (() => edit(false))
+      ..onSubmit = (() => process(true))
+      ..onExport = (() => process(false));
+  }
+
+  void start() {
+    widget.onDraft(draft);
+    edit(true);
+  }
+
+  void edit(bool value) {
+    if (!mounted) return;
+    setState(() {
+      widget.form.editing.value = value;
+      error = rejection = null;
+    });
+  }
+
+  /// Abre o informe, a etapa e o registro do campo recusado.
+  void reveal(TaxFieldError found) {
+    for (final (i, folder) in draft.folders.indexed) {
+      bool holds(TaxData record) => identical(record, found.record);
+      final entryAt = folder.entries.indexWhere(holds);
+      final at = holds(folder.statement)
+          ? 0
+          : entryAt >= 0
+          ? 1
+          : folder.credits.any(holds)
+          ? 2
+          : null;
+      if (at == null) continue;
+      index = i;
+      step = at;
+      entry = entryAt < 0 ? 0 : entryAt;
+      return;
+    }
+  }
 
   void process(bool submit) {
+    if (!mounted) return;
     try {
       final bytes = draft.encode();
-      setState(() => error = null);
+      setState(() => error = rejection = null);
       if (submit) {
         widget.submit(bytes);
       } else {
         widget.download(utf8.decode(bytes));
       }
+    } on TaxFieldError catch (e) {
+      setState(() {
+        reveal(e);
+        error = null;
+        rejection = _Rejection(e);
+      });
     } on FormatException catch (e) {
       setState(() => error = e.message);
     }
@@ -90,20 +144,7 @@ class _DocumentsState extends State<_Documents> {
           ),
           const SizedBox(height: CntSpace.x4),
           if (draft.folders.isNotEmpty) ...[
-            CntButton(
-              label: draft.included > 0
-                  ? 'Continuar revisão'
-                  : 'Preencher na tela',
-              icon: CntIcons.edit,
-              onPressed: () {
-                widget.onDraft(draft);
-                setState(() {
-                  editing = true;
-                  error = null;
-                });
-              },
-            ),
-            const SizedBox(height: CntSpace.x2),
+            Text('Preenchimento na tela', style: t.bodyStrong),
             Text(
               'Um informe por ativo e contrato. Para várias corretoras no mesmo ativo ou transferências, use o modelo completo.',
               style: t.label,
@@ -138,18 +179,6 @@ class _DocumentsState extends State<_Documents> {
             style: t.label,
           ),
         ] else ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CntButton.ghost(
-              label: 'Voltar às opções',
-              icon: LucideIcons.arrowLeft,
-              size: CntControlSize.sm,
-              onPressed: () => setState(() {
-                editing = false;
-                error = null;
-              }),
-            ),
-          ),
           Text(
             '${draft.included} de ${draft.folders.length} informes incluídos',
             style: t.bodyStrong,
@@ -159,13 +188,13 @@ class _DocumentsState extends State<_Documents> {
             label: 'Ativo e contrato',
             options: {
               for (var i = 0; i < draft.folders.length; i++)
-                i: '${draft.folders[i].included ? "✓  " : ""}${draft.folders[i].name}',
+                i: '${draft.folders[i].included ? "✓ " : ""}${draft.folders[i].name}',
             },
             value: index,
             onChanged: (i) => setState(() {
               index = i;
               step = entry = 0;
-              error = null;
+              error = rejection = null;
             }),
           ),
           ...folderFields(draft.folders[index]),
@@ -174,21 +203,14 @@ class _DocumentsState extends State<_Documents> {
             'Informe zero apenas quando confirmado. Campos vazios geram pendências. A revisão fica em memória até mudar de ano, carteira ou sair desta tela.',
             style: t.label,
           ),
-          CntPreferenceSwitch(
+          _TaxSwitch(
             title: 'Residência fiscal no Brasil',
             value: draft.resident,
-            onChanged: (v) => setState(() => draft.resident = v),
-          ),
-          const SizedBox(height: CntSpace.x3),
-          CntActionBar(
-            primary: CntButton(
-              label: 'Conferir dados',
-              onPressed: () => process(true),
-            ),
-            secondary: CntButton.secondary(
-              label: 'Salvar JSON',
-              onPressed: () => process(false),
-            ),
+            rejection: rejection?.at(draft, 'resident'),
+            onChanged: (v) => setState(() {
+              draft.resident = v;
+              rejection = null;
+            }),
           ),
         ],
         if (error != null) ...[
@@ -202,10 +224,14 @@ class _DocumentsState extends State<_Documents> {
   List<Widget> folderFields(TaxFolder folder) {
     final s = folder.statement;
     return [
-      CntPreferenceSwitch(
+      _TaxSwitch(
         title: 'Incluir este informe',
         value: folder.included,
-        onChanged: (v) => setState(() => folder.included = v),
+        rejection: rejection?.at(draft, 'included'),
+        onChanged: (v) => setState(() {
+          folder.included = v;
+          rejection = null;
+        }),
       ),
       if (folder.included) ...[
         CntUnderlineTabs<int>.labels(
@@ -244,7 +270,11 @@ class _DocumentsState extends State<_Documents> {
           }),
         ] else if (step == 1) ...[
           if (folder.entries.isEmpty)
-            const Text('Sem movimentações deste ativo no ano.')
+            const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              size: CntStateSize.inline,
+              title: 'Sem movimentações deste ativo no ano',
+            )
           else ...[
             CntSelectField<int>(
               label: 'Movimentação da carteira',
@@ -306,13 +336,19 @@ class _DocumentsState extends State<_Documents> {
     ];
   }
 
-  Widget modality(TaxData data, Map<String, String> options) =>
-      CntSelectField<String>(
-        label: 'Modalidade',
-        value: data['mode'] as String? ?? '',
-        options: {'': 'Selecione', ...options},
-        onChanged: (v) => setState(() => data['mode'] = v.isEmpty ? null : v),
-      );
+  Widget modality(TaxData data, Map<String, String> options) => _RejectedFocus(
+    rejection: rejection?.at(data, 'mode'),
+    child: CntSelectField<String>(
+      label: 'Modalidade',
+      value: data['mode'] as String? ?? '',
+      options: {'': 'Selecione', ...options},
+      errorText: rejection?.at(data, 'mode')?.error.fix,
+      onChanged: (v) => setState(() {
+        data['mode'] = v.isEmpty ? null : v;
+        rejection = null;
+      }),
+    ),
+  );
 
   List<Widget> movement(TaxFolder folder, TaxData e) {
     final trade = ['Compra', 'Venda'].contains(e['kind']);
@@ -360,55 +396,65 @@ class _DocumentsState extends State<_Documents> {
         key: ValueKey((record, field.key)),
         label: field.value,
         initial: record[field.key]?.toString() ?? '',
-        onChanged: (text) => record[field.key] = text,
+        kind: _TaxFieldKind.of(field.key),
+        rejection: rejection?.at(record, field.key),
+        onChanged: (text) {
+          record[field.key] = text;
+          if (rejection?.at(record, field.key) != null) rejection = null;
+        },
       ),
   ];
 }
 
-/// Campo que guarda o texto como foi escrito: vazio é diferente de zero e quem
-/// lê o número é o rascunho.
-class _TaxField extends StatefulWidget {
-  const _TaxField({
-    super.key,
-    required this.label,
-    required this.onChanged,
-    this.initial = '',
-    this.decimal = false,
-    this.enabled = true,
-    this.hint,
-    this.prefix,
+/// Começar, depois enviar. Voltar às opções não perde o rascunho.
+class _DocumentsActions extends StatelessWidget {
+  const _DocumentsActions({
+    required this.form,
+    required this.waiting,
+    required this.fillable,
+    required this.started,
   });
-  final String label, initial;
-  final ValueChanged<String> onChanged;
-  final bool decimal, enabled;
-  final String? hint, prefix;
-  @override
-  State<_TaxField> createState() => _TaxFieldState();
-}
+  final _PanelForm form;
+  final bool waiting;
 
-class _TaxFieldState extends State<_TaxField> {
-  late final controller = TextEditingController(text: widget.initial);
+  /// Há ativo para preencher na tela.
+  final bool fillable;
+
+  /// Já há informe incluído no rascunho.
+  final ValueGetter<bool> started;
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: CntSpace.x3),
-    child: CntTextField(
-      label: widget.label,
-      controller: controller,
-      hint: widget.hint,
-      prefix: widget.prefix,
-      enabled: widget.enabled,
-      reserveMessage: false,
-      keyboardType: widget.decimal
-          ? const TextInputType.numberWithOptions(decimal: true)
-          : null,
-      onChanged: widget.onChanged,
-    ),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: form.editing,
+    builder: (context, editing, _) {
+      if (!editing && !fillable) return const _PanelClose();
+      if (!editing) {
+        return CntActionBar(
+          primary: CntButton(
+            label: started() ? 'Continuar revisão' : 'Preencher na tela',
+            icon: CntIcons.edit,
+            onPressed: () => form.onStart?.call(),
+          ),
+          secondary: CntButton.quiet(
+            label: 'Fechar',
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        );
+      }
+      return CntActionBar(
+        primary: CntButton(
+          label: 'Conferir dados',
+          onPressed: waiting ? null : () => form.onSubmit?.call(),
+        ),
+        leading: CntButton.secondary(
+          label: 'Salvar JSON',
+          onPressed: waiting ? null : () => form.onExport?.call(),
+        ),
+        secondary: CntButton.quiet(
+          label: 'Voltar às opções',
+          onPressed: () => form.onBack?.call(),
+        ),
+      );
+    },
   );
 }

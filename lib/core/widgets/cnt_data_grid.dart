@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
@@ -432,12 +433,11 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
             alignment: Alignment.centerLeft,
             child: CntTooltip(
               message: fit.hidden.map((column) => column.label).join(', '),
-              child: GestureDetector(
-                onTap: widget.onMore,
-                child: MouseRegion(
-                  cursor: widget.onMore == null
-                      ? MouseCursor.defer
-                      : SystemMouseCursors.click,
+              child: Semantics(
+                button: widget.onMore != null,
+                child: CntPressable(
+                  onTap: widget.onMore,
+                  borderRadius: CntRadius.tags,
                   child: Text(
                     'Mais ${CntFormat.plural(hidden, 'coluna', 'colunas')}',
                     maxLines: 1,
@@ -475,8 +475,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
                     padding: const EdgeInsets.only(left: CntSpace.x4),
                     alignment: Alignment.centerRight,
                     child: Text(
-                      label.toUpperCase(),
-                      semanticsLabel: label,
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.fade,
                       softWrap: false,

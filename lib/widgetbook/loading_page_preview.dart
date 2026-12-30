@@ -20,6 +20,8 @@ class LoadingPagePreview extends StatelessWidget {
   const LoadingPagePreview({super.key, required this.destination});
   final AppDestination destination;
 
+  static const _chartHeight = 360.0;
+
   @override
   Widget build(BuildContext context) {
     Widget section(Widget child) => SingleChildScrollView(
@@ -45,7 +47,10 @@ class LoadingPagePreview extends StatelessWidget {
         AppDestination.risco => section(const RiskKpiStrip()),
         AppDestination.pendencias => section(const IssuesLoading()),
         AppDestination.mercado => section(
-          const SizedBox(height: 360, child: MarketChartLoadingLayout()),
+          const SizedBox(
+            height: _chartHeight,
+            child: MarketChartLoadingLayout(),
+          ),
         ),
         AppDestination.noticias => section(const FocusIndicatorGrid()),
         AppDestination.explorar => const ExplorePilot(mode: PilotMode.loading),

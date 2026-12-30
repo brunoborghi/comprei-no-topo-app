@@ -123,7 +123,7 @@ void main() {
           ),
         );
         expect(find.byType(TextField), findsNothing);
-        await tester.tap(find.text('Escolher período'));
+        await tester.tap(find.text('Histórico e exportação'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
         expect(find.byTooltip('Limpar busca'), findsNothing);
@@ -205,7 +205,7 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await open('Escolher período');
+        await open('Histórico e exportação');
         expect(api.params.last['from'], '2024-02-01');
         expect(api.params.last['to'], '2024-02-29');
         expect(api.params.last['instrument'], 'ABCD4');
@@ -218,7 +218,6 @@ void main() {
         final from = find.byType(TextField).at(1);
         await tester.enterText(from, '31/02/2024');
         await tester.pumpAndSettle();
-        expect(find.textContaining('Informe uma data válida'), findsOneWidget);
         expect(
           tester
               .widget<CntButton>(
@@ -227,18 +226,32 @@ void main() {
               .onPressed,
           isNull,
         );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Use uma data válida'), findsOneWidget);
         await tester.enterText(from, '01032024');
         await tester.pumpAndSettle();
-        expect(find.textContaining('A data final deve'), findsOneWidget);
+        expect(
+          find.text('Escolha uma data igual ou posterior à inicial.'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<CntButton>(
+                find.widgetWithText(CntButton, 'Aplicar filtros'),
+              )
+              .onPressed,
+          isNull,
+        );
         expect(api.calls, hasLength(1));
         await tester.enterText(from, '12022024');
         await tester.pumpAndSettle();
-        await click(find.byTooltip('Escolher data inicial'));
+        await click(find.byTooltip('Abrir calendário de De'));
         expect(find.byType(CalendarDatePicker), findsOneWidget);
         await click(find.text('Selecionar'));
         await open('Aplicar filtros');
         expect(api.params.last['from'], '2024-02-12');
-        expect(find.textContaining('12/02/2024'), findsNWidgets(2));
+        expect(find.textContaining('12/02/2024'), findsOneWidget);
         await open('Renda');
         expect(api.params.last['from'], '2024-02-12');
         expect(api.params.last['status'], 'Pago');
@@ -247,7 +260,7 @@ void main() {
         expect(api.params.last['instrument'], 'ABCD4');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await open('Escolher período');
+        await open('Histórico e exportação');
         expect(api.params.last['from'], '2024-02-12');
         expect(tester.takeException(), isNull);
       },
@@ -269,7 +282,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Escolher período'));
+      await tester.tap(find.text('Histórico e exportação'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       api.calls.single.complete(
@@ -301,7 +314,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('Cobertura parcial'), findsOneWidget);
-      expect(find.text('1 registro sem valor em reais.'), findsOneWidget);
+      expect(
+        find.textContaining('1 registro sem valor em reais.'),
+        findsOneWidget,
+      );
+      expect(find.text('Sem cobertura'), findsOneWidget);
       expect(find.textContaining('Soma dos valores conhecidos'), findsNothing);
       expect(
         tester
@@ -365,10 +382,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text('Nenhum registro para os filtros selecionados'),
-      findsOneWidget,
-    );
+    // Sem filtro nem busca, não há o que limpar.
+    expect(find.text('Seu histórico ainda não tem registros'), findsOneWidget);
+    expect(find.text('Limpar filtros'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Histórico da carteira'), findsNothing);
@@ -389,7 +405,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Escolher período'));
+      await tester.tap(find.text('Histórico e exportação'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       api.finish(0, 'full', full: true);

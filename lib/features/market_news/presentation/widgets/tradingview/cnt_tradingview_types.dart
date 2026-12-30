@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
@@ -253,6 +254,51 @@ CntTvMarkerSpot? parseTvMarker(Object? raw) => switch (raw) {
     (id: id, at: Offset(x.toDouble(), y.toDouble())),
   _ => null,
 };
+
+/// Quanto a roda andou na vertical, em pixels. Nulo quando não serve.
+double? parseTvWheel(Object? raw) => switch (raw) {
+  {'dy': final num dy} when dy.isFinite && dy != 0 => dy.toDouble(),
+  _ => null,
+};
+
+/// O gráfico em uma frase, para o leitor de tela: ativo, período, último preço,
+/// variação e extremos do período.
+String tvChartSummary({
+  required List<CandleBarEntity> bars,
+  required CntTvChartStyle style,
+  required bool isIntraday,
+  String? name,
+  String Function(double price) format = CntFormat.decimal,
+}) {
+  final kind = switch (style) {
+    CntTvChartStyle.candlestick => 'velas',
+    CntTvChartStyle.line => 'linha',
+    CntTvChartStyle.area => 'área',
+  };
+  final title = 'Gráfico de $kind${name == null ? '' : ' de $name'}';
+  if (bars.isEmpty) return '$title, sem dados.';
+  // Vela diária é um dia, e não um instante: fica em UTC.
+  String day(CandleBarEntity bar) {
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      bar.time * 1000,
+      isUtc: true,
+    );
+    return isIntraday ? CntFormat.dateTimeBr(at) : CntFormat.dateBr(at);
+  }
+
+  final first = bars.first.close, last = bars.last.close;
+  var high = bars.first.high, low = bars.first.low;
+  for (final bar in bars) {
+    if (bar.high > high) high = bar.high;
+    if (bar.low < low) low = bar.low;
+  }
+  final change = first == 0
+      ? ''
+      : ', variação de ${CntFormat.percent((last / first - 1) * 100, showPlusSign: true)} no período';
+  return '$title, de ${day(bars.first)} a ${day(bars.last)}. '
+      'Último preço ${format(last)}$change. '
+      'Máxima ${format(high)} e mínima ${format(low)}.';
+}
 
 CntTvClickPoint? parseTvClickPoint(Object? raw) {
   if (raw is! Map) return null;

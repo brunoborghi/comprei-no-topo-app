@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
@@ -56,17 +57,20 @@ final class AuthControlSheet {
     }
   }
 
-  static Future<AccountPanel?> show(BuildContext context) =>
-      showCntRightDrawer<AccountPanel>(
-        context: context,
-        title: 'Minha conta',
-        // Preferências e atalhos: metade de uma janela larga sobraria.
-        maxWidth: CntPanelSize.sm.width,
-        body: const _ControlSheetBody(),
-        footer: _signedOut(context.read<AuthBloc>().state)
-            ? null
-            : const _SignOut(),
-      );
+  static Future<AccountPanel?> show(
+    BuildContext context, {
+    bool useRootNavigator = true,
+  }) => showCntRightDrawer<AccountPanel>(
+    context: context,
+    useRootNavigator: useRootNavigator,
+    title: 'Minha conta',
+    // Preferências e atalhos: metade de uma janela larga sobraria.
+    maxWidth: CntPanelSize.sm.width,
+    body: const _ControlSheetBody(),
+    footer: _signedOut(context.read<AuthBloc>().state)
+        ? null
+        : const _SignOut(),
+  );
 }
 
 bool _checking(AuthState auth) =>

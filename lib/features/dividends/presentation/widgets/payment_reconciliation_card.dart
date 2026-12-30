@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
@@ -10,13 +12,24 @@ import '../../../../core/utils/cnt_format.dart';
 import '../../../../core/theme/cnt_theme.dart';
 import '../../domain/services/payment_reconciliation.dart';
 
+/// Dinheiro no meio de uma frase, com a máscara de sempre.
+String paymentMoney(double? value, {required bool masked}) => value == null
+    ? CntFormat.missing
+    : masked
+    ? CntChartFrame.maskedAmount
+    : CntFormat.brl(value);
+
 class PaymentReconciliationCard extends StatefulWidget {
   const PaymentReconciliationCard({
     super.key,
     required this.lines,
     required this.year,
     required this.through,
+    this.masked = false,
   });
+
+  /// Só o dinheiro some. Contagens, datas e situações continuam.
+  final bool masked;
   final List<PaymentLine> lines;
   final int year;
   final String through;
@@ -34,6 +47,8 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
   PaymentResult? filter;
   bool all = false;
   int limit = 12;
+  String _money(double? value) => paymentMoney(value, masked: widget.masked);
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -73,7 +88,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
         title:
             'Conferência com o arquivo importado · ${all ? "Histórico" : widget.year}',
         subtitle:
-            '$matched conferem · ${added.length} incluídos (${CntFormat.brl(amount)}) · ${rows.length - added.length - pending - matched} classificados · $pending para conferir',
+            '$matched conferem · ${added.length} incluídos (${_money(amount)}) · ${rows.length - added.length - pending - matched} classificados · $pending para conferir',
         summary: pending == 0
             ? CntBadge.status(CntStatus.checked)
             : CntBadge.status(CntStatus.toCheck, label: '$pending a conferir'),
@@ -81,14 +96,18 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x3,
           children: [
-            Text(
-              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o valor líquido do arquivo importado. O extrato original fica preservado.',
-              style: t.label,
+            CntReadingWidth(
+              child: Text(
+                'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o valor líquido do arquivo importado. O extrato original fica preservado.',
+                style: t.label,
+              ),
             ),
             if (adjusted.isNotEmpty)
-              Text(
-                'Ajuste líquido de ${CntFormat.brl(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
-                style: t.label,
+              CntReadingWidth(
+                child: Text(
+                  'Ajuste líquido de ${_money(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
+                  style: t.label,
+                ),
               ),
             Wrap(
               spacing: CntSpace.x2,
@@ -121,7 +140,8 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
               selected?.label ?? 'Para conferir no extrato',
               style: t.bodyStrong,
             ),
-            if (note != null) Text(note, style: t.label),
+            if (note != null)
+              CntReadingWidth(child: Text(note, style: t.label)),
             if (show.isEmpty)
               const CntEmptyState(
                 kind: CntEmptyKind.done,
@@ -135,7 +155,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
                   for (final (i, r) in show.take(limit).indexed)
                     CntDataRow(
                       divider: i < show.length - 1,
-                      child: _PaymentRow(r),
+                      child: _PaymentRow(r, masked: widget.masked),
                     ),
                 ],
               ),
@@ -155,12 +175,13 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
 }
 
 class _PaymentRow extends StatelessWidget {
-  const _PaymentRow(this.line);
+  const _PaymentRow(this.line, {required this.masked});
+  final bool masked;
   final PaymentLine line;
 
   @override
   Widget build(BuildContext context) {
-    String money(double? n) => n == null ? CntFormat.missing : CntFormat.brl(n);
+    String money(double? n) => paymentMoney(n, masked: masked);
     final details = [
       if (line.parts.length > 1)
         line.parts.map((v) => money(v / 100)).join(' + '),

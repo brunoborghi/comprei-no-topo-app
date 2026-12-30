@@ -50,9 +50,7 @@ class _OhlcvStrip extends StatelessWidget {
     if (series == null) return const SizedBox.shrink();
     final bars = series.bars;
     final isIntraday = series.isIntraday;
-    final timeFmt = isIntraday
-        ? DateFormat('dd/MM HH:mm', 'pt_BR')
-        : DateFormat('dd/MM/yyyy', 'pt_BR');
+    final timeFmt = DateFormat('dd/MM HH:mm', 'pt_BR');
     Widget metric(
       String label,
       String value, {
@@ -113,7 +111,7 @@ class _OhlcvStrip extends StatelessWidget {
           spacing: CntSpace.x2,
           children: [
             Text(
-              "${hovered == null ? 'Última vela' : 'Vela selecionada'} · ${timeFmt.format(isIntraday ? dt : dt.toUtc())}${isIntraday ? ' local' : ''}",
+              "${hovered == null ? 'Última vela' : 'Vela selecionada'} · ${isIntraday ? '${timeFmt.format(dt)} local' : CntFormat.dateBr(dt.toUtc())}",
               style: context.cntText.caption.copyWith(color: c.textSecondary),
             ),
             LayoutBuilder(
@@ -124,16 +122,22 @@ class _OhlcvStrip extends StatelessWidget {
                 // colunas.
                 return box.maxWidth >= item * all.length ||
                         box.maxWidth < item * prices.length
-                    ? CntStatStrip(minItemWidth: _itemWidth, children: all)
+                    ? CntStatStrip(
+                        minItemWidth: _itemWidth,
+                        maxItemWidth: CntStatStrip.itemMax,
+                        children: all,
+                      )
                     : Column(
                         spacing: CntSpace.x3,
                         children: [
                           CntStatStrip(
                             minItemWidth: _itemWidth,
+                            maxItemWidth: CntStatStrip.itemMax,
                             children: prices,
                           ),
                           CntStatStrip(
                             minItemWidth: _itemWidth,
+                            maxItemWidth: CntStatStrip.itemMax,
                             children: rest,
                           ),
                         ],
@@ -164,73 +168,81 @@ extension _Chart on _LiveMarketViewState {
         : null,
   );
 
-  Widget _buildTradingViewCanvas(
-    BuildContext context,
-    LiveMarketState state, {
-    required bool isMobile,
-    required bool disablePointerEvents,
-    double? overrideHeight,
-  }) {
+  /// Menor altura das velas. Acima de 768 px elas crescem até o fim da janela.
+  static const _minHeight = 460.0, _mobileHeight = 380.0;
+
+  Widget _buildTradingViewCanvas(BuildContext context, LiveMarketState state) {
     final c = context.cnt;
     final bloc = context.read<LiveMarketBloc>();
     final series = _visibleSeries(state);
-    final chartHeight =
-        overrideHeight ??
-        (isMobile
-            ? 380.0
-            : (state.indicators.rsi || state.indicators.macd ? 540.0 : 460.0));
-
-    return Container(
-      height: chartHeight,
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: CntRadius.controls,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: series == null || series.bars.isEmpty
-          ? Center(
-              child:
-                  state.status == LiveMarketStatus.loading ||
-                      state.status == LiveMarketStatus.initial
-                  ? const MarketChartLoadingLayout()
-                  : SingleChildScrollView(
-                      child: CntEmptyState(
-                        kind: CntEmptyKind.unavailable,
-                        size: CntStateSize.section,
-                        title: 'Gráfico indisponível',
-                        message:
-                            state.errorMessage ??
-                            'Sem velas para este período.',
-                        actionLabel: 'Tentar de novo',
-                        onAction: () => bloc.add(
-                          LiveMarketSymbolRequested(
-                            symbol: state.symbol,
-                            timeframe: state.timeframe,
-                          ),
+    final least = _isMobile(context) ? _mobileHeight : _minHeight;
+    // Nada do Flutter sobre o quadro recebe o ponteiro na Web.
+    final covered =
+        _searchOpen ||
+        _modalOverlayOpen ||
+        ShellOverlayScope.coveredOf(context) ||
+        ModalRoute.isCurrentOf(context) == false;
+    final content = series == null || series.bars.isEmpty
+        ? Center(
+            child:
+                state.status == LiveMarketStatus.loading ||
+                    state.status == LiveMarketStatus.initial
+                ? const MarketChartLoadingLayout()
+                : SingleChildScrollView(
+                    child: CntEmptyState(
+                      kind: CntEmptyKind.unavailable,
+                      size: CntStateSize.section,
+                      title: 'Gráfico indisponível',
+                      message:
+                          state.errorMessage ?? 'Sem velas para este período.',
+                      actionLabel: 'Tentar de novo',
+                      onAction: () => bloc.add(
+                        LiveMarketSymbolRequested(
+                          symbol: state.symbol,
+                          timeframe: state.timeframe,
                         ),
                       ),
                     ),
-            )
-          : _withTrades(
-              context,
-              series.symbol,
-              (context, trades, averagePrice, label) => CntTradingViewChart(
-                bars: series.bars,
-                chartStyle: state.chartStyle,
-                indicators: state.indicators,
-                isIntraday: series.isIntraday,
-                seriesKey:
-                    '${series.symbol}|${series.range}|${series.interval}',
-                controller: _chartController,
-                drawings: state.activeDrawings,
-                disablePointerEvents: disablePointerEvents,
-                onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
-                onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
-                trades: trades,
-                averagePrice: averagePrice,
-                tradeLabel: label,
-              ),
+                  ),
+          )
+        : _withTrades(
+            context,
+            series.symbol,
+            (context, trades, averagePrice, label) => CntTradingViewChart(
+              bars: series.bars,
+              chartStyle: state.chartStyle,
+              indicators: state.indicators,
+              isIntraday: series.isIntraday,
+              seriesKey: '${series.symbol}|${series.range}|${series.interval}',
+              name: liveMarketTitle(state, series: series),
+              format: (value) =>
+                  _amount(state.symbol, value, usd: series.currency == 'USD'),
+              controller: _chartController,
+              drawings: state.activeDrawings,
+              disablePointerEvents: covered,
+              onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
+              onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
+              onEscape: () => _setFullscreen(false),
+              trades: trades,
+              averagePrice: averagePrice,
+              tradeLabel: label,
             ),
+          );
+
+    return KeyedSubtree(
+      key: _canvas,
+      child: LayoutBuilder(
+        builder: (context, box) => Container(
+          key: const ValueKey<String>('live-market-candlestick'),
+          height: math.max(least, box.minHeight),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: CntRadius.controls,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: content,
+        ),
+      ),
     );
   }
 
@@ -244,36 +256,63 @@ extension _Chart on _LiveMarketViewState {
           ?.call(symbol: symbol, builder: builder) ??
       builder(context, const [], null, null);
 
-  Widget _buildFullscreenChart(
-    BuildContext context,
-    LiveMarketState state, {
-    required bool isMobile,
-    required bool disablePointerEvents,
-  }) {
-    return Container(
-      color: context.cnt.canvas,
-      padding: const EdgeInsets.all(CntSpace.x4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildChartHeaderRow(context, state, isMobile),
-          const SizedBox(height: CntSpace.x3),
-          _buildToolbarRow(context, state),
-          const SizedBox(height: CntSpace.x2),
-          _ohlcv(state),
-          const SizedBox(height: CntSpace.x3),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (ctx, box) => _buildTradingViewCanvas(
-                ctx,
-                state,
-                isMobile: isMobile,
-                disablePointerEvents: disablePointerEvents,
-                overrideHeight: box.maxHeight,
+  /// Cobre a janela inteira, com a moldura do app. As velas ficam com o que
+  /// sobra e nunca com menos do que têm fora daqui: sem altura, ela rola.
+  Widget _buildFullscreenChart(BuildContext context, LiveMarketState state) {
+    final isMobile = _isMobile(context);
+    // A moldura já descontou o recorte da tela, e aqui ela não está em volta.
+    final safe = MediaQueryData.fromView(View.of(context)).padding;
+    const pad = CntSpace.x4;
+    final hint = _drawingHint(state);
+    return BlockSemantics(
+      child: FocusScope(
+        node: _fullscreenFocus,
+        child: Material(
+          color: context.cnt.canvas,
+          child: Padding(
+            padding: safe,
+            // Camada própria: as dicas de botão não podem abrir embaixo desta.
+            child: Overlay.wrap(
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(pad),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: math.max(0, box.maxHeight - pad * 2),
+                        ),
+                        child: MarketFillColumn(
+                          above: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildChartHeaderRow(context, state, isMobile),
+                              const SizedBox(height: CntSpace.x3),
+                              _buildToolbarRow(context, state),
+                              if (!isMobile) ...[
+                                const SizedBox(height: CntSpace.x2),
+                                _ohlcv(state),
+                              ],
+                              ?hint,
+                              const SizedBox(height: CntSpace.x3),
+                            ],
+                          ),
+                          fill: _buildTradingViewCanvas(context, state),
+                        ),
+                      ),
+                      // No celular a leitura da vela não toma altura do gráfico.
+                      if (isMobile) ...[
+                        const SizedBox(height: CntSpace.x3),
+                        _ohlcv(state),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

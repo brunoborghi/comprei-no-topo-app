@@ -186,7 +186,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(toggled, isTrue);
 
-      await tester.tap(findNamed('Ocultar valores pessoais'));
+      await tester.tap(findNamed('Ocultar valores'));
       await tester.pumpAndSettle();
       expect(findNamed('Mostrar valores'), findsOneWidget);
       expect(find.text('Conta protegida'), findsOneWidget);

@@ -47,7 +47,7 @@ TaxReportBloc taxBloc(
 
 Future<TaxReportState> requestTax(TaxReportBloc bloc, TaxQuery event) {
   final next = bloc.stream.firstWhere(
-    (state) => state.report != null || state.failed,
+    (state) => !state.refreshing && (state.report != null || state.failed),
   );
   bloc.add(event);
   return next.timeout(const Duration(seconds: 5));

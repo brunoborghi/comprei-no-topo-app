@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 
 import 'dart:ui' show Tristate;
@@ -68,7 +69,7 @@ void main() {
       expect(find.text(AppFormatters.brl(0)), findsNothing);
       expect(find.textContaining('27,50'), findsNothing);
       expect(find.text('Saldo negativo'), findsNothing);
-      expect(find.text('Previsto'), findsOneWidget);
+      expect(find.text('A receber'), findsOneWidget);
       expect(find.text('Recebido'), findsWidgets);
       expect(find.text('Sem registros neste mês'), findsOneWidget);
       expect(find.textContaining('•••••'), findsNWidgets(4));
@@ -195,7 +196,7 @@ void main() {
             highContrast: hc,
             width: width,
           );
-          final button = find.widgetWithText(FilledButton, 'Validar exemplo');
+          final button = find.widgetWithText(CntButton, 'Validar exemplo');
           expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
           await tester.tap(button);
           await tester.pumpAndSettle();

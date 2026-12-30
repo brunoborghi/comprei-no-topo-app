@@ -1,39 +1,31 @@
 part of 'explore_page.dart';
 
-/// Quatro cartões lado a lado, dois no tablet e um no celular, com a mesma
-/// altura em cada linha.
+/// Cartões com a mesma altura em cada linha. Os que há dividem a largura toda.
 class _ComparisonGrid extends StatelessWidget {
   const _ComparisonGrid({required this.children});
   final List<Widget> children;
 
+  static const _gap = CntSpace.x3;
+
+  /// O cartão quando quatro cabem numa área de 900.
+  static const _itemMin = (900 - _gap * 3) / 4;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-      final columns = width >= 900
-          ? 4
-          : width >= 520
-          ? 2
-          : 1;
-      if (columns == 1) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CntSpace.x3,
-          children: children,
-        );
-      }
-      return Column(
-        spacing: CntSpace.x3,
-        children: [
-          for (var start = 0; start < children.length; start += columns)
-            CntEqualHeightRow(
-              gap: CntSpace.x3,
-              children: [
-                for (var i = start; i < start + columns; i++)
-                  i < children.length ? children[i] : const SizedBox.shrink(),
-              ],
-            ),
-        ],
+      final fit = CntFlowGrid.columnsFor(
+        box.maxWidth,
+        minItemWidth: MediaQuery.textScalerOf(context).scale(_itemMin),
+        gap: _gap,
+      );
+      return CntFlowGrid(
+        minItemWidth: _itemMin,
+        // Quatro cartões em três colunas deixariam um sozinho.
+        maxColumns: fit == 3 && children.length == 4 ? 2 : 4,
+        gap: _gap,
+        rowGap: _gap,
+        fillLastRow: true,
+        children: children,
       );
     },
   );
@@ -48,7 +40,6 @@ class _ComparisonSkeleton extends StatelessWidget {
     children: [
       for (final ticker in tickers)
         CntCardSurface(
-          padding: const EdgeInsets.all(CntSpace.x4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x2,
@@ -62,7 +53,6 @@ class _ComparisonSkeleton extends StatelessWidget {
       if (tickers.length < 4)
         const CntCardSurface(
           tone: CntCardTone.outline,
-          padding: EdgeInsets.all(CntSpace.x4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x2,
@@ -75,6 +65,7 @@ class _ComparisonSkeleton extends StatelessWidget {
 
 class _ComparedAssetCard extends StatelessWidget {
   const _ComparedAssetCard({
+    super.key,
     required this.security,
     required this.wins,
     required this.showHighlights,
@@ -90,7 +81,6 @@ class _ComparedAssetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final price = security.metric(ScreenerMetric.price);
     return CntCardSurface(
-      padding: const EdgeInsets.all(CntSpace.x4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,7 +103,7 @@ class _ComparedAssetCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (price == null)
-                const CntMarketValue(
+                const ExploreValue(
                   label: 'Preço',
                   value: null,
                   unit: CntMarketUnit.brl,
@@ -176,7 +166,6 @@ class _AddComparisonAssetState extends State<_AddComparisonAsset> {
   @override
   Widget build(BuildContext context) => CntCardSurface(
     tone: CntCardTone.outline,
-    padding: const EdgeInsets.all(CntSpace.x4),
     child: _CatalogField(
       label: 'Adicionar ativo',
       hint: widget.loading ? 'Carregando catálogo…' : 'Código, nome ou setor',

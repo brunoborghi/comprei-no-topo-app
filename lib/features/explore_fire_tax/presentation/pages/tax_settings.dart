@@ -3,12 +3,18 @@ part of 'tax_report_page.dart';
 class _TaxSettings extends StatefulWidget {
   const _TaxSettings({
     required this.report,
+    required this.book,
+    required this.form,
     required this.start,
     required this.month,
     required this.save,
     required this.unsaved,
   });
   final TaxData report;
+
+  /// O rascunho é do painel: ocultar os valores no meio não o perde.
+  final TaxBookDraft book;
+  final _PanelForm form;
   final int start, month;
   final Future<void> Function(TaxData) save;
 
@@ -19,23 +25,70 @@ class _TaxSettings extends StatefulWidget {
 }
 
 class _TaxSettingsState extends State<_TaxSettings> {
-  late final book = TaxBookDraft(widget.report);
+  late final book = widget.book;
   late int tab = widget.start;
   int selected = 0;
   int page = 0;
-  String filter = '';
+  final search = TextEditingController();
   String? error;
-  bool busy = false;
+  _Rejection? rejection;
+  bool get busy => widget.form.busy.value;
   bool instructions = false;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.form.onSubmit = save;
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  /// Abre a aba e o registro do campo recusado. Falso quando ele não está à
+  /// vista em nenhuma, como o de uma execução que saiu do extrato.
+  bool reveal(TaxFieldError found) {
+    bool holds(TaxData? record) => identical(record, found.record);
+    if (identical(book.openings, found.record)) {
+      tab = 0;
+      return true;
+    }
+    final right = book.rights.indexWhere(holds);
+    if (right >= 0) {
+      tab = 2;
+      selected = right;
+      return found.field != 'gross' && found.field != 'fees' ||
+          book.rights[right]['kind'] == 'buy' ||
+          book.rights[right]['kind'] == 'sell';
+    }
+    for (final MapEntry(:key, :value) in book.receipts.entries) {
+      if (!holds(value)) continue;
+      tab = 3;
+      month = key;
+      return true;
+    }
+    final choice = book.choices.indexWhere(
+      (c) => holds(book.executions[c['transaction']]),
+    );
+    if (choice < 0) return false;
+    tab = 1;
+    search.clear();
+    page = choice ~/ _perPage;
+    return true;
+  }
+
+  static const _perPage = 6;
+
   Future<void> save() async {
-    if (busy) return;
+    if (busy || !mounted) return;
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
-      busy = true;
-      error = null;
+      widget.form.busy.value = true;
+      error = rejection = null;
     });
     try {
       await widget.save(book.encode());
@@ -49,6 +102,16 @@ class _TaxSettingsState extends State<_TaxSettings> {
           ),
         );
       }
+    } on TaxFieldError catch (e) {
+      if (mounted) {
+        setState(() {
+          if (reveal(e)) {
+            rejection = _Rejection(e);
+          } else {
+            error = e.message;
+          }
+        });
+      }
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
     } catch (_) {
@@ -59,7 +122,8 @@ class _TaxSettingsState extends State<_TaxSettings> {
         );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      widget.form.busy.value = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -105,18 +169,21 @@ class _TaxSettingsState extends State<_TaxSettings> {
     String initial,
     ValueChanged<String> onChanged, {
     required Object id,
-    bool decimal = false,
+    _TaxFieldKind kind = _TaxFieldKind.text,
     String? hint,
-    bool edits = true,
+    _Rejection? rejection,
   }) => _TaxField(
     key: ValueKey(id),
     label: label,
     initial: initial,
-    decimal: decimal,
+    kind: kind,
     hint: hint,
+    enabled: !busy,
+    rejection: rejection,
     onChanged: (value) {
       onChanged(value);
-      if (edits) widget.unsaved.value = true;
+      if (rejection != null) this.rejection = null;
+      widget.unsaved.value = true;
     },
   );
 
@@ -130,14 +197,15 @@ class _TaxSettingsState extends State<_TaxSettings> {
     TaxData row,
     String key,
     String label, {
-    bool decimal = false,
+    _TaxFieldKind kind = _TaxFieldKind.text,
     String? hint,
   }) => field(
     label,
     row[key]?.toString() ?? '',
     (v) => row[key] = v,
     id: (row, key),
-    decimal: decimal,
+    kind: kind,
+    rejection: rejection?.at(row, key),
     hint: hint,
   );
 
@@ -158,7 +226,8 @@ class _TaxSettingsState extends State<_TaxSettings> {
           book.openings[entry.key] ?? '',
           (v) => book.openings[entry.key] = v,
           id: entry.key,
-          decimal: true,
+          kind: _TaxFieldKind.amount,
+          rejection: rejection?.at(book.openings, entry.key),
           hint: book.year == 2026 ? 'Usar saldo de 2025' : 'A confirmar',
         ),
       const SizedBox(height: CntSpace.x4),
@@ -196,7 +265,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
             row,
             e.key,
             '${e.value} (R\$)',
-            decimal: true,
+            kind: _TaxFieldKind.amount,
             hint: 'A confirmar',
           ),
       const SizedBox(height: CntSpace.x3),
@@ -212,11 +281,11 @@ class _TaxSettingsState extends State<_TaxSettings> {
     final matches = book.choices
         .where(
           (x) => x['label'].toString().toUpperCase().contains(
-            filter.toUpperCase(),
+            search.text.trim().toUpperCase(),
           ),
         )
         .toList();
-    final visible = matches.skip(page * 6).take(6);
+    final visible = matches.skip(page * _perPage).take(_perPage);
     return [
       CntPreferenceSwitch(
         title: 'Estimar taxas ausentes',
@@ -233,31 +302,42 @@ class _TaxSettingsState extends State<_TaxSettings> {
         'Ajuste as despesas da execução sem incluir IRRF. Compras anteriores também alteram o custo médio. Apague o valor para voltar ao extrato.',
         style: t.label,
       ),
-      field(
-        'Buscar ativo ou data',
-        filter,
-        (v) => setState(() {
-          filter = v;
-          page = 0;
-        }),
-        id: 'search',
-        edits: false,
+      const SizedBox(height: CntSpace.x3),
+      CntSearchField(
+        controller: search,
+        label: 'Buscar ativo ou data',
         hint: 'Código ou DD/MM/AAAA',
+        onChanged: (_) => setState(() => page = 0),
       ),
       const SizedBox(height: CntSpace.x3),
-      if (matches.isEmpty) const Text('Nenhuma execução encontrada.'),
-      if (matches.length > 6)
+      if (matches.isEmpty)
+        CntEmptyState(
+          kind: book.choices.isEmpty
+              ? CntEmptyKind.unavailable
+              : CntEmptyKind.filtered,
+          size: CntStateSize.inline,
+          title: book.choices.isEmpty
+              ? 'Sem compras ou vendas para ajustar'
+              : 'Nenhuma execução encontrada',
+          onAction: book.choices.isEmpty
+              ? null
+              : () => setState(() {
+                  search.clear();
+                  page = 0;
+                }),
+        ),
+      if (matches.length > _perPage)
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              '${page * 6 + 1} a ${page * 6 + visible.length} de ${matches.length}',
+              '${page * _perPage + 1} a ${page * _perPage + visible.length} de ${matches.length}',
               style: t.label,
             ),
             CntPager.compact(
               page: page + 1,
-              totalPages: (matches.length / 6).ceil(),
+              totalPages: (matches.length / _perPage).ceil(),
               onPageChanged: (value) => setState(() => page = value - 1),
             ),
           ],
@@ -280,7 +360,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
                   row,
                   'fees',
                   'Despesa na nota (R\$)',
-                  decimal: true,
+                  kind: _TaxFieldKind.amount,
                   hint: 'Usar registro',
                 ),
                 if (choice['sameDay'] == true || row['broker'] != null) ...[
@@ -290,7 +370,13 @@ class _TaxSettingsState extends State<_TaxSettings> {
                     style: t.label,
                   ),
                   input(row, 'broker', 'Corretora'),
-                  input(row, 'order', 'Ordem da execução', hint: '1, 2, 3…'),
+                  input(
+                    row,
+                    'order',
+                    'Ordem da execução',
+                    kind: _TaxFieldKind.integer,
+                    hint: '1, 2, 3…',
+                  ),
                 ],
               ],
             );
@@ -394,11 +480,36 @@ class _TaxSettingsState extends State<_TaxSettings> {
           'Referência única da execução',
           hint: 'Nota e número da execução',
         ),
-        input(r, 'date', 'Data (AAAA-MM-DD)'),
-        input(r, 'quantity', 'Quantidade'),
+        const SizedBox(height: CntSpace.x3),
+        _RejectedFocus(
+          rejection: rejection?.at(r, 'date'),
+          child: CntDateField(
+            key: ValueKey((r, 'date')),
+            label: 'Data da execução',
+            value: DateTime.tryParse(TaxBookDraft.text(r, 'date')),
+            firstDate: DateTime(2025),
+            lastDate: book.year == 2026
+                ? DateTime.parse(book.asOf)
+                : DateTime(2026, 12, 31),
+            enabled: !busy,
+            errorText: rejection?.at(r, 'date')?.error.fix,
+            // O rascunho e a API guardam AAAA-MM-DD.
+            onChanged: (day) => change(() {
+              r['date'] = day.toIso8601String().split('T').first;
+              if (rejection?.at(r, 'date') != null) rejection = null;
+            }),
+            onCleared: () => change(() => r.remove('date')),
+          ),
+        ),
+        input(r, 'quantity', 'Quantidade', kind: _TaxFieldKind.integer),
         if (r['kind'] == 'buy' || r['kind'] == 'sell') ...[
-          input(r, 'gross', 'Valor bruto total (R\$)', decimal: true),
-          input(r, 'fees', 'Despesas (R\$)', decimal: true),
+          input(
+            r,
+            'gross',
+            'Valor bruto total (R\$)',
+            kind: _TaxFieldKind.amount,
+          ),
+          input(r, 'fees', 'Despesas (R\$)', kind: _TaxFieldKind.amount),
         ],
         const SizedBox(height: CntSpace.x3),
         CntButton.quiet(
@@ -446,19 +557,6 @@ class _TaxSettingsState extends State<_TaxSettings> {
           const SizedBox(height: CntSpace.x3),
           CntNotice(type: CntNoticeType.error, message: error!),
         ],
-        const SizedBox(height: CntSpace.x4),
-        CntActionBar(
-          primary: CntButton(
-            label: 'Salvar e recalcular',
-            loadingLabel: 'Salvando…',
-            loading: busy,
-            onPressed: save,
-          ),
-          secondary: CntButton.secondary(
-            label: 'Cancelar',
-            onPressed: busy ? null : () => Navigator.of(context).maybePop(),
-          ),
-        ),
       ],
     );
   }

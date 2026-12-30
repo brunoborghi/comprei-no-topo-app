@@ -19,25 +19,12 @@ class _Movements extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = data.asset, t = context.cntText;
-    if (data.masked) {
-      return CntEmptyState(
-        kind: CntEmptyKind.masked,
-        title: 'Histórico oculto',
-        message: incomeOnly
-            ? 'Mostre os valores para ver os proventos recebidos.'
-            : 'Mostre os valores para ver as movimentações.',
-        onAction: () => context.read<PrivacyCubit>().setMasked(false),
-      );
-    }
     final transactions = incomeOnly
         ? [
             for (final tx in data.transactions)
               if (tx.type.isIncome) tx,
           ]
         : data.transactions;
-    final masked =
-        transactions.any((tx) => tx.notes.isNotEmpty) &&
-        context.select<PrivacyCubit, bool>((c) => c.state);
     return CntSectionCard(
       embedded: true,
       title: incomeOnly
@@ -70,12 +57,13 @@ class _Movements extends StatelessWidget {
                       Text(CntFormat.dateBr(tx.date), style: t.labelStrong),
                     ],
                   ),
-                  subtitle: tx.notes.isEmpty || masked
+                  // A nota é texto livre e pode citar valores.
+                  subtitle: tx.notes.isEmpty
                       ? null
-                      : Text(
+                      : CntMaskedValue(
                           tx.notes,
+                          placeholder: '•••••',
                           maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                   trailing: CntMaskedValue(
                     CntFormat.brl(tx.totalBrl),

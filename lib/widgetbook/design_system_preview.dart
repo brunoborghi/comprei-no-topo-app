@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -94,15 +96,15 @@ class _CatalogControlsPreviewState extends State<CatalogControlsPreview> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton(
+            CntButton(
+              label: 'Aplicar',
               onPressed: () => setState(() => activations++),
-              child: const Text('Aplicar'),
             ),
-            OutlinedButton(
+            CntButton.secondary(
+              label: 'Redefinir',
               onPressed: () => setState(() => activations = 0),
-              child: const Text('Redefinir'),
             ),
-            const FilledButton(onPressed: null, child: Text('Indisponível')),
+            const CntButton(label: 'Indisponível', onPressed: null),
             Text(
               activations == 0
                   ? 'Sem alterações'
@@ -146,31 +148,27 @@ class _CatalogFormPreviewState extends State<CatalogFormPreview> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CntFieldWell(
+            CntTextField(
               label: 'Preço unitário',
-              prefixText: 'R\$',
-              hint: 'Use vírgula nos centavos',
-              errorText: invalid
+              controller: controller,
+              prefix: 'R\$',
+              hint: '0,00',
+              helper: 'Use vírgula nos centavos',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              error: invalid
                   ? (raw.isEmpty
                         ? 'Informe o preço unitário.'
                         : 'Informe um valor positivo, como 12,50.')
                   : null,
-              child: TextField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (_) => setState(() {}),
-                decoration: CntFieldWell.innerDecoration(
-                  context,
-                  hintText: '0,00',
-                ),
-              ),
             ),
             const SizedBox(height: 12),
-            FilledButton(
+            CntButton(
+              label: 'Validar exemplo',
+              expand: true,
               onPressed: () => setState(() => attempted = true),
-              child: const Text('Validar exemplo'),
             ),
             if (attempted && !invalid)
               Text(
@@ -201,9 +199,9 @@ class CatalogFinancialPreview extends StatelessWidget {
           children: [
             CntMaskedValue('R\$ 428.750,42', style: t.kpi, maxLines: null),
             const SizedBox(height: 8),
-            OutlinedButton(
+            CntButton.secondary(
+              label: masked ? 'Mostrar valores' : 'Ocultar valores',
               onPressed: () => context.read<PrivacyCubit>().setMasked(!masked),
-              child: Text(masked ? 'Mostrar valores' : 'Ocultar valores'),
             ),
           ],
         ),

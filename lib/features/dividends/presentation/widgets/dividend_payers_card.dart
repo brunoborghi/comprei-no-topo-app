@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -31,6 +33,13 @@ enum PayerSort {
   yoc('YoC');
 
   const PayerSort(this.label);
+
+  /// Explicação do título da coluna.
+  CntTerm? get term => switch (this) {
+    dy => CntTerm.rendimento12m,
+    yoc => CntTerm.rendimentoSobreCusto,
+    _ => null,
+  };
   final String label;
 }
 
@@ -65,6 +74,15 @@ class DividendPayersCard extends StatelessWidget {
     required this.onSort,
     required this.onOpen,
   });
+
+  /// Área interna da tabela, e quanto cada rendimento acrescenta.
+  static const _table = 800.0, _yieldColumn = 92.0;
+
+  /// Área interna em que a tabela cabe com todas as colunas.
+  static const tableMax = _table + 2 * _yieldColumn;
+
+  /// Larguras dos controles em uma linha e dos menus em duas.
+  static const _inline = 540.0, _narrow = 248.0;
 
   final int year;
   final DividendsSummaryEntity? summary;
@@ -150,16 +168,18 @@ class DividendPayersCard extends StatelessWidget {
     });
 
     final count = CntFormat.plural(payers.length, 'pagador', 'pagadores');
-    final amount = masked ? 'R\$ •••••' : AppFormatters.brl(total);
+    final amount = masked
+        ? CntChartFrame.maskedAmount
+        : AppFormatters.brl(total);
     final subtitle = payers.isEmpty
         ? '$year'
-        : '$year  ·  $count  ·  $amount ${announced ? "anunciados" : "recebidos"}';
+        : '$year  ·  $count  ·  $amount ${announced ? "a receber" : "recebidos"}';
     return LayoutBuilder(
       builder: (context, box) {
         final width =
             (box.maxWidth - 2 * context.cntDensity.cardPadding) /
             MediaQuery.textScalerOf(context).scale(1);
-        final wide = width >= 800 + (available.length - 3) * 92;
+        final wide = width >= _table + (available.length - 3) * _yieldColumn;
         return CntSectionCard(
           title: 'Maiores pagadores',
           subtitle: subtitle,
@@ -171,7 +191,7 @@ class DividendPayersCard extends StatelessWidget {
                       : CntEmptyKind.filtered,
                   size: CntStateSize.inline,
                   title:
-                      'Nenhum provento ${announced ? "anunciado" : "recebido"} em $year${assetClass == null ? "" : " para ${assetClass!.label}"}',
+                      'Nenhum provento ${announced ? "a receber" : "recebido"} em $year${assetClass == null ? "" : " para ${assetClass!.label}"}',
                   actionLabel: 'Ver todas as classes',
                   onAction: assetClass == null
                       ? null
@@ -224,12 +244,12 @@ class DividendPayersCard extends StatelessWidget {
     PayerSort order,
     bool increasing,
   ) {
-    final compact = width < 540;
+    final compact = width < _inline;
     final status = CntSegmentedTabs<bool>(
       expand: compact,
       items: const [
         (id: false, label: 'Recebido'),
-        (id: true, label: 'Anunciado'),
+        (id: true, label: 'A receber'),
       ],
       selected: announced,
       onChanged: onStatusChanged,
@@ -273,7 +293,7 @@ class DividendPayersCard extends StatelessWidget {
       children: [
         status,
         const SizedBox(height: CntSpace.x2),
-        if (width < 248)
+        if (width < _narrow)
           Wrap(
             spacing: CntSpace.x2,
             runSpacing: CntSpace.x2,
@@ -339,15 +359,16 @@ class DividendPayersCard extends StatelessWidget {
         PayerSort.yoc => 'Yield on Cost dos últimos 12 meses',
         PayerSort.participacao => 'Parcela do total dos pagadores filtrados',
         PayerSort.valor =>
-          'Total ${announced ? "anunciado" : "recebido"} em $year',
+          'Total ${announced ? "a receber" : "recebido"} em $year',
       };
       return CntTooltip(
         message:
             '$description\nOrdenar do ${active && !increasing ? "menor para o maior" : "maior para o menor"}',
         child: CntSortHeading(
           label: months
-              ? (announced ? 'Meses previstos' : 'Meses com renda')
+              ? (announced ? 'Meses a receber' : 'Meses com renda')
               : key.label,
+          term: key.term,
           active: active,
           ascending: increasing,
           right: !months,

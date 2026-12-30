@@ -156,4 +156,69 @@ void main() {
     );
     expect(find.byKey(const ValueKey('dado')), findsOneWidget);
   });
+
+  testWidgets('Com fill, o conteúdo vai de margem a margem', (tester) async {
+    for (final (width, content) in [
+      (390.0, 358.0),
+      (1440.0, 1376.0),
+      (2200.0, 2136.0),
+      (2560.0, 2496.0),
+    ]) {
+      await show(
+        tester,
+        CntPageScaffold(
+          fill: true,
+          lead: [box('a')],
+          body: [box('b')],
+          aside: [box('lado')],
+          after: [box('depois')],
+        ),
+        width: width,
+      );
+      expect(rect(tester, 'a').width, content, reason: '$width');
+      expect(rect(tester, 'depois').width, content, reason: '$width');
+      expect(rect(tester, 'lado').right, rect(tester, 'a').right);
+      if (width >= 1200) expect(rect(tester, 'lado').width, 392);
+      expect(
+        rect(tester, 'depois').top,
+        greaterThanOrEqualTo(rect(tester, 'lado').bottom),
+      );
+    }
+  });
+
+  testWidgets('As seções finais vêm depois do corpo, sem coluna lateral', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      CntPageScaffold(body: [box('corpo')], after: [box('depois')]),
+    );
+    expect(
+      rect(tester, 'depois').top - rect(tester, 'corpo').bottom,
+      const CntDensity(compact: false).sectionGap,
+    );
+  });
+
+  testWidgets('Com fill e texto grande, a coluna lateral desce', (
+    tester,
+  ) async {
+    for (final (fill, beside) in [(true, false), (false, true)]) {
+      await show(
+        tester,
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(1440, 700),
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: CntPageScaffold(
+            fill: fill,
+            body: [box('corpo')],
+            aside: [box('lado')],
+          ),
+        ),
+        width: 1440,
+      );
+      expect(rect(tester, 'lado').top == rect(tester, 'corpo').top, beside);
+    }
+  });
 }

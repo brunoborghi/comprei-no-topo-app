@@ -12,8 +12,9 @@ import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
 import 'package:comprei_no_topo_app/widgetbook/component_library.dart';
 import 'package:comprei_no_topo_app/widgetbook/skeleton_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/design_system_preview.dart';
-import 'package:comprei_no_topo_app/widgetbook/direcao_cume.dart';
+import 'package:comprei_no_topo_app/widgetbook/primeira_dobra.dart';
 import 'package:comprei_no_topo_app/widgetbook/foundations.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/screens.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 
@@ -66,6 +67,8 @@ class CatalogApp extends StatelessWidget {
             768.0,
             1200.0,
             1440.0,
+            1920.0,
+            2560.0,
             // Limites em que alguma tela muda de forma.
             320.0,
             360.0,
@@ -236,7 +239,7 @@ List<WidgetbookNode> get catalogDirectories {
       ),
     ]),
     _group('Padrões', [
-      _page(_case('Primeira dobra', const DirecaoCume())),
+      _page(_case('Primeira dobra', const PrimeiraDobra())),
       _group('Estados de página', [
         for (final mode in [
           PilotMode.loading,
@@ -304,6 +307,18 @@ List<WidgetbookNode> get catalogDirectories {
 
 /// Composições com `catalog_fixtures.dart`. A largura vem do controle global.
 List<WidgetbookNode> get _screens => [
+  for (final screen in screenStories)
+    WidgetbookComponent(
+      name: screen.name,
+      useCases: [
+        for (final state in screen.states)
+          WidgetbookUseCase(
+            name: state.name,
+            builder: (_) =>
+                _scoped(Builder(builder: state.builder), masked: state.masked),
+          ),
+      ],
+    ),
   for (final section in CatalogSection.values)
     WidgetbookComponent(
       name: section.label,

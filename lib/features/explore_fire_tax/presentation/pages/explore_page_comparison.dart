@@ -28,6 +28,7 @@ class _ComparisonTab extends StatelessWidget {
     if (state.errorMessage != null && state.allCatalogItems.isEmpty) {
       return CntLoadFailure(
         subject: 'os ativos para comparação',
+        cause: state.errorMessage,
         onRetry: () => catalog.add(const CatalogRequested()),
       );
     }
@@ -55,7 +56,6 @@ class _ComparisonTab extends StatelessWidget {
         ),
         if (!waiting && items.isEmpty)
           const CntEmptyState(
-            kind: CntEmptyKind.unavailable,
             title: 'Nenhum ativo na comparação',
             message:
                 'Adicione de 1 a 4 ativos. Pesquise por código, nome ou setor.',
@@ -120,6 +120,7 @@ class _ComparisonTab extends StatelessWidget {
         children: [
           for (final s in items)
             _ComparedAssetCard(
+              key: ValueKey(s.ticker),
               security: s,
               wins: metrics.wins[s.ticker] ?? 0,
               showHighlights: metrics.hasHighlights,

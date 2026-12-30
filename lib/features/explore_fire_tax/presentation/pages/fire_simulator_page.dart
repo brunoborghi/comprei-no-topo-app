@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -14,12 +15,19 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
@@ -39,6 +47,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -57,8 +66,10 @@ class FireSimulatorPage extends StatelessWidget {
   const FireSimulatorPage({
     super.key,
     this.projection = ScreenFactory.fireProjectionService,
+    this.simulator = ScreenFactory.fireSimulatorCubit,
   });
   final FireProjectionService Function() projection;
+  final FireSimulatorCubit Function() simulator;
 
   @override
   Widget build(BuildContext context) {
@@ -82,18 +93,18 @@ class FireSimulatorPage extends StatelessWidget {
     final failed =
         state.readFailed || state.status == PortfolioLoadStatus.failure;
     final empty = state.summary == null && state.snapshot.assets.isEmpty;
-    final failure = CntLoadFailure(
-      subject: 'a carteira',
-      stale: !empty,
-      onRetry: () => context.read<PortfolioRefresh>().retry(
-        context.read<PortfolioFeed>().state,
-      ),
+    void retry() => context.read<PortfolioRefresh>().retry(
+      context.read<PortfolioFeed>().state,
     );
     if (empty && failed) {
-      return SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(CntSpace.x4),
-          child: failure,
+      return _FireFrame(
+        child: CntLoadFailure(
+          subject: 'a carteira',
+          size: CntStateSize.page,
+          cause: ConnectionScope.offlineOf(context)
+              ? 'Você está sem conexão.'
+              : null,
+          onRetry: retry,
         ),
       );
     }
@@ -108,8 +119,7 @@ class FireSimulatorPage extends StatelessWidget {
     return BlocProvider<FireSimulatorCubit>(
       key: ValueKey((state.ownerId, empty && busy)),
       create: (_) =>
-          ScreenFactory.fireSimulatorCubit()
-            ..start(balance, state.snapshot.fire.effectiveGoal),
+          simulator()..start(balance, state.snapshot.fire.effectiveGoal),
       child: _FireSimulatorView(
         projection,
         ownerId: state.ownerId,
@@ -121,12 +131,42 @@ class FireSimulatorPage extends StatelessWidget {
             !failed &&
             state.snapshot.fire.effectiveGoal.revision != null &&
             balance >= state.snapshot.fire.effectiveGoal.capital,
-        notice: failed
-            ? failure
-            : busy
-            ? const CntRefreshMark()
-            : null,
+        refreshing: busy && !failed,
+        failed: failed,
+        onRetry: retry,
       ),
+    );
+  }
+}
+
+/// A rolagem da tela, com as margens do sistema. Com [onRetry], o aviso de
+/// conexão entra no topo.
+class _FireFrame extends StatelessWidget {
+  const _FireFrame({required this.child, this.onRetry});
+
+  final Widget child;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final margin = CntPageScaffold.marginFor(MediaQuery.sizeOf(context).width);
+    final gap = context.cntDensity.sectionGap;
+    return CustomScrollView(
+      slivers: [
+        if (onRetry != null)
+          CntNoticeSliver(
+            padding: EdgeInsets.fromLTRB(margin, gap, margin, 0),
+            child: CntOfflineNotice(
+              stillValid:
+                  'A simulação continua, com a última carteira carregada.',
+              onRetry: onRetry,
+            ),
+          ),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: margin, vertical: gap),
+          sliver: SliverToBoxAdapter(child: child),
+        ),
+      ],
     );
   }
 }
@@ -139,7 +179,9 @@ class _FireSimulatorView extends StatefulWidget {
     required this.goal,
     required this.loading,
     required this.reached,
-    required this.notice,
+    required this.refreshing,
+    required this.failed,
+    required this.onRetry,
   });
 
   final FireProjectionService Function() projection;
@@ -150,7 +192,11 @@ class _FireSimulatorView extends StatefulWidget {
 
   /// A carteira real já alcança a meta confirmada.
   final bool reached;
-  final Widget? notice;
+  final bool refreshing;
+
+  /// A última leitura falhou, e o que se vê é a carteira de antes.
+  final bool failed;
+  final VoidCallback onRetry;
 
   @override
   State<_FireSimulatorView> createState() => _FireSimulatorViewState();
@@ -164,6 +210,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   late _FireDraft _draft;
   int _years = 30;
   bool _manual = false, _compareScenarios = true;
+
+  /// Lado a lado ou empilhados, os dois mantêm o estado ao mudar a janela.
+  final _controlsKey = GlobalKey(), _projectionKey = GlobalKey();
 
   @override
   void initState() {
@@ -244,18 +293,21 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 
   Future<void> _editAmounts() async {
     final form = GlobalKey<_FireAmountsFormState>();
+    final unsaved = ValueNotifier(false);
     final amounts = await showCntRightDrawer<_FireAmounts>(
       context: context,
       title: 'Editar valores',
       subtitle: 'Mudar os números aqui não altera sua meta.',
       body: _FireAmountsForm(
         key: form,
+        unsaved: unsaved,
         initial: (
           balance: _draft.currentBalanceBrl,
           contribution: _draft.monthlyContributionBrl,
           income: _draft.targetMonthlyIncomeBrl,
         ),
       ),
+      unsaved: unsaved,
       footer: CntButton(
         label: 'Simular',
         expand: true,
@@ -279,7 +331,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.cntText;
     final masked = context.select<PrivacyCubit, bool>((p) => p.state);
     final snapshot = context.select<PortfolioFeed, PortfolioSnapshot>(
       (b) => b.state.snapshot,
@@ -298,6 +349,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
         final width = constraints.maxWidth;
         final wide = width >= MediaQuery.textScalerOf(context).scale(1040);
         final controls = _FireControls(
+          key: _controlsKey,
+          // Empilhada, a resposta sai da vista durante o ajuste.
+          answer: wide || loading ? null : outcome.answer,
           draft: _draft,
           manual: _manual,
           compare: _compareScenarios,
@@ -309,6 +363,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           onRestore: _restore,
         );
         final projection = _FireProjection(
+          key: _projectionKey,
           outcome: outcome,
           years: _years,
           loading: loading,
@@ -320,26 +375,43 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           },
         );
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(width >= 680 ? CntSpace.x6 : CntSpace.x4),
+        final inShell =
+            context.findAncestorWidgetOfExactType<AppShell>() != null;
+
+        return _FireFrame(
+          onRetry: widget.onRetry,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (context.findAncestorWidgetOfExactType<AppShell>() ==
-                  null) ...[
+              // Na moldura, o título e a volta já estão no cabeçalho.
+              if (!inShell) ...[
                 const CntPortfolioBackLinks(),
                 const SizedBox(height: CntSpace.x3),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Independência financeira',
+                    style: context.cntText.pageTitle,
+                  ),
+                ),
+                const SizedBox(height: CntSpace.x6),
               ],
+              if (widget.refreshing) const CntRefreshMark(),
+              if (widget.failed) ...[
+                CntLoadFailure(
+                  subject: 'a carteira',
+                  stale: true,
+                  onRetry: widget.onRetry,
+                ),
+                const SizedBox(height: CntSpace.x6),
+              ],
+              FireAnswerPanel(loading ? null : outcome.answer),
+              const SizedBox(height: CntSpace.x4),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.spaceBetween,
-                spacing: CntSpace.x4,
+                spacing: CntSpace.x3,
                 runSpacing: CntSpace.x2,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text('Independência financeira', style: t.pageTitle),
-                  ),
                   CntBadge(
                     loading
                         ? 'Consultando a carteira'
@@ -348,26 +420,19 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                         : 'Meta de renda',
                     icon: LucideIcons.target,
                   ),
+                  Text(
+                    'Valores de hoje, descontada a inflação. A simulação não altera sua meta.',
+                    style: context.cntText.label,
+                  ),
                 ],
               ),
-              const SizedBox(height: CntSpace.x1),
-              Text(
-                'Valores de hoje, descontada a inflação. A simulação não altera sua meta.',
-                style: t.label,
-              ),
-              if (widget.notice case final notice?) ...[
-                const SizedBox(height: CntSpace.x3),
-                notice,
-              ],
-              const SizedBox(height: CntSpace.x6),
-              FireAnswerPanel(loading ? null : outcome.answer),
               const SizedBox(height: CntSpace.x6),
               FireKpiStrip(years: _years, data: loading ? null : outcome.kpis),
               const CntDivider(gap: CntSpace.x8),
               if (wide)
                 CntEqualHeightRow(
-                  gap: CntSpace.x8,
-                  flexes: const [4, 7],
+                  gap: CntSpace.x6,
+                  flexes: const [4, 8],
                   children: [controls, projection],
                 )
               else ...[
@@ -375,23 +440,25 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 const SizedBox(height: CntSpace.x6),
                 projection,
               ],
-              if (!loading) ...[
-                const CntDivider(gap: CntSpace.x8),
-                _FireResult(outcome: outcome, masked: masked),
-                const CntDivider(gap: CntSpace.x8),
-                _FireIncome(snapshot.fire?.income),
-                const CntDivider(gap: CntSpace.x8),
-                _FireMagicNumbers(
-                  snapshot: snapshot,
-                  masked: masked,
-                  columns: width >= 1200
-                      ? 3
-                      : width >= 700
-                      ? 2
-                      : 1,
-                ),
-              ],
-              const SizedBox(height: CntSpace.x6),
+              const CntDivider(gap: CntSpace.x8),
+              CntFlowGrid(
+                minItemWidth: CntChartTheme.wideWidth,
+                maxColumns: 2,
+                children: [
+                  _FireResult(
+                    outcome: outcome,
+                    loading: loading,
+                    masked: masked,
+                  ),
+                  _FireIncome(snapshot.fire?.income, loading: loading),
+                ],
+              ),
+              const CntDivider(gap: CntSpace.x8),
+              _FireMagicNumbers(
+                snapshot: snapshot,
+                loading: loading,
+                masked: masked,
+              ),
             ],
           ),
         );

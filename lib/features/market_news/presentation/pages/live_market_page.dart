@@ -1,10 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:clock/clock.dart' as time_source;
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -20,6 +21,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
@@ -33,6 +36,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/br
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_fill_column.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
@@ -57,9 +61,28 @@ String _barTimeLabel(CandleSeriesEntity series) {
     series.bars.last.time * 1000,
     isUtc: true,
   );
-  if (!series.isIntraday) return DateFormat('dd/MM/yyyy', 'pt_BR').format(time);
+  if (!series.isIntraday) return CntFormat.dateBr(time);
   return "${DateFormat('dd/MM HH:mm', 'pt_BR').format(time.toLocal())} local";
 }
+
+/// O nome do ativo ou do índice. O símbolo da fonte ("^BVSP", "USDBRL=X") só
+/// serve à consulta.
+String liveMarketTitle(LiveMarketState state, {CandleSeriesEntity? series}) {
+  final reference = BrazilReference.bySymbol[state.symbol]?.name;
+  if (reference != null) return reference;
+  final ticker = state.displayTicker;
+  if (!_sourceSymbol.hasMatch(ticker)) return ticker;
+  final friendly = CntFormat.friendlyTicker(ticker);
+  if (friendly != ticker.toUpperCase()) return friendly;
+  final listed = GlobalIndexSpec.bySymbol(state.symbol)?.shortLabel;
+  if (listed != null) return listed;
+  final name = series?.name.trim() ?? '';
+  return name.isNotEmpty && !_sourceSymbol.hasMatch(name)
+      ? name
+      : ticker.replaceAll(RegExp(r'\^|=.*$'), '');
+}
+
+final _sourceSymbol = RegExp(r'[\^=]');
 
 /// Route symbol wins. Otherwise the listed wallet weight, or `^BVSP` when empty.
 String resolveLiveMarketStartSymbol({
@@ -184,6 +207,33 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     if (mounted) setState(update);
   }
 
+  /// Sempre aberto: quem decide se há tela cheia é [_isFullscreen].
+  final _fullscreen = OverlayPortalController()..show();
+  final _fullscreenFocus = FocusScopeNode(debugLabel: 'Mercado em tela cheia');
+
+  /// As mesmas velas na página e na tela cheia, ao lado ou acima da carteira.
+  final _canvas = GlobalKey();
+
+  bool _isMobile(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
+
+  void _setFullscreen(bool on) {
+    if (on == _isFullscreen) return;
+    _updateView(() => _isFullscreen = on);
+    if (!on) return;
+    // Esc e Tab valem dentro dela, e não na moldura que ficou embaixo.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFullscreen) _fullscreenFocus.requestFocus();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Outra aba do app não pode ficar debaixo da tela cheia desta.
+    if (!TickerMode.valuesOf(context).enabled) _isFullscreen = false;
+  }
+
   @override
   void visibilityChanged() {
     context.read<MarketSearchBloc?>()?.add(
@@ -273,6 +323,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     _searchCtrl.dispose();
     _hoveredBarNotifier.dispose();
     _chartController.dispose();
+    _fullscreenFocus.dispose();
     super.dispose();
   }
 

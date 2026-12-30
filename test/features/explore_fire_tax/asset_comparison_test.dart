@@ -14,7 +14,7 @@ void main() {
     ComparisonRow(
       group: 'Rentabilidade',
       label: 'ROE',
-      values: ['14,0%', 'N/D'],
+      values: ['14,0%', null],
       periods: ['Exercício 2025', null],
     ),
   ];
@@ -55,7 +55,7 @@ void main() {
     await tester.tap(find.text('ROE').last);
     await tester.pumpAndSettle();
     expect(selected, 'ROE');
-    expect(find.text('N/D'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
     expect(find.text('Exercício 2025'), findsOneWidget);
     await render(1440);
     expect(find.byType(CntDropdown<String>), findsNothing);

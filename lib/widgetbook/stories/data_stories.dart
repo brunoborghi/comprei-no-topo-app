@@ -398,7 +398,23 @@ final dataStories = <CatalogStory>[
           CntMetric(label: 'Média mensal', value: CntAmount(2210.07)),
         ],
       );
-      return const [('Largo', strip), ('Celular', StoryPhone(strip))];
+      return [
+        ('Largo', strip),
+        ('Celular', const StoryPhone(strip)),
+        (
+          'Em área larga, com limite por item',
+          StoryStage(
+            size: const Size(1600, 120),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(CntSpace.x6),
+              child: CntStatStrip(
+                maxItemWidth: CntStatStrip.itemMax,
+                children: strip.children,
+              ),
+            ),
+          ),
+        ),
+      ];
     },
   ),
   CatalogStory(
@@ -468,7 +484,8 @@ final dataStories = <CatalogStory>[
     'Indicadores repetidos por linha no celular, sempre no mesmo ritmo.\n'
         'A coluna sem dado continua no lugar.',
     (context) {
-      final grid = CntMetricGrid(
+      Widget grid({double? max}) => CntMetricGrid(
+        maxItemWidth: max,
         children: [
           for (final (label, value) in [
             ('Saldo', 'R\$ 18.420'),
@@ -485,7 +502,11 @@ final dataStories = <CatalogStory>[
             ),
         ],
       );
-      return [('Largo', grid), ('Celular', StoryPhone(grid))];
+      return [
+        ('Largo', grid()),
+        ('Celular', StoryPhone(grid())),
+        ('Com limite por item, à esquerda', grid(max: 120)),
+      ];
     },
   ),
   CatalogStory(

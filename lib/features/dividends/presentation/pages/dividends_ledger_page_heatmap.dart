@@ -17,13 +17,14 @@ extension _Heatmap on _DividendsLedgerViewState {
   List<Widget> _mapLead(
     DividendsSummaryEntity? summary,
     List<PortfolioAssetEntity> assets,
-    DividendCoverage coverage,
+    DividendsLedgerState state,
   ) => [
-    if (summary != null && (assets.isNotEmpty || summary.mapRows.isNotEmpty))
+    if (summary == null || assets.isNotEmpty || summary.mapRows.isNotEmpty)
       PositionIncomeSummary(
         report: _mapReport(summary, assets, masked: false),
         year: _year,
-        complete: coverage.canConfirmAbsence,
+        loading: summary == null,
+        complete: state.coverage.canConfirmAbsence,
         filtered: _onlyHeld || _mapSearch.text.trim().isNotEmpty,
       ),
   ];
@@ -113,11 +114,13 @@ extension _Heatmap on _DividendsLedgerViewState {
                           coverage: coverage,
                         ),
                       ),
-                      Text(
-                        isMasked
-                            ? 'Modo privacidade ativo. Valores e intensidade das cores estão ocultos.'
-                            : 'Valores em reais, arredondados. Selecione um mês para ver os registros. O traço indica um mês sem registros. N/D indica cobertura incompleta ou não confirmada.',
-                        style: t.caption,
+                      CntReadingWidth(
+                        child: Text(
+                          isMasked
+                              ? 'Valores ocultos. A intensidade das cores também está oculta.'
+                              : 'Valores em reais, arredondados. Selecione um mês para ver os registros. ${coverage.canConfirmAbsence ? 'O traço indica um mês sem registros.' : 'O traço indica um mês sem registros ou com cobertura incompleta.'}',
+                          style: t.caption,
+                        ),
                       ),
                       if (usePager && totalPages > 0)
                         CntPager(
@@ -158,7 +161,7 @@ extension _Heatmap on _DividendsLedgerViewState {
     required DividendCoverage coverage,
   }) {
     final t = context.cntText;
-    final period = '${_DividendsLedgerViewState._months[monthIdx]}/$_year';
+    final period = _period(monthIdx);
     showCntRightDrawer<void>(
       context: context,
       title: 'Proventos do mês',
@@ -184,7 +187,7 @@ extension _Heatmap on _DividendsLedgerViewState {
           ),
           for (final (label, events) in [
             ('Recebidos', income.received),
-            ('Previstos', income.expected),
+            ('A receber', income.expected),
           ])
             if (events.isNotEmpty) ...[
               const SizedBox(height: CntSpace.x5),
@@ -217,7 +220,7 @@ extension _Heatmap on _DividendsLedgerViewState {
   ) => [
     for (final m in summary.monthlyComparison)
       MonthlyDividendBarPoint(
-        monthLabel: _DividendsLedgerViewState._months[m.month - 1],
+        monthLabel: IncomeHeatmap.months[m.month - 1],
         received: m.currentYearBrl,
         prevYear: m.previousYearBrl,
         announced: summary.announcedByMonth[m.month - 1],

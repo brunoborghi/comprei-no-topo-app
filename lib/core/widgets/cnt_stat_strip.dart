@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +12,11 @@ class CntStatStrip extends StatelessWidget {
     super.key,
     required this.children,
     this.minItemWidth = 160,
+    this.maxItemWidth,
   });
+
+  /// O limite por item que as telas usam. É o mesmo da coluna lateral.
+  static const itemMax = CntPageScaffold.asideMax;
 
   /// `CntMetric` no tom padrão.
   final List<Widget> children;
@@ -17,22 +24,33 @@ class CntStatStrip extends StatelessWidget {
   /// Cresce com o tamanho do texto.
   final double minItemWidth;
 
+  /// Limite por item em área larga: os itens param nele e ficam à esquerda, em
+  /// vez de se espalhar. Cresce com o tamanho do texto. Com o limite, a faixa
+  /// também usa três ou mais colunas antes de cair para duas.
+  final double? maxItemWidth;
+
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
     final c = context.cnt;
-    final least = MediaQuery.textScalerOf(context).scale(minItemWidth);
+    final scaler = MediaQuery.textScalerOf(context);
+    final least = scaler.scale(minItemWidth);
+    final most = maxItemWidth == null ? null : scaler.scale(maxItemWidth!);
     final line = BorderSide(color: c.borderFaint);
     return LayoutBuilder(
       builder: (context, box) {
         final count = children.length;
         final columns = box.maxWidth >= least * count
             ? count
+            : most != null
+            ? cntEvenColumns(count, box.maxWidth ~/ least)
             : box.maxWidth >= least * 2
             ? 2
             : 1;
         Widget item(int index) {
           final first = index % columns == 0;
+          final last = (index + 1) % columns == 0;
+          final lastRow = index ~/ columns == (count - 1) ~/ columns;
           // Em uma coluna, o texto acompanha a margem de quem está em volta.
           final edge = columns == 1 ? 0.0 : CntSpace.x5;
           // Com três ou mais, todas têm a mesma área útil. Senão, só as do meio
@@ -45,14 +63,12 @@ class CntStatStrip extends StatelessWidget {
                 : EdgeInsets.fromLTRB(
                     first ? 0 : edge,
                     stacked && index >= columns ? CntSpace.x3 : 0,
-                    index % columns == columns - 1
+                    last
                         ? slack
                         : first
                         ? edge + slack
                         : edge,
-                    stacked && index ~/ columns < (count - 1) ~/ columns
-                        ? CntSpace.x3
-                        : 0,
+                    stacked && !lastRow ? CntSpace.x3 : 0,
                   ),
             decoration: BoxDecoration(
               border: c.highContrast
@@ -66,7 +82,7 @@ class CntStatStrip extends StatelessWidget {
           );
         }
 
-        return Column(
+        final strip = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -80,7 +96,21 @@ class CntStatStrip extends StatelessWidget {
               ),
           ],
         );
+        if (most == null) return strip;
+        return Align(
+          alignment: Alignment.topLeft,
+          heightFactor: 1,
+          child: SizedBox(
+            width: math.min(box.maxWidth, most * columns),
+            child: strip,
+          ),
+        );
       },
     );
   }
 }
+
+/// Colunas para [count] itens quando cabem [fit]: o menor número que mantém a
+/// mesma quantidade de linhas, para a última não ficar quase vazia.
+int cntEvenColumns(int count, int fit) =>
+    (count / (count / fit.clamp(1, count)).ceil()).ceil();

@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -363,9 +364,18 @@ class CntRecord extends StatelessWidget {
 
 /// Use a fixed rhythm across repeated mobile rows, even with missing metrics.
 class CntMetricGrid extends StatelessWidget {
-  const CntMetricGrid({super.key, required this.children, this.minWidth = 98});
+  const CntMetricGrid({
+    super.key,
+    required this.children,
+    this.minWidth = 98,
+    this.maxItemWidth,
+  });
   final List<Widget> children;
   final double minWidth;
+
+  /// Limite por item em área larga: os itens param nele e ficam à esquerda.
+  /// Cresce com o tamanho do texto.
+  final double? maxItemWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -377,9 +387,8 @@ class CntMetricGrid extends StatelessWidget {
             ((box.maxWidth + CntSpace.x3) / (minWidth * scale + CntSpace.x3))
                 .floor()
                 .clamp(1, children.length);
-        final columns = (children.length / (children.length / fit).ceil())
-            .ceil();
-        return Column(
+        final columns = cntEvenColumns(children.length, fit);
+        final grid = Column(
           spacing: CntSpace.x3,
           children: [
             for (var start = 0; start < children.length; start += columns)
@@ -396,6 +405,14 @@ class CntMetricGrid extends StatelessWidget {
                 ],
               ),
           ],
+        );
+        if (maxItemWidth == null) return grid;
+        final most =
+            maxItemWidth! * scale * columns + CntSpace.x3 * (columns - 1);
+        return Align(
+          alignment: Alignment.topLeft,
+          heightFactor: 1,
+          child: SizedBox(width: math.min(box.maxWidth, most), child: grid),
         );
       },
     );

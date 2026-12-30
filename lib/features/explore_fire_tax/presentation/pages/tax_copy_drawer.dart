@@ -25,6 +25,12 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
     super.dispose();
   }
 
+  void clear() => setState(() {
+    query.clear();
+    filter = '';
+    index = 0;
+  });
+
   (TaxCopyEntry, String)? copied;
   Future<void> copy(TaxCopyEntry entry, String key, String text) async {
     if (context.read<PrivacyCubit>().state || text.isEmpty) return;
@@ -105,20 +111,26 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
                   index = 0;
                 }),
               ),
-            CntPager.compact(
-              page: index + 1,
-              totalPages: rows.length,
-              onPageChanged: (page) => setState(() => index = page - 1),
-            ),
+            if (rows.isNotEmpty)
+              CntPager.compact(
+                page: index + 1,
+                totalPages: rows.length,
+                onPageChanged: (page) => setState(() => index = page - 1),
+              ),
           ],
         ),
         const SizedBox(height: CntSpace.x3),
         if (entry == null)
-          const CntEmptyState(
-            kind: CntEmptyKind.unavailable,
+          CntEmptyState(
+            kind: all.isEmpty
+                ? CntEmptyKind.unavailable
+                : CntEmptyKind.filtered,
             size: CntStateSize.inline,
-            title: 'Nenhum item encontrado',
-            message: 'Confira os filtros ou consulte os modelos por classe.',
+            title: all.isEmpty
+                ? 'Nenhum ativo para descrever'
+                : 'Nenhum item encontrado',
+            message: 'Consulte também os modelos por classe.',
+            onAction: all.isEmpty ? null : clear,
           )
         else ...[
           Text(entry.label, style: t.sectionTitle),

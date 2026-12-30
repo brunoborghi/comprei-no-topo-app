@@ -1,7 +1,8 @@
 'use strict';
-// Controles do Material usados direto nas telas, que têm um equivalente do
-// design system (`componentes.md` da mudança `ds-cume`). O inventário por
-// arquivo só pode diminuir.
+// Controles do Material usados direto nas telas, na moldura (`lib/app`) e no
+// catálogo (`lib/widgetbook`), que têm um equivalente do design system
+// (`componentes.md` da mudança `ds-cume`). O inventário por arquivo só pode
+// diminuir.
 //
 //   node tool/design/material_check.cjs            confere
 //   node tool/design/material_check.cjs --update   grava o inventário menor
@@ -64,8 +65,9 @@ assert.deepEqual(example('DividerThemeData(); TextButtonTheme(); TextButton? but
 assert.deepEqual(compare({Divider: {a: 2, b: 1}}, {Divider: {a: 1, c: 1}}),
   {added: ['Divider | a: 1 → 2', 'Divider | b: 0 → 1'], removed: ['Divider | c: 1 → 0']});
 
-const files = fs.readdirSync(path.join(root, 'lib/features'), {recursive: true})
-  .map(file => 'lib/features/' + file.replaceAll('\\', '/'))
+const folders = ['lib/app', 'lib/features', 'lib/widgetbook'];
+const files = folders.flatMap(folder => fs.readdirSync(path.join(root, folder), {recursive: true})
+    .map(file => `${folder}/${file.replaceAll('\\', '/')}`))
   .filter(file => file.endsWith('.dart') && !/\.(?:g|freezed|config)\.dart$/.test(file))
   .sort().map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]);
 const found = scan(files);
@@ -87,4 +89,4 @@ if (process.argv.includes('--update')) {
   if (removed.length) console.error('O inventário diminuiu. Rode node tool/design/material_check.cjs --update:\n' + removed.join('\n'));
   process.exit(1);
 }
-console.log('Controles do Material nas telas: ' + controls.map(name => `${name} ${sum(found[name])}`).join(', '));
+console.log('Controles do Material nas telas, na moldura e no catálogo: ' + controls.map(name => `${name} ${sum(found[name])}`).join(', '));

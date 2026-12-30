@@ -61,7 +61,7 @@ class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
     if (offersMap && _map) {
       return CntSectionCard(
         title: 'Mapa de posições',
-        subtitle: 'Tamanho: % da carteira · cor: variação do dia',
+        subtitle: 'Tamanho: % da carteira · variação do dia',
         action: view,
         child: _treemap(context),
       );
@@ -170,12 +170,7 @@ class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
       );
     }
 
-    return CntCardSurface(
-      padding: EdgeInsets.all(
-        MediaQuery.sizeOf(context).width < 640
-            ? CntSpace.x4
-            : context.cntDensity.cardPadding,
-      ),
+    return CntSectionCard(
       child: LayoutBuilder(
         builder: (context, box) {
           final width =
@@ -249,7 +244,7 @@ class _MoverItemTile extends StatelessWidget {
           ticker: asset.ticker,
           brandCode: asset.brandCode,
           accentColor: context.cnt.assetClassColor(asset.assetClass.label),
-          size: CntSize.controlSm,
+          size: CntSize.logoMd,
         ),
         title: Text(asset.ticker),
         subtitle: asset.sector.isEmpty

@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_chart_parts.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_timeline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_story_stage.dart';
@@ -67,7 +67,7 @@ class _JourneyRetrospectiveTabState extends State<JourneyRetrospectiveTab> {
       selected: year.year,
       onChanged: widget.onYearChanged,
     );
-    final share = CntButton(
+    final share = CntButton.secondary(
       label: 'Compartilhar',
       icon: LucideIcons.share2,
       loading: widget.sharing,
@@ -122,9 +122,7 @@ class _JourneyRetrospectiveTabState extends State<JourneyRetrospectiveTab> {
                 CntJourneyEntry(
                   group: mark.group,
                   title: mark.title(voice),
-                  date:
-                      '${'${mark.date.day}'.padLeft(2, '0')} '
-                      '${monthNames[mark.date.month - 1].substring(0, 3)}',
+                  date: CntFormat.dateShort(mark.date),
                   amount: mark.amountBrl,
                   detail: mark.detail,
                 ),

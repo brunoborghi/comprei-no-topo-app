@@ -39,7 +39,7 @@ extension _Funds on _ExploreViewState {
     ) => ExploreColumn(
       label: label,
       term: term,
-      cell: (fund, {mobile = false}) => CntMarketValue(
+      cell: (fund, {mobile = false}) => ExploreValue(
         label: label,
         value: read(fund),
         unit: CntMarketUnit.percent,
@@ -58,7 +58,7 @@ extension _Funds on _ExploreViewState {
         percent('Cap rate', CntTerm.rendaImoveis, (s) => s.capRatePct),
       ExploreColumn(
         label: 'Último rendimento',
-        cell: (fund, {mobile = false}) => CntMarketValue(
+        cell: (fund, {mobile = false}) => ExploreValue(
           label: 'Último rendimento',
           value: fund.lastDividendBrl,
           unit: CntMarketUnit.brl,
@@ -106,6 +106,8 @@ extension _Funds on _ExploreViewState {
           ..sort((a, b) => _sort.compare(a, b, _sortAsc));
     final filtered = q.isNotEmpty || selected != 'Todos';
     final waiting = state.loadingFiis && all.isEmpty;
+    final partial = state.fiiStatus == 'partial';
+    final expired = state.fiiStatus == 'expired';
     final loaded = CntFormat.plural(
       all.length,
       'fundo carregado',
@@ -163,15 +165,28 @@ extension _Funds on _ExploreViewState {
               ),
             ],
           ),
-          if (state.fiiStatus == 'expired')
-            const CntNotice(
+          if (all.isNotEmpty && (partial || expired))
+            CntNotice(
               type: CntNoticeType.warning,
               size: CntNoticeSize.sm,
-              message: 'A lista de fundos mudou. Atualize para ver a atual.',
+              message: partial
+                  ? 'Lista incompleta. Refine a busca.'
+                  : 'A lista de fundos mudou desde a consulta.',
+              action: partial
+                  ? null
+                  : CntButton.ghost(
+                      label: 'Atualizar lista',
+                      size: CntControlSize.sm,
+                      onPressed: state.loadingFiis
+                          ? null
+                          : () => catalog.add(const FundsRequested()),
+                    ),
             ),
-          if (state.failedFiis)
+          // Com a lista vencida à vista, o aviso acima já diz o que houve.
+          if (state.failedFiis && (all.isEmpty || !expired))
             CntLoadFailure(
               subject: 'os fundos',
+              cause: expired ? 'A lista mudou durante a consulta.' : null,
               stale: all.isNotEmpty,
               onRetry: () => catalog.add(const FundsRequested()),
             ),
@@ -180,7 +195,6 @@ extension _Funds on _ExploreViewState {
             const SizedBox.shrink()
           else
             CntCardSurface(
-              padding: const EdgeInsets.all(CntSpace.x4),
               child: funds.isEmpty && !waiting
                   ? _noFunds(state, filtered: filtered)
                   : ExploreAssetList(
@@ -252,7 +266,7 @@ class _FundLiquidity extends StatelessWidget {
   Widget build(BuildContext context) {
     final millions = fund.dailyLiquidityM;
     if (millions == null) {
-      return CntMarketValue(
+      return ExploreValue(
         label: 'Liquidez',
         value: null,
         unit: CntMarketUnit.brl,

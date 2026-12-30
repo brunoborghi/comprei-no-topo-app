@@ -121,6 +121,10 @@ class CntAreaSkeleton extends StatelessWidget {
     this.area,
   }) : rows = 0;
 
+  /// Altura do texto da linha, com espaço ou apertada.
+  static const line = 22.0;
+  static const smallLine = 18.0;
+
   final Widget? child;
   final SkeletonArea? area;
   final bool paused;
@@ -222,7 +226,9 @@ class _PlaceholderRow extends StatelessWidget {
     );
     Widget bar(double width, {bool small = false, bool end = false}) =>
         SizedBox(
-          height: (small ? 18 : 22) * scale,
+          height:
+              (small ? CntAreaSkeleton.smallLine : CntAreaSkeleton.line) *
+              scale,
           child: Align(
             alignment: end ? Alignment.centerRight : Alignment.centerLeft,
             child: shape(width, (small ? 9 : 13) * scale),

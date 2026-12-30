@@ -436,6 +436,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | | |
 |---|---|
 | Desenho | As medidas de [lentes.md](../../openspec/changes/archive/2026-12-28-ds-cume/lentes.md) 5.3: seis quadros de 120 px, com a mesma escala de tempo e cada um com a própria escala de valor, a partir do zero |
+| Colunas | Seis numa linha quando cada quadro tem 208 ou mais. Senão três, duas ou uma |
 | Cabeçalho | Nome em `label`, último valor em `kpiSm`, crescimento composto de 5 anos em `CntDelta`. Se um dos extremos é negativo ou zero, não há crescimento: "—" |
 | Frase | "Receita cresceu 9% ao ano e o lucro, 12%, em 5 anos." |
 | Cursor | Um só para os seis. O quadro sob o ponteiro mostra o ano, e os seis trocam o último valor pelo do ano |

@@ -74,11 +74,13 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                     CntBadge('Revisão ${state.snapshot.revision}'),
                 ],
               ),
-              Text(
-                restore
-                    ? 'A cópia privada só pode ser restaurada enquanto a carteira continuar vazia e dentro do prazo.'
-                    : 'Se quiser uma cópia local, exporte o backup JSON antes de continuar. A cópia privada será verificada antes de remover posições, movimentações, produtos e ajustes. Metas, notas e alertas serão mantidos.',
-                style: t.body.copyWith(color: c.textSecondary),
+              CntReadingWidth(
+                child: Text(
+                  restore
+                      ? 'A cópia privada só pode ser restaurada enquanto a carteira continuar vazia e dentro do prazo.'
+                      : 'Se quiser uma cópia local, exporte o backup JSON antes de continuar. A cópia privada será verificada antes de remover posições, movimentações, produtos e ajustes. Metas, notas e alertas serão mantidos.',
+                  style: t.body.copyWith(color: c.textSecondary),
+                ),
               ),
               if (state.errorMessage != null)
                 CntNotice(
@@ -91,7 +93,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                   type: CntNoticeType.warning,
                   size: CntNoticeSize.sm,
                   message: preview == null
-                      ? 'Sem prévia válida. Atualize a carteira. O reset exige uma cópia recuperável e retenção autorizada.'
+                      ? 'A cópia de segurança que permite desfazer a exclusão ainda não está pronta. Atualize a carteira para continuar.'
                       : 'Aguarde a confirmação dos dados antes de zerar a carteira.',
                 ),
               CntTextField(

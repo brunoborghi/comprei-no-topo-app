@@ -152,8 +152,16 @@ void main() {
 
     final headline = tester.getTopLeft(find.text('Ibovespa fecha em alta'));
     final briefing = tester.getTopLeft(find.text('Resumo do dia'));
-    expect(headline.dy, lessThan(briefing.dy));
+    expect(headline.dx, lessThan(briefing.dx), reason: 'Lado a lado em 1200');
     expect(find.text('Gerar resumo'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(1100, 1400);
+    await tester.pump();
+    expect(
+      tester.getTopLeft(find.text('Ibovespa fecha em alta')).dy,
+      lessThan(tester.getTopLeft(find.text('Resumo do dia')).dy),
+      reason: 'Empilhado, as manchetes vêm primeiro',
+    );
   });
 
   testWidgets('Risco exige CDI mensal e ignora Selic pontual', (tester) async {
@@ -282,7 +290,6 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();

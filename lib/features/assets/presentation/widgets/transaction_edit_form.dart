@@ -235,6 +235,7 @@ class _TransactionEditFormState extends State<_TransactionEditForm>
         // Junto do botão: no celular, o topo pode estar fora da tela.
         ?notice,
         CntActionBar(
+          busyMessage: busy ? 'Gravando a correção na carteira…' : null,
           primary: CntButton(
             label: 'Revisar correção',
             loading: busy,

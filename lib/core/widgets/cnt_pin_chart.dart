@@ -76,12 +76,11 @@ class _CntPinChartState extends State<CntPinChart>
   @override
   Widget build(BuildContext context) {
     final c = context.cnt.graphite;
-    final t = context.cntText;
-    final label = t.caption.copyWith(
-      color: c.chromeText,
-      fontSize: 12,
-      height: 1,
-    );
+    // O desenho tem a mesma medida em toda largura, e o texto também.
+    final label = CntTheme.textStylesFor(
+      context.cnt,
+      isMobile: false,
+    ).caption.copyWith(color: c.chromeText, height: 1);
     final chart = RepaintBoundary(
       child: CustomPaint(
         size: Size.infinite,

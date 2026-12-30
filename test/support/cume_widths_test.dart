@@ -1,0 +1,54 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'cume_widths.dart';
+
+void main() {
+  final prose = 'Uma frase comprida que explica a tela a quem lê. ' * 6;
+
+  testCume(
+    'Página de exemplo',
+    build: (_) => CntPageScaffold(
+      fill: true,
+      body: [
+        CntSectionCard(
+          title: 'Leitura',
+          child: CntReadingWidth(child: Text(prose)),
+        ),
+      ],
+      aside: const [CntSectionCard(title: 'Ao lado', child: Text('Texto'))],
+    ),
+  );
+
+  test('São as seis larguras e dois casos de texto grande', () {
+    expect(cumeCases, hasLength(32));
+    expect(cumeCases.toSet(), hasLength(32));
+  });
+
+  testWidgets('Acusa o teto de largura, a prosa larga e a tela sem bloco', (
+    tester,
+  ) async {
+    const at = (width: 2560.0, scale: 1.0, dark: true, masked: false);
+    Future<List<String>> problems(Widget page) async {
+      await showCume(tester, page, at);
+      await tester.pump();
+      return cumeProblems(tester, at);
+    }
+
+    final card = CntSectionCard(title: 'Leitura', child: Text(prose));
+    expect(await problems(CntPageScaffold(body: [card])), [
+      contains('o conteúdo para em'),
+      contains('prosa com mais de 680'),
+    ]);
+    expect(await problems(CntPageScaffold(fill: true, body: [card])), [
+      contains('prosa com mais de 680'),
+    ]);
+    expect(await problems(ListView(children: [card])), [
+      contains('passa da margem direita'),
+      contains('prosa com mais de 680'),
+    ]);
+    expect(await problems(const SizedBox()), [contains('nenhum card')]);
+  });
+}

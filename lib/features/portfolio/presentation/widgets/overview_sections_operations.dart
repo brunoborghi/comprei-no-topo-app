@@ -84,7 +84,7 @@ class OperationalTriad extends StatelessWidget {
       subtitle: summary == null
           ? null
           : credit != null
-          ? '${credit.ticker} · ${AppFormatters.brl(credit.netTotalBrl)} · ${CntFormat.dateBr(credit.date)}${partial ? ' · Dados parciais' : ''}'
+          ? '${credit.ticker} · ${CntFormat.brl(credit.netTotalBrl)} · ${CntFormat.dateBr(credit.date)}${partial ? ' · Dados parciais' : ''}'
           : announced
           ? (partial
                 ? 'Total anunciado · dados parciais'

@@ -40,7 +40,9 @@ class CntPager extends StatelessWidget {
     required this.onPageChanged,
     this.pageSize,
     this.onPageSizeChanged,
-  }) : compact = false;
+  }) : compact = false,
+       onPrevious = null,
+       onNext = null;
 
   /// "2 de 5" entre duas setas, para painéis e celular.
   const CntPager.compact({
@@ -49,45 +51,78 @@ class CntPager extends StatelessWidget {
     required this.totalPages,
     required this.onPageChanged,
   }) : compact = true,
-       totalItems = totalPages,
+       totalItems = 1,
+       pageSize = null,
+       onPageSizeChanged = null,
+       onPrevious = null,
+       onNext = null;
+
+  /// "Página 2" entre duas setas, para a consulta que anda por cursor e não sabe
+  /// quantas páginas há. Seta nula fica desabilitada.
+  const CntPager.cursor({
+    super.key,
+    required this.page,
+    required this.onPrevious,
+    required this.onNext,
+  }) : compact = true,
+       totalPages = null,
+       totalItems = 0,
+       onPageChanged = null,
        pageSize = null,
        onPageSizeChanged = null;
 
   final bool compact;
   final int page;
-  final int totalPages;
+  final int? totalPages;
   final int totalItems;
-  final ValueChanged<int> onPageChanged;
+  final ValueChanged<int>? onPageChanged;
+  final VoidCallback? onPrevious, onNext;
   final int? pageSize;
   final ValueChanged<int>? onPageSizeChanged;
 
-  Widget _arrow({required bool back}) => CntIconButton(
-    icon: back ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
-    tooltip: back ? 'Página anterior' : 'Próxima página',
-    size: CntControlSize.sm,
-    onPressed: (back ? page > 1 : page < totalPages)
-        ? () => onPageChanged(page + (back ? -1 : 1))
-        : null,
-  );
+  Widget _arrow({required bool back, required VoidCallback? onPressed}) =>
+      CntIconButton(
+        icon: back ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+        tooltip: back ? 'Página anterior' : 'Próxima página',
+        size: CntControlSize.sm,
+        onPressed: onPressed,
+      );
 
   @override
   Widget build(BuildContext context) {
-    if (totalPages <= 0 || totalItems <= 0) {
-      return const SizedBox.shrink();
-    }
-
     final c = context.cnt;
 
     final style = context.cntText.label.copyWith(
       color: c.textSecondary,
       fontFeatures: CntTheme.tabular,
     );
+    final totalPages = this.totalPages;
+    if (totalPages == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _arrow(back: true, onPressed: onPrevious),
+          Flexible(child: Text('Página $page', style: style)),
+          _arrow(back: false, onPressed: onNext),
+        ],
+      );
+    }
+    if (totalPages <= 0 || totalItems <= 0) return const SizedBox.shrink();
+    final go = onPageChanged!;
+    final back = _arrow(
+      back: true,
+      onPressed: page > 1 ? () => go(page - 1) : null,
+    );
+    final forward = _arrow(
+      back: false,
+      onPressed: page < totalPages ? () => go(page + 1) : null,
+    );
     if (compact) {
       if (totalPages == 1) return const SizedBox.shrink();
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _arrow(back: true),
+          back,
           Flexible(
             child: Semantics(
               label: 'Página $page de $totalPages',
@@ -95,7 +130,7 @@ class CntPager extends StatelessWidget {
               child: Text('$page de $totalPages', style: style),
             ),
           ),
-          _arrow(back: false),
+          forward,
         ],
       );
     }
@@ -167,7 +202,7 @@ class CntPager extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   alignment: WrapAlignment.center,
                   children: [
-                    _arrow(back: true),
+                    back,
                     if (!numbered)
                       Text('Página $page de $totalPages', style: style)
                     else
@@ -184,9 +219,9 @@ class CntPager extends StatelessWidget {
                             : _PageButton(
                                 n,
                                 current: n == page,
-                                onTap: () => onPageChanged(n),
+                                onTap: () => go(n),
                               ),
-                    _arrow(back: false),
+                    forward,
                   ],
                 ),
             ],

@@ -87,7 +87,7 @@ class CntTopHeader extends StatelessWidget {
               icon: isMasked ? CntIcons.hideValues : CntIcons.showValues,
               tooltip: isMasked
                   ? 'Mostrar valores'
-                  : 'Ocultar valores pessoais',
+                  : CntTerm.ocultarValores.label,
               selected: isMasked,
               onPressed: () => context.read<PrivacyCubit>().toggle(),
             ),
@@ -120,11 +120,10 @@ class CntTopHeader extends StatelessWidget {
         return Container(
           constraints: BoxConstraints(minHeight: height),
           padding: EdgeInsets.symmetric(
-            horizontal: isMobile
-                ? CntSpace.x4
-                : box.maxWidth >= 1024
-                ? CntSpace.x8
-                : CntSpace.x6,
+            // A mesma margem da página, que olha a janela.
+            horizontal: CntPageScaffold.marginFor(
+              MediaQuery.sizeOf(context).width,
+            ),
             vertical: CntSpace.x1,
           ),
           decoration: BoxDecoration(color: c.canvas),

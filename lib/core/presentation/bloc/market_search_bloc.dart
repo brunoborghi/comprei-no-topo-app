@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -75,7 +76,7 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
         emit(MarketSearchState(query: event.query.trim()));
       }
       final version = ++_version;
-      _pending = Timer(const Duration(milliseconds: 350), () {
+      _pending = Timer(CntMotion.debounce, () {
         if (!isClosed) add(_SearchDue(event.query, version));
       });
     });

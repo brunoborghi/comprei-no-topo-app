@@ -135,7 +135,14 @@ void main() {
       expect(mounted(tab), tab == JourneyTab.line ? findsOne : findsNothing);
     }
     // O que a pessoa escolheu e a entrada única sobrevivem à troca.
-    await tester.tap(find.text('Marcos').first);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(JourneyLineTab),
+            matching: find.text('Marcos'),
+          )
+          .first,
+    );
     await tester.pump();
     expect(find.text('Topo superado em 14 meses'), findsNothing);
     final chart = tester.state(find.byType(CntJourneyChart));
@@ -174,7 +181,7 @@ void main() {
   ) async {
     await show(tester, content(tab: JourneyTab.habits));
     expect(find.byType(CntStoryStage), findsOneWidget);
-    expect(find.textContaining('topos superados'), findsNothing);
+    expect(find.text('Topos superados'), findsNothing);
     expect(find.text('Próximos passos'), findsNothing);
     for (final tab in JourneyTab.values) {
       expect(
@@ -250,7 +257,7 @@ void main() {
     expect(find.byType(JourneyTopsTab), findsOneWidget);
     expect(find.text('Avaliando 12 de 31 ativos'), findsOneWidget);
     // O resumo do alto usa a mesma fonte.
-    expect(find.text('topos superados'), findsOneWidget);
+    expect(find.text('Topos superados'), findsOneWidget);
     // Fecha o tempo mínimo do esqueleto.
     await tester.pump(const Duration(seconds: 2));
   });
@@ -260,9 +267,9 @@ void main() {
   ) async {
     await show(tester, const CatalogJourneyPage());
     for (final text in [
-      'topos superados',
+      'Topos superados',
       '25 meses',
-      'de constância',
+      'Tempo de travessia',
       'Gerado por IA · 28/12/2026',
     ]) {
       expect(find.text(text), findsOneWidget);

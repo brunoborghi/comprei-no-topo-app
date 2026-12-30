@@ -204,28 +204,37 @@ void main() {
         {...p, 'date': '2025-11-02'},
       ],
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: CntTheme.light(),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: SizedBox(
-              width: 320,
-              child: PaymentReconciliationCard(
-                lines: report.lines,
-                year: 2026,
-                through: report.through,
-              ),
+    Widget card(bool masked) => MaterialApp(
+      theme: CntTheme.light(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: SizedBox(
+            width: 320,
+            child: PaymentReconciliationCard(
+              lines: report.lines,
+              year: 2026,
+              through: report.through,
+              masked: masked,
             ),
           ),
         ),
       ),
     );
+    await tester.pumpWidget(card(false));
     await tester.tap(find.textContaining('Conferência com'));
     await tester.pumpAndSettle();
     expect(find.textContaining('XYZ11'), findsOneWidget);
     await tester.tap(find.text('Todo o histórico'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 grupos'), findsOneWidget);
+    await tester.pumpWidget(card(true));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 grupos'), findsOneWidget);
+    expect(find.textContaining('XYZ11'), findsWidgets);
+    expect(find.textContaining(r'Carteira R$ •••••'), findsWidgets);
+    expect(
+      find.textContaining(RegExp(r'R\$\s?\d+,\d\d (?!contam)')),
+      findsNothing,
+    );
   });
 }

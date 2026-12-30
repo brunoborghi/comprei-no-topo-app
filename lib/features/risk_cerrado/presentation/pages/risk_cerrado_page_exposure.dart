@@ -23,7 +23,7 @@ extension _Exposure on _RiskCerradoViewState {
     final shown = largest.take(5).toList();
     return CntSectionCard(
       title: 'Maiores exposições',
-      subtitle: '% da carteira',
+      subtitle: 'Peso de cada posição em relação à maior',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -37,13 +37,7 @@ extension _Exposure on _RiskCerradoViewState {
                   Row(
                     spacing: CntSpace.x3,
                     children: [
-                      Expanded(
-                        child: CntAssetCell(
-                          ticker: row.ticker,
-                          name: row.assetClass.label,
-                          accentColor: c.assetClassColor(row.assetClass.label),
-                        ),
-                      ),
+                      Expanded(child: _RiskAsset(row)),
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -79,22 +73,25 @@ extension _Exposure on _RiskCerradoViewState {
     );
   }
 
+  /// Largura em que a grade de [classes] mostra o número em cada célula. Abaixo
+  /// dela, vale a lista de pares. A grade é o triângulo: uma coluna a menos.
+  double _matrixWidth(int classes) =>
+      120 + CntSize.touch * math.max(0, classes - 1);
+
+  /// As classes com algum par. As outras só trariam traços.
+  List<int> _compared(RiskMetricsSummary summary) => [
+    for (final (i, row) in summary.correlationMatrix.indexed)
+      if (row.indexed.any((cell) => cell.$1 != i && cell.$2 != null)) i,
+  ];
+
   Widget _correlation(BuildContext context, RiskMetricsSummary summary) {
     final classes = summary.correlationClasses;
     final matrix = summary.correlationMatrix;
     final closest = summary.closestPair;
-    bool compared(int a) => [
-      for (var b = 0; b < classes.length; b++)
-        if (b != a) matrix[a][b],
-    ].any((value) => value != null);
-    // Uma classe sem nenhum par só traria traços.
-    final shown = [
-      for (var i = 0; i < classes.length; i++)
-        if (compared(i)) i,
-    ];
+    final shown = _compared(summary);
     final left = [
-      for (var i = 0; i < classes.length; i++)
-        if (!compared(i)) classes[i].label,
+      for (final (i, cls) in classes.indexed)
+        if (!shown.contains(i)) cls.label,
     ];
     return CntSectionCard(
       title: 'Correlação entre classes',
@@ -128,15 +125,17 @@ extension _Exposure on _RiskCerradoViewState {
                     layout:
                         box.maxWidth <
                             MediaQuery.textScalerOf(context)
-                                .scale(120 + CntSize.touch * shown.length)
+                                .scale(_matrixWidth(shown.length))
                         ? CntCorrelationLayout.list
                         : CntCorrelationLayout.grid,
                   ),
                 ),
                 if (left.isNotEmpty)
-                  Text(
-                    'Sem 12 meses em comum com outra classe: ${left.join(', ')}.',
-                    style: context.cntText.caption,
+                  CntReadingWidth(
+                    child: Text(
+                      'Sem 12 meses em comum com outra classe: ${left.join(', ')}.',
+                      style: context.cntText.caption,
+                    ),
                   ),
               ],
             ),

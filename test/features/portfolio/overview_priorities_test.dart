@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -189,11 +190,22 @@ void main() {
           SharedDevicePreferences(await SharedPreferences.getInstance()),
         );
         addTearDown(() => getIt.unregister<DevicePreferences>());
-        final notice = find.text(
-          playful ? 'Novo topo. Desta vez ele é seu.' : 'Novo topo.',
-        );
+        final notice = find.byType(CntMoment);
         await _open(tester, width: 1200, playful: playful, longHistory: true);
         expect(notice, findsOneWidget);
+        expect(
+          find.descendant(
+            of: notice,
+            matching: find.textContaining('Novo topo', findRichText: true),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.textContaining('Desta vez ele é seu.', findRichText: true),
+          playful ? findsOneWidget : findsNothing,
+        );
+        // O valor do topo vai junto, no lugar próprio do aviso.
+        expect(tester.widget<CntMoment>(notice).amount, isNotNull);
         // Outra abertura da tela, no mesmo mês de topo.
         await tester.pumpWidget(const SizedBox());
         await _open(tester, width: 1200, playful: playful, longHistory: true);
@@ -329,7 +341,9 @@ void main() {
       expect(review, findsOneWidget);
       await privacy.setMasked(true);
       await tester.pumpAndSettle();
-      expect(review, findsNothing);
+      // O aviso não traz valor, então fica com os valores ocultos.
+      expect(review, findsOneWidget);
+      expect(find.textContaining('1.250,00', findRichText: true), findsNothing);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
       // No celular a faixa inteira é a ação.

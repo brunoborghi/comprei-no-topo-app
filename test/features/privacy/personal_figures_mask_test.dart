@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_heat_grid.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
@@ -136,7 +137,6 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
       expect(
         find.textContaining(RegExp(r'R\$ ?[0-9]'), findRichText: true),
@@ -284,7 +284,10 @@ void main() {
     expect(find.textContaining(RegExp(r'\d+,\d% alcançado')), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
     expect(find.bySemanticsLabel(RegExp('Prazo protegido')), findsWidgets);
-    expect(find.textContaining('Projeção protegida'), findsOneWidget);
+    expect(
+      tester.widget<CntChartFrame>(find.byType(CntChartFrame)).masked,
+      isTrue,
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -299,9 +302,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Bens e Direitos'), findsNothing);
-    expect(find.textContaining('Dados ocultos'), findsOneWidget);
-    expect(find.text('CDB A'), findsNothing);
+    expect(find.text('Bens e Direitos'), findsOneWidget);
+    expect(find.text('Valores ocultos'), findsOneWidget);
+    expect(find.text('Conferir informe'), findsNothing);
     expect(find.text('Baixar modelo JSON'), findsNothing);
     expect(find.text('Conferir JSON preenchido'), findsNothing);
     expect(find.textContaining(AppFormatters.brl(100)), findsNothing);

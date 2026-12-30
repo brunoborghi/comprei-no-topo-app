@@ -10,6 +10,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
@@ -46,7 +47,15 @@ class AuthLoginGate extends StatefulWidget {
 class _AuthLoginGateState extends State<AuthLoginGate> {
   bool _fromSignIn = false;
   bool _welcome = false;
+  bool _skipped = false;
   int _welcomeRun = 0;
+
+  /// Só marca onde começa a tela, para achar a primeira ação dela.
+  final _workspace = FocusNode(
+    debugLabel: 'Tela sob as boas-vindas',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
 
   static bool _inside(AuthState state) =>
       state.isAuthenticated && !state.isForbidden && !state.isGuest;
@@ -61,6 +70,33 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
     if (_checking(context.read<AuthBloc>().state)) holdStartupSplash();
   }
 
+  @override
+  void dispose() {
+    _workspace.dispose();
+    super.dispose();
+  }
+
+  void _endWelcome() {
+    if (!mounted) return;
+    setState(() => _welcome = false);
+    if (!_skipped) return;
+    _skipped = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final policy = ReadingOrderTraversalPolicy();
+      FocusNode? next(FocusNode from) =>
+          policy.findFirstFocus(from, ignoreCurrentFocus: true);
+      // A busca para em cada escopo, e as rotas ficam em escopos próprios.
+      var from = _workspace;
+      var first = next(from);
+      while (first is FocusScopeNode && first != from) {
+        from = first;
+        first = next(from);
+      }
+      if (first != _workspace) first?.requestFocus();
+    });
+  }
+
   static String? _firstName(AuthState state) {
     final name = state.session.profile.displayName.trim();
     if (name.isEmpty || name == 'Conta' || name.contains('@')) return null;
@@ -69,8 +105,6 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
     return BlocConsumer<AuthBloc, AuthState>(
       listenWhen: (previous, current) {
         // Only a sign-in the person just made earns the greeting. A restored
@@ -82,10 +116,11 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
         return _inside(previous) != _inside(current);
       },
       listener: (context, state) {
-        final greet = _inside(state) && _fromSignIn && !reduceMotion;
+        final greet = _inside(state) && _fromSignIn;
         if (greet == _welcome) return;
         setState(() {
           _welcome = greet;
+          _skipped = false;
           if (greet) _welcomeRun++;
         });
       },
@@ -132,18 +167,23 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
               ? activeView
               : CntWebRefresh(key: activeView.key, child: activeView),
         );
-        if (!_welcome) return gate;
+        // Sempre a mesma pilha: a tela não é remontada quando as boas-vindas
+        // entram e saem.
         return Stack(
           fit: StackFit.expand,
           children: [
-            gate,
-            AuthWelcomeOverlay(
-              key: ValueKey<int>(_welcomeRun),
-              firstName: _firstName(state),
-              onDone: () {
-                if (mounted) setState(() => _welcome = false);
-              },
+            Focus.withExternalFocusNode(
+              focusNode: _workspace,
+              includeSemantics: false,
+              child: gate,
             ),
+            if (_welcome)
+              AuthWelcomeOverlay(
+                key: ValueKey<int>(_welcomeRun),
+                firstName: _firstName(state),
+                onSkip: () => _skipped = true,
+                onDone: _endWelcome,
+              ),
           ],
         );
       },
@@ -151,7 +191,39 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
   }
 }
 
-enum _GateSize { phone, tablet, desktop }
+enum _GateSize {
+  phone(headline: 32, mark: 34, chartMin: 96),
+  tablet(headline: 38, mark: 40, chartMin: 200),
+  desktop(headline: 54, mark: 40, chartMin: 200);
+
+  const _GateSize({
+    required this.headline,
+    required this.mark,
+    required this.chartMin,
+  });
+
+  final double headline, mark, chartMin;
+}
+
+/// Medidas de composição da entrada.
+abstract final class _GateLayout {
+  /// Coluna de acesso, ao lado do painel da marca.
+  static const accessShare = .42;
+  static const accessMin = 336.0;
+  static const accessMax = 560.0;
+  static const card = 400.0;
+
+  /// Painel da marca que comporta os três recursos lado a lado.
+  static const wideFeatures = 720.0;
+
+  /// No celular: a marca com as margens, e a altura a partir da qual cabem o
+  /// título, o apoio e os recursos.
+  static const phoneBrand = 114.0;
+  static const phoneHeadline = 118.0;
+  static const phoneLead = 210.0;
+  static const phoneFeatures = 316.0;
+  static const sheetRise = 36.0;
+}
 
 class _SignInGateScreen extends StatefulWidget {
   const _SignInGateScreen({super.key, required this.isBusy, this.errorMessage});
@@ -233,7 +305,10 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
   ) {
     final c = context.cnt;
     final desktop = size == _GateSize.desktop;
-    final accessWidth = (viewport.width * .42).clamp(336.0, 560.0);
+    final accessWidth = (viewport.width * _GateLayout.accessShare).clamp(
+      _GateLayout.accessMin,
+      _GateLayout.accessMax,
+    );
     final gutter = desktop ? CntSpace.x12 : CntSpace.x6;
 
     return Row(
@@ -251,7 +326,8 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
                   size: size,
                   gutter: gutter,
                   showFeatures: true,
-                  wideFeatures: viewport.width - accessWidth >= 720,
+                  wideFeatures:
+                      viewport.width - accessWidth >= _GateLayout.wideFeatures,
                 ),
               ),
             ),
@@ -275,7 +351,9 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
                     vertical: CntSpace.x8,
                   ),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 400),
+                    constraints: const BoxConstraints(
+                      maxWidth: _GateLayout.card,
+                    ),
                     child: AuthRise(
                       animation: _intro,
                       from: .04,
@@ -317,10 +395,15 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
                 builder: (context, box) {
                   // Drop the least important copy first on short screens.
                   // The chart keeps its share; the pin is the point.
-                  final room = box.maxHeight - 114 - 96;
-                  final headline = room >= 118 * textScale;
-                  final lead = room >= 210 * textScale;
-                  final features = room >= 316 * textScale;
+                  final room =
+                      box.maxHeight -
+                      _GateLayout.phoneBrand -
+                      _GateSize.phone.chartMin;
+                  final headline =
+                      room >= _GateLayout.phoneHeadline * textScale;
+                  final lead = room >= _GateLayout.phoneLead * textScale;
+                  final features =
+                      room >= _GateLayout.phoneFeatures * textScale;
                   return SingleChildScrollView(
                     physics: const NeverScrollableScrollPhysics(),
                     child: ConstrainedBox(
@@ -356,7 +439,7 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
               animation: _intro,
               from: .04,
               to: .36,
-              offset: 36,
+              offset: _GateLayout.sheetRise,
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
@@ -467,7 +550,7 @@ class _HeroCopy extends StatelessWidget {
     ),
     (
       icon: LucideIcons.sparkles,
-      title: 'Proventos & IA',
+      title: 'Proventos e IA',
       detail: 'Agenda de renda e análises sob demanda.',
     ),
   ];
@@ -478,11 +561,7 @@ class _HeroCopy extends StatelessWidget {
     final t = context.cntText;
     final phone = size == _GateSize.phone;
     final headline = t.display
-        .atSize(switch (size) {
-          _GateSize.phone => 32,
-          _GateSize.tablet => 38,
-          _GateSize.desktop => 54,
-        })
+        .atSize(size.headline)
         .copyWith(color: c.chromeText, height: 1.06);
 
     final side = EdgeInsets.symmetric(horizontal: gutter);
@@ -501,7 +580,7 @@ class _HeroCopy extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CntBrandMark(size: phone ? 34 : 40, colors: c),
+                  CntBrandMark(size: size.mark, colors: c),
                   const SizedBox(width: CntSpace.x3),
                   Text(
                     'Comprei no Topo',
@@ -515,7 +594,7 @@ class _HeroCopy extends StatelessWidget {
         const SizedBox(height: CntSpace.x2),
         Expanded(
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: phone ? 96 : 200),
+            constraints: BoxConstraints(minHeight: size.chartMin),
             child: CntPinChart(reveal: intro),
           ),
         ),
@@ -577,8 +656,7 @@ class _HeroCopy extends StatelessWidget {
                   animation: intro,
                   from: .40,
                   to: .70,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
+                  child: CntReadingWidth(
                     child: Text(
                       'O que importa é o que você faz depois. Patrimônio, proventos e risco em um só lugar, para decidir com calma.',
                       style: t.body.copyWith(color: c.chromeMuted),

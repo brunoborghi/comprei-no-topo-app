@@ -2,6 +2,8 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +18,31 @@ enum OverviewBlock {
   income,
   positions,
   health;
+
+  /// Um gráfico divide a linha com o gráfico vizinho quando os dois cabem.
+  bool get isChart => switch (this) {
+    returns ||
+    monthlyReturns ||
+    riskReturn ||
+    contribution ||
+    monthlyIncome => true,
+    allocation || income || positions || health => false,
+  };
+
+  /// As linhas da página, na ordem de leitura: um bloco sozinho ou um par de
+  /// gráficos vizinhos.
+  static List<List<OverviewBlock>> rows(List<OverviewBlock> order) {
+    final rows = <List<OverviewBlock>>[];
+    for (final block in order) {
+      final last = rows.lastOrNull;
+      if (block.isChart && last?.length == 1 && last!.single.isChart) {
+        last.add(block);
+      } else {
+        rows.add([block]);
+      }
+    }
+    return rows;
+  }
 
   /// Os seis primeiros são os da visão (`lentes.md` 3). Os demais vêm depois: a
   /// visão muda a ordem e não esconde nada.
@@ -50,16 +77,32 @@ CntLens overviewLens(BuildContext context) =>
     context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
     CntLens.business;
 
+/// O primeiro bloco da visão, ou os que vêm depois dele.
+enum OverviewPart { first, rest }
+
 /// Põe os blocos na ordem da visão. Só ele se reconstrói na troca: cada bloco
 /// muda de lugar com a mesma chave e o mesmo estado.
 class OverviewLensBlocks extends StatelessWidget {
-  const OverviewLensBlocks({super.key, required this.blocks});
+  const OverviewLensBlocks({
+    super.key,
+    required this.part,
+    required this.blocks,
+    required this.keys,
+  });
 
+  final OverviewPart part;
   final Map<OverviewBlock, Widget> blocks;
 
+  /// Da página: um bloco passa de uma parte à outra sem ser remontado.
+  final Map<OverviewBlock, GlobalKey> keys;
+
   @override
-  Widget build(BuildContext context) =>
-      _Reordered(lens: overviewLens(context), blocks: blocks);
+  Widget build(BuildContext context) => _Reordered(
+    lens: overviewLens(context),
+    part: part,
+    blocks: blocks,
+    keys: keys,
+  );
 }
 
 /// Mostra [child] só em [lens]: um indicador que a faixa do topo não traz nela.
@@ -79,22 +122,51 @@ class OverviewLensOnly extends StatelessWidget {
 }
 
 class _Reordered extends StatelessWidget {
-  const _Reordered({required this.lens, required this.blocks});
+  const _Reordered({
+    required this.lens,
+    required this.part,
+    required this.blocks,
+    required this.keys,
+  });
   final CntLens lens;
+  final OverviewPart part;
   final Map<OverviewBlock, Widget> blocks;
+  final Map<OverviewBlock, GlobalKey> keys;
 
   @override
-  Widget build(BuildContext context) => CntLensFade(
-    lens: lens,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: context.cntDensity.sectionGap,
-      children: [
-        for (final block in OverviewBlock.order(lens))
-          if (blocks[block] case final child?)
-            KeyedSubtree(key: ValueKey(block), child: child),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final gap = context.cntDensity.sectionGap;
+    final order = OverviewBlock.order(lens);
+    final rows = OverviewBlock.rows(switch (part) {
+      OverviewPart.first => order.sublist(0, 1),
+      OverviewPart.rest => order.sublist(1),
+    });
+    Widget card(OverviewBlock block) => KeyedSubtree(
+      key: keys[block],
+      child: KeyedSubtree(key: ValueKey(block), child: blocks[block]!),
+    );
+    return CntLensFade(
+      lens: lens,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: gap,
+        children: [
+          for (final row in rows)
+            if (row.length == 1)
+              card(row.single)
+            else
+              CntFlowGrid(
+                // Cada gráfico com a largura em que ele chega à altura cheia.
+                minItemWidth:
+                    CntChartTheme.wideWidth +
+                    2 * context.cntDensity.cardPadding,
+                maxColumns: 2,
+                gap: gap,
+                children: [for (final block in row) card(block)],
+              ),
+        ],
+      ),
+    );
+  }
 }

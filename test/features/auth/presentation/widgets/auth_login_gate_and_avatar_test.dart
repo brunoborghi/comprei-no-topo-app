@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -271,7 +272,7 @@ void main() {
       for (final feature in [
         'Mercado ao vivo',
         'Diagrama do Cerrado',
-        'Proventos & IA',
+        'Proventos e IA',
       ]) {
         expect(find.text(feature), findsOneWidget);
       }
@@ -403,6 +404,7 @@ void main() {
       WidgetTester tester,
       AuthState initial, {
       bool reduceMotion = false,
+      Widget workspace = const Text('Workspace'),
     }) async {
       whenListen(authBloc, states.stream, initialState: initial);
       await tester.pumpWidget(
@@ -414,7 +416,7 @@ void main() {
                 size: const Size(800, 600),
                 disableAnimations: reduceMotion,
               ),
-              child: const AuthLoginGate(child: Text('Workspace')),
+              child: AuthLoginGate(child: workspace),
             ),
           ),
         ),
@@ -467,14 +469,127 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('movimento reduzido pula a saudação', (tester) async {
+    testWidgets('movimento reduzido mostra a saudação pronta e parada', (
+      tester,
+    ) async {
       await pumpGate(tester, guest, reduceMotion: true);
       states.add(signedIn());
       await tester.pump();
       await tester.pump();
       expect(find.text('Workspace'), findsOneWidget);
-      expect(find.text('Abrindo sua carteira.'), findsNothing);
+      final title = find.textContaining(', Marina.');
+      final place = tester.getRect(title);
       expect(tester.binding.transientCallbackCount, 0);
+      for (final fade in tester.widgetList<Opacity>(
+        find.ancestor(of: title, matching: find.byType(Opacity)),
+      )) {
+        expect(fade.opacity, 1);
+      }
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(tester.getRect(title), place);
+
+      // Fecha sozinha, no tempo em que a saudação animada começa a abrir.
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(title, findsNothing);
+      expect(tester.binding.transientCallbackCount, 0);
+    });
+
+    // Como no app: o navegador, com foco próprio, fica dentro do portão.
+    Widget page(List<String> taps) => Navigator(
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          body: Column(
+            children: [
+              for (final name in ['Primeira', 'Segunda'])
+                TextButton(onPressed: () => taps.add(name), child: Text(name)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    bool focused(WidgetTester tester, String name) =>
+        Focus.of(tester.element(find.text(name))).hasPrimaryFocus;
+
+    for (final reduceMotion in [false, true]) {
+      for (final key in [
+        LogicalKeyboardKey.escape,
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.space,
+      ]) {
+        testWidgets(
+          '${key.debugName} pula a saudação e leva o foco à primeira ação'
+          '${reduceMotion ? ', com movimento reduzido' : ''}',
+          (tester) async {
+            final taps = <String>[];
+            await pumpGate(
+              tester,
+              guest,
+              reduceMotion: reduceMotion,
+              workspace: page(taps),
+            );
+            await tester.pump(const Duration(milliseconds: 2900));
+            states.add(signedIn());
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 300));
+            expect(find.text('Abrindo sua carteira.'), findsOneWidget);
+
+            await tester.sendKeyEvent(key);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 1200));
+            await tester.pump();
+            expect(find.text('Abrindo sua carteira.'), findsNothing);
+            expect(focused(tester, 'Primeira'), isTrue);
+            expect(taps, isEmpty);
+
+            // A tecla volta a valer para a tela.
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+            expect(taps, ['Primeira']);
+          },
+        );
+      }
+    }
+
+    testWidgets('outra tecla não pula a saudação', (tester) async {
+      await pumpGate(tester, guest);
+      await tester.pump(const Duration(milliseconds: 2900));
+      states.add(signedIn());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(find.text('Abrindo sua carteira.'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('leitor de tela encontra a ação de pular', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpGate(tester, guest);
+      await tester.pump(const Duration(milliseconds: 2900));
+      states.add(signedIn());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.semantics.byLabel('Workspace'), findsNothing);
+      tester.semantics.tap(find.semantics.byLabel('Pular boas-vindas'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(find.text('Abrindo sua carteira.'), findsNothing);
+      expect(find.semantics.byLabel('Workspace'), findsOne);
+      semantics.dispose();
+    });
+
+    testWidgets('a tela não é remontada quando a saudação entra e sai', (
+      tester,
+    ) async {
+      var mounts = 0;
+      await pumpGate(tester, guest, workspace: _Mounted(() => mounts++));
+      await tester.pump(const Duration(milliseconds: 2900));
+      states.add(signedIn());
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Abrindo sua carteira.'), findsNothing);
+      expect(mounts, 1);
     });
 
     test('saudação acompanha a hora do dia', () {
@@ -484,4 +599,23 @@ void main() {
       expect(authGreeting(DateTime(2026, 1, 5, 18)), 'Boa noite');
     });
   });
+}
+
+class _Mounted extends StatefulWidget {
+  const _Mounted(this.onMount);
+  final VoidCallback onMount;
+
+  @override
+  State<_Mounted> createState() => _MountedState();
+}
+
+class _MountedState extends State<_Mounted> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('Workspace');
 }

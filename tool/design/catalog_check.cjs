@@ -1,5 +1,5 @@
 'use strict';
-// Todo `Cnt*` público de `lib/core/widgets` tem história e imagem de
+// Todo `Cnt*` público de `lib/core/widgets`, `lib/app` e `lib/widgetbook` tem história e imagem de
 // referência (`padroes.md` 9 da mudança `ds-cume`). Imagem sem história também
 // falha.
 //
@@ -9,6 +9,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const themes = ['claro', 'escuro'];
+const sources = ['lib/core/widgets', 'lib/app', 'lib/widgetbook'];
 
 // Peças sem desenho próprio. Cada uma precisa de um motivo.
 const exempt = {
@@ -66,7 +67,7 @@ function problems({components, stories, folders, images, exempt}) {
     if (!exempt[name] && !covered.has(name)) found.push(`${name}: sem história em lib/widgetbook/stories`);
   }
   for (const name of [...covered, ...Object.keys(exempt)]) {
-    if (!known.has(name)) found.push(`${name}: não existe em lib/core/widgets`);
+    if (!known.has(name)) found.push(`${name}: não existe em ${sources.join(', ')}`);
   }
   const expected = stories.flatMap(story => themes.map(theme => {
     const name = snake(story.name);
@@ -106,7 +107,7 @@ assert.deepEqual(problems({
   exempt: {CntC: 'motivo', CntZ: 'motivo'},
 }), [
   'CntB: sem história em lib/widgetbook/stories',
-  'CntZ: não existe em lib/core/widgets',
+  'CntZ: não existe em lib/core/widgets, lib/app, lib/widgetbook',
   'test/golden/dados/cnt_a/cnt_a_escuro.png: falta a imagem de referência',
   'test/golden/dados/cnt_x/claro.png: imagem sem história',
 ]);
@@ -114,7 +115,7 @@ assert.deepEqual(problems({
 const read = (folder, extension) => fs.readdirSync(path.join(root, folder), {recursive: true})
   .map(file => file.replaceAll('\\', '/')).filter(file => file.endsWith(extension));
 const source = (folder, file) => fs.readFileSync(path.join(root, folder, file), 'utf8');
-const widgets = read('lib/core/widgets', '.dart').flatMap(file => components(source('lib/core/widgets', file)));
+const widgets = sources.flatMap(folder => read(folder, '.dart').flatMap(file => components(source(folder, file))));
 const declared = read('lib/widgetbook/stories', '_stories.dart').flatMap(file => stories(source('lib/widgetbook/stories', file)));
 const found = problems({
   components: widgets,

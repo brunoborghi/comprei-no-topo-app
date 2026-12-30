@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
+import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -9,6 +10,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
@@ -21,6 +23,37 @@ const _retry = CntButton.ghost(
 );
 
 final feedbackStories = <CatalogStory>[
+  CatalogStory(
+    'CntOfflineNotice',
+    StoryFamily.feedback,
+    'Falta de conexão, igual em toda tela. Aparece e some sozinho.\n'
+        'Vai no topo do conteúdo e não tira do lugar o que está à vista.',
+    (_) {
+      Widget offline(Widget child) => ConnectionScope(
+        signal: const FixedConnection(offline: true),
+        child: child,
+      );
+      return [
+        (
+          'Com nova tentativa',
+          offline(const CntOfflineNotice(onRetry: storyNoop)),
+        ),
+        (
+          'Diz o que continua valendo',
+          offline(
+            const CntOfflineNotice(
+              stillValid: 'As posições são das 14:02. Os preços não mudam até a conexão voltar.',
+            ),
+          ),
+        ),
+        (
+          'Celular',
+          StoryPhone(offline(const CntOfflineNotice(onRetry: storyNoop))),
+        ),
+      ];
+    },
+    covers: ['CntNoticeSliver'],
+  ),
   CatalogStory(
     'CntNotice',
     StoryFamily.feedback,
@@ -306,6 +339,18 @@ final feedbackStories = <CatalogStory>[
           subject: 'os proventos',
           cause: 'O serviço demorou a responder.',
           onRetry: storyNoop,
+        ),
+      ),
+      (
+        'Seção, com outra saída',
+        CntLoadFailure(
+          subject: 'os proventos',
+          onRetry: storyNoop,
+          secondary: CntButton.quiet(
+            label: 'Usar outra corretora',
+            size: CntControlSize.sm,
+            onPressed: storyNoop,
+          ),
         ),
       ),
       (
