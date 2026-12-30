@@ -114,7 +114,7 @@ Resultado: `ok`, `falha` ou vazio quando não executado.
 |---|---|---|---|---|
 | Preço que se atualiza | Não é lido a cada 15 s | Não | Sim | |
 | Faixa de controles | Período, tipo, indicadores e ferramentas com nome e estado | Parcial | Sim | |
-| Velas por teclado | A faixa acima do gráfico traz a última vela em texto. O quadro das velas não tem leitura própria | Não | Sim | |
+| Velas por teclado | A faixa acima do gráfico traz a última vela em texto. O quadro das velas tem um resumo: ativo, período, último preço, variação e extremos. Não há leitura vela a vela. Ctrl com a roda amplia, e Esc sai da tela cheia | Resumo (`cume_mercado_test`) | Sim | |
 | Notícia | O link diz que abre fora do app | Não | Sim | |
 
 ### Explorar e Independência financeira
