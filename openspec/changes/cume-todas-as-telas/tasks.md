@@ -238,7 +238,7 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 
 ### Frente A, núcleo
 
-- **Arquivos:** `lib/core/widgets/**` e `lib/core/theme/**` (menos `cnt_offline_notice.dart`, da frente B, e o arquivo de `CntFireProjectionChart`, da frente C), `lib/core/utils/**`, `lib/app/cnt_command_bar.dart`, `lib/features/risk_cerrado/presentation/**`, as histórias e os testes desses componentes, `test/features/layout/cume_moldura_test.dart`.
+- **Arquivos:** `lib/core/widgets/**` e `lib/core/theme/**` (menos `cnt_offline_notice.dart`, da frente B), `lib/core/utils/**`, `lib/app/cnt_command_bar.dart`, `lib/features/risk_cerrado/presentation/**`, as histórias e os testes desses componentes, `test/features/layout/cume_moldura_test.dart`.
 
 - [ ] 15b.1 Travessão no lugar de "N/D" e "s/d" em `CntChartFrame`, `CntDividendLadder`, `CntDriftChart`, `CntMarketData`, `CntTreemap` e `CntFundamentalsBarChart` (V-09). Fecha 1.5.
 - [ ] 15b.2 "Dívida líquida" com as mesmas casas dos outros quadros do Raio-X. Com 15b.1, fecha 4.5.
@@ -247,6 +247,7 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 - [ ] 15b.5 `cnt_income_stairs.dart`: `CntMotion` no lugar de `Curves.easeOut` e `Curves.easeInOut` (DS-43). Fecha 13.5.
 - [ ] 15b.6 `CntSearchField`: variante sem borda, com o papel `command` de `CntTextStyles` (TM-25), com história e imagens. A barra de comandos volta ao campo liso (R-08).
 - [ ] 15b.7 `cume_moldura_test.dart`: aviso de conexão em todas as rotas, com tudo integrado. Fecha 15.7.
+- [ ] 15b.17 `CntFireProjectionChart` com `isMasked`: não escreve o ano da chegada nem desenha a meta (R-02). O componente está em `cnt_analytical_charts.dart`. A troca de `_MaskedProjection` na tela fica para depois da junção das frentes.
 
 ### Frente B, estado da carteira
 
@@ -259,14 +260,13 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 
 ### Frente C, telas
 
-- **Arquivos:** `lib/features/auth/presentation/**`, `lib/features/explore_fire_tax/presentation/**` (e o serviço de domínio novo de 15b.16), `lib/features/assets/**`, `lib/features/market_news/presentation/**`, `lib/shared/portfolio/portfolio_filters.dart`, `lib/core/widgets/cnt_analytical_charts.dart`, e os testes desses arquivos.
+- **Arquivos:** `lib/features/auth/presentation/**`, `lib/features/explore_fire_tax/presentation/**` (e o serviço de domínio novo de 15b.16), `lib/features/assets/**`, `lib/features/market_news/presentation/**`, `lib/shared/portfolio/portfolio_filters.dart`, e os testes desses arquivos.
 
 - [ ] 15b.12 Boas-vindas não aparecem com movimento reduzido (R-04): volta `&& !reduceMotion` a `greet`, em `auth_login_gate.dart`, e o teste.
 - [ ] 15b.13 DY e valor de mercado com duas casas na lista, nos fundos, nos filtros e no comparador do Explorar (R-06).
 - [ ] 15b.14 Detalhe da posição no Raio-X: colunas por `CntStatStrip.itemMax`, como no painel de Meus ativos (R-07).
 - [ ] 15b.15 Velas do Mercado: altura mínima de 540 com RSI ou MACD ligados, 460 sem (R-09).
 - [ ] 15b.16 Projeção e Magic Number da Independência saem do `build` (R-02, regra 7 de `AGENTS.md`). O resultado não muda: um teste compara os números antes e depois.
-- [ ] 15b.17 `CntFireProjectionChart` com `isMasked`: não escreve o ano da chegada nem desenha a meta (R-02). A tela deixa de usar `_MaskedProjection` se o componente passar a bastar.
 - [ ] 15b.18 Textos (R-03): "neste aparelho" em `account_preference_status.dart`; "Ativo" no menu Ordenar de Meus ativos (`position_insights.dart`); "Data-com" no filtro do calendário (`portfolio_filters.dart`).
 
 ## Onda 16. Fechamento
