@@ -55,13 +55,13 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Primeira dobra de Meus ativos", "Página com as margens do sistema", "Refluxo pela largura da área".
 - **Testes:** conferir `assets_bench_test.dart`, `assets_pricing_filter_test.dart`, `bench_positions_test.dart`, `kpi_list_alignment_test.dart`, `ux_portfolio_wave_test.dart`, `empty_wallet_actions_test.dart`. Nasce `cume_ativos_test.dart`.
 
-- [ ] 3.1 Margem de `CntPageScaffold.marginFor` e refluxo dos blocos do topo com `CntFlowGrid`.
-- [ ] 3.2 Valor principal fora de card, uma vez, antes dos indicadores (AT-01).
-- [ ] 3.3 Lista por classe: título "% da carteira" alinhado ao valor (defeito de `pendencias.md`) e demais lacunas AT da lista.
-- [ ] 3.4 Estados da página: carregando, falha, dado antigo com a hora, vazio.
-- [ ] 3.5 Vocabulário e formato das colunas. **Os nomes de queda dependem de V-04.**
-- [ ] 3.6 Topo sobre a Tabela, painel ao lado e classes abertas. **Dependem de M-02, M-03 e M-13:** os três cards viram uma linha com o valor, o painel fica em 480 e as classes de "Por classe" abrem todas.
-- [ ] 3.7 História da tela e `cume_ativos_test.dart` ativo, com a Tabela em 1200, 1440, 1920 e 2560.
+- [x] 3.1 Margem de `CntPageScaffold.marginFor` e refluxo dos blocos do topo com `CntFlowGrid`.
+- [x] 3.2 Valor principal fora de card, uma vez, antes dos indicadores (AT-01).
+- [x] 3.3 Lista por classe: título "% da carteira" alinhado ao valor (defeito de `pendencias.md`) e demais lacunas AT da lista.
+- [x] 3.4 Estados da página: carregando, falha, dado antigo com a hora, vazio.
+- [x] 3.5 Vocabulário e formato das colunas. **Os nomes de queda dependem de V-04.**
+- [x] 3.6 Topo sobre a Tabela, painel ao lado e classes abertas. **Dependem de M-02, M-03 e M-13:** os três cards viram uma linha com o valor, o painel fica em 480 e as classes de "Por classe" abrem todas.
+- [x] 3.7 História da tela e `cume_ativos_test.dart` ativo, com a Tabela em 1200, 1440, 1920 e 2560.
 
 ## Onda 4. Raio-X
 
