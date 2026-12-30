@@ -185,7 +185,7 @@ extension _Alerts on _ExploreViewState {
     final error = alerts.errorMessage;
     final loadError = _saveFailed || _deleteFailed ? null : error;
     final securities = ExploreListings.unique(catalog.allCatalogItems);
-    return Column(
+    final sections = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
@@ -257,6 +257,19 @@ extension _Alerts on _ExploreViewState {
                     ),
             ),
           ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpeningLine(
+          alertsLead(
+            active: alerts.watchingCount,
+            triggered: alerts.triggeredCount,
+          ),
+          loading: waiting,
+        ),
+        sections,
       ],
     );
   }

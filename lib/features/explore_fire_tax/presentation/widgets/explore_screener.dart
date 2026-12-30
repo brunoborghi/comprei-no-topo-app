@@ -1,14 +1,17 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_asset_list.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/opening_line.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'explore_asset_list.dart';
 
-/// Busca, filtros e a lista de ativos do catálogo.
+/// A frase de abertura, busca, filtros e a lista de ativos do catálogo.
 class ExploreScreener extends StatefulWidget {
   const ExploreScreener({
     super.key,
@@ -68,28 +71,25 @@ class _ExploreScreenerState extends State<ExploreScreener> {
   Widget build(BuildContext context) {
     final items = [...widget.items]
       ..sort((a, b) => _sort.compare(a, b, _ascending));
-    final count = items.length;
-    final summary = widget.loading && items.isEmpty
-        ? 'Buscando ativos…'
-        : widget.failed
-        ? 'Consulta indisponível'
-        : widget.hasMore
-        ? count == 1
-              ? '1 ativo carregado'
-              : '$count ativos carregados'
-        : count == 1
-        ? '1 ativo encontrado'
-        : '$count ativos encontrados';
+    final waiting = widget.loading && items.isEmpty;
+    CntReadout lead(int count) => exploreLead(
+      count: count,
+      sortedBy: _sort.inSentence,
+      hasMore: widget.hasMore,
+    );
     return CntSearchRegion(
       query: widget.query,
       children: [
+        OpeningLine(
+          // Sem busca nem filtro, a lista vazia já diz o que houve.
+          waiting || widget.failed || items.isEmpty && widget.onClear == null
+              ? CntReadout.none
+              : lead(items.length),
+          loading: waiting,
+          tallest: lead(999),
+        ),
         widget.toolbar,
         const SizedBox(height: CntSpace.x4),
-        Semantics(
-          liveRegion: true,
-          child: Text(summary, style: context.cntText.labelStrong),
-        ),
-        const SizedBox(height: CntSpace.x2),
         CntCardSurface(
           child: CntQueryPanel(
             loading: widget.loading,
