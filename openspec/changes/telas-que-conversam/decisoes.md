@@ -30,19 +30,16 @@ Respondidas pelo responsável em 30/12/2026, por questionário, depois de ver a 
 | T-24 | Carregando (Q-19) | Reservar a linha em todas as telas em que a frase é esperada. O Extrato continua com "Carregando extrato" |
 | T-25 | Lugar e largura dos caminhos (Q-20) | Logo depois dos indicadores, na largura de leitura, em todas as telas |
 | T-26 | Quebra de linha (Q-21) | Corrigido em `CntLeadLine`: valor, unidade e data não quebram, e a última linha não fica com uma palavra só |
+| T-27 | Extrato: tipos que só entravam no total (Q-22) | Uma parte só para eles, no fim: "e 3 outras", ou "e 1 outra". São bonificação, desdobramento, grupamento, amortização e taxa. As partes somam o total |
+| T-28 | Mercado: caminho acima do gráfico (Q-23) | A partir de 1200 px, "VALE3 está na sua carteira" fica ao lado da busca, na mesma linha, em `CntActionLink`. Abaixo disso, ou com texto ampliado que não caiba, continua a regra de T-25 |
+| T-29 | Independência no celular: repetir a frase junto dos parâmetros (Q-24) | Não repetir agora. Rever com o uso |
+| T-30 | Carregando: quantas linhas reservar (Q-25) | Manter uma linha. A altura da frase não é conhecida antes dos dados |
 
-T-07 a T-26 foram respondidas em 30/12/2026, por questionário, depois da conferência da onda 8.
+T-07 a T-26 foram respondidas em 30/12/2026, por questionário, depois da conferência da onda 8. T-27 a T-30, no mesmo dia: o responsável aceitou as recomendações de Q-22 a Q-25.
 
 ## Perguntas em aberto
 
-O executor não escolhe: registra aqui o que achou e segue.
-
-| # | Pergunta | Recomendação |
-|---|---|---|
-| Q-22 | Extrato: a frase conta compras, vendas, proventos, aportes, retiradas e o que falta receber. Bonificação, desdobramento, grupamento, amortização e taxa só entram no total, e com um deles a soma não fecha. Como nomear? | Uma parte só para eles, no fim: "e 3 outras" |
-| Q-23 | Mercado: o caminho "VALE3 está na sua carteira" subiu para depois da faixa de índices (T-25), acima do gráfico. Quando o ativo é da carteira, ele desce o gráfico em 105 px em 1440 por 900, que T-13 mandou deixar como estava. Vale a regra única mesmo assim? | Pôr o caminho ao lado da busca, na mesma linha, em tela larga |
-| Q-24 | Independência no celular: sem "Prazo estimado", quem ajusta os parâmetros não vê a resposta mudar, porque a frase está no topo. Repetir a frase junto dos parâmetros? | Não repetir agora. Rever com o uso |
-| Q-25 | Carregando: a tela reserva uma linha. No celular a frase ocupa duas ou três, e o conteúdo ainda desce quando ela chega. Reservar mais? | Manter uma linha: a altura da frase não é conhecida antes dos dados |
+Nenhuma.
 
 ### Achados da onda 8 sem decisão a tomar
 

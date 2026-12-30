@@ -1,3 +1,17 @@
+## MODIFIED Requirements
+
+### Requirement: Independência financeira começa pela resposta
+Independência financeira MUST abrir com a frase da chegada à meta e, em seguida, o patrimônio alvo e a renda passiva estimada, antes do gráfico e das premissas. O patrimônio alvo MUST NOT ser apresentado como o patrimônio atual da pessoa. As premissas MUST permanecer visíveis junto da projeção.
+
+#### Scenario: Meta alcançável no horizonte
+- **WHEN** a projeção alcança a meta dentro do horizonte
+- **THEN** a frase informa o ano da chegada
+- **AND** os indicadores iniciais mostram o patrimônio alvo com o percentual alcançado
+
+#### Scenario: Meta fora do horizonte
+- **WHEN** a projeção não alcança a meta no prazo escolhido
+- **THEN** a frase informa que a chegada fica depois do último ano projetado
+
 ## ADDED Requirements
 
 ### Requirement: Frase de abertura de Explorar
