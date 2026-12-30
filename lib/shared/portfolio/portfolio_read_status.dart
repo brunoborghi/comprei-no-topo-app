@@ -1,4 +1,3 @@
-import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
@@ -53,7 +52,7 @@ class PortfolioReadNotice extends StatelessWidget {
     final readAt = context.select<PortfolioFeed, DateTime?>(
       (feed) => feed.state.lastReadAt,
     );
-    final since = readAt == null ? null : CntFormat.dateTimeBr(readAt);
+    final since = readAt == null ? null : CntOfflineNotice.stamp(readAt);
     if (!ConnectionScope.offlineOf(context)) {
       return PortfolioReadFailure(stale: true, staleSince: since);
     }
