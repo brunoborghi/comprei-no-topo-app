@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,11 +131,66 @@ void main() {
       await inspect(tester, find.byType(BarChart), [
         'Jan/26',
         'Recebido',
-        'Anunciado',
+        'A receber',
         'Estimado',
       ]);
     },
   );
+
+  testWidgets('o que falta receber se chama "A receber" (V-01)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        const SingleChildScrollView(
+          child: Column(
+            children: [
+              CntStackedDividendsChart(
+                height: 200,
+                data: [
+                  MonthlyDividendBarPoint(
+                    monthLabel: 'Jan/26',
+                    received: 120,
+                    announced: 30,
+                    estimated: 0,
+                  ),
+                ],
+                isMasked: false,
+              ),
+              CntAnnualDividendsChart(
+                height: 200,
+                data: [
+                  AnnualDividendBarPoint(
+                    yearLabel: '2026',
+                    acoesBr: 120,
+                    fiis: 0,
+                    stocksEua: 0,
+                    expected: 30,
+                    partial: true,
+                  ),
+                ],
+                isMasked: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    List<String> names(Type chart) => [
+      for (final series
+          in tester
+              .widget<CntChartFrame>(
+                find.descendant(
+                  of: find.byType(chart),
+                  matching: find.byType(CntChartFrame),
+                ),
+              )
+              .series)
+        series.label,
+    ];
+    expect(names(CntStackedDividendsChart), ['Recebido', 'A receber']);
+    expect(names(CntAnnualDividendsChart), ['Recebido', 'A receber']);
+  });
 
   testWidgets('sparkline positiva e negativa pintam preenchimento', (
     tester,

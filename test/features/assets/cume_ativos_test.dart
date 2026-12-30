@@ -224,6 +224,14 @@ void main() {
     expect(find.text('Filtros').hitTestable(), findsNothing);
   });
 
+  testWidgets('A falha fica no meio, com título grande', (tester) async {
+    for (final width in cumeWidths) {
+      await open(tester, _named(_list, 'Falha'), width: width);
+      expectPageFailure(tester, '$width');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('Dado antigo diz a hora, antes do valor, nas duas larguras', (
     tester,
   ) async {

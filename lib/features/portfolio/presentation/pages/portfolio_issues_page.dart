@@ -6,7 +6,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
@@ -54,7 +53,6 @@ class PortfolioIssuesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final masked = context.select<PrivacyCubit, bool>((p) => p.state);
     return BlocBuilder<PortfolioBloc, PortfolioState>(
       buildWhen: (a, b) =>
           a.snapshot != b.snapshot ||
@@ -73,7 +71,6 @@ class PortfolioIssuesPage extends StatelessWidget {
             state.transactionStatus == PortfolioTransactionStatus.uncertain;
         if (empty && state.pending && !uncertain) {
           return const CntPageScaffold(
-            fill: true,
             notice: CntOfflineNotice(),
             status: CntPageStatus.loading,
             loading: Align(
@@ -88,7 +85,6 @@ class PortfolioIssuesPage extends StatelessWidget {
           data: data,
           failed: state.unavailable,
           uncertain: uncertain,
-          masked: masked,
         );
       },
     );
@@ -101,11 +97,10 @@ class IssuesView extends StatelessWidget {
     required this.data,
     this.failed = false,
     this.uncertain = false,
-    this.masked = false,
   });
   final PortfolioSnapshot data;
 
-  final bool failed, uncertain, masked;
+  final bool failed, uncertain;
 
   void _retry(BuildContext context) => context.read<PortfolioRefresh>().retry(
     context.read<PortfolioFeed>().state,
@@ -122,7 +117,6 @@ class IssuesView extends StatelessWidget {
         groups.isEmpty;
     if (failed && empty) {
       return CntPageScaffold(
-        fill: true,
         status: CntPageStatus.error,
         error: CntLoadFailure(
           subject: 'a carteira',
@@ -212,7 +206,6 @@ class IssuesView extends StatelessWidget {
         MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return CntPageScaffold(
-      fill: true,
       notice: PortfolioReadNotice(failed: failed),
       body: [?main, if (!beside) ?updates],
       aside: beside ? [updates] : const [],
@@ -222,8 +215,8 @@ class IssuesView extends StatelessWidget {
             title: 'Histórico de rentabilidade',
             collapsible: true,
             initiallyExpanded: false,
-            // O histórico tem o próprio estado para valores ocultos.
-            child: ManagementReturnsTable(window: daily, masked: masked),
+            // Só percentuais: continua à vista com os valores ocultos.
+            child: ManagementReturnsTable(window: daily),
           ),
       ],
     );

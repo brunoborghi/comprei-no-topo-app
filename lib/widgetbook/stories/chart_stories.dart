@@ -126,7 +126,7 @@ final chartStories = <CatalogStory>[
   CatalogStory(
     'CntStackedDividendsChart',
     StoryFamily.charts,
-    'Proventos do ano por mês: o recebido cheio e o previsto hachurado.\n'
+    'Proventos do ano por mês: o recebido cheio e o que falta receber hachurado.\n'
         'O toque num mês abre o extrato dele.',
     (context) => [
       ..._samples(context, ChartCase.monthly),

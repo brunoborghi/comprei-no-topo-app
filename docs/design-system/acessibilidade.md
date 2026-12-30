@@ -95,7 +95,7 @@ Resultado: `ok`, `falha` ou vazio quando não executado.
 
 | Passo | Esperado | Automático | Leitor real | Resultado |
 |---|---|---|---|---|
-| Barras por mês | Mês, recebido e previsto numa frase. Enter abre o Extrato do mês | Componente | Sim | |
+| Barras por mês | Mês, recebido e a receber numa frase. Enter abre o Extrato do mês | Componente | Sim | |
 | Mapa anual | Setas andam na grade. Cada célula diz ativo, mês e valor | Componente (`cnt_cell_charts_test`) | Sim | |
 | Faixa de meses de pagamento | Uma frase com os meses, e não doze letras | Componente (`cnt_new_charts_a_test`) | Sim | |
 | Extrato: filtrar | A nova contagem é anunciada | Não | Sim | |
@@ -114,7 +114,7 @@ Resultado: `ok`, `falha` ou vazio quando não executado.
 |---|---|---|---|---|
 | Preço que se atualiza | Não é lido a cada 15 s | Não | Sim | |
 | Faixa de controles | Período, tipo, indicadores e ferramentas com nome e estado | Parcial | Sim | |
-| Velas por teclado | A faixa acima do gráfico traz a última vela em texto. O quadro das velas não tem leitura própria | Não | Sim | |
+| Velas por teclado | A faixa acima do gráfico traz a última vela em texto. O quadro das velas tem um resumo: ativo, período, último preço, variação e extremos. Não há leitura vela a vela. Ctrl com a roda amplia, e Esc sai da tela cheia | Resumo (`cume_mercado_test`) | Sim | |
 | Notícia | O link diz que abre fora do app | Não | Sim | |
 
 ### Explorar e Independência financeira

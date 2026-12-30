@@ -10,6 +10,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -17,6 +18,9 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_lens_blocks.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_lens_cards.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_wealth_card.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,18 +97,23 @@ Future<({LensCubit? lens, PrivacyCubit privacy})> _open(
   return (lens: lens, privacy: privacy);
 }
 
-/// Os blocos, de cima para baixo.
+/// Os blocos, na ordem de leitura.
 List<OverviewBlock> _shown(WidgetTester tester) {
   final found = [
     for (final block in OverviewBlock.values)
       if (find.byKey(ValueKey(block)).evaluate().isNotEmpty) block,
   ];
   double top(OverviewBlock b) => tester.getTopLeft(find.byKey(ValueKey(b))).dy;
-  return found..sort((a, b) => top(a).compareTo(top(b)));
+  double left(OverviewBlock b) => tester.getTopLeft(find.byKey(ValueKey(b))).dx;
+  // De cima para baixo e, na mesma linha, da esquerda para a direita.
+  return found..sort((a, b) {
+    final row = top(a).compareTo(top(b));
+    return row != 0 ? row : left(a).compareTo(left(b));
+  });
 }
 
 void main() {
-  for (final width in [390.0, 800.0, 1440.0]) {
+  for (final width in [390.0, 800.0, 1440.0, 2560.0]) {
     testWidgets('cada lente tem a sua ordem e todos os blocos · $width', (
       tester,
     ) async {
@@ -119,6 +128,31 @@ void main() {
       }
     });
   }
+
+  test('a ordem de cada visão', () {
+    expect(OverviewBlock.order(CntLens.business), const [
+      OverviewBlock.monthlyIncome,
+      OverviewBlock.income,
+      OverviewBlock.health,
+      OverviewBlock.allocation,
+      OverviewBlock.positions,
+      OverviewBlock.returns,
+      OverviewBlock.riskReturn,
+      OverviewBlock.monthlyReturns,
+      OverviewBlock.contribution,
+    ]);
+    expect(OverviewBlock.order(CntLens.price), const [
+      OverviewBlock.returns,
+      OverviewBlock.monthlyReturns,
+      OverviewBlock.riskReturn,
+      OverviewBlock.contribution,
+      OverviewBlock.allocation,
+      OverviewBlock.monthlyIncome,
+      OverviewBlock.health,
+      OverviewBlock.income,
+      OverviewBlock.positions,
+    ]);
+  });
 
   testWidgets('sem LensCubit vale a lente Negócio', (tester) async {
     await _open(tester, withLens: false);
@@ -289,4 +323,71 @@ void main() {
       }
     });
   }
+
+  testWidgets('rolar move os blocos sem pintar, e o realce pinta só o bloco', (
+    tester,
+  ) async {
+    await _open(tester, width: 2560);
+    final painted = <RenderParagraph>{};
+    // Zerado aqui dentro: o teste confere as variáveis de depuração no fim.
+    Future<void> watch(Future<void> Function() act) async {
+      painted.clear();
+      debugOnProfilePaint = (object) {
+        if (object is RenderParagraph) painted.add(object);
+      };
+      try {
+        await act();
+      } finally {
+        debugOnProfilePaint = null;
+      }
+    }
+
+    Iterable<RenderParagraph> textsOf(Finder block) => tester
+        .renderObjectList(
+          find.descendant(of: block, matching: find.byType(RichText)),
+        )
+        .cast<RenderParagraph>();
+
+    final positions = find.byKey(const ValueKey(OverviewBlock.positions));
+    final blocks = [
+      find.byType(OverviewWealthCard),
+      find.byType(ExecutiveKpiStrip),
+      find.byType(OperationalTriad),
+      find.byKey(const ValueKey('market')),
+      positions,
+      for (final block in OverviewBlock.values)
+        if (block != OverviewBlock.positions) find.byKey(ValueKey(block)),
+    ];
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    await watch(() async {
+      position.jumpTo(40);
+      await tester.pump();
+    });
+    for (final block in blocks) {
+      expect(textsOf(block), isNotEmpty);
+      expect(painted.intersection(textsOf(block).toSet()), isEmpty);
+    }
+
+    // Uma linha das posições muda de fundo sob o ponteiro.
+    final row = find.descendant(
+      of: positions,
+      matching: find.byType(CntDataRow),
+    );
+    await tester.ensureVisible(row.first);
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await watch(() async {
+      await mouse.moveTo(tester.getCenter(row.first));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    });
+    expect(painted, isNotEmpty);
+    for (final block in blocks.where((block) => block != positions)) {
+      expect(painted.intersection(textsOf(block).toSet()), isEmpty);
+    }
+  });
 }

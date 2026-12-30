@@ -212,7 +212,6 @@ class _Waiting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CntPageScaffold(
-    fill: true,
     tabs: tabs,
     notice: notice,
     body: [const JourneyHeader(), child],

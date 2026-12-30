@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -54,6 +55,40 @@ void main() {
         tester.getSize(find.byElementPredicate((e) => e == metric)).width,
         lessThanOrEqualTo(CntStatStrip.itemMax),
       );
+    }
+  });
+
+  testWidgets('a falha do Extrato fica no meio, com título grande', (
+    tester,
+  ) async {
+    for (final width in cumeWidths) {
+      final at = (width: width, scale: 1.0, dark: true, masked: false);
+      await showCume(
+        tester,
+        const DividendsSample(
+          DividendsSampleView.statement,
+          DividendsSampleState.failed,
+        ),
+        at,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expectPageFailure(tester, '$width');
+      await tester.pumpWidget(const SizedBox());
+      // Em Proventos as abas continuam à vista, e o título é o de seção.
+      await showCume(
+        tester,
+        const DividendsSample(
+          DividendsSampleView.analysis,
+          DividendsSampleState.failed,
+        ),
+        at,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        tester.widget<CntStateLayout>(find.byType(CntStateLayout)).size,
+        CntStateSize.section,
+      );
+      await tester.pumpWidget(const SizedBox());
     }
   });
 

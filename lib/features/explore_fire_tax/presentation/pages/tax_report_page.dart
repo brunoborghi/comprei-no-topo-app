@@ -35,6 +35,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/pagination/cnt_paged_collection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
@@ -464,7 +465,6 @@ class _ReportState extends State<_Report> {
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
     return CntPageScaffold(
-      fill: true,
       notice: CntOfflineNotice(onRetry: refresh),
       lead: [
         if (context.findAncestorWidgetOfExactType<AppShell>() == null)

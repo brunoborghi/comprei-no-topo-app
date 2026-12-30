@@ -37,6 +37,7 @@ const riscoScreens = <ScreenStory>[
     ScreenState('Dado antigo', _stale),
     ScreenState('Notas sem confirmação', _notesFailure),
     ScreenState('Notas deste aparelho', _notesLegacy),
+    ScreenState('Notas em edição', _notesEditing),
     ScreenState('Sem conexão', _offline),
     ScreenState('Dado antigo sem conexão', _staleOffline),
     ScreenState('Falha sem conexão', _failureOffline),
@@ -60,6 +61,7 @@ Widget _notesFailure(BuildContext _) =>
     const CatalogRiskPage(notes: CatalogNotes.unavailable);
 Widget _notesLegacy(BuildContext _) =>
     const CatalogRiskPage(notes: CatalogNotes.legacy);
+Widget _notesEditing(BuildContext _) => const CatalogRiskPage(editing: true);
 Widget _offline(BuildContext _) => const ConnectionScope(
   signal: FixedConnection(offline: true),
   child: CatalogRiskPage(),
@@ -84,11 +86,15 @@ class CatalogRiskPage extends StatefulWidget {
     this.at = CatalogRiskState.ready,
     this.notes = CatalogNotes.confirmed,
     this.openTargets = false,
+    this.editing = false,
   });
 
   final CatalogRiskState at;
   final CatalogNotes notes;
   final bool openTargets;
+
+  /// Uma nota já mudou: as ações ficam no rodapé da aba "Notas por ativo".
+  final bool editing;
 
   @override
   State<CatalogRiskPage> createState() => _CatalogRiskPageState();
@@ -104,12 +110,19 @@ class _CatalogRiskPageState extends State<CatalogRiskPage> {
     if (getIt.isRegistered<RiskCerradoBloc>()) {
       unawaited(Future.value(getIt.unregister<RiskCerradoBloc>()));
     }
-    getIt.registerFactory<RiskCerradoBloc>(
-      () => RiskCerradoBloc(
+    getIt.registerFactory<RiskCerradoBloc>(() {
+      final bloc = RiskCerradoBloc(
         const RiskCerradoService(),
         _CatalogNotes(widget.notes),
-      ),
-    );
+      );
+      if (widget.editing) {
+        // A nota só vale depois que a página entrega a carteira ao bloc.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!bloc.isClosed) bloc.add(const CerradoNoteEdited('ITSA4', 7));
+        });
+      }
+      return bloc;
+    });
   }
 
   @override

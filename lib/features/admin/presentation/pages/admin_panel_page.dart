@@ -23,7 +23,6 @@ class AdminPanelPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CntPageScaffold(
-    fill: true,
     notice: CntOfflineNotice(
       onRetry: access == AdminAccess.allowed
           ? () => context.read<ApiHealthCubit>().checkHealth()

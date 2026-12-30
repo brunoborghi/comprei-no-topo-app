@@ -45,7 +45,24 @@
 
   <title>Comprei no Topo</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- As fontes da abertura, dos mesmos arquivos que o app usa. -->
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="assets/assets/fonts/BricolageGrotesque-Variable.ttf">
+  <link rel="preload" as="font" type="font/ttf" crossorigin href="assets/assets/fonts/IBMPlexSans-Medium.ttf">
   <style>
+    @font-face {
+      font-family: "Bricolage Grotesque";
+      src: url("assets/assets/fonts/BricolageGrotesque-Variable.ttf") format("truetype");
+      font-weight: 400 800;
+      font-stretch: 96% 100%;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      src: url("assets/assets/fonts/IBMPlexSans-Medium.ttf") format("truetype");
+      font-weight: 500;
+      font-display: block;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -73,19 +90,38 @@
     }
     .cnt-brand-wrap { padding: 24px; }
     .cnt-brand-wrap svg { display: block; margin: auto; }
+    /* Os papéis pageTitle e label de CntTextStyles. Um teste compara os dois:
+       test/core/theme/web_preloader_typography_test.dart. */
     .cnt-wordmark {
       margin-top: 16px;
-      font-size: 22px;
-      line-height: 29px;
-      font-weight: 600;
-      letter-spacing: -0.25px;
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      font-optical-sizing: none;
+      font-variation-settings: "wght" 650, "opsz" 24, "wdth" 100;
     }
     .cnt-status {
       margin-top: 12px;
+      font-family: "IBM Plex Sans", sans-serif;
       font-size: 13px;
-      line-height: 17px;
+      line-height: 1.35;
+      font-weight: 500;
+      letter-spacing: 0;
       color: #B9BAC2;
     }
+    @media (width < 768px) {
+      .cnt-wordmark {
+        font-size: 22px;
+        font-variation-settings: "wght" 650, "opsz" 22, "wdth" 100;
+      }
+      .cnt-status { font-size: 14px; }
+    }
+    /* font-display: block só espera 3 s. Em rede lenta o texto apareceria na
+       fonte do sistema e trocaria depois: ele espera as fontes, ou a falha. */
+    html:not(.cnt-fonts) .cnt-wordmark,
+    html:not(.cnt-fonts) .cnt-status { visibility: hidden; }
     html.cnt-light, html.cnt-light body, html.cnt-light #cnt-preloader {
       background-color: #F5F5F8;
       color: #1A1A21;
@@ -176,6 +212,15 @@
           if (themeMeta) themeMeta.setAttribute('content', '#F5F5F8');
         }
       } catch (_) {}
+      function showText() {
+        document.documentElement.classList.add('cnt-fonts');
+      }
+      try {
+        Promise.all([
+          document.fonts.load('650 24px "Bricolage Grotesque"'),
+          document.fonts.load('500 13px "IBM Plex Sans"')
+        ]).then(showText, showText);
+      } catch (_) { showText(); }
       var removed = false;
       function dismissPreloader() {
         if (removed) return;

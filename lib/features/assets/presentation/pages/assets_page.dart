@@ -310,9 +310,10 @@ class _AssetsPageState extends State<AssetsPage> {
     final loading = walletEmpty && readState.pending && !readState.unavailable;
     if (walletEmpty && !loading) {
       if (readState.unavailable) {
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(margin),
-          child: const PortfolioReadFailure(),
+        return const CntPageScaffold(
+          status: CntPageStatus.error,
+          error: PortfolioReadFailure(size: CntStateSize.page),
+          body: [],
         );
       }
       if (readState.snapshot.transactions.isNotEmpty ||

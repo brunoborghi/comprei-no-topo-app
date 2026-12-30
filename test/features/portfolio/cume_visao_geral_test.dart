@@ -4,9 +4,12 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
@@ -17,6 +20,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_lens_blocks.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_lens_cards.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_wealth_card.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/visao_geral.dart';
@@ -176,12 +180,16 @@ void main() {
     }
   }
 
-  testWidgets('os pares dividem a linha a partir de 720 por gráfico', (
+  testWidgets('os pares dividem a linha a partir da largura de cada par', (
     tester,
   ) async {
     const pairs = {
-      CntLens.price: [(OverviewBlock.monthlyReturns, OverviewBlock.riskReturn)],
+      CntLens.price: [
+        (OverviewBlock.monthlyReturns, OverviewBlock.riskReturn),
+        (OverviewBlock.health, OverviewBlock.income),
+      ],
       CntLens.business: [
+        (OverviewBlock.income, OverviewBlock.health),
         (OverviewBlock.returns, OverviewBlock.riskReturn),
         (OverviewBlock.monthlyReturns, OverviewBlock.contribution),
       ],
@@ -198,15 +206,203 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         for (final (left, right) in pairs[lens]!) {
           final a = _of(tester, left), b = _of(tester, right);
-          if (width < 1920) {
+          // As faixas de indicadores só com os nomes inteiros.
+          if (width < (left.isChart ? 1920 : 2560)) {
             expect(b.top, greaterThan(a.bottom), reason: '$left em $width');
           } else {
             expect((b.top, b.height), (a.top, a.height), reason: '$left');
             expect(b.left, greaterThan(a.right));
+            expect(a.width, moreOrLessEquals(b.width));
           }
         }
       }
     }
+  });
+
+  testWidgets('Renda passiva e Risco enchem a linha em 2560', (tester) async {
+    for (final lens in CntLens.values) {
+      await tester.pumpWidget(const SizedBox());
+      await showCume(tester, _app(const AppPortfolioOverview(), lens: lens), (
+        width: 2560,
+        scale: 1,
+        dark: true,
+        masked: false,
+      ));
+      await tester.pump(const Duration(seconds: 2));
+      final page = tester.getRect(find.byType(OverviewLensBlocks).last);
+      final cards = [
+        _of(tester, OverviewBlock.income),
+        _of(tester, OverviewBlock.health),
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      expect(cards.first.left, page.left);
+      expect(cards.last.right, moreOrLessEquals(page.right));
+      for (final block in [OverviewBlock.income, OverviewBlock.health]) {
+        final card = find.byKey(ValueKey(block));
+        final metrics = find.descendant(
+          of: card,
+          matching: find.byType(CntMetric),
+        );
+        // Uma linha só, com os indicadores até o fim do card.
+        final rects = [
+          for (var i = 0; i < metrics.evaluate().length; i++)
+            tester.getRect(metrics.at(i)),
+        ];
+        expect({for (final rect in rects) rect.top}, hasLength(1));
+        expect(
+          tester.getRect(card).right - rects.last.right,
+          lessThan(CntSpace.x5 + CntSpace.x6 + 1),
+          reason: '$block em ${lens.label}',
+        );
+      }
+    }
+  });
+
+  /// Os indicadores numa linha só, com o nome inteiro, e a ação ao lado do título.
+  bool whole(WidgetTester tester, Finder card) {
+    Finder inside(Finder what) => find.descendant(of: card, matching: what);
+    final metrics = inside(find.byType(CntMetric));
+    final tops = {
+      for (var i = 0; i < metrics.evaluate().length; i++)
+        tester.getRect(metrics.at(i)).top,
+    };
+    final title = tester
+        .widget<CntSectionCard>(inside(find.byType(CntSectionCard)))
+        .title!;
+    final heading = tester.getRect(inside(find.text(title)));
+    final action = tester.getRect(inside(find.byType(CntActionLink)));
+    return tops.length == 1 &&
+        tester
+            .widgetList<CntMetric>(metrics)
+            .every((m) => inside(find.text(m.label)).evaluate().isNotEmpty) &&
+        action.top < heading.bottom &&
+        heading.top < action.bottom;
+  }
+
+  testWidgets('o mínimo do par é o menor card que mostra tudo', (tester) async {
+    const at = (width: 2560.0, scale: 1.0, dark: true, masked: false);
+    for (final lens in CntLens.values) {
+      await tester.pumpWidget(const SizedBox());
+      await showCume(
+        tester,
+        _app(const AppPortfolioOverview(), lens: lens),
+        at,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final cards = [
+        tester.widget(find.byType(OverviewIncomeCard)),
+        tester.widget(find.byType(PortfolioHealthRiskCard)),
+      ];
+      const key = ValueKey('card');
+      var widest = 0.0;
+      for (final card in cards) {
+        Future<bool> fits(double width) async {
+          final alone = Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(key: key, width: width, child: card),
+          );
+          await showCume(tester, _app(alone, lens: lens), at);
+          await tester.pump(const Duration(seconds: 1));
+          return whole(tester, find.byKey(key));
+        }
+
+        var low = 480.0, high = 1400.0;
+        expect(await fits(low), isFalse);
+        expect(await fits(high), isTrue);
+        while (high - low > 1) {
+          final middle = ((low + high) / 2).roundToDouble();
+          await fits(middle) ? high = middle : low = middle;
+        }
+        if (high > widest) widest = high;
+      }
+      expect(OverviewBlock.stripWidth(lens), (widest / 8).ceil() * 8);
+    }
+  });
+
+  testWidgets('Renda passiva e Risco só ficam lado a lado inteiros', (
+    tester,
+  ) async {
+    // Com a barra lateral aberta.
+    const around = CntSize.sidebar + 2 * CntSpace.x8;
+    for (final lens in CntLens.values) {
+      final first = 2 * OverviewBlock.stripWidth(lens) + CntSpace.x8 + around;
+      for (final (width, scale) in [
+        (1920.0, 1.0),
+        (first - 1, 1.0),
+        (first, 1.0),
+        (2560.0, 1.0),
+        (2560.0, 1.3),
+        (2560.0, 1.5),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await showCume(tester, _app(const AppPortfolioOverview(), lens: lens), (
+          width: width,
+          scale: scale,
+          dark: true,
+          masked: false,
+        ));
+        await tester.pump(const Duration(seconds: 2));
+        final beside =
+            _of(tester, OverviewBlock.income).top ==
+            _of(tester, OverviewBlock.health).top;
+        final reason = '${lens.label} em $width, texto $scale';
+        expect(beside, switch (scale) {
+          1.0 => width >= first,
+          1.3 => lens == CntLens.business,
+          _ => false,
+        }, reason: reason);
+        if (!beside) continue;
+        for (final block in [OverviewBlock.income, OverviewBlock.health]) {
+          final card = find.byKey(ValueKey(block));
+          expect(whole(tester, card), isTrue, reason: '$block, $reason');
+        }
+      }
+    }
+  });
+
+  testWidgets('Proventos a receber aparece sem legenda repetida', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final summary = const PortfolioValuationService().computeSummary(_snapshot);
+    await showCume(
+      tester,
+      _app(
+        SingleChildScrollView(
+          child: ExecutiveKpiStrip(
+            summary: summary,
+            assetCount: _snapshot.assets.length,
+            announcedOnly: true,
+          ),
+        ),
+      ),
+      (width: 2560, scale: 1, dark: true, masked: false),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Proventos a receber'), findsOneWidget);
+    expect(find.text('A receber'), findsNothing);
+    // O nome e o valor continuam na leitura falada.
+    final metric = find.ancestor(
+      of: find.text('Proventos a receber'),
+      matching: find.byType(CntMetric),
+    );
+    expect(
+      find.descendant(
+        of: metric,
+        matching: find.bySemanticsLabel(
+          RegExp(r'Proventos a receber\s.*reais'),
+        ),
+      ),
+      findsWidgets,
+    );
+    expect(
+      tester
+          .widget<CntAmount>(
+            find.descendant(of: metric, matching: find.byType(CntAmount)),
+          )
+          .value,
+      summary.projectedAnnualDividendsBrl,
+    );
+    semantics.dispose();
   });
 
   testWidgets('alargar a janela mantém período, estado e desenho', (

@@ -33,7 +33,7 @@ class _FireIncome extends StatelessWidget {
             children: [
               for (final (label, value) in [
                 ('Recebido em 12 meses', received),
-                ('Anunciado a receber', announced),
+                ('A receber', announced),
               ])
                 CntMetric(
                   label: label,
@@ -45,7 +45,10 @@ class _FireIncome extends StatelessWidget {
                 ),
             ],
           ),
-          Text('Anunciados não entram no saldo inicial.', style: t.caption),
+          Text(
+            'Proventos a receber não entram no saldo inicial.',
+            style: t.caption,
+          ),
           Wrap(
             spacing: CntSpace.x2,
             children: [
@@ -108,7 +111,7 @@ class _FireIncomeDetails extends StatelessWidget {
             ],
           ),
         Text(
-          'Os valores anunciados são separados dos recebidos.',
+          'Os valores a receber são separados dos recebidos.',
           style: context.cntText.body,
         ),
       ],

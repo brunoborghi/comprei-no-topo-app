@@ -70,7 +70,7 @@ void main() {
     );
     expect(
       monthsSentence({3}, {3, 9, 13}),
-      'Paga em março. Previsto para setembro',
+      'Paga em março. A receber em setembro',
     );
     expect(monthsSentence({}, {}), 'Sem pagamento no ano');
     expect(monthStep(10, 9), 1);

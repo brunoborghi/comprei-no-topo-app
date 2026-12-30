@@ -132,7 +132,6 @@ class _JourneyContentState extends State<JourneyContent>
   Widget build(BuildContext context) {
     final tab = _tab, gap = context.cntDensity.sectionGap;
     return CntPageScaffold(
-      fill: true,
       controller: _scroll,
       tabs: JourneyTabBar(
         key: _bar,

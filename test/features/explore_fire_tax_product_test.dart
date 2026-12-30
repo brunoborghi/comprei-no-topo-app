@@ -627,7 +627,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('fixture'), findsOneWidget);
           expect(find.textContaining('Recebido em 12 meses'), findsOneWidget);
-          expect(find.textContaining('Anunciado a receber'), findsOneWidget);
+          expect(find.text('A receber'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );

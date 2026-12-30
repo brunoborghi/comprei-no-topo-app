@@ -43,7 +43,7 @@ Map<String, Object> designTokens() {
   final base = {'dark': CntColors.dark, 'light': CntColors.light};
   final font = File(displayFontAsset).readAsBytesSync();
   return {
-    'version': '4.0.0',
+    'version': '5.0.0',
     'identity': {
       'name': 'Cume',
       'displayFamily': 'Bricolage Grotesque',

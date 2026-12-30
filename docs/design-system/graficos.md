@@ -189,17 +189,17 @@ Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [ass
 | | |
 |---|---|
 | Barras | Empilhadas por classe, na ordem da tabela, com vão de 2 px. Raio 4 só no topo da pilha |
-| Previsto | Mesma cor, com hachura a 45°. Fica acima do recebido na pilha |
+| A receber | Mesma cor, com hachura a 45°. Fica acima do recebido na pilha |
 | Mês atual | Rótulo do eixo em `textPrimary` de peso 600 |
 | Média | Linha tracejada 3-3 em `textTertiary` com o rótulo "Média R$ 1.240" à direita |
-| Leitura | Total do mês em foco, recebido e previsto separados |
+| Leitura | Total do mês em foco, recebido e a receber separados. Se houver estimativa na soma, ela se chama "Previsto" |
 | Toque | Abre o Extrato do mês. O tooltip avisa |
 | Foco | As outras barras vão a 35%. Uma marca de 2 px sob a barra em foco |
 | Antes | Previsto em cinza, gradiente para branco, faixa em gradiente na seleção |
 
 ### 3.5 Proventos por ano (`CntAnnualDividendsChart`)
 
-Barras simples em `primary`, valor no topo de cada barra (são poucas). O ano corrente tem a parte recebida cheia e a parte prevista hachurada. Sobre cada barra, a partir da segunda, um `CntDelta` na variante `inline` com o crescimento sobre o ano anterior.
+Barras simples em `primary`, valor no topo de cada barra (são poucas). O ano corrente tem a parte recebida cheia e a parte a receber hachurada. Sobre cada barra, a partir da segunda, um `CntDelta` na variante `inline` com o crescimento sobre o ano anterior.
 
 ### 3.6 Comparativo mensal (`CntMonthlyComparisonBarChart`)
 
@@ -207,7 +207,7 @@ Duas barras por mês: ano escolhido em `primary`, ano de comparação em `primar
 
 ### 3.7 Indicadores comparados (`CntFundamentalsBarChart`)
 
-Barras agrupadas por indicador, uma cor por ativo (na ordem de classes, começando em `primary`), até quatro ativos. Valor no topo. Indicador sem dado mostra um traço curto na base e "s/d" em `caption`. No Raio-X, a variante de série temporal (receita e lucro em cinco anos) usa barras para o primeiro e linha com pontos para o segundo, no mesmo eixo só quando a unidade é a mesma.
+Barras agrupadas por indicador, uma cor por ativo (na ordem de classes, começando em `primary`), até quatro ativos. Valor no topo. Indicador sem dado mostra um traço curto na base e "—" em `caption`. No Raio-X, a variante de série temporal (receita e lucro em cinco anos) usa barras para o primeiro e linha com pontos para o segundo, no mesmo eixo só quando a unidade é a mesma.
 
 ### 3.8 Projeção de independência (`CntFireProjectionChart`)
 
@@ -221,6 +221,8 @@ Barras agrupadas por indicador, uma cor por ativo (na ordem de classes, começan
 | Hoje | Linha vertical fina no início, com "Hoje" |
 | Tudo é projeção | A linha da base é toda tracejada. Não há trecho realizado neste gráfico |
 | Leitura | Saldo do ano em foco nos três cenários |
+| Escala | Parte do zero com os valores à vista |
+| Valores ocultos | Só a forma das curvas. Saem a meta, a chegada e a frase do leitor de tela, porque o prazo revela o tamanho da carteira. A escala não parte do zero: do zero, a altura da curva e a porcentagem alcançada permitiriam estimar o ano da chegada |
 | Antes | Três linhas de cores diferentes, sem relação visual entre si |
 
 ### 3.9 Curva de juros (`CntYieldCurveChart`)
@@ -264,7 +266,7 @@ Barra única de 100%, altura 12, raio `pill`, vão de 2 px, na ordem das classes
 
 | | |
 |---|---|
-| Desenho | Uma linha por classe. Eixo central na meta. Barra para a direita quando a classe está acima da meta, para a esquerda quando está abaixo |
+| Desenho | Uma linha por classe. Eixo central na meta. O nome da medida é "Desvio da meta": o título padrão é "Desvio da meta por classe", e a coluna da tabela de dados, "Desvio". Barra para a direita quando a classe está acima da meta, para a esquerda quando está abaixo |
 | Cor | Escala `diverging`: violeta acima, turquesa abaixo. Estar acima ou abaixo não é bom nem ruim, então não se usa verde e rosa |
 | Tolerância | Faixa central em `elevated` com a margem aceita (padrão de 2 p.p.). Barra dentro da faixa fica em `textTertiary` e a classe recebe "Na meta" |
 | Rótulos | À esquerda, a classe com seu ponto de cor. Na ponta da barra, o desvio em p.p. À direita, atual e meta ("18% de 25%") |
@@ -281,8 +283,9 @@ Barra única de 100%, altura 12, raio `pill`, vão de 2 px, na ordem das classes
 | Desenho | Grade quadrada. Só o triângulo inferior, sem a diagonal: a metade de cima repete a de baixo |
 | Cor | Escala `diverging`: violeta para correlação positiva, turquesa para negativa, neutro em zero |
 | Número | Em cada célula, com duas casas, na tinta escolhida por contraste. Abaixo de 36 px de célula, o número some e fica só no foco |
-| Foco | A célula ganha contorno `primary` de 2 px, a linha e a coluna são realçadas nos cabeçalhos e a leitura diz "FIIs e Ações BR andam juntos na maior parte do tempo (0,72)" |
+| Foco | A célula ganha contorno `primary` de 2 px, a linha e a coluna são realçadas nos cabeçalhos e a frase do par diz "FIIs e Ações BR andam juntos na maior parte do tempo (0,72)" |
 | Frase | A leitura traduz o número: acima de 0,7 "andam juntos", de 0,3 a 0,7 "têm alguma relação", de −0,3 a 0,3 "são independentes", abaixo "andam em sentidos opostos" |
+| Onde a frase aparece | Num quadro flutuante ao lado da célula em foco, no ponteiro, no toque e no teclado. Sem célula em foco, não aparece nem reserva altura. Com "Mostrar leitura dos gráficos" ligada, fica acima da grade, também em repouso, com a altura da maior frase. O leitor de tela a recebe sempre |
 | Legenda | `CntLegend` em escala, de −1 a +1 |
 | Celular | Rolagem horizontal com a primeira coluna presa, ou a variante `list`: lista dos pares ordenada pela correlação, com uma barra divergente por par |
 | Substitui | A `Table` de `risk_cerrado_page_exposure.dart:107`, que usa cinza a 2%, 5%, 10% e 16% e não distingue positivo de negativo |
@@ -296,7 +299,7 @@ Base do mapa de proventos e de qualquer grade de intensidade.
 | Desenho | Linhas (ativos) por colunas (meses). Célula de raio `tag`, vão de 2 px, altura mínima de 44 no toque e 32 no computador |
 | Cor | Escala `sequential` em sete passos. Célula sem valor em `elevated` com "—". Texto por contraste |
 | Escala | Geral (todas as células na mesma escala) ou por linha (cada ativo na sua). A legenda diz qual está valendo |
-| Previsto | Célula com hachura, no passo de cor do valor previsto |
+| A receber | Célula com hachura, no passo de cor do valor a receber |
 | Totais | Coluna final com o total da linha e linha final com o total do mês, em `bodyStrong`, sem cor |
 | Foco | Contorno `primary` na célula, cabeçalhos da linha e da coluna em `textPrimary` |
 | Mês atual | Cabeçalho da coluna em peso 600 e um traço de 2 px em `primary` sob ele |
@@ -331,7 +334,7 @@ Barras flutuantes que partem de onde a anterior terminou: início, parcelas que 
 
 ### 4.9 CntMonthStrip
 
-Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses abaixo, que mostram em que meses algo acontece. Célula cheia na cor do item quando houve pagamento, hachurada quando está previsto, `elevated` quando não. Substitui `_calendar` (`dividend_payers_card.dart:586`). Leitura para o leitor de tela: "Paga em março, junho, setembro e dezembro".
+Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses abaixo, que mostram em que meses algo acontece. Célula cheia na cor do item quando houve pagamento, hachurada quando está a receber, `elevated` quando não. Substitui `_calendar` (`dividend_payers_card.dart:586`). Leitura para o leitor de tela: "Paga em março, junho, setembro e dezembro". Com meses a receber: "Paga em março. A receber em setembro".
 
 ### 4.10 CntTreemap
 
@@ -420,11 +423,11 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 
 | | |
 |---|---|
-| Desenho | Cinco barras, uma por ano, de proventos por ação. Largura máxima de 40, raio 4 no topo, `primary`. O ano corrente é cheio até o recebido e hachurado no previsto |
+| Desenho | Cinco barras, uma por ano, de proventos por ação. Largura máxima de 40, raio 4 no topo, `primary`. O ano corrente é cheio até o recebido e hachurado no que falta receber |
 | Rótulos | Valor por ação sobre a barra; ano abaixo |
 | Ao lado | `CntMetric` de DY, **YoC** e crescimento ao ano. O YoC só com posição e preço médio conhecido |
 | Frase | "Proventos por ação cresceram 8% ao ano em 5 anos." O ano corrente não entra no crescimento |
-| Ano sem provento | Traço de 2 px na base, com "0,00". Ano sem dado: vão e "s/d" |
+| Ano sem provento | Traço de 2 px na base, com "0,00". Ano sem dado: vão e "—" |
 | Sem dado | "Menos de dois anos de proventos." |
 | Valores ocultos | O provento por ação é dado público e fica. O YoC é percentual e fica |
 | Celular | As métricas vão para baixo do desenho |
@@ -559,8 +562,17 @@ A página responde com `panes`, que traz o nome, o topo e a altura de cada paine
 
 Uma só linha, com rolagem horizontal no celular: período em `CntSegmentedTabs`, tipo em `CntSegmentedTabs` com texto (Velas, Linha, Área), "Indicadores" como `CntButton.secondary` com `CntCount`, ferramentas de desenho como `CntIconButton` com estado selecionado, restaurar escala e tela cheia. No celular, as ferramentas de desenho também ficam na faixa.
 
+| | |
+|---|---|
+| Altura | Abaixo de 768, 380. A partir daí, o que sobra da janela, com mínimo de 460, ou de 540 com RSI ou MACD. Sem máximo |
+| Roda | Rola a página em volta. Com Ctrl ou Cmd, e na pinça do touchpad, amplia. A roda lateral percorre o tempo. Vale também no Raio-X |
+| Tela cheia | Cobre a janela inteira do app, com a moldura. Esc sai, mesmo com o foco dentro do quadro. Não aciona a tela cheia do navegador |
+| Leitor de tela | O quadro tem um resumo: ativo, tipo, período, último preço, variação e extremos. No Raio-X, sai sem o nome do ativo |
+
 A faixa OHLCV vira um `CntStatStrip` compacto: Abertura, Máxima, Mínima, Fechamento com a variação (`CntDelta`), Volume, Força relativa e o tempo restante da vela, com os valores da vela sob o cursor ou da última.
+
+**Preço na carteira.** A lista ao lado das velas mostra o preço de cada papel na moeda dele. Ele continua à vista com valores ocultos, porque é público. Os chips, em tela estreita, mostram só ticker e variação.
 
 ### 6.5 Testes
 
-`test/tradingview_web_lifecycle_test.dart` e os testes de contrato da ponte ganham casos para: `theme` ausente (valores atuais), `applyTheme` sem recriar, `setIndicators` preservando o intervalo visível e igualdade entre as cores da legenda e as enviadas.
+`test/tradingview_web_lifecycle_test.dart` e os testes de contrato da ponte ganham casos para: `theme` ausente (valores atuais), `applyTheme` sem recriar, `setIndicators` preservando o intervalo visível e igualdade entre as cores da legenda e as enviadas. `tool/charts/tv_chart_check.cjs` confere a página, mas ainda não cobre a roda, Ctrl com a roda, Esc e a mudança de largura.

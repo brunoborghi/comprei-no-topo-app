@@ -191,7 +191,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
             if (state.readFailed ||
                 state.status == PortfolioLoadStatus.failure) {
               return CntPageScaffold(
-                fill: true,
                 status: CntPageStatus.error,
                 error: CntLoadFailure(
                   subject: 'a carteira',
@@ -213,7 +212,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   state.snapshot.consolidatedHistory.isNotEmpty;
               if (!closed) ClassColorsNote.claim();
               return CntPageScaffold(
-                fill: true,
                 notice: CntOfflineNotice(onRetry: refresh),
                 status: CntPageStatus.empty,
                 empty: Center(
@@ -272,28 +270,34 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final known = WealthPoint.highWater(history);
                 final summit = summary == null || unpriced > 0 ? null : known;
                 final celebrate = _reachedSummit(state.ownerId, summit);
-                final chart = OverviewWealthCard(
-                  bloc: state.isAuthenticated ? _wealth : null,
-                  snapshot: state.snapshot,
-                  ownerId: state.ownerId,
-                  horizon: _horizon,
-                  onHorizon: _choose,
-                  history: history,
-                  summit: known,
-                  isMasked: isMasked,
-                  celebrate: celebrate,
-                  loading: summary == null,
-                  estimated: primarySeries?.daily == true,
-                  unpriced: unpriced > 0,
-                );
-                final priorities = OperationalTriad(
-                  fire: state.snapshot.fire,
-                  summary: summary,
-                  dividends: state.snapshot.dividendsSummary,
-                  activeAlertTickers: widget.activeAlertTickersFor(
-                    state.ownerId,
+                // Os blocos fixos, cada um na sua camada: rolar move as camadas
+                // em vez de pintar todos de novo a cada quadro.
+                final chart = RepaintBoundary(
+                  child: OverviewWealthCard(
+                    bloc: state.isAuthenticated ? _wealth : null,
+                    snapshot: state.snapshot,
+                    ownerId: state.ownerId,
+                    horizon: _horizon,
+                    onHorizon: _choose,
+                    history: history,
+                    summit: known,
+                    isMasked: isMasked,
+                    celebrate: celebrate,
+                    loading: summary == null,
+                    estimated: primarySeries?.daily == true,
+                    unpriced: unpriced > 0,
                   ),
-                  isWide: !beside && scaledWidth >= 1040,
+                );
+                final priorities = RepaintBoundary(
+                  child: OperationalTriad(
+                    fire: state.snapshot.fire,
+                    summary: summary,
+                    dividends: state.snapshot.dividendsSummary,
+                    activeAlertTickers: widget.activeAlertTickersFor(
+                      state.ownerId,
+                    ),
+                    isWide: !beside && scaledWidth >= 1040,
+                  ),
                 );
                 final positions = MoversAndTopPositionsGrid(
                   summary: summary,
@@ -307,14 +311,18 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   summary: summary,
                   assets: state.snapshot.assets,
                 );
-                final market = CntCardSurface(
+                final market = RepaintBoundary(
                   key: const ValueKey('market'),
-                  padding: isTablet ? null : const EdgeInsets.all(CntSpace.x4),
-                  child: widget.marketPanel(
-                    state: state,
-                    pendingPortfolio: summary == null,
-                    // Com texto ampliado, as duas colunas ficariam estreitas.
-                    isWide: isDesktop && !beside && !enlarged,
+                  child: CntCardSurface(
+                    padding: isTablet
+                        ? null
+                        : const EdgeInsets.all(CntSpace.x4),
+                    child: widget.marketPanel(
+                      state: state,
+                      pendingPortfolio: summary == null,
+                      // Com texto ampliado, as duas colunas ficariam estreitas.
+                      isWide: isDesktop && !beside && !enlarged,
+                    ),
                   ),
                 );
                 final readAt = state.lastQuotesUpdatedAt?.toLocal();
@@ -406,7 +414,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   keys: _blockKeys,
                 );
                 return CntPageScaffold(
-                  fill: true,
                   notice: PortfolioReadNotice(failed: state.readFailed),
                   lead: [
                     if (issues.isNotEmpty) OverviewReviewBanner(issues: issues),
@@ -419,13 +426,14 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         ),
                       ),
                     // Juntos: vazio, o espaço não deixa um vão entre as seções.
-                    if (widget.recall case final recall?)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [recall, strip],
-                      )
-                    else
-                      strip,
+                    RepaintBoundary(
+                      child: widget.recall == null
+                          ? strip
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [widget.recall!, strip],
+                            ),
+                    ),
                     if (summary != null &&
                         (_colorsNote ??= ClassColorsNote.claim()))
                       ClassColorsNote(

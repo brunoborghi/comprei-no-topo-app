@@ -337,7 +337,6 @@ Raio interno = raio externo menos o preenchimento, com piso em `tag`. Um control
 | `bottomBar` | 64 | Barra inferior |
 | `drawerMin` / `drawerMax` | 560 / 960 | Painel lateral, 50% da janela |
 | `dialog` / `dialogWide` | 440 / 580 | Diálogo e barra de comandos |
-| `contentMax` | 1680 | Largura máxima da tela que ainda não usa `fill: true`. Sai quando todas usarem |
 | `readingMax` | 680 | Largura máxima de texto corrido |
 
 Pontos de quebra (`CntBreakpoint`): `compact` < 600, `medium` 600 a 767, `tablet` 768 a 1199, `desktop` 1200 a 1440, `wide` > 1440. Os limiares por componente que dividem a largura pela escala de texto continuam: são comportamento, não token.
@@ -406,13 +405,13 @@ Opacidades (`CntOpacity`): `disabled` 0,4, `dimmed` 0,35 (barras não escolhidas
 | `indicators` | Tabela 4.4 |
 | `reveal` | `deliberate` com `enter`. Zero com movimento reduzido |
 
-## 13. Publicação (`design-tokens.json` 4.0.0)
+## 13. Publicação (`design-tokens.json` 5.0.0)
 
 Estrutura de primeiro nível:
 
 ```json
 {
-  "version": "4.0.0",
+  "version": "5.0.0",
   "identity": { "name": "Cume", "displayFamily": "Bricolage Grotesque", "textFamily": "IBM Plex Sans", "monoFamily": "IBM Plex Mono", "monoUsagePolicy": "kbd-and-tradingview-axis-only" },
   "palette": { "<rampa>": { "dark": ["12 valores"], "light": ["12 valores"] } },
   "color": { "dark": {}, "light": {}, "darkHighContrast": {}, "lightHighContrast": {} },

@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
@@ -238,7 +239,7 @@ class RiskKpiStrip extends StatelessWidget {
       ),
     );
     // Uma superfície só: os dois blocos são curtos ao lado do medidor.
-    // Ao lado do medidor em pé, que é alto, eles também se empilham.
+    // Ao lado do medidor, que é alto, eles se empilham e ocupam a altura dele.
     Widget readings({required bool stacked}) => CntSectionCard(
       child: LayoutBuilder(
         builder: (context, box) =>
@@ -266,18 +267,10 @@ class RiskKpiStrip extends StatelessWidget {
             children: [where, readings(stacked: false)],
           );
         }
-        final third = (box.maxWidth - CntSpace.x6) / 3;
         return CntEqualHeightRow(
           gap: CntSpace.x6,
           flexes: const [1, 2],
-          children: [
-            where,
-            readings(
-              stacked:
-                  third - context.cntDensity.cardPadding * 2 <
-                  scaler.scale(beside),
-            ),
-          ],
+          children: [where, readings(stacked: true)],
         );
       },
     );

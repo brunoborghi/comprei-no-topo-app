@@ -5,7 +5,7 @@ description: Identidade visual Flutter do Comprei no Topo (a linha e o alfinete,
 
 # Regra 03 — Identidade Visual Flutter, Tipografia, Contraste e Responsividade
 
-> O Flutter lidera a identidade visual. `openspec/contracts/design-tokens.json` (4.0.0) é gerado do tema e traz todos os valores. Esta regra explica como usá-los. Em widgets, leia `context.cnt`, `context.cntText`, `context.cntDensity`, `context.cntChart` e as constantes de `lib/core/theme/cnt_tokens.dart`.
+> O Flutter lidera a identidade visual. `openspec/contracts/design-tokens.json` (5.0.0) é gerado do tema e traz todos os valores. Esta regra explica como usá-los. Em widgets, leia `context.cnt`, `context.cntText`, `context.cntDensity`, `context.cntChart` e as constantes de `lib/core/theme/cnt_tokens.dart`.
 
 A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimônio, o alfinete da compra, o nível do topo tracejado e o ponto de chegada. O logotipo (`CntBrandMark`) segue o mesmo desenho, sem moldura e sem gradiente, com as cores do tema.
 

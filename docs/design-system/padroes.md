@@ -23,7 +23,7 @@ Divisões permitidas num `CntEqualHeightRow`: 12, 8 + 4, 7 + 5, 6 + 6, 4 + 4 + 4
 - Texto corrido para em 680 (`readingMax`), com `CntReadingWidth`.
 - Mudar de coluna não perde o que foi escrito, aberto ou rolado.
 
-Enquanto a mudança `cume-todas-as-telas` anda, a tela que ainda não refluiu para em 1680. Ela passa à largura total com `CntPageScaffold(fill: true)`, e o parâmetro sai quando todas passarem. Cada tela é conferida em 390, 768, 1200, 1440, 1920 e 2560 com `test/support/cume_widths.dart`.
+Não há largura máxima de página nem outro modo: a largura total é o único comportamento de `CntPageScaffold`. Cada tela é conferida em 390, 768, 1200, 1440, 1920 e 2560 com `test/support/cume_widths.dart`.
 
 ### 1.2 Hierarquia da primeira dobra
 
@@ -38,9 +38,27 @@ Só o item 2 usa a fonte de display em número. Só um elemento da dobra é viol
 
 O título da tela fica no cabeçalho da moldura, em `pageTitle`, com o subtítulo em `caption` só no computador. Abas da página (`CntUnderlineTabs`) ficam logo abaixo, presas ao topo ao rolar, sobre `canvas`, com divisor que aparece quando há conteúdo por baixo. Controles da página (período, ano) ficam à direita das abas no computador e abaixo delas no celular.
 
+O que se confere e confirma durante uma edição longa pode ficar preso ao pé da página, em `footer` de `CntPageScaffold`. Hoje só a edição das metas usa.
+
 ### 1.4 Densidade
 
 Confortável é o padrão. Compacta reduz preenchimento e altura de linha (tokens, seção 6) e não muda tamanho de título nem de valor. Toda história do catálogo é conferida nas duas.
+
+### 1.5 Exceções aprovadas
+
+Desvios das regras deste documento ou da prancha, aprovados pelo responsável na mudança `cume-todas-as-telas`. Os códigos são os de [decisoes.md](../../openspec/changes/cume-todas-as-telas/decisoes.md). Uma tela nova segue a regra, e não a exceção.
+
+| Tela | Exceção | Por quê | Decisão |
+|---|---|---|---|
+| Meus ativos | Em 1440, "Distância do topo" fica abaixo do saldo. Em 1200, 1920 e 2560 fica ao lado | Exceção a G-02 (indicadores ao lado do valor principal). Vem dos mínimos de cada bloco: 480 e 340 | R-05 |
+| Entrada | O nome do produto fica em `sectionTitle`, e a frase, em `display`. As colunas mantêm a proporção em 2560 | A prancha pede o nome em `display`. O logotipo já faz o papel do nome | M-11 |
+| Detalhe da posição | Colunas de 392 no mínimo (`CntStatStrip.itemMax`), no painel de Meus ativos e no Raio-X. No resto do sistema, 392 é o máximo de um indicador | A mesma posição se lê igual nos dois lugares | R-07 |
+| Mercado | As velas têm no mínimo 540 com RSI ou MACD e 460 sem. Não há máximo: crescem com a janela | Os painéis dos indicadores abrem abaixo das velas e dividem a altura | R-09, M-05 |
+| Risco e metas | A barra e a legenda das metas param em 392. Onde a tabela não chega a 860, como em 1440, sobra espaço à direita | Em coluna larga, o valor fica longe do nome da classe | R-11 |
+| Independência | Com valores ocultos, a escala da projeção não parte do zero | Do zero, a altura da curva e a porcentagem alcançada permitem estimar o ano da chegada | R-15 |
+| Imposto de Renda | Com valores ocultos, somem também o detalhe de cada registro e os avisos do mês, e copiar fica desligado | São textos livres da API e podem trazer valores | R-10 |
+| Mercado | Com cinco ou mais, os cartões de índice ocupam a linha toda: cerca de 442 cada em 2560, acima dos 392 de G-02. Com menos de cinco, valem os 392 | Os cartões têm fundo próprio, e a falha à direita parecia um cartão faltando | R-25 |
+| Mercado e Raio-X | A roda do mouse sobre as velas rola a página. Com Ctrl ou Cmd, amplia | A página não fica presa no gráfico | M-06 |
 
 ## 2. Estados
 
@@ -52,14 +70,21 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Atualizando | O dado anterior e um sinal discreto | `CntRefreshMark`, `CntTopProgress` | O conteúdo não some |
 | Vazio | Por que está vazio e o que fazer | `CntEmptyState` | Tipo certo: primeiro uso, filtro, concluído, indisponível |
 | Falha | O que não deu certo e como tentar | `CntLoadFailure` | Sempre com "Tentar de novo" |
-| Dado antigo | O dado e de quando ele é | `CntNotice` de aviso, `CntFreshness` | O valor nunca aparece como atual |
+| Dado antigo | O dado e de quando ele é | `CntNotice` de aviso, `CntFreshness`. Na carteira, `PortfolioReadNotice` | O valor nunca aparece como atual |
 | Parcial | O que falta | `CntBanner` ou `CntBadge` "Parcial" | Com o caminho para ver o que falta |
 | Valores ocultos | A estrutura sem os números | Máscara | A tela não muda de tamanho |
 | Sem conexão | Que está sem conexão e o que continua valendo | `CntOfflineNotice`, em `notice` de `CntPageScaffold` | Os dados em cache continuam visíveis. O aviso entra e sai sem mover o que está à vista |
 
-**Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam os percentuais, inclusive peso na carteira, resultado, desvio da meta e correlação, e também as barras de peso, os nomes, as datas e a forma dos gráficos de linha. A máscara protege o tamanho da posição, em dinheiro e quantidade. O resultado em percentual, junto com a cotação pública, permite calcular o preço médio: é uma decisão do responsável. O preço médio fica coberto onde aparece escrito e no trilho de `CntRangeBar`. A proporção que revela uma quantidade, como a do Magic Number, também some. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. Telas que hoje trocam tudo por uma frase ("Pendências ocultas", "Consulta indisponível") passam a mostrar a estrutura com máscaras, a não ser onde o texto em si é o dado sensível.
+**Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam os percentuais, inclusive peso na carteira, resultado, desvio da meta e correlação, e também as barras de peso, os nomes, as datas e a forma dos gráficos de linha. A máscara protege o tamanho da posição, em dinheiro e quantidade. O resultado em percentual, junto com a cotação pública, permite calcular o preço médio: é uma decisão do responsável. O preço médio fica coberto onde aparece escrito e no trilho de `CntRangeBar`. A proporção que revela uma quantidade, como a do Magic Number, também some. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. A tela mostra a estrutura com máscaras, e não uma frase no lugar de tudo, a não ser onde o texto em si é o dado sensível ou onde se edita um valor.
+
+Dois casos vão além de dinheiro e quantidade:
+
+- **Texto livre da API que pode citar valores.** Some inteiro. No Imposto de Renda, o registro diz "Detalhes ocultos", os avisos do mês viram a contagem ("2 avisos neste mês. Mostre os valores para ler."), e copiar, editar e gerar arquivos ficam desligados até mostrar os valores.
+- **Desenho que permite deduzir um valor ou um prazo.** A projeção da Independência mostra só a forma das curvas: sem meta, sem ano da chegada, sem frase do leitor de tela e com a escala fora do zero ([graficos.md](graficos.md) 3.8).
 
 **Sem conexão.** O app não sonda a rede: `ConnectionMonitor` lê o resultado das consultas que já existem. Falha de rede liga o aviso, e a primeira resposta do servidor, mesmo de erro, desliga. Demora não conta. A tela que não usa `CntPageScaffold` põe o aviso num `CntNoticeSliver`.
+
+**Um aviso só.** A tela da carteira usa `PortfolioReadNotice`. Sem conexão e com leitura falha, aparece um aviso, com uma nova tentativa: "Você está sem conexão" e "Exibindo os dados de 28/12/2026 14:02.". A hora é a da última leitura da carteira neste aparelho, e não a das cotações. Sem leitura falha, o aviso não traz a hora. Sem dado na tela, o aviso do topo sai, e a falha diz a causa.
 
 **Ação em andamento.** O botão entra em espera e mantém a largura. O formulário fica bloqueado. Se a ação passa de 4 s, aparece uma linha em `caption` dizendo o que está acontecendo ("Consultando cotações…"): passe a frase em `busyMessage` de `CntActionBar`. Ao terminar, aviso flutuante com o resultado e, quando possível, "Desfazer".
 
@@ -89,7 +114,7 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Dinheiro | Símbolo, espaço fino, milhar com ponto, duas casas | R$ 184.213,56 |
 | Dinheiro curto | Uma casa e a unidade por extenso | R$ 184,2 mil · R$ 1,24 mi · R$ 2,1 bi |
 | Dinheiro em dólar | "US$" | US$ 1.240,00 |
-| Percentual | Duas casas em variação e rentabilidade, uma em peso e alocação | +2,14% · 18,5% |
+| Percentual | Duas casas em variação, rentabilidade e, no Explorar, DY. Uma em peso e alocação | +2,14% · 18,5% |
 | Pontos percentuais | "p.p.", com sinal | +5,8 p.p. |
 | Quantidade | Sem casas para ações e cotas. Até oito para cripto, sem zeros à direita | 100 · 0,0425 |
 | Múltiplo | Uma ou duas casas e "x" | 8,4x |
@@ -99,7 +124,7 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Hora | 24 horas | 14:02 |
 | Tempo relativo | Até 59 min "Há 12 min". Até 23 h "Há 3 h". Depois, a data | Há 12 min |
 | Sinal negativo | Sinal de menos tipográfico (−), não hífen | −0,82% |
-| Sem dado | Travessão | — |
+| Sem dado | Travessão, nunca "N/D" nem "s/d". O leitor de tela diz "sem dado" | — |
 | Não se aplica | "n/a" em `textTertiary` | n/a |
 | Zero | "0,00", sem cor de ganho ou perda | 0,00% |
 

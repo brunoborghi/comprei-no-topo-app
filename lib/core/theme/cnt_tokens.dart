@@ -141,7 +141,6 @@ abstract final class CntSize {
   /// Bancada: altura da linha e painel ao lado da tabela.
   static const benchRow = 32.0;
   static const benchPanel = 480.0;
-  static const contentMax = 1680.0;
   static const readingMax = 680.0;
 }
 

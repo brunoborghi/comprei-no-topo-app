@@ -18,7 +18,6 @@ class PrimeiraDobra extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CatalogShellPreview(
     body: CntPageScaffold(
-      fill: true,
       lead: const [_Lead()],
       body: [
         CntSectionCard(

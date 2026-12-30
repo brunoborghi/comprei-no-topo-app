@@ -276,13 +276,14 @@ Só depois de as ondas 2 a 15 e a 15b estarem na `main`.
 - **Arquivos:** `lib/core/widgets/cnt_page_scaffold.dart`, `lib/core/theme/cnt_tokens.dart`, `lib/widgetbook/token_tables.dart`, `openspec/contracts/design-tokens.json`, todas as chamadas com `fill: true`, `docs/design-system/*.md`, `AGENTS.md`, `.agents/rules/03` e `07`, `openspec/flutter-overrides.md`.
 - **Requisitos:** "Largura total da área útil", "Telas conferidas em seis larguras", "Literais fora do tema a zero".
 
-- [ ] 16.1 Conferir que toda tela com rota tem `cume_<área>_test.dart` ativo e que nenhuma chamada de `CntPageScaffold` ficou sem `fill: true`.
-- [ ] 16.2 Largura total passa a ser o único comportamento: sai o parâmetro `fill`, sai `CntSize.contentMax` do tema e de `token_tables.dart`. **Depende de G-08.**
-- [ ] 16.3 Republicar o contrato com `flutter test tool/design/publish_tokens.dart`, com a versão maior incrementada, e atualizar a versão citada em `AGENTS.md`.
-- [ ] 16.4 Documentos: `tokens.md` (sem `contentMax`), `padroes.md` (exceções aprovadas), `componentes.md`, `pendencias.md` (o que esta mudança fechou e o que abriu) e `flutter-overrides.md` (o que o responsável decidiu em M-01 a M-13).
-- [ ] 16.5 Medir de novo os quadros na Web em 2560 nas cinco telas principais e comparar com 1.14.
-- [ ] 16.6 Acrescentar a esta mudança os `MODIFIED` aprovados em E-01 a E-05 e em V-01, com o texto completo de cada requisito, e validar com `openspec validate cume-todas-as-telas --strict`.
+- [x] 16.1 Conferir que toda tela com rota tem `cume_<área>_test.dart` ativo e que nenhuma chamada de `CntPageScaffold` ficou sem `fill: true`.
+- [x] 16.2 Largura total passa a ser o único comportamento: sai o parâmetro `fill`, sai `CntSize.contentMax` do tema e de `token_tables.dart`. **Depende de G-08.**
+- [x] 16.3 Republicar o contrato com `flutter test tool/design/publish_tokens.dart`, com a versão maior incrementada, e atualizar a versão citada em `AGENTS.md`.
+- [x] 16.4 Documentos: `tokens.md` (sem `contentMax`), `padroes.md` (exceções aprovadas), `componentes.md`, `pendencias.md` (o que esta mudança fechou e o que abriu) e `flutter-overrides.md` (o que o responsável decidiu em M-01 a M-13).
+- [x] 16.5 Medir de novo os quadros na Web em 2560 nas cinco telas principais e comparar com 1.14.
+- [x] 16.6 Acrescentar a esta mudança os `MODIFIED` aprovados em E-01 a E-05 e em V-01, com o texto completo de cada requisito, e validar com `openspec validate cume-todas-as-telas --strict`.
 - [ ] 16.7 Conferência do responsável nas capturas de 2560 de todas as telas. Depois, arquivar.
+- [x] 16.8 Pré-carregador da Web com a tipografia da marca: `web/index.html` escreve a assinatura em Bricolage Grotesque e o estado em IBM Plex Sans, pelos arquivos de `assets/fonts`, com as medidas de `pageTitle` e `label`.
 
 ## Achados
 
