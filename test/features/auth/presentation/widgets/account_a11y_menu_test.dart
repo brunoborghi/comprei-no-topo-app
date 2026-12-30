@@ -342,6 +342,7 @@ void main() {
     expect(prefs.getString('comprei_no_topo_lens'), 'price');
     // Fica no aparelho: o perfil da conta não tem este campo.
     verifyNever(() => authBloc.add(any()));
+    expect(find.textContaining('Só neste aparelho.'), findsNWidgets(3));
   });
 
   testWidgets('mobile account menu exposes the four accessibility options', (
@@ -410,7 +411,7 @@ void main() {
           lessThanOrEqualTo(560),
         );
       }
-      await tapText('Modo de privacidade');
+      await tapText('Ocultar valores');
       expect(find.text('Conta protegida'), findsOneWidget);
       expect(find.text('usuario.teste@exemplo.com'), findsNothing);
       expect(find.text('Conta de teste com nome longo'), findsNothing);
@@ -424,12 +425,16 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Tamanho do texto'), findsNothing);
-      expect(find.text('Livro'), findsNothing);
+      expect(find.text('Movimentações'), findsNothing);
       await tapText('Detalhes da sincronização');
-      expect(find.text('Livro'), findsOneWidget);
+      expect(find.text('Movimentações'), findsOneWidget);
+      expect(find.text('Posições'), findsOneWidget);
+      expect(find.text('Ainda não sincronizado'), findsNWidgets(2));
+      expect(find.text('Livro'), findsNothing);
+      expect(find.text('Projeção'), findsNothing);
       await tapText('Preferências');
       expect(find.text('Conta protegida'), findsOneWidget);
-      await tapText('Modo de privacidade');
+      await tapText('Ocultar valores');
       expect(find.text('usuario.teste@exemplo.com'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -466,7 +471,7 @@ void main() {
       verifyNever(() => portfolioBloc.add(any()));
       await tester.tap(find.text('Detalhes da sincronização'));
       await tester.pumpAndSettle();
-      expect(find.text('Livro'), findsNothing);
+      expect(find.text('Movimentações'), findsNothing);
     },
   );
 }

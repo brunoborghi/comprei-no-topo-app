@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Greeting for the hour of the day.
@@ -30,14 +32,12 @@ class AuthRise extends StatelessWidget {
   final bool mask;
   final Widget child;
 
-  static const _ease = Cubic(.22, 1, .36, 1);
-
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: animation,
     child: child,
     builder: (context, child) {
-      final t = _ease.transform(
+      final t = CntMotion.expressive.transform(
         ((animation.value - from) / (to - from)).clamp(0.0, 1.0),
       );
       if (mask) {
@@ -58,16 +58,21 @@ class AuthRise extends StatelessWidget {
 
 /// Shown once after an interactive sign-in. The workspace keeps loading
 /// underneath; the screen then opens onto it from the last point of the line,
-/// the present. A tap skips the wait.
+/// the present. A tap, Esc, Enter or Space skips the wait. With reduced motion
+/// the greeting is ready from the first frame and closes without the opening.
 class AuthWelcomeOverlay extends StatefulWidget {
   const AuthWelcomeOverlay({
     super.key,
     required this.firstName,
     required this.onDone,
+    this.onSkip,
   });
 
   final String? firstName;
   final VoidCallback onDone;
+
+  /// Antes de [onDone], quando a pessoa dispensa a saudação.
+  final VoidCallback? onSkip;
 
   @override
   State<AuthWelcomeOverlay> createState() => _AuthWelcomeOverlayState();
@@ -76,6 +81,9 @@ class AuthWelcomeOverlay extends StatefulWidget {
 class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
     with SingleTickerProviderStateMixin {
   static const _opens = .6;
+
+  /// Tudo já entrou e nada começou a sair.
+  static const _ready = .5;
   static const _chartAlign = Alignment(0, -.62);
   static const _chartHeight = .34;
 
@@ -90,18 +98,63 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
       AnimationController(vsync: this, duration: CntMotion.regular.story)
         ..addStatusListener((status) {
           if (status == AnimationStatus.completed) widget.onDone();
-        })
-        ..forward();
+        });
   late final String _greeting = authGreeting(DateTime.now());
+
+  /// Com movimento reduzido, o tempo de leitura da saudação.
+  Timer? _hold;
+
+  @override
+  void initState() {
+    super.initState();
+    // Antes do foco: a tela que carrega por baixo também o disputa.
+    FocusManager.instance.addEarlyKeyEventHandler(_onKey);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_timeline.value >= _opens) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _timeline.value = _ready;
+      _hold ??= Timer(CntMotion.regular.story * _opens, widget.onDone);
+    } else if (!_timeline.isAnimating) {
+      _hold?.cancel();
+      _hold = null;
+      _timeline.forward();
+    }
+  }
 
   @override
   void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    _hold?.cancel();
     _timeline.dispose();
     super.dispose();
   }
 
+  static final _skipKeys = {
+    LogicalKeyboardKey.escape,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+  };
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (!_skipKeys.contains(event.logicalKey)) return KeyEventResult.ignored;
+    if (event is KeyDownEvent) _skip();
+    return KeyEventResult.handled;
+  }
+
   void _skip() {
-    if (_timeline.value < _opens) _timeline.forward(from: _opens);
+    if (_timeline.value >= _opens) return;
+    widget.onSkip?.call();
+    if (_hold case final hold?) {
+      hold.cancel();
+      widget.onDone();
+    } else {
+      _timeline.forward(from: _opens);
+    }
   }
 
   @override
@@ -114,6 +167,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
 
     final scene = GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: _skip,
       child: Material(
         color: c.chrome,
@@ -136,6 +190,12 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
                   ),
                 ),
               ),
+            ),
+            Semantics(
+              button: true,
+              label: 'Pular boas-vindas',
+              onTap: _skip,
+              child: const SizedBox.expand(),
             ),
             SafeArea(
               child: Align(
@@ -196,22 +256,25 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
       child: scene,
       builder: (context, child) {
         final v = _timeline.value;
-        final open = Curves.easeInOutCubic.transform(
+        final open = CntMotion.expressive.transform(
           ((v - _opens) / (1 - _opens)).clamp(0.0, 1.0),
         );
-        return IgnorePointer(
-          ignoring: v >= _opens,
-          child: Opacity(
-            opacity: (v / .07).clamp(0.0, 1.0),
-            child: CustomPaint(
-              foregroundPainter: _HoleRim(
-                open: open,
-                origin: _origin,
-                color: c.primaryHover,
-              ),
-              child: ClipPath(
-                clipper: _Opening(open: open, origin: _origin),
-                child: child,
+        return BlockSemantics(
+          blocking: v < _opens,
+          child: IgnorePointer(
+            ignoring: v >= _opens,
+            child: Opacity(
+              opacity: (v / .07).clamp(0.0, 1.0),
+              child: CustomPaint(
+                foregroundPainter: _HoleRim(
+                  open: open,
+                  origin: _origin,
+                  color: c.primaryHover,
+                ),
+                child: ClipPath(
+                  clipper: _Opening(open: open, origin: _origin),
+                  child: child,
+                ),
               ),
             ),
           ),

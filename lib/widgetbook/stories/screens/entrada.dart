@@ -1,4 +1,246 @@
+import 'package:comprei_no_topo_app/core/contracts/api_health.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_auth.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// Entrada e conta.
-const entradaScreens = <ScreenStory>[];
+const entradaScreens = <ScreenStory>[
+  ScreenStory('Entrada e acesso', [
+    ScreenState('Pronta', _signIn),
+    ScreenState('Conferindo a sessão', _checking),
+    ScreenState('Entrando', _signingIn),
+    ScreenState('Falha ao entrar', _failed),
+    ScreenState('Acesso restrito', _forbidden),
+    ScreenState('Boas-vindas', _welcome),
+  ]),
+  ScreenStory('Conta', [
+    ScreenState('Pronta', _account),
+    ScreenState('Valores ocultos', _account, masked: true),
+    ScreenState('Carregando a carteira', _accountLoading),
+    ScreenState('Falha ao carregar', _accountFailed),
+    ScreenState('Sem conexão', _accountOffline),
+    ScreenState('Desconectada', _accountSignedOut),
+  ]),
+];
+
+const _owner = 'catalogo';
+
+final _guest = AuthState(
+  status: AuthStatus.guest,
+  session: AuthSessionEntity.guest(),
+);
+final _signedIn = AuthState(
+  status: AuthStatus.authenticated,
+  preferenceStatus: 'confirmed',
+  lastPreferenceSync: DateTime(2026, 12, 29, 9, 12),
+  session: AuthSessionEntity(
+    mode: AuthSessionMode.authenticated,
+    hasExistingCloudProfile: true,
+    profile: UserProfileEntity.guest().copyWith(
+      ownerId: _owner,
+      displayName: 'Marina Duarte',
+      email: 'marina@exemplo.com',
+      initials: 'MD',
+    ),
+  ),
+);
+
+const _ready = PortfolioState(
+  ownerId: _owner,
+  isAuthenticated: true,
+  status: PortfolioLoadStatus.ready,
+  snapshot: PortfolioSnapshot(
+    revision: 128,
+    projectionRevision: 128,
+    targetRevision: 3,
+    lastProjectionAt: '2026-12-29T12:10:00Z',
+  ),
+);
+const _loading = PortfolioState(
+  ownerId: _owner,
+  isAuthenticated: true,
+  status: PortfolioLoadStatus.loading,
+);
+const _unread = PortfolioState(
+  ownerId: _owner,
+  isAuthenticated: true,
+  status: PortfolioLoadStatus.failure,
+  readFailed: true,
+);
+
+Widget _signIn(BuildContext _) => EntrancePreview(_guest);
+Widget _checking(BuildContext _) => EntrancePreview(AuthState.initial());
+Widget _signingIn(BuildContext _) =>
+    EntrancePreview(_guest.copyWith(status: AuthStatus.authenticating));
+Widget _failed(BuildContext _) => EntrancePreview(
+  _guest.copyWith(errorMessage: const NetworkFailure().message),
+);
+Widget _forbidden(BuildContext _) => EntrancePreview(
+  AuthState(
+    status: AuthStatus.forbidden,
+    session: AuthSessionEntity.forbidden(
+      email: 'marina@exemplo.com',
+      reason: CntFailureCopy.noAccess,
+    ),
+  ),
+);
+Widget _welcome(BuildContext _) => const CatalogWelcomePreview();
+
+Widget _account(BuildContext _) => AccountPreview(_signedIn);
+Widget _accountLoading(BuildContext _) =>
+    AccountPreview(_signedIn, portfolio: _loading);
+Widget _accountFailed(BuildContext _) =>
+    AccountPreview(_signedIn, portfolio: _unread);
+Widget _accountOffline(BuildContext _) =>
+    AccountPreview(_signedIn, health: HealthLoadStatus.offline);
+Widget _accountSignedOut(BuildContext _) =>
+    AccountPreview(_guest, portfolio: const PortfolioState());
+
+/// O portão de entrada parado em [auth].
+class EntrancePreview extends StatelessWidget {
+  const EntrancePreview(this.auth, {super.key});
+
+  final AuthState auth;
+
+  @override
+  Widget build(BuildContext context) => BlocProvider<AuthBloc>(
+    key: ValueKey(auth),
+    create: (_) => _StillAuth(auth),
+    child: const AuthLoginGate(child: SizedBox.shrink()),
+  );
+}
+
+/// O painel "Minha conta" aberto, com a conta e a carteira dadas.
+class AccountPreview extends StatelessWidget {
+  const AccountPreview(
+    this.auth, {
+    super.key,
+    this.portfolio = _ready,
+    this.health = HealthLoadStatus.online,
+  });
+
+  final AuthState auth;
+  final PortfolioState portfolio;
+  final HealthLoadStatus health;
+
+  @override
+  Widget build(BuildContext context) => MultiProvider(
+    key: ValueKey((auth, portfolio, health)),
+    providers: [
+      BlocProvider<AuthBloc>(create: (_) => _StillAuth(auth)),
+      BlocProvider<ApiHealthCubit>(create: (_) => _StillHealth(health)),
+      BlocProvider<_StillPortfolio>(create: (_) => _StillPortfolio(portfolio)),
+      Provider<PortfolioFeed>(
+        create: (context) => PortfolioFeed(context.read<_StillPortfolio>()),
+      ),
+      Provider<PortfolioRefresh>.value(value: const _NoActions()),
+      Provider<PortfolioMaintenance>.value(value: const _NoActions()),
+    ],
+    // O painel abre neste navegador para enxergar os provedores acima.
+    child: HeroControllerScope.none(
+      child: Navigator(
+        onGenerateRoute: (_) =>
+            MaterialPageRoute<void>(builder: (_) => const _OpenAccount()),
+      ),
+    ),
+  );
+}
+
+class _OpenAccount extends StatefulWidget {
+  const _OpenAccount();
+
+  @override
+  State<_OpenAccount> createState() => _OpenAccountState();
+}
+
+class _OpenAccountState extends State<_OpenAccount> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AuthControlSheet.show(context, useRootNavigator: false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ColoredBox(color: context.cnt.canvas, child: const SizedBox.expand());
+}
+
+const _repository = CatalogAuthRepository();
+
+class _StillAuth extends AuthBloc {
+  _StillAuth(this.state)
+    : super(
+        _repository,
+        const SignInWithGoogleUseCase(_repository),
+        const ContinueAsGuestUseCase(_repository),
+        const SignOutUseCase(_repository),
+      );
+
+  @override
+  final AuthState state;
+
+  @override
+  void add(AuthEvent event) {}
+}
+
+class _StillHealth extends ApiHealthCubit {
+  _StillHealth(HealthLoadStatus status)
+    : state = ApiHealthState(status: status),
+      super(const _NoProbe());
+
+  @override
+  final ApiHealthState state;
+
+  @override
+  Future<void> checkHealth() async {}
+}
+
+class _NoProbe implements ApiHealthProbe {
+  const _NoProbe();
+
+  @override
+  HealthCheck start() =>
+      HealthCheck(Future.value(const Err(NetworkFailure())), () {});
+}
+
+class _StillPortfolio extends Cubit<PortfolioView> {
+  _StillPortfolio(super.initialState);
+}
+
+class _NoActions implements PortfolioRefresh, PortfolioMaintenance {
+  const _NoActions();
+
+  @override
+  void retry(PortfolioView origin) {}
+  @override
+  void reloadAfterImport(PortfolioView origin) {}
+  @override
+  void requestQuotes() {}
+  @override
+  void reconcile(PortfolioView origin) {}
+}
