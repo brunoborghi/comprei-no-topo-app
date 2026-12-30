@@ -2,6 +2,9 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +84,12 @@ class FireAnswer {
     return ('Prazo estimado:', '${_arrival(now, years).year}');
   }
 
+  /// A resposta em poucas palavras, para um rótulo que já diz do que se trata.
+  String get brief {
+    final (lead, year) = verdict;
+    return year ?? lead;
+  }
+
   /// What can change the outcome, only when the target is out of reach.
   String? get advice => years != null
       ? null
@@ -117,54 +126,69 @@ class FireAnswerPanel extends StatelessWidget {
       );
     }
     final scaler = CntTextStyles.displayScaler(context);
-    if (context.select((PrivacyCubit p) => p.state)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: CntSpace.x2,
-        children: [
-          Text(
-            'Mostre os valores para ver o prazo estimado',
-            style: t.display,
-            textScaler: scaler,
-          ),
-          Text(answer.premises, style: t.label),
-        ],
-      );
-    }
+    final masked = context.select((PrivacyCubit p) => p.state);
     final progress = CntFormat.percent(
       answer.progressPct,
       decimals: 1,
       showPlusSign: false,
     );
-    final (lead, year) = answer.verdict;
+    // Oculta, a frase é sempre a mesma: nem alcançar a meta ela conta.
+    final (lead, year) = masked ? ('Prazo estimado:', null) : answer.verdict;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
         Semantics(
           liveRegion: true,
           header: true,
-          child: Text.rich(
-            TextSpan(
-              text: lead,
-              children: [
-                if (year != null) TextSpan(text: ' $year', style: t.hero),
-              ],
+          child: MaskReveal(
+            masked: masked,
+            child: Text.rich(
+              TextSpan(
+                text: lead,
+                children: [
+                  if (masked)
+                    maskedSpan(
+                      ' •••',
+                      t.hero.copyWith(color: context.cnt.textSecondary),
+                    )
+                  else if (year != null)
+                    TextSpan(text: ' $year', style: t.hero),
+                ],
+              ),
+              semanticsLabel: masked ? '$lead $maskedValueLabel' : null,
+              style: t.display,
+              textScaler: scaler,
             ),
-            style: t.display,
-            textScaler: scaler,
           ),
         ),
-        Text(answer.headline, style: t.body),
-        if (answer.advice case final advice?) Text(advice, style: t.bodyStrong),
-        Text(answer.premises, style: t.caption),
+        CntReadingWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x2,
+            children: [
+              CntMaskedValue(
+                answer.headline,
+                placeholder: r'Patrimônio alvo R$ ••• · aporte R$ ••• por mês',
+                style: t.body,
+                maxLines: null,
+              ),
+              if (!masked)
+                if (answer.advice case final advice?)
+                  Text(advice, style: t.bodyStrong),
+              Text(answer.premises, style: t.caption),
+            ],
+          ),
+        ),
         const SizedBox(height: CntSpace.x2),
         CntProgress(
           answer.progressPct / 100,
           label: 'Patrimônio acumulado',
           target: 1,
-          detail: Text(
+          detail: CntMaskedValue(
             '${CntFormat.brlWords(answer.balanceBrl)} de ${CntFormat.brlWords(answer.neededBrl)} · $progress',
+            placeholder: 'R\$ ••• de R\$ ••• · $progress',
+            maxLines: null,
           ),
         ),
       ],

@@ -164,13 +164,13 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** conferir `fire_assumptions_test.dart`, `fire_progress_unification_test.dart`. Nasce `cume_independencia_test.dart`.
 - **Cuidado:** a tela "abre com a resposta" (Categoria A). A resposta continua sendo o primeiro elemento.
 
-- [ ] 11.1 Margem do sistema (EX-19).
-- [ ] 11.2 Andaime. **Depende de M-08:** o andaime próprio fica; a tarefa acerta a margem e o refluxo.
-- [ ] 11.3 Cards de Magic Number, resultado e renda em colunas com `CntFlowGrid`.
-- [ ] 11.4 Valores ocultos mostram a estrutura (EX-24). **Depende de G-04.**
-- [ ] 11.5 Nome da tela. **Depende de V-05.**
-- [ ] 11.6 Demais estados EX da Independência. A resposta visível no celular segue D5 do inventário.
-- [ ] 11.7 História e `cume_independencia_test.dart` ativo.
+- [x] 11.1 Margem do sistema (EX-19).
+- [x] 11.2 Andaime. **Depende de M-08:** o andaime próprio fica; a tarefa acerta a margem e o refluxo.
+- [x] 11.3 Cards de Magic Number, resultado e renda em colunas com `CntFlowGrid`.
+- [x] 11.4 Valores ocultos mostram a estrutura (EX-24). **Depende de G-04.**
+- [x] 11.5 Nome da tela. **Depende de V-05.**
+- [x] 11.6 Demais estados EX da Independência. A resposta visível no celular segue D5 do inventário.
+- [x] 11.7 História e `cume_independencia_test.dart` ativo.
 
 ## Onda 12. Imposto de Renda
 
