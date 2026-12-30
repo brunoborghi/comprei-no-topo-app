@@ -27,6 +27,7 @@ class FireKpiStrip extends StatelessWidget {
 
     return CntStatStrip(
       minItemWidth: 200,
+      maxItemWidth: CntStatStrip.itemMax,
       children: [
         CntMetric(
           label: CntTerm.valorNecessario.label,
@@ -54,13 +55,8 @@ class FireKpiStrip extends StatelessWidget {
         CntMetric(
           label: 'Renda passiva estimada ($years anos)',
           term: CntTerm.rendaPossivel,
-          value: data == null
-              ? null
-              : CntMaskedValue(
-                  '${CntFormat.brl(data.finalMonthlyIncome)}/mês',
-                  placeholder: r'R$ •••/mês',
-                ),
-          caption: const Text('Cenário base, valores de hoje'),
+          value: data == null ? null : CntAmount(data.finalMonthlyIncome),
+          caption: const Text('Por mês, no cenário base'),
         ),
       ],
     );

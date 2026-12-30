@@ -1,9 +1,10 @@
 part of 'fire_simulator_page.dart';
 
 class _FireIncome extends StatelessWidget {
-  const _FireIncome(this.income);
+  const _FireIncome(this.income, {required this.loading});
 
   final FireIncome? income;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +15,9 @@ class _FireIncome extends StatelessWidget {
     return CntSectionCard(
       embedded: true,
       title: 'Renda da carteira',
-      subtitle: received == null && announced == null
+      subtitle: loading
+          ? null
+          : received == null && announced == null
           ? 'Proventos indisponíveis'
           : income?.complete != true || received == null || announced == null
           ? 'Estimado · cobertura parcial'
@@ -26,6 +29,7 @@ class _FireIncome extends StatelessWidget {
         spacing: CntSpace.x3,
         children: [
           CntStatStrip(
+            maxItemWidth: CntStatStrip.itemMax,
             children: [
               for (final (label, value) in [
                 ('Recebido em 12 meses', received),
@@ -33,7 +37,9 @@ class _FireIncome extends StatelessWidget {
               ])
                 CntMetric(
                   label: label,
-                  value: value == null
+                  value: loading
+                      ? null
+                      : value == null
                       ? const Text('Indisponível')
                       : CntAmount(value),
                 ),
@@ -55,7 +61,7 @@ class _FireIncome extends StatelessWidget {
                   onPressed: () => showCntRightDrawer<void>(
                     context: context,
                     title: 'Detalhes dos proventos',
-                    body: Text(_details(income), style: t.body),
+                    body: _FireIncomeDetails(income),
                   ),
                 ),
             ],
@@ -64,15 +70,48 @@ class _FireIncome extends StatelessWidget {
       ),
     );
   }
+}
 
-  static String _details(FireIncome income) => [
-    if (income.fromExclusive != null && income.through != null)
-      '${income.fromExclusive} a ${income.through}',
-    if (income.origins.isNotEmpty) 'Fontes · ${income.origins.join(', ')}',
-    if (income.unresolved != null) 'Pendências · ${income.unresolved}',
-    if (income.estimatedTaxCount case final count?)
-      'Imposto estimado em $count parcelas',
-    for (final ref in income.fxReferences) 'Câmbio · $ref',
-    'Os valores anunciados são separados dos recebidos.',
-  ].join('\n');
+class _FireIncomeDetails extends StatelessWidget {
+  const _FireIncomeDetails(this.income);
+
+  final FireIncome income;
+
+  @override
+  Widget build(BuildContext context) {
+    final FireIncome(:fromExclusive, :through, :origins, :unresolved) = income;
+    final rows = [
+      if (fromExclusive != null && through != null)
+        (
+          'Período',
+          '${CntFormat.dateBr(fromExclusive)} a ${CntFormat.dateBr(through)}',
+        ),
+      if (origins.isNotEmpty) ('Fontes', origins.join(', ')),
+      if (unresolved != null) ('Pendências', '$unresolved'),
+      if (income.estimatedTaxCount case final count?)
+        (
+          'Imposto estimado',
+          'Em ${CntFormat.plural(count, 'parcela', 'parcelas')}',
+        ),
+      for (final reference in income.fxReferences) ('Câmbio', reference),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
+      children: [
+        if (rows.isNotEmpty)
+          CntKeyValueList(
+            children: [
+              for (final (label, value) in rows)
+                CntKeyValue(label: label, value: Text(value)),
+            ],
+          ),
+        Text(
+          'Os valores anunciados são separados dos recebidos.',
+          style: context.cntText.body,
+        ),
+      ],
+    );
+  }
 }

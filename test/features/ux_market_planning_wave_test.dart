@@ -126,10 +126,11 @@ void main() {
       tester,
     ) async {
       await pump(tester, FireAnswerPanel(_answer()), masked: true);
-      expect(find.textContaining('milhões'), findsNothing);
-      expect(find.textContaining('2048'), findsNothing);
-      expect(find.textContaining('17,9%'), findsNothing);
-      expect(find.byType(CntProgress), findsNothing);
+      expect(find.textContaining('milhões', findRichText: true), findsNothing);
+      expect(find.textContaining('2048', findRichText: true), findsNothing);
+      // O percentual continua, como nos indicadores logo abaixo.
+      expect(find.textContaining('17,9%', findRichText: true), findsOneWidget);
+      expect(find.byType(CntProgress), findsOneWidget);
       expect(find.textContaining('6,5% a.a.'), findsOneWidget);
     });
 

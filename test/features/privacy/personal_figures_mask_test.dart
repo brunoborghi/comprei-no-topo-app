@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_heat_grid.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
@@ -284,7 +285,10 @@ void main() {
     expect(find.textContaining(RegExp(r'\d+,\d% alcançado')), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
     expect(find.bySemanticsLabel(RegExp('Prazo protegido')), findsWidgets);
-    expect(find.textContaining('Projeção protegida'), findsOneWidget);
+    expect(
+      tester.widget<CntChartFrame>(find.byType(CntChartFrame)).masked,
+      isTrue,
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(

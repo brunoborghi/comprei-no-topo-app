@@ -1,10 +1,14 @@
 part of 'fire_simulator_page.dart';
 
 class _FireResult extends StatelessWidget {
-  const _FireResult({required this.outcome, required this.masked});
+  const _FireResult({
+    required this.outcome,
+    required this.loading,
+    required this.masked,
+  });
 
   final _FireOutcome outcome;
-  final bool masked;
+  final bool loading, masked;
 
   @override
   Widget build(BuildContext context) => CntSectionCard(
@@ -16,12 +20,13 @@ class _FireResult extends StatelessWidget {
       children: [
         CntStatStrip(
           minItemWidth: 200,
+          maxItemWidth: CntStatStrip.itemMax,
           children: [
             for (final scenario in outcome.scenarios)
               CntMetric(
                 label: '${scenario.name} · ${scenario.rate}',
-                value: CntAmount(scenario.balanceBrl),
-                caption: _FireDeadline(scenario.deadline),
+                value: loading ? null : CntAmount(scenario.balanceBrl),
+                caption: loading ? null : _FireDeadline(scenario.deadline),
               ),
           ],
         ),
@@ -34,6 +39,7 @@ class _FireResult extends StatelessWidget {
         CntWaterfall(
           title: _origin,
           masked: masked,
+          loading: loading,
           steps: [
             CntWaterfallStep('Saldo inicial', outcome.startBrl),
             CntWaterfallStep('Aportes', outcome.investedBrl),
@@ -58,7 +64,7 @@ class _FireResult extends StatelessWidget {
               onPressed: () => showCntRightDrawer<void>(
                 context: context,
                 title: 'Premissas do cálculo',
-                body: Text(_premises, style: context.cntText.body),
+                body: const _FirePremises(),
               ),
             ),
           ],
@@ -68,7 +74,42 @@ class _FireResult extends StatelessWidget {
   );
 
   static const _origin = 'Composição do saldo · cenário base';
+}
 
-  static const _premises =
-      'Patrimônio alvo = renda mensal × 12 ÷ taxa de retirada. A renda passiva estimada aplica a mesma taxa ao saldo final e divide por 12.\n\nOs valores são de hoje. O retorno real anual vira uma taxa mensal equivalente. O aporte entra no fim de cada mês. O gráfico mostra um ponto por ano e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em 2 pontos percentuais. O saldo continua crescendo depois de alcançar o patrimônio alvo. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.';
+class _FirePremises extends StatelessWidget {
+  const _FirePremises();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CntSpace.x4,
+    children: [
+      CntKeyValueList(
+        children: [
+          for (final (label, value) in const [
+            ('Patrimônio alvo', 'Renda mensal × 12 ÷ taxa de retirada'),
+            ('Renda passiva estimada', 'Saldo final × taxa de retirada ÷ 12'),
+            ('Valores', 'De hoje, descontada a inflação'),
+            ('Retorno', 'Taxa mensal equivalente ao retorno real anual'),
+            ('Aporte', 'No fim de cada mês'),
+            ('Gráfico', 'Um ponto por ano'),
+            ('Prazo', 'Calculado mês a mês'),
+            ('Cenários', 'Retorno 2 p.p. abaixo e acima do base'),
+          ])
+            CntKeyValue(
+              label: label,
+              value: Text(value),
+              kind: CntKeyValueKind.stacked,
+            ),
+        ],
+      ),
+      CntReadingWidth(
+        child: Text(
+          'O saldo continua crescendo depois de alcançar o patrimônio alvo. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
+          style: context.cntText.body,
+        ),
+      ),
+    ],
+  );
 }

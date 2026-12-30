@@ -1,3 +1,212 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/fire_answer.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/independencia.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../support/cume_widths.dart';
 
-void main() => cumePending('Independência financeira', wave: 11);
+final _states = independenciaScreens.single.states;
+
+Widget _story(String name) =>
+    Builder(builder: _states.firstWhere((state) => state.name == name).builder);
+
+CumeCase _at(double width, {bool masked = false, double scale = 1}) =>
+    (width: width, scale: scale, dark: true, masked: masked);
+
+Finder _card(String ticker) => find.ancestor(
+  of: find.text(ticker).first,
+  matching: find.byType(CntCardSurface),
+);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
+
+  testCume('Independência financeira', build: (_) => _story('Pronto'));
+
+  for (final state in _states) {
+    for (final width in cumeWidths) {
+      testWidgets('estado ${state.name} em ${width.toInt()}', (tester) async {
+        await showCume(
+          tester,
+          Builder(builder: state.builder),
+          _at(width, masked: state.masked),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('Você está sem conexão'),
+          state.name == 'Sem conexão' ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byType(CntLoadFailure),
+          {'Falha', 'Dado antigo'}.contains(state.name)
+              ? findsOneWidget
+              : findsNothing,
+        );
+        // A resposta vem antes de tudo o que não é aviso.
+        if (state.name != 'Falha') {
+          expect(
+            tester.getTopLeft(find.byType(FireAnswerPanel)).dy,
+            lessThan(tester.getTopLeft(find.byType(FireKpiStrip)).dy),
+          );
+        }
+      });
+    }
+  }
+
+  testWidgets('em 2560 a margem é a do sistema e os blocos dividem a linha', (
+    tester,
+  ) async {
+    await showCume(tester, _story('Pronto'), _at(2560), height: 3000);
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      tester.getTopLeft(find.byType(FireAnswerPanel)).dx,
+      CntSize.sidebar + CntPageScaffold.marginFor(2560),
+    );
+    double top(String title) => tester.getTopLeft(find.text(title)).dy;
+    expect(top('Parâmetros'), top('Projeção do patrimônio'));
+    expect(
+      tester.getTopLeft(find.text('Renda da carteira')).dy,
+      tester.getTopLeft(find.textContaining('Resultado em')).dy,
+    );
+    final cards = [
+      for (final ticker in ['VALE3', 'HGLG11', 'ITUB4', 'MXRF11', 'BBAS3'])
+        tester.getTopLeft(_card(ticker)).dy,
+    ];
+    expect(cards.take(4).toSet(), hasLength(1));
+    expect(cards.last, greaterThan(cards.first));
+    expect(
+      tester
+          .widget<CntSegmentedTabs<int>>(find.byType(CntSegmentedTabs<int>))
+          .expand,
+      isFalse,
+    );
+  });
+
+  testWidgets('empilhada, a resposta se repete junto dos parâmetros', (
+    tester,
+  ) async {
+    await showCume(tester, _story('Pronto'), _at(390), height: 5000);
+    await tester.pump(const Duration(seconds: 2));
+    final repeated = find.byWidgetPredicate(
+      (w) => w is CntKeyValue && w.label == 'Prazo estimado',
+    );
+    expect(repeated, findsOneWidget);
+    await showCume(tester, _story('Pronto'), _at(1440), height: 3000);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repeated, findsNothing);
+  });
+
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('ocultar valores mantém a estrutura em ${width.toInt()}', (
+      tester,
+    ) async {
+      await showCume(tester, _story('Pronto'), _at(width), height: 5000);
+      await tester.pump(const Duration(seconds: 2));
+      const titles = [
+        'Parâmetros',
+        'Projeção do patrimônio',
+        'Renda da carteira',
+        'VALE3',
+      ];
+      List<double> tops() => [
+        for (final title in titles) tester.getTopLeft(find.text(title)).dy,
+      ];
+      final before = tops();
+      final year = tester
+          .widget<FireAnswerPanel>(find.byType(FireAnswerPanel))
+          .answer!
+          .verdict
+          .$2!;
+      await tester
+          .element(find.byType(FireSimulatorPage))
+          .read<PrivacyCubit>()
+          .setMasked(true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tops(), before);
+
+      expect(find.byType(CntProgress), findsWidgets);
+      expect(find.text('Aporte mensal'), findsOneWidget);
+      expect(find.text('Renda mensal desejada'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CntSliderField && w.kind == CntNumberKind.money,
+        ),
+        findsNothing,
+      );
+      expect(
+        find.textContaining(RegExp(r'R\$\s?[0-9]'), findRichText: true),
+        findsNothing,
+      );
+      expect(find.textContaining(year, findRichText: true), findsNothing);
+      expect(find.textContaining(RegExp(r'\d cotas?$')), findsNothing);
+      expect(find.text('Alcançado'), findsNothing);
+      // A forma das curvas fica, sem a meta nem a chegada, que dão o prazo.
+      expect(find.byType(CntFireProjectionChart), findsNothing);
+      final chart = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
+      expect(chart.masked, isTrue);
+      expect(chart.series.any((line) => line.reference), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('mudar a janela mantém o prazo escolhido', (tester) async {
+    await showCume(tester, _story('Pronto'), _at(1440), height: 3000);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('20 anos'));
+    await tester.pump(const Duration(seconds: 1));
+    final chart = tester.state(find.byType(CntChartFrame));
+    await showCume(tester, _story('Pronto'), _at(2560), height: 3000);
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      tester
+          .widget<CntSegmentedTabs<int>>(find.byType(CntSegmentedTabs<int>))
+          .selected,
+      20,
+    );
+    expect(tester.state(find.byType(CntChartFrame)), same(chart));
+  });
+
+  testWidgets('Editar valores confere ao sair do campo e pergunta ao fechar', (
+    tester,
+  ) async {
+    await showCume(tester, _story('Pronto'), _at(1440), height: 2000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar valores'));
+    await tester.pumpAndSettle();
+    Finder field(String label) => find
+        .byWidgetPredicate((w) => w is CntNumberField && w.label == label)
+        .last;
+    const problem = 'A renda deve ser positiva';
+    await tester.enterText(field('Renda mensal desejada'), '0');
+    await tester.pump();
+    expect(find.text(problem), findsNothing);
+    await tester.tap(field('Saldo inicial'));
+    await tester.pumpAndSettle();
+    expect(find.text(problem), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Descartar alterações?'), findsOneWidget);
+    await tester.tap(find.text('Descartar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saldo inicial'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

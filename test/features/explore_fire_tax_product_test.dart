@@ -614,24 +614,18 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(assumptions);
           await tester.pumpAndSettle();
-          expect(
-            find.textContaining('Patrimônio alvo = renda mensal'),
-            findsOneWidget,
-          );
-          Navigator.of(
-            tester.element(
-              find.textContaining("Patrimônio alvo = renda mensal"),
-            ),
-          ).pop();
+          expect(find.textContaining('Renda mensal × 12'), findsOneWidget);
+          Navigator.of(tester.element(find.textContaining('Renda mensal × 12')))
+              .pop();
           await tester.pumpAndSettle();
           expect(find.text('Estimado · cobertura parcial'), findsOneWidget);
-          expect(find.textContaining('Fontes · fixture'), findsNothing);
+          expect(find.text('fixture'), findsNothing);
           final details = find.text('Detalhes dos proventos');
           await tester.ensureVisible(details);
           await tester.pumpAndSettle();
           await tester.tap(details);
           await tester.pumpAndSettle();
-          expect(find.textContaining('Fontes · fixture'), findsOneWidget);
+          expect(find.text('fixture'), findsOneWidget);
           expect(find.textContaining('Recebido em 12 meses'), findsOneWidget);
           expect(find.textContaining('Anunciado a receber'), findsOneWidget);
           expect(tester.takeException(), isNull);
