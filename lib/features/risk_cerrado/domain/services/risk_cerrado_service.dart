@@ -148,6 +148,7 @@ final class RiskCerradoService {
                   AssetClass.etfs,
                   AssetClass.acoesBr,
                   AssetClass.fiis,
+                  AssetClass.fundosListados,
                   AssetClass.bdrs,
                   AssetClass.stocksEua,
                   AssetClass.cripto,

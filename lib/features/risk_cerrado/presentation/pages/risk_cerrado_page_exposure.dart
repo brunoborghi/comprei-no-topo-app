@@ -6,6 +6,7 @@ extension _Exposure on _RiskCerradoViewState {
       AssetClass.etfs => 'ETFs',
       AssetClass.acoesBr => 'Ações',
       AssetClass.fiis => 'FIIs',
+      AssetClass.fundosListados => 'F. List.',
       AssetClass.bdrs => 'BDRs',
       AssetClass.stocksEua => 'EUA',
       AssetClass.cripto => 'Cripto',

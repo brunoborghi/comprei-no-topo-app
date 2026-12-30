@@ -75,7 +75,8 @@ class _ComparisonMetrics {
         if (items.every(
           (s) =>
               s.assetClass == AssetClass.acoesBr ||
-              s.assetClass == AssetClass.fiis,
+              s.assetClass == AssetClass.fiis ||
+              s.assetClass == AssetClass.fundosListados,
         )) ...[
           _CompareMetricSpec(
             group: 'Mercado',
