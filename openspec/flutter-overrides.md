@@ -18,7 +18,7 @@ Registre aqui ajustes manuais feitos diretamente no projeto Flutter (Repo B) que
 
 ## Decisões do responsável sobre estes ajustes (29/12/2026)
 
-As perguntas estão em `openspec/changes/cume-todas-as-telas/decisoes.md`, seção 3. A coluna da direita é o que está no código e deve ser preservado.
+As perguntas estão em `openspec/changes/archive/2026-12-30-cume-todas-as-telas/decisoes.md`, seção 3. A coluna da direita é o que está no código e deve ser preservado.
 
 | # | Superfície | Decisão | No código |
 |---|---|---|---|

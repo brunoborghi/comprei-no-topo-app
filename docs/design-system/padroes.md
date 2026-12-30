@@ -46,7 +46,7 @@ Confortável é o padrão. Compacta reduz preenchimento e altura de linha (token
 
 ### 1.5 Exceções aprovadas
 
-Desvios das regras deste documento ou da prancha, aprovados pelo responsável na mudança `cume-todas-as-telas`. Os códigos são os de [decisoes.md](../../openspec/changes/cume-todas-as-telas/decisoes.md). Uma tela nova segue a regra, e não a exceção.
+Desvios das regras deste documento ou da prancha, aprovados pelo responsável na mudança `cume-todas-as-telas`. Os códigos são os de [decisoes.md](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/decisoes.md). Uma tela nova segue a regra, e não a exceção.
 
 | Tela | Exceção | Por quê | Decisão |
 |---|---|---|---|

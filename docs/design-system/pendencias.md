@@ -128,7 +128,7 @@ Fora das tarefas, por decisão:
 
 ## Cume em todas as telas (30/12/2026)
 
-A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura total e refluxo. Entrou na `main` pelos PRs 110 (ondas 1 a 15) e 112 (onda 15b). O detalhe de cada linha está em [achados](../../openspec/changes/cume-todas-as-telas/achados/README.md), e os códigos são os do [inventário](../../openspec/changes/cume-todas-as-telas/inventario/) e de [decisoes.md](../../openspec/changes/cume-todas-as-telas/decisoes.md).
+A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura total e refluxo. Entrou na `main` pelos PRs 110 (ondas 1 a 15) e 112 (onda 15b). O detalhe de cada linha está em [achados](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/achados/README.md), e os códigos são os do [inventário](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/inventario/) e de [decisoes.md](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/decisoes.md).
 
 ### O que fechou
 
@@ -149,7 +149,7 @@ A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura t
 
 ### 1. Pedidos ao núcleo não atendidos
 
-O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-telas/achados/README.md). As telas funcionam sem isso, com o contorno indicado.
+O número é o da seção 1 de [achados](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/achados/README.md). As telas funcionam sem isso, com o contorno indicado.
 
 | # | Peça | O que falta | Hoje |
 |---|---|---|---|
@@ -185,7 +185,7 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | — | `CntPageScaffold` com coluna lateral | Uma camada de pintura por seção. Hoje todas são pintadas a cada quadro da rolagem | Fica para a mudança `cume-movimento`, tarefa 3.8 (R-32) |
 | — | `CntFormat.brlCompact` | Duas casas | `exploreMarketCap` cobre a falta no Explorar |
 
-Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b, e o 9 e o 31, na 16. O 14 ("Desvio", V-02) e o 15 ("A receber", V-01) foram fechados na onda 16 ([16-f](../../openspec/changes/cume-todas-as-telas/achados/onda-16-f.md)). O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
+Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b, e o 9 e o 31, na 16. O 14 ("Desvio", V-02) e o 15 ("A receber", V-01) foram fechados na onda 16 ([16-f](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/achados/onda-16-f.md)). O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
 
 Fora do núcleo, também abertos:
 
@@ -199,7 +199,7 @@ Fora do núcleo, também abertos:
 
 ### 2. Escolhas sem resposta do responsável
 
-Estão no app e valem até resposta em contrário. A lista completa, com a alternativa de cada uma, é a seção 2 de [achados](../../openspec/changes/cume-todas-as-telas/achados/README.md).
+Estão no app e valem até resposta em contrário. A lista completa, com a alternativa de cada uma, é a seção 2 de [achados](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/achados/README.md).
 
 | Área | Escolha |
 |---|---|
