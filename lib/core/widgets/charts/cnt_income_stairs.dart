@@ -225,7 +225,9 @@ class _CntIncomeStairsState extends State<CntIncomeStairs>
     final steps = widget.steps;
     // Da esquerda para a direita, junto com a linha.
     Animation<double> arrival(double at) => _reveal.drive(
-      CurveTween(curve: Interval(.6 * at, .6 * at + .4, curve: Curves.easeOut)),
+      CurveTween(
+        curve: Interval(.6 * at, .6 * at + .4, curve: CntMotion.enter),
+      ),
     );
     final here = arrival(layout.point.dx / layout.width);
     return SizedBox(
@@ -707,7 +709,7 @@ class _HerePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const least = CntSize.endDot / 2 + CntPinMarks.outline;
     final at = size.center(Offset.zero);
-    final open = Curves.easeInOut.transform(pulse.value);
+    final open = CntMotion.standard.transform(pulse.value);
     canvas.drawCircle(
       at,
       least + (CntSize.pinHalo / 2 - least) * open,

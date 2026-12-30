@@ -120,7 +120,7 @@ class CntChartFrame extends StatefulWidget {
     this.axisPrefix = '',
     this.axisSuffix = '',
     this.masked = false,
-    this.missing = 'N/D',
+    this.missing = CntFormat.missing,
     this.selected,
     this.onBarTap,
     this.barTapLabel,
@@ -200,7 +200,7 @@ class CntChartFrame extends StatefulWidget {
   /// Crescimento sobre o período anterior, em porcento, acima da barra.
   final double? Function(int index)? growth;
 
-  /// Texto na base da categoria sem dado: "s/d".
+  /// Texto na base da categoria sem dado: o travessão.
   final String? missingMark;
 
   /// Linhas a mais no tooltip, depois das séries.
@@ -276,8 +276,11 @@ class CntChartFrame extends StatefulWidget {
     return value == null ? missing : format(value);
   }
 
-  String _spoken(CntSeries line, int index) =>
-      masked ? maskedValueLabel : reading(line, index);
+  String _spoken(CntSeries line, int index) => masked
+      ? maskedValueLabel
+      : line.at(index) == null && missing == CntFormat.missing
+      ? 'sem dado'
+      : reading(line, index);
 
   @override
   State<CntChartFrame> createState() => _CntChartFrameState();

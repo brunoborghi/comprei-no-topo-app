@@ -89,121 +89,126 @@ extension _Layout on _RiskCerradoViewState {
                   key: ValueKey((portfolio.ownerId, portfolio.isAuthenticated)),
                   summary: portfolio.summary!,
                   serverTargets: portfolio.classTargets,
+                  footer: _goalsFooter,
                 ),
               ),
             ),
           )
         : null;
-    return CntPageScaffold(
-      fill: true,
-      notice: CntOfflineNotice(onRetry: retry),
-      controller: _scroll,
-      tabs: CntUnderlineTabs<_Tab>.labels(
-        expand: false,
-        selected: _tab,
-        onChanged: _chooseTab,
-        items: _riskTabs,
-      ),
-      lead: [
-        if (GoRouter.maybeOf(context) != null &&
-            context.findAncestorWidgetOfExactType<AppShell>() == null)
-          const CntPortfolioBackLinks(),
-        if (failed)
-          recovery(true)
-        else if (loading && summary != null)
-          const CntRefreshMark(),
-        if (targets && portfolio.summary == null && summary != null && !empty)
-          const CntEmptyState(
-            kind: CntEmptyKind.unavailable,
-            size: CntStateSize.section,
-            title: 'O resumo da carteira ainda não está disponível',
-          ),
-      ],
-      // Um só item: a lista descarta o que sai da tela, e as metas em edição
-      // não podem sair.
-      body: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ?goals,
-            if (empty)
-              portfolio.closed
-                  ? const CntClosedPortfolioState()
-                  : const CntEmptyPortfolioState(
-                      title: 'Ainda não há o que analisar',
-                      message: 'Com a primeira posição, você vê onde o dinheiro está concentrado.',
-                    )
-            else if (_tab == _Tab.risk)
-              _riskTab(
-                context,
-                summary: summary,
-                rows: rows,
-                estimate:
-                    summary != null && summary.weightedVolatilityPct == null
-                    ? estimateVolatility(portfolio.returnReport)
-                    : null,
-                drift: drift,
-                drawdown: portfolio.drawdown,
-              )
-            else if (summary == null)
-              CntSectionCard(
-                title: switch (_tab) {
-                  _Tab.notes => 'Diagrama do Cerrado',
-                  _Tab.stress => 'Simulador de estresse',
-                  _ => 'Metas de alocação',
-                },
-                loadingPlaceholder: switch (_tab) {
-                  _Tab.notes => const CntShapedSkeleton.table(
-                    columns: [3, 4, 4, 2, 3],
-                  ),
-                  _Tab.stress => const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: CntSpace.x6,
-                    children: [
-                      CntShapedSkeleton.table(columns: [1, 1, 1], rows: 2),
-                      CntBone(1, CntSize.progress),
-                    ],
-                  ),
-                  _ => const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: CntSpace.x5,
-                    children: [
-                      CntBone(1, CntSize.progress),
-                      CntShapedSkeleton.table(columns: [4, 2, 5, 2, 3]),
-                    ],
-                  ),
-                },
-                child: const SizedBox.shrink(),
-              )
-            else if (_tab == _Tab.stress)
-              ValueListenableBuilder(
-                valueListenable: _stress,
-                builder: (_, selection, _) => _StressTestCard(
-                  summary: summary,
-                  totalBalanceBrl: totalBalanceBrl,
-                  scenario: selection.scenario,
-                  duration: selection.duration,
-                  onScenarioChanged: (scenario) => _stress.value = (
-                    scenario: scenario,
-                    duration: _stress.value.duration,
-                  ),
-                  onDurationChanged: (duration) => _stress.value = (
-                    scenario: _stress.value.scenario,
-                    duration: duration,
-                  ),
-                ),
-              )
-            else if (_tab == _Tab.notes)
-              _CerradoNotes(
-                enabled: !failed && !loading,
-                contribution: _contribution,
-                onContribution: (value) =>
-                    _updateView(() => _contribution = value),
-                tickerFilter: _tickerFilter,
-              ),
-          ],
+    return ValueListenableBuilder(
+      valueListenable: _goalsFooter,
+      builder: (context, footer, _) => CntPageScaffold(
+        fill: true,
+        notice: CntOfflineNotice(onRetry: retry),
+        controller: _scroll,
+        footer: targets && goals != null ? footer : null,
+        tabs: CntUnderlineTabs<_Tab>.labels(
+          expand: false,
+          selected: _tab,
+          onChanged: _chooseTab,
+          items: _riskTabs,
         ),
-      ],
+        lead: [
+          if (GoRouter.maybeOf(context) != null &&
+              context.findAncestorWidgetOfExactType<AppShell>() == null)
+            const CntPortfolioBackLinks(),
+          if (failed)
+            recovery(true)
+          else if (loading && summary != null)
+            const CntRefreshMark(),
+          if (targets && portfolio.summary == null && summary != null && !empty)
+            const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              size: CntStateSize.section,
+              title: 'O resumo da carteira ainda não está disponível',
+            ),
+        ],
+        // Um só item: a lista descarta o que sai da tela, e as metas em edição
+        // não podem sair.
+        body: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?goals,
+              if (empty)
+                portfolio.closed
+                    ? const CntClosedPortfolioState()
+                    : const CntEmptyPortfolioState(
+                        title: 'Ainda não há o que analisar',
+                        message: 'Com a primeira posição, você vê onde o dinheiro está concentrado.',
+                      )
+              else if (_tab == _Tab.risk)
+                _riskTab(
+                  context,
+                  summary: summary,
+                  rows: rows,
+                  estimate:
+                      summary != null && summary.weightedVolatilityPct == null
+                      ? estimateVolatility(portfolio.returnReport)
+                      : null,
+                  drift: drift,
+                  drawdown: portfolio.drawdown,
+                )
+              else if (summary == null)
+                CntSectionCard(
+                  title: switch (_tab) {
+                    _Tab.notes => 'Diagrama do Cerrado',
+                    _Tab.stress => 'Simulador de estresse',
+                    _ => 'Metas de alocação',
+                  },
+                  loadingPlaceholder: switch (_tab) {
+                    _Tab.notes => const CntShapedSkeleton.table(
+                      columns: [3, 4, 4, 2, 3],
+                    ),
+                    _Tab.stress => const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: CntSpace.x6,
+                      children: [
+                        CntShapedSkeleton.table(columns: [1, 1, 1], rows: 2),
+                        CntBone(1, CntSize.progress),
+                      ],
+                    ),
+                    _ => const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: CntSpace.x5,
+                      children: [
+                        CntBone(1, CntSize.progress),
+                        CntShapedSkeleton.table(columns: [4, 2, 5, 2, 3]),
+                      ],
+                    ),
+                  },
+                  child: const SizedBox.shrink(),
+                )
+              else if (_tab == _Tab.stress)
+                ValueListenableBuilder(
+                  valueListenable: _stress,
+                  builder: (_, selection, _) => _StressTestCard(
+                    summary: summary,
+                    totalBalanceBrl: totalBalanceBrl,
+                    scenario: selection.scenario,
+                    duration: selection.duration,
+                    onScenarioChanged: (scenario) => _stress.value = (
+                      scenario: scenario,
+                      duration: _stress.value.duration,
+                    ),
+                    onDurationChanged: (duration) => _stress.value = (
+                      scenario: _stress.value.scenario,
+                      duration: duration,
+                    ),
+                  ),
+                )
+              else if (_tab == _Tab.notes)
+                _CerradoNotes(
+                  enabled: !failed && !loading,
+                  contribution: _contribution,
+                  onContribution: (value) =>
+                      _updateView(() => _contribution = value),
+                  tickerFilter: _tickerFilter,
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:flutter/services.dart';
@@ -379,6 +380,28 @@ void main() {
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pump(const Duration(seconds: 1));
     expect(searches, ['petr', 'petr4', '']);
+  });
+
+  testWidgets('A busca sem borda usa o papel command e limpa', (tester) async {
+    final typed = <String>[];
+    await show(
+      tester,
+      CntSearchField.command(
+        hint: 'Ativo, seção ou ação',
+        onChanged: typed.add,
+      ),
+    );
+    expect(find.byType(CntFieldWell), findsNothing);
+    final input = tester.widget<TextField>(find.byType(TextField));
+    expect(input.style!.fontSize, 17);
+    expect(input.decoration!.border, InputBorder.none);
+    expect(tester.getSize(find.byType(CntSearchField)).height, 52);
+    expect(find.byTooltip('Limpar busca'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'petr');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pump();
+    expect(typed, ['petr', '']);
   });
 
   testWidgets('Alturas por largura e texto a 200% sem corte', (tester) async {

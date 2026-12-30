@@ -73,7 +73,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - [x] 4.2 Visão Técnica sem gráfico ao vivo mostra o indisponível com o motivo (AT-24).
 - [x] 4.3 Com valores ocultos, checklist, nota, análise por IA e movimentações continuam, com máscara onde há dinheiro (AT-21). **Depende de G-04.** Mudam `security_raiox_lens_test.dart:300-303` e `security_raiox_bff_profiles_test.dart:354`.
 - [x] 4.4 Detalhe da posição em colunas com `CntFlowGrid` dentro do painel de 960. Colunas em tela larga seguem a largura mínima do item (D8 do inventário).
-- [ ] 4.5 Travessão no lugar de "N/D", termos novos com ajuda, "Dívida líquida" com as mesmas casas dos outros quadros e a moeda da cotação de ação dos EUA (defeitos de `pendencias.md`). **Depende de V-09.**
+- [x] 4.5 Travessão no lugar de "N/D", termos novos com ajuda, "Dívida líquida" com as mesmas casas dos outros quadros e a moeda da cotação de ação dos EUA (defeitos de `pendencias.md`). **Depende de V-09.**
 - [x] 4.6 História do Raio-X nas duas visões e `cume_raio_x_test.dart` ativo, como painel em 1440, 1920 e 2560 e como página em 390.
 
 ## Onda 5. Registro e Produtos
@@ -112,8 +112,8 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - [x] 7.2 Carteira vazia: vazio de primeiro uso em todas as abas (RI-13).
 - [x] 7.3 Nome acessível de cada nota com o ativo (RI-23). Falha, consulta e importação das notas como estado da região (RI-16).
 - [x] 7.4 O realce ao passar o ponteiro numa meta fica isolado, sem reconstruir o editor (RI-25).
-- [ ] 7.5 A frase da Correlação respeita `CntReadings`. **O nome do desvio depende de V-02.**
-- [ ] 7.6 O que abre a aba Risco e a soma das metas presa: seguem D1 e D4 do inventário. A soma presa pede rodapé no andaime (RI-27), que só entra por um PR de fundamentos.
+- [x] 7.5 A frase da Correlação respeita `CntReadings`. **O nome do desvio depende de V-02.**
+- [x] 7.6 O que abre a aba Risco e a soma das metas presa: seguem D1 e D4 do inventário. A soma presa pede rodapé no andaime (RI-27), que só entra por um PR de fundamentos.
 - [x] 7.7 História nas quatro abas e `cume_risco_test.dart` ativo.
 
 ## Onda 8. Mercado
@@ -198,7 +198,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - [x] 13.2 `JourneyTopsTab.columnsFor` passa a usar `CntFlowGrid`, com o mínimo de 300 que já existe. **Passar de quatro colunas depende de M-09.**
 - [x] 13.3 Esqueleto por aba, com a forma do conteúdo.
 - [x] 13.4 Abas presas ao topo. **Depende de M-10.**
-- [ ] 13.5 Curvas da escada de renda por `CntMotion` (DS-43). As da marca ficam. Aberta: o arquivo é de `lib/core`. Ver `achados/onda-13.md`.
+- [x] 13.5 Curvas da escada de renda por `CntMotion` (DS-43). As da marca ficam. Aberta: o arquivo é de `lib/core`. Ver `achados/onda-13.md`.
 - [x] 13.6 Demais lacunas TM da Travessia. Teste de redimensionar de 1440 para 2560 sem repetir a entrada. TM-05 em parte: ver `achados/onda-13.md`.
 - [x] 13.7 História e `cume_travessia_test.dart` ativo.
 
@@ -227,7 +227,7 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - [x] 15.4 Barra de comandos: campo e textos do sistema. **O nome de ocultar valores depende de V-03.**
 - [x] 15.5 Arquivos da carteira e Administração: lacunas TM de componente, estados e vocabulário. O tamanho do diálogo de Arquivos segue D-04 do inventário (vira constante do componente, com os 920 por 740 de hoje).
 - [x] 15.6 Remover as duas telas técnicas sem rota. **Depende de G-13.**
-- [ ] 15.7 História e `cume_moldura_test.dart` ativo: aviso de conexão em todas as rotas, cabeçalho alinhado em 768, 1200 e 1439.
+- [x] 15.7 História e `cume_moldura_test.dart` ativo: aviso de conexão em todas as rotas, cabeçalho alinhado em 768, 1200 e 1439.
 
 ## Onda 15b. Fundamentos, segunda passada
 
@@ -240,14 +240,14 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 
 - **Arquivos:** `lib/core/widgets/**` e `lib/core/theme/**` (menos `cnt_offline_notice.dart`, da frente B), `lib/core/utils/**`, `lib/app/cnt_command_bar.dart`, `lib/features/risk_cerrado/presentation/**`, as histórias e os testes desses componentes, `test/features/layout/cume_moldura_test.dart`.
 
-- [ ] 15b.1 Travessão no lugar de "N/D" e "s/d" em `CntChartFrame`, `CntDividendLadder`, `CntDriftChart`, `CntMarketData`, `CntTreemap` e `CntFundamentalsBarChart` (V-09). Fecha 1.5.
-- [ ] 15b.2 "Dívida líquida" com as mesmas casas dos outros quadros do Raio-X. Com 15b.1, fecha 4.5.
-- [ ] 15b.3 `CntCorrelationMatrix`: sem célula em foco, a frase só aparece com `CntReadings` (RI-12). Fecha 7.5.
-- [ ] 15b.4 `CntPageScaffold`: rodapé preso opcional (RI-27), com história e imagens. A soma das metas de Risco e metas passa a usar o rodapé (D4). Fecha 7.6. As ações das notas (RI-18) ficam para 16.6.
-- [ ] 15b.5 `cnt_income_stairs.dart`: `CntMotion` no lugar de `Curves.easeOut` e `Curves.easeInOut` (DS-43). Fecha 13.5.
-- [ ] 15b.6 `CntSearchField`: variante sem borda, com o papel `command` de `CntTextStyles` (TM-25), com história e imagens. A barra de comandos volta ao campo liso (R-08).
-- [ ] 15b.7 `cume_moldura_test.dart`: aviso de conexão em todas as rotas, com tudo integrado. Fecha 15.7.
-- [ ] 15b.17 `CntFireProjectionChart` com `isMasked`: não escreve o ano da chegada nem desenha a meta (R-02). O componente está em `cnt_analytical_charts.dart`. A troca de `_MaskedProjection` na tela fica para depois da junção das frentes.
+- [x] 15b.1 Travessão no lugar de "N/D" e "s/d" em `CntChartFrame`, `CntDividendLadder`, `CntDriftChart`, `CntMarketData`, `CntTreemap` e `CntFundamentalsBarChart` (V-09). Fecha 1.5.
+- [x] 15b.2 "Dívida líquida" com as mesmas casas dos outros quadros do Raio-X. Com 15b.1, fecha 4.5.
+- [x] 15b.3 `CntCorrelationMatrix`: sem célula em foco, a frase só aparece com `CntReadings` (RI-12). Fecha 7.5.
+- [x] 15b.4 `CntPageScaffold`: rodapé preso opcional (RI-27), com história e imagens. A soma das metas de Risco e metas passa a usar o rodapé (D4). Fecha 7.6. As ações das notas (RI-18) ficam para 16.6.
+- [x] 15b.5 `cnt_income_stairs.dart`: `CntMotion` no lugar de `Curves.easeOut` e `Curves.easeInOut` (DS-43). Fecha 13.5.
+- [x] 15b.6 `CntSearchField`: variante sem borda, com o papel `command` de `CntTextStyles` (TM-25), com história e imagens. A barra de comandos volta ao campo liso (R-08).
+- [x] 15b.7 `cume_moldura_test.dart`: aviso de conexão em todas as rotas, com tudo integrado. Fecha 15.7.
+- [x] 15b.17 `CntFireProjectionChart` com `isMasked`: não escreve o ano da chegada nem desenha a meta (R-02). O componente está em `cnt_analytical_charts.dart`. A troca de `_MaskedProjection` na tela fica para depois da junção das frentes.
 
 ### Frente B, estado da carteira
 

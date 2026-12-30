@@ -199,6 +199,60 @@ void main() {
     );
   });
 
+  testWidgets('O rodapé fica preso, com a margem da página, e some na carga', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget page({Widget? footer, CntPageStatus status = CntPageStatus.ready}) =>
+        CntPageScaffold(
+          fill: true,
+          controller: scroll,
+          status: status,
+          loading: box('carga'),
+          footer: footer,
+          body: [for (var i = 0; i < 12; i++) box('s$i', height: 200)],
+        );
+    await show(tester, page());
+    scroll.jumpTo(300);
+    await tester.pump();
+    await show(tester, page(footer: box('soma', height: 40)));
+    // Entrar não mexe na rolagem nem no que está à vista.
+    expect(scroll.offset, 300);
+    final at = rect(tester, 'soma');
+    expect((at.left, at.right), (24, 1300 - 24));
+    expect(at.bottom, 700 - CntSpace.x3);
+    scroll.jumpTo(900);
+    await tester.pump();
+    expect(rect(tester, 'soma'), at);
+    expect(
+      tester.getRect(find.byType(CustomScrollView)).bottom,
+      lessThan(at.top),
+    );
+    await show(
+      tester,
+      page(footer: box('soma', height: 40), status: CntPageStatus.loading),
+    );
+    expect(find.text('soma'), findsNothing);
+  });
+
+  testWidgets('Rodapé alto rola no próprio espaço', (tester) async {
+    await show(
+      tester,
+      CntPageScaffold(
+        fill: true,
+        body: [box('corpo')],
+        footer: box('soma', height: 900),
+      ),
+      height: 400,
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(CustomScrollView)).height,
+      greaterThanOrEqualTo(240),
+    );
+  });
+
   testWidgets('Com fill e texto grande, a coluna lateral desce', (
     tester,
   ) async {

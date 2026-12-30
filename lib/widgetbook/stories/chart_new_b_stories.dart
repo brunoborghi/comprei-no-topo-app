@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_correlation_matrix.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_heat_grid.dart';
@@ -150,6 +151,10 @@ final chartNewBStories = <CatalogStory>[
       );
       return [
         ('Normal, com um par sem dado', matrix()),
+        (
+          'Com a leitura dos gráficos ligada',
+          CntReadings(shown: true, child: matrix()),
+        ),
         ('Lista', matrix(layout: CntCorrelationLayout.list)),
         (
           'Lista no celular',
@@ -178,7 +183,6 @@ final chartNewBStories = <CatalogStory>[
         columns: _months,
         rows: _income.take(rows).toList(),
         totalLabel: 'Recebido',
-        missing: 'N/D',
         currentColumn: 9,
         perRow: perRow,
         masked: masked,

@@ -60,6 +60,7 @@ class ChartCellBoard extends StatefulWidget {
     this.lead,
     this.mark,
     this.tooltip,
+    this.tooltipOnPin = false,
     this.controls,
     this.legend,
     this.freshness,
@@ -93,6 +94,10 @@ class ChartCellBoard extends StatefulWidget {
   /// O que muda fora da célula em foco, como o cabeçalho da coluna.
   final void Function(Canvas canvas, int cell)? mark;
   final Widget Function(BuildContext context, int cell)? tooltip;
+
+  /// O tooltip aparece também na célula escolhida por toque ou teclado. Para o
+  /// gráfico sem leitura em cima: nada se move com o foco.
+  final bool tooltipOnPin;
   final Widget? controls, legend, freshness;
 
   /// Onde o teclado começa.
@@ -396,10 +401,17 @@ class _ChartCellBoardState extends State<ChartCellBoard> {
         Positioned.fill(
           child: IgnorePointer(
             child: ListenableBuilder(
-              listenable: _cell,
-              builder: (context, _) => switch (_cell.hovered) {
+              listenable: Listenable.merge([_cell, if (scrolls) _scroll]),
+              builder: (context, _) => switch (widget.tooltipOnPin
+                  ? _cell.current
+                  : _cell.hovered) {
                 final cell? => CustomSingleChildLayout(
-                  delegate: _BesideCell(widget.cells[cell]),
+                  delegate: _BesideCell(
+                    widget.cells[cell].translate(
+                      (lead?.width ?? 0) - (scrolls ? _scroll!.offset : 0),
+                      0,
+                    ),
+                  ),
                   child: Container(
                     key: const ValueKey('cnt-chart-tooltip'),
                     padding: const EdgeInsets.all(CntChartTheme.tooltipPadding),

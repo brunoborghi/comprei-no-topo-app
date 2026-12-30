@@ -229,6 +229,39 @@ void main() {
       );
     });
 
+    for (final (width, scale) in [(390.0, 1.0), (390.0, 2.0), (1440.0, 1.0)]) {
+      testWidgets('em edição, a soma fica presa · $width, texto $scale', (
+        tester,
+      ) async {
+        await showCume(tester, const CatalogRiskPage(), (
+          width: width,
+          scale: scale,
+          dark: true,
+          masked: false,
+        ), height: 700);
+        await _open(tester, 'Metas');
+        await tester.ensureVisible(field(AssetClass.fiis));
+        await tester.pumpAndSettle();
+        await tester.enterText(field(AssetClass.fiis), '21');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        final sum = find.text('Faltam 4 p.p.');
+        final at = tester.getRect(sum);
+        expect(at.bottom, lessThanOrEqualTo(700));
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(sum), at);
+        expect(tester.takeException(), isNull);
+        // Outra aba não leva o rodapé, e a edição continua lá.
+        await tapTab(tester, find.text('Risco'));
+        await tester.pumpAndSettle();
+        expect(sum, findsNothing);
+        await tapTab(tester, find.text('Metas'));
+        await tester.pumpAndSettle();
+        expect(sum, findsOneWidget);
+      });
+    }
+
     testWidgets('a soma é anunciada', (tester) async {
       final handle = tester.ensureSemantics();
       await _show(tester, 1440, tab: 'Metas');

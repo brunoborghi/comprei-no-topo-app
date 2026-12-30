@@ -35,9 +35,14 @@ class AllocationGoalsCard extends StatefulWidget {
     super.key,
     required this.summary,
     required this.serverTargets,
+    this.footer,
   });
   final PortfolioSummaryEntity summary;
   final Map<AssetClass, double> serverTargets;
+
+  /// Onde a tela mostra a soma e as ações enquanto há edição. Sem edição, ou sem
+  /// este lugar, elas ficam no fim do card.
+  final ValueNotifier<Widget?>? footer;
   @override
   State<AllocationGoalsCard> createState() => _AllocationGoalsCardState();
 }
@@ -114,6 +119,15 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
     context.read<PortfolioBloc>().add(
       PortfolioClassTargetsSaved(Map<AssetClass, double>.from(draft)),
     );
+  }
+
+  /// O rodapé da tela fica fora deste card e só pode mudar depois do quadro.
+  void _publish(Widget? footer) {
+    final slot = widget.footer;
+    if (slot == null || (footer == null && slot.value == null)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) slot.value = footer;
+    });
   }
 
   @override
@@ -213,6 +227,43 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       ],
     );
 
+    final footer = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x3,
+      children: [
+        total,
+        if (!isSumValid)
+          Text(
+            'Ajuste a soma para 100% para simular o aporte e salvar.',
+            style: t.caption,
+          ),
+        if (isDirty)
+          CntActionBar(
+            secondary: CntButton.quiet(
+              onPressed: () => setState(() {
+                _draftTargets = Map<AssetClass, double>.from(serverTargets);
+              }),
+              label: 'Cancelar edição',
+            ),
+            primary: CntButton(
+              label: 'Salvar metas',
+              icon: LucideIcons.check,
+              loading: saving,
+              loadingLabel: 'Salvando…',
+              onPressed:
+                  !portfolio.readFailed &&
+                      !portfolio.readInProgress &&
+                      isSumValid
+                  ? () => _saveDraftTargets(context)
+                  : null,
+            ),
+          ),
+      ],
+    );
+    final pinned = widget.footer != null && isDirty;
+    _publish(pinned ? AbsorbPointer(absorbing: saving, child: footer) : null);
+
     return BlocListener<PortfolioBloc, PortfolioState>(
       // As metas salvas chegam no aviso do app, que já vibra.
       listenWhen: (before, now) =>
@@ -226,41 +277,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
           embedded: true,
           title: 'Metas e rebalanceamento',
           subtitle: 'Simulação. Salvar metas não executa operações.',
-          footer: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x3,
-            children: [
-              total,
-              if (!isSumValid)
-                Text(
-                  'Ajuste a soma para 100% para simular o aporte e salvar.',
-                  style: t.caption,
-                ),
-              if (isDirty)
-                CntActionBar(
-                  secondary: CntButton.quiet(
-                    onPressed: () => setState(() {
-                      _draftTargets = Map<AssetClass, double>.from(
-                        serverTargets,
-                      );
-                    }),
-                    label: 'Cancelar edição',
-                  ),
-                  primary: CntButton(
-                    label: 'Salvar metas',
-                    icon: LucideIcons.check,
-                    loading: saving,
-                    loadingLabel: 'Salvando…',
-                    onPressed:
-                        !portfolio.readFailed &&
-                            !portfolio.readInProgress &&
-                            isSumValid
-                        ? () => _saveDraftTargets(context)
-                        : null,
-                  ),
-                ),
-            ],
-          ),
+          footer: pinned ? null : footer,
           child: LayoutBuilder(
             builder: (context, box) {
               final scaler = MediaQuery.textScalerOf(context);

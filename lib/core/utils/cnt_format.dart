@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 /// Moeda de um valor, com o símbolo e o nome lido pelo leitor de tela.
@@ -93,24 +95,26 @@ final class CntFormat {
   static String usd(double value) => _signed(_usd2.format(value));
 
   /// Valor em partes. Com [compact], a partir de mil: uma casa em "mil" e "bi"
-  /// e duas em "mi".
+  /// e duas em "mi", ou [compactDecimals] nas três.
   static CntMoneyParts moneyParts(
     double value, {
     int decimals = 2,
     bool compact = false,
+    int? compactDecimals,
     bool signed = false,
   }) {
     var abs = value.abs();
     var unit = '';
     // Os limites já contam o arredondamento: 999.960 é "1,00 mi".
     if (compact && abs >= 1000) {
-      final (scale, digits, name) = abs >= 999995000
+      final billion = 1e9 - 5e5 / math.pow(10, compactDecimals ?? 2);
+      final (scale, digits, name) = abs >= billion
           ? (1e9, 1, 'bi')
           : abs >= 999950
           ? (1e6, 2, 'mi')
           : (1e3, 1, 'mil');
       abs /= scale;
-      decimals = digits;
+      decimals = compactDecimals ?? digits;
       unit = name;
     }
     final text = decimal(abs, decimals: decimals);

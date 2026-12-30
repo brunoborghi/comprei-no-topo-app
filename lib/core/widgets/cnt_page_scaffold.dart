@@ -21,6 +21,7 @@ class CntPageScaffold extends StatefulWidget {
     this.after = const [],
     this.tabs,
     this.controls,
+    this.footer,
     this.status = CntPageStatus.ready,
     this.loading,
     this.empty,
@@ -58,6 +59,11 @@ class CntPageScaffold extends StatefulWidget {
   /// Período ou ano: à direita das abas, ou abaixo delas no celular.
   final Widget? controls;
 
+  /// Preso ao pé da tela, fora da rolagem: o que se confere e confirma durante
+  /// uma edição. Some quando o estado troca as seções. Alto demais, rola dentro
+  /// do próprio espaço.
+  final Widget? footer;
+
   /// O estado troca tudo abaixo das abas e ocupa ao menos a altura à vista. Sem
   /// o widget do estado, valem as seções.
   final CntPageStatus status;
@@ -65,6 +71,9 @@ class CntPageScaffold extends StatefulWidget {
   final ScrollController? controller;
 
   static const asideMin = 320.0, asideMax = 392.0;
+
+  /// Parte da altura que o rodapé pode tomar do conteúdo.
+  static const _footerShare = .4;
 
   static double marginFor(double width) => width < 680
       ? CntSpace.x4
@@ -113,7 +122,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
           right: box.maxWidth - margin - width,
         );
         final page = side.copyWith(top: gap, bottom: gap);
-        return NotificationListener<ScrollMetricsNotification>(
+        final scroll = NotificationListener<ScrollMetricsNotification>(
           onNotification: (n) => _track(n.metrics, n.depth),
           child: NotificationListener<ScrollUpdateNotification>(
             onNotification: (n) => _track(n.metrics, n.depth),
@@ -169,9 +178,42 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
             ),
           ),
         );
+        // A mesma árvore com e sem rodapé: a rolagem não se perde.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: scroll),
+            if (widget.footer case final footer? when state == null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: box.maxHeight * CntPageScaffold._footerShare,
+                ),
+                child: _footer(context, side, footer),
+              ),
+          ],
+        );
       },
     );
   }
+
+  Widget _footer(BuildContext context, EdgeInsets side, Widget footer) =>
+      ColoredBox(
+        color: context.cnt.canvas,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const CntDivider(),
+            Flexible(
+              child: SingleChildScrollView(
+                primary: false,
+                padding: side.copyWith(top: CntSpace.x3, bottom: CntSpace.x3),
+                child: footer,
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _header(BuildContext context, EdgeInsets side, double window) {
     final CntPageScaffold(:tabs, :controls) = widget;

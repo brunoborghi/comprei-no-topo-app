@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -335,11 +336,13 @@ final surfaceStories = <CatalogStory>[
         bool fill = false,
         List<Widget> after = const [],
         Widget? notice,
+        Widget? footer,
       }) => CntPageScaffold(
         status: status,
         fill: fill,
         after: after,
         notice: notice,
+        footer: footer,
         tabs: CntSegmentedTabs<int>(
           items: const [(id: 0, label: 'Resumo'), (id: 1, label: 'Desempenho')],
           selected: 0,
@@ -368,6 +371,30 @@ final surfaceStories = <CatalogStory>[
           'Celular, 390 px',
           StoryStage(size: const Size(390, 760), child: page()),
         ),
+        for (final (label, size) in const [
+          ('Computador', Size(1280, 480)),
+          ('Celular', Size(390, 600)),
+        ])
+          (
+            '$label, com rodapé preso',
+            StoryStage(
+              size: size,
+              child: page(
+                fill: true,
+                footer: const CntActionBar(
+                  leading: Text('Soma das metas'),
+                  secondary: CntButton.quiet(
+                    label: 'Cancelar edição',
+                    onPressed: storyNoop,
+                  ),
+                  primary: CntButton(
+                    label: 'Salvar metas',
+                    onPressed: storyNoop,
+                  ),
+                ),
+              ),
+            ),
+          ),
         (
           'Carregando, na mesma área',
           StoryStage(

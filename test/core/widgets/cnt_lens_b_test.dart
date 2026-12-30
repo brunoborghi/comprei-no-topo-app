@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -198,6 +199,21 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('Quadros: a dívida em milhões tem as casas da receita', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const CntSmallMultiples(
+        years: [CntBusinessYear(2025, revenue: 11e9, netDebt: 630e6)],
+      ),
+    );
+    await tester.tap(find.byTooltip('Ver dados do gráfico'));
+    await tester.pump();
+    expect(text('630,0\u00A0mi'), findsOneWidget);
+    expect(text('11,0\u00A0bi'), findsOneWidget);
+  });
+
   testWidgets('Quadros: medida sem série, dívida neutra e sem demonstrativo', (
     tester,
   ) async {
@@ -250,7 +266,7 @@ void main() {
     expect(find.text('9,0%'), findsOneWidget);
     await tester.tap(find.byTooltip('Ver dados do gráfico'));
     await tester.pump();
-    expect(text('N/D'), findsNWidgets(3));
+    expect(text(CntFormat.missing), findsNWidgets(3));
     expect(text('Previsto'), findsOneWidget);
 
     await show(tester, const CntDividendLadder(years: [], yieldPct: null));

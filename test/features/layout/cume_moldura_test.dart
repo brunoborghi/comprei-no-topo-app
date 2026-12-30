@@ -9,15 +9,77 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/independencia.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/mercado.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/proventos_extrato.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/travessia.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/visao_geral.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/cume_widths.dart';
 
+/// A tela de cada rota no catálogo, sem conexão. Rota nova não compila sem a
+/// sua.
+WidgetBuilder _offlineStory(AppDestination at) {
+  final (List<ScreenStory> area, String title) = switch (at) {
+    AppDestination.visaoGeral => (visaoGeralScreens, 'Visão geral'),
+    AppDestination.ativos => (ativosScreens, 'Meus ativos'),
+    AppDestination.proventos => (proventosExtratoScreens, 'Proventos'),
+    AppDestination.extrato => (proventosExtratoScreens, 'Extrato'),
+    AppDestination.risco => (riscoScreens, 'Risco'),
+    AppDestination.mercado => (mercadoScreens, 'Mercado'),
+    AppDestination.noticias => (panoramaScreens, 'Panorama'),
+    AppDestination.explorar => (explorarScreens, 'Explorar'),
+    AppDestination.fire => (independenciaScreens, ''),
+    AppDestination.travessia => (travessiaScreens, 'Travessia'),
+    AppDestination.ir => (impostoScreens, ''),
+    AppDestination.pendencias => (visaoGeralScreens, 'Pendências'),
+    AppDestination.administracao => (molduraScreens, 'Administração'),
+  };
+  return area
+      .firstWhere((story) => story.name.startsWith(title))
+      .states
+      .singleWhere((state) => state.name == 'Sem conexão')
+      .builder;
+}
+
 void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
+
+  for (final at in AppDestination.values) {
+    for (final width in [390.0, 1440.0]) {
+      testWidgets('Sem conexão, ${at.path} mostra um aviso · $width', (
+        tester,
+      ) async {
+        await showCume(tester, Builder(builder: _offlineStory(at)), (
+          width: width,
+          scale: 1,
+          dark: true,
+          masked: false,
+        ));
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text('Você está sem conexão'), findsOneWidget);
+        // À vista, sem rolar.
+        expect(
+          tester.getRect(find.text('Você está sem conexão')).bottom,
+          lessThan(1000),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testCume('Textos da IA', build: (_) => CatalogAi(catalogAiState()));
   testCume(
     'Textos da IA, dado antigo',

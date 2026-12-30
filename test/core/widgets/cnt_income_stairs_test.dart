@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_income_stairs.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
@@ -73,6 +75,12 @@ final _scroll = find.byType(SingleChildScrollView);
 final _here = find.textContaining('Você está aqui', findRichText: true);
 
 void main() {
+  test('Só as curvas do sistema', () {
+    final source = File('lib/core/widgets/charts/cnt_income_stairs.dart')
+        .readAsStringSync();
+    expect(source, isNot(contains('Curves.')));
+  });
+
   testWidgets('Resumo e degraus em ordem, com situação e valor', (
     tester,
   ) async {

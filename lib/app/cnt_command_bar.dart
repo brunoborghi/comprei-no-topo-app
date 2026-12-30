@@ -479,10 +479,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CntSpace.x3,
-            vertical: CntSpace.x2,
-          ),
+          padding: EdgeInsets.fromLTRB(edge, 0, CntSpace.x2, 0),
           child: _field(full: full, count: commands.length, choose: choose),
         ),
         const CntDivider(),
@@ -604,13 +601,12 @@ class _CntCommandBarState extends State<CntCommandBar> {
   }) {
     void close() => Navigator.of(context).pop();
     return Row(
-      spacing: CntSpace.x2,
       children: [
         Expanded(
           child: Focus(
             canRequestFocus: false,
             onKeyEvent: (_, event) => _onKey(event, count, choose),
-            child: CntSearchField(
+            child: CntSearchField.command(
               hint: 'Ativo, seção ou ação',
               controller: _queryCtrl,
               focusNode: _input,

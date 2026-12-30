@@ -24,7 +24,7 @@ class CatalogComparison extends StatelessWidget {
         ComparisonRow(
           group: 'Rentabilidade',
           label: 'ROE',
-          values: ['12,4%', 'N/D', '0,0%'],
+          values: ['12,4%', '—', '0,0%'],
           periods: ['2025', null, '2025'],
         ),
         ComparisonRow(

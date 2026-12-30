@@ -49,6 +49,16 @@ void main() {
     // Não vira "1.000,0 mil" nem "1.000,00 mi".
     expect(join(999960), '1,00 mi');
     expect(join(999996000), '1,0 bi');
+    // Com uma casa em tudo, o limite do bilhão também muda.
+    String even(double value) {
+      final p = CntFormat.moneyParts(value, compact: true, compactDecimals: 1);
+      return '${p.whole}${p.cents} ${p.unit}';
+    }
+
+    expect(even(630000000), '630,0 mi');
+    expect(even(999949999), '999,9 mi');
+    expect(even(999950000), '1,0 bi');
+    expect(even(2100000000), '2,1 bi');
     expect(join(-.001, compact: false), '0,00');
     expect(CntFormat.brl(-1.5), contains('−'));
     expect(CntFormat.percent(-.001), '0,00%');

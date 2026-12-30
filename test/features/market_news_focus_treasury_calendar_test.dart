@@ -854,7 +854,7 @@ void main() {
       expect(frame(1).labels.first, '04/12/2026');
       expect(frame(1).labels.last, '18/12/2026');
       expect(frame(1).series.single.at(1), isNull);
-      expect(frame(1).reading(frame(1).series.single, 1), 'N/D');
+      expect(frame(1).reading(frame(1).series.single, 1), '—');
       await tester.tap(find.byTooltip('Próximo ponto').first);
       await tester.pumpAndSettle();
       expect(year, '2032');

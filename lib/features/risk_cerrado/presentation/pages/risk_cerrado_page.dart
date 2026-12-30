@@ -291,6 +291,7 @@ typedef RiskAllocationPanels = ({
     required Key key,
     required PortfolioSummaryEntity summary,
     required Map<AssetClass, double> serverTargets,
+    ValueNotifier<Widget?>? footer,
   })
   goals,
 });
@@ -360,6 +361,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   final _tickerFilter = TextEditingController();
   final _scroll = ScrollController();
 
+  /// A soma e as ações das metas em edição, presas ao pé da tela.
+  final _goalsFooter = ValueNotifier<Widget?>(null);
+
   void _selectTab(_Tab tab) => setState(() {
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _tab = tab;
@@ -389,6 +393,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   void dispose() {
     _stress.dispose();
     _scroll.dispose();
+    _goalsFooter.dispose();
     _tickerFilter.dispose();
     super.dispose();
   }

@@ -190,7 +190,7 @@ class CntDividendLadder extends StatelessWidget {
                 if (expected) ...[year.received, year.pending],
                 year.total,
               ])
-                year.known ? _money(amount) : 'N/D',
+                year.known ? _money(amount) : CntFormat.missing,
             ],
         ],
       ),
@@ -265,7 +265,7 @@ class CntDividendLadder extends StatelessWidget {
               canvas,
               year.known
                   ? TextSpan(text: CntFormat.decimal(year.total), style: value)
-                  : TextSpan(text: 's/d', style: name),
+                  : TextSpan(text: CntFormat.missing, style: name),
               Rect.fromLTWH(
                 left,
                 (year.known ? box.top : area.bottom) - figure - CntSpace.x1,
