@@ -135,7 +135,8 @@ class _PinPainter extends CustomPainter {
     canvas,
     size.center(Offset.zero),
     color,
-    opacity: landing,
+    // A queda tem a curva dela, em [paintPin].
+    opacity: CntMotion.enter.transform(landing),
     landing: landing,
   );
 

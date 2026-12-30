@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,6 +102,8 @@ void main() {
         )
         .opacity;
     expect(opacity(), lessThan(1));
+    await tester.pump(CntMotion.regular.fast ~/ 2);
+    expect(opacity(), moreOrLessEquals(CntMotion.enter.transform(.5)));
     await tester.pumpAndSettle();
     expect(opacity(), 1);
 
