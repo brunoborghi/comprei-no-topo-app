@@ -12,6 +12,12 @@ O design system descreve o movimento em `docs/design-system/padroes.md`, seção
 
 A auditoria foi só leitura de código. Nada foi conferido na tela.
 
+Uma segunda auditoria, em [auditoria-respiro.md](auditoria-respiro.md), partiu de um relato do responsável e mediu o realce e as setas, com 27 imagens:
+
+- **46 pontos** em que o realce de hover encosta no conteúdo, quase todos de quatro componentes do núcleo (`CntDataRow`, `CntDisclosure`, `CntLinkCard` e a ajuda do indicador).
+- **32 setas** coladas no conteúdo ou na borda. Seis vêm da seta que `CntDataRow` desenha no hover, que invade o conteúdo e duplica a seta de linhas que já têm a sua.
+- **Não há regra escrita** de respiro do realce nem de distância da seta.
+
 ## O que muda
 
 1. **Movimento reduzido vale para tudo.** Nenhuma transição do app, própria ou do Material, anima com a preferência ligada.
@@ -23,7 +29,8 @@ A auditoria foi só leitura de código. Nada foi conferido na tela.
 7. **Exceções da Travessia escritas** em `padroes.md` (decisão P-04).
 8. **Raio-X com `CntLensFade`** na troca de visão (AT-27).
 9. **Testes** de duração, de saída mais rápida que a entrada e de movimento reduzido para as situações sem cobertura.
-10. **Documentos alinhados:** diálogo em `base` em `tokens.md` e no comentário do token.
+10. **Respiro do realce e das setas.** O realce cresce para fora do conteúdo, a seta do hover ganha lugar e não duplica, e a regra passa a existir em `componentes.md`, com teste (decisões P-05 a P-07).
+11. **Documentos alinhados:** diálogo em `base` em `tokens.md` e no comentário do token.
 
 ## O que não muda
 

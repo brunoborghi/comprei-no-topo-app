@@ -26,6 +26,17 @@ A preferência do app e a do sistema se juntam em `lib/app/app.dart` e chegam po
 - **Pressionar:** o padrão de `CntPressable` passa a ser sem escala. Quem é card ou linha de lista pede a escala. Isso inverte o padrão de hoje, então toda chamada é revista: a lista está em auditoria 2.1, e o executor faz um grep para as que a auditoria não citou.
 - A cor da pressão continua na hora, e a escala continua em `fast`.
 
+## 4.1 Respiro do realce e das setas
+
+Fonte: [auditoria-respiro.md](auditoria-respiro.md), com arquivo e linha de cada ponto. As linhas são do commit `0adaa53c`.
+
+- **Realce para fora (P-05):** `CntPressable` pinta o véu na caixa do filho. Ele ganha um parâmetro de sangria do realce, e o véu passa a ser pintado além da caixa, sem mudar o layout nem a área de toque mínima. `CntDataRow`, `CntDisclosure` e `CntLinkCard` plano usam `x3` nos lados; a ajuda do indicador, `CntProvenance.around` e `CntMetric` com toque usam `x2`. O anel de foco acompanha a mesma caixa do realce.
+- **Corte na borda:** o realce não pode ser cortado pelo card nem invadir o vizinho. Onde o card tem preenchimento menor que a sangria, a sangria é o preenchimento disponível. Conferir no navegador (onda 5).
+- **Seta do hover (P-06):** a seta de `CntDataRow` fica sempre montada, num lugar reservado com `x2` do conteúdo e `x3` da borda do realce, e muda só a opacidade (é a mesma correção de pintura de R-32). A linha que já traz seta própria declara isso e a do hover não é desenhada.
+- **Cabeçalho:** o cabeçalho da tabela acompanha o lugar reservado, para as colunas continuarem alinhadas.
+- **Regra (P-07):** `componentes.md` ganha a regra, e um teste percorre as histórias do catálogo com o ponteiro sobre cada alvo clicável e mede a distância entre a caixa do realce e a do conteúdo, e entre seta, texto e borda. Exceção só com registro.
+- **Imagens:** dezenas de imagens de referência não mudam, porque o realce só aparece com o ponteiro. Mudam as que mostram a linha com lugar reservado para a seta.
+
 ## 5. Gráficos
 
 - **Sem reentrada:** a chave que recria o gráfico sai da projeção da Independência e do histórico do Focus (ao trocar o ano; trocar de indicador é outro gráfico e pode recriar). Teste: trocar o período não reinicia a entrada.
@@ -40,9 +51,9 @@ A onda 1 roda sozinha, porque inverte o padrão de `CntPressable` e mexe no tema
 
 | Onda | Arquivos |
 |---|---|
-| 1 | `lib/core/theme/**`, `cnt_primitives.dart`, `cnt_card.dart`, `cnt_chips.dart`, `cnt_fields.dart`, `cnt_menu.dart`, e toda chamada de `CntPressable` com escala |
+| 1 | `lib/core/theme/**`, `cnt_primitives.dart`, `cnt_table.dart`, `cnt_disclosure.dart`, `cnt_term_help.dart`, `cnt_provenance.dart`, os pontos de tela de auditoria-respiro, `cnt_card.dart`, `cnt_chips.dart`, `cnt_fields.dart`, `cnt_menu.dart`, e toda chamada de `CntPressable` com escala |
 | 2 | `cnt_popover.dart`, `cnt_combobox.dart`, `cnt_calendar.dart`, `cnt_dates.dart`, `cnt_layers.dart`, a rota nova, os seis lugares de página empilhada, `smart_import_export_sheet.dart`, `ledger_date_range.dart` |
-| 3 | `cnt_table.dart` (`CntDataRow`), `cnt_page_scaffold.dart`, `cnt_chart_frame.dart`, `cnt_treemap.dart`, `cnt_waterfall.dart`, `cnt_drift_chart.dart`, `fire_simulator_page_projection.dart`, `focus_charts.dart`, `graficos.md` |
+| 3 | `cnt_page_scaffold.dart`, `cnt_chart_frame.dart`, `cnt_treemap.dart`, `cnt_waterfall.dart`, `cnt_drift_chart.dart`, `fire_simulator_page_projection.dart`, `focus_charts.dart`, `graficos.md` |
 | 4 | `security_raiox_pane_body.dart`, `live_market_page_layout.dart`, `cnt_numbers.dart`, `cnt_asset_logo.dart`, `cnt_pin_marks.dart`, `cnt_lens_switch.dart` |
 | 5 | testes, `padroes.md`, `tokens.md`, `componentes.md`, `pendencias.md` |
 

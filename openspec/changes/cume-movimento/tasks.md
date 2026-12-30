@@ -6,13 +6,21 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 **Regras:** nenhum valor de `CntMotion` nem curva muda. Número novo vira pergunta em [decisoes.md](decisoes.md). Overrides de Categoria A são preservados, salvo o que P-04 autoriza. Todo widget `Cnt` público novo tem história e imagens clara e escura. O inventário de literais não aumenta.
 
-## Onda 1. Hover, pressionar e tema
+## Onda 1. Hover, pressionar, respiro e tema
 
 - [ ] 1.1 Hover em `instant` em `CntPressable`, `CntTapTarget`, `CntCardSurface` e itens de menu. Chips e campos passam o hover de `fast` para `instant` (auditoria 2, linha 1; P-02).
 - [ ] 1.2 `CntPressable` sem escala por padrão. Cards e linhas de lista pedem a escala; linha de `CntTable` e `CntDataGrid` e os alvos de auditoria 2.1 ficam só com a cor (P-01). Grep de toda chamada, com a lista do que mudou nos achados.
 - [ ] 1.3 A cor dos botões respeita o movimento reduzido do app (auditoria 4; design 2).
 - [ ] 1.4 Testes: duração do hover; escala presente em card e em linha de lista, ausente em linha de tabela e em botão; cor dos botões imediata com movimento reduzido.
 - [ ] 1.5 `componentes.md` e `padroes.md` 5.2 com a regra de P-01 escrita.
+- [ ] 1.6 `CntPressable`: sangria do realce, sem mudar layout nem área de toque; o anel de foco usa a mesma caixa (P-05; design 4.1).
+- [ ] 1.7 `CntDataRow`, `CntDisclosure` e `CntLinkCard` plano com sangria `x3`; ajuda do indicador, `CntProvenance.around` e `CntMetric` com toque com `x2` (auditoria-respiro, correções 1, 3, 4 e 5).
+- [ ] 1.8 Seta do hover de `CntDataRow`: sempre montada, em lugar reservado (`x2` do conteúdo, `x3` da borda), só a opacidade muda; não desenhada em linha com seta própria; cabeçalho alinhado (P-06; R-32 de `cume-todas-as-telas`). Medir os quadros da Visão geral antes e depois.
+- [ ] 1.9 `CntSortHeading`, `CntContribution`, `CntDriftChart` e "Mais N colunas" com respiro `x2` (correções 6, 7 e 8).
+- [ ] 1.10 Casos de tela: Tesouro, manchete, Próximos passos, compras não avaliadas, maior alta e queda, nome em Explorar e marca (correções 9 e 10).
+- [ ] 1.11 Os sete casos de 4 a 6 px sobem para `x2`: indicador com link, cabeçalho que ordena, trilha e os demais da auditoria (P-07; correção 11).
+- [ ] 1.12 Regra em `componentes.md` e teste de medida sobre as histórias do catálogo, com o ponteiro em cada alvo (P-07; correção 12).
+- [ ] 1.13 Refazer as 27 imagens de `auditoria-respiro` depois da correção e olhar cada uma.
 
 ## Onda 2. Camadas e rotas
 
@@ -32,8 +40,7 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 - [ ] 3.4 Medir de novo. Se o p95 piorar mais de 2 ms numa tela, retirar a entrada daquele gráfico e registrar a pergunta.
 - [ ] 3.5 Conferir a reentrada ao rolar para longe e voltar; proteger `CntChartFrame` se for o caso.
 - [ ] 3.6 `graficos.md`: lista dos gráficos com entrada e dos que aparecem prontos, incluindo `CntSparkline`.
-- [ ] 3.7 `CntDataRow`: a seta do realce fica montada e muda só a opacidade, para o realce não refazer o layout. Medir antes e depois (achado da onda 16-e de `cume-todas-as-telas`, R-32).
-- [ ] 3.8 `CntPageScaffold` com coluna lateral: medir se falta camada de pintura por seção nas telas com `aside`; se o ganho se confirmar, uma camada por seção, com teste de que rolar não repinta (R-32).
+- [ ] 3.7 `CntPageScaffold` com coluna lateral: medir se falta camada de pintura por seção nas telas com `aside`; se o ganho se confirmar, uma camada por seção, com teste de que rolar não repinta (R-32).
 
 ## Onda 4. Telas e detalhes
 
@@ -48,6 +55,6 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 - [ ] 5.1 Testes das situações sem cobertura: menu, popover, painel lateral, folha, diálogo, aviso flutuante, rosca e página empilhada, com duração, saída mais rápida que a entrada onde a tabela pede, e movimento reduzido (auditoria 6).
 - [ ] 5.2 `padroes.md` 5.1: exceções da Travessia escritas (dois laços, conteúdo da aba que sobe, alfinetes em sequência), com a referência à mudança que as aprovou (P-04).
 - [ ] 5.3 `tokens.md` e o comentário de `cnt_tokens.dart`: diálogo em `base`.
-- [ ] 5.4 Conferência no Chrome com o build de produção: os três pontos de design 7. Achados registrados.
+- [ ] 5.4 Conferência no Chrome com o build de produção: os três pontos de design 7, e o realce com sangria: não cortado pelo card nem sobre o vizinho. Achados registrados.
 - [ ] 5.5 `pendencias.md` atualizado. `auditoria.md` com o estado final das 18 situações.
 - [ ] 5.6 Conferência do responsável e arquivamento.

@@ -85,3 +85,24 @@ Toda animação em laço fora de esqueleto e indicador de espera, e todo conteú
 #### Scenario: Laços da Travessia
 - **WHEN** alguém lê a seção de movimento de `padroes.md`
 - **THEN** encontra o halo da escada da renda e o ponto de hoje da Linha como exceções, com a referência à mudança da Travessia
+
+### Requirement: Respiro do realce e das setas
+O realce de hover, pressão e foco de um alvo MUST ficar a pelo menos 8 px do conteúdo interno, sem deslocar o conteúdo. Uma seta MUST ficar a pelo menos 8 px do texto vizinho e 12 px da borda do realce. Uma linha MUST NOT mostrar duas setas.
+
+#### Scenario: Hover numa linha de tabela
+- **WHEN** o ponteiro entra numa linha clicável de uma tabela
+- **THEN** o realce passa pelo menos 8 px além do texto de cada lado
+- **AND** o texto continua alinhado ao título do card
+
+#### Scenario: Seta do hover
+- **WHEN** o ponteiro entra numa linha clicável sem seta própria
+- **THEN** a seta aparece a pelo menos 8 px do valor e 12 px da borda do realce
+- **AND** nenhuma coluna muda de lugar
+
+#### Scenario: Linha com seta própria
+- **WHEN** o ponteiro entra numa linha que já tem seta
+- **THEN** só uma seta é exibida
+
+#### Scenario: Indicador com ajuda
+- **WHEN** o ponteiro entra no nome de um indicador com explicação
+- **THEN** o realce passa pelo menos 8 px além do texto
