@@ -936,7 +936,7 @@ class _ColumnPicker extends StatelessWidget {
                     SizedBox(
                       width: box.maxWidth / 2,
                       child: CntCheckbox(
-                        label: column.label,
+                        label: column.fullLabel,
                         value: chosen.contains(column),
                         onChanged: (on) => set(column, on),
                       ),
