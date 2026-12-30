@@ -87,24 +87,14 @@ class _RaioXBodyState extends State<_RaioXBody> {
         ? context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
               CntLens.business
         : null;
-    final motion = CntMotion.of(context);
     return BlocProvider.value(
       value: _benchmark,
-      child: AnimatedSwitcher(
-        duration: motion.base,
-        switchInCurve: CntMotion.enter,
-        switchOutCurve: CntMotion.exit.flipped,
-        layoutBuilder: (current, previous) => Stack(
-          fit: StackFit.passthrough,
-          children: [
-            // Quem sai só esmaece: não se toca nem se lê.
-            for (final old in previous)
-              ExcludeSemantics(child: IgnorePointer(child: old)),
-            ?current,
-          ],
-        ),
+      // Com a chave, outro ativo monta de novo e aparece pronto, mesmo que a
+      // visão dele seja outra.
+      child: CntLensFade(
+        key: ValueKey(asset.ticker),
+        lens: lens ?? CntLens.business,
         child: _RaioXTabs(
-          key: ValueKey((asset.ticker, lens)),
           data: data,
           lens: lens,
           statements: _cvm,
@@ -118,7 +108,6 @@ class _RaioXBodyState extends State<_RaioXBody> {
 /// As abas de uma visão, a começar pela dela. A troca de visão volta a ela.
 class _RaioXTabs extends StatefulWidget {
   const _RaioXTabs({
-    super.key,
     required this.data,
     required this.lens,
     required this.statements,
@@ -138,6 +127,12 @@ class _RaioXTabs extends StatefulWidget {
 
 class _RaioXTabsState extends State<_RaioXTabs> {
   _RaioXTab? _picked;
+
+  @override
+  void didUpdateWidget(_RaioXTabs old) {
+    super.didUpdateWidget(old);
+    if (old.lens != widget.lens) _picked = null;
+  }
 
   List<_RaioXTab> get _tabs => [
     ...switch (widget.lens) {

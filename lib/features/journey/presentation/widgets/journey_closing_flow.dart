@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
@@ -59,7 +60,7 @@ Future<JourneyClosingExit?> showJourneyClosing(
     );
   }
   return Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<JourneyClosingExit>(
+    CntPageRoute<JourneyClosingExit>(
       builder: (context) => Scaffold(
         backgroundColor: context.cnt.canvas,
         body: SafeArea(

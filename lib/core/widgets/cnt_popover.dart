@@ -5,9 +5,24 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// O movimento de quem flutua junto de um gatilho: esmaece e cresce de 0,96 a
+/// partir de [origin].
+Widget cntGrow(Animation<double> motion, Alignment origin, Widget child) =>
+    FadeTransition(
+      opacity: motion,
+      child: ScaleTransition(
+        scale: Tween(begin: .96, end: 1.0).animate(motion),
+        alignment: origin,
+        child: child,
+      ),
+    );
+
 /// Texto curto sobre um controle, ao passar o mouse, ao focar pelo teclado e no
 /// toque longo. Só texto: para o resto, use [CntPopover].
-class CntTooltip extends StatelessWidget {
+///
+/// As medidas vêm de `TooltipTheme`. O movimento é daqui, porque o `Tooltip` do
+/// Material não deixa trocar o dele.
+class CntTooltip extends StatefulWidget {
   const CntTooltip({
     super.key,
     required this.message,
@@ -23,13 +38,98 @@ class CntTooltip extends StatelessWidget {
   final bool excludeFromSemantics;
 
   @override
-  Widget build(BuildContext context) => message.isEmpty
-      ? child
-      : Tooltip(
-          message: message,
-          excludeFromSemantics: excludeFromSemantics,
-          child: child,
-        );
+  State<CntTooltip> createState() => _CntTooltipState();
+}
+
+class _CntTooltipState extends State<CntTooltip> {
+  final _raw = GlobalKey<RawTooltipState>();
+  bool _focused = false, _shownByFocus = false;
+
+  /// Ponto do balão mais perto do gatilho. Só se sabe depois de medir, e o
+  /// primeiro quadro é transparente.
+  Alignment _origin = Alignment.bottomCenter;
+
+  void _onFocus(bool focused) {
+    _focused = focused;
+    if (!focused) {
+      if (_shownByFocus) RawTooltip.dismissAllToolTips();
+      _shownByFocus = false;
+      return;
+    }
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return;
+    }
+    // Depois do quadro: quem perde o foco fecha o seu antes.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted && _focused) {
+          _shownByFocus = _raw.currentState?.ensureTooltipVisible() ?? false;
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
+  Offset _place(TooltipPositionContext at, TooltipThemeData theme) {
+    final offset = positionDependentBox(
+      size: at.overlaySize,
+      childSize: at.tooltipSize,
+      target: at.target,
+      verticalOffset: theme.verticalOffset!,
+      preferBelow: theme.preferBelow!,
+    );
+    final x = (at.target.dx - offset.dx) / at.tooltipSize.width * 2 - 1;
+    _origin = Alignment(x.clamp(-1.0, 1.0), offset.dy < at.target.dy ? 1 : -1);
+    return offset;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CntTooltip(:message, :child, :excludeFromSemantics) = widget;
+    if (message.isEmpty || !TooltipVisibility.of(context)) return child;
+    final theme = TooltipTheme.of(context);
+    final CntMotion(:base, :fast) = CntMotion.of(context);
+    final balloon = ConstrainedBox(
+      constraints: theme.constraints!,
+      child: Container(
+        decoration: theme.decoration,
+        padding: theme.padding,
+        margin: theme.margin,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(message, style: theme.textStyle),
+        ),
+      ),
+    );
+    return RawTooltip(
+      key: _raw,
+      semanticsTooltip: excludeFromSemantics ? null : message,
+      hoverDelay: theme.waitDuration!,
+      touchDelay: theme.showDuration!,
+      ignorePointer: true,
+      positionDelegate: (at) => _place(at, theme),
+      animationStyle: AnimationStyle(
+        duration: base,
+        reverseDuration: fast,
+        curve: CntMotion.enter,
+        reverseCurve: _leave,
+      ),
+      tooltipBuilder: (_, motion) => AnimatedBuilder(
+        animation: motion,
+        child: balloon,
+        builder: (_, balloon) => cntGrow(motion, _origin, balloon!),
+      ),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onFocusChange: _onFocus,
+        child: child,
+      ),
+    );
+  }
+
+  static final _leave = CntMotion.exit.flipped;
 }
 
 /// O que o gatilho de um [CntPopover] recebe.
@@ -211,7 +311,8 @@ class _CntPopoverState extends State<CntPopover>
       children: [
         LayoutId(
           id: _Part.panel,
-          child: _grow(
+          child: cntGrow(
+            _curved,
             up ? Alignment.bottomLeft : Alignment.topLeft,
             TapRegion(
               groupId: this,
@@ -238,7 +339,8 @@ class _CntPopoverState extends State<CntPopover>
         if (widget.arrow)
           LayoutId(
             id: _Part.arrow,
-            child: _grow(
+            child: cntGrow(
+              _curved,
               Alignment.center,
               CustomPaint(
                 size: const Size(_Arrow.width, _Arrow.height),
@@ -253,16 +355,6 @@ class _CntPopoverState extends State<CntPopover>
       ],
     );
   }
-
-  /// Esmaece e cresce a partir do gatilho.
-  Widget _grow(Alignment origin, Widget child) => FadeTransition(
-    opacity: _curved,
-    child: ScaleTransition(
-      scale: Tween(begin: .96, end: 1.0).animate(_curved),
-      alignment: origin,
-      child: child,
-    ),
-  );
 }
 
 enum _Part { panel, arrow }

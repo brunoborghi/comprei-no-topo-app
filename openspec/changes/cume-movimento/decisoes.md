@@ -30,4 +30,6 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 ## Perguntas em aberto
 
-Nenhuma. O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+
+- **Q-07 (onda 2). O que sobra do Material no calendário com movimento reduzido.** A altura do diálogo ao trocar entre calendário e digitação e a seta do título, ao abrir a lista de anos, levam 200 ms fixos. **Recomendação:** aceitar e registrar em `padroes.md`. O caminho para zerar é um calendário próprio, que é trabalho de outro tamanho.
