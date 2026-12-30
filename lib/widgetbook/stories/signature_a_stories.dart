@@ -2,6 +2,8 @@ import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_purchase_label.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +33,35 @@ List<WealthPoint> _wealth(
       contribution: contributions && i % 3 == 0 && i > 0 ? 14000 : null,
     ),
 ];
+
+/// Noventa dias com o topo no meio de um mês, um dia ajustado e o fim estimado,
+/// montados como a Visão geral os mostra.
+Widget _daily({required bool masked}) {
+  final daily = OverviewDaily.of(
+    WealthDailySeries(
+      days: [
+        for (var i = 0; i < 90; i++)
+          WealthDay(
+            date: DateTime(2025, 8, 1 + i),
+            balanceBrl: i <= 45 ? 150000 + i * 900 : 190500 - (i - 45) * 420,
+            netFlowBrl: i == 30 ? 8000 : 0,
+            adjusted: i == 20,
+            estimated: i >= 75,
+          ),
+      ],
+    ),
+    masked: masked,
+  );
+  return CntSummitChart(
+    isMasked: masked,
+    showContributions: true,
+    data: daily.points,
+    pins: daily.pins,
+    readout: daily.readout,
+    investedLabel: OverviewDaily.investedLabel,
+    gainOver: OverviewDaily.gainOver,
+  );
+}
 
 CntSummitPin _pin(int index, CntPurchaseLabel label) => CntSummitPin(
   index,
@@ -67,7 +98,7 @@ final signatureAStories = <CatalogStory>[
     'CntSummitChart',
     StoryFamily.charts,
     'Quanto tenho e quão longe estou do topo. A frase vem antes do desenho.\n'
-        'O percentual fica à vista com os valores ocultos. Alfinete só na posição.',
+        'O percentual fica à vista com os valores ocultos. Alfinete na posição e por dia.',
     (context) => [
       ('Abaixo', CntSummitChart(isMasked: false, data: _wealth(_below))),
       (
@@ -118,6 +149,8 @@ final signatureAStories = <CatalogStory>[
         'Carregando',
         const CntSummitChart(isMasked: false, loading: true, data: []),
       ),
+      ('Por dia, com ajuste e fim estimado', _daily(masked: false)),
+      ('Por dia, valores ocultos', _daily(masked: true)),
     ],
     covers: const ['CntSummitMetric'],
   ),

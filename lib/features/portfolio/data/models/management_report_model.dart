@@ -167,6 +167,7 @@ ManagementMonth _month(Map data, bool daily) => ManagementMonth(
   }.toList()..sort()),
   estimates: _counts(data['estimates']),
   blockers: _counts(data['blockers']),
+  evidence: _counts(data['evidence']),
   returnPct: _number(data['returnPct']),
   linkedPct: _number(data['linkedPct']),
   dietzLinkedPct: daily ? _number(data['dietzLinkedPct']) : null,
