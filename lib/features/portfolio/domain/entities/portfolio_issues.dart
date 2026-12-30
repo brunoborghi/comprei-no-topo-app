@@ -344,6 +344,15 @@ class PortfolioIssues {
     }
   }
   final groups = <IssueKind, Set<IssueDetail>>{};
+
+  /// Itens que pedem conferência e itens que se atualizam sozinhos.
+  int get toCheck => _count(automatic: false);
+  int get automatic => _count(automatic: true);
+
+  int _count({required bool automatic}) => groups.entries
+      .where((group) => group.key.automatic == automatic)
+      .fold(0, (total, group) => total + group.value.length);
+
   static String _date(String date) =>
       date.isEmpty ? 'Data a confirmar' : date.split('-').reversed.join('/');
   static DateTime? _day(Object? date) => date is String && date.length >= 10
