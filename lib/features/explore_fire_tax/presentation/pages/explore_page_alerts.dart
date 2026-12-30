@@ -264,7 +264,7 @@ extension _Alerts on _ExploreViewState {
       children: [
         OpeningLine(
           alertsLead(
-            active: alerts.watchingCount,
+            total: alerts.evaluated.length,
             triggered: alerts.triggeredCount,
           ),
           loading: waiting,

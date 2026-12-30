@@ -33,6 +33,24 @@ Toda página da carteira, do mercado e do planejamento MUST abrir com uma frase 
 - **WHEN** a página está carregando, a carteira está vazia ou a leitura falhou
 - **THEN** vale o estado que a página já tem, sem frase calculada
 
+#### Scenario: Linha reservada na carga
+- **WHEN** uma página em que a frase é esperada está carregando
+- **THEN** o esqueleto guarda a altura de uma linha da frase
+- **AND** uma frase de uma linha chega sem deslocar o conteúdo
+- **AND** o Extrato mantém "Carregando extrato" no lugar da linha
+
+### Requirement: Quebra de linha da frase de abertura
+A quebra de linha da frase de abertura MUST NOT separar um valor da unidade nem o dia do mês, e MUST NOT deixar uma palavra curta sozinha na última linha.
+
+#### Scenario: Valor no fim da linha
+- **GIVEN** a frase com "R$ 440,6 mil" e uma largura de `390px`
+- **WHEN** a linha quebra perto do valor
+- **THEN** "R$ 440,6 mil" fica inteiro na mesma linha
+
+#### Scenario: Última palavra
+- **WHEN** a frase ocupa duas linhas
+- **THEN** a segunda linha tem mais de uma palavra
+
 ### Requirement: Ordem de abertura da página
 Toda página MUST abrir nesta ordem, do alto para baixo: aviso que exige ação, abas, frase de abertura, número principal com os indicadores, busca e filtros, conteúdo. Onde a página já tem número principal, a frase MUST ficar acima dele e o número MUST manter o destaque. A página Travessia é a exceção: abre com o título em cartaz.
 
@@ -70,6 +88,33 @@ Uma página MAY mostrar até três caminhos, calculados pelos dados dela, cada u
 - **GIVEN** os valores ocultos
 - **WHEN** os caminhos são exibidos
 - **THEN** os textos são os mesmos, porque só usam percentual, data e código
+
+### Requirement: Lugar dos caminhos
+Em toda página que os tem, os caminhos MUST ficar logo depois dos indicadores, na largura de leitura. A entrada ou a saída do bloco MUST NOT desfazer o estado do que vem depois dele. Um caminho cujo destino já está à vista MUST NOT aparecer.
+
+#### Scenario: Risco e metas e Mercado
+- **WHEN** Risco e metas e o Mercado mostram caminhos
+- **THEN** o bloco aparece logo depois dos indicadores nas duas páginas
+
+#### Scenario: O bloco entra durante o uso
+- **GIVEN** a pessoa digitando na busca de Meus ativos
+- **WHEN** a contagem de compras em travessia chega e o bloco aparece
+- **THEN** a busca mantém o texto e o foco
+
+### Requirement: Nome do patrimônio
+A soma do saldo de todos os ativos MUST se chamar "Patrimônio" na Visão geral, em Meus ativos e em Independência financeira, com o rótulo vindo do catálogo de termos. Uma variação dessa conta MUST dizer qual é: "parcial" quando falta preço, "filtrado" com filtro e "simulado" com valor digitado. O último ponto da série mensal, na Travessia, MUST se chamar "Patrimônio no último fechamento".
+
+#### Scenario: A mesma conta em três telas
+- **WHEN** a pessoa vê a soma dos ativos na Visão geral, em Meus ativos sem filtro e na Independência com o saldo da carteira
+- **THEN** o rótulo é "Patrimônio" nas três
+
+#### Scenario: Meus ativos com filtro
+- **WHEN** um filtro deixa parte das posições em Meus ativos
+- **THEN** o rótulo é "Patrimônio filtrado"
+
+#### Scenario: Travessia
+- **WHEN** a pessoa vê o último ponto da linha na Travessia
+- **THEN** o rótulo é "Patrimônio no último fechamento"
 
 ### Requirement: Nomes de topo e de independência
 A distância entre o valor atual e o maior valor MUST se chamar "Distância do topo" como indicador e "abaixo do topo" dentro de frase, com o rótulo vindo do catálogo de termos. A meta de viver de renda MUST se chamar "Independência financeira" em todo rótulo; `FIRE` fica na busca e na ajuda.

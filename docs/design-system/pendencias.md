@@ -259,7 +259,7 @@ Lacunas do inventário ainda abertas nas telas: AT-17, AT-25 a AT-28 e AT-33 no 
 
 ## Telas que conversam (30/12/2026)
 
-A mudança `telas-que-conversam` deu a cada tela uma frase de abertura e até três caminhos. As escolhas que esperam o responsável são as perguntas Q-07 a Q-21 de [decisoes.md](../../openspec/changes/telas-que-conversam/decisoes.md). A mudança ainda não foi arquivada (tarefa 8.7).
+A mudança `telas-que-conversam` deu a cada tela uma frase de abertura e até três caminhos. As perguntas Q-02 a Q-21 foram respondidas e aplicadas (T-07 a T-26 de [decisoes.md](../../openspec/changes/telas-que-conversam/decisoes.md)). Q-22 a Q-25 esperam o responsável. A mudança ainda não foi arquivada (tarefa 8.7).
 
 ### Para a mudança da Brapi
 
@@ -267,7 +267,7 @@ A mudança [`brapi-fundamentos`](../../openspec/changes/brapi-fundamentos/) não
 
 | Tela | O que a frase precisa |
 |---|---|
-| Mercado | A máxima de 52 semanas na cotação (`LiveQuoteEntity`). Hoje só o perfil do ativo a traz, e a frase mostra só o peso na carteira (Q-07) |
+| Mercado | A máxima de 52 semanas na cotação (`LiveQuoteEntity`). Hoje só o perfil do ativo a traz, e a frase mostra só o peso na carteira. O requisito diz isso até lá, e `marketLead` já aceita a máxima (T-12). Com o campo na cotação, ligar em `MarketAssetLead` e devolver ao requisito os cenários da máxima |
 | Panorama | Nenhum campo novo. No Focus, a frase some quando a fonte é ilustrativa |
 | Explorar | O buscador no servidor (onda 3 dela) muda a contagem, a ordem e as páginas. Rever "encontrados" e "carregados" em Buscar e Fundos, e o maior DY no Comparador |
 
@@ -276,7 +276,6 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 ### Para o arquivamento (8.7)
 
 - `openspec/specs/portfolio-overview/spec.md` ainda diz "Progresso FIRE" nas linhas 4, 42, 125 e 128. No app o nome é "Independência financeira".
-- Os cenários da máxima de 52 semanas, em `live-market-and-news-focus`, não estão atendidos.
 - `lib/widgetbook/catalog_fixtures.dart` ainda usa "progresso FIRE" numa mensagem de exemplo.
 
 ### Quadros em 2560 (tarefa 8.4)
@@ -289,11 +288,11 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 | Risco e metas | 6,4 a 8,1 ms | 7,3 a 8,2 ms |
 
 - **O trabalho por quadro ficou praticamente igual.**
-- **Sinal a investigar em Risco e metas:** com a máquina calma, a versão nova perdeu de 6 a 8 batidas por rolagem em seis de seis execuções, e a antiga, de 0 a 5. O trabalho no processador não explica. A hipótese é a pintura do gráfico da queda. A causa não foi apurada.
+- **Sinal a investigar em Risco e metas:** com a máquina calma, a versão nova perdeu de 6 a 8 batidas por rolagem em seis de seis execuções, e a antiga, de 0 a 5. O trabalho no processador não explica. A hipótese era a pintura do gráfico da queda, e ela não se confirmou: num teste de widget em 1440 e 2560, rolar não refaz nem repinta o gráfico, só a lista e o cabeçalho preso (22 objetos por quadro). Sobra a composição na placa de vídeo, que só se mede no navegador. O corpo de Risco e metas é um item só da lista, para a edição das metas não se perder, e por isso é uma camada só, desenhada inteira a cada quadro. A causa continua sem apurar.
 - Nas outras passadas, as duas versões perderam mais de 20 batidas por rolagem, em todas as telas. É a irregularidade da máquina que a onda 16 já tinha registrado.
 
 ### Abertos
 
 - Pendências, abaixo de 1200 px: um bloco aberto fecha quando a leitura se recupera de uma falha. Em Proventos acontece o mesmo com o aviso de falha dos eventos e o de carteira parcial. Visto na leitura do código, sem teste.
-- O catálogo não tem história do Comparador com a frase: o exemplo traz um ativo sem DY.
+- `CntPathTarget.receivables` e o endereço `/extrato?tab=a-receber` continuam, mas nenhum caminho os usa mais (T-15 e T-16).
 - As histórias de Visão geral e Pendências mostram um nome real no rodapé da barra lateral. Trocar por um fictício.

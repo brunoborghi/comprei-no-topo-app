@@ -143,7 +143,9 @@ class MarketSnapshotHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText, d = data;
     final total = CntFormat.plural(all, 'ativo', 'ativos');
-    final label = count == all ? 'Saldo em ativos' : 'Saldo filtrado';
+    final label = count == all
+        ? CntTerm.patrimonio.label
+        : '${CntTerm.patrimonio.label} filtrado';
     final notes = d == null
         ? null
         : Wrap(

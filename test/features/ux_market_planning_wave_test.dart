@@ -83,13 +83,10 @@ void main() {
       expect(_answer(contribution: 0).headline, contains(' · sem aportes · '));
     });
 
-    test('a frase de abertura e a resposta curta', () {
+    test('a frase de abertura', () {
       expect(_answer().lead.text, 'Você chega lá em 2048.');
       expect(_answer(years: 0).lead.text, 'Você já chegou lá.');
       expect(_answer(years: null).lead.text, 'Você chega lá depois de 2056.');
-      expect(_answer().brief, '2048');
-      expect(_answer(years: 0).brief, 'Meta alcançada');
-      expect(_answer(years: null).brief, contains('não alcançada em 30'));
     });
 
     test('fora do prazo, diz isso e o que ajustar', () {
@@ -109,7 +106,7 @@ void main() {
       expect(_answer(years: 0).headline, isNot(contains('simulado')));
       expect(
         _answer(years: 0, simulated: true).headline,
-        endsWith('saldo simulado'),
+        endsWith('patrimônio simulado'),
       );
     });
 

@@ -264,6 +264,7 @@ Os caminhos de uma tela: texto e seta, uma linha por caminho, com divisor acima 
 | Conteúdo | Até três, do mais ao menos importante. O texto vem de `cnt_paths.dart` |
 | Destino | `CntPathTarget`: outra tela com a aba (`destination`), o Raio-X de um ativo (`asset`) ou outro ponto da mesma tela (`here`) |
 | Quem abre | `CntPathOpener`, fornecido uma vez em `lib/app`. Sem ele, só aparece o caminho na mesma tela |
+| Lugar | Logo depois dos indicadores, em `CntReadingWidth`. Dê chave ao que vem depois: o bloco entra e sai com os dados |
 | Vazia | Não ocupa espaço. Numa lista de seções, use `CntPathList.optional`, que devolve nulo e evita o intervalo |
 | Acessibilidade | Título é cabeçalho e cada linha é um botão |
 
@@ -309,7 +310,8 @@ A frase que abre a página, calculada pelos dados dela.
 | Anatomia | Frase em `lead`, o papel da nota da Travessia. Rótulo opcional acima, em `label`, como "Gerado por IA" |
 | Lugar | Primeiro item de `lead` em `CntPageScaffold`. A ordem da abertura é aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo |
 | Texto | Um `CntReadout` de `cnt_leads.dart`. Um texto novo entra lá, com teste |
-| Largura | `readingMax`, com quebra de linha. Sem animação |
+| Largura | `readingMax`, com quebra de linha. Um valor não se separa da unidade, nem o dia do mês, e a última linha não fica com uma palavra só. Sem animação |
+| Carregando | `CntLeadLine.waiting()`: uma barra na altura de uma linha da frase |
 | Quando aparece | Sempre. Não depende de `CntReadings` |
 | Sem frase | Não ocupa espaço. Numa lista de seções, use `CntLeadLine.optional`, que devolve nulo e evita o intervalo |
 | Acessibilidade | Um cabeçalho só, com o rótulo e a frase. "p.p." é lido por extenso |

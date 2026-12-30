@@ -41,7 +41,7 @@ void main() {
     );
 
     expect(find.text('Meus ativos'), findsWidgets);
-    expect(find.text('Patrimônio total'), findsNothing);
+    expect(find.text('Patrimônio'), findsNothing);
     expect(find.text('Nota fundamentalista'), findsNothing);
     expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
     expect(find.text('Rentabilidade 22,40%'), findsOneWidget);
@@ -63,7 +63,7 @@ void main() {
       CatalogSection.ir: 'Sem vendas identificadas nas classes monitoradas.',
     };
     const populatedMarkers = <CatalogSection, String>{
-      CatalogSection.visaoGeral: 'Patrimônio total',
+      CatalogSection.visaoGeral: 'Patrimônio',
       CatalogSection.meusAtivos: 'Pagadores de proventos',
       CatalogSection.proventos: 'Agenda de pagadores',
       CatalogSection.risco: 'Índice de Sharpe',
@@ -81,7 +81,7 @@ void main() {
         state: CatalogSectionState.empty,
       );
       expect(find.text(emptyMarkers[section]!), findsOneWidget);
-      expect(find.text('Patrimônio total'), findsNothing);
+      expect(find.text('Patrimônio'), findsNothing);
 
       await _pumpSection(
         tester,
@@ -90,7 +90,7 @@ void main() {
       );
       expect(find.text(populatedMarkers[section]!), findsWidgets);
       if (section != CatalogSection.visaoGeral) {
-        expect(find.text('Patrimônio total'), findsNothing);
+        expect(find.text('Patrimônio'), findsNothing);
       }
 
       await _pumpSection(
@@ -100,7 +100,7 @@ void main() {
       );
       expect(find.text(populatedMarkers[section]!), findsWidgets);
       if (section != CatalogSection.visaoGeral) {
-        expect(find.text('Patrimônio total'), findsNothing);
+        expect(find.text('Patrimônio'), findsNothing);
       }
     }
   });

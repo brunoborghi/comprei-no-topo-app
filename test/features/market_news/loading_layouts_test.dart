@@ -40,7 +40,7 @@ void main() {
         );
         expect(
           last.dy,
-          width >= 1040 ? equals(first.dy) : greaterThan(first.dy),
+          width >= 768 ? equals(first.dy) : greaterThan(first.dy),
         );
         await show(const RiskKpiStrip());
         expect(find.text('Diversificação'), findsOneWidget);

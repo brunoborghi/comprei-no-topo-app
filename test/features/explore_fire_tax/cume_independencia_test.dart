@@ -3,7 +3,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -157,18 +156,15 @@ void main() {
     });
   }
 
-  testWidgets('empilhada, a resposta se repete junto dos parâmetros', (
-    tester,
-  ) async {
-    await showCume(tester, _story('Pronto'), _at(390), height: 5000);
-    await tester.pump(const Duration(seconds: 2));
-    final repeated = find.byWidgetPredicate(
-      (w) => w is CntKeyValue && w.label == 'Prazo estimado',
-    );
-    expect(repeated, findsOneWidget);
-    await showCume(tester, _story('Pronto'), _at(1440), height: 3000);
-    await tester.pump(const Duration(seconds: 2));
-    expect(repeated, findsNothing);
+  testWidgets('o prazo está na frase, e não em um indicador', (tester) async {
+    for (final width in [390.0, 1440.0]) {
+      await showCume(tester, _story('Pronto'), _at(width), height: 5000);
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        find.textContaining('Prazo estimado', findRichText: true),
+        findsNothing,
+      );
+    }
   });
 
   for (final width in [390.0, 1440.0]) {
@@ -191,7 +187,7 @@ void main() {
       final answer = tester
           .widget<FireAnswerPanel>(find.byType(FireAnswerPanel))
           .answer!;
-      final year = answer.brief;
+      final year = RegExp(r'\d{4}').firstMatch(answer.lead.text)![0]!;
       final told = RegExp(
         '${RegExp.escape(CntFormat.brlWords(answer.neededBrl))}|$year|'
         r'R\$\s?[0-9]|chega lá|já chegou|A meta|Patrimônio alvo: [^v]|'

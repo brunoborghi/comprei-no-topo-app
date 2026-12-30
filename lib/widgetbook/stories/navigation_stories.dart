@@ -289,7 +289,7 @@ final navigationStories = <CatalogStory>[
               ?topPayingClassPath(const [
                 (name: 'Previdência / Outros', sharePct: 58),
               ], onOpen: storyNoop),
-              ?nextPaymentPath(DateTime(2027, 1, 5)),
+              ?incomeStepPath(20),
             ]),
           ),
         ),

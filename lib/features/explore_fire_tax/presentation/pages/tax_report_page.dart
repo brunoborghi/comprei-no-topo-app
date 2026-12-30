@@ -586,6 +586,20 @@ class _WorkspaceState extends State<_Workspace> {
   final _balance = GlobalKey();
   final reviewed = <TaxData>{};
   int get total => sections.fold(0, (n, s) => n + _list(s['rows']).length);
+
+  /// O mês do cálculo à vista. Sem escolha, é o último do ano. Nulo quando não há
+  /// cálculo.
+  int? get shownMonth {
+    final assessed = reconciled
+        ? const <TaxData>[]
+        : _list(widget.report['assessment']?['periods']);
+    return assessed.isEmpty
+        ? null
+        : month == 0
+        ? assessed.last['month'] as int
+        : month;
+  }
+
   bool monthly(int index) =>
       _list(sections[index]['rows']).any((e) => _origin(e)['month'] != null);
   void adjust(int start) {
@@ -863,7 +877,7 @@ class _WorkspaceState extends State<_Workspace> {
         : CntStepState.pending;
     final at = modern ? 1 : 0;
     final paths = CntPathList.optional(context, [
-      ?taxDuePath(dueMonths, onOpen: openMonth),
+      ?taxDuePath(dueMonths, shown: shownMonth, onOpen: openMonth),
     ]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -885,12 +899,16 @@ class _WorkspaceState extends State<_Workspace> {
               ),
             ),
           ),
-        if (paths != null) ...[
-          paths,
-          SizedBox(height: context.cntDensity.sectionGap),
-        ],
+        // Com chave, os passos continuam os mesmos quando ele entra ou sai.
+        if (paths != null)
+          Padding(
+            key: const ValueKey('paths'),
+            padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
+            child: CntReadingWidth(child: paths),
+          ),
         if (modern)
           CntStepHeading(
+            key: const ValueKey('months'),
             number: 1,
             title: _stepTitles[0],
             state: state(0),
@@ -898,6 +916,7 @@ class _WorkspaceState extends State<_Workspace> {
             child: months(context),
           ),
         CntStepHeading(
+          key: const ValueKey('review'),
           number: at + 1,
           title: _stepTitles[1],
           state: state(at),
@@ -907,6 +926,7 @@ class _WorkspaceState extends State<_Workspace> {
           child: review(context, current: active == at),
         ),
         CntStepHeading(
+          key: const ValueKey('export'),
           number: at + 2,
           title: _stepTitles[2],
           state: state(at + 1),

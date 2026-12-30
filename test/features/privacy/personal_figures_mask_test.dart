@@ -282,7 +282,7 @@ void main() {
       findsNothing,
     );
     expect(find.textContaining(RegExp(r'\d+,\d% alcançado')), findsOneWidget);
-    expect(find.text('••• anos'), findsNWidgets(5));
+    expect(find.text('••• anos'), findsNWidgets(4));
     expect(find.bySemanticsLabel(RegExp('Prazo protegido')), findsWidgets);
     expect(
       tester.widget<CntChartFrame>(find.byType(CntChartFrame)).masked,

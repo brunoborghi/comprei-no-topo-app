@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
@@ -24,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/cume_widths.dart';
+import '../../support/lead_finder.dart';
 import '../../support/tap_tab.dart';
 
 const _lead = 'Concentração moderada: três posições somam 67% da carteira.';
@@ -209,10 +212,7 @@ void main() {
       await _show(tester, const CatalogRiskPage());
       final lead = tester.getRect(find.byType(CntLeadLine));
       final fall = tester.getRect(find.byType(RiskDrawdownCard));
-      expect(
-        tester.getSemantics(find.text(_lead)),
-        isSemantics(isHeader: true),
-      );
+      expect(tester.getSemantics(findLead(_lead)), isSemantics(isHeader: true));
       expect(lead.bottom, lessThan(fall.top));
       expect(
         fall.bottom,
@@ -242,6 +242,8 @@ void main() {
       );
       final top = frame.marks.whereType<CntTopMark>().single;
       expect(frame.marks.whereType<CntPinMark>().single.index, top.high.peak);
+      // O percentual é um só, o da frase: o desenho não tem nota.
+      expect(frame.note, isNull);
       expect(top.high.atTop, isFalse);
       // As outras abas não abrem com ela.
       await tapTab(tester, find.text('Simulações'));
@@ -252,7 +254,7 @@ void main() {
 
     testWidgets('valores ocultos: só a escala em reais sai', (tester) async {
       await _show(tester, const CatalogRiskPage(), masked: true);
-      expect(find.text(_lead), findsOne);
+      expect(findLead(_lead), findsOne);
       expect(find.text(_sentence), findsOne);
       expect(find.text(_dates), findsOne);
       final chart = find.byType(CntSummitChart);
@@ -343,6 +345,17 @@ void main() {
       );
       expect(links, findsNWidgets(3));
       expect(find.textContaining('da meta'), findsWidgets);
+      // Logo depois dos indicadores, na largura de leitura.
+      final block = tester.getRect(find.byType(CntPathList));
+      expect(
+        block.top,
+        greaterThan(tester.getRect(find.byType(RiskKpiStrip)).bottom),
+      );
+      expect(
+        block.bottom,
+        lessThan(tester.getRect(find.text('Maiores exposições')).top),
+      );
+      expect(block.width, lessThanOrEqualTo(CntSize.readingMax));
       expect(find.text('2 compras em travessia'), findsOne);
       expect(find.text('ITSA4 é 34% da carteira'), findsOne);
       for (var i = 0; i < 3; i++) {
@@ -354,6 +367,31 @@ void main() {
         CntPathTarget.tops,
         CntPathTarget.asset('ITSA4'),
       ]);
+    });
+
+    testWidgets('os caminhos entram e saem sem fechar as amostras', (
+      tester,
+    ) async {
+      final opens = ValueNotifier(false);
+      addTearDown(opens.dispose);
+      final page = CatalogRiskPage(key: GlobalKey());
+      await _show(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: opens,
+          // Sem quem abra, o bloco inteiro sai.
+          builder: (_, open, _) =>
+              open ? CntPathOpener(onOpen: (_) {}, child: page) : page,
+        ),
+      );
+      final grid = find.byKey(const ValueKey('grade'));
+      final before = tester.element(grid);
+      for (final open in [true, false]) {
+        opens.value = open;
+        await tester.pump();
+        expect(find.byType(CntPathList), open ? findsOne : findsNothing);
+        expect(tester.element(grid), same(before));
+      }
     });
 
     testWidgets('sem quem abra, nenhum caminho', (tester) async {

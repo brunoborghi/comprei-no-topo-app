@@ -68,9 +68,6 @@ extension _Statement on _DividendsLedgerViewState {
     final receivables = forecasts == null
         ? null
         : KeyedSubtree(key: _receivablesKey, child: forecasts);
-    final paths = CntPathList.optional(context, [
-      ?receivablesPath(loading ? 0 : totals.forecasts, onOpen: showReceivables),
-    ]);
     // Sem realizados, a lista do que falta receber é o conteúdo da tela.
     final beside =
         receivables != null &&
@@ -120,8 +117,6 @@ extension _Statement on _DividendsLedgerViewState {
               ],
             ),
           ),
-        // Abaixo da busca: um resultado vazio nunca move o campo.
-        if (paths != null) ...[const SizedBox(height: CntSpace.x6), paths],
         if (loading || filteredTransactions.isNotEmpty) ...[
           const SizedBox(height: CntSpace.x6),
           if (beside)

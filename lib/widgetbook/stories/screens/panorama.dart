@@ -332,6 +332,7 @@ Widget _briefing({
               cached: false,
               generatedAt: DateTime.utc(2026, 12, 28, 12),
             ),
+            headlineShown: false,
           ),
         ],
       ),

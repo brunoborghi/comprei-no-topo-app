@@ -148,6 +148,8 @@ extension _Layout on _LiveMarketViewState {
                     watchlist,
                     SizedBox(height: gap),
                     references,
+                    SizedBox(height: gap),
+                    MarketAssetPath(ticker),
                   ] else
                     ConstrainedBox(
                       // As velas ficam com a altura que sobra da janela.
@@ -164,6 +166,7 @@ extension _Layout on _LiveMarketViewState {
                             MarketAssetLead(ticker),
                             references,
                             SizedBox(height: gap),
+                            MarketAssetPath(ticker),
                             _searchRow(search),
                             const CntDivider(gap: CntSpace.x6),
                           ],
@@ -171,8 +174,7 @@ extension _Layout on _LiveMarketViewState {
                         fill: watchlist,
                       ),
                     ),
-                  SizedBox(height: gap),
-                  MarketAssetPath(ticker),
+                  if (!isMobile) SizedBox(height: gap),
                   abroad,
                 ],
               ),

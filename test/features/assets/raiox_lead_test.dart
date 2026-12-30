@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
@@ -65,6 +66,7 @@ void main() {
     bool marketOnly = false,
     bool report = true,
     bool playful = false,
+    bool pending = false,
   }) async {
     tester.view
       ..physicalSize = const Size(900, 1600)
@@ -78,9 +80,11 @@ void main() {
       PortfolioState(
         ownerId: 'uid',
         isAuthenticated: true,
-        status: PortfolioLoadStatus.ready,
+        status: pending
+            ? PortfolioLoadStatus.loading
+            : PortfolioLoadStatus.ready,
         snapshot: PortfolioSnapshot(
-          assets: [topsAsset('WEGE3'), topsAsset('ITUB4')],
+          assets: pending ? const [] : [topsAsset('WEGE3'), topsAsset('ITUB4')],
           transactions: [topsBuy('2025-07-10'), topsBuy('2026-12-01')],
           returnReport: report
               ? ReturnReport(
@@ -130,7 +134,10 @@ void main() {
     tester,
   ) async {
     await show(tester, topsAsset('WEGE3'));
-    expect(said(tester), startsWith('7,9% abaixo do topo, há '));
+    expect(
+      said(tester),
+      startsWith('Sua posição está 7,9% abaixo do topo, há '),
+    );
     expect(said(tester), isNot(contains('travessia')));
     market.succeed(0, crossingCloses);
     await tester.pump();
@@ -151,7 +158,10 @@ void main() {
     market.succeed(0, crossingCloses);
     await tester.pump();
     await tester.pump();
-    expect(said(tester), startsWith('7,9% abaixo do topo, há '));
+    expect(
+      said(tester),
+      startsWith('Sua posição está 7,9% abaixo do topo, há '),
+    );
     expect(said(tester), endsWith('17 meses e contando. Segura.'));
     expect(said(tester), isNot(contains('R\$')));
   });
@@ -175,13 +185,34 @@ void main() {
     expect(line, findsNothing);
   });
 
+  testWidgets('com a carteira a caminho, a linha fica reservada', (
+    tester,
+  ) async {
+    final waiting = find.byWidgetPredicate(
+      (w) => w is CntAreaSkeleton && w.label == 'Carregando a leitura',
+    );
+    await show(tester, topsAsset('WEGE3'), report: false, pending: true);
+    expect(waiting, findsOneWidget);
+    expect(line, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    // Fora da carteira nunca há frase, nem espera.
+    await show(
+      tester,
+      topsAsset('WEGE3', quantity: 0),
+      marketOnly: true,
+      report: false,
+      pending: true,
+    );
+    expect(waiting, findsNothing);
+  });
+
   testWidgets('trocar de ativo troca a frase de uma vez', (tester) async {
     await show(tester, topsAsset('WEGE3'));
     market.succeed(0, crossingCloses);
     await tester.pump();
     await show(tester, topsAsset('ITUB4'));
     expect(line, findsOneWidget);
-    expect(said(tester), startsWith('No topo'));
+    expect(said(tester), startsWith('Sua posição está no topo'));
     expect(find.textContaining('abaixo do topo, há'), findsNothing);
   });
 }

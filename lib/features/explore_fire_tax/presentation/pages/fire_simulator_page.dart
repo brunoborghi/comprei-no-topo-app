@@ -347,8 +347,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
         final wide = width >= MediaQuery.textScalerOf(context).scale(1040);
         final controls = _FireControls(
           key: _controlsKey,
-          // Empilhada, a resposta sai da vista durante o ajuste.
-          answer: wide || loading ? null : outcome.answer,
           draft: _draft,
           manual: _manual,
           compare: _compareScenarios,
@@ -417,10 +415,14 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               ),
               const SizedBox(height: CntSpace.x6),
               FireKpiStrip(years: _years, data: loading ? null : outcome.kpis),
-              if (paths != null && !loading) ...[
-                const SizedBox(height: CntSpace.x6),
-                paths,
-              ],
+              // Um lugar só, com ou sem caminhos: o que vem depois não se refaz.
+              if (paths != null && !loading)
+                Padding(
+                  padding: const EdgeInsets.only(top: CntSpace.x6),
+                  child: CntReadingWidth(child: paths),
+                )
+              else
+                const SizedBox.shrink(),
               const CntDivider(gap: CntSpace.x8),
               if (wide)
                 CntEqualHeightRow(
@@ -512,9 +514,7 @@ class _FireOutcome {
       kpis: (
         fireNumberBrl: result.fireNumberBrl,
         progressPct: result.currentProgressPct,
-        baseMonth: FireAnswer.month(base, now),
         optimisticMonth: FireAnswer.month(best, now),
-        baseTimeLabel: FireAnswer.span(base, years),
         optimisticTimeLabel: FireAnswer.span(best, years),
         finalMonthlyIncome: summary.finalMonthlyIncomeBrl,
       ),

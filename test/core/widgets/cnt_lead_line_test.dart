@@ -1,10 +1,12 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/cnt_app.dart';
+import '../../support/lead_finder.dart';
 
 void main() {
   const lead = CntReadout('Ações BR está 9 p.p. acima da meta.');
@@ -35,7 +37,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await show(tester, const CntLeadLine(lead, label: 'Gerado por IA'));
     expect(
-      tester.getSemantics(find.text(lead.text)),
+      tester.getSemantics(findLead(lead.text)),
       isSemantics(
         label:
             'Gerado por IA\nAções BR está 9 pontos percentuais acima da meta.',
@@ -50,9 +52,9 @@ void main() {
       tester,
     ) async {
       await show(tester, const CntLeadLine(lead), readings: readings);
-      final context = tester.element(find.text(lead.text));
+      final context = tester.element(findLead(lead.text));
       expect(
-        tester.widget<Text>(find.text(lead.text)).style,
+        tester.widget<Text>(findLead(lead.text)).style,
         context.cntText.lead,
       );
     });
@@ -64,6 +66,90 @@ void main() {
     expect(find.byType(Text), findsNothing);
     expect(CntLeadLine.optional(CntReadout.none), isNull);
     expect(CntLeadLine.optional(lead)?.readout, lead);
+  });
+
+  /// Como a frase sai na tela, com `_` no lugar do espaço que não quebra.
+  String shown(WidgetTester tester) => tester
+      .widget<Text>(
+        find.descendant(
+          of: find.byType(CntLeadLine),
+          matching: find.byType(Text),
+        ),
+      )
+      .data!
+      .replaceAll('\u00A0', '_');
+
+  testWidgets('valor, unidade e data não quebram, nem sobra uma palavra', (
+    tester,
+  ) async {
+    for (final (text, expected) in [
+      (
+        r'2,7% abaixo do topo de R$ 440,6 mil, há 61 dias.',
+        r'2,7% abaixo do topo de R$_440,6_mil, há 61_dias.',
+      ),
+      (
+        'Ações BR está 9 p.p. acima da meta.',
+        'Ações BR está 9_p.p. acima da_meta.',
+      ),
+      (
+        'VALE3 está 4,2% abaixo da máxima de 52 semanas, e é 12,8% da sua carteira.',
+        'VALE3 está 4,2% abaixo da máxima de 52_semanas, e é 12,8% da sua_carteira.',
+      ),
+      (
+        'Sua posição está no topo desde 30 de novembro.',
+        'Sua posição está no topo desde 30_de_novembro.',
+      ),
+      (
+        'No topo desde 3 de março de 2025.',
+        'No topo desde 3_de_março de_2025.',
+      ),
+      ('Renda em 9 de 12 meses de 2026.', 'Renda em 9 de 12_meses de_2026.'),
+      ('Nada a conferir.', 'Nada a_conferir.'),
+      // Um par longo demais não caberia no celular.
+      ('Juros favorecem investimentos.', 'Juros favorecem investimentos.'),
+    ]) {
+      await show(tester, CntLeadLine(CntReadout(text)));
+      expect(shown(tester), expected);
+    }
+  });
+
+  testWidgets('em qualquer largura, a última linha tem mais de uma palavra', (
+    tester,
+  ) async {
+    const text = 'Concentração moderada: três posições somam 67% da carteira.';
+    for (var width = 300.0; width <= 680; width += 20) {
+      await show(tester, const CntLeadLine(CntReadout(text)), width: width);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: findLead(text), matching: find.byType(RichText)),
+      );
+      final plain = paragraph.text.toPlainText();
+      final end = paragraph.getPositionForOffset(
+        Offset(0, paragraph.size.height - 1),
+      );
+      final last = plain.substring(end.offset);
+      expect(
+        last.trim().split(RegExp('[ \u00A0]')).length,
+        greaterThan(1),
+        reason: '$width: "$last"',
+      );
+    }
+  });
+
+  testWidgets('o lugar da espera tem a altura de uma linha da frase', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 2.0]) {
+      const short = CntReadout('Nada a conferir.');
+      await show(tester, const CntLeadLine(short), scale: scale);
+      final height = tester.getSize(find.byType(CntLeadLine)).height;
+      await show(
+        tester,
+        KeyedSubtree(key: const Key('espera'), child: CntLeadLine.waiting()),
+        scale: scale,
+      );
+      expect(tester.getSize(find.byKey(const Key('espera'))).height, height);
+      expect(find.byType(CntLeadLine), findsNothing);
+    }
   });
 
   testWidgets('quebra em 280 px com texto a 200%', (tester) async {

@@ -71,8 +71,12 @@ void main() {
     );
     privacyCubit = PrivacyCubit(prefs);
     portfolioBloc = _MockPortfolioBloc();
-    when(() => portfolioBloc.state)
-        .thenReturn(const PortfolioState(snapshot: PortfolioSnapshot()));
+    when(() => portfolioBloc.state).thenReturn(
+      const PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        snapshot: PortfolioSnapshot(),
+      ),
+    );
     when(() => portfolioBloc.stream)
         .thenAnswer((_) => const Stream<PortfolioState>.empty());
   });

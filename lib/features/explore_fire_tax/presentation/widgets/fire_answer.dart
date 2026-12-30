@@ -65,7 +65,7 @@ class FireAnswer {
     final years = this.years;
     if (years != null && years <= 0) {
       return simulatedBalance
-          ? 'Patrimônio alvo $needed · saldo simulado'
+          ? 'Patrimônio alvo $needed · patrimônio simulado'
           : 'Patrimônio alvo $needed';
     }
     final start = contributionBrl > 0
@@ -83,13 +83,6 @@ class FireAnswer {
     now: now,
     hasContribution: contributionBrl > 0,
   );
-
-  /// A resposta em poucas palavras, para um rótulo que já diz do que se trata.
-  String get brief => switch (years) {
-    null => 'Meta não alcançada em $horizonYears anos',
-    <= 0 => 'Meta alcançada',
-    final years => '${_arrival(now, years).year}',
-  };
 
   /// What can change the outcome, only when the target is out of reach.
   String? get advice => years != null

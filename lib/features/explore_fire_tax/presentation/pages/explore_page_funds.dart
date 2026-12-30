@@ -108,11 +108,12 @@ extension _Funds on _ExploreViewState {
     final waiting = state.loadingFiis && all.isEmpty;
     final partial = state.fiiStatus == 'partial';
     final expired = state.fiiStatus == 'expired';
-    CntReadout lead(int count) => exploreLead(
+    // Incompleta ou vencida, a contagem é só do que já veio.
+    final whole = state.fiiStatus == 'end';
+    CntReadout lead(int count, int total) => fundsLead(
       count: count,
+      total: whole ? total : null,
       sortedBy: _sort.inSentence,
-      // Incompleta ou vencida, a contagem é só do que já veio.
-      hasMore: state.fiiStatus != 'end',
     );
     final card = CntSectionCard(
       embedded: true,
@@ -236,9 +237,9 @@ extension _Funds on _ExploreViewState {
         OpeningLine(
           waiting || state.failedFiis || funds.isEmpty && !filtered
               ? CntReadout.none
-              : lead(funds.length),
+              : lead(funds.length, all.length),
           loading: waiting,
-          tallest: lead(999),
+          tallest: lead(998, 999),
         ),
         card,
       ],

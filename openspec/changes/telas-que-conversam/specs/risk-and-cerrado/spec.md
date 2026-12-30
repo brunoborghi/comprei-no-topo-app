@@ -40,6 +40,14 @@ A aba Risco MUST mostrar a queda máxima em um bloco próprio, antes da concentr
 - **THEN** percentual, datas, nível e hachura permanecem
 - **AND** a escala em reais não aparece
 
+### Requirement: Um percentual só para a maior queda
+No bloco da maior queda, o percentual MUST ser só o da frase. O desenho usa o saldo de fim de mês, que mede a queda de outro jeito, e MUST NOT trazer percentual próprio.
+
+#### Scenario: Cursor no desenho
+- **GIVEN** uma queda de 9,1% pela rentabilidade diária e de 8,9% pelo saldo mensal
+- **WHEN** a pessoa passa pelos pontos do desenho
+- **THEN** o desenho não mostra o percentual de cada ponto
+
 ### Requirement: Caminhos de Risco e metas
 A aba Risco MUST oferecer como caminhos, quando houver dado: o maior desvio da meta a partir de 5 pontos percentuais, com destino na aba Metas; o número de compras em travessia, com destino na aba Topos da Travessia; e a maior posição a partir de 25% da carteira, com destino no Raio-X dela.
 
