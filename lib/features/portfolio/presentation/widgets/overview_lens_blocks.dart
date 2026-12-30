@@ -29,13 +29,19 @@ enum OverviewBlock {
     allocation || income || positions || health => false,
   };
 
+  /// Uma faixa de poucos indicadores, que sozinha pararia no meio da linha.
+  bool get isStrip => this == income || this == health;
+
+  bool _pairsWith(OverviewBlock next) =>
+      isChart && next.isChart || isStrip && next.isStrip;
+
   /// As linhas da página, na ordem de leitura: um bloco sozinho ou um par de
-  /// gráficos vizinhos.
+  /// vizinhos, de gráficos ou de faixas de indicadores.
   static List<List<OverviewBlock>> rows(List<OverviewBlock> order) {
     final rows = <List<OverviewBlock>>[];
     for (final block in order) {
       final last = rows.lastOrNull;
-      if (block.isChart && last?.length == 1 && last!.single.isChart) {
+      if (last?.length == 1 && last!.single._pairsWith(block)) {
         last.add(block);
       } else {
         rows.add([block]);
@@ -44,8 +50,8 @@ enum OverviewBlock {
     return rows;
   }
 
-  /// Os seis primeiros são os da visão (`lentes.md` 3). Os demais vêm depois: a
-  /// visão muda a ordem e não esconde nada.
+  /// Primeiro os da visão (`lentes.md` 3), depois os demais: a visão muda a ordem
+  /// e não esconde nada. Em Fundamentos, o risco vem logo depois da renda.
   static List<OverviewBlock> order(CntLens lens) => switch (lens) {
     CntLens.price => const [
       returns,
@@ -61,11 +67,11 @@ enum OverviewBlock {
     CntLens.business => const [
       monthlyIncome,
       income,
+      health,
       allocation,
       positions,
       returns,
       riskReturn,
-      health,
       monthlyReturns,
       contribution,
     ],
@@ -159,7 +165,8 @@ class _Reordered extends StatelessWidget {
               card(row.single)
             else
               CntFlowGrid(
-                // Cada gráfico com a largura em que ele chega à altura cheia.
+                // A largura em que um gráfico chega à altura cheia. As faixas de
+                // indicadores usam a mesma.
                 minItemWidth:
                     CntChartTheme.wideWidth +
                     2 * context.cntDensity.cardPadding,

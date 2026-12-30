@@ -97,18 +97,23 @@ Future<({LensCubit? lens, PrivacyCubit privacy})> _open(
   return (lens: lens, privacy: privacy);
 }
 
-/// Os blocos, de cima para baixo.
+/// Os blocos, na ordem de leitura.
 List<OverviewBlock> _shown(WidgetTester tester) {
   final found = [
     for (final block in OverviewBlock.values)
       if (find.byKey(ValueKey(block)).evaluate().isNotEmpty) block,
   ];
   double top(OverviewBlock b) => tester.getTopLeft(find.byKey(ValueKey(b))).dy;
-  return found..sort((a, b) => top(a).compareTo(top(b)));
+  double left(OverviewBlock b) => tester.getTopLeft(find.byKey(ValueKey(b))).dx;
+  // De cima para baixo e, na mesma linha, da esquerda para a direita.
+  return found..sort((a, b) {
+    final row = top(a).compareTo(top(b));
+    return row != 0 ? row : left(a).compareTo(left(b));
+  });
 }
 
 void main() {
-  for (final width in [390.0, 800.0, 1440.0]) {
+  for (final width in [390.0, 800.0, 1440.0, 2560.0]) {
     testWidgets('cada lente tem a sua ordem e todos os blocos · $width', (
       tester,
     ) async {
@@ -123,6 +128,31 @@ void main() {
       }
     });
   }
+
+  test('a ordem de cada visão', () {
+    expect(OverviewBlock.order(CntLens.business), const [
+      OverviewBlock.monthlyIncome,
+      OverviewBlock.income,
+      OverviewBlock.health,
+      OverviewBlock.allocation,
+      OverviewBlock.positions,
+      OverviewBlock.returns,
+      OverviewBlock.riskReturn,
+      OverviewBlock.monthlyReturns,
+      OverviewBlock.contribution,
+    ]);
+    expect(OverviewBlock.order(CntLens.price), const [
+      OverviewBlock.returns,
+      OverviewBlock.monthlyReturns,
+      OverviewBlock.riskReturn,
+      OverviewBlock.contribution,
+      OverviewBlock.allocation,
+      OverviewBlock.monthlyIncome,
+      OverviewBlock.health,
+      OverviewBlock.income,
+      OverviewBlock.positions,
+    ]);
+  });
 
   testWidgets('sem LensCubit vale a lente Negócio', (tester) async {
     await _open(tester, withLens: false);

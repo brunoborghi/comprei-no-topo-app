@@ -139,6 +139,7 @@ A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura t
 - Frase da Correlação só com a leitura ligada ou com uma célula em foco.
 - Busca sem borda na barra de comandos.
 - "Salvando…" preso em Produtos sem código. Projeção e Magic Number da Independência fora do `build`. Projeção com valores ocultos sem ano e sem meta.
+- Sobra em 2560 na Visão geral: "Renda passiva" e "Risco" lado a lado, com "Risco" logo depois da renda em Fundamentos (R-20).
 - Sobras em 2560 no Imposto de Renda: registros em duas colunas (R-23) e a conta aberta ao lado do gráfico (R-22).
 - Sobras em 2560 na Independência: "Renda da carteira" embaixo de "Resultado" (R-22), Magic Number em 3 + 2 (R-26) e falha no meio da tela (R-24).
 - Sobras de 2560 (R-21 a R-27): colunas do Explorar que crescem juntas, marco da Travessia até 680, cartões de índice na linha toda, títulos do Focus na mesma altura, "Proventos por classe" ao lado dos gráficos e falha de Meus ativos no meio da tela.

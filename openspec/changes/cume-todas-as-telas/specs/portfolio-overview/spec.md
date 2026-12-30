@@ -7,6 +7,7 @@ A Visão geral MUST ocupar a largura inteira da área útil e MUST refluir os bl
 - **WHEN** a Visão geral é exibida numa janela de 2560 px, em qualquer das duas visões
 - **THEN** não há faixa vazia à direita do conteúdo nem abaixo da coluna lateral
 - **AND** a ordem de leitura dos blocos é a mesma da janela de 1440 px
+- **AND** "Renda passiva" e "Risco" dividem uma linha, com a mesma altura e os indicadores até o fim de cada card
 
 #### Scenario: Redimensionar com período escolhido
 - **WHEN** a pessoa escolhe "1A" no gráfico de evolução e alarga a janela de 1440 para 2560 px
@@ -32,6 +33,27 @@ A tela de Pendências MUST mostrar a falha ocupando a área da página, com a a�
 - **THEN** o texto de cada pendência não passa de 680 px de largura
 
 ## MODIFIED Requirements
+
+### Requirement: Visão geral ordenada pela lente
+A Visão geral MUST ordenar seus blocos pela visão escolhida, Técnica ou Fundamentos, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período. "Renda passiva" e "Risco" MUST ser vizinhos nas duas visões e MUST dividir a linha quando os dois cabem lado a lado. Quando não cabem, MUST ficar um embaixo do outro, na mesma ordem de leitura.
+
+#### Scenario: Troca de lente
+- **GIVEN** a Visão geral com a visão Fundamentos
+- **WHEN** a pessoa escolhe a visão Técnica
+- **THEN** rentabilidade, rentabilidade mensal e risco e retorno passam a vir antes de proventos e alocação
+- **AND** todos os blocos da visão anterior continuam na página
+
+#### Scenario: Ordem em Fundamentos
+- **WHEN** a Visão geral é exibida na visão Fundamentos, em qualquer largura
+- **THEN** depois da evolução do patrimônio vêm, nesta ordem, proventos por mês, "Renda passiva", "Risco", alocação, posições, rentabilidade, risco e retorno, rentabilidade mensal e contribuição
+
+#### Scenario: Ordem em Técnica
+- **WHEN** a Visão geral é exibida na visão Técnica, em qualquer largura
+- **THEN** depois da evolução do patrimônio vêm, nesta ordem, rentabilidade, rentabilidade mensal, risco e retorno, contribuição, alocação, proventos por mês, "Risco", "Renda passiva" e posições
+
+#### Scenario: Renda passiva e Risco sem espaço lado a lado
+- **WHEN** a Visão geral é exibida numa janela de 1440 px, em qualquer das duas visões
+- **THEN** "Renda passiva" e "Risco" ocupam a largura toda, um logo depois do outro
 
 ### Requirement: Evolução Patrimonial sem o botão Recalcular
 O card `Evolução do patrimônio` da Visão geral MUST exibir a série do patrimônio e, como único controle, o período. A rentabilidade MUST ficar em outro bloco, e não numa aba do card. Os botões `Recalcular` e `Rebalancear` MUST NOT aparecer nesse card. O recálculo MUST ficar no painel da conta, em `Recalcular carteira`.

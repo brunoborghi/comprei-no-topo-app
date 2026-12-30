@@ -176,12 +176,16 @@ void main() {
     }
   }
 
-  testWidgets('os pares dividem a linha a partir de 720 por gráfico', (
+  testWidgets('os pares dividem a linha a partir de 720 por bloco', (
     tester,
   ) async {
     const pairs = {
-      CntLens.price: [(OverviewBlock.monthlyReturns, OverviewBlock.riskReturn)],
+      CntLens.price: [
+        (OverviewBlock.monthlyReturns, OverviewBlock.riskReturn),
+        (OverviewBlock.health, OverviewBlock.income),
+      ],
       CntLens.business: [
+        (OverviewBlock.income, OverviewBlock.health),
         (OverviewBlock.returns, OverviewBlock.riskReturn),
         (OverviewBlock.monthlyReturns, OverviewBlock.contribution),
       ],
@@ -203,8 +207,47 @@ void main() {
           } else {
             expect((b.top, b.height), (a.top, a.height), reason: '$left');
             expect(b.left, greaterThan(a.right));
+            expect(a.width, moreOrLessEquals(b.width));
           }
         }
+      }
+    }
+  });
+
+  testWidgets('Renda passiva e Risco enchem a linha em 2560', (tester) async {
+    for (final lens in CntLens.values) {
+      await tester.pumpWidget(const SizedBox());
+      await showCume(tester, _app(const AppPortfolioOverview(), lens: lens), (
+        width: 2560,
+        scale: 1,
+        dark: true,
+        masked: false,
+      ));
+      await tester.pump(const Duration(seconds: 2));
+      final page = tester.getRect(find.byType(OverviewLensBlocks).last);
+      final cards = [
+        _of(tester, OverviewBlock.income),
+        _of(tester, OverviewBlock.health),
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      expect(cards.first.left, page.left);
+      expect(cards.last.right, moreOrLessEquals(page.right));
+      for (final block in [OverviewBlock.income, OverviewBlock.health]) {
+        final card = find.byKey(ValueKey(block));
+        final metrics = find.descendant(
+          of: card,
+          matching: find.byType(CntMetric),
+        );
+        // Uma linha só, com os indicadores até o fim do card.
+        final rects = [
+          for (var i = 0; i < metrics.evaluate().length; i++)
+            tester.getRect(metrics.at(i)),
+        ];
+        expect({for (final rect in rects) rect.top}, hasLength(1));
+        expect(
+          tester.getRect(card).right - rects.last.right,
+          lessThan(CntSpace.x5 + CntSpace.x6 + 1),
+          reason: '$block em ${lens.label}',
+        );
       }
     }
   });
