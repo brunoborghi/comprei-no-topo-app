@@ -207,4 +207,45 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // A contagem de travessia chega depois, com a pessoa já na busca.
+  for (final (name, story) in [('lista', _list), ('Tabela', _table)]) {
+    for (final width in [if (name == 'lista') 390.0, 1440.0]) {
+      testWidgets('os caminhos entram e saem sem fechar a busca · $name, '
+          '${width.toInt()}', (tester) async {
+        final crossings = ValueNotifier<int?>(null);
+        addTearDown(crossings.dispose);
+        await showCume(
+          tester,
+          BlocProvider<BenchCubit>.value(
+            value: bench,
+            child: CntPathOpener(
+              onOpen: opened.add,
+              child: ValueListenableBuilder(
+                valueListenable: crossings,
+                builder: (_, count, child) =>
+                    CntJourneySignals(crossings: count, child: child!),
+                child: Builder(builder: story.states.first.builder),
+              ),
+            ),
+          ),
+          (width: width, scale: 1, dark: true, masked: false),
+          height: 1000,
+        );
+        await tester.pump(const Duration(seconds: 2));
+        final field = find.byType(EditableText).first;
+        await tester.showKeyboard(field);
+        await tester.pump();
+        final state = tester.state<EditableTextState>(field);
+        for (final count in [2, null]) {
+          crossings.value = count;
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(paths, count == null ? findsNothing : findsOneWidget);
+          expect(tester.state(field), same(state));
+          expect(state.widget.focusNode.hasFocus, isTrue);
+        }
+      });
+    }
+  }
 }
