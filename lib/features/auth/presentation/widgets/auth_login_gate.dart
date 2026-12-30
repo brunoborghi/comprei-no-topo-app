@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/utils/startup_splash.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
@@ -17,8 +19,10 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -193,39 +197,64 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
   }
 }
 
-enum _GateSize {
-  phone(headline: 32, mark: 34, chartMin: 96),
-  tablet(headline: 38, mark: 40, chartMin: 200),
-  desktop(headline: 54, mark: 40, chartMin: 200);
-
-  const _GateSize({
-    required this.headline,
-    required this.mark,
-    required this.chartMin,
-  });
-
-  final double headline, mark, chartMin;
-}
+enum _GateSize { phone, tablet, desktop }
 
 /// Medidas de composição da entrada.
 abstract final class _GateLayout {
-  /// Coluna de acesso, ao lado do painel da marca.
-  static const accessShare = .42;
-  static const accessMin = 336.0;
-  static const accessMax = 560.0;
+  /// Cartão de acesso, ao lado do título.
   static const card = 400.0;
+  static const cardNarrow = 336.0;
 
-  /// Painel da marca que comporta os três recursos lado a lado.
-  static const wideFeatures = 720.0;
+  /// Altura mínima da ilustração, e a máxima como parte da largura: numa
+  /// janela em pé a história não vira uma parede.
+  static const chart = 200.0;
+  static const chartShort = 160.0;
+  static const chartPhone = 96.0;
+  static const chartAspect = .6;
+
+  /// Altura de janela a partir da qual cabem o cartaz e as margens largas.
+  static const tall = 760.0;
+  static const mark = 40.0;
+  static const markPhone = 34.0;
 
   /// No celular: a marca com as margens, e a altura a partir da qual cabem o
-  /// título, o apoio e os recursos.
-  static const phoneBrand = 114.0;
+  /// título, a frase de apoio e os recursos.
+  static const phoneBrand = 70.0;
   static const phoneHeadline = 118.0;
-  static const phoneLead = 210.0;
-  static const phoneFeatures = 316.0;
+  static const phoneLead = 190.0;
+  static const phoneFeatures = 306.0;
   static const sheetRise = 36.0;
 }
+
+/// O que o app faz em cada momento da história, na ordem de
+/// `CntPinStory.moments`.
+const _features = [
+  (
+    icon: LucideIcons.chartCandlestick,
+    title: 'Mercado ao vivo',
+    detail: 'B3, EUA e cripto em tempo real, antes de decidir.',
+  ),
+  (
+    icon: LucideIcons.layers,
+    title: 'Meus ativos',
+    detail: 'Cada compra alfinetada no gráfico, com o preço médio.',
+  ),
+  (
+    icon: LucideIcons.shieldCheck,
+    title: 'Risco e metas',
+    detail: 'Concentração, volatilidade e rebalanceamento com método.',
+  ),
+  (
+    icon: LucideIcons.coins,
+    title: 'Proventos',
+    detail: 'Agenda e extrato da renda que chega enquanto você espera.',
+  ),
+  (
+    icon: LucideIcons.milestone,
+    title: 'Travessia',
+    detail: 'Os marcos do caminho até a independência.',
+  ),
+];
 
 class _SignInGateScreen extends StatefulWidget {
   const _SignInGateScreen({super.key, required this.isBusy, this.errorMessage});
@@ -245,6 +274,20 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
   );
   late final String _greeting = authGreeting(DateTime.now());
 
+  /// Onde o cursor está na história, e em qual dos cinco momentos. A
+  /// ilustração e a faixa sob ela movem e leem o mesmo cursor.
+  final _scrub = ValueNotifier<double?>(null);
+  final _moment = ValueNotifier<int?>(null);
+
+  @override
+  void initState() {
+    super.initState();
+    _scrub.addListener(() {
+      final at = _scrub.value;
+      _moment.value = at == null ? null : CntPinStory.momentAt(at);
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -258,12 +301,13 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
   @override
   void dispose() {
     _intro.dispose();
+    _scrub.dispose();
+    _moment.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final viewport = MediaQuery.sizeOf(context);
     final size = viewport.width < CntBreakpoint.tablet.min
         ? _GateSize.phone
@@ -278,14 +322,15 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
     );
 
     return Scaffold(
-      backgroundColor: c.canvas,
+      // A cena é grafite nos dois temas. Só o acesso segue o tema.
+      backgroundColor: context.cnt.graphite.chrome,
       body: Stack(
         fit: StackFit.expand,
         children: [
           if (size == _GateSize.phone)
             _phone(context, access)
           else
-            _split(context, access, viewport, size),
+            _wide(context, access, size, viewport),
           if (widget.isBusy)
             const SafeArea(
               child: Align(
@@ -298,64 +343,53 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
     );
   }
 
-  /// Graphite scene on the left, access on the content canvas.
-  Widget _split(
+  /// One scene across the window: the pitch and the access side by side, the
+  /// story under both from edge to edge, and what the app does at each moment
+  /// of it.
+  Widget _wide(
     BuildContext context,
     Widget access,
-    Size viewport,
     _GateSize size,
+    Size viewport,
   ) {
-    final c = context.cnt;
     final desktop = size == _GateSize.desktop;
-    final accessWidth = (viewport.width * _GateLayout.accessShare).clamp(
-      _GateLayout.accessMin,
-      _GateLayout.accessMax,
-    );
+    final tall = viewport.height >= _GateLayout.tall;
     final gutter = desktop ? CntSpace.x12 : CntSpace.x6;
+    final side = EdgeInsets.symmetric(horizontal: gutter);
+    final edge = !tall
+        ? CntSpace.x5
+        : desktop
+        ? CntSpace.x10
+        : CntSpace.x6;
+    final chartMin = tall ? _GateLayout.chart : _GateLayout.chartShort;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ColoredBox(
-            color: c.graphite.chrome,
-            child: SafeArea(
-              right: false,
-              child: _FillOrScroll(
-                padding: EdgeInsets.symmetric(vertical: gutter),
-                child: _HeroCopy(
-                  intro: _intro,
-                  size: size,
-                  gutter: gutter,
-                  showFeatures: true,
-                  wideFeatures:
-                      viewport.width - accessWidth >= _GateLayout.wideFeatures,
-                ),
-              ),
+    return SafeArea(
+      child: _FillOrScroll(
+        padding: EdgeInsets.only(top: edge, bottom: tall ? CntSpace.x6 : edge),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: side,
+              child: _Signature(intro: _intro, mark: _GateLayout.mark),
             ),
-          ),
-        ),
-        SizedBox(
-          width: accessWidth,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.canvas,
-              border: BorderDirectional(
-                start: BorderSide(color: c.borderSubtle),
-              ),
-            ),
-            child: SafeArea(
-              left: false,
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: desktop ? CntSpace.x12 : CntSpace.x6,
-                    vertical: CntSpace.x8,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: _GateLayout.card,
+            SizedBox(height: tall ? CntSpace.x10 : CntSpace.x6),
+            Padding(
+              padding: side,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _Pitch(
+                      intro: _intro,
+                      size: size,
+                      poster: desktop && tall,
+                      showBody: desktop || tall,
                     ),
+                  ),
+                  SizedBox(width: gutter),
+                  SizedBox(
+                    width: desktop ? _GateLayout.card : _GateLayout.cardNarrow,
                     child: AuthRise(
                       animation: _intro,
                       from: .04,
@@ -368,12 +402,38 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: chartMin,
+                    maxHeight: math.max(
+                      chartMin,
+                      viewport.width * _GateLayout.chartAspect,
+                    ),
+                  ),
+                  child: CntPinChart(
+                    reveal: _intro,
+                    moments: true,
+                    scrub: _scrub,
+                  ),
                 ),
               ),
             ),
-          ),
+            _MomentStrip(
+              intro: _intro,
+              scrub: _scrub,
+              moment: _moment,
+              gutter: gutter,
+              detailed: desktop,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -383,86 +443,122 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
     final c = context.cnt;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
+    const side = EdgeInsets.symmetric(horizontal: CntSpace.x5);
 
-    return ColoredBox(
-      color: c.graphite.chrome,
-      child: CustomMultiChildLayout(
-        delegate: _PhoneStack(),
-        children: [
-          LayoutId(
-            id: _PhoneSlot.hero,
-            child: SafeArea(
-              bottom: false,
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  // Drop the least important copy first on short screens.
-                  // The chart keeps its share; the pin is the point.
-                  final room =
-                      box.maxHeight -
-                      _GateLayout.phoneBrand -
-                      _GateSize.phone.chartMin;
-                  final headline =
-                      room >= _GateLayout.phoneHeadline * textScale;
-                  final lead = room >= _GateLayout.phoneLead * textScale;
-                  final features =
-                      room >= _GateLayout.phoneFeatures * textScale;
-                  return SingleChildScrollView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: box.maxHeight),
-                      child: IntrinsicHeight(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            0,
-                            CntSpace.x4,
-                            0,
-                            CntSpace.x6,
-                          ),
-                          child: _HeroCopy(
-                            intro: _intro,
-                            size: _GateSize.phone,
-                            gutter: CntSpace.x5,
-                            showHeadline: headline,
-                            showLead: lead,
-                            showFeatures: features,
-                            wideFeatures: false,
-                          ),
+    return CustomMultiChildLayout(
+      delegate: _PhoneStack(),
+      children: [
+        LayoutId(
+          id: _PhoneSlot.hero,
+          child: SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Drop the least important copy first on short screens.
+                // The chart keeps its share; the pin is the point.
+                final room =
+                    box.maxHeight -
+                    _GateLayout.phoneBrand -
+                    _GateLayout.chartPhone;
+                final headline = room >= _GateLayout.phoneHeadline * textScale;
+                final lead = room >= _GateLayout.phoneLead * textScale;
+                final features = room >= _GateLayout.phoneFeatures * textScale;
+                return SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: CntSpace.x4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: side,
+                              child: _Signature(
+                                intro: _intro,
+                                mark: _GateLayout.markPhone,
+                              ),
+                            ),
+                            if (headline) ...[
+                              const SizedBox(height: CntSpace.x5),
+                              Padding(
+                                padding: side,
+                                child: _Pitch(
+                                  intro: _intro,
+                                  size: _GateSize.phone,
+                                  showLead: lead,
+                                  showBody: false,
+                                ),
+                              ),
+                            ],
+                            if (headline && lead && features) ...[
+                              const SizedBox(height: CntSpace.x4),
+                              Padding(
+                                padding: side,
+                                child: AuthRise(
+                                  animation: _intro,
+                                  from: .44,
+                                  to: .82,
+                                  child: Wrap(
+                                    spacing: CntSpace.x2,
+                                    runSpacing: CntSpace.x2,
+                                    children: [
+                                      for (final feature in _features)
+                                        _FeaturePill(
+                                          icon: feature.icon,
+                                          label: feature.title,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                            Expanded(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: _GateLayout.chartPhone,
+                                ),
+                                child: CntPinChart(reveal: _intro),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-          ),
-          LayoutId(
-            id: _PhoneSlot.sheet,
-            child: AuthRise(
-              animation: _intro,
-              from: .04,
-              to: .36,
-              offset: _GateLayout.sheetRise,
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: c.card,
-                  borderRadius: CntRadius.sheets,
-                  border: Border(top: BorderSide(color: c.borderSubtle)),
-                ),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    CntSpace.x5,
-                    CntSpace.x6,
-                    CntSpace.x5,
-                    CntSpace.x5 + bottom,
                   ),
-                  child: access,
+                );
+              },
+            ),
+          ),
+        ),
+        LayoutId(
+          id: _PhoneSlot.sheet,
+          child: AuthRise(
+            animation: _intro,
+            from: .04,
+            to: .36,
+            offset: _GateLayout.sheetRise,
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: c.card,
+                borderRadius: CntRadius.sheets,
+                border: Border(top: BorderSide(color: c.borderSubtle)),
+              ),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  CntSpace.x5,
+                  CntSpace.x6,
+                  CntSpace.x5,
+                  CntSpace.x5 + bottom,
                 ),
+                child: access,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -518,271 +614,266 @@ class _FillOrScroll extends StatelessWidget {
   );
 }
 
-class _HeroCopy extends StatelessWidget {
-  const _HeroCopy({
+/// A assinatura horizontal: o símbolo e o nome.
+class _Signature extends StatelessWidget {
+  const _Signature({required this.intro, required this.mark});
+
+  final Animation<double> intro;
+  final double mark;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt.graphite;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: AuthRise(
+        animation: intro,
+        from: 0,
+        to: .26,
+        offset: 10,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CntBrandMark(size: mark, colors: c),
+            const SizedBox(width: CntSpace.x3),
+            Text(
+              'Comprei no Topo',
+              style: context.cntText.sectionTitle.copyWith(color: c.chromeText),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O que o nome quer dizer, em cartaz, e a resposta a ele.
+class _Pitch extends StatelessWidget {
+  const _Pitch({
     required this.intro,
     required this.size,
-    required this.gutter,
-    required this.showFeatures,
-    required this.wideFeatures,
-    this.showHeadline = true,
+    this.poster = false,
     this.showLead = true,
+    this.showBody = true,
   });
 
   final Animation<double> intro;
   final _GateSize size;
 
-  /// Side margin of the copy. The chart ignores it and runs edge to edge.
-  final double gutter;
-  final bool showHeadline;
-  final bool showLead;
-  final bool showFeatures;
-  final bool wideFeatures;
-
-  static const _features = [
-    (
-      icon: LucideIcons.activity,
-      title: 'Mercado ao vivo',
-      detail: 'B3, EUA e cripto com cotações em tempo real.',
-    ),
-    (
-      icon: LucideIcons.radar,
-      title: 'Diagrama do Cerrado',
-      detail: 'Risco e rebalanceamento com método.',
-    ),
-    (
-      icon: LucideIcons.sparkles,
-      title: 'Proventos e IA',
-      detail: 'Agenda de renda e análises sob demanda.',
-    ),
-  ];
+  /// O título no maior cartaz, onde a janela comporta.
+  final bool poster;
+  final bool showLead, showBody;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt.graphite;
     final t = context.cntText;
     final phone = size == _GateSize.phone;
-    final headline = t.display
-        .atSize(size.headline)
-        .copyWith(color: c.chromeText, height: 1.06);
+    final headline = (poster ? t.poster : t.posterSm).copyWith(
+      color: c.chromeText,
+    );
+    final scaler = CntTextStyles.displayScaler(context);
 
-    final side = EdgeInsets.symmetric(horizontal: gutter);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: side,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AuthRise(
-              animation: intro,
-              from: 0,
-              to: .26,
-              offset: 10,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+        AuthRise(
+          animation: intro,
+          from: .1,
+          to: .4,
+          offset: 10,
+          child: Text(
+            'Investir é uma travessia',
+            style: t.overline.copyWith(color: c.primaryHover),
+          ),
+        ),
+        SizedBox(height: phone ? CntSpace.x2 : CntSpace.x4),
+        Semantics(
+          header: true,
+          label: 'Todo mundo já comprou no topo.',
+          child: ExcludeSemantics(
+            // As duas linhas encolhem juntas onde a coluna é estreita.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CntBrandMark(size: size.mark, colors: c),
-                  const SizedBox(width: CntSpace.x3),
-                  Text(
-                    'Comprei no Topo',
-                    style: t.sectionTitle.copyWith(color: c.chromeText),
+                  AuthRise(
+                    animation: intro,
+                    from: .10,
+                    to: .40,
+                    mask: true,
+                    child: Text(
+                      'Todo mundo já',
+                      softWrap: false,
+                      textScaler: scaler,
+                      style: headline,
+                    ),
+                  ),
+                  // Com o alfinete: a frase pousa quando ele cai no topo.
+                  AuthRise(
+                    animation: intro,
+                    from: .28,
+                    to: .56,
+                    mask: true,
+                    child: Text(
+                      'comprou no topo.',
+                      softWrap: false,
+                      textScaler: scaler,
+                      style: headline.copyWith(color: c.primaryHover),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        const SizedBox(height: CntSpace.x2),
-        Expanded(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: size.chartMin),
-            child: CntPinChart(reveal: intro),
+        if (showLead) ...[
+          SizedBox(height: phone ? CntSpace.x3 : CntSpace.x5),
+          AuthRise(
+            animation: intro,
+            from: .44,
+            to: .74,
+            child: Text(
+              // Em duas linhas iguais onde uma só não cabe.
+              size == _GateSize.desktop
+                  ? 'O que importa é o que você faz depois.'
+                  : 'O que importa é\no que você faz depois.',
+              textScaler: scaler,
+              style: t.lead.copyWith(color: c.chromeText),
+            ),
           ),
-        ),
-        SizedBox(height: phone ? CntSpace.x4 : CntSpace.x6),
-        Padding(
-          padding: side,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (showHeadline) ...[
-                AuthRise(
-                  animation: intro,
-                  from: .1,
-                  to: .4,
-                  offset: 10,
-                  child: Text(
-                    'Carteira inteligente',
-                    style: t.overline.copyWith(color: c.primaryHover),
-                  ),
+          if (showBody) ...[
+            const SizedBox(height: CntSpace.x2),
+            AuthRise(
+              animation: intro,
+              from: .5,
+              to: .8,
+              child: CntReadingWidth(
+                child: Text(
+                  'Acompanhe patrimônio, proventos e risco em um só lugar e '
+                  'decida com calma, em qualquer momento do gráfico.',
+                  style: t.body.copyWith(color: c.chromeMuted),
                 ),
-                SizedBox(height: phone ? CntSpace.x2 : CntSpace.x4),
-                Semantics(
-                  header: true,
-                  label: 'Todo mundo já comprou no topo.',
-                  child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AuthRise(
-                          animation: intro,
-                          from: .10,
-                          to: .40,
-                          mask: true,
-                          child: Text(
-                            'Todo mundo já',
-                            textScaler: CntTextStyles.displayScaler(context),
-                            style: headline,
-                          ),
-                        ),
-                        AuthRise(
-                          animation: intro,
-                          from: .28,
-                          to: .56,
-                          mask: true,
-                          child: Text(
-                            'comprou no topo.',
-                            textScaler: CntTextStyles.displayScaler(context),
-                            style: headline.copyWith(color: c.primaryHover),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-              if (showHeadline && showLead) ...[
-                SizedBox(height: phone ? CntSpace.x3 : CntSpace.x4),
-                AuthRise(
-                  animation: intro,
-                  from: .40,
-                  to: .70,
-                  child: CntReadingWidth(
-                    child: Text(
-                      'O que importa é o que você faz depois. Patrimônio, proventos e risco em um só lugar, para decidir com calma.',
-                      style: t.body.copyWith(color: c.chromeMuted),
-                    ),
-                  ),
-                ),
-              ],
-              if (showHeadline && showLead && showFeatures) ...[
-                SizedBox(height: phone ? CntSpace.x5 : CntSpace.x8),
-                if (phone)
-                  AuthRise(
-                    animation: intro,
-                    from: .44,
-                    to: .82,
-                    child: Wrap(
-                      spacing: CntSpace.x2,
-                      runSpacing: CntSpace.x2,
-                      children: [
-                        for (final feature in _features)
-                          _FeaturePill(
-                            icon: feature.icon,
-                            label: feature.title,
-                          ),
-                      ],
-                    ),
-                  )
-                else if (wideFeatures)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: c.chromeBorder)),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: CntSpace.x6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final (i, feature) in _features.indexed) ...[
-                            if (i > 0) const SizedBox(width: CntSpace.x6),
-                            Expanded(
-                              child: AuthRise(
-                                animation: intro,
-                                from: .44 + .07 * i,
-                                to: .8 + .07 * i,
-                                child: _FeatureNote(
-                                  icon: feature.icon,
-                                  title: feature.title,
-                                  detail: feature.detail,
-                                  stacked: true,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  for (final (i, feature) in _features.indexed)
-                    Padding(
-                      padding: EdgeInsets.only(top: i == 0 ? 0 : CntSpace.x4),
-                      child: AuthRise(
-                        animation: intro,
-                        from: .44 + .07 * i,
-                        to: .8 + .07 * i,
-                        child: _FeatureNote(
-                          icon: feature.icon,
-                          title: feature.title,
-                          detail: feature.detail,
-                          stacked: false,
-                        ),
-                      ),
-                    ),
-              ],
-            ],
-          ),
-        ),
+              ),
+            ),
+          ],
+        ],
       ],
     );
   }
 }
 
-class _FeatureNote extends StatelessWidget {
-  const _FeatureNote({
-    required this.icon,
-    required this.title,
-    required this.detail,
-    required this.stacked,
+/// Os cinco momentos sob a ilustração, cada um na largura que ocupa nela, com
+/// o que o app faz naquela hora. Passar por um leva o cursor da ilustração
+/// até ele.
+class _MomentStrip extends StatelessWidget {
+  const _MomentStrip({
+    required this.intro,
+    required this.scrub,
+    required this.moment,
+    required this.gutter,
+    required this.detailed,
   });
 
-  final IconData icon;
-  final String title;
-  final String detail;
-  final bool stacked;
+  final Animation<double> intro;
+  final ValueNotifier<double?> scrub;
+  final ValueListenable<int?> moment;
+  final double gutter;
+
+  /// Com a frase de cada recurso. Sem ela, só o momento e o nome.
+  final bool detailed;
+
+  static final _reached = [
+    for (final moment in CntPinStory.moments)
+      CntPinStory.reached(moment.from).clamp(.04, .8),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt.graphite;
     final t = context.cntText;
-    final mark = Icon(icon, size: CntSize.iconMd, color: c.primaryHover);
-    final copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: t.labelStrong.copyWith(color: c.chromeText)),
-        const SizedBox(height: CntSpace.x0_5),
-        Text(detail, style: t.caption.copyWith(color: c.chromeMuted)),
-      ],
-    );
-    if (stacked) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          mark,
-          const SizedBox(height: CntSpace.x2),
-          copy,
-        ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        mark,
-        const SizedBox(width: CntSpace.x3),
-        Expanded(child: copy),
-      ],
+    final rule = BorderSide(color: fadedInk(c.chromeText, CntPinMarks.rule));
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: c.chromeBorder)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, story) in CntPinStory.moments.indexed)
+              Expanded(
+                flex: ((CntPinStory.momentEnd(i) - story.from) * 1000).round(),
+                child: MouseRegion(
+                  onEnter: (_) =>
+                      scrub.value = (story.from + CntPinStory.momentEnd(i)) / 2,
+                  onExit: (_) => scrub.value = null,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: i == 0 ? null : BorderDirectional(start: rule),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: i == 0 ? gutter : CntSpace.x3,
+                        end: CntSpace.x3,
+                        top: CntSpace.x3,
+                      ),
+                      child: AuthRise(
+                        animation: intro,
+                        from: _reached[i],
+                        to: _reached[i] + .2,
+                        offset: 10,
+                        child: ValueListenableBuilder<int?>(
+                          valueListenable: moment,
+                          builder: (context, now, child) => Opacity(
+                            opacity: now == null || now == i
+                                ? 1
+                                : CntOpacity.dimmed,
+                            child: child,
+                          ),
+                          child: MergeSemantics(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  story.name,
+                                  style: t.overline.copyWith(
+                                    color: c.primaryHover,
+                                  ),
+                                ),
+                                const SizedBox(height: CntSpace.x1),
+                                Text(
+                                  _features[i].title,
+                                  style: t.labelStrong.copyWith(
+                                    color: c.chromeText,
+                                  ),
+                                ),
+                                if (detailed) ...[
+                                  const SizedBox(height: CntSpace.x0_5),
+                                  Text(
+                                    _features[i].detail,
+                                    style: t.caption.copyWith(
+                                      color: c.chromeMuted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: CntPinChart.defaultEndInset),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -849,7 +940,8 @@ class _AccessPanel extends StatelessWidget {
         ),
         const SizedBox(height: CntSpace.x2),
         Text(
-          'Entre com sua conta Google autorizada para acompanhar seus investimentos, proventos e alertas.',
+          'Entre com a conta Google autorizada. Sua carteira é privada, e só '
+          'você a vê.',
           style: t.body.copyWith(color: c.textSecondary),
         ),
         if (errorMessage case final message? when message.isNotEmpty) ...[
