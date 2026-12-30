@@ -50,3 +50,33 @@ Mercado e Panorama de mercado MUST usar as margens do andaime de página e reflu
 #### Scenario: Preço na lista da carteira
 - **WHEN** a lista da carteira mostra um ativo de preço largo
 - **THEN** o preço tem o mesmo tamanho de letra dos outros
+
+## MODIFIED Requirements
+
+### Requirement: Carteira filtrável no Mercado ao Vivo
+`Mercado ao Vivo` MUST permitir filtrar os ativos listados da carteira por classe e MUST mostrar, para cada papel visível, o ticker e a variação. A lista ao lado do gráfico MUST mostrar também o preço, que é público e continua visível com valores ocultos. A lista filtrada MUST aparecer inteira, sem paginação. Com o mercado aberto, a variação MUST ser a do dia. Com o mercado fechado, a variação MUST ser a do último fechamento. Selecionar um papel MUST abrir o gráfico desse símbolo.
+
+#### Scenario: Filtro por classe na carteira
+- **GIVEN** a carteira tem Ações BR, FIIs e Stocks EUA
+- **WHEN** o usuário escolhe a classe FIIs
+- **THEN** só os FIIs listados aparecem, cada um com ticker e variação
+- **AND** a lista não pagina
+- **AND** se o papel aberto no gráfico não é um FII, o gráfico passa ao primeiro FII da lista
+
+#### Scenario: Lista ao lado do gráfico
+- **GIVEN** uma janela a partir de `1200px` com texto até 130%
+- **WHEN** o Mercado é exibido com a carteira carregada
+- **THEN** a carteira é uma lista ao lado do gráfico, e cada linha mostra ticker, preço na moeda do papel e variação
+- **AND** o nome aparece quando difere do ticker
+- **AND** o papel sem preço mostra `Indisponível`
+
+#### Scenario: Chips em tela estreita
+- **GIVEN** uma janela abaixo de `1200px` ou texto acima de 130%
+- **WHEN** o Mercado é exibido com a carteira carregada
+- **THEN** a carteira vem em chips abaixo do gráfico, e cada chip mostra ticker e variação, sem o preço
+
+#### Scenario: Variação com mercado fechado
+- **GIVEN** o pregão do papel está fechado
+- **WHEN** a linha ou o chip da carteira é exibido
+- **THEN** a variação mostrada é a do último fechamento
+- **AND** a tela diz que o mercado está fechado
