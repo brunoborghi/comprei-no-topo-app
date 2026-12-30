@@ -194,13 +194,13 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** mudam os de `test/features/journey/presentation/` (content, habits, income_tab, tabs, tops, page) e `test/app/journey_closing_test.dart`. `journey_tops_test.dart:202` passa a usar a área de uma janela de 2560. Nasce `cume_travessia_test.dart`.
 - **Cuidado:** grafismos e entrada única são Categoria A. Nenhum desenho muda.
 
-- [ ] 13.1 `fill: true`. Cada aba conferida em 1920 e 2560.
-- [ ] 13.2 `JourneyTopsTab.columnsFor` passa a usar `CntFlowGrid`, com o mínimo de 300 que já existe. **Passar de quatro colunas depende de M-09.**
-- [ ] 13.3 Esqueleto por aba, com a forma do conteúdo.
-- [ ] 13.4 Abas presas ao topo. **Depende de M-10.**
-- [ ] 13.5 Curvas da escada de renda por `CntMotion` (DS-43). As da marca ficam.
-- [ ] 13.6 Demais lacunas TM da Travessia. Teste de redimensionar de 1440 para 2560 sem repetir a entrada.
-- [ ] 13.7 História e `cume_travessia_test.dart` ativo.
+- [x] 13.1 `fill: true`. Cada aba conferida em 1920 e 2560.
+- [x] 13.2 `JourneyTopsTab.columnsFor` passa a usar `CntFlowGrid`, com o mínimo de 300 que já existe. **Passar de quatro colunas depende de M-09.**
+- [x] 13.3 Esqueleto por aba, com a forma do conteúdo.
+- [x] 13.4 Abas presas ao topo. **Depende de M-10.**
+- [ ] 13.5 Curvas da escada de renda por `CntMotion` (DS-43). As da marca ficam. Aberta: o arquivo é de `lib/core`. Ver `achados/onda-13.md`.
+- [x] 13.6 Demais lacunas TM da Travessia. Teste de redimensionar de 1440 para 2560 sem repetir a entrada. TM-05 em parte: ver `achados/onda-13.md`.
+- [x] 13.7 História e `cume_travessia_test.dart` ativo.
 
 ## Onda 14. Entrada e conta
 

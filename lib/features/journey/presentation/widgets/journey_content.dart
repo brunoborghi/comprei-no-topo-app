@@ -1,9 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
@@ -14,10 +15,12 @@ import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journe
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_line_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_note_header.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_retrospective_tab.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_skeleton.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:material_ui/material_ui.dart';
 
-/// O alto da página, as abas e a aba aberta. Recebe tudo pronto.
+/// As abas presas ao topo, o alto da página e a aba aberta. Recebe tudo pronto.
 class JourneyContent extends StatefulWidget {
   const JourneyContent({
     super.key,
@@ -31,6 +34,7 @@ class JourneyContent extends StatefulWidget {
     this.sources = const JourneySources(),
     this.sharing = false,
     this.notice,
+    this.onRetry,
   });
 
   final JourneyView view;
@@ -50,6 +54,9 @@ class JourneyContent extends StatefulWidget {
   /// Aviso acima do título.
   final Widget? notice;
 
+  /// Relê a carteira, na falta de conexão. O [notice] já tem a ação dele.
+  final VoidCallback? onRetry;
+
   @override
   State<JourneyContent> createState() => _JourneyContentState();
 }
@@ -63,12 +70,10 @@ class _JourneyContentState extends State<JourneyContent>
   /// escolheu nem repetir a entrada dos grafismos.
   final _opened = <JourneyTab>{};
 
-  JourneyTab get _tab => _tabOf(widget);
+  final _scroll = ScrollController();
+  final _bar = GlobalKey(), _tabs = GlobalKey();
 
-  static JourneyTab _tabOf(JourneyContent page) => switch (page.tab) {
-    final tab? when page.sources.has(tab) => tab,
-    _ => page.sources.initial,
-  };
+  JourneyTab get _tab => widget.sources.resolve(widget.tab);
 
   @override
   void initState() {
@@ -90,13 +95,30 @@ class _JourneyContentState extends State<JourneyContent>
   @override
   void didUpdateWidget(JourneyContent old) {
     super.didUpdateWidget(old);
-    if (_tab == _tabOf(old)) return;
+    if (_tab == old.sources.resolve(old.tab)) return;
     _opened.add(_tab);
     _rise();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toStart());
+  }
+
+  /// As abas ficam presas: quem troca no meio de uma lê a outra do começo.
+  void _toStart() {
+    if (!mounted || !_scroll.hasClients) return;
+    final body = _tabs.currentContext?.findRenderObject();
+    final bar = _bar.currentContext?.size;
+    if (body is! RenderSliver || bar == null) return;
+    final start = math.max(
+      0.0,
+      body.constraints.precedingScrollExtent -
+          bar.height -
+          context.cntDensity.sectionGap,
+    );
+    if (_scroll.offset > start) _scroll.jumpTo(start);
   }
 
   @override
   void dispose() {
+    _scroll.dispose();
     _enter.dispose();
     super.dispose();
   }
@@ -114,6 +136,17 @@ class _JourneyContentState extends State<JourneyContent>
   Widget build(BuildContext context) {
     final tab = _tab, gap = context.cntDensity.sectionGap;
     return CntPageScaffold(
+      fill: true,
+      controller: _scroll,
+      tabs: JourneyTabBar(
+        key: _bar,
+        sources: widget.sources,
+        selected: tab,
+        onChanged: widget.onTabChanged,
+      ),
+      notice: CntOfflineNotice(
+        onRetry: widget.notice == null ? widget.onRetry : null,
+      ),
       body: [
         // Juntos, para o aviso não deslocar o resto e refazer a entrada.
         Column(
@@ -121,18 +154,10 @@ class _JourneyContentState extends State<JourneyContent>
           spacing: gap,
           children: [?widget.notice, _Top(widget.view, widget.sources)],
         ),
-        CntUnderlineTabs<JourneyTab>.labels(
-          display: true,
-          items: [
-            for (final tab in JourneyTab.values)
-              if (widget.sources.has(tab)) (id: tab, label: tab.label),
-          ],
-          selected: tab,
-          onChanged: widget.onTabChanged,
-        ),
       ],
       slivers: [
         SliverFadeTransition(
+          key: _tabs,
           opacity: _enter,
           alwaysIncludeSemantics: true,
           sliver: AnimatedBuilder(
@@ -243,6 +268,31 @@ class _JourneyContentState extends State<JourneyContent>
   }
 }
 
+/// As abas da página, na voz de display. Só as que têm fonte.
+class JourneyTabBar extends StatelessWidget {
+  const JourneyTabBar({
+    super.key,
+    required this.sources,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final JourneySources sources;
+  final JourneyTab selected;
+  final ValueChanged<JourneyTab> onChanged;
+
+  @override
+  Widget build(BuildContext context) => CntUnderlineTabs<JourneyTab>.labels(
+    display: true,
+    items: [
+      for (final tab in JourneyTab.values)
+        if (sources.has(tab)) (id: tab, label: tab.label),
+    ],
+    selected: selected,
+    onChanged: onChanged,
+  );
+}
+
 /// O nome da página, o resumo, a nota e os próximos passos.
 class _Top extends StatelessWidget {
   const _Top(this.view, this.sources);
@@ -298,21 +348,7 @@ class _Sourced<T> extends StatelessWidget {
   Widget build(BuildContext context) => switch (source(context)) {
     JourneyTabReady(:final view) => builder(context, view),
     JourneyTabLoading() => SliverToBoxAdapter(
-      child: CntAreaSkeleton.custom(
-        label: 'Carregando ${tab.label}',
-        child: const CntCardSurface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x5,
-            children: [
-              CntBone(.2, CntSpace.x3),
-              CntBone(.5, CntSpace.x16),
-              CntBone(1, CntSpace.x16),
-              CntBone(.7, CntSpace.x5),
-            ],
-          ),
-        ),
-      ),
+      child: JourneySkeleton(tab: tab, label: 'Carregando ${tab.label}'),
     ),
     JourneyTabEmpty() => SliverToBoxAdapter(
       child: CntEmptyState(

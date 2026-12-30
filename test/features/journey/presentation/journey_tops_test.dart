@@ -191,18 +191,21 @@ void main() {
     expect(calls, ['abrir', 'prototipo']);
   });
 
-  test('colunas do museu', () {
-    expect(
-      [
-        (390.0, 358.0),
-        (768.0, 720.0),
-        (1199.0, 1150.0),
-        (1200.0, 880.0),
-        (1440.0, 1376.0),
-        (2560.0, 1680.0),
-      ].map((w) => JourneyTopsTab.columnsFor(w.$1, w.$2)),
-      [1, 2, 2, 3, 4, 4],
-    );
+  test('colunas do museu: a área manda, e a peça nunca fica abaixo de 300', () {
+    int columns(double width, {int longest = 20, double scale = 1}) =>
+        JourneyTopsTab.columnsFor(width, longest: longest, scale: scale);
+    // A área de 390, 768, 1200, 1440, 1920 e 2560 com a barra lateral.
+    expect([358.0, 644.0, 900.0, 1124.0, 1604.0, 2244.0].map(columns), [
+      1,
+      2,
+      2,
+      3,
+      5,
+      7,
+    ]);
+    // Com poucas peças, a grade para em quatro.
+    expect([1, 4, 5].map((n) => columns(2244, longest: n)), [4, 4, 5]);
+    expect(columns(2244, scale: 2), 3);
   });
 
   test('durações em dias até 59 e em meses depois', () {

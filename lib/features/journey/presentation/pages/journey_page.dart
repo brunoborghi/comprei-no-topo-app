@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
@@ -135,6 +136,23 @@ class _JourneyBodyState extends State<_JourneyBody> {
     );
   }
 
+  void _retry() => context.read<PortfolioRefresh>().retry(
+    context.read<PortfolioFeed>().state,
+  );
+
+  /// As abas já valem, e o esqueleto tem a forma da aba pedida.
+  Widget _loading() {
+    final page = widget.page, tab = page.sources.resolve(page.tab);
+    return _Waiting(
+      JourneySkeleton(tab: tab),
+      tabs: JourneyTabBar(
+        sources: page.sources,
+        selected: tab,
+        onChanged: page.onTabChanged,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => BlocBuilder<JourneyBloc, JourneyState>(
     builder: (context, state) => switch (state) {
@@ -150,8 +168,9 @@ class _JourneyBodyState extends State<_JourneyBody> {
         onTabChanged: widget.page.onTabChanged,
         onOpenAsset: widget.page.onOpenAsset,
         sources: widget.page.sources,
+        onRetry: _retry,
       ),
-      JourneyLoading() => const _Waiting(JourneySkeleton()),
+      JourneyLoading() => _loading(),
       JourneyFailure() => const _Waiting(PortfolioReadFailure()),
       JourneyEmpty() => _Waiting(
         CntEmptyPortfolioState.start(
@@ -170,9 +189,7 @@ class _JourneyBodyState extends State<_JourneyBody> {
             icon: CntIcons.refresh,
             size: CntControlSize.sm,
             loading: retrying,
-            onPressed: () => context.read<PortfolioRefresh>().retry(
-              context.read<PortfolioFeed>().state,
-            ),
+            onPressed: _retry,
           ),
         ),
       ),
@@ -182,10 +199,15 @@ class _JourneyBodyState extends State<_JourneyBody> {
 
 /// O nome da página, que o cabeçalho do app não traz, e o estado abaixo.
 class _Waiting extends StatelessWidget {
-  const _Waiting(this.child);
+  const _Waiting(this.child, {this.tabs});
   final Widget child;
+  final Widget? tabs;
 
   @override
-  Widget build(BuildContext context) =>
-      CntPageScaffold(body: [const JourneyHeader(), child]);
+  Widget build(BuildContext context) => CntPageScaffold(
+    fill: true,
+    tabs: tabs,
+    notice: const CntOfflineNotice(),
+    body: [const JourneyHeader(), child],
+  );
 }

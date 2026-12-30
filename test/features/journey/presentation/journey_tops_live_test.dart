@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 superado.'), findsOneWidget);
     // O alto conta a mesma avaliação.
-    expect(find.text('topo superado'), findsOneWidget);
+    expect(find.text('Topos superados'), findsOneWidget);
     // No rodapé, abaixo das peças.
     expect(
       tester.getTopLeft(find.text('Reavaliar')).dy,
