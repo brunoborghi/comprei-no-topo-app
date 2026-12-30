@@ -3,6 +3,8 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -11,6 +13,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
@@ -163,6 +166,54 @@ final dataStories = <CatalogStory>[
         ]),
       ),
       ('Valores ocultos', CntReadoutText(_summit(masked: true))),
+    ],
+  ),
+  CatalogStory(
+    'CntLeadLine',
+    StoryFamily.data,
+    'A frase que abre a página, calculada pelos dados. Vem de cnt_leads.dart.\n'
+        'Aparece sempre. Sem frase, não ocupa espaço.',
+    (_) => [
+      (
+        'Uma linha e duas frases',
+        storyColumn([
+          CntLeadLine(
+            positionsLead(const [
+              (name: 'Ações BR', weightPct: 43.5),
+              (name: 'FIIs', weightPct: 21.8),
+            ]),
+          ),
+          CntLeadLine(
+            assetLead(
+              CntHighWater.of(
+                3,
+                (i) => const [100.0, 95.0, 92.1][i],
+                date: (i) => DateTime(2026, 9 + i, 28),
+              ),
+              crossingDays: 95,
+            ),
+          ),
+        ]),
+      ),
+      (
+        'Com rótulo',
+        CntLeadLine(
+          newsHeadlineLead('Juros em queda favorecem fundos imobiliários'),
+          label: aiLeadLabel,
+        ),
+      ),
+      (
+        'Celular',
+        StoryPhone(
+          CntLeadLine(
+            riskLead(
+              diversification: 'Moderada',
+              positions: 9,
+              topThreePct: 67,
+            ),
+          ),
+        ),
+      ),
     ],
   ),
   CatalogStory(

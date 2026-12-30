@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
@@ -14,6 +16,8 @@ import 'package:comprei_no_topo_app/widgetbook/catalog_settings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+void _stay(CntPathTarget _) {}
 
 /// Catalog chrome: local cubits only. No Firebase, Cloud Run or login.
 class CatalogScope extends StatefulWidget {
@@ -145,7 +149,18 @@ class _CatalogScopeState extends State<CatalogScope> {
             selector: (state) => (state.playfulTone, state.chartReadings),
             builder: (_, copy) => CntVoice(
               playful: copy.$1,
-              child: CntReadings(shown: copy.$2, child: widget.child),
+              child: CntReadings(
+                shown: copy.$2,
+                // No catálogo os caminhos aparecem e não levam a lugar nenhum.
+                child: CntPathOpener(
+                  onOpen: _stay,
+                  child: CntJourneySignals(
+                    crossings: 2,
+                    missingToNextStepPct: 20,
+                    child: widget.child,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
