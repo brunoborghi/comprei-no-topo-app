@@ -23,6 +23,7 @@ const independenciaScreens = <ScreenStory>[
     ScreenState('Carregando', _loading),
     ScreenState('Atualizando', _refreshing),
     ScreenState('Sem ativos com proventos', _empty),
+    ScreenState('Meta além do prazo', _beyond),
     ScreenState('Falha', _failure),
     ScreenState('Dado antigo', _stale),
     ScreenState('Sem conexão', _offline),
@@ -38,6 +39,7 @@ Widget _loading(BuildContext context) =>
 Widget _refreshing(BuildContext context) =>
     const _FireStory(status: PortfolioLoadStatus.refreshing);
 Widget _empty(BuildContext context) => const _FireStory(empty: true);
+Widget _beyond(BuildContext context) => const _FireStory(income: 90000);
 Widget _failure(BuildContext context) =>
     const _FireStory(status: PortfolioLoadStatus.failure, empty: true);
 Widget _stale(BuildContext context) =>
@@ -56,9 +58,13 @@ class _FireStory extends StatefulWidget {
     this.status = PortfolioLoadStatus.ready,
     this.empty = false,
     this.offline = false,
+    this.income = 5000,
   });
 
   final PortfolioLoadStatus status;
+
+  /// A renda mensal da meta.
+  final double income;
   final bool empty, offline;
 
   @override
@@ -74,7 +80,7 @@ class _FireStoryState extends State<_FireStory> {
       snapshot: widget.empty
           ? const PortfolioSnapshot()
           : PortfolioSnapshot(
-              fire: decodeFireReference(_goal),
+              fire: decodeFireReference(_goal(widget.income)),
               assets: _assets,
             ),
     ),
@@ -135,8 +141,8 @@ class _Refresh implements PortfolioRefresh {
   void requestQuotes() {}
 }
 
-const _goal = {
-  'goal': {'monthlyIncomeBrl': 5000, 'swrPct': 5, 'revision': 1},
+Map<String, Object?> _goal(double income) => {
+  'goal': {'monthlyIncomeBrl': income, 'swrPct': 5, 'revision': 1},
   'income': {
     'receivedBrl': 9840.5,
     'announcedBrl': 712.3,

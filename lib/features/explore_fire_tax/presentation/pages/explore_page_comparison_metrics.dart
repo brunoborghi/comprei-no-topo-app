@@ -37,6 +37,7 @@ class _ComparisonMetrics {
     required this.wins,
     required this.hasHighlights,
     required this.chart,
+    required this.lead,
   });
 
   final List<ComparisonRow> rows;
@@ -46,6 +47,9 @@ class _ComparisonMetrics {
 
   /// DY e ROE de cada ativo. Nulo é "s/d" no gráfico.
   final List<FundamentalIndicator> chart;
+
+  /// A frase da aba. Sem o DY de todos os escolhidos, não há o que afirmar.
+  final CntReadout lead;
 
   factory _ComparisonMetrics.from(
     ComparisonState comparison, {
@@ -373,6 +377,16 @@ class _ComparisonMetrics {
         ),
         (label: 'ROE', values: [for (final s in items) roe(s)]),
       ],
+      lead: comparisonLead([
+        for (final ticker in comparison.compareTickers)
+          (
+            ticker: ticker,
+            yieldPct: items
+                .where((s) => s.ticker == ticker)
+                .firstOrNull
+                ?.metric(ScreenerMetric.dy),
+          ),
+      ]),
     );
   }
 }

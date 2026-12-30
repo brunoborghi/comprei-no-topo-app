@@ -108,27 +108,24 @@ extension _Funds on _ExploreViewState {
     final waiting = state.loadingFiis && all.isEmpty;
     final partial = state.fiiStatus == 'partial';
     final expired = state.fiiStatus == 'expired';
-    final loaded = CntFormat.plural(
-      all.length,
-      'fundo carregado',
-      'fundos carregados',
+    CntReadout lead(int count) => exploreLead(
+      count: count,
+      sortedBy: _sort.inSentence,
+      // Incompleta ou vencida, a contagem é só do que já veio.
+      hasMore: state.fiiStatus != 'end',
     );
-    return CntSectionCard(
+    final card = CntSectionCard(
       embedded: true,
       title: 'Fundos imobiliários (FIIs)',
       subtitle: waiting
           ? 'Buscando fundos…'
           : state.failedFiis && all.isEmpty
           ? 'Consulta indisponível'
-          : [
-              funds.length == all.length
-                  ? loaded
-                  : '${funds.length} de $loaded',
-              if (state.fiiStatus != 'end')
-                'consulta parcial'
-              else if (state.fiiUnknown > 0)
-                'classificação desconhecida: ${state.fiiUnknown}',
-            ].join(' · '),
+          : state.fiiStatus != 'end'
+          ? 'Consulta parcial'
+          : state.fiiUnknown > 0
+          ? 'Classificação desconhecida: ${state.fiiUnknown}'
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x3,
@@ -232,6 +229,19 @@ extension _Funds on _ExploreViewState {
             ),
         ],
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpeningLine(
+          waiting || state.failedFiis || funds.isEmpty && !filtered
+              ? CntReadout.none
+              : lead(funds.length),
+          loading: waiting,
+          tallest: lead(999),
+        ),
+        card,
+      ],
     );
   }
 
