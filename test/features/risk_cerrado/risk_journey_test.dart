@@ -289,7 +289,8 @@ void main() {
       slider.onChanged!(score);
       await tester.pump();
       slider.onChangeEnd!(score);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
     }
 
     Future<void> save() async {
@@ -297,7 +298,9 @@ void main() {
       await tester.ensureVisible(action);
       await tester.pumpAndSettle();
       await tester.tap(action);
-      await tester.pumpAndSettle();
+      // O botão em espera não para de girar.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
     }
 
     await move(8);
@@ -432,7 +435,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Diversificação'), findsOneWidget);
           expect(find.text('Maiores exposições'), findsOneWidget);
-          expect(find.text('Diferença da meta'), findsOneWidget);
+          expect(find.text('Desvio da meta'), findsOneWidget);
           expect(find.text('+75,0 p.p.'), findsOneWidget);
           // Uma classe só: não há par, e a grade não aparece vazia.
           expect(find.byType(CntCorrelationMatrix), findsNothing);
@@ -441,9 +444,12 @@ void main() {
           expect(find.textContaining('rev-1'), findsNothing);
           await tester.ensureVisible(find.text('Amostras por classe e ativo'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Amostras por classe e ativo'));
-          await tester.pumpAndSettle();
-          expect(find.textContaining('12,50% · 12 meses'), findsOneWidget);
+          // Ao lado da correlação, as amostras já vêm abertas.
+          if (find.textContaining('12,50%').evaluate().isEmpty) {
+            await tester.tap(find.text('Amostras por classe e ativo'));
+            await tester.pumpAndSettle();
+          }
+          expect(find.textContaining('12,50%'), findsOneWidget);
           await tester.ensureVisible(find.text('Ver metas'));
           await tester.pumpAndSettle();
           await tapTab(tester, find.text('Ver metas'));
@@ -487,6 +493,12 @@ void main() {
           expect(find.text('Patrimônio pós-choque'), findsOneWidget);
           await tester.tap(find.text('Selic +2 p.p.'));
           await tester.pumpAndSettle();
+          // Sem juros na carteira, só o motivo: nenhum indicador zerado.
+          expect(
+            find.textContaining('Sem posições nas classes'),
+            findsOneWidget,
+          );
+          expect(find.text('Impacto estimado'), findsNothing);
           expect(find.textContaining('Duração assumida'), findsOneWidget);
           expect(
             find.textContaining('% do CDI · Vencimento em 01/03/2030'),

@@ -108,13 +108,13 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Carteira vazia em todas as abas de Risco e metas", "Nota identificada pelo ativo", "Risco e metas na largura toda".
 - **Testes:** mudam ao menos seis arquivos, entre eles `risk_journey_test.dart` e `ux_income_risk_wave_test.dart` (só os casos de risco). Nasce `cume_risco_test.dart`.
 
-- [ ] 7.1 `fill: true`. Correlação divide a linha com outro bloco, e a legenda das metas mantém nome e valor juntos (RI-31, RI-32). O par segue a recomendação D2 do inventário.
-- [ ] 7.2 Carteira vazia: vazio de primeiro uso em todas as abas (RI-13).
-- [ ] 7.3 Nome acessível de cada nota com o ativo (RI-23). Falha, consulta e importação das notas como estado da região (RI-16).
-- [ ] 7.4 O realce ao passar o ponteiro numa meta fica isolado, sem reconstruir o editor (RI-25).
+- [x] 7.1 `fill: true`. Correlação divide a linha com outro bloco, e a legenda das metas mantém nome e valor juntos (RI-31, RI-32). O par segue a recomendação D2 do inventário.
+- [x] 7.2 Carteira vazia: vazio de primeiro uso em todas as abas (RI-13).
+- [x] 7.3 Nome acessível de cada nota com o ativo (RI-23). Falha, consulta e importação das notas como estado da região (RI-16).
+- [x] 7.4 O realce ao passar o ponteiro numa meta fica isolado, sem reconstruir o editor (RI-25).
 - [ ] 7.5 A frase da Correlação respeita `CntReadings`. **O nome do desvio depende de V-02.**
 - [ ] 7.6 O que abre a aba Risco e a soma das metas presa: seguem D1 e D4 do inventário. A soma presa pede rodapé no andaime (RI-27), que só entra por um PR de fundamentos.
-- [ ] 7.7 História nas quatro abas e `cume_risco_test.dart` ativo.
+- [x] 7.7 História nas quatro abas e `cume_risco_test.dart` ativo.
 
 ## Onda 8. Mercado
 
