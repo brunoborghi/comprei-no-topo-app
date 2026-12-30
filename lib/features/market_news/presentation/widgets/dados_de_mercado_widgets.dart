@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -49,3 +50,22 @@ String? marketReadAt(String updatedAt) =>
     DateTime.tryParse(updatedAt.trim()) == null
     ? null
     : CntFormat.dateTimeBr(updatedAt);
+
+/// Fonte, data e cobertura no topo de uma seção. Em vez do `subtitle` do card,
+/// que não tem limite de largura, para no limite de leitura.
+class MarketSourceLine extends StatelessWidget {
+  const MarketSourceLine(this.text, {super.key, required this.child});
+  final String text;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: context.cntDensity.titleGap,
+    children: [
+      CntReadingWidth(child: Text(text, style: context.cntText.caption)),
+      child,
+    ],
+  );
+}

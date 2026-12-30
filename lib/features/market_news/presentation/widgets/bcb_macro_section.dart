@@ -90,11 +90,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
         final indicators = CntSectionCard(
           embedded: true,
           title: 'Indicadores macroeconômicos',
-          subtitle: macro == null
-              ? 'Consultando taxas e curva de juros…'
-              : macro.source == 'reference'
-              ? 'Dados ilustrativos · série de referência'
-              : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
+          minInlineWidth: CntPageScaffold.asideMax,
           action: CntButton.ghost(
             label: 'Atualizar taxas',
             icon: CntIcons.refresh,
@@ -105,33 +101,42 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                     const MarketSeriesRequested(MarketSection.macro),
                   ),
           ),
-          child: rateGrid(rateCards),
+          child: MarketSourceLine(
+            macro == null
+                ? 'Consultando taxas e curva de juros…'
+                : macro.source == 'reference'
+                ? 'Dados ilustrativos · série de referência'
+                : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
+            child: rateGrid(rateCards),
+          ),
         );
         final curve = macro == null || macro.yieldCurves.isNotEmpty
             ? CntSectionCard(
                 embedded: true,
                 title: 'Curva de juros',
-                subtitle: 'Prefixado, juro real e inflação implícita · pode incluir valores de referência',
                 loadingPlaceholder: macro == null
                     ? const CntBone(1, 260)
                     : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (macro != null)
-                      CntYieldCurveChart(
-                        data: [
-                          for (final point in macro.yieldCurves)
-                            (
-                              label:
-                                  "${point.label} · ${point.provenance['referenceDate'] == null ? CntFormat.missing : CntFormat.dateBr(point.provenance['referenceDate'])}",
-                              pre: point.preRatePct,
-                              real: point.ipcaRealRatePct,
-                              implied: point.impliedInflationPct,
-                            ),
-                        ],
-                      ),
-                  ],
+                child: MarketSourceLine(
+                  'Prefixado, juro real e inflação implícita · pode incluir valores de referência',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (macro != null)
+                        CntYieldCurveChart(
+                          data: [
+                            for (final point in macro.yieldCurves)
+                              (
+                                label:
+                                    "${point.label} · ${point.provenance['referenceDate'] == null ? CntFormat.missing : CntFormat.dateBr(point.provenance['referenceDate'])}",
+                                pre: point.preRatePct,
+                                real: point.ipcaRealRatePct,
+                                implied: point.impliedInflationPct,
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               )
             : const CntEmptyState(

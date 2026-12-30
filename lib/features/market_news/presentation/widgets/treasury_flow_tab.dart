@@ -123,128 +123,123 @@ class _TreasuryAndInvestorFlowTabState
                       onPressed: pending ? null : retry,
                     ),
                     title: 'Tesouro Direto',
-                    subtitle: treasury != null
-                        ? _sourceTime(treasury.source, treasury.updatedAt)
-                        : 'Taxas e preços unitários do Tesouro Transparente',
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        CntUnderlineTabs<String>.labels(
-                          items: [
-                            for (final cat in _categories)
-                              (id: cat, label: cat),
-                          ],
-                          selected: _selectedCategory,
-                          onChanged: (cat) =>
-                              setState(() => _selectedCategory = cat),
-                        ),
-                        const SizedBox(height: CntSpace.x3),
-                        if (pending && treasury == null)
-                          CntAreaSkeleton.custom(
-                            label: 'Carregando Tesouro',
-                            child: Column(
-                              children: [
-                                for (var i = 0; i < 5; i++) ...[
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      vertical: CntSpace.x3,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          flex: 3,
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              CntBone(.72, 18),
-                                              SizedBox(height: CntSpace.x1),
-                                              CntBone(.54, 12),
-                                            ],
-                                          ),
-                                        ),
-                                        Expanded(
-                                          flex: 2,
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.end,
-                                            children: [
-                                              CntBone(.75, 18),
-                                              SizedBox(height: CntSpace.x1),
-                                              CntBone(.6, 12),
-                                              SizedBox(height: CntSpace.x1),
-                                              CntBone(.72, 22),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const CntDivider(),
-                                ],
-                              ],
-                            ),
-                          )
-                        else if (treasury == null || treasury.bonds.isEmpty)
-                          CntEmptyState(
-                            kind: CntEmptyKind.unavailable,
-                            title: 'Sem títulos agora',
-                            message:
-                                'A fonte não trouxe títulos do Tesouro Direto.',
-                            actionLabel: 'Tentar de novo',
-                            onAction: retry,
-                          )
-                        else if (filteredBonds.isEmpty)
-                          CntEmptyState(
-                            kind: CntEmptyKind.filtered,
-                            title: 'Sem títulos nesta categoria',
-                            message:
-                                'Nenhum título disponível para a categoria $_selectedCategory.',
-                            onAction: () =>
-                                setState(() => _selectedCategory = 'Todos'),
-                            actionLabel: 'Ver todas',
-                          )
-                        else
-                          CntPagedList<TreasuryBondEntity>(
-                            items: filteredBonds,
-                            filterKey: _selectedCategory,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            header: useTable
-                                ? CntTableHeader(
-                                    inset: CntSpace.x3,
-                                    child: _BondColumns(
-                                      title: const Text('Título'),
-                                      rate: const Text('Taxa anual'),
-                                      maturity: const Text('Vencimento'),
-                                      minimum: const Text('Mínimo'),
-                                      price: const Text('Preço unitário'),
-                                      action: treasury.source == 'reference'
-                                          ? null
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  )
-                                : null,
-                            itemBuilder: (_, bond, i) => _TreasuryBondRow(
-                              bond: bond,
-                              useTable: useTable,
-                              divider: i < filteredBonds.length - 1,
-                              illustrative: treasury.source == 'reference',
-                            ),
+                    child: MarketSourceLine(
+                      treasury != null
+                          ? _sourceTime(treasury.source, treasury.updatedAt)
+                          : 'Taxas e preços unitários do Tesouro Transparente',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CntUnderlineTabs<String>.labels(
+                            items: [
+                              for (final cat in _categories)
+                                (id: cat, label: cat),
+                            ],
+                            selected: _selectedCategory,
+                            onChanged: (cat) =>
+                                setState(() => _selectedCategory = cat),
                           ),
-                      ],
+                          const SizedBox(height: CntSpace.x3),
+                          if (pending && treasury == null)
+                            CntAreaSkeleton.custom(
+                              label: 'Carregando Tesouro',
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < 5; i++) ...[
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: CntSpace.x3,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            flex: 3,
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                CntBone(.72, 18),
+                                                SizedBox(height: CntSpace.x1),
+                                                CntBone(.54, 12),
+                                              ],
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.end,
+                                              children: [
+                                                CntBone(.75, 18),
+                                                SizedBox(height: CntSpace.x1),
+                                                CntBone(.6, 12),
+                                                SizedBox(height: CntSpace.x1),
+                                                CntBone(.72, 22),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const CntDivider(),
+                                  ],
+                                ],
+                              ),
+                            )
+                          else if (treasury == null || treasury.bonds.isEmpty)
+                            CntEmptyState(
+                              kind: CntEmptyKind.unavailable,
+                              title: 'Sem títulos agora',
+                              message: 'A fonte não trouxe títulos do Tesouro Direto.',
+                              actionLabel: 'Tentar de novo',
+                              onAction: retry,
+                            )
+                          else if (filteredBonds.isEmpty)
+                            CntEmptyState(
+                              kind: CntEmptyKind.filtered,
+                              title: 'Sem títulos nesta categoria',
+                              message:
+                                  'Nenhum título disponível para a categoria $_selectedCategory.',
+                              onAction: () =>
+                                  setState(() => _selectedCategory = 'Todos'),
+                              actionLabel: 'Ver todas',
+                            )
+                          else
+                            CntPagedList<TreasuryBondEntity>(
+                              items: filteredBonds,
+                              filterKey: _selectedCategory,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              header: useTable
+                                  ? CntTableHeader(
+                                      inset: CntSpace.x3,
+                                      child: _BondColumns(
+                                        title: const Text('Título'),
+                                        rate: const Text('Taxa anual'),
+                                        maturity: const Text('Vencimento'),
+                                        minimum: const Text('Mínimo'),
+                                        price: const Text('Preço unitário'),
+                                        action: treasury.source == 'reference'
+                                            ? null
+                                            : const SizedBox.shrink(),
+                                      ),
+                                    )
+                                  : null,
+                              itemBuilder: (_, bond, i) => _TreasuryBondRow(
+                                bond: bond,
+                                useTable: useTable,
+                                divider: i < filteredBonds.length - 1,
+                                illustrative: treasury.source == 'reference',
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 if (widget.section == TreasuryFlowSection.flow)
                   CntSectionCard(
                     embedded: true,
                     title: 'Fluxo de investidores na B3',
-                    subtitle:
-                        flow != null &&
-                            flow.range == state.flowRange &&
-                            flow.series.isNotEmpty
-                        ? _flowSubtitle(flow)
-                        : 'Saldo líquido por perfil de investidor na B3',
                     action: Wrap(
                       spacing: CntSpace.x2,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -268,50 +263,57 @@ class _TreasuryAndInvestorFlowTabState
                         ),
                       ],
                     ),
-                    child:
-                        flow == null ||
-                            flow.range != state.flowRange ||
-                            flow.series.isEmpty
-                        ? pending
-                              ? CntAreaSkeleton.custom(
-                                  label: 'Carregando fluxo B3',
-                                  child: PanoramaSplit(
-                                    supportFirst: true,
-                                    support: _flowTotals(null),
-                                    main: const CntBone(1, 248),
-                                  ),
-                                )
-                              : failed
-                              ? CntLoadFailure(
-                                  subject: 'o fluxo B3',
-                                  onRetry: retry,
-                                )
-                              : CntEmptyState(
-                                  kind: CntEmptyKind.unavailable,
-                                  title: 'Fluxo indisponível',
-                                  message: 'Dados de fluxo B3 indisponíveis no momento.',
-                                  actionLabel: 'Tentar de novo',
-                                  onAction: retry,
-                                )
-                        : PanoramaSplit(
-                            supportFirst: true,
-                            support: _flowTotals(flow),
-                            main: CntInvestorFlowChart(
-                              data: [
-                                for (final point in flow.series)
-                                  (
-                                    date: point.date.length == 10
-                                        ? CntFormat.dateBr(point.date)
-                                        : point.date.length == 7
-                                        ? '${point.date.substring(5)}/${point.date.substring(0, 4)}'
-                                        : point.date,
-                                    foreign: point.foreignMn,
-                                    institutional: point.institutionalMn,
-                                    individual: point.individualMn,
-                                  ),
-                              ],
+                    child: MarketSourceLine(
+                      flow != null &&
+                              flow.range == state.flowRange &&
+                              flow.series.isNotEmpty
+                          ? _flowSubtitle(flow)
+                          : 'Saldo líquido por perfil de investidor na B3',
+                      child:
+                          flow == null ||
+                              flow.range != state.flowRange ||
+                              flow.series.isEmpty
+                          ? pending
+                                ? CntAreaSkeleton.custom(
+                                    label: 'Carregando fluxo B3',
+                                    child: PanoramaSplit(
+                                      supportFirst: true,
+                                      support: _flowTotals(null),
+                                      main: const CntBone(1, 248),
+                                    ),
+                                  )
+                                : failed
+                                ? CntLoadFailure(
+                                    subject: 'o fluxo B3',
+                                    onRetry: retry,
+                                  )
+                                : CntEmptyState(
+                                    kind: CntEmptyKind.unavailable,
+                                    title: 'Fluxo indisponível',
+                                    message: 'Dados de fluxo B3 indisponíveis no momento.',
+                                    actionLabel: 'Tentar de novo',
+                                    onAction: retry,
+                                  )
+                          : PanoramaSplit(
+                              supportFirst: true,
+                              support: _flowTotals(flow),
+                              main: CntInvestorFlowChart(
+                                data: [
+                                  for (final point in flow.series)
+                                    (
+                                      date: point.date.length == 10
+                                          ? CntFormat.dateBr(point.date)
+                                          : point.date.length == 7
+                                          ? '${point.date.substring(5)}/${point.date.substring(0, 4)}'
+                                          : point.date,
+                                      foreign: point.foreignMn,
+                                      institutional: point.institutionalMn,
+                                      individual: point.individualMn,
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
+                    ),
                   ),
               ],
             );

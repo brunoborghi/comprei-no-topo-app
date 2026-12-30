@@ -184,29 +184,32 @@ extension _Focus on _NewsFocusViewState {
         CntSectionCard(
           embedded: true,
           title: 'Projeções do Boletim Focus',
-          subtitle: loading ? 'Consultando boletim…' : _focusMetaLabel(state),
+          minInlineWidth: CntPageScaffold.asideMax,
           action: CntButton.ghost(
             label: 'Atualizar',
             icon: CntIcons.refresh,
             size: CntControlSize.sm,
             onPressed: state.focusPending ? null : () => _reload(context),
           ),
-          child: selected == null && !loading
-              ? const CntEmptyState(
-                  kind: CntEmptyKind.unavailable,
-                  title: 'Boletim sem projeções',
-                  message: 'Nenhuma projeção disponível no boletim recebido.',
-                )
-              : state.focusPending
-              ? CntRefreshMark(child: pick)
-              : state.focusFailed
-              ? CntLoadFailure(
-                  subject: 'o Boletim Focus',
-                  stale: true,
-                  staleSince: marketReadAt(state.focusUpdatedAt),
-                  onRetry: () => _reload(context),
-                )
-              : pick,
+          child: MarketSourceLine(
+            loading ? 'Consultando boletim…' : _focusMetaLabel(state),
+            child: selected == null && !loading
+                ? const CntEmptyState(
+                    kind: CntEmptyKind.unavailable,
+                    title: 'Boletim sem projeções',
+                    message: 'Nenhuma projeção disponível no boletim recebido.',
+                  )
+                : state.focusPending
+                ? CntRefreshMark(child: pick)
+                : state.focusFailed
+                ? CntLoadFailure(
+                    subject: 'o Boletim Focus',
+                    stale: true,
+                    staleSince: marketReadAt(state.focusUpdatedAt),
+                    onRetry: () => _reload(context),
+                  )
+                : pick,
+          ),
         ),
         if (loading || selected != null)
           FocusIndicatorGrid(
