@@ -140,7 +140,7 @@ void main() {
       expect(data.quotesDay, DateTime(2026, 12, 18));
       expect(
         quotesLabel(data, DateTime(2026, 12, 18, 16, 5)),
-        'Cotações de 18/12/2026 às 16h05',
+        'Cotações de 18/12/2026 às 16:05',
       );
       // Read on another day: that time would not describe the quotes.
       expect(

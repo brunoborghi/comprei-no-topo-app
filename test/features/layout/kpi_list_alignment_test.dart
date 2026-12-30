@@ -145,7 +145,6 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
       final tickerRect = tester.getRect(find.text('ITUB4'));
       final sparkRect = tester.getRect(find.byType(CntSparkline));

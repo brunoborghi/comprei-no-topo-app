@@ -640,9 +640,7 @@ void main() {
             expect(skeleton, findsWidgets);
             await emitState(PortfolioLoadStatus.ready, data: true);
             if (!ledger) {
-              expect(find.byType(AssetPositionRow), findsNothing);
-              await tester.tap(find.text(AssetClass.acoesBr.label).last);
-              await tester.pumpAndSettle();
+              expect(find.byType(AssetPositionRow), findsWidgets);
             }
             final content = ledger
                 ? find.textContaining(
@@ -672,7 +670,7 @@ void main() {
     }
   }
 
-  testWidgets('Classes fechadas, busca temporária e Raio-X em largura útil', (
+  testWidgets('Classes abertas, busca temporária e Raio-X em largura útil', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -721,40 +719,28 @@ void main() {
       findsNothing,
     );
 
-    expect(find.text('ITUB4'), findsNothing);
-    expect(find.text('HGLG11'), findsNothing);
-    expect(find.text('Cotação · Pregão'), findsNothing);
-    final positions = find.ancestor(
-      of: find.byType(TextField),
-      matching: find.byType(AssetSurface),
+    // Todas abertas, sob uma só linha de nomes de coluna.
+    expect(find.text('ITUB4'), findsOneWidget);
+    expect(find.text('HGLG11'), findsOneWidget);
+    expect(find.text('Cotação · Pregão'), findsOneWidget);
+    expect(find.text('% da carteira'), findsOneWidget);
+    Finder classRow(String label) => find.descendant(
+      of: find.byType(AssetClassRow),
+      matching: find.text(label),
     );
-    expect(positions, findsOneWidget);
-    for (final label in ['% da carteira', 'Ações BR', 'FIIs']) {
-      expect(
-        find.descendant(of: positions, matching: find.text(label)),
-        findsOneWidget,
-      );
+    for (final label in ['Ações BR', 'FIIs']) {
+      expect(classRow(label), findsOneWidget);
     }
+    // O topo não tem card: o valor é da página.
     expect(
-      find.descendant(of: positions, matching: find.byType(AssetSurface)),
+      find.descendant(
+        of: find.byType(MarketSnapshotHeader),
+        matching: find.byType(AssetSurface),
+      ),
       findsNothing,
     );
-    final cards = find.descendant(
-      of: find.byType(MarketSnapshotHeader),
-      matching: find.byType(AssetSurface),
-    );
-    expect(cards, findsNWidgets(3));
-    expect(
-      tester.getRect(cards.at(0)).right,
-      lessThan(tester.getRect(cards.at(1)).left),
-    );
-    expect(
-      tester.getSize(cards.at(0)).height,
-      tester.getSize(cards.at(2)).height,
-    );
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
+    await tester.tap(classRow('FIIs'));
     await tester.pumpAndSettle();
-    expect(find.text('Cotação · Pregão'), findsOneWidget);
     expect(find.text('ITUB4'), findsOneWidget);
     expect(find.text('HGLG11'), findsNothing);
 
@@ -766,10 +752,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ITUB4'), findsOneWidget);
     expect(find.text('HGLG11'), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
+    await tester.tap(classRow('Ações BR'));
     await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
+    await tester.tap(classRow('Ações BR'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
@@ -838,8 +824,6 @@ void main() {
     );
     expect(find.text('Saldo da seleção'), findsNothing);
     expect(find.byTooltip('Ordenar posições'), findsOneWidget);
-    await tester.tap(find.text('Ações BR').last);
-    await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow).evaluate().length, lessThan(38));
     await tester.scrollUntilVisible(
       find.descendant(
@@ -852,13 +836,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Filtros').hitTestable(), findsNothing);
     expect(find.text('AC473').hitTestable(), findsOneWidget);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AssetClassRow),
-        matching: find.text('FIIs'),
-      ),
-    );
-    await tester.pumpAndSettle();
+    // Fechar e abrir no fim da tela traz a primeira posição à vista.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AssetClassRow),
+          matching: find.text('FIIs'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
     expect(find.text('HGLG11').hitTestable(), findsOneWidget);
     Finder inRow(Finder matching) => find.descendant(
       of: find.ancestor(
@@ -958,9 +945,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(AssetPositionRow), findsNothing);
-      await tester.tap(find.text(AssetClass.acoesBr.label).last);
-      await tester.pumpAndSettle();
+      await tester.pump();
       final syncing = find.byType(CntRefreshMark);
       if (scale == 2) {
         await tester.scrollUntilVisible(
