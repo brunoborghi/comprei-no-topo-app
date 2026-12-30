@@ -298,16 +298,22 @@ class MarketSnapshotHeader extends StatelessWidget {
     Widget mover(String title, PortfolioAssetEntity asset) => CntPressable(
       onTap: () => onOpen?.call(asset),
       borderRadius: CntRadius.controls,
+      bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x2),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: CntSize.touch),
-        child: Wrap(
-          spacing: CntSpace.x2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(title, style: t.caption.copyWith(color: c.textSecondary)),
-            Text(asset.ticker, style: t.labelStrong),
-            CntDelta(asset.sessionMove),
-          ],
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Wrap(
+            spacing: CntSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(title, style: t.caption.copyWith(color: c.textSecondary)),
+              Text(asset.ticker, style: t.labelStrong),
+              CntDelta(asset.sessionMove),
+            ],
+          ),
         ),
       ),
     );

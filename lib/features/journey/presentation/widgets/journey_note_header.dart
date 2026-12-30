@@ -113,7 +113,8 @@ class _Steps extends StatelessWidget {
               child: CntPressable(
                 onTap: step.onTap,
                 borderRadius: BorderRadius.zero,
-                pressedScale: 1,
+                pressedScale: CntPressable.pressScale,
+                bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x3),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: CntSize.touch),
                   child: Padding(

@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
@@ -95,5 +96,43 @@ void main() {
       expect(control.top < value.bottom, beside);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final still in [false, true]) {
+    testWidgets(
+      'CntLensFade ${still ? 'troca direto com movimento reduzido' : 'esmaece em base, com enter'}',
+      (tester) async {
+        final privacy = await testPrivacy();
+        addTearDown(privacy.close);
+        Future<void> show(CntLens lens) => tester.pumpWidget(
+          cntApp(
+            CntLensFade(lens: lens, child: Text(lens.label)),
+            privacy: privacy,
+            still: still,
+          ),
+        );
+        double opacity() => tester
+            .widget<FadeTransition>(
+              find.descendant(
+                of: find.byType(CntLensFade),
+                matching: find.byType(FadeTransition),
+              ),
+            )
+            .opacity
+            .value;
+        await show(CntLens.business);
+        expect(opacity(), 1);
+        await show(CntLens.price);
+        expect(find.text(CntLens.price.label), findsOneWidget);
+        if (!still) {
+          expect(opacity(), 0);
+          await tester.pump();
+          await tester.pump(CntMotion.regular.base ~/ 2);
+          expect(opacity(), moreOrLessEquals(CntMotion.enter.transform(.5)));
+          await tester.pump(CntMotion.regular.base ~/ 2);
+        }
+        expect(opacity(), 1);
+      },
+    );
   }
 }

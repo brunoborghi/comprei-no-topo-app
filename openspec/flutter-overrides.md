@@ -14,6 +14,7 @@ Registre aqui ajustes manuais feitos diretamente no projeto Flutter (Repo B) que
 - **Linha da Travessia (`travessia-2-topos`)**: `CntJourneyChart` e as peças `CntCrossingFrame` do museu também entram uma vez só. O ponto de hoje de `CntJourneyChart` pulsa devagar: é o único laço, e some com movimento reduzido.
 - **Tema das velas (`assets/charts/tv_chart.html`)**: As cores, o contador e "Restaurar escala" são do Flutter. A página não ganha controle nem cor própria. A roda rola a página em volta, e só amplia com Ctrl, Cmd ou pinça (M-06).
 - **Largura total (`cume-todas-as-telas`)**: Toda tela vai de margem a margem e ganha colunas em tela larga (`CntPageScaffold`, `CntFlowGrid`). Não repor largura máxima de página. As exceções aprovadas estão em `docs/design-system/padroes.md` 1.5.
+- **Importar e Exportar (`cume-movimento`, P-04)**: O conteúdo troca direto, como nas outras abas, e cada aba mantém o que tinha. O gesto de arrastar entre as duas abas saiu, com autorização do responsável em 30/12/2026. Não repor `TabBarView`.
 - **Avisos da carteira (`cume-todas-as-telas`)**: Sem conexão e com leitura falha, um aviso só (`PortfolioReadNotice`), com a hora da última leitura da carteira.
 
 ## Decisões do responsável sobre estes ajustes (29/12/2026)

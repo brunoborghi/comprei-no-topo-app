@@ -189,6 +189,7 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
         haptic: CntHapticLevel.light,
         focusColor: c.focusOnChrome,
         borderRadius: CntRadius.controls,
+        bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x2),
         onTap: () =>
             widget.onSelectDestination(AppDestination.visaoGeral.index),
         child: ExcludeSemantics(

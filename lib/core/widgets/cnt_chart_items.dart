@@ -24,6 +24,7 @@ class CntChartItems extends StatefulWidget {
     this.initial = 0,
     this.onChoose,
     this.borderRadius = CntRadius.tags,
+    this.bleed = EdgeInsets.zero,
   }) : assert(count > 0);
 
   /// O gráfico em uma frase.
@@ -37,6 +38,9 @@ class CntChartItems extends StatefulWidget {
   final int initial;
   final ValueChanged<int>? onChoose;
   final BorderRadius borderRadius;
+
+  /// O quanto o realce das linhas passa do gráfico: o anel contorna os dois.
+  final EdgeInsets bleed;
   final Widget child;
 
   @override
@@ -105,12 +109,39 @@ class _CntChartItemsState extends State<CntChartItems> {
         child: CntFocusRing(
           focused: _focused,
           borderRadius: widget.borderRadius,
+          bleed: widget.bleed,
           child: widget.child,
         ),
       ),
     );
   }
 }
+
+/// Respiro entre o realce de uma linha do gráfico e o conteúdo dela.
+const cntChartRowBleed = EdgeInsets.symmetric(horizontal: CntSpace.x2);
+
+/// O realce da linha ativa, atrás de [child], com [cntChartRowBleed].
+Widget cntChartRowVeil(
+  BuildContext context, {
+  required bool active,
+  required Widget child,
+}) => Stack(
+  clipBehavior: Clip.none,
+  children: [
+    Positioned.fill(
+      left: -cntChartRowBleed.left,
+      right: -cntChartRowBleed.right,
+      child: AnimatedContainer(
+        duration: CntMotion.of(context).instant,
+        decoration: BoxDecoration(
+          color: active ? context.cnt.hover : null,
+          borderRadius: CntRadius.tags,
+        ),
+      ),
+    ),
+    child,
+  ],
+);
 
 /// Uma linha de [CntChartData]: o nome e uma célula por coluna. O texto com
 /// "•" vira a máscara de largura fixa.

@@ -154,6 +154,7 @@ class _DriftChartState extends State<_DriftChart> {
         active: _active,
         onActive: _activate,
         borderRadius: CntRadius.controls,
+        bleed: cntChartRowBleed,
         child: LayoutBuilder(
           builder: (context, box) {
             final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -169,11 +170,9 @@ class _DriftChartState extends State<_DriftChart> {
                   MouseRegion(
                     onEnter: (_) => _activate(i),
                     onExit: (_) => _activate(null),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: _active == i ? context.cnt.hover : null,
-                        borderRadius: CntRadius.tags,
-                      ),
+                    child: cntChartRowVeil(
+                      context,
+                      active: _active == i,
                       child: _row(context, item, reach, wide, scale),
                     ),
                   ),
@@ -305,7 +304,7 @@ class _DriftChartState extends State<_DriftChart> {
     );
     if (wide) return _columns(scale, name, plot, weights, amount);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: CntSpace.x1_5),
+      padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

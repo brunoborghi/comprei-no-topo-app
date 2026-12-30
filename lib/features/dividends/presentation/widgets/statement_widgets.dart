@@ -362,6 +362,7 @@ class _StatementListState extends State<StatementList> {
         final date = heading(_Order.date, 'Data');
         final amount = heading(_Order.amount, 'Valor');
         final header = CntTableHeader(
+          arrow: !wide,
           child: wide
               ? _columns(
                   date,
@@ -400,6 +401,7 @@ class _StatementListState extends State<StatementList> {
               itemBuilder: (context, tx, index) {
                 final row = CntDataRow(
                   onTap: () => widget.onOpen(tx),
+                  arrow: !wide,
                   divider: index < items.length - 1,
                   child: StatementRecord(
                     tx: tx,
@@ -440,7 +442,7 @@ class _StatementListState extends State<StatementList> {
 class _MonthHeading extends StatelessWidget {
   const _MonthHeading(this.month, this.totals, {required this.wide});
 
-  /// Na tabela, o subtotal fica sob a coluna Valor, antes da seta.
+  /// O subtotal fica sob o valor das linhas, antes da seta.
   final bool wide;
   final String month;
   final StatementTotals? totals;
@@ -492,7 +494,9 @@ class _MonthHeading extends StatelessWidget {
                 ],
               ),
             ),
-          if (wide) const SizedBox(width: CntSize.iconSm),
+          SizedBox(
+            width: wide ? CntSize.iconSm : CntDataRow.arrowWidth - CntSpace.x3,
+          ),
         ],
       ),
     );

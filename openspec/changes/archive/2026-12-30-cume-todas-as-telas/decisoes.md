@@ -129,5 +129,6 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-31 | Redundâncias de "A receber" | Sai a legenda repetida da Visão geral e sai a variante duplicada do selo |
 | R-32 | Desperdícios de pintura no núcleo (seta da linha de tabela; camada por seção com coluna lateral) | Tratar na mudança `cume-movimento`. Aqui ficam em `pendencias.md` |
 | R-33 | Escolhas na edição das notas (dois grupos no rodapé; "Redefinir" e "Salvo" no cabeçalho; "Cancelar edição" desabilitado no envio) | Aceitas como estão |
+| R-34 | Par "Renda passiva" e "Risco": um mínimo por visão (840 em Fundamentos, 1.072 na Técnica), escolhido na frente 16-l | Mantido. Respondido em 30/12/2026, depois do arquivamento |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.

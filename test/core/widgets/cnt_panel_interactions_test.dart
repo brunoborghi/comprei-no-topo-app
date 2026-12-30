@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/breath.dart';
+
 void main() {
   testWidgets('O painel mantém o rascunho ao alternar entre folha e lateral', (
     tester,
@@ -169,25 +171,17 @@ void main() {
         ),
       ),
     );
-    ShapeDecoration decoration() =>
-        tester
-                .widgetList<DecoratedBox>(
-                  find.descendant(
-                    of: find.byType(CntPressable),
-                    matching: find.byType(DecoratedBox),
-                  ),
-                )
-                .singleWhere(
-                  (box) => box.position == DecorationPosition.foreground,
-                )
-                .decoration
-            as ShapeDecoration;
     final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await pointer.addPointer(location: const Offset(200, 200));
     addTearDown(pointer.removePointer);
     await pointer.moveTo(tester.getCenter(find.byType(CntPressable)));
     await tester.pumpAndSettle();
-    expect(decoration().color, isNotNull);
+    final target = find.byType(CntPressable);
+    // O contorno do alto contraste divide a borda com o véu.
+    expect(
+      veilBox(tester.element(target)),
+      tester.getRect(target).deflate(CntStroke.hairline / 2),
+    );
     CntFocusRingPainter? ring() => tester
         .widgetList<CustomPaint>(
           find.descendant(

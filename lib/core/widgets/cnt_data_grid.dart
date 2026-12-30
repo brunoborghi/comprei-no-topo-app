@@ -190,6 +190,16 @@ class CntDataGrid<T> extends StatefulWidget {
     ).label.copyWith(color: c.textPrimary);
   }
 
+  /// Altura da linha: o texto ou o logo, com `x2` acima e abaixo.
+  static double rowExtent(BuildContext context) {
+    final text = style(context);
+    return math.max(
+          MediaQuery.textScalerOf(context).scale(text.fontSize!) * text.height!,
+          CntSize.logoXs,
+        ) +
+        2 * CntSpace.x2;
+  }
+
   @override
   State<CntDataGrid<T>> createState() => _CntDataGridState<T>();
 }
@@ -203,7 +213,8 @@ class _Fit<T> {
   final List<CntGridColumn<T>> hidden;
 }
 
-class _CntDataGridState<T> extends State<CntDataGrid<T>> {
+class _CntDataGridState<T> extends State<CntDataGrid<T>>
+    with SingleTickerProviderStateMixin {
   final _scroll = ScrollController();
   final _pointer = ValueNotifier<Offset?>(null);
   final _focused = ValueNotifier(false);
@@ -214,6 +225,10 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
 
   /// Linha sob o ponteiro.
   final _hovered = ValueNotifier<int?>(null);
+
+  /// Entrada do véu na linha sob o ponteiro e saída dele na anterior.
+  late final _veil = AnimationController(vsync: this, value: 1);
+  int? _left, _entered;
 
   /// Há um leitor de tela. Sem ele, a frase de cada linha não é montada: numa
   /// rolagem rápida, formatar tudo duas vezes pesa.
@@ -230,7 +245,10 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
   FocusNode get _focus =>
       widget.focusNode ?? (_ownFocus ??= FocusNode(debugLabel: 'Data grid'));
 
-  double get _extent =>
+  double get _extent => CntDataGrid.rowExtent(context);
+
+  /// Cabeçalho das colunas. O rodapé tem `x1` a mais.
+  double get _head =>
       math.max(1, MediaQuery.textScalerOf(context).scale(1)) * CntSize.benchRow;
 
   Map<String, int> _indexed() => {
@@ -264,6 +282,17 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
     _hovered.value = at == null || !_scroll.hasClients
         ? null
         : (at.dy + _scroll.offset) ~/ _extent;
+    if (_hovered.value == _entered) return;
+    _left = _entered;
+    _entered = _hovered.value;
+    final duration = CntMotion.of(context).instant;
+    if (duration == Duration.zero) {
+      _veil.value = 1;
+    } else {
+      _veil
+        ..duration = duration
+        ..forward(from: 0);
+    }
   }
 
   @override
@@ -284,6 +313,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
   void dispose() {
     SemanticsBinding.instance.removeSemanticsEnabledListener(_readingChanged);
     _hovered.dispose();
+    _veil.dispose();
     _scroll.dispose();
     _pointer.dispose();
     _focused.dispose();
@@ -438,6 +468,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
                 child: CntPressable(
                   onTap: widget.onMore,
                   borderRadius: CntRadius.tags,
+                  bleed: const EdgeInsets.all(CntSpace.x2),
                   child: Text(
                     'Mais ${CntFormat.plural(hidden, 'coluna', 'colunas')}',
                     maxLines: 1,
@@ -486,7 +517,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
             ),
           ),
           SizedBox(
-            height: _extent,
+            height: _head,
             child: _line(
               fit,
               sort(null, widget.leadingLabel, '', right: false),
@@ -516,7 +547,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
         ),
       ),
       child: SizedBox(
-        height: _extent + CntSpace.x1,
+        height: _head + CntSpace.x1,
         child: DefaultTextStyle(
           style: context.cntText.bodyStrong,
           maxLines: 1,
@@ -593,6 +624,8 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>> {
         above: above,
         scroll: _scroll,
         pointer: _pointer,
+        veil: _veil,
+        left: () => _left,
         active: _active,
         focused: _ring,
         index: _index,
@@ -881,6 +914,8 @@ class _GridMarks extends CustomPainter {
     required this.above,
     required this.scroll,
     required this.pointer,
+    required this.veil,
+    required this.left,
     required this.active,
     required this.focused,
     required this.index,
@@ -890,11 +925,17 @@ class _GridMarks extends CustomPainter {
     required this.leading,
     required this.widths,
     required this.colors,
-  }) : super(repaint: Listenable.merge([scroll, pointer, active, focused]));
+  }) : super(
+         repaint: Listenable.merge([scroll, pointer, veil, active, focused]),
+       );
 
   final bool above;
   final ScrollController scroll;
   final ValueNotifier<Offset?> pointer;
+  final Animation<double> veil;
+
+  /// A linha de onde o ponteiro saiu.
+  final int? Function() left;
   final ValueNotifier<String?> active;
   final ValueNotifier<bool> focused;
   final Map<String, int> index;
@@ -950,9 +991,15 @@ class _GridMarks extends CustomPainter {
         );
     }
     final hovered = at == null ? null : (at.dy + offset) ~/ extent;
-    for (final i in {index[active.value], hovered}) {
-      if (row(i) case final box? when i! < count) {
-        canvas.drawRect(box, fill..color = c.hover);
+    final current = index[active.value];
+    for (final (i, shown) in [
+      (current, 1.0),
+      if (hovered != current) (hovered, veil.value),
+      if (left() case final last when last != current && last != hovered)
+        (last, 1 - veil.value),
+    ]) {
+      if (row(i) case final box? when i! < count && shown > 0) {
+        canvas.drawRect(box, fill..color = fadedInk(c.hover, shown));
       }
     }
     fill.color = c.highContrast ? c.borderStrong : c.borderFaint;

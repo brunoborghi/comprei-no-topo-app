@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_tops_reading.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -87,7 +88,7 @@ void openJourneyAsset(BuildContext context, String ticker) {
     );
   } else {
     navigator.push(
-      MaterialPageRoute<void>(
+      CntPageRoute<void>(
         builder: (context) => Scaffold(
           backgroundColor: context.cnt.canvas,
           body: SafeArea(child: pane),

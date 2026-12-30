@@ -440,7 +440,7 @@ class _MenuRow<T> extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: CntSpace.x3,
-        vertical: CntSpace.x1_5,
+        vertical: CntSpace.x2,
       ),
       decoration: CntShape.box(
         color: marked && choice ? c.primarySoft : null,
@@ -481,7 +481,6 @@ class _MenuRow<T> extends StatelessWidget {
         child: CntPressable(
           borderRadius: CntRadius.controls,
           focusInset: true,
-          pressedScale: 1,
           haptic: CntHapticLevel.selection,
           enabled: item.enabled,
           focusNode: focusNode,

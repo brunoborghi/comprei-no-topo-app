@@ -123,9 +123,15 @@ void main() {
               .widget<CntUnderlineTabs<int>>(find.byType(CntUnderlineTabs<int>))
               .selected;
           expect(currentTab(), 1);
-          await tester.drag(find.byType(TabBarView), Offset(width * .8, 0));
-          await tester.pumpAndSettle();
+          // Arrastar não troca de aba (P-04).
+          final formats = find.textContaining('Cinco abas');
+          await tester.drag(formats, Offset(width * .8, 0));
+          await pumpLoading(tester);
+          expect(currentTab(), 1);
+          await tester.tap(find.text('Importar').first);
+          await tester.pump();
           expect(currentTab(), 0);
+          expect(formats, findsNothing);
           expect(find.byType(CntTopProgress), findsNothing);
         }
         expect(tester.takeException(), isNull);
@@ -344,6 +350,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('AAAA3'), findsNothing);
       expect(find.textContaining('Linha 2'), findsOneWidget);
+
+      // O conteúdo troca num quadro, e a revisão continua como estava.
+      await tester.tap(find.text('Exportar').first);
+      await tester.pump();
+      expect(find.textContaining('Linha 2'), findsNothing);
+      final formats = tester.getRect(find.textContaining('Cinco abas'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.textContaining('Cinco abas')), formats);
+      await tester.tap(find.text('Importar').first);
+      await tester.pump();
+      expect(find.text('AAAA3'), findsNothing);
+      expect(find.textContaining('Linha 2'), findsOneWidget);
+      expect(find.textContaining('Cinco abas'), findsNothing);
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Ignorar'));
       await tester.pumpAndSettle();

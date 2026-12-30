@@ -52,43 +52,43 @@ class _SearchTriggerState extends State<_SearchTrigger> {
         builder: (context, states) => CntFocusRing(
           focused: states.contains(WidgetState.focused),
           borderRadius: CntRadius.controls,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: CntSize.controlMd),
-            padding: const EdgeInsets.symmetric(horizontal: CntSpace.x3),
-            decoration: CntShape.box(
-              color: c.elevated,
-              radius: CntRadius.controls,
-              side: c.highContrast
-                  ? BorderSide(color: c.borderControl)
-                  : BorderSide.none,
-            ),
-            foregroundDecoration: CntShape.box(
-              radius: CntRadius.controls,
-              color: states.contains(WidgetState.pressed)
-                  ? c.pressed
-                  : states.contains(WidgetState.hovered)
-                  ? c.hover
-                  : null,
-            ),
-            child: ExcludeSemantics(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    CntIcons.search,
-                    size: CntSize.iconMd,
-                    color: c.textSecondary,
-                  ),
-                  const SizedBox(width: CntSpace.x2),
-                  Text(
-                    _label,
-                    style: context.cntText.label.copyWith(
+          child: cntHoverVeil(
+            context,
+            states,
+            (veil, _) => Container(
+              constraints: const BoxConstraints(minHeight: CntSize.controlMd),
+              padding: const EdgeInsets.symmetric(horizontal: CntSpace.x3),
+              decoration: CntShape.box(
+                color: c.elevated,
+                radius: CntRadius.controls,
+                side: c.highContrast
+                    ? BorderSide(color: c.borderControl)
+                    : BorderSide.none,
+              ),
+              foregroundDecoration: CntShape.box(
+                radius: CntRadius.controls,
+                color: veil,
+              ),
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      CntIcons.search,
+                      size: CntSize.iconMd,
                       color: c.textSecondary,
                     ),
-                  ),
-                  const SizedBox(width: CntSpace.x6),
-                  const CntKbd.command('K'),
-                ],
+                    const SizedBox(width: CntSpace.x2),
+                    Text(
+                      _label,
+                      style: context.cntText.label.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: CntSpace.x6),
+                    const CntKbd.command('K'),
+                  ],
+                ),
               ),
             ),
           ),

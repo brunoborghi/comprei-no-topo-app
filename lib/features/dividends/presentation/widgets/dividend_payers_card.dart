@@ -216,6 +216,7 @@ class DividendPayersCard extends StatelessWidget {
                       inset: wide ? CntSpace.x2 : 0,
                       divider: index < payers.length - 1,
                       onTap: () => onOpen(payer, item.events),
+                      arrow: false,
                       child: _row(
                         context,
                         width,

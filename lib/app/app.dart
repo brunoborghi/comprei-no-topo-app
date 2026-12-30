@@ -274,6 +274,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                         baseTheme,
                         viewportWidth: media.size.width,
                         compact: a11y.density == AppDensityPreference.compacta,
+                        motion: reduceMotion
+                            ? CntMotion.reduced
+                            : CntMotion.regular,
                       ),
                       child: child ?? const SizedBox.shrink(),
                     );

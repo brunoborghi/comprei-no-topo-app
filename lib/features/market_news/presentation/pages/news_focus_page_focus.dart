@@ -95,6 +95,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                   selected: selected,
                   child: CntDataRow(
                     inset: CntSpace.x3,
+                    arrow: false,
                     divider: false,
                     selected: selected,
                     onTap: onSelect == null ? null : () => onSelect!(i),

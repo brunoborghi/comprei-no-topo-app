@@ -178,6 +178,7 @@ void main() {
     await tester.tap(input);
     await tester.pump();
     await tester.pump();
+    await tester.pump(CntMotion.regular.base);
     expect(find.bySemanticsLabel('Buscando'), findsOneWidget);
     expect(find.text('ALFA3'), findsNothing);
     await show(tester, status: CntSuggestionStatus.failed);

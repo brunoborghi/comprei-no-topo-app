@@ -156,8 +156,11 @@ class _NewsItem extends StatelessWidget {
         : CntFormat.dateTimeBr(item.publishedAt);
 
     final headline = CntPressable(
-      pressedScale: 1,
       borderRadius: CntRadius.controls,
+      bleed: const EdgeInsets.symmetric(
+        horizontal: CntSpace.x2,
+        vertical: CntSpace.x0_5,
+      ),
       onTap: () => _details(
         context,
         item.title,

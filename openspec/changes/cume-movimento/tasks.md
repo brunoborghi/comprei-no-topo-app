@@ -8,29 +8,29 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 ## Onda 1. Hover, pressionar, respiro e tema
 
-- [ ] 1.1 Hover em `instant` em `CntPressable`, `CntTapTarget`, `CntCardSurface` e itens de menu. Chips e campos passam o hover de `fast` para `instant` (auditoria 2, linha 1; P-02).
-- [ ] 1.2 `CntPressable` sem escala por padrão. Cards e linhas de lista pedem a escala; linha de `CntTable` e `CntDataGrid` e os alvos de auditoria 2.1 ficam só com a cor (P-01). Grep de toda chamada, com a lista do que mudou nos achados.
-- [ ] 1.3 A cor dos botões respeita o movimento reduzido do app (auditoria 4; design 2).
-- [ ] 1.4 Testes: duração do hover; escala presente em card e em linha de lista, ausente em linha de tabela e em botão; cor dos botões imediata com movimento reduzido.
-- [ ] 1.5 `componentes.md` e `padroes.md` 5.2 com a regra de P-01 escrita.
-- [ ] 1.6 `CntPressable`: sangria do realce, sem mudar layout nem área de toque; o anel de foco usa a mesma caixa (P-05; design 4.1).
-- [ ] 1.7 `CntDataRow`, `CntDisclosure` e `CntLinkCard` plano com sangria `x3`; ajuda do indicador, `CntProvenance.around` e `CntMetric` com toque com `x2` (auditoria-respiro, correções 1, 3, 4 e 5).
-- [ ] 1.8 Seta do hover de `CntDataRow`: sempre montada, em lugar reservado (`x2` do conteúdo, `x3` da borda), só a opacidade muda; não desenhada em linha com seta própria; cabeçalho alinhado (P-06; R-32 de `cume-todas-as-telas`). Medir os quadros da Visão geral antes e depois.
-- [ ] 1.9 `CntSortHeading`, `CntContribution`, `CntDriftChart` e "Mais N colunas" com respiro `x2` (correções 6, 7 e 8).
-- [ ] 1.10 Casos de tela: Tesouro, manchete, Próximos passos, compras não avaliadas, maior alta e queda, nome em Explorar e marca (correções 9 e 10).
-- [ ] 1.11 Os sete casos de 4 a 6 px sobem para `x2`: indicador com link, cabeçalho que ordena, trilha e os demais da auditoria (P-07; correção 11).
-- [ ] 1.12 Regra em `componentes.md` e teste de medida sobre as histórias do catálogo, com o ponteiro em cada alvo (P-07; correção 12).
-- [ ] 1.13 Refazer as 27 imagens de `auditoria-respiro` depois da correção e olhar cada uma.
+- [x] 1.1 Hover em `instant` em `CntPressable`, `CntTapTarget`, `CntCardSurface` e itens de menu. Chips e campos passam o hover de `fast` para `instant` (auditoria 2, linha 1; P-02).
+- [x] 1.2 `CntPressable` sem escala por padrão. Cards e linhas de lista pedem a escala; linha de `CntTable` e `CntDataGrid` e os alvos de auditoria 2.1 ficam só com a cor (P-01). Grep de toda chamada, com a lista do que mudou nos achados.
+- [x] 1.3 A cor dos botões respeita o movimento reduzido do app (auditoria 4; design 2).
+- [x] 1.4 Testes: duração do hover; escala presente em card e em linha de lista, ausente em linha de tabela e em botão; cor dos botões imediata com movimento reduzido.
+- [x] 1.5 `componentes.md` e `padroes.md` 5.2 com a regra de P-01 escrita.
+- [x] 1.6 `CntPressable`: sangria do realce, sem mudar layout nem área de toque; o anel de foco usa a mesma caixa (P-05; design 4.1).
+- [x] 1.7 `CntDataRow`, `CntDisclosure` e `CntLinkCard` plano com sangria `x3`; ajuda do indicador, `CntProvenance.around` e `CntMetric` com toque com `x2` (auditoria-respiro, correções 1, 3, 4 e 5).
+- [x] 1.8 Seta do hover de `CntDataRow`: sempre montada, em lugar reservado (`x2` do conteúdo, `x3` da borda), só a opacidade muda; não desenhada em linha com seta própria; cabeçalho alinhado (P-06; R-32 de `cume-todas-as-telas`). Medir os quadros da Visão geral antes e depois.
+- [x] 1.9 `CntSortHeading`, `CntContribution`, `CntDriftChart` e "Mais N colunas" com respiro `x2` (correções 6, 7 e 8).
+- [x] 1.10 Casos de tela: Tesouro, manchete, Próximos passos, compras não avaliadas, maior alta e queda, nome em Explorar e marca (correções 9 e 10).
+- [x] 1.11 Os sete casos de 4 a 6 px sobem para `x2`: indicador com link, cabeçalho que ordena, trilha e os demais da auditoria (P-07; correção 11).
+- [x] 1.12 Regra em `componentes.md` e teste de medida sobre as histórias do catálogo, com o ponteiro em cada alvo (P-07; correção 12).
+- [x] 1.13 Refazer as 27 imagens de `auditoria-respiro` depois da correção e olhar cada uma.
 
 ## Onda 2. Camadas e rotas
 
-- [ ] 2.1 Rota empilhada do sistema, com duração zero no movimento reduzido. Os seis `MaterialPageRoute` passam a usá-la, e `material_check.cjs` recusa novos (auditoria 4).
-- [ ] 2.2 `CntTooltip` com o movimento de menu e popover (auditoria 2, linha 5).
-- [ ] 2.3 Lista do `CntCombobox` com o mesmo movimento.
-- [ ] 2.4 Calendário aberto por `showCntDialog`; passagem de mês imediata com movimento reduzido (auditoria 2, linha 8).
-- [ ] 2.5 Importar/Exportar troca o conteúdo direto, mantendo o estado de cada aba. Registrar em `flutter-overrides.md` (P-04).
-- [ ] 2.6 Volta da folha solta no meio por `CntMotion.of`. Véu do painel com a curva `enter` (auditoria 2, linhas 6 e 7).
-- [ ] 2.7 Testes de cada item, com duração e com movimento reduzido.
+- [x] 2.1 Rota empilhada do sistema, com duração zero no movimento reduzido. Os seis `MaterialPageRoute` passam a usá-la, e `material_check.cjs` recusa novos (auditoria 4).
+- [x] 2.2 `CntTooltip` com o movimento de menu e popover (auditoria 2, linha 5).
+- [x] 2.3 Lista do `CntCombobox` com o mesmo movimento.
+- [x] 2.4 Calendário aberto por `showCntDialog`; passagem de mês imediata com movimento reduzido (auditoria 2, linha 8).
+- [x] 2.5 Importar/Exportar troca o conteúdo direto, mantendo o estado de cada aba. Registrar em `flutter-overrides.md` (P-04).
+- [x] 2.6 Volta da folha solta no meio por `CntMotion.of`. Véu do painel com a curva `enter` (auditoria 2, linhas 6 e 7).
+- [x] 2.7 Testes de cada item, com duração e com movimento reduzido.
 
 ## Onda 3. Gráficos
 
@@ -44,11 +44,11 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 ## Onda 4. Telas e detalhes
 
-- [ ] 4.1 Raio-X: troca de visão com `CntLensFade`; trocar de ativo não anima (AT-27).
-- [ ] 4.2 Volta ao alto no Mercado em `slow` no lugar de `deliberate` (auditoria 3, princípio 2).
-- [ ] 4.3 Realce do número em `deliberate`, como `componentes.md` pede (auditoria 2, linha 13).
-- [ ] 4.4 Curva declarada nos esmaecimentos hoje lineares: logo do ativo, `CntLensFade` e marcas do alfinete (auditoria 4). Usar as curvas do tema; se nenhuma servir, pergunta.
-- [ ] 4.5 Testes de 4.1 a 4.3.
+- [x] 4.1 Raio-X: troca de visão com `CntLensFade`; trocar de ativo não anima (AT-27).
+- [x] 4.2 Volta ao alto no Mercado em `slow` no lugar de `deliberate` (auditoria 3, princípio 2).
+- [x] 4.3 Realce do número em `deliberate`, como `componentes.md` pede (auditoria 2, linha 13).
+- [x] 4.4 Curva declarada nos esmaecimentos hoje lineares: logo do ativo, `CntLensFade` e marcas do alfinete (auditoria 4). Usar as curvas do tema; se nenhuma servir, pergunta.
+- [x] 4.5 Testes de 4.1 a 4.3.
 
 ## Onda 5. Cobertura e fechamento
 

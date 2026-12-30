@@ -188,6 +188,7 @@ class CntQuoteTile extends StatelessWidget {
               selected: selected,
               haptic: CntHapticLevel.selection,
               borderRadius: radius,
+              pressedScale: CntPressable.pressScale,
               child: child,
             ),
           ),
@@ -293,18 +294,14 @@ class CntQuoteTile extends StatelessWidget {
 
   Widget _chip(BuildContext context) {
     final c = context.cnt;
-    Widget body(Set<WidgetState> states) => Container(
+    Widget body(Color? veil) => Container(
       constraints: const BoxConstraints(minHeight: CntSize.controlSm),
       padding: const EdgeInsets.symmetric(
         horizontal: CntSpace.x3,
-        vertical: CntSpace.x1,
+        vertical: CntSpace.x2,
       ),
       foregroundDecoration: CntShape.box(
-        color: states.contains(WidgetState.pressed)
-            ? c.pressed
-            : states.contains(WidgetState.hovered)
-            ? c.hover
-            : null,
+        color: veil,
         radius: CntRadius.controls,
       ),
       decoration: CntShape.box(
@@ -342,15 +339,15 @@ class CntQuoteTile extends StatelessWidget {
     );
     return MergeSemantics(
       child: onTap == null
-          ? body(const {})
+          ? body(null)
           : Semantics(
               button: true,
               selected: selected,
               child: CntTapTarget(
                 onTap: onTap,
-                builder: (_, states) => CntFocusRing(
+                builder: (context, states) => CntFocusRing(
                   focused: states.contains(WidgetState.focused),
-                  child: body(states),
+                  child: cntHoverVeil(context, states, (veil, _) => body(veil)),
                 ),
               ),
             ),

@@ -53,18 +53,28 @@ class _ChoiceRow extends StatelessWidget {
   );
 }
 
-/// Leva [end] até 0 ou 1 e repinta só o desenho.
+/// Leva [on] até 0 ou 1 e a borda até [edge], cada um no seu tempo, e repinta só
+/// o desenho.
 class _Progress extends StatelessWidget {
-  const _Progress({required this.on, required this.builder});
+  const _Progress({
+    required this.on,
+    required this.edge,
+    required this.builder,
+  });
   final bool on;
-  final Widget Function(double value) builder;
+  final Color edge;
+  final Widget Function(double value, Color edge) builder;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: on ? 1 : 0),
     duration: CntMotion.of(context).fast,
     curve: CntMotion.standard,
-    builder: (context, value, _) => builder(value),
+    builder: (context, value, _) => TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: edge),
+      duration: CntMotion.of(context).instant,
+      builder: (_, edge, _) => builder(value, edge!),
+    ),
   );
 }
 
@@ -107,17 +117,18 @@ class CntCheckbox extends StatelessWidget {
           onTap: onChanged == null ? null : () => onChanged!(!(value ?? false)),
           control: (states) => _Progress(
             on: on,
-            builder: (progress) => CustomPaint(
+            edge: error
+                ? c.negative
+                : states.contains(WidgetState.hovered)
+                ? c.textSecondary
+                : c.borderControl,
+            builder: (progress, edge) => CustomPaint(
               painter: _CheckPainter(
                 progress: progress,
                 dash: value == null,
                 fill: c.primaryButtonBg,
                 mark: c.textOnPrimary,
-                edge: error
-                    ? c.negative
-                    : states.contains(WidgetState.hovered)
-                    ? c.textSecondary
-                    : c.borderControl,
+                edge: edge,
               ),
             ),
           ),
@@ -312,13 +323,14 @@ class CntRadio extends StatelessWidget {
           onTap: onSelected,
           control: (states) => _Progress(
             on: selected,
-            builder: (progress) => CustomPaint(
+            edge: states.contains(WidgetState.hovered)
+                ? c.textSecondary
+                : c.borderControl,
+            builder: (progress, edge) => CustomPaint(
               painter: _RadioPainter(
                 progress: progress,
                 color: c.primary,
-                edge: states.contains(WidgetState.hovered)
-                    ? c.textSecondary
-                    : c.borderControl,
+                edge: edge,
               ),
             ),
           ),
@@ -459,7 +471,7 @@ class CntChoiceChips<T extends Object> extends StatelessWidget {
 }
 
 /// Trilho de 36 por 20 e polegar de 16, que desliza.
-class _SwitchArt extends StatelessWidget {
+class _SwitchArt extends StatefulWidget {
   const _SwitchArt({required this.value, required this.states});
 
   final bool value;
@@ -468,18 +480,33 @@ class _SwitchArt extends StatelessWidget {
   static const _track = Size(CntSize.avatarMd, CntSize.iconLg);
 
   @override
+  State<_SwitchArt> createState() => _SwitchArtState();
+}
+
+class _SwitchArtState extends State<_SwitchArt> {
+  /// Ligou ou desligou: a cor acompanha o polegar. Sem isso, é o ponteiro.
+  bool _turned = false;
+
+  @override
+  void didUpdateWidget(_SwitchArt oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _turned = oldWidget.value != widget.value;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final motion = CntMotion.of(context);
+    final _SwitchArt(:value, :states) = widget;
     final hovered = states.contains(WidgetState.hovered);
     return CntFocusRing(
       focused: states.contains(WidgetState.focused),
       borderRadius: CntRadius.pills,
       child: AnimatedContainer(
-        duration: motion.fast,
+        duration: _turned ? motion.fast : motion.instant,
         curve: CntMotion.standard,
-        width: _track.width,
-        height: _track.height,
+        width: _SwitchArt._track.width,
+        height: _SwitchArt._track.height,
         padding: const EdgeInsets.all(CntSpace.x0_5),
         decoration: BoxDecoration(
           color: value

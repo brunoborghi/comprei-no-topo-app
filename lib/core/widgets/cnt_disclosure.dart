@@ -119,7 +119,11 @@ class _CntDisclosureState extends State<CntDisclosure> {
           onTap: () => _set(!_open),
           haptic: CntHapticLevel.selection,
           borderRadius: CntRadius.controls,
-          pressedScale: 1,
+          bleed: EdgeInsets.only(
+            left: CntSpace.x3,
+            // A ação ao lado fica a `x3`: o realce para antes dela.
+            right: widget.action == null ? CntSpace.x3 : CntSpace.x2,
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: CntSize.touch),
             // Uma linha cabe no alvo de toque. Com duas, o espaço separa o

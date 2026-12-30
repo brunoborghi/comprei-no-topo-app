@@ -51,7 +51,8 @@ class CntBottomSheetContainer extends StatelessWidget {
 }
 
 /// Rota de painel, folha e diálogo. Sai mais depressa do que entra e mantém o
-/// Tab dentro da camada. Ao fechar, o foco volta a quem o tinha.
+/// Tab dentro da camada. O véu esmaece com a curva da camada. Ao fechar, o foco
+/// volta a quem o tinha.
 class _LayerRoute<T> extends RawDialogRoute<T> {
   _LayerRoute({
     required super.pageBuilder,
@@ -70,6 +71,9 @@ class _LayerRoute<T> extends RawDialogRoute<T> {
 
   @override
   Duration get reverseTransitionDuration => close;
+
+  @override
+  Curve get barrierCurve => CntMotion.enter;
 }
 
 /// Entra com `enter` e sai com `exit`.
@@ -237,7 +241,23 @@ class _Sheet extends StatefulWidget {
 }
 
 class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
-  late final _drag = BottomSheet.createAnimationController(this)..value = 1;
+  late final _drag = AnimationController(vsync: this, value: 1);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drag.duration = CntMotion.of(context).slow;
+  }
+
+  /// O resto do caminho de volta, com a duração e a curva de quem sobe.
+  void _return() => _drag.animateTo(1, curve: CntMotion.enter);
+
+  void _released(DragEndDetails _, {required bool isClosing}) {
+    if (!isClosing) return _return();
+    // O Material lança a folha para baixo. Com movimento reduzido ela espera no
+    // lugar, e a rota some na hora ou pergunta antes.
+    if (MediaQuery.disableAnimationsOf(context)) _drag.value = 1;
+  }
 
   Future<void> _dismiss() async {
     final route = ModalRoute.of(context);
@@ -245,7 +265,7 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
     // A PopScope may veto the drag or open a discard confirmation. Keep the
     // sheet in view until the route is actually dismissed.
     await Navigator.of(context).maybePop();
-    if (mounted && route!.isActive) _drag.forward();
+    if (mounted && route!.isActive) _return();
   }
 
   @override
@@ -268,6 +288,7 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
       shape: const RoundedRectangleBorder(),
       showDragHandle: false,
       constraints: widget.constraints,
+      onDragEnd: _released,
       onClosing: _dismiss,
       builder: (context) => Stack(
         fit: StackFit.passthrough,
