@@ -53,8 +53,8 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 |---|---|
 | [A. Ações](#a-ações) | `CntButton`, `CntIconButton`, `CntActionLink`, `CntActionMenu`, `CntActionBar`, `CntKbd` |
 | [B. Entrada](#b-entrada) | `CntTextField`, `CntNumberField`, `CntSearchField`, `CntCombobox`, `CntSelectField`, `CntDateField`, `CntDateRange`, `CntSliderField`, `CntCheckbox`, `CntRadio`, `CntSwitch`, `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar`, `CntFileDrop` |
-| [C. Navegação](#c-navegação) | `CntUnderlineTabs`, `CntSegmentedTabs`, `CntPager`, `CntStepHeading`, `CntBreadcrumbs`, item da barra lateral, item da barra inferior, barra de comandos |
-| [D. Dados](#d-dados) | `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntPeriodReturns`, `CntValuationStrip`, `CntPayoutBar`, `CntMagicNumber`, `CntProvenance`, `CntDataGrid`, `CntPurchaseLabel`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
+| [C. Navegação](#c-navegação) | `CntUnderlineTabs`, `CntSegmentedTabs`, `CntPager`, `CntStepHeading`, `CntBreadcrumbs`, `CntPathList`, item da barra lateral, item da barra inferior, barra de comandos |
+| [D. Dados](#d-dados) | `CntLeadLine`, `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntPeriodReturns`, `CntValuationStrip`, `CntPayoutBar`, `CntMagicNumber`, `CntProvenance`, `CntDataGrid`, `CntPurchaseLabel`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
 | [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
 | [F. Retorno](#f-retorno) | `CntNotice`, `CntOfflineNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
 | [G. Camadas](#g-camadas) | painel lateral, `showCntDialog`, folha inferior, `CntTooltip`, `CntPopover`, calendário |
@@ -253,6 +253,19 @@ Círculo de 24 com o número em `labelStrong`. Estados: a fazer (borda `borderCo
 
 Existe e não é usado. Passa a ser usado na página cheia do Raio-X no celular e nas subpáginas abertas por rota. Separador de 14, a 8 dos nomes, último item em `textPrimary` sem ação, itens do meio viram reticências quando não cabem.
 
+### CntPathList — Novo (telas-que-conversam)
+
+Os caminhos de uma tela: texto e seta, uma linha por caminho, com divisor acima de cada uma. É o desenho dos próximos passos da Travessia, que também o usa.
+
+| | |
+|---|---|
+| Anatomia | Título em `label`. Linha de no mínimo `touch`, com `x3` acima e abaixo, texto em `bodyStrong` e `arrowRight` em `iconMd` e `primary` |
+| Conteúdo | Até três, do mais ao menos importante. O texto vem de `cnt_paths.dart` |
+| Destino | `CntPathTarget`: outra tela com a aba (`destination`), o Raio-X de um ativo (`asset`) ou outro ponto da mesma tela (`here`) |
+| Quem abre | `CntPathOpener`, fornecido uma vez em `lib/app`. Sem ele, só aparece o caminho na mesma tela |
+| Vazia | Não ocupa espaço. Numa lista de seções, use `CntPathList.optional`, que devolve nulo e evita o intervalo |
+| Acessibilidade | Título é cabeçalho e cada linha é um botão |
+
 ### Item da barra lateral — Refino (onda 4)
 
 | | |
@@ -285,6 +298,20 @@ Altura de 64. Ícone de 22 e rótulo `caption`. Ativo: traço de 2 px por 16 aci
 | Remoção | O segundo caminho "Ir para seção" (`app_shell.dart:194`) sai |
 
 ## D. Dados
+
+### CntLeadLine — Novo (telas-que-conversam)
+
+A frase que abre a página, calculada pelos dados dela.
+
+| | |
+|---|---|
+| Anatomia | Frase em `lead`, o papel da nota da Travessia. Rótulo opcional acima, em `label`, como "Gerado por IA" |
+| Lugar | Primeiro item de `lead` em `CntPageScaffold`. A ordem da abertura é aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo |
+| Texto | Um `CntReadout` de `cnt_leads.dart`. Um texto novo entra lá, com teste |
+| Largura | `readingMax`, com quebra de linha. Sem animação |
+| Quando aparece | Sempre. Não depende de `CntReadings` |
+| Sem frase | Não ocupa espaço. Numa lista de seções, use `CntLeadLine.optional`, que devolve nulo e evita o intervalo |
+| Acessibilidade | Um cabeçalho só, com o rótulo e a frase. "p.p." é lido por extenso |
 
 ### CntAmount — Novo
 

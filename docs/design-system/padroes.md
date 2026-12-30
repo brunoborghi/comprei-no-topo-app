@@ -27,12 +27,14 @@ Não há largura máxima de página nem outro modo: a largura total é o único 
 
 ### 1.2 Hierarquia da primeira dobra
 
-1. Aviso que pede ação, se houver (`CntBanner`).
-2. Valor principal, sem card (`hero`).
-3. Indicadores de apoio (`CntStatStrip`).
-4. O gráfico ou a lista que explica o valor.
+1. Aviso que pede ação, se houver (`CntBanner`), e as abas da página.
+2. A frase de abertura (`CntLeadLine`), quando há o que dizer.
+3. Valor principal, sem card (`hero`).
+4. Indicadores de apoio (`CntStatStrip`).
+5. Busca e filtros.
+6. O gráfico ou a lista que explica o valor.
 
-Só o item 2 usa a fonte de display em número. Só um elemento da dobra é violeta cheio.
+Só o item 3 usa a fonte de display em número. Só um elemento da dobra é violeta cheio.
 
 ### 1.3 Cabeçalho da página
 
@@ -135,6 +137,8 @@ Todo número usa algarismos tabulares. Colunas de número alinham à direita e p
 O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a sigla de mercado (DY, YoC, P/L, Volatilidade, Beta, VaR), e a descrição leiga fica na ajuda e na busca. Se o termo de mercado não corresponde ao cálculo, fica o descritivo. Regras de forma:
 
 - Título é substantivo curto ("Valuation", "Compras", "Risco"), sem pergunta nem frase. Subtítulo só quando traz período, base ou fonte.
+- A frase de abertura é da página, uma por tela, e aparece sempre: `CntLeadLine`, primeiro item de `lead`, com o texto de `lib/core/utils/cnt_leads.dart`. Sai dos dados que a tela já tem, descreve e nunca aconselha. Termina com ponto. Sem dado, a tela fica sem frase. Em carga, falha e carteira vazia, vale o estado da tela. Com valores ocultos, sai só o que é dinheiro ou quantidade, ou o que os revela. Título de bloco continua substantivo curto.
+- Os caminhos (`CntPathList`) são até três, tirados dos dados da tela, com o texto de `lib/core/utils/cnt_paths.dart`. O texto só traz percentual, data, contagem e código. Sem dado ou sem como abrir, o caminho não aparece. Os próximos passos são só da Travessia.
 - A frase de leitura do gráfico fica sempre no rótulo do leitor de tela. Na tela, só com "Mostrar leitura dos gráficos" (`CntReadings`, desligada por padrão), e sem espaço reservado. O aviso de dado que falta aparece sempre.
 - O tom descontraído (`CntVoice`) vem desligado.
 

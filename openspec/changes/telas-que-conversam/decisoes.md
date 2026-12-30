@@ -19,3 +19,19 @@ O executor não escolhe: para na tarefa, registra aqui o que achou e segue com a
 |---|---|---|
 | Q-02 | "Patrimônio total" (Visão geral), "Saldo em ativos" (Meus ativos), "Patrimônio hoje" (Travessia) e "Saldo da carteira" (Independência) são a mesma conta? A auditoria não verificou | Se a tarefa 1.9 mostrar que são a mesma conta, um nome só: "Patrimônio". Se forem contas diferentes, cada nome diz a diferença ("Patrimônio" e "Saldo em ativos, sem caixa", por exemplo) |
 | Q-03 | Nas telas sem número principal (Risco e metas, Extrato, Pendências, Panorama, Explorar), a frase usa o estilo `lead` ou um estilo de cartaz? | `lead`, o mesmo da nota da Travessia, em todas as telas. Tamanho único evita uma segunda regra |
+| Q-04 | A contagem de compras em travessia só existe depois que a Travessia foi aberta na sessão, porque só ela pede os preços (`journey-and-milestones`, "Avaliação de preços sob demanda"). Meus ativos e Risco e metas devem pedir os preços quando a contagem falta, com até 40 consultas? | Não pedir. O caminho aparece depois da primeira visita à Travessia e some quando a carteira muda de revisão. É o que a onda 1 fez |
+| Q-05 | Com valores ocultos, a frase da Independência ainda distingue "Você já chegou lá." de "A meta fica depois do período projetado.". Hoje o painel mostra sempre a mesma frase, sem dizer se a meta foi alcançada. Isso pode aparecer? | Manter a função como está (T-06): nem o ano nem um valor aparecem. Se for sensível, a frase some com os valores ocultos |
+| Q-06 | A tabela não traz o adjetivo da concentração nas pontas nem o texto de alguns casos de borda. A onda 1 usou: "Concentração baixa" para "Diversificada" e "Concentração alta" para "Concentrada"; "Nenhum alerta ativo, 1 disparado."; "VALE3 está na máxima de 52 semanas."; "igual a 2025" sem variação; "40 ativos carregados" quando há mais páginas; nenhuma frase no Comparador com empate ou DY ausente. Servem? | Sim. Rever nas capturas da onda 8, com as frases que T-05 deixou para lá |
+
+### Achado da tarefa 1.9 (Q-02)
+
+Pela leitura do código, não são todas a mesma conta. Nada foi renomeado.
+
+| Nome | De onde sai | Quando difere |
+|---|---|---|
+| "Patrimônio total" (Visão geral) | `summary.totalBalanceBrl`, a soma de `balanceBrl` de todos os ativos | Vira "Patrimônio parcial" quando falta preço |
+| "Saldo em ativos" (Meus ativos) | `PositionInsights.visibleBalance`, a mesma soma, só das posições mostradas | Com filtro, vira "Saldo filtrado" |
+| "Saldo da carteira" (Independência) | `summary.totalBalanceBrl`, sem ficar abaixo de zero | No modo manual, vira "Saldo simulado" |
+| "Patrimônio hoje" (Travessia) | O último ponto da série mensal de `WealthHistory` | Se o mês corrente não tem ponto, por exemplo quando falta preço de um ativo, é o fechamento do mês anterior |
+
+As três primeiras coincidem sem filtro e fora do modo manual. A quarta pode ser de outra data. O app não registra caixa: "sem caixa" não descreve nenhuma delas.

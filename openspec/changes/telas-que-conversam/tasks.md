@@ -10,17 +10,17 @@ Oito ondas. A 1 roda sozinha. Da 2 à 7 rodam em paralelo, cada uma num ramo e n
 
 ## Onda 1. Núcleo
 
-- [ ] 1.1 `CntLeadLine` em `lib/core/widgets/cnt_lead_line.dart` (design 2.1), com história, imagens clara e escura e teste: frase vazia não ocupa espaço, cabeçalho na semântica, não depende de `CntReadings`.
-- [ ] 1.2 `CntPathList` em `lib/core/widgets/cnt_path_list.dart`, extraído de `journey_note_header.dart` (design 2.2). A Travessia passa a usá-lo. As imagens de referência da Travessia não mudam: se mudarem, a extração está errada.
-- [ ] 1.3 `CntPathTarget` e `CntPathOpener` no núcleo, fornecidos em `lib/app` (design 2.3). Teste: sem o `CntPathOpener`, o caminho não aparece; com ele, o toque chama `open` com o destino certo. `node tool/architecture/check.cjs` verde.
-- [ ] 1.4 Funções de frase de todas as telas em `lib/core/utils/cnt_leads.dart`, com os textos de design 3 e as versões seca e descontraída em `CntVoiceCopy` onde houver. Reaproveitar `highWaterReadout` e a frase da Independência, sem duplicar.
-- [ ] 1.5 Teste de unidade de cada função: caso normal, cada reserva, valores ocultos, singular e plural, e a parte zero que some.
-- [ ] 1.6 Funções dos caminhos de design 5, puras, com os limites de 25%, 50% e 5 p.p., e teste de cada limite.
-- [ ] 1.7 `lib/app`: o que as ondas 3 e 5 usam para receber a contagem de compras em travessia de `JourneyTopsCubit`, no molde de `AppJourneyNextStep`. Sem a contagem pronta, devolve nulo.
-- [ ] 1.8 `CntTerm`: rótulo "Distância do topo" em `distanciaDoPico`, ajuda de `quedaMaxima` citando o topo, "Média mensal" e "Independência financeira" (design 7). Na Travessia, "Renda mensal média" vira "Média mensal".
-- [ ] 1.9 Verificar no código se "Patrimônio total", "Saldo em ativos", "Patrimônio hoje" e "Saldo da carteira" são a mesma conta. Registrar o que achou em Q-02 e aplicar a recomendação só se forem a mesma.
-- [ ] 1.10 `docs/design-system/padroes.md` 4.2: a frase de abertura é da página e aparece sempre; título de bloco continua substantivo curto; a frase do gráfico continua opcional. `componentes.md`: `CntLeadLine` e `CntPathList`, com a ordem de abertura de design 4.
-- [ ] 1.11 `AGENTS.md`, seção 4, item 5, "Vocabulário": uma linha sobre a frase de abertura e os caminhos.
+- [x] 1.1 `CntLeadLine` em `lib/core/widgets/cnt_lead_line.dart` (design 2.1), com história, imagens clara e escura e teste: frase vazia não ocupa espaço, cabeçalho na semântica, não depende de `CntReadings`.
+- [x] 1.2 `CntPathList` em `lib/core/widgets/cnt_path_list.dart`, extraído de `journey_note_header.dart` (design 2.2). A Travessia passa a usá-lo. As imagens de referência da Travessia não mudam: se mudarem, a extração está errada.
+- [x] 1.3 `CntPathTarget` e `CntPathOpener` no núcleo, fornecidos em `lib/app` (design 2.3). Teste: sem o `CntPathOpener`, o caminho não aparece; com ele, o toque chama `open` com o destino certo. `node tool/architecture/check.cjs` verde.
+- [x] 1.4 Funções de frase de todas as telas em `lib/core/utils/cnt_leads.dart`, com os textos de design 3 e as versões seca e descontraída em `CntVoiceCopy` onde houver. Reaproveitar `highWaterReadout` e a frase da Independência, sem duplicar.
+- [x] 1.5 Teste de unidade de cada função: caso normal, cada reserva, valores ocultos, singular e plural, e a parte zero que some.
+- [x] 1.6 Funções dos caminhos de design 5, puras, com os limites de 25%, 50% e 5 p.p., e teste de cada limite.
+- [x] 1.7 `lib/app`: o que as ondas 3 e 5 usam para receber a contagem de compras em travessia de `JourneyTopsCubit`, no molde de `AppJourneyNextStep`. Sem a contagem pronta, devolve nulo.
+- [x] 1.8 `CntTerm`: rótulo "Distância do topo" em `distanciaDoPico`, ajuda de `quedaMaxima` citando o topo, "Média mensal" e "Independência financeira" (design 7). Na Travessia, "Renda mensal média" vira "Média mensal".
+- [x] 1.9 Verificar no código se "Patrimônio total", "Saldo em ativos", "Patrimônio hoje" e "Saldo da carteira" são a mesma conta. Registrar o que achou em Q-02 e aplicar a recomendação só se forem a mesma.
+- [x] 1.10 `docs/design-system/padroes.md` 4.2: a frase de abertura é da página e aparece sempre; título de bloco continua substantivo curto; a frase do gráfico continua opcional. `componentes.md`: `CntLeadLine` e `CntPathList`, com a ordem de abertura de design 4.
+- [x] 1.11 `AGENTS.md`, seção 4, item 5, "Vocabulário": uma linha sobre a frase de abertura e os caminhos.
 
 ## Onda 2. Visão geral e Pendências
 
