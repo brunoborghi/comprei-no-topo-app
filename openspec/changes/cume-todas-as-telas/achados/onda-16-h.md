@@ -10,13 +10,11 @@ Respostas aplicadas: R-22, R-23 (Imposto), R-24 (Independência) e R-26. Medidas
 | Independência, Magic Number | 4 + 1 | 3 + 2 |
 | Independência, falha sem carteira | No alto | No meio |
 
-## Depende da correção de `CntEqualHeightRow`
+## Correção de `CntEqualHeightRow` necessária
 
-O defeito é o que a frente C registrou: a célula esticada não cresce quando o conteúdo aumenta depois. Nestas telas aparece ao abrir uma sanfona na célula mais baixa da linha. Reproduzido no Imposto em 2560: fechar "Operações comuns" e abrir "Imposto retido e DARF 6015" estoura 125 px.
+Sem a correção da frente D, abrir uma sanfona na célula mais baixa da linha estourava. No Imposto em 2560, fechar "Operações comuns" e abrir "Imposto retido e DARF 6015" passava 125 px. Com a correção, já na base deste ramo, não estoura, e `cume_imposto_test.dart` cobre o caso.
 
-Os registros em duas colunas usam a mesma linha: abrir um registro com muitas vendas ao lado de outro já aberto e mais curto deve estourar também. Este caso vem da leitura do código e não foi reproduzido, porque no catálogo todos os registros têm a mesma altura.
-
-As duas situações precisam de teste depois que a correção do núcleo entrar.
+Os registros em duas colunas usam a mesma linha. O teste abre dois registros vizinhos, mas no catálogo eles têm a mesma altura. Alturas diferentes não foram testadas nesta tela.
 
 ## Escolhas sem decisão escrita
 

@@ -163,12 +163,17 @@ void main() {
     tester,
   ) async {
     await open(tester, 2560);
-    // Fechada a conta, o gráfico volta a ser o mais alto da linha.
-    await tester.tap(find.text(_modes.first));
-    await tester.pumpAndSettle();
-    for (final mode in [_modes.first, _modes.last]) {
+    final note = find.textContaining('Os prejuízos passam');
+    // Fechada a conta, o gráfico volta a ser o mais alto da linha. O que abre
+    // depois passa da altura dele e precisa empurrar o resto.
+    for (final mode in [_modes.first, _modes.last, _modes.first]) {
       await tester.tap(find.text(mode));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(disclosure(_modes.last)).dy,
+        lessThan(tester.getTopLeft(note).dy),
+      );
     }
     expect(find.text('Conferir retenções'), findsOneWidget);
     expect(tester.takeException(), isNull);
