@@ -3,6 +3,8 @@ import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart'
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_income_stairs.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_journey_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_year_rings.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_journey_timeline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -116,6 +118,38 @@ void main() {
     expect(
       tester.getRect(find.byType(CntCrossingFrame).last).right,
       closeTo(2560 - CntPageScaffold.marginFor(2560), 1),
+    );
+  });
+
+  testWidgets('a linha do marco para na largura de leitura', (tester) async {
+    Future<Rect> entry(double width) async {
+      await show(tester, const CatalogJourneyPage(), Size(width, 4000));
+      await tester.pump(const Duration(seconds: 3));
+      final row = find.ancestor(
+        of: find
+            .descendant(
+              of: find.byType(CntJourneyTimeline),
+              matching: find.byType(CntJourneyHead),
+            )
+            .first,
+        matching: find.byType(MergeSemantics),
+      );
+      final rect = tester.getRect(row.first);
+      final date = find.descendant(
+        of: row.first,
+        matching: find.textContaining(RegExp(r'^\d{1,2} [a-z]{3}$')),
+      );
+      expect(tester.getRect(date).right, closeTo(rect.right, 1));
+      return rect;
+    }
+
+    expect((await entry(2560)).width, CntSize.readingMax);
+    expect((await entry(1440)).width, CntSize.readingMax);
+    final narrow = await entry(390);
+    expect(
+      narrow.right,
+      closeTo(390 - CntPageScaffold.marginFor(390), 1),
+      reason: 'No celular a linha continua de margem a margem',
     );
   });
 

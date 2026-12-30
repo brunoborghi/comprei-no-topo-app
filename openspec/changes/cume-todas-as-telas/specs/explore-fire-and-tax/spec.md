@@ -23,6 +23,13 @@ As três telas MUST usar as margens do andaime de página e refluir pela largura
 - **WHEN** Explorar é exibido numa janela de 2560 px
 - **THEN** os filtros ocupam mais colunas que em 1440 px, sem que um campo passe da largura máxima do item
 
+### Requirement: Nome perto do valor na lista do Explorar
+Nas abas de busca e de fundos imobiliários do Explorar, quando a lista é uma tabela, todas as colunas de dados MUST crescer com a área, na mesma proporção. A sobra de largura MUST NOT ficar só na coluna do nome.
+
+#### Scenario: Lista em 2560
+- **WHEN** a lista de ativos é exibida numa janela de 2560 px
+- **THEN** a coluna do nome e as de número são mais largas que em 1440 px, com a mesma proporção entre elas
+
 ### Requirement: Falha do Imposto preserva a escolha do ano
 Na tela de Imposto de Renda, a falha de uma consulta MUST manter visível o seletor do ano. O relatório anterior MUST continuar na tela enquanto uma consulta do mesmo ano está em andamento.
 

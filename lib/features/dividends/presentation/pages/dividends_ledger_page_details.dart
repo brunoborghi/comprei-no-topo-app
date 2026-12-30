@@ -3,8 +3,9 @@ part of 'dividends_ledger_page.dart';
 extension _Details on _DividendsLedgerViewState {
   Widget _buildClassIncomeCard(
     BuildContext context,
-    DividendsSummaryEntity? summary,
-  ) {
+    DividendsSummaryEntity? summary, {
+    required bool inThirds,
+  }) {
     final c = context.cnt;
     final masked = context.select((PrivacyCubit c) => c.state);
     final shares = summary?.classShares;
@@ -68,8 +69,9 @@ extension _Details on _DividendsLedgerViewState {
                       ),
                   ],
                 );
-                return box.maxWidth >=
-                        MediaQuery.textScalerOf(context).scale(_ringBeside)
+                return !inThirds &&
+                        box.maxWidth >=
+                            MediaQuery.textScalerOf(context).scale(_ringBeside)
                     ? Row(
                         spacing: CntSpace.x8,
                         children: [
@@ -82,7 +84,20 @@ extension _Details on _DividendsLedgerViewState {
                         spacing: CntSpace.x4,
                         children: [
                           Center(child: ring),
-                          list,
+                          // A legenda para no limite de um indicador, para o
+                          // valor não se afastar do nome da classe.
+                          if (inThirds)
+                            Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: MediaQuery.textScalerOf(context)
+                                      .scale(CntStatStrip.itemMax),
+                                ),
+                                child: list,
+                              ),
+                            )
+                          else
+                            list,
                         ],
                       );
               },
@@ -94,7 +109,8 @@ extension _Details on _DividendsLedgerViewState {
 
   /// A mesma área em que `CntAllocationDonutChart.showList` abre a lista ao
   /// lado. A lista fica aqui porque ela filtra os pagadores e não agrupa as
-  /// classes pequenas.
+  /// classes pequenas. Ao lado dos gráficos, a rosca fica sempre em cima: o card
+  /// é tão alto quanto eles.
   static const _ringBeside = 480.0;
 
   void _payerDetail(

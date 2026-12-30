@@ -57,6 +57,7 @@ Desvios das regras deste documento ou da prancha, aprovados pelo responsável na
 | Risco e metas | A barra e a legenda das metas param em 392. Onde a tabela não chega a 860, como em 1440, sobra espaço à direita | Em coluna larga, o valor fica longe do nome da classe | R-11 |
 | Independência | Com valores ocultos, a escala da projeção não parte do zero | Do zero, a altura da curva e a porcentagem alcançada permitem estimar o ano da chegada | R-15 |
 | Imposto de Renda | Com valores ocultos, somem também o detalhe de cada registro e os avisos do mês, e copiar fica desligado | São textos livres da API e podem trazer valores | R-10 |
+| Mercado | Com cinco ou mais, os cartões de índice ocupam a linha toda: cerca de 442 cada em 2560, acima dos 392 de G-02. Com menos de cinco, valem os 392 | Os cartões têm fundo próprio, e a falha à direita parecia um cartão faltando | R-25 |
 | Mercado e Raio-X | A roda do mouse sobre as velas rola a página. Com Ctrl ou Cmd, amplia | A página não fica presa no gráfico | M-06 |
 
 ## 2. Estados

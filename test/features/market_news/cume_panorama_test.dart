@@ -114,6 +114,23 @@ void main() {
     }
   }
 
+  testWidgets('Focus: os três títulos ficam na mesma linha em 2560', (
+    tester,
+  ) async {
+    await open(tester, PanoramaSection.focus, at(2560));
+    final tops = [
+      for (final title in [
+        'Projeções do Boletim Focus',
+        'Projeções anuais · IPCA',
+        'Histórico semanal',
+      ])
+        tester.getRect(find.text(title)).top,
+    ];
+    expect(tops[1], closeTo(tops[0], 1));
+    expect(tops[2], closeTo(tops[0], 1));
+    expect(find.textContaining('Selecione um indicador'), findsOneWidget);
+  });
+
   testWidgets('Notícias e resumo lado a lado, com a manchete até 680', (
     tester,
   ) async {

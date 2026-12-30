@@ -139,6 +139,7 @@ A mudança `cume-todas-as-telas` levou o sistema a todas as telas, com largura t
 - Frase da Correlação só com a leitura ligada ou com uma célula em foco.
 - Busca sem borda na barra de comandos.
 - "Salvando…" preso em Produtos sem código. Projeção e Magic Number da Independência fora do `build`. Projeção com valores ocultos sem ano e sem meta.
+- Sobras de 2560 (R-21 a R-27): colunas do Explorar que crescem juntas, marco da Travessia até 680, cartões de índice na linha toda, títulos do Focus na mesma altura, "Proventos por classe" ao lado dos gráficos e falha de Meus ativos no meio da tela.
 - Os defeitos marcados como fechados na tabela "Defeitos e alvos não atingidos".
 
 ### 1. Pedidos ao núcleo não atendidos
@@ -153,7 +154,6 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 6 | `CntNotice` | Limite de leitura de 680 | A tela usa `CntReadingWidth` em volta |
 | 7 | Cabeçalho de camada em página cheia | Um componente | Dois locais: fechamento do mês e barra de comandos |
 | 8 | `CntTerm` | "Distância do topo", LPA, VPA, margem EBITDA e CAGR. Volatilidade e Beta de um ativo | Sem ajuda, ou com texto que fala da carteira. Falta texto aprovado |
-| 9 | `PortfolioReadFailure` | Tamanho | Visão geral e Pendências usam `CntLoadFailure` direto |
 | 10 | `CntFlowGrid` | Par sem igualar a altura | Sobra espaço sob o card mais baixo |
 | 12 | `CntPageScaffold` | `aside` antes de `body` ao empilhar | O Panorama faz a regra na tela |
 | 13 | `CntCorrelationMatrix` | Largura da grade como função pública | Risco e metas repete a conta |
@@ -171,7 +171,6 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 27 | `CntSliderField` | Forma com valores ocultos | A Independência usa `_MaskedSlider` |
 | 28 | `CntPreferenceSwitch` | Estado de erro | Imposto |
 | 29 | Opção de seleção | Ícone de estado (EX-50) | O "✓" está no rótulo |
-| 31 | `CntJourneyTimeline` | Data perto do título em 2560 | Ficam a mais de 1.500 px |
 | 32 | `CntDivider` | Forma para a moldura | `_ChromeDivider` na barra lateral |
 | 34 | `CntSelectField` | Tamanho `sm` | A revisão da importação usa o comum |
 | 35 | `CntLoadFailure` | Mais de uma ação secundária | "Cancelar importação" fica abaixo |
@@ -181,7 +180,7 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 39 | `CntAllocationBar` | Esqueleto do modo `compact` | Meus ativos desenha o próprio |
 | — | `CntFormat.brlCompact` | Duas casas | `exploreMarketCap` cobre a falta no Explorar |
 
-Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b. O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
+Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b, e o 9 e o 31, na 16. O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
 
 Fora do núcleo, também abertos:
 
@@ -239,7 +238,6 @@ Vistos na leitura do código, a maioria sem teste que os reproduza.
 | Explorar | A ajuda de Volatilidade e Beta fala da carteira, e não do ativo |
 | Imposto de Renda | O "✓" dos informes faz parte do rótulo |
 | Imposto de Renda | Em 2560, nome e valor do registro ficam em pontas opostas |
-| Travessia | Em 2560, a data do marco fica a mais de 1.500 px do título |
 | Independência | A página soma o saldo dos ativos no `build` quando a carteira não traz o resumo |
 | Pendências | Com valores ocultos, o histórico de rentabilidade some inteiro, embora traga percentuais |
 

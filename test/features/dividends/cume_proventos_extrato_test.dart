@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -56,6 +57,49 @@ void main() {
       );
     }
   });
+
+  testWidgets(
+    'mensais, anuais e classes dividem a linha, e pagadores a ocupa',
+    (tester) async {
+      Rect card(String title) => tester.getRect(
+        find.ancestor(
+          of: find.textContaining(title),
+          matching: find.byType(CntSectionCard),
+        ),
+      );
+      for (final width in [1920.0, 2560.0]) {
+        await open(
+          tester,
+          DividendsSampleView.analysis,
+          DividendsSampleState.ready,
+          (width: width, scale: 1, dark: true, masked: false),
+        );
+        final monthly = card('Proventos mensais');
+        final annual = card('Proventos anuais');
+        final classes = card('Proventos por classe');
+        final payers = card('Maiores pagadores');
+        expect([annual.top, classes.top], everyElement(monthly.top));
+        expect(monthly.width, closeTo(annual.width, 1));
+        expect(classes.width, closeTo(annual.width, 1));
+        expect(payers.top, greaterThan(classes.bottom));
+        expect(payers.left, closeTo(monthly.left, 1));
+        expect(payers.right, closeTo(classes.right, 1));
+        // A rosca fica em cima da legenda, que para no limite de um indicador.
+        final ring = tester.getRect(find.byType(CntAllocationDonutChart));
+        final legend = find.descendant(
+          of: find.ancestor(
+            of: find.text('Proventos por classe'),
+            matching: find.byType(CntSectionCard),
+          ),
+          matching: find.byType(CntLegend),
+        );
+        final list = tester.getRect(legend.last);
+        expect(list.top, greaterThan(ring.bottom));
+        expect(list.width, lessThanOrEqualTo(CntStatStrip.itemMax));
+        expect(list.center.dx, closeTo(ring.center.dx, 1));
+      }
+    },
+  );
 
   testWidgets('em 2560, Realizados vai de margem a margem', (tester) async {
     await open(tester, DividendsSampleView.statement);

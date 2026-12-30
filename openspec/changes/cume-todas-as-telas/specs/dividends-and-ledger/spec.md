@@ -1,11 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: Proventos e Extrato na largura toda
-Proventos e Extrato MUST ocupar a largura inteira da área útil e refluir pela largura da área. A faixa de indicadores MUST respeitar a largura máxima por item. O gráfico mensal de Proventos MUST dividir a linha com o bloco vizinho em áreas largas, em vez de ocupar a linha sozinho. A tabela do Extrato MUST esticar até a margem direita.
+Proventos e Extrato MUST ocupar a largura inteira da área útil e refluir pela largura da área. A faixa de indicadores MUST respeitar a largura máxima por item. Em áreas largas, os proventos mensais, os anuais e os por classe MUST dividir a linha em três partes iguais, com a rosca acima da legenda, e os maiores pagadores MUST ocupar a linha seguinte inteira. A tabela do Extrato MUST esticar até a margem direita.
 
 #### Scenario: Proventos em 2560
 - **WHEN** Proventos é exibido numa janela de 2560 px
-- **THEN** o gráfico mensal divide a linha com o bloco seguinte
+- **THEN** os proventos mensais, os anuais e os por classe dividem a linha em três partes iguais
+- **AND** os maiores pagadores ocupam a linha seguinte, de margem a margem
 - **AND** os indicadores ficam alinhados à esquerda, sem se espalhar
 
 #### Scenario: Extrato em 2560
