@@ -27,6 +27,7 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
     'day_trade': 'Day trade',
     'fii': 'FIIs',
   };
+  static const _listedFunds = 'Fundos Listados';
   static const _balanceRows = {
     'sales': 'Vendas',
     'cost': 'Custo com despesas',
@@ -153,6 +154,61 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
         },
       );
 
+  /// Uma linha de Fundos Listados. Só a isenta tem ganho isento, e nenhuma tem
+  /// valor de imposto.
+  Widget _listedFund(TaxListedFund fund, String id) {
+    final t = context.cntText;
+    final exempt = fund.rule == TaxListedRule.exempt;
+    return CntDisclosure(
+      key: ValueKey(id),
+      expanded: opened[id] ?? false,
+      onChanged: (open) => setState(() => opened[id] = open),
+      title: _listedFunds,
+      summary: exempt
+          ? _MoneyText(
+              (money) => switch (fund.exempt) {
+                null => 'FI-Infra · resultado a conferir',
+                > 0 => 'FI-Infra · ganho isento ${money(fund.exempt)}',
+                _ => 'FI-Infra · sem imposto',
+              },
+            )
+          : const CntBadge('A conferir', tone: CntTone.warning),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x2,
+        children: [
+          CntReadingWidth(
+            child: CntKeyValueList(
+              children: [
+                for (final (key, value) in [
+                  ('sales', fund.sales),
+                  ('cost', fund.cost),
+                  ('fees', fund.fees),
+                  ('result', fund.result),
+                  if (exempt) ('exempt', fund.exempt),
+                ])
+                  CntKeyValue(label: _balanceRows[key]!, value: _amount(value)),
+                CntKeyValue(
+                  label: 'Imposto',
+                  value: Text(exempt ? 'Sem imposto' : 'A conferir'),
+                  kind: CntKeyValueKind.emphasis,
+                ),
+              ],
+            ),
+          ),
+          CntReadingWidth(
+            child: Text(
+              exempt
+                  ? 'O prejuízo não compensa outros ganhos.'
+                  : 'Venda fora do cálculo e do total do mês.',
+              style: t.label,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Modalidades e fechamento em colunas de mesma quantidade de itens. A menor
   /// largura é a da coluna lateral, que já leva listas de rótulo e valor.
   Widget _columns(List<Widget> items, {required bool single}) => LayoutBuilder(
@@ -194,6 +250,7 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
     final number = current['month'] as int;
     final calendar = _list(widget.report['calendar'])[number - 1];
     final balances = _list(current['balances']);
+    final funds = taxListedFundsOf(current);
     final settlement = current['settlement'] as TaxData?;
     final pending = periods
         .where((p) => (p['warnings'] as List).isNotEmpty)
@@ -204,11 +261,19 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
         if (suggest == null || !text.contains('VAMO1')) text,
     ];
     final shown = allWarnings ? warnings : warnings.take(2);
-    final estimated = balances.any((b) => b['estimatedFees'] == true);
+    final estimated =
+        balances.any((b) => b['estimatedFees'] == true) ||
+        funds.any((fund) => fund.estimatedFees);
     final provisional = balances.any((b) => b['assumedOpening'] == true);
-    final exempt = balances
-        .where((b) => (b['exempt'] as num? ?? 0) > 0)
-        .toList();
+    final exempt = [
+      for (final b in balances)
+        if ((b['exempt'] as num? ?? 0) > 0)
+          (label: TaxBookDraft.modes[b['mode']]!, value: b['exempt'] as num),
+      for (final fund in funds)
+        if (fund.exempt case final value? when value > 0)
+          (label: _listedFunds, value: value),
+    ];
+    final toCheck = funds.any((fund) => fund.rule == TaxListedRule.toCheck);
     final result = current['result'] as num?;
     final guide = taxGuideStatus(settlement);
     final charts = <String, _Chart>{
@@ -292,13 +357,13 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: CntSpace.x4,
                     children: [
-                      for (final b in exempt)
+                      for (final (:label, :value) in exempt)
                         CntReadingWidth(
                           child: CntNotice(
                             type: CntNoticeType.info,
                             size: CntNoticeSize.sm,
                             message:
-                                '${TaxBookDraft.modes[b['mode']]}: ${_money(b['exempt'], masked: masked)} de ganho isento neste mês.',
+                                '$label: ${_money(value, masked: masked)} de ganho isento neste mês.',
                           ),
                         ),
                       if (warnings.isNotEmpty)
@@ -389,6 +454,8 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                               ],
                             ),
                           ),
+                        for (final (i, fund) in funds.indexed)
+                          _listedFund(fund, 'fundos $i ${fund.rule.name}'),
                         if (settlement != null)
                           CntDisclosure(
                             key: const ValueKey('settlement'),
@@ -405,7 +472,9 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                                 ),
                                 CntReadingWidth(
                                   child: Text(
-                                    settlement['principal'] == null
+                                    settlement['principal'] == null && toCheck
+                                        ? 'Há venda de Fundos Listados a conferir. O mês fica sem total e sem valor de guia.'
+                                        : settlement['principal'] == null
                                         ? 'Falta informação para fechar o mês. Confira o imposto retido e os meses anteriores.'
                                         : 'Sem juros e multas. Valores abaixo de R\$ 10 somam-se até atingir o mínimo da guia. Confira os comprovantes antes de pagar.',
                                     style: t.label,

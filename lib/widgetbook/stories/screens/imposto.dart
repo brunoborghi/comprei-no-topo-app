@@ -28,6 +28,7 @@ const impostoScreens = <ScreenStory>[
     ScreenState('Falha ao trocar de ano', _yearFailed),
     ScreenState('Ano sem apuração mensal', _plain),
     ScreenState('Sem DARF a pagar', _settled),
+    ScreenState('Fundos Listados', _listedFunds),
     ScreenState('Sem conexão', _offline),
     ScreenState('Valores ocultos', _ready, masked: true),
   ]),
@@ -42,6 +43,8 @@ Widget _yearFailed(BuildContext _) =>
     const TaxStory(state: TaxStoryState.yearFailed);
 Widget _plain(BuildContext _) => const TaxStory(state: TaxStoryState.plain);
 Widget _settled(BuildContext _) => const TaxStory(state: TaxStoryState.settled);
+Widget _listedFunds(BuildContext _) =>
+    const TaxStory(state: TaxStoryState.listedFunds);
 Widget _offline(BuildContext _) => const TaxStory(state: TaxStoryState.offline);
 
 enum TaxStoryState {
@@ -54,6 +57,9 @@ enum TaxStoryState {
 
   /// A guia de dezembro já foi paga.
   settled,
+
+  /// Dezembro tem um FI-Infra com ganho e uma venda sem regra.
+  listedFunds,
   offline,
 }
 
@@ -134,6 +140,7 @@ class _Reports implements TaxReportRepository {
           year ?? 2025,
           plain: state == TaxStoryState.plain,
           settled: state == TaxStoryState.settled,
+          listed: state == TaxStoryState.listedFunds,
         ),
       ),
     );
@@ -159,8 +166,14 @@ class _Reports implements TaxReportRepository {
       );
 }
 
-TaxReport _report(int year, {bool plain = false, bool settled = false}) {
+TaxReport _report(
+  int year, {
+  bool plain = false,
+  bool settled = false,
+  bool listed = false,
+}) {
   final fields = _payload(year, settled: settled);
+  if (listed) _listFunds(fields);
   if (plain) {
     fields
       ..remove('calendar')
@@ -176,6 +189,50 @@ TaxReport _report(int year, {bool plain = false, bool settled = false}) {
     years: const [2026, 2025, 2024, 2023, 2022, 2021],
     fields: fields,
   );
+}
+
+/// Os campos de Fundos Listados, como a API os manda: com uma venda a conferir,
+/// os totais do mês e a guia vêm nulos.
+void _listFunds(TaxFields fields) {
+  final assessment = fields['assessment']! as TaxFields;
+  ((assessment['periods']! as List).last as TaxFields).addAll({
+    'listedFunds': [
+      _balance(
+        'fi_infra',
+        sales: 5000,
+        cost: 4200,
+        fees: 1,
+        result: 799,
+        exempt: 799,
+      ),
+      {
+        ..._balance('review', sales: 3000, fees: 2),
+        for (final key in [
+          'cost',
+          'result',
+          'prior',
+          'used',
+          'remaining',
+          'base',
+          'estimate',
+        ])
+          key: null,
+      },
+    ],
+    'result': null,
+    'remaining': null,
+    'estimate': null,
+    'warnings': ['PART11 · tipo do fundo a conferir.'],
+    'settlement': _settlement(withheld: 1.37, principal: null),
+  });
+  assessment['classNotices'] = [
+    {
+      'ticker': 'FNDO11',
+      'assetClass': 'FIIs',
+      'kind': 'fi-infra',
+      'message': 'FNDO11 está em FIIs, mas o catálogo indica FI-Infra. O cálculo segue a regra dos FIIs até você mudar a classe do ativo.',
+    },
+  ];
 }
 
 /// Um mês de uma modalidade, com as contas da API já feitas.
@@ -406,7 +463,7 @@ TaxFields _payload(int year, {bool settled = false}) {
     'assessment': {
       'periods': [
         for (var m = 1; m <= 12; m++)
-          {
+          <String, Object?>{
             'month': m,
             'warnings': [
               if (m == 9) 'Confira o IRRF de cada modalidade nas notas do mês. Informe zero se não houve retenção.',
