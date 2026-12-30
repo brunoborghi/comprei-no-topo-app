@@ -29,9 +29,7 @@ final _forbidden = <String, RegExp>{
 const _exceptions = <String, String>{
   'lib/core/copy/cnt_terms.dart': 'nomes técnicos exibidos na ajuda',
   'lib/core/navigation/app_destination.dart': 'termos aceitos pela busca',
-  'lib/app/cnt_command_bar.dart': 'termos aceitos pela busca',
   'lib/features/admin/': 'tela técnica, só para administradores',
-  'lib/app/pages/foundation_overview_page.dart': 'tela técnica de diagnóstico',
   'lib/features/ai_import_export/domain/services/investidor10_preset_detector.dart':
       'formato do arquivo reconhecido',
   'lib/features/dividends/domain/services/payment_reconciliation.dart':

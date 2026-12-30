@@ -10,16 +10,15 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_file_drop.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -58,6 +57,9 @@ class SmartImportExportSheet extends StatelessWidget {
 
   static const _title = 'Arquivos da carteira';
 
+  /// Tarefa longa demais para os dois tamanhos de `CntDialog`.
+  static const dialogSize = Size(920, 740);
+
   final FileExportBloc Function()? exportFactory;
 
   final SmartImportBloc Function()? importFactory;
@@ -85,10 +87,13 @@ class SmartImportExportSheet extends StatelessWidget {
       barrierDismissible: false,
       builder: (_) => Dialog(
         insetPadding: const EdgeInsets.all(CntSpace.x6),
-        constraints: const BoxConstraints(maxWidth: 920, maxHeight: 740),
+        constraints: BoxConstraints.loose(dialogSize),
         child: CntGround(
           CntGroundTone.surface,
-          child: ClipRRect(borderRadius: CntRadius.dialogs, child: content),
+          child: ClipRSuperellipse(
+            borderRadius: CntRadius.dialogs,
+            child: content,
+          ),
         ),
       ),
     );

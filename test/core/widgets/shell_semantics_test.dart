@@ -53,7 +53,7 @@ void main() {
     );
 
     expect(findNamed('Buscar ativo ou seção'), findsOneWidget);
-    expect(findNamed('Ocultar valores pessoais'), findsOneWidget);
+    expect(findNamed('Ocultar valores'), findsOneWidget);
     expect(tester.getSemantics(find.text('Início')).label, contains('Início'));
     expect(tester.getSemantics(find.text('Ativos')).label, contains('Ativos'));
     expect(tester.getSemantics(find.text('Mais')).label, contains('Mais'));

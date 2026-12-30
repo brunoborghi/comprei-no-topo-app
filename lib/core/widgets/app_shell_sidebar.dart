@@ -127,8 +127,7 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
                 children: [
                   for (final group in groups) ...[
                     if (rail) ...[
-                      if (group != groups.first)
-                        Divider(height: CntSpace.x5, color: c.chromeBorder),
+                      if (group != groups.first) const _ChromeDivider(),
                     ] else if (group.length > 1 ||
                         group.first.label != group.first.group.label)
                       Padding(
@@ -307,4 +306,29 @@ class _ShellBrand extends StatelessWidget {
         CntLoadingHost.isLoadingOf(context) &&
         (ModalRoute.isCurrentOf(context) ?? true),
   );
+}
+
+/// `CntDivider` com a cor da moldura, que o componente não recebe.
+class _ChromeDivider extends StatelessWidget {
+  const _ChromeDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), c = context.cnt;
+    return Theme(
+      data: theme.copyWith(
+        extensions: [
+          for (final part in theme.extensions.values)
+            if (part is! CntColors) part,
+          c.copyWith(borderFaint: c.chromeBorder, borderStrong: c.chromeBorder),
+        ],
+      ),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: (CntSpace.x5 - CntStroke.hairline) / 2,
+        ),
+        child: CntDivider(),
+      ),
+    );
+  }
 }

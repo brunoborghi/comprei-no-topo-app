@@ -71,7 +71,7 @@ void main() {
     await pumpShell(tester, const Size(390, 844));
     final handle = tester.ensureSemantics();
 
-    final privacy = tester.getSize(findNamed('Ocultar valores pessoais'));
+    final privacy = tester.getSize(findNamed('Ocultar valores'));
     expect(privacy.width, greaterThanOrEqualTo(44));
     expect(privacy.height, greaterThanOrEqualTo(44));
 

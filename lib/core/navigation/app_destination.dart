@@ -182,11 +182,12 @@ enum AppDestination {
   fire(
     id: 'fire',
     path: '/fire',
-    label: 'Simulador FIRE',
-    mobileLabel: 'FIRE',
+    label: 'Independência financeira',
+    mobileLabel: 'Independência',
     subtitle: 'Patrimônio alvo, prazo e renda passiva',
     searchTerms: [
-      'Independência financeira',
+      'Simulador FIRE',
+      'FIRE',
       'Número mágico',
       'Bola de Neve',
       'SWR',
