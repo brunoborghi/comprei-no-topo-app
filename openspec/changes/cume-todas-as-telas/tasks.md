@@ -247,7 +247,7 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 - [x] 15b.5 `cnt_income_stairs.dart`: `CntMotion` no lugar de `Curves.easeOut` e `Curves.easeInOut` (DS-43). Fecha 13.5.
 - [x] 15b.6 `CntSearchField`: variante sem borda, com o papel `command` de `CntTextStyles` (TM-25), com história e imagens. A barra de comandos volta ao campo liso (R-08).
 - [x] 15b.7 `cume_moldura_test.dart`: aviso de conexão em todas as rotas, com tudo integrado. Fecha 15.7.
-- [x] 15b.17 `CntFireProjectionChart` com `isMasked`: não escreve o ano da chegada nem desenha a meta (R-02). O componente está em `cnt_analytical_charts.dart`. A troca de `_MaskedProjection` na tela fica para depois da junção das frentes.
+- [x] 15b.17 `CntFireProjectionChart` com `isMasked`: não escreve o ano da chegada nem desenha a meta (R-02). O componente está em `cnt_analytical_charts.dart`. A tela trocou `_MaskedProjection` pelo componente depois da junção (R-13).
 
 ### Frente B, estado da carteira
 
