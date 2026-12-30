@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 const panoramaScreens = <ScreenStory>[
   ScreenStory('Panorama, Notícias', [
     ScreenState('Pronto', _newsReady),
+    ScreenState('Sem resumo', _newsWithoutSummary),
     ScreenState('Carregando', _newsLoading),
     ScreenState('Vazio', _newsEmpty),
     ScreenState('Falha', _newsFailure),
@@ -74,6 +75,8 @@ const panoramaScreens = <ScreenStory>[
 
 Widget _newsReady(BuildContext _) =>
     const PanoramaPreview(PanoramaSection.noticias);
+Widget _newsWithoutSummary(BuildContext _) =>
+    const PanoramaPreview(PanoramaSection.noticias, summary: false);
 Widget _newsLoading(BuildContext _) =>
     const PanoramaPreview(PanoramaSection.noticias, data: PanoramaData.loading);
 Widget _newsEmpty(BuildContext _) =>
@@ -156,9 +159,13 @@ class PanoramaPreview extends StatefulWidget {
     this.section, {
     super.key,
     this.data = PanoramaData.ready,
+    this.summary = true,
   });
 
   final PanoramaSection section;
+
+  /// Se o resumo do dia já foi gerado.
+  final bool summary;
   final PanoramaData data;
 
   @override
@@ -230,7 +237,7 @@ class _PanoramaPreviewState extends State<PanoramaPreview> {
     child: MarketActions(
       compose: _nothing,
       openDetails: _noDetails,
-      briefing: _briefing,
+      briefing: widget.summary ? _briefing : _noBriefing,
       child: MultiBlocProvider(
         providers: [
           BlocProvider<NewsFocusBloc>.value(value: _news),
@@ -260,34 +267,74 @@ Future<void> _noDetails(
   double? price,
 }) async {}
 
-/// O resumo já gerado. O cartão com o pedido à IA é de outra área.
-Widget _briefing({
+/// O cartão antes do primeiro pedido.
+Widget _noBriefing({
   required List<String> headlines,
   required List<FocusIndicatorEntity> focusIndicators,
 }) => Builder(
   builder: (context) => CntCardSurface(
     tone: CntCardTone.featured,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: context.cntDensity.titleGap,
-      children: [
-        Text('Resumo do dia', style: context.cntText.sectionTitle),
-        AiBriefingContent(
-          AiMarketBriefingEntity(
-            headline: 'Bolsa abre em alta com minério e à espera do Copom',
-            sentiment: 'Cautelosamente otimista',
-            summary: 'O minério sobe e puxa a Vale. O dólar fica estável.',
-            portfolioImpact:
-                'VALE3 pesa 30% da carteira e concentra o efeito do dia.',
-            watchToday: const ['Ata do Copom', 'Produção industrial'],
-            macroHighlights: const ['IPCA-15 dentro do esperado'],
-            model: 'exemplo',
-            usedFallback: false,
-            cached: false,
-            generatedAt: DateTime.utc(2026, 12, 28, 12),
+    child: Text('Resumo do dia', style: context.cntText.sectionTitle),
+  ),
+);
+
+/// Avisa a página da manchete à vista, como o cartão do app.
+class _Headline extends StatefulWidget {
+  const _Headline(this.text, {required this.child});
+
+  final String text;
+  final Widget child;
+
+  @override
+  State<_Headline> createState() => _HeadlineState();
+}
+
+class _HeadlineState extends State<_Headline> {
+  @override
+  void initState() {
+    super.initState();
+    scheduleMicrotask(() {
+      if (mounted) BriefingHeadlineChanged(widget.text).dispatch(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+const _summaryHeadline = 'Bolsa abre em alta com minério e à espera do Copom';
+
+/// O resumo já gerado. O cartão com o pedido à IA é de outra área.
+Widget _briefing({
+  required List<String> headlines,
+  required List<FocusIndicatorEntity> focusIndicators,
+}) => _Headline(
+  _summaryHeadline,
+  child: Builder(
+    builder: (context) => CntCardSurface(
+      tone: CntCardTone.featured,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.cntDensity.titleGap,
+        children: [
+          Text('Resumo do dia', style: context.cntText.sectionTitle),
+          AiBriefingContent(
+            AiMarketBriefingEntity(
+              headline: _summaryHeadline,
+              sentiment: 'Cautelosamente otimista',
+              summary: 'O minério sobe e puxa a Vale. O dólar fica estável.',
+              portfolioImpact:
+                  'VALE3 pesa 30% da carteira e concentra o efeito do dia.',
+              watchToday: const ['Ata do Copom', 'Produção industrial'],
+              macroHighlights: const ['IPCA-15 dentro do esperado'],
+              model: 'exemplo',
+              usedFallback: false,
+              cached: false,
+              generatedAt: DateTime.utc(2026, 12, 28, 12),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   ),
 );

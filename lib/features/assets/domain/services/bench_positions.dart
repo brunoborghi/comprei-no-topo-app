@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/position_insights.dart';
@@ -27,7 +28,7 @@ enum BenchColumn {
   result('Resultado', BenchGroup.position),
   variation('Resultado %', BenchGroup.position),
   profitability('Rentabilidade', BenchGroup.position),
-  summit('Do topo', BenchGroup.position),
+  summit.of(CntTerm.distanciaDoPico, BenchGroup.position),
   volatility('Volat.', BenchGroup.position),
   yield('DY', BenchGroup.business),
   costYield('YoC', BenchGroup.business),
@@ -35,9 +36,18 @@ enum BenchColumn {
   weight('% da carteira', BenchGroup.position),
   balance('Saldo', BenchGroup.position);
 
-  const BenchColumn(this.label, this.group);
-  final String label;
+  const BenchColumn(String this._label, this.group) : _term = null;
+  const BenchColumn.of(CntTerm this._term, this.group) : _label = null;
+
+  final String? _label;
+  final CntTerm? _term;
   final BenchGroup group;
+
+  /// O título da coluna, na forma curta.
+  String get label => _label ?? _term!.shortLabel;
+
+  /// Por extenso, onde a largura deixa.
+  String get fullLabel => _label ?? _term!.label;
 
   static List<BenchColumn> defaults(CntLens lens) => switch (lens) {
     CntLens.price => const [

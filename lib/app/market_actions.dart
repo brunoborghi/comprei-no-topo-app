@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/app/journey_narration.dart';
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_trades.dart';
@@ -49,7 +54,7 @@ class _AppMarketActionsState extends State<AppMarketActions> {
   Widget _briefing({
     required List<String> headlines,
     required List<FocusIndicatorEntity> focusIndicators,
-  }) => AiMarketBriefingCard(
+  }) => _BriefingCard(
     headlines: headlines,
     focusIndicators: focusIndicators,
     narrator: (sentTickers) => _narration.begin(
@@ -78,5 +83,60 @@ class _AppMarketActionsState extends State<AppMarketActions> {
       trades: PositionTrades.new,
       child: widget.child,
     ),
+  );
+}
+
+/// O cartão do resumo do dia, que conta à página qual manchete está à vista. A
+/// página do Panorama abre com ela sem conhecer a funcionalidade de IA.
+class _BriefingCard extends StatefulWidget {
+  const _BriefingCard({
+    required this.headlines,
+    required this.focusIndicators,
+    required this.narrator,
+  });
+
+  final List<String> headlines;
+  final List<FocusIndicatorEntity> focusIndicators;
+  final JourneyNarrator narrator;
+
+  @override
+  State<_BriefingCard> createState() => _BriefingCardState();
+}
+
+class _BriefingCardState extends State<_BriefingCard> {
+  StreamSubscription<void>? _changes;
+  String? _headline;
+
+  /// O cartão pede outro bloc quando a carteira ou as manchetes mudam, e o
+  /// resumo do anterior sai da tela.
+  AiAnalystBloc _analyst() {
+    unawaited(_changes?.cancel());
+    final analyst = ScreenFactory.aiAnalystBloc();
+    _changes = analyst.stream.listen(
+      (state) => _tell(state.briefing?.headline),
+    );
+    // Chamado durante a construção: a página só pode mudar depois dela.
+    scheduleMicrotask(() => _tell(analyst.state.briefing?.headline));
+    return analyst;
+  }
+
+  void _tell(String? headline) {
+    if (!mounted || headline == _headline) return;
+    _headline = headline;
+    BriefingHeadlineChanged(headline).dispatch(context);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_changes?.cancel());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AiMarketBriefingCard(
+    headlines: widget.headlines,
+    focusIndicators: widget.focusIndicators,
+    narrator: widget.narrator,
+    analyst: _analyst,
   );
 }

@@ -85,6 +85,13 @@ extension _Layout on _SecurityRaioXPaneState {
                 onRetry: data.onRetry,
                 marketOnly: widget.marketOnly,
                 checklist: checklist,
+                // Só com posição, e com saldo a comparar com o topo dela.
+                lead:
+                    widget.marketOnly ||
+                        asset.quantity <= 0 ||
+                        asset.hasPricingGap
+                    ? null
+                    : _PositionLead(asset: asset, report: report),
               ),
               if (outdated)
                 CntNotice(
@@ -271,6 +278,7 @@ class _SecurityHeader extends StatelessWidget {
     required this.onRetry,
     required this.marketOnly,
     required this.checklist,
+    this.lead,
   });
 
   final PortfolioAssetEntity asset;
@@ -281,6 +289,9 @@ class _SecurityHeader extends StatelessWidget {
   final bool pending, failed, marketOnly;
   final VoidCallback onRetry;
   final _ChecklistResult? checklist;
+
+  /// A frase de abertura, entre o nome do ativo e o preço.
+  final Widget? lead;
 
   @override
   Widget build(BuildContext context) {
@@ -337,29 +348,35 @@ class _SecurityHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x3,
       children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            final scaler = MediaQuery.textScalerOf(context);
-            final lensBeside = lens && box.maxWidth >= scaler.scale(480);
-            final sparkBeside =
-                spark != null &&
-                box.maxWidth >= scaler.scale(lensBeside ? 600 : 420);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CntSpace.x2,
-              children: [
-                Row(
-                  spacing: CntSpace.x4,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, box) {
+                final scaler = MediaQuery.textScalerOf(context);
+                final lensBeside = lens && box.maxWidth >= scaler.scale(480);
+                final sparkBeside =
+                    spark != null &&
+                    box.maxWidth >= scaler.scale(lensBeside ? 600 : 420);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x2,
                   children: [
-                    Expanded(child: identity),
-                    if (sparkBeside) spark,
-                    if (lensBeside) const CntLensSwitch(),
+                    Row(
+                      spacing: CntSpace.x4,
+                      children: [
+                        Expanded(child: identity),
+                        if (sparkBeside) spark,
+                        if (lensBeside) const CntLensSwitch(),
+                      ],
+                    ),
+                    if (lens && !lensBeside) const CntLensSwitch(),
                   ],
-                ),
-                if (lens && !lensBeside) const CntLensSwitch(),
-              ],
-            );
-          },
+                );
+              },
+            ),
+            ?lead,
+          ],
         ),
         if (profile.hasUnitPrice && price == null && failed)
           CntLoadFailure(

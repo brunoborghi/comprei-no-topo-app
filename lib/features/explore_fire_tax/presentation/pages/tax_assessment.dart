@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 
@@ -36,14 +38,17 @@ List<CntWaterfallStep>? taxWaterfall(TaxData balance) {
 
 typedef TaxStatus = ({String label, CntTone tone});
 
+const TaxStatus _due = (label: 'DARF a pagar', tone: CntTone.warning);
+const TaxStatus _toCheck = (label: 'A conferir', tone: CntTone.warning);
+
 /// Situação da guia do mês, lida do fechamento da API.
 TaxStatus taxGuideStatus(TaxData? settlement) =>
     switch (taxGuideOf(settlement)) {
       TaxGuide.paid => (label: 'DARF pago', tone: CntTone.positive),
-      TaxGuide.due => (label: 'DARF a pagar', tone: CntTone.warning),
+      TaxGuide.due => _due,
       TaxGuide.below => (label: 'Abaixo do mínimo', tone: CntTone.info),
       TaxGuide.none => (label: 'Sem DARF', tone: CntTone.neutral),
-      TaxGuide.toCheck => (label: 'A conferir', tone: CntTone.warning),
+      TaxGuide.toCheck => _toCheck,
     };
 
 /// Selo de um mês. Sem [assessment] só se sabe quantas vendas houve.
@@ -69,4 +74,38 @@ TaxStatus taxMonthStatus(TaxData period, TaxData? assessment) {
     return (label: 'Isento', tone: CntTone.positive);
   }
   return guide;
+}
+
+/// A frase de abertura e os meses, de 1 a 12, com DARF a pagar.
+typedef TaxOpening = ({CntReadout lead, List<int> dueMonths});
+
+/// Conta os meses pelo selo que cada um mostra. Sem a apuração mensal, como com
+/// os informes já conferidos, não há frase.
+TaxOpening taxOpening(TaxData? report) {
+  final assessment = report?['assessment'];
+  final reconciled = (report?['sections'] as List? ?? const [])
+      .cast<TaxData>()
+      .any((section) => section['title'] == 'Pendências');
+  final periods = (report?['calendar'] as List? ?? const []).cast<TaxData>();
+  final months = assessment is TaxData
+      ? (assessment['periods'] as List? ?? const []).cast<TaxData>()
+      : const <TaxData>[];
+  if (reconciled || periods.isEmpty || months.isEmpty) {
+    return (lead: CntReadout.none, dueMonths: const []);
+  }
+  final due = <int>[];
+  var toCheck = 0;
+  for (final (i, period) in periods.indexed) {
+    final status = taxMonthStatus(period, months.elementAtOrNull(i));
+    if (status == _due) due.add(period['month'] as int);
+    if (status == _toCheck) toCheck++;
+  }
+  return (
+    lead: taxLead(
+      year: report!['year'] as int,
+      due: due.length,
+      toCheck: toCheck,
+    ),
+    dueMonths: due,
+  );
 }
