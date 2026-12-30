@@ -151,11 +151,11 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Comparador com formato e ajuda do sistema", "Explorar, Independência e Imposto na largura toda" (a parte de Explorar).
 - **Testes:** conferir `alert_confirmation_test.dart`, `asset_comparison_test.dart`, `explore_loading_and_roe_filter_test.dart`, `explore_pilot_test.dart`. Nasce `cume_explorar_test.dart`.
 
-- [ ] 10.1 `fill: true` e filtros, resultados e alertas em colunas com `CntFlowGrid`. As larguras mínimas seguem as que a tela já usa; número novo é pergunta (D7 do inventário).
-- [ ] 10.2 Comparador com `CntFormat` e ajuda de termo (EX-01, EX-04).
-- [ ] 10.3 Travessão para métrica ausente. **Depende de V-09.**
-- [ ] 10.4 Estados EX de Explorar. Formulário de alerta e vazio do comparador seguem D4 e D10 do inventário.
-- [ ] 10.5 História por aba e `cume_explorar_test.dart` ativo.
+- [x] 10.1 `fill: true` e filtros, resultados e alertas em colunas com `CntFlowGrid`. As larguras mínimas seguem as que a tela já usa; número novo é pergunta (D7 do inventário).
+- [x] 10.2 Comparador com `CntFormat` e ajuda de termo (EX-01, EX-04).
+- [x] 10.3 Travessão para métrica ausente. **Depende de V-09.**
+- [x] 10.4 Estados EX de Explorar. Formulário de alerta e vazio do comparador seguem D4 e D10 do inventário.
+- [x] 10.5 História por aba e `cume_explorar_test.dart` ativo.
 
 ## Onda 11. Independência financeira
 
