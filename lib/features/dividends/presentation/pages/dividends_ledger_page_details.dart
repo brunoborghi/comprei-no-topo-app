@@ -28,7 +28,7 @@ extension _Details on _DividendsLedgerViewState {
       title: 'Proventos por classe',
       subtitle: 'Recebido · $_year',
       loadingPlaceholder: summary == null
-          ? const CntShapedSkeleton.ring(height: 208)
+          ? const CntShapedSkeleton.ring(height: _ring)
           : null,
       child: entries.isEmpty
           ? const CntEmptyState(
@@ -36,22 +36,16 @@ extension _Details on _DividendsLedgerViewState {
               size: CntStateSize.inline,
               title: 'Nenhuma renda recebida neste ano',
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: CntSpace.x4,
-              children: [
-                Center(
-                  child: LayoutBuilder(
-                    builder: (context, box) => CntAllocationDonutChart(
-                      slices: slices,
-                      totalBrl: total,
-                      size: math.min(208, box.maxWidth),
-                      selectedIndex: selected < 0 ? null : selected,
-                      onSliceTapped: filter,
-                    ),
-                  ),
-                ),
-                CntLegend(
+          : LayoutBuilder(
+              builder: (context, box) {
+                final ring = CntAllocationDonutChart(
+                  slices: slices,
+                  totalBrl: total,
+                  size: math.min(_ring, box.maxWidth),
+                  selectedIndex: selected < 0 ? null : selected,
+                  onSliceTapped: filter,
+                );
+                final list = CntLegend(
                   layout: CntLegendLayout.list,
                   isolated: selected < 0 ? null : selected,
                   onIsolate: filter,
@@ -61,7 +55,7 @@ extension _Details on _DividendsLedgerViewState {
                         label: slice.label,
                         color: slice.color,
                         value: masked
-                            ? 'R\$ •••••'
+                            ? CntChartFrame.maskedAmount
                             : AppFormatters.brl(slice.valueBrl),
                         percent: CntFormat.percent(
                           slice.percentage,
@@ -73,11 +67,35 @@ extension _Details on _DividendsLedgerViewState {
                             : 'Filtrar pagadores de ${slice.label}',
                       ),
                   ],
-                ),
-              ],
+                );
+                return box.maxWidth >=
+                        MediaQuery.textScalerOf(context).scale(_ringBeside)
+                    ? Row(
+                        spacing: CntSpace.x8,
+                        children: [
+                          ring,
+                          Expanded(child: list),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: CntSpace.x4,
+                        children: [
+                          Center(child: ring),
+                          list,
+                        ],
+                      );
+              },
             ),
     );
   }
+
+  static const _ring = 208.0;
+
+  /// A mesma área em que `CntAllocationDonutChart.showList` abre a lista ao
+  /// lado. A lista fica aqui porque ela filtra os pagadores e não agrupa as
+  /// classes pequenas.
+  static const _ringBeside = 480.0;
 
   void _payerDetail(
     BuildContext context,
@@ -90,7 +108,7 @@ extension _Details on _DividendsLedgerViewState {
       context: context,
       title: payer.ticker,
       subtitle:
-          '${announced ? 'Anunciado' : 'Recebido'} · $_year · ${payer.assetClass.label}',
+          '${announced ? 'A receber' : 'Recebido'} · $_year · ${payer.assetClass.label}',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -117,7 +135,8 @@ extension _Details on _DividendsLedgerViewState {
     PortfolioAssetEntity asset, {
     bool nested = false,
   }) {
-    final desktop = MediaQuery.sizeOf(context).width >= 768;
+    final desktop =
+        MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
     final nav = Navigator.of(context, rootNavigator: true);
     final ticker = Uri.encodeComponent(asset.ticker);
     void leave(String destination) {
@@ -164,27 +183,21 @@ extension _Details on _DividendsLedgerViewState {
     bool nested = false,
   }) {
     final t = context.cntText;
-    final masked = context.read<PrivacyCubit>().state;
     final ticker = tx.ticker;
     final report = context.read<DividendsLedgerBloc>().state.report;
     final right = report?.rightFor(tx);
-    String native(double? n) {
-      if (masked) return '•••••';
-      if (n == null) return 'N/D';
-      final currency = right?.currency?.toUpperCase() ?? tx.currency.code;
-      return currency == 'BRL'
-          ? AppFormatters.brl(n.toDouble())
-          : '$currency ${CntFormat.decimal(n.toDouble())}';
-    }
-
-    String precision(double value, {bool money = false}) {
-      final raw = CntFormat.decimal(value, decimals: 6);
-      return money
-          ? raw.replaceFirst(RegExp(r'0{1,4}$'), '')
-          : raw
-                .replaceFirst(RegExp(r'0+$'), '')
-                .replaceFirst(RegExp(r',$'), '');
-    }
+    Widget native(double? n) =>
+        switch (right?.currency?.toUpperCase() ?? tx.currency.code) {
+          'BRL' => CntAmount(n),
+          'USD' => CntAmount(n, currency: CntCurrency.usd),
+          final other =>
+            n == null
+                ? const Text(CntFormat.missing)
+                : CntMaskedValue(
+                    '$other ${CntFormat.decimal(n)}',
+                    placeholder: '$other •••••',
+                  ),
+        };
 
     final entry = report?.entryFor(tx);
     final asset = report?.assetFor(ticker);
@@ -204,18 +217,18 @@ extension _Details on _DividendsLedgerViewState {
           const SizedBox(height: CntSpace.x5),
           CntKeyValueList(
             children: [
-              for (final entry in <String, String>{
-                'Grupo': tx.group.label,
-                'Classe': tx.assetClass.label,
+              for (final entry in <String, Widget>{
+                'Grupo': Text(tx.group.label),
+                'Classe': Text(tx.assetClass.label),
                 if (tx.status.trim().isNotEmpty)
-                  'Situação': statementStatus(tx.status),
+                  'Situação': Text(statementStatus(tx.status)),
                 if (entry != null && entry.exDate.isNotEmpty)
-                  'Data ex': CntFormat.dateBr(entry.exDate),
+                  'Data ex': Text(CntFormat.dateBr(entry.exDate)),
                 if (right != null) ...{
                   if (right.recordDate case final date?)
-                    'Data de direito': CntFormat.dateBr(date),
+                    'Data de direito': Text(CntFormat.dateBr(date)),
                   if (right.installment != null)
-                    'Parcela': right.installment.toString(),
+                    'Parcela': Text(right.installment.toString()),
                   'Bruto': native(right.grossNative),
                   right.estimatedTax == true
                       ? 'Retenção estimada'
@@ -225,34 +238,35 @@ extension _Details on _DividendsLedgerViewState {
                   'Outros descontos': native(right.feesNative),
                   'Líquido na moeda de origem': native(right.netNative),
                   if (right.fxSource != null)
-                    'Referência cambial':
-                        "${right.fxSource} · ${right.fxMonth}",
+                    'Referência cambial': Text(
+                      '${right.fxSource} · ${right.fxMonth}',
+                    ),
                 },
                 if (entry != null && entry.source.isNotEmpty)
-                  'Origem': entry.source.toLowerCase() == 'b3'
-                      ? 'B3'
-                      : entry.source,
+                  'Origem': Text(
+                    entry.source.toLowerCase() == 'b3' ? 'B3' : entry.source,
+                  ),
                 if (entry != null &&
                     entry.currency.toUpperCase() == 'USD' &&
                     entry.fxRate > 0 &&
                     entry.fxRate != 1)
-                  'Câmbio USD/BRL': CntFormat.decimal(
-                    entry.fxRate,
-                    decimals: 4,
+                  'Câmbio USD/BRL': Text(
+                    CntFormat.decimal(entry.fxRate, decimals: 4),
                   ),
                 if (tx.quantity != null && (entry == null || tx.quantity != 0))
-                  'Quantidade': masked ? '•••••' : precision(tx.quantity!),
+                  'Quantidade': statementQuantity(tx.quantity!),
                 if (tx.unitPrice != null &&
                     (entry == null || tx.unitPrice != 0))
-                  'Valor unitário': masked
-                      ? '•••••'
-                      : '${tx.currency == CurrencyCode.brl ? 'R\$' : tx.currency.code} ${precision(tx.unitPrice!, money: true)}',
-                if (tx.feesBrl != 0)
-                  'Taxas': masked ? '•••••' : AppFormatters.brl(tx.feesBrl),
+                  'Valor unitário': statementUnitPrice(tx),
+                if (tx.feesBrl != 0) 'Taxas': CntAmount(tx.feesBrl),
                 if (tx.notes.isNotEmpty)
-                  'Observações': masked ? '•••••' : tx.notes,
+                  'Observações': CntMaskedValue(
+                    tx.notes,
+                    placeholder: '•••••',
+                    maxLines: null,
+                  ),
               }.entries)
-                CntKeyValue(label: entry.key, value: Text(entry.value)),
+                CntKeyValue(label: entry.key, value: entry.value),
             ],
           ),
         ],

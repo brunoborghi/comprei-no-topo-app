@@ -1435,10 +1435,10 @@ void main() {
     );
     router.go('/extrato?month=2023-05&ticker=HGLG11');
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 movimentação · Mai/2023'), findsOneWidget);
+    expect(find.textContaining('1 movimentação · mai/2023'), findsOneWidget);
     router.go('/extrato?month=2026-07&q=WEGE3');
     await tester.pumpAndSettle();
-    expect(find.textContaining('45 movimentações · Jul/2026'), findsOneWidget);
+    expect(find.textContaining('45 movimentações · jul/2026'), findsOneWidget);
     expect(find.text('Proventos · WEGE3'), findsNothing);
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
@@ -1482,7 +1482,7 @@ void main() {
               await tester.tap(find.text('2023').first);
             }
             await tester.pumpAndSettle();
-            expect(find.textContaining('N/D indica cobertura'), findsOneWidget);
+            expect(find.textContaining('ou com cobertura incompleta'), findsOneWidget);
             final privacy = BlocProvider.of<PrivacyCubit>(
               tester.element(find.text('Mapa anual')),
             );
@@ -1492,7 +1492,7 @@ void main() {
             expect(grid().masked, isTrue);
             expect(find.text('Escala geral'), findsNothing);
             expect(
-              find.textContaining('Modo privacidade ativo.'),
+              find.textContaining('Valores ocultos.'),
               findsOneWidget,
             );
             await privacy.setMasked(false);
@@ -1511,19 +1511,19 @@ void main() {
                       .center,
             );
             await tester.pumpAndSettle();
-            expect(find.text('HGLG11 · Mai/2023'), findsOneWidget);
+            expect(find.text('HGLG11 · mai/2023'), findsOneWidget);
             await tester.tap(find.text('Conferir no extrato'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsOneWidget);
             expect(
-              find.textContaining('1 movimentação · Mai/2023'),
+              find.textContaining('1 movimentação · mai/2023'),
               findsOneWidget,
             );
             await tester.tap(find.byTooltip('Remover filtro de pagador'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsNothing);
             expect(
-              find.textContaining('1 movimentação · Mai/2023'),
+              find.textContaining('1 movimentação · mai/2023'),
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);
@@ -1546,15 +1546,20 @@ void main() {
         final average = tester.getTopLeft(
           find.textContaining('Média mensal').first,
         );
-        // O recebido é o número principal; o anunciado abre a faixa abaixo.
-        expect(pending.dy, greaterThan(received.dy));
+        // O recebido é o número principal. A faixa fica abaixo dele ou, em
+        // área larga, ao lado.
+        if (width >= 1200) {
+          expect(pending.dx, greaterThan(received.dx));
+        } else {
+          expect(pending.dy, greaterThan(received.dy));
+        }
         if (width >= 680) expect(average.dy, pending.dy);
         expect(
           pending.dy < average.dy ||
               (pending.dy == average.dy && pending.dx < average.dx),
           isTrue,
         );
-        expect(find.text('Nada anunciado'), findsOneWidget);
+        expect(find.text('Nenhum pagamento a receber'), findsOneWidget);
         // No estimate exists. An empty series would read as zero income.
         expect(find.text('Estimado'), findsNothing);
         expect(tester.takeException(), isNull);
@@ -1568,7 +1573,7 @@ void main() {
         addTearDown(tester.view.reset);
         await pumpLedger(tester, dark: dark, month: '2023-05');
         expect(
-          find.textContaining('1 movimentação · Mai/2023'),
+          find.textContaining('1 movimentação · mai/2023'),
           findsOneWidget,
         );
         expect(find.text('ITUB4'), findsNothing);

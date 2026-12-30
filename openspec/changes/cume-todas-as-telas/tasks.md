@@ -93,14 +93,14 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Proventos e Extrato na largura toda", "Extrato vazio com ação", "Valores do histórico pelos componentes do sistema".
 - **Testes:** muda `portfolio_assets_dividends_depth_test.dart` (cobre quase toda a área), `ux_income_risk_wave_test.dart` (só os casos de proventos). Nasce `cume_proventos_extrato_test.dart`.
 
-- [ ] 6.1 `fill: true` nas duas rotas. Refluxo 4 + 8, 6 + 6 e 8 + 4 com `CntFlowGrid`, para o gráfico mensal não ficar sozinho (PE-01 a PE-04).
-- [ ] 6.2 Indicadores com `maxItemWidth` (G-02). A tabela "Realizados" estica até a margem.
-- [ ] 6.3 Extrato vazio com ação, de filtro e de primeiro uso (PE-15). Demais estados PE.
-- [ ] 6.4 Conferência e "Proventos de stocks" com valores ocultos (PE-12). **Depende de G-04.**
-- [ ] 6.5 Histórico e painel do registro com `CntAmount`, `CntDelta`, `CntDateRange` e o paginador por cursor (PE-20 a PE-25).
-- [ ] 6.6 Vocabulário. **"A receber" depende de V-01 e o botão do histórico, de V-07.**
-- [ ] 6.7 Colunas novas do Extrato em tela larga e lugar da conferência: seguem a recomendação do inventário (D3 e D4) se não houver resposta contrária.
-- [ ] 6.8 História nos sete estados e `cume_proventos_extrato_test.dart` ativo. Medir o quadro de 40 a 46 ms de `pendencias.md` em 2560.
+- [x] 6.1 `fill: true` nas duas rotas. Refluxo 4 + 8, 6 + 6 e 8 + 4 com `CntFlowGrid`, para o gráfico mensal não ficar sozinho (PE-01 a PE-04).
+- [x] 6.2 Indicadores com `maxItemWidth` (G-02). A tabela "Realizados" estica até a margem.
+- [x] 6.3 Extrato vazio com ação, de filtro e de primeiro uso (PE-15). Demais estados PE. A hora do dado antigo (PE-13) ficou aberta: ver `achados/onda-6.md`.
+- [x] 6.4 Conferência e "Proventos de stocks" com valores ocultos (PE-12). **Depende de G-04.**
+- [x] 6.5 Histórico e painel do registro com `CntAmount`, `CntDelta`, `CntDateRange` e o paginador por cursor (PE-20 a PE-25).
+- [x] 6.6 Vocabulário. **"A receber" depende de V-01 e o botão do histórico, de V-07.**
+- [x] 6.7 Colunas novas do Extrato em tela larga e lugar da conferência: seguem a recomendação do inventário (D3 e D4) se não houver resposta contrária.
+- [x] 6.8 História nos sete estados e `cume_proventos_extrato_test.dart` ativo. Medir o quadro de 40 a 46 ms de `pendencias.md` em 2560.
 
 ## Onda 7. Risco e metas
 

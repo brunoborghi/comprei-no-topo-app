@@ -33,6 +33,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart'
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -166,7 +169,8 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     if (mounted) setState(update);
   }
 
-  static const _months = IncomeHeatmap.months;
+  /// `mai/2026`.
+  String _period(int month) => CntFormat.month(DateTime(_year, month + 1));
 
   final _scroll = ScrollController();
   void _top() {

@@ -36,20 +36,14 @@ class IncomeHeatmap extends StatelessWidget {
   final int? currentMonth;
   final void Function(DividendHeatmapRow, int, IncomeMonth) onOpen;
 
-  static const months = [
-    'Jan',
-    'Fev',
-    'Mar',
-    'Abr',
-    'Mai',
-    'Jun',
-    'Jul',
-    'Ago',
-    'Set',
-    'Out',
-    'Nov',
-    'Dez',
-  ];
+  /// "jan" a "dez", na grafia de [CntFormat.month].
+  static final months = List<String>.unmodifiable([
+    for (var month = 1; month <= DateTime.monthsPerYear; month++)
+      CntFormat.month(DateTime(2000, month)).split('/').first,
+  ]);
+
+  /// Área em que a grade ainda se lê com a regularidade ao lado, em 8 + 4.
+  static const _besideWidth = 1400.0;
 
   IncomeMonth? _month(DividendHeatmapRow row, int index) =>
       summary.incomeMonths[(row.ticker, index + 1)];
@@ -80,40 +74,57 @@ class IncomeHeatmap extends StatelessWidget {
       for (final row in rows)
         if (paid.contains(row.ticker)) row,
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CntSpace.x6,
-      children: [
-        CntHeatGrid(
-          title: 'Proventos por ativo e mês em ${summary.referenceYear}',
-          columns: months,
-          totalLabel: 'Recebido',
-          columnTotals: totals,
-          scaleMax: highest,
-          perRow: byAsset,
-          currentColumn: currentMonth,
-          missing: complete ? CntFormat.missing : 'N/D',
-          masked: masked,
-          openHint: 'Ver registros do mês',
-          onOpen: (row, month) => onOpen(
-            rows[row],
-            month,
-            _month(rows[row], month) ?? const IncomeMonth(),
+    final grid = CntHeatGrid(
+      title: 'Proventos por ativo e mês em ${summary.referenceYear}',
+      columns: months,
+      totalLabel: 'Recebido',
+      columnTotals: totals,
+      scaleMax: highest,
+      perRow: byAsset,
+      currentColumn: currentMonth,
+      masked: masked,
+      openHint: 'Ver registros do mês',
+      onOpen: (row, month) => onOpen(
+        rows[row],
+        month,
+        _month(rows[row], month) ?? const IncomeMonth(),
+      ),
+      rows: [
+        for (final row in rows)
+          CntHeatRow(
+            label: row.ticker,
+            detail: classes[row.ticker]?.label,
+            values: [for (var i = 0; i < months.length; i++) _value(row, i)],
           ),
-          rows: [
-            for (final row in rows)
-              CntHeatRow(
-                label: row.ticker,
-                detail: classes[row.ticker]?.label,
-                values: [
-                  for (var i = 0; i < months.length; i++) _value(row, i),
-                ],
-              ),
-          ],
-        ),
-        if (report.elapsed > 0 && payers.isNotEmpty)
-          _Regularity(report: report, rows: payers, classes: classes),
       ],
+    );
+    if (report.elapsed <= 0 || payers.isEmpty) return grid;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final beside =
+            box.maxWidth >=
+            MediaQuery.textScalerOf(context).scale(_besideWidth);
+        final regularity = _Regularity(
+          report: report,
+          rows: payers,
+          classes: classes,
+          collapsible: !beside,
+        );
+        return beside
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x6,
+                children: [
+                  Expanded(flex: 2, child: grid),
+                  Expanded(child: regularity),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CntSpace.x6,
+                children: [grid, regularity],
+              );
+      },
     );
   }
 }
@@ -125,8 +136,12 @@ class _Regularity extends StatelessWidget {
     required this.report,
     required this.rows,
     required this.classes,
+    required this.collapsible,
   });
   final IncomeByPosition report;
+
+  /// Ao lado da grade, fica sempre aberta.
+  final bool collapsible;
   final List<DividendHeatmapRow> rows;
   final Map<String, AssetClass> classes;
 
@@ -150,8 +165,8 @@ class _Regularity extends StatelessWidget {
     final c = context.cnt, t = context.cntText;
     return CntSectionCard(
       embedded: true,
-      collapsible: true,
-      rememberAs: 'proventos-regularidade',
+      collapsible: collapsible,
+      rememberAs: collapsible ? 'proventos-regularidade' : null,
       title: 'Frequência e média por mês',
       count: rows.length,
       child: Column(

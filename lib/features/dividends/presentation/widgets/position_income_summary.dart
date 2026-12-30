@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -18,43 +19,58 @@ class PositionIncomeSummary extends StatelessWidget {
     required this.year,
     required this.filtered,
     required this.complete,
+    this.loading = false,
   });
+
+  /// Reserva o resumo e a barra enquanto o mapa carrega.
+  final bool loading;
   final IncomeByPosition report;
   final int year;
   final bool filtered, complete;
+
+  /// Área em que os indicadores e a origem ficam lado a lado.
+  static const _besideWidth = 935.0;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
     final masked = context.select((PrivacyCubit cubit) => cubit.state);
-    Widget money(double amount) =>
-        amount == 0 && !complete ? const Text('N/D') : CntAmount(amount);
+    Widget money(double amount) => amount == 0 && !complete
+        ? const Text(CntFormat.missing)
+        : CntAmount(amount);
     String text(double amount) => masked
-        ? 'R\$ •••••'
-        : amount == 0 && !complete
-        ? 'N/D'
+        ? CntChartFrame.maskedAmount
+        : loading || amount == 0 && !complete
+        ? CntFormat.missing
         : AppFormatters.brl(amount);
     return LayoutBuilder(
       builder: (context, box) {
         final strip = CntStatStrip(
           minItemWidth: 155,
+          maxItemWidth: CntStatStrip.itemMax,
           children: [
             CntMetric(
               label: filtered ? 'Recebido na seleção' : 'Recebido em $year',
-              value: report.rows.isEmpty
+              value: loading
+                  ? null
+                  : report.rows.isEmpty
                   ? const Text(CntFormat.missing)
                   : money(report.total),
-              caption: Text(
-                CntFormat.plural(
-                  report.payers,
-                  'ativo pagador',
-                  'ativos pagadores',
-                ),
-              ),
+              caption: loading
+                  ? null
+                  : Text(
+                      CntFormat.plural(
+                        report.payers,
+                        'ativo pagador',
+                        'ativos pagadores',
+                      ),
+                    ),
             ),
             CntMetric(
               label: 'Média mensal',
-              value: report.elapsed == 0 || report.rows.isEmpty
+              value: loading
+                  ? null
+                  : report.elapsed == 0 || report.rows.isEmpty
                   ? const Text(CntFormat.missing)
                   : money(report.average(report.total)),
               caption: Text(
@@ -94,7 +110,8 @@ class PositionIncomeSummary extends StatelessWidget {
             ),
           ],
         );
-        if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(935)) {
+        if (box.maxWidth >=
+            MediaQuery.textScalerOf(context).scale(_besideWidth)) {
           return Row(
             spacing: CntSpace.x8,
             children: [

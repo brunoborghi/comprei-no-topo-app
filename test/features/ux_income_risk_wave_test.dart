@@ -146,7 +146,7 @@ void main() {
       expect(find.text('Proventos recebidos'), findsOneWidget);
     });
 
-    testWidgets('previstos começam recolhidos com contagem e soma', (
+    testWidgets('o que falta receber começa recolhido com contagem e soma', (
       tester,
     ) async {
       await pump(
@@ -156,7 +156,7 @@ void main() {
       expect(find.text('2 pagamentos'), findsOneWidget);
       expect(_amount(50), findsOneWidget);
       expect(find.byType(StatementRecord), findsNothing);
-      await tester.tap(find.text('Previstos'));
+      await tester.tap(find.text('A receber'));
       await tester.pumpAndSettle();
       expect(
         tester
@@ -166,7 +166,7 @@ void main() {
       );
     });
 
-    testWidgets('sem realizados, os previstos já aparecem abertos', (
+    testWidgets('sem realizados, o que falta receber já aparece aberto', (
       tester,
     ) async {
       await pump(

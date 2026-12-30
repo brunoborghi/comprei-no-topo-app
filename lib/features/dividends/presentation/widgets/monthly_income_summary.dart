@@ -80,7 +80,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
                   value: CntAmount(receivedBrl, tone: receivedBrl < 0),
                 ),
               if (expectedCount > 0)
-                CntMetric(label: 'Previsto', value: CntAmount(expectedBrl)),
+                CntMetric(label: 'A receber', value: CntAmount(expectedBrl)),
               if (yearShare case final share?)
                 CntMetric(
                   label: 'Peso no ano do ativo',

@@ -1,11 +1,19 @@
 part of 'dividends_ledger_page.dart';
 
 extension _Statement on _DividendsLedgerViewState {
+  /// Larguras dos controles do mapa: tudo numa linha, menus com texto inteiro,
+  /// nomes curtos e dois menus por linha.
+  static const _mapInline = 930.0,
+      _mapFull = 620.0,
+      _mapShort = 320.0,
+      _mapPair = 255.0;
+
   Widget _buildExtratoTab(
     BuildContext context, {
     required DividendsLedgerState ledgerState,
     required List<PortfolioTransactionEntity> allTransactions,
     required List<PortfolioTransactionEntity> filteredTransactions,
+    required double area,
     bool loading = false,
   }) {
     final bloc = context.read<DividendsLedgerBloc>();
@@ -27,6 +35,24 @@ extension _Statement on _DividendsLedgerViewState {
     }
 
     final gap = SizedBox(height: context.cntDensity.sectionGap);
+    final statement = StatementSummary(
+      summary: totals,
+      payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
+      loading: loading,
+    );
+    final forecasts = loading || totals.upcoming.isEmpty
+        ? null
+        : StatementForecasts(
+            key: ValueKey(filterKey),
+            summary: totals,
+            filterKey: filterKey,
+            onOpen: (tx) => _transactionDetail(context, tx),
+          );
+    // Sem realizados, a lista do que falta receber é o conteúdo da tela.
+    final beside =
+        forecasts != null &&
+        totals.settled.isNotEmpty &&
+        area >= _Reflow.statement;
     return CntSearchRegion(
       query: ledgerState.searchQuery,
       children: [
@@ -57,7 +83,7 @@ extension _Statement on _DividendsLedgerViewState {
                     onTap: () => _removeLedgerFilter(clearMonth: false),
                   ),
                 CntFilterChip(
-                  label: '${_DividendsLedgerViewState._months[month]}/$_year',
+                  label: _period(month),
                   selected: true,
                   removeTooltip: 'Remover mês',
                   onTap: () => _removeLedgerFilter(clearMonth: true),
@@ -66,10 +92,7 @@ extension _Statement on _DividendsLedgerViewState {
                   label: 'Limpar filtros',
                   icon: LucideIcons.x,
                   size: CntControlSize.sm,
-                  onPressed: () {
-                    bloc.add(const DividendGroupChanged(null));
-                    _removeLedgerFilter(clearMonth: true);
-                  },
+                  onPressed: clear,
                 ),
               ],
             ),
@@ -77,11 +100,17 @@ extension _Statement on _DividendsLedgerViewState {
         // Abaixo da busca: um resultado vazio nunca move o campo.
         if (loading || filteredTransactions.isNotEmpty) ...[
           const SizedBox(height: CntSpace.x6),
-          StatementSummary(
-            summary: totals,
-            payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
-            loading: loading,
-          ),
+          if (beside)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x6,
+              children: [
+                Expanded(flex: 2, child: statement),
+                Expanded(child: forecasts),
+              ],
+            )
+          else
+            statement,
         ],
         gap,
         CntPending(
@@ -94,7 +123,7 @@ extension _Statement on _DividendsLedgerViewState {
           child: loading
               ? const SizedBox.shrink()
               : filteredTransactions.isEmpty
-              ? filtered
+              ? filtered && allTransactions.isNotEmpty
                     ? CntEmptyState(
                         kind: CntEmptyKind.filtered,
                         title: 'Nenhuma movimentação corresponde aos filtros',
@@ -102,21 +131,22 @@ extension _Statement on _DividendsLedgerViewState {
                         actionLabel: 'Mostrar todas',
                         onAction: clear,
                       )
-                    : const CntEmptyState(
+                    : CntEmptyState(
                         title: 'Seu extrato ainda não tem movimentações',
                         message: 'Registre uma compra ou importe seu histórico para começar.',
+                        actionLabel: 'Registrar movimentação',
+                        onAction: () =>
+                            PortfolioEntryActions.of(context).compose(context),
+                        secondaryLabel: 'Importar histórico',
+                        onSecondary: () =>
+                            PortfolioEntryActions.of(context)
+                                .importData(context),
                       )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: context.cntDensity.sectionGap,
                   children: [
-                    if (totals.upcoming.isNotEmpty)
-                      StatementForecasts(
-                        key: ValueKey(filterKey),
-                        summary: totals,
-                        filterKey: filterKey,
-                        onOpen: (tx) => _transactionDetail(context, tx),
-                      ),
+                    if (!beside) ?forecasts,
                     if (totals.settled.isNotEmpty)
                       CntSectionCard(
                         title: 'Realizados',
@@ -138,7 +168,7 @@ extension _Statement on _DividendsLedgerViewState {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final compact = width < 620;
+        final compact = width < _mapFull;
         final search = CntSearchField(
           controller: _mapSearch,
           hint: 'Buscar ativo ou empresa',
@@ -148,7 +178,7 @@ extension _Statement on _DividendsLedgerViewState {
           tooltip: 'Filtrar posições',
           compact: compact,
           icon: compact ? null : LucideIcons.wallet,
-          options: width < 320
+          options: width < _mapShort
               ? const {false: 'Todas', true: 'Só atuais'}
               : const {false: 'Todas as posições', true: 'Só posições atuais'},
           selected: _onlyHeld,
@@ -164,7 +194,7 @@ extension _Statement on _DividendsLedgerViewState {
           icon: compact ? null : LucideIcons.arrowDown,
           options: {
             false: 'Maior renda',
-            true: width < 320 ? 'Frequência' : 'Mais frequentes',
+            true: width < _mapShort ? 'Frequência' : 'Mais frequentes',
           },
           selected: _frequencyFirst,
           active: _frequencyFirst,
@@ -182,11 +212,11 @@ extension _Statement on _DividendsLedgerViewState {
             (id: _HeatmapScale.row, label: 'Por ativo'),
           ],
         );
-        if (width >= 930 || (masked && !compact)) {
+        if (width >= _mapInline || (masked && !compact)) {
           return Row(
             spacing: CntSpace.x3,
             children: [
-              Expanded(child: search),
+              Flexible(child: statementSearchBox(context, search)),
               positions,
               if (!masked) ...[sort, colors],
             ],
@@ -197,7 +227,7 @@ extension _Statement on _DividendsLedgerViewState {
           spacing: CntSpace.x2,
           children: [
             search,
-            if (compact && width >= 255 && !masked) ...[
+            if (compact && width >= _mapPair && !masked) ...[
               Row(
                 spacing: CntSpace.x2,
                 children: [
