@@ -47,7 +47,7 @@ class _BusinessView extends StatelessWidget {
             embedded: true,
             title: 'Valuation',
             child: data.failed
-                ? _ProfileFailure(data, 'os indicadores')
+                ? const _ProfileFailure('os indicadores')
                 : _Cost(data, reported: reported),
           ),
         if (profile.hasValuation)
@@ -55,7 +55,7 @@ class _BusinessView extends StatelessWidget {
             embedded: true,
             title: 'Preço-teto',
             child: data.failed
-                ? _ProfileFailure(data, 'o preço-teto')
+                ? const _ProfileFailure('o preço-teto')
                 : _PriceCeiling(data, onDesiredYield: onDesiredYield),
           ),
         if (profile.hasDividends) _Dividends(data),
@@ -86,18 +86,19 @@ class _BusinessView extends StatelessWidget {
   }
 }
 
-/// O bloco que dependia do perfil. Não se passa por ausência de dado.
+/// O bloco que dependia do perfil. Não se passa por ausência de dado. A nova
+/// tentativa é uma só, no aviso ou no preço do cabeçalho.
 class _ProfileFailure extends StatelessWidget {
-  const _ProfileFailure(this.data, this.subject);
+  const _ProfileFailure(this.subject);
 
-  final _RaioXData data;
   final String subject;
 
   @override
-  Widget build(BuildContext context) => CntLoadFailure(
-    subject: subject,
+  Widget build(BuildContext context) => CntStateLayout(
     size: CntStateSize.inline,
-    onRetry: data.onRetry,
+    title: 'Não foi possível carregar $subject',
+    icon: CntNoticeType.error.icon,
+    tone: CntTone.negative,
   );
 }
 
@@ -191,7 +192,7 @@ class _Dividends extends StatelessWidget {
       embedded: true,
       title: 'Dividendos',
       child: data.failed
-          ? _ProfileFailure(data, 'os dividendos')
+          ? const _ProfileFailure('os dividendos')
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: CntSpace.x3,
@@ -230,7 +231,7 @@ class _MagicNumber extends StatelessWidget {
       embedded: true,
       title: 'Magic Number',
       child: data.failed
-          ? _ProfileFailure(data, 'o Magic Number')
+          ? const _ProfileFailure('o Magic Number')
           : CntMagicNumber(
               price: data.profile.assessment.price,
               dividendYield12m: data.profile.assessment.dy,

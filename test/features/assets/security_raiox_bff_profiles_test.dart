@@ -351,7 +351,8 @@ void main() {
             await tester.pumpAndSettle();
             expect(average, findsNothing);
             expect(find.textContaining('Var.'), findsNothing);
-            expect(find.textContaining('Histórico oculto'), findsOneWidget);
+            expect(find.textContaining('Histórico oculto'), findsNothing);
+            expect(find.text('Movimentações em BTC (0)'), findsOneWidget);
             expect(
               find.byKey(const Key('raiox_header_daily_change')),
               findsOneWidget,

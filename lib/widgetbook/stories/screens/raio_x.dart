@@ -1,4 +1,601 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// Raio-X.
-const raioXScreens = <ScreenStory>[];
+const raioXScreens = <ScreenStory>[
+  ScreenStory('Raio-X', [
+    ScreenState('Fundamentos', _business),
+    ScreenState('Técnica', _price),
+    ScreenState('Carregando', _loading),
+    ScreenState('Falha', _failed),
+    ScreenState('Falha, com o preço da carteira', _outdated),
+    ScreenState('Sem dado na fonte', _empty),
+    ScreenState('Consulta de mercado sem gráfico', _market),
+    ScreenState('Ação dos EUA', _abroad),
+    ScreenState('Renda fixa', _bond),
+    ScreenState('Valores ocultos', _business, masked: true),
+    ScreenState('Valores ocultos, Técnica', _price, masked: true),
+  ]),
+];
+
+Widget _business(BuildContext _) =>
+    const RaioXPreview(key: ValueKey('fundamentos'));
+Widget _price(BuildContext _) =>
+    const RaioXPreview(key: ValueKey('tecnica'), lens: CntLens.price);
+Widget _loading(BuildContext _) => const RaioXPreview(
+  key: ValueKey('carregando'),
+  kind: RaioXPreviewKind.unpriced,
+  answer: RaioXAnswer.loading,
+);
+Widget _failed(BuildContext _) => const RaioXPreview(
+  key: ValueKey('falha'),
+  kind: RaioXPreviewKind.unpriced,
+  answer: RaioXAnswer.failed,
+);
+Widget _outdated(BuildContext _) => const RaioXPreview(
+  key: ValueKey('falha-com-preco'),
+  answer: RaioXAnswer.failed,
+);
+Widget _empty(BuildContext _) => const RaioXPreview(
+  key: ValueKey('sem-dado'),
+  kind: RaioXPreviewKind.unpriced,
+  answer: RaioXAnswer.empty,
+);
+Widget _market(BuildContext _) => const RaioXPreview(
+  key: ValueKey('consulta'),
+  kind: RaioXPreviewKind.unlisted,
+  lens: CntLens.price,
+);
+Widget _abroad(BuildContext _) =>
+    const RaioXPreview(key: ValueKey('eua'), kind: RaioXPreviewKind.abroad);
+Widget _bond(BuildContext _) => const RaioXPreview(
+  key: ValueKey('renda-fixa'),
+  kind: RaioXPreviewKind.bond,
+);
+
+/// Como as consultas de mercado respondem.
+enum RaioXAnswer { ready, loading, failed, empty }
+
+enum RaioXPreviewKind {
+  stock,
+
+  /// A carteira não tem o preço: ele depende da consulta.
+  unpriced,
+
+  /// Fora da carteira e sem gráfico ao vivo.
+  unlisted,
+  abroad,
+  bond,
+}
+
+/// O Raio-X de um ativo fictício, sem rede: página no celular e, a partir do
+/// tablet, a largura do painel, encostada na margem direita.
+class RaioXPreview extends StatefulWidget {
+  const RaioXPreview({
+    super.key,
+    this.kind = RaioXPreviewKind.stock,
+    this.answer = RaioXAnswer.ready,
+    this.lens = CntLens.business,
+  });
+
+  final RaioXPreviewKind kind;
+  final RaioXAnswer answer;
+  final CntLens lens;
+
+  @override
+  State<RaioXPreview> createState() => _RaioXPreviewState();
+}
+
+class _RaioXPreviewState extends State<RaioXPreview> {
+  late final _asset = _assetOf(widget.kind);
+  late final _portfolio = _Portfolio(_asset);
+  late final _lens = LensCubit(_Lens(widget.lens));
+
+  @override
+  void dispose() {
+    _portfolio.close();
+    _lens.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final answer = widget.answer;
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = width < CntBreakpoint.tablet.min;
+    final pane = SecurityRaioXPane(
+      asset: _asset,
+      marketOnly: widget.kind == RaioXPreviewKind.unlisted,
+      embedInDrawer: !phone,
+      profile: () => LoadSecurityProfile(_Quotes(answer)),
+      candles: () => LoadMarketCandles(_Market(answer)),
+      statements: () => CvmFinancialsBloc(_Statements(answer)),
+      benchmark: () => null,
+      onAlert: () {},
+      onChart: () {},
+    );
+    return AppPortfolioScope.value(
+      value: _portfolio,
+      child: Provider<AssetAnalysisBuilder>.value(
+        value: _analysis,
+        child: BlocProvider.value(
+          value: _lens,
+          child: phone
+              ? pane
+              : Padding(
+                  padding: EdgeInsets.all(CntPageScaffold.marginFor(width)),
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: SizedBox(
+                      width: AppLayoutTokens.drawerWidth(
+                        width,
+                        minimum: CntPanelSize.lg.width,
+                      ),
+                      child: pane,
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A IA fica no servidor. O catálogo mostra só o lugar dela.
+Widget _analysis({required PortfolioAssetEntity asset}) => const CntSectionCard(
+  embedded: true,
+  title: 'Análise fundamentalista com IA',
+  child: Text('Peça uma leitura educativa deste ativo.'),
+);
+
+class _Lens implements DevicePreferences {
+  _Lens(this.lens);
+
+  @override
+  CntLens lens;
+
+  @override
+  Future<void> setLens(CntLens lens) async => this.lens = lens;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Portfolio extends Cubit<PortfolioState> implements PortfolioBloc {
+  _Portfolio(PortfolioAssetEntity asset) : super(_stateOf(asset));
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => null;
+}
+
+/// A resposta de uma consulta: não chega, falha ou traz [data].
+Future<Result<T>> _reply<T>(RaioXAnswer answer, T data) => switch (answer) {
+  RaioXAnswer.loading => Completer<Result<T>>().future,
+  RaioXAnswer.failed => Future.value(const Err(NetworkFailure())),
+  _ => Future.value(Success(data)),
+};
+
+class _Quotes implements MarketQuotesRepository {
+  const _Quotes(this.answer);
+  final RaioXAnswer answer;
+
+  @override
+  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
+    String ticker, {
+    MarketRead? read,
+  }) => _reply(
+    answer,
+    _profile(ticker, full: answer == RaioXAnswer.ready && ticker != _cdb),
+  );
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Market implements LiveMarketRepository {
+  const _Market(this.answer);
+  final RaioXAnswer answer;
+
+  @override
+  Future<Result<CandleSeriesEntity>> fetchCandles({
+    required String symbol,
+    String range = '6mo',
+    String interval = '1d',
+    MarketRead? read,
+  }) => _reply(
+    answer,
+    CandleSeriesEntity(
+      symbol: symbol,
+      resolvedSymbol: symbol,
+      name: symbol,
+      exchange: '',
+      currency: _isUsd(symbol) ? 'USD' : 'BRL',
+      range: range,
+      interval: interval,
+      isIntraday: false,
+      fetchedAt: _today,
+      regularMarketPrice: _quote(symbol, _today),
+      bars: answer == RaioXAnswer.empty
+          ? const []
+          : [
+              for (var days = 1000; days >= 0; days--)
+                _bar(symbol, _today.subtract(Duration(days: days))),
+            ],
+    ),
+  );
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Statements implements MarketIntelligenceRepository {
+  const _Statements(this.answer);
+  final RaioXAnswer answer;
+
+  @override
+  Stream<Result<CvmFinancialsEntity?>> watchCvmFinancials(String ticker) =>
+      Stream.fromFuture(
+        _reply(answer, answer == RaioXAnswer.empty ? null : _results(ticker)),
+      );
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final _now = DateTime.now().toUtc();
+final _today = DateTime.utc(_now.year, _now.month, _now.day);
+const _stock = 'CNTA3', _foreign = 'CNTO', _cdb = 'CDB-FICTICIO';
+
+bool _isUsd(String ticker) => ticker == _foreign;
+String _day(DateTime at) => at.toIso8601String().substring(0, 10);
+DateTime _back(int months, [int day = 12]) =>
+    DateTime.utc(_today.year, _today.month - months, day);
+
+double _quote(String ticker, DateTime at) {
+  final days = _today.difference(at).inDays;
+  return (_isUsd(ticker) ? 118 : 34) *
+      (1 - days / 3000 + math.sin(days / 70) * .12);
+}
+
+CandleBarEntity _bar(String ticker, DateTime at) {
+  final close = _quote(ticker, at);
+  final open = _quote(ticker, at.subtract(const Duration(days: 1)));
+  return CandleBarEntity(
+    time: at.millisecondsSinceEpoch ~/ 1000,
+    open: open,
+    high: math.max(open, close) * 1.01,
+    low: math.min(open, close) * .99,
+    close: close,
+    volume: 1000,
+  );
+}
+
+PortfolioAssetEntity _assetOf(RaioXPreviewKind kind) {
+  final bond = kind == RaioXPreviewKind.bond;
+  final abroad = kind == RaioXPreviewKind.abroad;
+  final unpriced = kind == RaioXPreviewKind.unpriced;
+  final outside = kind == RaioXPreviewKind.unlisted;
+  final ticker = bond
+      ? _cdb
+      : abroad
+      ? _foreign
+      : _stock;
+  final cls = bond
+      ? AssetClass.rendaFixa
+      : abroad
+      ? AssetClass.stocksEua
+      : AssetClass.acoesBr;
+  final units = outside
+      ? 0.0
+      : bond
+      ? 1.0
+      : 650.0;
+  final price = bond ? 21840.0 : _quote(ticker, _today);
+  final average = bond ? 20000.0 : price * .86;
+  final fx = abroad ? 5.4 : 1.0;
+  final balance = price * units * fx, cost = average * units * fx;
+  final display = AssetDisplayProfileEntity.fallbackForAssetClass(cls);
+  return PortfolioAssetEntity(
+    id: ticker,
+    ownerId: 'catalog',
+    ticker: ticker,
+    name: bond ? 'CDB fictício 2028' : 'Companhia Fictícia',
+    assetClass: cls,
+    sector: bond ? '' : 'Indústria',
+    currency: abroad ? CurrencyCode.usd : CurrencyCode.brl,
+    quantity: units,
+    avgPrice: average,
+    currentPrice: unpriced ? 0 : price,
+    fxRate: fx,
+    balanceBrl: balance,
+    investedBrl: cost,
+    weightPct: outside ? 0 : 12.8,
+    dailyChangePct: unpriced || bond ? null : .84,
+    variationPct: outside ? null : (balance / cost - 1) * 100,
+    totalDividendsBrl: outside || bond ? null : 1210,
+    dy12m: unpriced || bond ? null : 6.84,
+    yoc12m: outside || bond ? null : 7.95,
+    pricing: abroad
+        ? {
+            'method': 'market',
+            'valueBrl': balance,
+            'costBrl': cost,
+            'asOf': _day(_today),
+          }
+        : null,
+    yieldCurve: bond
+        ? const YieldCurveConfig(
+            curveType: YieldCurveType.pctCdi,
+            rateValue: 110,
+          )
+        : null,
+    estimatedIrRatePct: bond ? 17.5 : null,
+    netBalanceBrl: bond ? 21518 : null,
+    netProfitBrl: bond ? 1518 : null,
+    netProfitPct: bond ? 7.59 : null,
+    displayProfile: outside
+        ? AssetDisplayProfileEntity.fromJson({
+            ...display.toJson(),
+            'hasLiveChart': false,
+          }, fallbackClass: cls)
+        : display,
+    createdAt: _today,
+    updatedAt: _today,
+  );
+}
+
+PortfolioTransactionEntity _tx(
+  String ticker,
+  DateTime at,
+  TransactionType type,
+  double units,
+  double price,
+) => PortfolioTransactionEntity(
+  id: '$ticker $at $type',
+  ownerId: 'catalog',
+  date: _day(at),
+  group: type.defaultGroup,
+  type: type,
+  ticker: ticker,
+  assetClass: AssetClass.acoesBr,
+  quantity: units,
+  unitPrice: price,
+  totalBrl: price * units,
+  feesBrl: 0,
+  status: 'Confirmado',
+  notes: type == TransactionType.compra ? 'Compra mensal' : '',
+  createdAt: at,
+  updatedAt: at,
+);
+
+PortfolioState _stateOf(PortfolioAssetEntity asset) {
+  final ticker = asset.ticker;
+  final listed = asset.effectiveDisplayProfile.hasDividends;
+  final owned = listed && asset.quantity > 0;
+  final buys = [
+    if (owned)
+      for (final months in const [17, 14, 11, 7, 3])
+        _tx(
+          ticker,
+          _back(months),
+          TransactionType.compra,
+          130,
+          _quote(ticker, _back(months)),
+        ),
+  ];
+  final income = [
+    if (owned)
+      for (final months in const [12, 9, 6, 2])
+        _tx(ticker, _back(months, 20), TransactionType.dividendo, 400, .32),
+  ];
+  ReturnPoint month(int back) {
+    final start = _back(back, 1);
+    final end = DateTime.utc(start.year, start.month + 1, 0);
+    final at = end.isAfter(_today) ? _today : end;
+    final held = buys.where((tx) => !tx.parsedDate!.isAfter(at));
+    final from = _quote(ticker, start), to = _quote(ticker, at);
+    return ReturnPoint(
+      returnPct: (to / from - 1) * 100,
+      input: ReturnInput(
+        month: _day(start).substring(0, 7),
+        balance: held.fold(0.0, (sum, tx) => sum + tx.quantity!) * to,
+        capital: held.fold<double>(0, (sum, tx) => sum + tx.totalBrl),
+        cdiPct: 1.02,
+      ),
+    );
+  }
+
+  return PortfolioState(
+    ownerId: 'catalog',
+    isAuthenticated: true,
+    status: PortfolioLoadStatus.ready,
+    snapshot: PortfolioSnapshot(
+      assets: [asset],
+      transactions: [...income, ...buys]
+        ..sort((a, b) => b.date.compareTo(a.date)),
+      returnReport: !owned
+          ? null
+          : ReturnReport(
+              through: _day(_today),
+              instruments: [
+                ReturnSeries(
+                  scope: 'instrument',
+                  key: ticker,
+                  points: [for (var back = 17; back >= 0; back--) month(back)],
+                ),
+              ],
+              management: const ManagementReport.empty(),
+              legacy: false,
+              risk: RiskReport(
+                rows: [
+                  RiskRow(
+                    scope: 'instrument',
+                    key: ticker,
+                    volatility: const RiskMetric(value: 22.4, n: 16),
+                    beta: const RiskMetric(value: .82, n: 16),
+                    sharpe: const RiskMetric(value: .6, n: 16),
+                  ),
+                ],
+              ),
+            ),
+    ),
+  );
+}
+
+/// Dois proventos por ano, em cinco anos. Sem [full], a fonte respondeu e não
+/// tem nada.
+DynamicAssetProfileEntity _profile(String ticker, {required bool full}) {
+  final price = _quote(ticker, _today);
+  final years = [for (var i = 4; i >= 0; i--) _today.year - i];
+  double paid(int year) => .8 + .1 * (year - years.first);
+  final events = [
+    if (full)
+      for (final year in years)
+        for (final month in const [1, 7])
+          if (!DateTime.utc(year, month, 5).isAfter(_today))
+            CorporateEventEntity(
+              id: '$ticker $year $month',
+              ticker: ticker,
+              kind: CorporateEventKind.dividend,
+              exDate: _day(DateTime.utc(year, month, 5)),
+              paymentDate: _day(DateTime.utc(year, month, 25)),
+              amountPerShare: paid(year),
+              currency: _isUsd(ticker) ? 'USD' : 'BRL',
+              label: 'Provento',
+              source: 'b3',
+            ),
+  ];
+  return DynamicAssetProfileEntity(
+    ticker: ticker,
+    name: 'Companhia Fictícia',
+    assetClass: '',
+    sector: '',
+    exchange: '',
+    currency: _isUsd(ticker) ? 'USD' : 'BRL',
+    price: full ? price : 0,
+    priceAvailable: full,
+    sparkline: [
+      if (full)
+        for (var i = 30; i >= 0; i--)
+          _quote(ticker, _today.subtract(Duration(days: i))),
+    ],
+    annualDps5y: [
+      if (full)
+        for (final year in years)
+          events
+              .where((event) => event.exDate.startsWith('$year'))
+              .fold(0.0, (sum, event) => sum + event.amountPerShare!),
+    ],
+    fundamentals: full
+        ? AssetFundamentalsEntity(
+            pl: 8.4,
+            pvp: 1.31,
+            lpa: price / 8.4,
+            vpa: price / 1.31,
+            roePct: 15.6,
+            valorMercadoBi: 84.6,
+            sessionVolumeUnits: 1845030,
+          )
+        : const AssetFundamentalsEntity(),
+    events: events,
+    source: 'fictícia',
+    brapiEnhanced: false,
+    fetchedAt: _today,
+    fiftyTwoWeekLow: full ? price * .78 : null,
+    fiftyTwoWeekHigh: full ? price * 1.12 : null,
+    dy12m: full ? 6.84 : null,
+  );
+}
+
+CvmFinancialsEntity _results(String ticker) {
+  final years = [for (var i = 10; i >= 1; i--) _today.year - i];
+  return CvmFinancialsEntity(
+    ticker: ticker,
+    companyName: 'Companhia Fictícia S.A.',
+    source: 'fictícia',
+    updatedAt: _today.toIso8601String(),
+    ratios: CvmRatiosEntity(
+      fiscalYear: years.last,
+      roePct: 19.4,
+      roicPct: 14.2,
+      netMarginPct: 11.8,
+      netDebtToEbitda: .8,
+      currentLiquidity: 1.6,
+    ),
+    incomes: [
+      for (final (i, year) in years.indexed)
+        CvmIncomeRowEntity(
+          year: year,
+          period: 'Anual',
+          revenueBn: 40.0 + i * 4,
+          ebitdaBn: 9.0 + i * 1.3,
+          netIncomeBn: i == 2 ? -1.1 : 3 + i * .6,
+        ),
+    ],
+    balances: [
+      for (final (i, year) in years.indexed)
+        CvmBalanceRowEntity(
+          year: year,
+          totalAssetsBn: 90.0 + i * 5,
+          cashAndEquivalentsBn: 6,
+          grossDebtBn: 18.0 - i,
+          netDebtBn: 12.0 - i,
+          equityBn: 28.0 + i * 2,
+        ),
+    ],
+    cashFlows: [
+      for (final (i, year) in years.indexed)
+        CvmCashFlowRowEntity(
+          year: year,
+          operatingCfBn: 5.0 + i,
+          investingCfBn: -2,
+          financingCfBn: -1,
+          freeCashFlowBn: 3.0 + i,
+        ),
+    ],
+    documents: [
+      for (var i = 0; i < 3; i++)
+        CvmDocumentItemEntity(
+          id: '$i',
+          date: _day(_back(i + 1)),
+          category: 'Fato Relevante',
+          title: 'Documento fictício ${i + 1}',
+        ),
+    ],
+  );
+}

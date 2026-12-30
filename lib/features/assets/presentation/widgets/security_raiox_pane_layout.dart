@@ -127,16 +127,27 @@ extension _Layout on _SecurityRaioXPaneState {
       ],
     );
 
+    final margin = widget.embedInDrawer
+        ? const EdgeInsets.only(bottom: CntSpace.x3)
+        : const EdgeInsets.all(CntSpace.x4);
     return PurchaseReadingHost(
       ticker: asset.ticker,
       transactions: transactions,
       listed: asset.effectiveDisplayProfile.hasLiveChart,
       load: widget.candles,
-      child: SingleChildScrollView(
-        padding: widget.embedInDrawer
-            ? const EdgeInsets.only(bottom: CntSpace.x3)
-            : const EdgeInsets.all(CntSpace.x4),
-        child: content,
+      child: CustomScrollView(
+        slivers: [
+          CntNoticeSliver(
+            padding: margin.copyWith(
+              bottom: widget.embedInDrawer ? CntSpace.x3 : 0,
+            ),
+            child: CntOfflineNotice(onRetry: data.onRetry),
+          ),
+          SliverPadding(
+            padding: margin,
+            sliver: SliverToBoxAdapter(child: content),
+          ),
+        ],
       ),
     );
   }

@@ -17,6 +17,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_period_returns.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_returns_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_small_multiples.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_valuation_strip.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_candles.dart';
@@ -296,11 +297,28 @@ void main() {
     await open(tester, 'Técnica');
     expect(find.byType(CntPeriodReturns), findsOneWidget);
     expect(find.textContaining('R\$ 139'), findsNothing);
+    // As linhas ficam, com data e tipo. Só o dinheiro vira pontos.
     await open(tester, 'Movimentações');
-    expect(find.text('Histórico oculto'), findsOneWidget);
+    expect(find.text('Histórico oculto'), findsNothing);
+    expect(find.text('Movimentações em HGLG11 (9)'), findsOneWidget);
+    expect(find.text(TransactionType.compra.label), findsNWidgets(5));
+    for (final value in tester.widgetList<CntMaskedValue>(
+      find.descendant(
+        of: find.byType(CntRecord),
+        matching: find.byType(CntMaskedValue),
+      ),
+    )) {
+      expect(find.text(value.value), findsNothing);
+    }
     await open(tester, 'Proventos');
     expect(find.byType(CntDividendLadder), findsOneWidget);
-    expect(find.text('Histórico oculto'), findsOneWidget);
+    expect(find.text('Proventos recebidos de HGLG11 (4)'), findsOneWidget);
+
+    // Preço público e percentual: a nota, o checklist e a IA continuam.
+    await show(tester, raioxAsset(raioxStock));
+    expect(find.text('Checklist fundamentalista'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Nota \d')), findsOneWidget);
+    expect(find.text('Análise fundamentalista com IA'), findsOneWidget);
   });
 
   testWidgets('Preço sem relatório não inventa retorno nem risco', (

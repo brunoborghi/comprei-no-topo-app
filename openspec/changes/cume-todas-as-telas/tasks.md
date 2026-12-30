@@ -69,12 +69,12 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Estados distintos no Raio-X", "Estados desenhados por região".
 - **Testes:** conferir `security_raiox_lens_test.dart`, `security_raiox_bff_profiles_test.dart`, `cvm_financials_race_test.dart`, `position_summit_test.dart`, `purchase_crossings_test.dart`, `news_selic_raiox_drawer_test.dart`, `journey_links_test.dart`. Nasce `cume_raio_x_test.dart`.
 
-- [ ] 4.1 Preço e velas distinguem carregando, falha e ausência (AT-20, AT-23).
-- [ ] 4.2 Visão Técnica sem gráfico ao vivo mostra o indisponível com o motivo (AT-24).
-- [ ] 4.3 Com valores ocultos, checklist, nota, análise por IA e movimentações continuam, com máscara onde há dinheiro (AT-21). **Depende de G-04.** Mudam `security_raiox_lens_test.dart:300-303` e `security_raiox_bff_profiles_test.dart:354`.
-- [ ] 4.4 Detalhe da posição em colunas com `CntFlowGrid` dentro do painel de 960. Colunas em tela larga seguem a largura mínima do item (D8 do inventário).
+- [x] 4.1 Preço e velas distinguem carregando, falha e ausência (AT-20, AT-23).
+- [x] 4.2 Visão Técnica sem gráfico ao vivo mostra o indisponível com o motivo (AT-24).
+- [x] 4.3 Com valores ocultos, checklist, nota, análise por IA e movimentações continuam, com máscara onde há dinheiro (AT-21). **Depende de G-04.** Mudam `security_raiox_lens_test.dart:300-303` e `security_raiox_bff_profiles_test.dart:354`.
+- [x] 4.4 Detalhe da posição em colunas com `CntFlowGrid` dentro do painel de 960. Colunas em tela larga seguem a largura mínima do item (D8 do inventário).
 - [ ] 4.5 Travessão no lugar de "N/D", termos novos com ajuda, "Dívida líquida" com as mesmas casas dos outros quadros e a moeda da cotação de ação dos EUA (defeitos de `pendencias.md`). **Depende de V-09.**
-- [ ] 4.6 História do Raio-X nas duas visões e `cume_raio_x_test.dart` ativo, como painel em 1440, 1920 e 2560 e como página em 390.
+- [x] 4.6 História do Raio-X nas duas visões e `cume_raio_x_test.dart` ativo, como painel em 1440, 1920 e 2560 e como página em 390.
 
 ## Onda 5. Registro e Produtos
 
