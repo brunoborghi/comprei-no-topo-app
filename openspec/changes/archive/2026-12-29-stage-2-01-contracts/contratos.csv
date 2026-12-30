@@ -89,3 +89,4 @@
 "PUT /api/v1/portfolio/assets/{ticker}/valuation","PUT /api/v1/portfolio/assets/{ticker}/valuation","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "PUT /api/v1/portfolio/targets","PUT /api/v1/portfolio/targets","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "PUT /api/v1/portfolio/tax-report/inputs","PUT /api/v1/portfolio/tax-report/inputs","AllowlistedInvestor","3.0.0","true","features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart","direta","investidor autorizado"
+"PUT /api/v1/portfolio/transactions/{id}","PUT /api/v1/portfolio/transactions/{id}","AllowlistedInvestor","","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"

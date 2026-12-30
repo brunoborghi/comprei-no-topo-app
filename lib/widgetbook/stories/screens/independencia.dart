@@ -90,6 +90,7 @@ class _FireStoryState extends State<_FireStory> {
             required initialTicker,
             required initialAssetClass,
           }) async {},
+          amend: ({required transactionId}) => const SizedBox.shrink(),
           details: ({
             required asset,
             required marketOnly,

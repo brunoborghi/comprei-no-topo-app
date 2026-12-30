@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/transaction_correction.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
@@ -196,6 +197,74 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       return const Err(
         ServerFailure(message: 'Não foi possível desfazer a movimentação.'),
       );
+    }
+  }
+
+  @override
+  Future<Result<PortfolioSnapshot?>> amendTransaction({
+    required String ownerId,
+    required String transactionId,
+    required TransactionCorrection? correction,
+    required int? expectedRevision,
+  }) async {
+    if (ownerId == 'guest') {
+      return const Err(AuthFailure(message: 'Conta não confirmada'));
+    }
+    try {
+      if (correction == null) {
+        await _apiDataSource.deleteTransaction(
+          transactionId,
+          ownerId: ownerId,
+          expectedRevision: expectedRevision,
+        );
+      } else {
+        await _apiDataSource.updateTransaction(
+          transactionId,
+          correction,
+          ownerId: ownerId,
+          expectedRevision: expectedRevision,
+        );
+      }
+    } on StaleOrderRevision {
+      return const Err(
+        ServerFailure(message: CntFailureCopy.changed, statusCode: 409),
+      );
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (!const [400, 401, 403, 404, 409, 422, 428].contains(status)) {
+        return const Err(
+          NetworkFailure(
+            code: 'transaction_uncertain',
+            message: CntFailureCopy.uncertainAmendment,
+          ),
+        );
+      }
+      final data = error.response?.data;
+      return Err(
+        ServerFailure(
+          statusCode: status,
+          message:
+              (status == 422 && data is Map
+                  ? CntFailureCopy.amendment(data['code'], data['reason'])
+                  : null) ??
+              (status == 404
+                  ? CntFailureCopy.transactionGone
+                  : CntFailureCopy.response(status)),
+        ),
+      );
+    } catch (_) {
+      return const Err(
+        NetworkFailure(
+          code: 'transaction_uncertain',
+          message: CntFailureCopy.uncertainAmendment,
+        ),
+      );
+    }
+    try {
+      return Success(await _apiDataSource.fetchPortfolio(ownerId: ownerId));
+    } catch (_) {
+      // The write was acknowledged. Never repeat it to recover a read.
+      return const Success(null);
     }
   }
 

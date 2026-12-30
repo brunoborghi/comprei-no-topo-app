@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "066d8a696175710be7dc962aed49b1d0c2a3e8acab1f236d2a8db774d48e8449",
+    "fieldsDigest": "220011918355930e3554c82949e061716eb1e6cd1f7c8c1d7b07cbeeca28fad9",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -94,7 +94,8 @@
       "PUT /api/v1/admin/market/catalog/{ticker}": "AdminInvestor",
       "PUT /api/v1/portfolio/assets/{ticker}/valuation": "AllowlistedInvestor",
       "PUT /api/v1/portfolio/targets": "AllowlistedInvestor",
-      "PUT /api/v1/portfolio/tax-report/inputs": "AllowlistedInvestor"
+      "PUT /api/v1/portfolio/tax-report/inputs": "AllowlistedInvestor",
+      "PUT /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor"
     },
     "physical": [
       "/market/shared/catalog",
@@ -109,7 +110,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "e4fa56d6a137b405a00a7f7253b0848232f8b1bc05430c075c74e23983a5c764",
+    "runtimeDigest": "b914b24f6c5806efbe82a139c9c7c0577209626e3a6a33b3b5100b5b07442d6d",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -285,7 +286,8 @@
     "DELETE /api/v1/portfolio/operations/{operationId}": "5dafb2b8aef6545a1a9dd38c34f1bf3d71dbea2ed8bc3af499434ab5f2e6dce2",
     "POST /api/v1/portfolio/custom-products": "7c9cbb3c83667e3553e74a312e81118d01aa0ae9cbefd131da17b3a7412dd658",
     "POST /api/v1/portfolio/transactions": "12366e62f559d517986ff7cda58743ac52a82cd3dbb472da49fdceaadee5a705",
-    "DELETE /api/v1/portfolio/transactions/{id}": "6cfca415334e397afb8e3bd67c43999a3237721a1a244a52714ec52c419c577e",
+    "PUT /api/v1/portfolio/transactions/{id}": "f9096006167051b30e6a74adcbc53aedd0628060e71fbbdef5b81c649016e5aa",
+    "DELETE /api/v1/portfolio/transactions/{id}": "30eb889d8a42350b4f80bc9b14014652b30ec231e9e694c5279393a039dc611d",
     "PUT /api/v1/portfolio/targets": "d7f2946c4b1e36024ad5ae37ff877af1dfd6cdd365d6ddee642c4de922153365",
     "GET /api/v1/portfolio/imports/{id}": "5294751ee2782baa659f4fb097a6ab0915c15d7b6b60411b87934f4f3cd7e635",
     "POST /api/v1/portfolio/imports/{id}": "bbec62147d2d4dfd7044e459bdf0f9147e6bca4a665163b3afbf0e7875098f19",
@@ -306,6 +308,7 @@
     "POST /api/v1/admin/market/dividends/{ticker}/preview": "05857e96a17bd615bc87797f7eb955de8b04b21b1329dcc8f5b111d54fa8441e",
     "POST /api/v1/admin/market/dividends/{ticker}/confirm": "0f9fc4453dd24f91eb6324b68d28202ca5dba01ad8af54b5049cee33c7aecbfd",
     "GET /api/v1/admin/system/status": "9054fb80078f1e9fd49c01c8dee0bbdf6d1ee3989f929cdc7afbc7d25d28a4dd",
+    "EditTransactionRequest": "bf8f2c72ab94afe109e43f05ebd1d84726446476c89618ae73db9825ac40cbff",
     "FireReference": "7dc550981be3845b337855896562447bec67a4743abbb5fb95d2983c469ac7e9",
     "IncomeEvidenceResponse": "a774bd7f971d0f96c11de6760739486d5966c7ac24ab25d95c773014d1d4cfd8",
     "InstrumentObservation": "2bb87a338508f0125a8c637a4fce7123868a2e5cff79c0b2ada946c356313606",
@@ -371,7 +374,7 @@
     "MonthlyProfitabilityPoint": "aeaf2cc53bebf1fee18cebfbeb0e76cc7faafb1afdf79c0a3c1febeca81abb83",
     "OperationResult": "13033656b5aef8d0251fac5ec5ae57f62217d5f63025128d26a26c7474c41fc8",
     "CreateCustomProduct": "0a6c97832f2f7ca26db25bd296a36285db0f4401fc988a1043deb788e982ac6e",
-    "OperationReceipt": "12648b03fd872fc6c55f31557b14486d9108fb6dcc13321528dfcfe0893b001a",
+    "OperationReceipt": "e2f4ddb8769156e17a0ee843753aa20f29e7564a3a9c06bd63e556aadaaf9ecd",
     "ImportBatch": "eea7e5c6467ad9ecdb4f3ebf850cbca114764b5d815da8491d0b30a66cb44f74",
     "ImportLine": "1176f8f63ae9b2db386f0613a9424292c78fa6dbaa00bb20c7f611cc9232f32a",
     "ImportReceipt": "79547d1f80c8d93f7ab0ae8ec23c4a8f62006ce2fe348071a587a76b332a2d67",

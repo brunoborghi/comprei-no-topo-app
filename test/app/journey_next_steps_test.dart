@@ -127,6 +127,7 @@ void main() {
           RepositoryProvider<PortfolioEntries>.value(value: _Entries()),
           Provider<AssetDestinations>.value(
             value: AssetDestinations(
+              amend: ({required transactionId}) => const SizedBox(),
               compose: (
                 _, {
                 required initialTicker,

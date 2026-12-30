@@ -201,6 +201,13 @@ extension _Details on _DividendsLedgerViewState {
 
     final entry = report?.entryFor(tx);
     final asset = report?.assetFor(ticker);
+    // Um provento calculado aparece no extrato sem ter uma linha no livro.
+    final inLedger = context
+        .read<PortfolioFeed>()
+        .state
+        .snapshot
+        .transactions
+        .any((row) => row.id == tx.id);
     showCntRightDrawer<void>(
       context: context,
       title: tx.type.label,
@@ -271,12 +278,22 @@ extension _Details on _DividendsLedgerViewState {
           ),
         ],
       ),
-      footer: asset == null
+      footer: !inLedger && asset == null
           ? null
-          : CntButton.secondary(
-              label: 'Abrir Raio-X de $ticker',
-              icon: LucideIcons.search,
-              onPressed: () => _showAsset(context, asset, nested: nested),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x3,
+              children: [
+                if (inLedger)
+                  context.read<AssetDestinations>().amend(transactionId: tx.id),
+                if (asset != null)
+                  CntButton.ghost(
+                    label: 'Abrir Raio-X de $ticker',
+                    icon: LucideIcons.search,
+                    onPressed: () => _showAsset(context, asset, nested: nested),
+                  ),
+              ],
             ),
     );
   }

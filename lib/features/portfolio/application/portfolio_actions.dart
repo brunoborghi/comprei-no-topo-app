@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_amendment.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
@@ -32,4 +33,5 @@ abstract interface class PortfolioEntries {
   TransactionDraft? get recoverableDraft;
   void discardDraft(String ownerId);
   void record(TransactionDraft draft);
+  void amend(TransactionAmendment amendment);
 }

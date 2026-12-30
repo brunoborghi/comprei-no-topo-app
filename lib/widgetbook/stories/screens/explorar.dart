@@ -181,6 +181,7 @@ class _ExploreStoryState extends State<_ExploreStory> {
             required initialTicker,
             required initialAssetClass,
           }) async {},
+          amend: ({required transactionId}) => const SizedBox.shrink(),
           details:
               ({
                 required asset,
