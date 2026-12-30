@@ -44,11 +44,11 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 ## Onda 4. Telas e detalhes
 
-- [ ] 4.1 Raio-X: troca de visão com `CntLensFade`; trocar de ativo não anima (AT-27).
-- [ ] 4.2 Volta ao alto no Mercado em `slow` no lugar de `deliberate` (auditoria 3, princípio 2).
-- [ ] 4.3 Realce do número em `deliberate`, como `componentes.md` pede (auditoria 2, linha 13).
-- [ ] 4.4 Curva declarada nos esmaecimentos hoje lineares: logo do ativo, `CntLensFade` e marcas do alfinete (auditoria 4). Usar as curvas do tema; se nenhuma servir, pergunta.
-- [ ] 4.5 Testes de 4.1 a 4.3.
+- [x] 4.1 Raio-X: troca de visão com `CntLensFade`; trocar de ativo não anima (AT-27).
+- [x] 4.2 Volta ao alto no Mercado em `slow` no lugar de `deliberate` (auditoria 3, princípio 2).
+- [x] 4.3 Realce do número em `deliberate`, como `componentes.md` pede (auditoria 2, linha 13).
+- [x] 4.4 Curva declarada nos esmaecimentos hoje lineares: logo do ativo, `CntLensFade` e marcas do alfinete (auditoria 4). Usar as curvas do tema; se nenhuma servir, pergunta.
+- [x] 4.5 Testes de 4.1 a 4.3.
 
 ## Onda 5. Cobertura e fechamento
 

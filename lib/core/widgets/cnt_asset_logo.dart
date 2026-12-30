@@ -246,6 +246,7 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
       key: ObjectKey(payload),
       tween: Tween(begin: 0, end: 1),
       duration: CntMotion.of(context).fast,
+      curve: CntMotion.enter,
       builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
       child: logo,
     );

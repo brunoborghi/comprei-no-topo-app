@@ -122,7 +122,7 @@ extension _Layout on _LiveMarketViewState {
         } else {
           _marketScroll.animateTo(
             0,
-            duration: CntMotion.of(context).deliberate,
+            duration: CntMotion.of(context).slow,
             curve: CntMotion.enter,
           );
         }

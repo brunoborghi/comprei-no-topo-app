@@ -388,14 +388,59 @@ void main() {
       expect(await pixels(all), isNot(before));
     });
 
+    testWidgets('O realce dura deliberate, e a rolagem, base', (tester) async {
+      final motion = CntMotion.regular;
+      Future<void> change({required bool flash}) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(app(number(1)));
+        await tester.pumpWidget(app(number(2, flash: flash)));
+        await tester.pump();
+      }
+
+      Finder paint() => find.descendant(
+        of: find.byType(CntRollingNumber),
+        matching: find.byType(CustomPaint),
+      );
+      // Um algarismo só: a rolagem dura base.
+      await change(flash: false);
+      await tester.pump(motion.base);
+      // Só o quadro seguinte ao fim troca o desenho pelo texto.
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(rolling(tester), isFalse);
+
+      await change(flash: true);
+      final soft = CntColors.dark.positiveSoft;
+      expect(tester.renderObject(paint()), paints..rrect(color: soft));
+      await tester.pump(motion.base);
+      final share =
+          motion.base.inMicroseconds / motion.deliberate.inMicroseconds;
+      expect(
+        tester.renderObject(paint()),
+        paints
+          ..rrect(color: Color.lerp(soft, soft.withAlpha(0), share))
+          // O algarismo já parou no lugar.
+          ..paragraph(offset: Offset.zero)
+          ..paragraph(offset: Offset.zero),
+      );
+      await tester.pump(motion.deliberate - motion.base);
+      expect(rolling(tester), isTrue);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(rolling(tester), isFalse);
+      expect(tester.renderObject(paint()), isNot(paints..rrect()));
+    });
+
     testWidgets('Troca direta com movimento reduzido e em aba escondida', (
       tester,
     ) async {
       for (final (still, ticking) in [(true, true), (false, false)]) {
-        await tester.pumpWidget(app(number(1), still: still, ticking: ticking));
-        await tester.pumpWidget(app(number(2), still: still, ticking: ticking));
+        await tester.pumpWidget(
+          app(number(1, flash: true), still: still, ticking: ticking),
+        );
+        await tester.pumpWidget(
+          app(number(2, flash: true), still: still, ticking: ticking),
+        );
         expect(rolling(tester), isFalse);
-        await tester.pumpWidget(app(number(2), still: still));
+        await tester.pumpWidget(app(number(2, flash: true), still: still));
         await tester.pump();
         expect(rolling(tester), isFalse);
         await tester.pumpWidget(const SizedBox());

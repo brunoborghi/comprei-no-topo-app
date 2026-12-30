@@ -322,7 +322,7 @@ Valor monetário com hierarquia interna.
 |---|---|
 | Comportamento | Cada algarismo que muda rola na vertical: para cima se o valor subiu, para baixo se caiu. Os que não mudam ficam parados. Duração `base`, curva `expressive`, com atraso de 20 ms por casa, da direita para a esquerda |
 | Quando anima | Só quando o valor muda com a tela já montada. Nunca na primeira exibição, ao voltar para a aba ou ao revelar valores ocultos |
-| Realce | Opcional (`flash: true`): o fundo pisca em `positiveSoft` ou `negativeSoft` por `deliberate`. Substitui o `TweenAnimationBuilder` de 420 ms em `live_market_macro_strip.dart:344` |
+| Realce | Opcional (`flash: true`): o fundo pisca em `positiveSoft` ou `negativeSoft` por `deliberate`, mais que a rolagem. Substitui o `TweenAnimationBuilder` de 420 ms em `live_market_macro_strip.dart:344` |
 | Desempenho | Um `RepaintBoundary` por número. Largura fixa por algarismo tabular, então nada ao lado se move |
 | Movimento reduzido | Troca direta |
 | Uso | Patrimônio na Visão geral, preço no Mercado e nos cartões de índice. Em nenhuma tabela |
@@ -376,7 +376,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 
 `CntAssetCell`: logo, código em `bodyStrong`, nome em `caption` com corte e tooltip. Variantes `sm` (logo 24, uma linha), `md` (logo 32, duas linhas) e `lg` (logo 44, para o cabeçalho do Raio-X). Substitui `_identity` (`explore_screener.dart:255`) e as montagens de monograma e texto espalhadas.
 
-`CntAssetLogo`: quadrado de raio `control`. A imagem fica sobre branco nos dois temas, com borda `borderSubtle`, porque os logotipos são feitos para fundo claro. Sem logo, mostra o monograma de até quatro letras em `caption` de peso 600, na cor da classe sobre a mesma cor a 14%, em fundo `elevated`. A imagem entra com esmaecimento em `fast`. `CntAssetMonogram` passa a ser um apelido.
+`CntAssetLogo`: quadrado de raio `control`. A imagem fica sobre branco nos dois temas, com borda `borderSubtle`, porque os logotipos são feitos para fundo claro. Sem logo, mostra o monograma de até quatro letras em `caption` de peso 600, na cor da classe sobre a mesma cor a 14%, em fundo `elevated`. A imagem que chega da rede entra com esmaecimento em `fast`, curva `enter`. `CntAssetMonogram` passa a ser um apelido.
 
 ### CntBadge — Novo
 
@@ -770,7 +770,7 @@ As duas marcas da gramática do alfinete, extraídas de `cnt_pin_chart.dart` par
 |---|---|---|
 | Desenho | Círculo de raio 5 e halo de raio 11 a 18% | Círculo de raio 4,5 com contorno de 2 px na cor da superfície |
 | Cor | `pin` (compra perto da máxima) ou `textPrimary` (demais compras) | A cor da série |
-| Movimento | Cai 22 px com `easeOutBack` ao aparecer | `ripple()`: uma onda de 5 a 35 px, 1,5 px de traço, que some |
+| Movimento | Cai 22 px com `easeOutBack` ao aparecer e esmaece com `enter`, em `base` | `ripple()`: uma onda de 5 a 35 px, 1,5 px de traço, que some |
 | Usos permitidos | Marcar uma compra num gráfico ou na ilustração | Fim da série principal, chegada da projeção, estado `live` de `CntFreshness` |
 
 Em nenhum outro lugar. Card, menu, título e navegação não levam alfinete.
