@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widge
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/fire_answer.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -635,7 +636,10 @@ class _DividendsFixture extends StatelessWidget {
                 placeholder: r'R$ ••/dia',
                 style: t.kpiSm,
               ),
-              caption: Text('35,5% · Progresso FIRE', style: t.label),
+              caption: Text(
+                '35,5% · ${CntTerm.independenciaFinanceira.label}',
+                style: t.label,
+              ),
             ),
           ],
         ),
@@ -933,7 +937,7 @@ class _FireFixture extends StatelessWidget {
               label: 'Patrimônio alvo',
               value: CntMaskedValue(AppFormatters.brl(2400000), style: t.kpiSm),
               caption: Text(
-                'Progresso FIRE ${CntFormat.percent(17.9, decimals: 1)}',
+                '${CntTerm.independenciaFinanceira.label} ${CntFormat.percent(17.9, decimals: 1)}',
                 style: t.label,
               ),
             ),

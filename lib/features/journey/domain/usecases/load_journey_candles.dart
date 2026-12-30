@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/purchase_crossing.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_tops.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_tops_reading.dart';
@@ -37,6 +38,30 @@ final class LoadJourneyCandles {
   static const maxTickers = 40, _inFlight = 3;
   _Memo? _memo;
 
+  /// Quantas compras estão em travessia, só com o que já está em memória: não
+  /// pede preço. Nula enquanto falta um ativo ou se algum falhou. [input] só é
+  /// montado quando há memória desta carteira.
+  int? crossings({
+    required String ownerId,
+    required int revision,
+    required JourneyInput? Function() input,
+    required Iterable<PortfolioAssetEntity> assets,
+  }) {
+    final memo = _memo;
+    if (memo?.key != (ownerId, generation(), revision)) return null;
+    final reading = input();
+    if (reading == null) return null;
+    var count = 0;
+    for (final asset in _purchased(reading, assets)) {
+      final top = memo!.tops[asset.ticker];
+      if (top == null || memo.failed.contains(asset.ticker)) return null;
+      count += top.crossings
+          .where((item) => item.crossing.status == CrossingStatus.crossing)
+          .length;
+    }
+    return count;
+  }
+
   /// Emite o que já se sabe e depois uma avaliação por resposta. Cancelar a
   /// assinatura cancela as requisições pendentes.
   Stream<JourneyEvaluation> call(
@@ -48,9 +73,7 @@ final class LoadJourneyCandles {
   }) {
     final key = (ownerId, generation(), revision);
     final memo = _memo?.key == key ? _memo! : _memo = _Memo(key);
-    final all = tickersWithPurchases([
-      for (final (_, tx) in input.settled) tx,
-    ], assets);
+    final all = _purchased(input, assets);
     final chosen = all.take(maxTickers).toList();
     final beyond = all
         .skip(maxTickers)
@@ -126,6 +149,11 @@ final class LoadJourneyCandles {
     };
     return updates.stream;
   }
+
+  static List<TickerPurchases> _purchased(
+    JourneyInput input,
+    Iterable<PortfolioAssetEntity> assets,
+  ) => tickersWithPurchases([for (final (_, tx) in input.settled) tx], assets);
 }
 
 final class _Memo {

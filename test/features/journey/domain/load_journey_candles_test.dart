@@ -84,6 +84,59 @@ void main() {
     expect(market.requests, hasLength(3));
   });
 
+  group('compras em travessia, sem pedir preço', () {
+    final input = journeyInput(
+      transactions: [
+        topsBuy('2025-07-10'),
+        topsBuy('2025-07-10', ticker: 'VALE3'),
+      ],
+    );
+    // Sem posição, a compra está encerrada e não em travessia.
+    final assets = [topsAsset('WEGE3'), topsAsset('VALE3')];
+    int? count({int revision = 1, String owner = 'a'}) => load.crossings(
+      ownerId: owner,
+      revision: revision,
+      input: () => input,
+      assets: assets,
+    );
+    Future<void> evaluate(void Function(int i) answer) async {
+      final done = load(
+        input,
+        ownerId: 'a',
+        revision: 1,
+        assets: assets,
+      ).toList();
+      await pumpEventQueue();
+      expect(count(), isNull, reason: 'ainda sem resposta');
+      answer(0);
+      await pumpEventQueue();
+      expect(count(), isNull, reason: 'falta um ativo');
+      answer(1);
+      await done;
+    }
+
+    test('nula antes da Travessia, e depois a contagem', () async {
+      expect(count(), isNull);
+      expect(market.requests, isEmpty);
+      await evaluate(
+        (i) => market.succeed(i, i == 0 ? crossingCloses : overcomeCloses),
+      );
+      expect(count(), 1);
+      expect(market.requests, hasLength(2));
+      expect(count(revision: 2), isNull);
+      expect(count(owner: 'b'), isNull);
+      generation++;
+      expect(count(), isNull);
+    });
+
+    test('nula se um ativo falhou', () async {
+      await evaluate(
+        (i) => i == 0 ? market.succeed(i, crossingCloses) : market.fail(i),
+      );
+      expect(count(), isNull);
+    });
+  });
+
   test('outra revisão, outro titular ou outra entrada pedem de novo', () async {
     for (final (i, start) in <Stream<JourneyEvaluation> Function()>[
       () => run(1),
