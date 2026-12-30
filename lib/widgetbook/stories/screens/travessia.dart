@@ -36,6 +36,7 @@ const travessiaScreens = <ScreenStory>[
     ScreenState('Histórico parcial', _partial),
     ScreenState('Dado antigo', _stale),
     ScreenState('Sem conexão', _offline),
+    ScreenState('Dado antigo sem conexão', _staleOffline),
     ScreenState('Valores ocultos', _line, masked: true),
   ]),
 ];
@@ -72,6 +73,10 @@ Widget _partial(BuildContext _) =>
     const CatalogJourneyState(CatalogJourneyRead.partial);
 Widget _stale(BuildContext _) =>
     const CatalogJourneyState(CatalogJourneyRead.stale);
+Widget _staleOffline(BuildContext _) => const ConnectionScope(
+  signal: FixedConnection(offline: true),
+  child: CatalogJourneyState(CatalogJourneyRead.stale),
+);
 Widget _offline(BuildContext _) => const ConnectionScope(
   signal: FixedConnection(offline: true),
   child: CatalogJourneyPage(),
@@ -129,6 +134,7 @@ class _CatalogJourneyStateState extends State<CatalogJourneyState> {
       isAuthenticated: true,
       status: PortfolioLoadStatus.ready,
       readFailed: read == CatalogJourneyRead.stale,
+      lastReadAt: DateTime(2026, 12, 28, 14, 2),
       snapshot: snapshot,
       summary: const PortfolioValuationService().computeSummary(snapshot),
     );

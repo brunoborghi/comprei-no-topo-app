@@ -16,6 +16,7 @@ final class PortfolioState extends Equatable implements PortfolioView {
     this.liveQuotes = const {},
     this.isLiveMarketConnected = false,
     this.lastQuotesUpdatedAt,
+    this.lastReadAt,
     this.undoSnapshot,
     this.undoTransactionId,
     this.feedbackMessage,
@@ -47,6 +48,8 @@ final class PortfolioState extends Equatable implements PortfolioView {
   final bool isLiveMarketConnected;
   @override
   final DateTime? lastQuotesUpdatedAt;
+  @override
+  final DateTime? lastReadAt;
   final PortfolioSnapshot? undoSnapshot;
   final String? undoTransactionId;
   final String? feedbackMessage;
@@ -85,6 +88,7 @@ final class PortfolioState extends Equatable implements PortfolioView {
     Map<String, LiveQuoteEntity>? liveQuotes,
     bool? isLiveMarketConnected,
     DateTime? lastQuotesUpdatedAt,
+    DateTime? lastReadAt,
     PortfolioSnapshot? undoSnapshot,
     String? undoTransactionId,
     bool clearUndo = false,
@@ -115,6 +119,7 @@ final class PortfolioState extends Equatable implements PortfolioView {
       isLiveMarketConnected:
           isLiveMarketConnected ?? this.isLiveMarketConnected,
       lastQuotesUpdatedAt: lastQuotesUpdatedAt ?? this.lastQuotesUpdatedAt,
+      lastReadAt: lastReadAt ?? this.lastReadAt,
       undoSnapshot: clearUndo ? null : (undoSnapshot ?? this.undoSnapshot),
       undoTransactionId: clearUndo
           ? null
@@ -150,6 +155,7 @@ final class PortfolioState extends Equatable implements PortfolioView {
     liveQuotes,
     isLiveMarketConnected,
     lastQuotesUpdatedAt,
+    lastReadAt,
     undoSnapshot,
     undoTransactionId,
     feedbackMessage,

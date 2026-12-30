@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -229,13 +230,36 @@ void main() {
     for (final width in [390.0, 1440.0]) {
       await open(tester, _named(_list, 'Dado antigo'), width: width);
       final notice = find.textContaining(
-        RegExp(r'Exibindo os dados de \d\d/\d\d às \d\d:\d\d'),
+        RegExp(r'Exibindo os dados de \d\d/\d\d/\d{4} \d\d:\d\d'),
       );
       expect(notice, findsOneWidget);
       expect(
         tester.getRect(notice).bottom,
         lessThan(tester.getRect(find.text('Saldo em ativos')).top),
       );
+    }
+  });
+
+  testWidgets('Dado antigo diz a hora da carteira, num aviso só', (
+    tester,
+  ) async {
+    final since = CntFormat.dateTimeBr(DateTime.utc(2026, 12, 28, 18, 5));
+    for (final (name, offline) in [
+      ('Dado antigo', false),
+      ('Dado antigo sem conexão', true),
+    ]) {
+      for (final story in [_list, _table]) {
+        await open(tester, _named(story, name));
+        expect(
+          find.textContaining('Exibindo os dados de $since.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Você está sem conexão'),
+          offline ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('Tentar de novo'), findsOneWidget);
+      }
     }
   });
 

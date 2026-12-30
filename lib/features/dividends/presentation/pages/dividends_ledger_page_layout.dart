@@ -47,15 +47,9 @@ extension _Layout on _DividendsLedgerViewState {
               final refreshing =
                   portfolioState.status == PortfolioLoadStatus.refreshing;
               final unavailable = portfolioState.unavailable && !refreshing;
-              final offline = CntOfflineNotice(
-                onRetry: () => context.read<PortfolioRefresh>().retry(
-                  context.read<PortfolioFeed>().state,
-                ),
-              );
               if ((source == null || noData) && unavailable) {
                 return CntPageScaffold(
                   fill: true,
-                  notice: offline,
                   tabs: statement ? null : _pageTabs(),
                   controls: statement ? null : _pageYear(),
                   status: CntPageStatus.error,
@@ -115,7 +109,7 @@ extension _Layout on _DividendsLedgerViewState {
                   : null;
               return CntPageScaffold(
                 fill: true,
-                notice: offline,
+                notice: PortfolioReadNotice(failed: unavailable),
                 controller: _scroll,
                 tabs: statement
                     ? null
@@ -126,7 +120,6 @@ extension _Layout on _DividendsLedgerViewState {
                       ),
                 controls: statement ? null : _pageYear(),
                 lead: [
-                  if (unavailable) const PortfolioReadFailure(stale: true),
                   if (state.eventsFailure != null && !state.isLoadingEvents)
                     CntLoadFailure(
                       subject: 'todos os eventos de proventos',

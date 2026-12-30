@@ -46,7 +46,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -530,27 +529,14 @@ class _AssetsPageState extends State<AssetsPage> {
         Widget item(BuildContext context, int i) => Builder(builder: rows[i]);
         Widget separator(BuildContext context, int i) => const CntDivider();
         final gap = mobile ? CntSpace.x4 : context.cntDensity.sectionGap;
-        final readAt = readState.lastQuotesUpdatedAt?.toLocal();
         final all = readState.snapshot.assets.length;
         final top = <Widget>[
           CntNoticeSliver(
             padding: side.copyWith(top: gap),
-            child: CntOfflineNotice(
-              onRetry: () => context.read<PortfolioRefresh>().retry(readState),
+            child: PortfolioReadNotice(
+              failed: !walletEmpty && readState.unavailable,
             ),
           ),
-          if (!walletEmpty && readState.unavailable)
-            SliverPadding(
-              padding: side.copyWith(top: gap),
-              sliver: SliverToBoxAdapter(
-                child: PortfolioReadFailure(
-                  stale: true,
-                  staleSince: readAt == null
-                      ? null
-                      : DateFormat("dd/MM 'às' HH:mm").format(readAt),
-                ),
-              ),
-            ),
           SliverPadding(
             padding: side.copyWith(top: gap),
             sliver: SliverToBoxAdapter(
