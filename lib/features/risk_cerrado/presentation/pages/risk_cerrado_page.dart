@@ -1,4 +1,8 @@
+import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -25,7 +29,6 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -52,6 +55,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/models/risk_drawdown_view.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/models/risk_reading.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/widgets/risk_drawdown_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,10 +89,8 @@ const _riskTabs = [
 ];
 
 class RiskKpiStrip extends StatelessWidget {
-  const RiskKpiStrip({super.key, this.summary, this.estimate, this.drawdown});
+  const RiskKpiStrip({super.key, this.summary, this.estimate});
 
-  /// A maior queda, quando o servidor a publica. Sem ela, não há indicador.
-  final MaxDrawdown? drawdown;
   final ManagementVolatility? estimate;
   final RiskMetricsSummary? summary;
   @override
@@ -197,26 +201,6 @@ class RiskKpiStrip extends StatelessWidget {
             reading: PortfolioRiskMetrics.betaReading(summary?.weightedBeta),
             caption: summary?.caption('beta') ?? '',
           ),
-          if (drawdown case final drawdown? when summary != null)
-            CntMetric(
-              term: CntTerm.quedaMaxima,
-              value: Text(CntFormat.percent(0 - drawdown.pct, decimals: 1)),
-              caption: Wrap(
-                spacing: CntSpace.x2,
-                runSpacing: CntSpace.x1,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    drawdown.pct == 0
-                        ? 'Nenhuma queda até agora'
-                        : 'De ${CntFormat.dateBr(drawdown.peakDate)} a '
-                              '${CntFormat.dateBr(drawdown.troughDate)}',
-                  ),
-                  if (drawdown.estimated || drawdown.partial)
-                    CntBadge.status(CntStatus.estimated),
-                ],
-              ),
-            ),
         ],
       ),
     );

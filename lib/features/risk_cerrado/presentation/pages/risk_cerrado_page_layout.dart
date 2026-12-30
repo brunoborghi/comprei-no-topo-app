@@ -13,7 +13,13 @@ extension _Layout on _RiskCerradoViewState {
             b.state.snapshot.consolidatedHistory.isNotEmpty,
         classTargets: b.state.snapshot.classTargets,
         returnReport: b.state.snapshot.returnReport,
-        drawdown: b.state.snapshot.maxDrawdown,
+        drawdown: _tab == _Tab.risk
+            ? RiskDrawdownView.of(b.state.snapshot, b.state.summary)
+            : null,
+        goalPath: RiskReading.goal(
+          b.state.summary,
+          b.state.snapshot.classTargets,
+        ),
         summary: b.state.summary,
         ownerId: b.state.ownerId,
         isAuthenticated: b.state.isAuthenticated,
@@ -27,6 +33,12 @@ extension _Layout on _RiskCerradoViewState {
         portfolio.status == PortfolioLoadStatus.initial ||
         portfolio.status == PortfolioLoadStatus.refreshing;
     final report = context.select((RiskCerradoBloc bloc) => bloc.state.summary);
+    final reading = context.select(
+      (RiskCerradoBloc bloc) => (
+        lead: RiskReading.lead(bloc.state.summary),
+        position: RiskReading.position(bloc.state.summary),
+      ),
+    );
     final rows = context.select(
       (RiskCerradoBloc bloc) => _tab == _Tab.risk
           ? bloc.state.rows
@@ -124,6 +136,11 @@ extension _Layout on _RiskCerradoViewState {
           items: _riskTabs,
         ),
         lead: [
+          if (_tab == _Tab.risk && !empty)
+            if (summary == null)
+              const _LeadSkeleton()
+            else
+              ?CntLeadLine.optional(reading.lead),
           if (GoRouter.maybeOf(context) != null &&
               context.findAncestorWidgetOfExactType<AppShell>() == null)
             const CntPortfolioBackLinks(),
@@ -160,6 +177,15 @@ extension _Layout on _RiskCerradoViewState {
                       : null,
                   drift: drift,
                   drawdown: portfolio.drawdown,
+                  paths: summary == null
+                      ? null
+                      : CntPathList.optional(context, [
+                          ?portfolio.goalPath,
+                          ?crossingsPath(
+                            CntJourneySignals.crossingsOf(context),
+                          ),
+                          ?reading.position,
+                        ]),
                 )
               else if (summary == null)
                 CntSectionCard(
@@ -230,7 +256,8 @@ extension _Layout on _RiskCerradoViewState {
     required List<CerradoAssetAllocation> rows,
     required ManagementVolatility? estimate,
     required List<CntDriftItem> drift,
-    required MaxDrawdown? drawdown,
+    required RiskDrawdownView? drawdown,
+    required CntPathList? paths,
   }) {
     Widget waiting(String title, Widget placeholder) => CntSectionCard(
       title: title,
@@ -241,7 +268,11 @@ extension _Layout on _RiskCerradoViewState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
-        RiskKpiStrip(summary: summary, estimate: estimate, drawdown: drawdown),
+        if (summary == null)
+          waiting(CntTerm.quedaMaxima.label, const CntShapedSkeleton.curve())
+        else if (drawdown != null)
+          RiskDrawdownCard(drawdown),
+        RiskKpiStrip(summary: summary, estimate: estimate),
         if (summary == null)
           // As seções guardam o lugar enquanto a leitura carrega.
           _riskGrid(
@@ -287,6 +318,7 @@ extension _Layout on _RiskCerradoViewState {
             observations: ({required open}) =>
                 _RiskObservations(summary: summary, open: open),
           ),
+        if (paths != null) CntReadingWidth(child: paths),
       ],
     );
   }
@@ -348,4 +380,17 @@ extension _Layout on _RiskCerradoViewState {
       },
     );
   }
+}
+
+/// O lugar de uma linha da frase enquanto a carteira carrega.
+class _LeadSkeleton extends StatelessWidget {
+  const _LeadSkeleton();
+
+  @override
+  Widget build(BuildContext context) => CntReadingWidth(
+    child: CntAreaSkeleton.custom(
+      label: 'Carregando a leitura',
+      child: CntBone(.8, MediaQuery.textScalerOf(context).scale(CntSpace.x5)),
+    ),
+  );
 }
