@@ -48,6 +48,7 @@ class CntLensFade extends StatefulWidget {
 class _CntLensFadeState extends State<CntLensFade>
     with SingleTickerProviderStateMixin {
   late final _fade = AnimationController(vsync: this, value: 1);
+  late final _opacity = _fade.drive(CurveTween(curve: CntMotion.enter));
 
   @override
   void didUpdateWidget(CntLensFade old) {
@@ -67,5 +68,5 @@ class _CntLensFadeState extends State<CntLensFade>
 
   @override
   Widget build(BuildContext context) =>
-      FadeTransition(opacity: _fade, child: widget.child);
+      FadeTransition(opacity: _opacity, child: widget.child);
 }

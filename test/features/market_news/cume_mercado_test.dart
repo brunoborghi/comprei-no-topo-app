@@ -210,6 +210,56 @@ void main() {
     },
   );
 
+  for (final still in [false, true]) {
+    testWidgets('escolher em Brasil no exterior volta ao alto '
+        '${still ? 'direto, com movimento reduzido' : 'em slow'}', (
+      tester,
+    ) async {
+      await showCume(
+        tester,
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: still),
+            child: const MercadoStory(MercadoState.ready),
+          ),
+        ),
+        at(1440),
+        height: 700,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+      final scroll = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump();
+      final start = scroll.pixels;
+      expect(start, greaterThan(0));
+
+      final tile = find.descendant(
+        of: find.byType(BrazilMarketStrip),
+        matching: find.byType(CntQuoteTile),
+      );
+      tester.widget<CntQuoteTile>(tile.first).onTap!();
+      await tester.pump();
+      if (!still) {
+        expect(scroll.pixels, start);
+        await tester.pump(CntMotion.regular.slow ~/ 2);
+        expect(scroll.pixels, inExclusiveRange(0, start));
+        await tester.pump(CntMotion.regular.slow ~/ 2);
+      }
+      expect(scroll.pixels, 0);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
   testWidgets('RSI ou MACD pedem velas de 540 em janela baixa', (tester) async {
     double height() => tester.getSize(find.byKey(_canvas)).height;
     Future<void> toggle(String key) async {

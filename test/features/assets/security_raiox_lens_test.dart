@@ -74,6 +74,9 @@ void main() {
     double width = 900,
     bool withLens = true,
     bool marketOnly = false,
+    bool still = false,
+    bool settle = true,
+    Key? key,
     PortfolioSnapshot? snapshot,
   }) async {
     tester.view
@@ -99,9 +102,13 @@ void main() {
         ],
         child: MaterialApp(
           theme: CntTheme.dark(),
+          builder: (context, app) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: still),
+            child: app!,
+          ),
           home: Scaffold(
             body: SecurityRaioXPane(
-              key: UniqueKey(),
+              key: key ?? UniqueKey(),
               asset: asset,
               marketOnly: marketOnly,
             ),
@@ -109,7 +116,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   }
 
@@ -282,6 +289,70 @@ void main() {
     expect(calls.statements, 1);
     expect(calls.benchmarks, 1);
     expect(calls.profiles, 1);
+  });
+
+  /// As abas do Raio-X. Com duas versões na tela, falha.
+  final tabs = find.byWidgetPredicate(
+    (w) => '${w.runtimeType}' == '_RaioXTabs',
+  );
+  double opacity(WidgetTester tester) => tester
+      .widget<FadeTransition>(
+        find
+            .descendant(
+              of: find.byType(CntLensFade),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      )
+      .opacity
+      .value;
+
+  testWidgets('a troca de visão esmaece as mesmas abas, em base', (
+    tester,
+  ) async {
+    await show(tester, raioxAsset(raioxStock));
+    final before = tester.state(tabs);
+    await open(tester, 'Movimentações');
+    expect(opacity(tester), 1);
+
+    await lens.setLens(CntLens.price);
+    await tester.pump();
+    await tester.pump(CntMotion.regular.base ~/ 2);
+    expect(tester.state(tabs), same(before));
+    expect(opacity(tester), inExclusiveRange(0, 1));
+    // A troca abre a aba da visão, como antes.
+    expect(find.byType(PositionCandles), findsOneWidget);
+    await tester.pump(CntMotion.regular.base ~/ 2);
+    expect(opacity(tester), 1);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('com movimento reduzido, a troca de visão é direta', (
+    tester,
+  ) async {
+    await show(tester, raioxAsset(raioxStock), still: true);
+    final before = tester.state(tabs);
+    await lens.setLens(CntLens.price);
+    await tester.pump();
+    expect(tester.state(tabs), same(before));
+    expect(opacity(tester), 1);
+    expect(find.byType(PositionCandles), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('trocar de ativo não anima', (tester) async {
+    await lens.setLens(CntLens.price);
+    const key = Key('raio-x');
+    await show(tester, raioxAsset(raioxStock), key: key);
+    await open(tester, 'Movimentações');
+    await show(tester, raioxAsset(raioxFund), key: key, settle: false);
+    await tester.pump();
+    await tester.pump();
+    expect(tabs, findsOneWidget);
+    expect(opacity(tester), 1);
+    // O outro ativo abre na aba da visão.
+    expect(find.byType(PositionCandles), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('valores ocultos: percentual fica, dinheiro e quantidade não', (

@@ -180,7 +180,7 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | Gráfico monta | Revelação única | `deliberate`, `enter` |
 | Barra de progresso | Cresce do zero na montagem | `deliberate` |
 | Lista carrega | Sem escalonamento. As linhas aparecem juntas |
-| Página pushed (Raio-X no celular) | Transição padrão da plataforma |
+| Página pushed (Raio-X no celular) | Transição padrão da plataforma, por `CntPageRoute` |
 | Momento de destaque | Onda única do ponto de chegada | `ripple` |
 
 Entre páginas do menu não há transição: a troca é imediata, como hoje, e o esqueleto cobre a espera.
@@ -257,7 +257,7 @@ O roteiro `test/widgetbook/phase2_capture.dart`, que grava numa pasta arquivada,
 |---|---|---|
 | `tool/design/palette_check.dart` | Contraste de texto e de marca, distância entre cores de dados com simulação de daltonismo, texto sobre cada passo das escalas | 1 |
 | `tool/design/literals_check.cjs` | Fora de `lib/core/theme`, não entra novo `fontSize:`, `Radius.circular(`, `Duration(milliseconds:`, `Color(0x`, `EdgeInsets` nem `SizedBox` com número fora da escala, `Icon(` com `size:` numérico, `withValues(alpha:` | 1 |
-| `tool/design/material_check.cjs` | Em `lib/features`, não entra novo `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `TextFormField`, `PopupMenuButton`, `ExpansionTile`, `LinearProgressIndicator`, `Divider`, `showDialog`, `showModalBottomSheet`, `Tooltip`, `ListTile` | 3 |
+| `tool/design/material_check.cjs` | Em `lib/features`, não entra novo `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `TextFormField`, `PopupMenuButton`, `ExpansionTile`, `LinearProgressIndicator`, `Divider`, `showDialog`, `showModalBottomSheet`, `Tooltip`, `ListTile`. Em todo o `lib`, não entra novo `MaterialPageRoute`: use `CntPageRoute` | 3 |
 | `tool/design/publish_tokens.dart` | `design-tokens.json` igual ao tema | 1 |
 | `tool/design/catalog_check.cjs` | Todo `Cnt*` público de `lib/core/widgets` tem história e imagem de referência | 2 |
 
