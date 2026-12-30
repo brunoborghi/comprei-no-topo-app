@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_allocation_donut_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_treemap.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +36,32 @@ Widget _waterfall(double a) => CntWaterfall(
   ],
 );
 
+Widget _treemap(double a) => CntTreemap(
+  items: [
+    CntTreemapItem(label: 'PETR4', assetClass: 'Ações BR', value: 900 + a),
+    const CntTreemapItem(label: 'HGLG11', assetClass: 'FIIs', value: 600),
+    const CntTreemapItem(label: 'BTC', assetClass: 'Cripto', value: 300),
+  ],
+);
+
+Widget _donut(double a) => CntAllocationDonutChart(
+  totalBrl: 100,
+  slices: [
+    AllocationSlice(
+      label: 'Ações BR',
+      valueBrl: 60 + a,
+      percentage: 60,
+      color: Colors.teal,
+    ),
+    const AllocationSlice(
+      label: 'FIIs',
+      valueBrl: 40,
+      percentage: 40,
+      color: Colors.amber,
+    ),
+  ],
+);
+
 Widget _frame(double a) => CntChartFrame(
   labels: const ['Jan', 'Fev', 'Mar'],
   format: (v) => v.toStringAsFixed(0),
@@ -56,6 +85,17 @@ double _open(WidgetTester tester, Finder paints, Symbol method) {
     sum += box.width * box.height;
   }
   return sum;
+}
+
+/// Largura revelada do mapa. Infinita quando ele está inteiro ou sem recorte.
+double _revealed(WidgetTester tester) {
+  final clip = find.byWidgetPredicate(
+    (w) => w is ClipRect && w.clipper is RevealClipper,
+  );
+  if (clip.evaluate().isEmpty) return double.infinity;
+  final size = tester.getSize(clip);
+  final width = tester.widget<ClipRect>(clip).clipper!.getClip(size).width;
+  return width < size.width ? width : double.infinity;
 }
 
 Finder _painters(Type chart, String painter) => find.descendant(
@@ -84,6 +124,7 @@ final _cases = <String, _Case>{
     opened: (tester) =>
         _open(tester, _painters(CntWaterfall, '_GrowingPainter'), #clipPath),
   ),
+  'CntTreemap': (chart: _treemap, width: 600, opened: _revealed),
 };
 
 void main() {
@@ -102,7 +143,7 @@ void main() {
 
   for (final MapEntry(key: name, value: (:chart, :width, :opened))
       in _cases.entries) {
-    testWidgets('$name cresce uma vez, em deliberate', (tester) async {
+    testWidgets('$name entra uma vez, em deliberate', (tester) async {
       final total = CntMotion.regular.deliberate;
       await show(tester, chart(0), width: width);
       await tester.pump();
@@ -154,10 +195,30 @@ void main() {
     expect(tester.getTopLeft(find.text('+5,0 p.p.')), at);
   });
 
-  for (final (name, chart) in [
-    ('CntChartFrame', _frame),
-    ('CntDriftChart', _drift),
-    ('CntWaterfall', _waterfall),
+  testWidgets('a leitura e a legenda do mapa não esperam a entrada', (
+    tester,
+  ) async {
+    await show(tester, _treemap(0));
+    final clip = find.byWidgetPredicate(
+      (w) => w is ClipRect && w.clipper is RevealClipper,
+    );
+    expect(clip, findsOneWidget);
+    for (final text in ['Maior posição · PETR4', 'Variação']) {
+      expect(find.text(text), findsOneWidget);
+      expect(
+        find.descendant(of: clip, matching: find.text(text)),
+        findsNothing,
+      );
+    }
+    await tester.pumpAndSettle();
+  });
+
+  for (final (name, type, chart) in [
+    ('CntChartFrame', CntChartFrame, _frame),
+    ('CntDriftChart', CntDriftChart, _drift),
+    ('CntWaterfall', CntWaterfall, _waterfall),
+    ('CntTreemap', CntTreemap, _treemap),
+    ('CntAllocationDonutChart', CntAllocationDonutChart, _donut),
   ]) {
     testWidgets('$name não refaz a entrada ao sair da lista e voltar', (
       tester,
@@ -177,13 +238,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final entry = find.byType(
-        name == 'CntChartFrame'
-            ? CntChartFrame
-            : name == 'CntDriftChart'
-            ? CntDriftChart
-            : CntWaterfall,
-      );
+      final entry = find.byType(type);
       expect(entry, findsOneWidget);
       scroll.jumpTo(5000);
       await tester.pumpAndSettle();

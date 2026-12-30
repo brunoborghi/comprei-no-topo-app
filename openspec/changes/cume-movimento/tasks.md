@@ -36,11 +36,11 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 - [x] 3.1 Projeção da Independência não reanima ao trocar o prazo. Histórico do Focus não reanima ao trocar o ano. Teste de cada um (auditoria 2.2).
 - [x] 3.2 Medir os quadros na Web em 2560 da Visão geral, de Risco e metas e do Raio-X, antes de 3.3.
-- [ ] 3.3 Revelação única em `CntTreemap`, `CntWaterfall` e `CntDriftChart` (P-03; design 5). História, imagens e teste com movimento reduzido. `CntWaterfall` e `CntDriftChart` prontos; `CntTreemap` aguarda a Q-3.1, e as imagens das duas histórias, o CI Linux.
-- [x] 3.4 Medir de novo. Se o p95 piorar mais de 2 ms numa tela, retirar a entrada daquele gráfico e registrar a pergunta.
-- [x] 3.5 Conferir a reentrada ao rolar para longe e voltar; proteger `CntChartFrame` se for o caso.
+- [x] 3.3 Revelação única em `CntTreemap`, `CntWaterfall` e `CntDriftChart` (P-03; design 5). História, imagens e teste com movimento reduzido. `CntTreemap` se revela da esquerda para a direita (P-20). As imagens das três histórias vêm do CI Linux.
+- [x] 3.4 Medir de novo. Se o p95 piorar mais de 2 ms numa tela, retirar a entrada daquele gráfico e registrar a pergunta. O limite vale para o rolar e para os quadros depois da montagem (P-21). Neles a piora não passou de 2 ms, menos numa série da Visão geral que não se confirmou ao repetir ([onda-3](achados/onda-3.md)). O quadro que monta a Independência foi de 223,6 para 228,1 ms, com variação de até 86 ms entre rodadas da mesma versão, e a cascata ficou.
+- [x] 3.5 Conferir a reentrada ao rolar para longe e voltar; proteger `CntChartFrame` se for o caso. A rosca também refazia, e foi protegida (P-22).
 - [x] 3.6 `graficos.md`: lista dos gráficos com entrada e dos que aparecem prontos, incluindo `CntSparkline`.
-- [x] 3.7 `CntPageScaffold` com coluna lateral: medir se falta camada de pintura por seção nas telas com `aside`; se o ganho se confirmar, uma camada por seção, com teste de que rolar não repinta (R-32). Medido: o ganho não se confirmou, e nada mudou ([onda-3](achados/onda-3.md)).
+- [x] 3.7 `CntPageScaffold` com coluna lateral: medir se falta camada de pintura por seção nas telas com `aside`; se o ganho se confirmar, uma camada por seção, com teste de que rolar não repinta (R-32). Medido: o ganho ficou abaixo do ruído. Aplicado por escolha do responsável (P-23), com o teste ([onda-3](achados/onda-3.md)).
 
 ## Onda 4. Telas e detalhes
 

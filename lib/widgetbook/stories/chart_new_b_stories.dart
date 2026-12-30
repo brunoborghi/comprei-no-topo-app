@@ -234,7 +234,8 @@ final chartNewBStories = <CatalogStory>[
     'CntTreemap',
     StoryFamily.charts,
     'O que pesa na carteira e como cada posição foi no período.\n'
-        'A área é o peso. As menores são somadas em "Outros" da classe.',
+        'A área é o peso. As menores são somadas em "Outros" da classe.\n'
+        'O mapa se revela da esquerda para a direita uma vez, ao montar.',
     (_) {
       Widget map({
         List<CntTreemapItem> items = _positions,

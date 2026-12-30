@@ -19,6 +19,10 @@ Respondidas pelo responsável em 30/12/2026, por questionário.
 | P-13 | Linha da Tabela de Meus ativos com o respiro vertical (Q-05) | 36 px. A especificação passa a dizer 36 |
 | P-14 | Passo de 2 px da seta do link de ação no hover (Q-06) | Fica. A medida de 12 px vale com a seta parada |
 | P-15 | Crescimento dos alvos e das páginas com o respiro vertical | Mantido como medido na onda 1 |
+| P-20 | Entrada do mapa de posições (era Q-3.1) | Revelar da esquerda para a direita, uma vez, em `deliberate`, com o recorte que o app já usa. Crescer mudaria a área, que é o dado |
+| P-21 | A cascata deixou o quadro que monta a Independência 4,5 ms mais lento na mediana (223,6 para 228,1), num quadro que varia até 86 ms entre rodadas da mesma versão | A entrada fica. O limite de 2 ms no p95 vale para o rolar e para os quadros depois da montagem |
+| P-22 | A rosca refaz a entrada ao sair de uma lista preguiçosa e voltar? | Confirmar com teste e proteger como os outros gráficos |
+| P-23 | Camada de pintura por seção em `CntPageScaffold` com coluna lateral, com ganho medido abaixo do ruído | Aplicar, com teste de que rolar não repinta as seções |
 
 ## Como aplicar P-01
 
@@ -32,5 +36,4 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
 
-- **Q-3.1, entrada do mapa de posições (`CntTreemap`).** As barras crescem de uma base. O mapa não tem base: cada retângulo nasce no lugar, e crescer mudaria a área, que é o dado. Por isso ele continua aparecendo pronto. Opções: (a) revelar da esquerda para a direita, como as linhas, com o recorte que `CntMonthDots` e `CntMiniBars` já usam, em `deliberate`; (b) esmaecer; (c) ficar pronto. **Recomendação: (a)**, porque não cria movimento novo. Medida em [onda-3](achados/onda-3.md).
 - **Q-07 (onda 2). O que sobra do Material no calendário com movimento reduzido.** A altura do diálogo ao trocar entre calendário e digitação e a seta do título, ao abrir a lista de anos, levam 200 ms fixos. **Recomendação:** aceitar e registrar em `padroes.md`. O caminho para zerar é um calendário próprio, que é trabalho de outro tamanho.

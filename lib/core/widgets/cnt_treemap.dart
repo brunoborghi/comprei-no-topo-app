@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_cells.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
@@ -54,6 +55,9 @@ enum CntTreemapMode { change, assetClass }
 /// O que pesa na carteira e como cada posição foi no período. A área é o peso.
 ///
 /// Com [masked], as áreas e os percentuais continuam e os saldos somem.
+///
+/// Ao montar, o mapa se revela da esquerda para a direita, uma vez. Crescer
+/// mudaria a área, que é o dado.
 class CntTreemap extends StatefulWidget {
   const CntTreemap({
     super.key,
@@ -194,7 +198,16 @@ class _CntTreemapState extends State<CntTreemap> {
         scale * style.fontSize! * style.height! + CntSpace.x1,
       );
       if (layout.tiles.isEmpty) return cntChartEmpty(context, height);
-      return _board(context, layout, Size(width, height), scale, phone);
+      return CntEntrance(
+        builder: (context, progress) => _board(
+          context,
+          layout,
+          Size(width, height),
+          scale,
+          phone,
+          progress,
+        ),
+      );
     },
   );
 
@@ -204,6 +217,7 @@ class _CntTreemapState extends State<CntTreemap> {
     Size size,
     double scale,
     bool phone,
+    Animation<double> progress,
   ) {
     final c = context.cnt, t = context.cntText;
     final theme = context.cntChart, ink = ChartInk(context);
@@ -236,6 +250,7 @@ class _CntTreemapState extends State<CntTreemap> {
       cells: _cells,
       idOf: (i) => (tiles[i].group, _name(tiles[i])),
       canvas: size,
+      entry: progress,
       first: top ?? 0,
       describe: (i) => _describe(tiles[i]),
       onTap: phone || widget.onOpen != null || _folds(tiles)
