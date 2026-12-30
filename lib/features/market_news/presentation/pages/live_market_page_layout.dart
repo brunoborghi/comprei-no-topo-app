@@ -79,31 +79,6 @@ extension _Layout on _LiveMarketViewState {
     final search = _buildSearch(context);
     final references = LiveMarketMacroStrip(
       selectedSymbol: state.symbol,
-      search: isMobile
-          ? null
-          : LayoutBuilder(
-              builder: (context, box) {
-                final refresh = _countdown(context);
-                if (box.maxWidth <
-                    MediaQuery.textScalerOf(context).scale(560)) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: CntSpace.x2,
-                    children: [
-                      search,
-                      Align(alignment: Alignment.centerLeft, child: refresh),
-                    ],
-                  );
-                }
-                return Row(
-                  spacing: CntSpace.x4,
-                  children: [
-                    Expanded(child: search),
-                    refresh,
-                  ],
-                );
-              },
-            ),
       isMobile: isMobile,
       onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
       onPickerVisibilityChanged: (open) {
@@ -137,6 +112,10 @@ extension _Layout on _LiveMarketViewState {
     );
     final margin = CntPageScaffold.marginFor(width);
     final gap = context.cntDensity.sectionGap;
+    // Sem o gráfico, vale o estado de falha, sem frase. Uma nova tentativa não a
+    // traz de volta: a página pularia a cada atualização.
+    final failed = state.refreshFailed && _visibleSeries(state) == null;
+    final ticker = failed ? null : state.displayTicker;
     return LayoutBuilder(
       builder: (context, box) => CustomScrollView(
         controller: _marketScroll,
@@ -161,6 +140,7 @@ extension _Layout on _LiveMarketViewState {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (isMobile) ...[
+                    MarketAssetLead(ticker),
                     chart,
                     const CntDivider(gap: CntSpace.x6),
                     search,
@@ -181,7 +161,10 @@ extension _Layout on _LiveMarketViewState {
                         above: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            MarketAssetLead(ticker),
                             references,
+                            SizedBox(height: gap),
+                            _searchRow(search),
                             const CntDivider(gap: CntSpace.x6),
                           ],
                         ),
@@ -189,6 +172,7 @@ extension _Layout on _LiveMarketViewState {
                       ),
                     ),
                   SizedBox(height: gap),
+                  MarketAssetPath(ticker),
                   abroad,
                 ],
               ),
@@ -198,6 +182,30 @@ extension _Layout on _LiveMarketViewState {
       ),
     );
   }
+
+  /// A busca e a atualização, na mesma linha se couberem.
+  Widget _searchRow(Widget search) => LayoutBuilder(
+    builder: (context, box) {
+      final refresh = _countdown(context);
+      if (box.maxWidth < MediaQuery.textScalerOf(context).scale(560)) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x2,
+          children: [
+            search,
+            Align(alignment: Alignment.centerLeft, child: refresh),
+          ],
+        );
+      }
+      return Row(
+        spacing: CntSpace.x4,
+        children: [
+          Expanded(child: search),
+          refresh,
+        ],
+      );
+    },
+  );
 
   /// A instrução de desenho, também em tela cheia.
   Widget? _drawingHint(LiveMarketState state) =>

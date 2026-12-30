@@ -14,6 +14,14 @@ typedef TradesBuilder = Widget Function(
   Widget Function(BuildContext context, TradeMark mark)? label,
 );
 
+/// A manchete do resumo do dia que o cartão de [MarketActions.briefing] mostra,
+/// ou nulo quando ele fica sem resumo. Sobe do cartão até a página.
+class BriefingHeadlineChanged extends Notification {
+  const BriefingHeadlineChanged(this.headline);
+
+  final String? headline;
+}
+
 class MarketActions extends InheritedWidget {
   const MarketActions({
     super.key,
