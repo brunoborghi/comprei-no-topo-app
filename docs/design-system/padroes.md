@@ -160,8 +160,8 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 
 | Situação | Movimento | Duração e curva |
 |---|---|---|
-| Hover | Cor | `instant` |
-| Pressionar | Cor. Escala 0,985 só em card e linha | `fast` |
+| Hover | Cor, em todo alvo | `instant` |
+| Pressionar | Cor na hora. Escala 0,985 só em card e linha de lista; linha de tabela densa e botão só mudam de cor ([regra](componentes.md#quem-encolhe-ao-pressionar)) | Escala em `fast` |
 | Foco | Anel aparece | `instant` |
 | Trocar de aba | Indicador desliza. Conteúdo troca direto | `base`, `standard` |
 | Abrir menu, tooltip, popover | Esmaece e cresce de 0,96, a partir do gatilho | `base`, `enter`. Sai em `fast` |

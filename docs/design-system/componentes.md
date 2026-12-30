@@ -8,12 +8,43 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 
 1. Estados obrigatórios de qualquer controle: repouso, hover, foco, pressionado, desabilitado. Onde fizer sentido: selecionado, carregando, erro.
 2. Foco: um só desenho. Anel de 2 px em `focus`, afastado 2 px, com o raio do controle mais 2. O desenho vive em `CntFocusRing` e todo componente o usa. Hoje há oito desenhos diferentes (`cnt_primitives.dart:148`, `cnt_action_styles.dart:98`, `cnt_fields.dart:157`, `cnt_filter_bar.dart:80` e `:234`, `cnt_primitives.dart:771` e `:1201`, `cnt_chart_frame.dart:686`).
-3. Hover e pressão: véu `hover` e `pressed` sobre a superfície, ou a cor própria do botão cheio. Pressão reduz a escala para 0,985 só em cards e linhas clicáveis, nunca em botões.
+3. Hover e pressão: véu `hover` e `pressed` sobre a superfície, ou a cor própria do botão cheio. O hover entra e sai em `instant`, em todo alvo; a cor da pressão é imediata. Pressão reduz a escala para 0,985, em `fast`, só em card e em linha de lista. [Quem encolhe](#quem-encolhe-ao-pressionar) e [quanto respiro o realce tem](#respiro-do-realce-e-das-setas) estão abaixo.
 4. Desabilitado: opacidade 0,4 no conteúdo, sem véu, cursor padrão, fora da ordem de foco. `CntPressable` hoje não esmaece quando desabilitado.
 5. Alvo de toque de 44 por 44, mesmo quando o desenho é menor. A diferença é margem invisível.
 6. Texto nunca é cortado sem alternativa: ou quebra, ou tem tooltip com o texto inteiro.
 7. Toda história do Widgetbook mostra os estados lado a lado e tem uma imagem de referência em escuro, claro, alto contraste e compacta.
 8. Nenhum componente lê `Theme.of(context).textTheme` nem escreve cor, raio, espaço ou duração à mão.
+
+### Quem encolhe ao pressionar
+
+| Alvo | Ao pressionar |
+|---|---|
+| Card clicável (`CntCardSurface`, `CntLinkCard`, `CntQuoteTile`) | Cor ou borda, e escala 0,985 |
+| Linha de lista: linha clicável fora de `CntDataRow` e de `CntDataGrid` (`CntLinkCard` com `flat`, posição e classe em Meus ativos, pendência, resultado da busca) | Cor e escala 0,985 |
+| Linha de tabela densa (`CntDataRow`, `CntDataGrid`, a Tabela) | Só cor |
+| O resto: botão, página, trilha, ajuda, origem do dado, controle de série, marca, conta, ano | Só cor |
+
+`CntPressable` não encolhe por padrão. Card e linha de lista pedem `pressedScale: CntPressable.pressScale`.
+
+### Respiro do realce e das setas
+
+| Medida | Mínimo |
+|---|---|
+| Do conteúdo à borda do realce, à esquerda e à direita | `x2` (8) |
+| Da seta ao texto vizinho | `x2` (8) |
+| Da seta à borda do realce | `x3` (12) |
+| Setas numa linha | Uma |
+
+- **Sangria.** O alvo sem preenchimento próprio usa `bleed` em `CntPressable`: o véu, a pressão e o anel de foco passam da caixa do alvo. O layout, a área de toque e o alinhamento do texto não mudam. Linha, sanfona e card plano usam `x3`. Indicador e texto solto usam `x2`.
+- **Limite.** A sangria para na borda do card e no recorte da rolagem. Onde o espaço é menor que ela, ocupa o que houver. Uma faixa que rola precisa de preenchimento próprio nas pontas.
+- **Na vertical** o realce tem a altura do alvo, que vem de `CntSize` ou da densidade, e não encobre o texto vizinho.
+- **Seta do hover.** `CntDataRow` reserva o lugar da seta (`CntDataRow.arrowWidth`), e só a opacidade muda. O cabeçalho das colunas usa `arrow: true` para acompanhar. A linha com seta ou sinal próprio usa `arrow: false`.
+
+`test/widgetbook/respiro_test.dart` mede a regra com o ponteiro em cada alvo das histórias. Exceções, na mesma lista do teste:
+
+| Exceção | Motivo |
+|---|---|
+| `CntCrossingFrame` | A ilustração ocupa a moldura de borda a borda |
 
 ## Índice
 
@@ -219,7 +250,7 @@ Círculo de 24 com o número em `labelStrong`. Estados: a fazer (borda `borderCo
 
 ### CntBreadcrumbs — Refino
 
-Existe e não é usado. Passa a ser usado na página cheia do Raio-X no celular e nas subpáginas abertas por rota. Separador de 14, último item em `textPrimary` sem ação, itens do meio viram reticências quando não cabem.
+Existe e não é usado. Passa a ser usado na página cheia do Raio-X no celular e nas subpáginas abertas por rota. Separador de 14, a 8 dos nomes, último item em `textPrimary` sem ação, itens do meio viram reticências quando não cabem.
 
 ### Item da barra lateral — Refino (onda 4)
 
@@ -304,7 +335,7 @@ Valor monetário com hierarquia interna.
 | Espaço | Rótulo a `labelGap` do valor. Legenda a 4 |
 | Carregando | Esqueleto com a largura do valor esperado. O rótulo já aparece |
 | Sem dado | "—" e, na legenda, o motivo ("Sem cotação") |
-| Clicável | Quando leva a uma tela, mostra seta de 14 em `textTertiary` à direita do rótulo e ganha hover |
+| Clicável | Quando leva a uma tela, mostra seta de 14 em `textTertiary` a 8 do rótulo e ganha hover, com sangria `x2` |
 | Remoção | `valueColor` deixa de aceitar cor livre e passa a `tone`. O véu violeta de 6,5% do `featured` sai |
 
 ### CntStatStrip — Novo
@@ -329,8 +360,8 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 | | |
 |---|---|
 | Cabeçalho | Texto em `caption`, `textTertiary`, sem maiúsculas forçadas. Altura 36 (32 na compacta). Sem fundo: só o divisor `borderSubtle` abaixo. Fixo no topo ao rolar listas com mais de 12 linhas |
-| Ordenação | Seta de 12 ao lado do rótulo na coluna ativa, que fica em `textPrimary`. Sai o sublinhado de 2 px. Clique alterna crescente e decrescente |
-| Linha | Altura `rowMinHeight`. Divisor `borderFaint`. Sem zebra (hoje 2,5%). Hover: `hover`. Selecionada: `primarySoft` e barra de 2 px à esquerda. Clicável: seta de 14 à direita no hover |
+| Ordenação | Seta de 12 a 8 do rótulo na coluna ativa, que fica em `textPrimary`. Sai o sublinhado de 2 px. Clique alterna crescente e decrescente |
+| Linha | Altura `rowMinHeight`. Divisor `borderFaint`. Sem zebra (hoje 2,5%). Hover: `hover`. Selecionada: `primarySoft` e barra de 2 px à esquerda. Clicável: seta de 14 à direita no hover, em lugar reservado, a 8 do conteúdo e 12 da borda do realce. `arrow: false` quando a linha já tem seta ou sinal. O realce e a seleção passam 12 do conteúdo |
 | Alinhamento | Texto à esquerda, número à direita, estado no centro só se for ícone |
 | Primeira coluna | `CntAssetCell`. Fica presa à esquerda em rolagem horizontal |
 | Densidade de número | Valor em `bodyStrong`, apoio abaixo em `caption` (por exemplo, saldo e, embaixo, a variação) |

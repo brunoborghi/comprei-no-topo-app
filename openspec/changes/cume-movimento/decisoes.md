@@ -23,4 +23,11 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 ## Perguntas em aberto
 
-Nenhuma. O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+
+| # | Onda | Pergunta | O que está no código | Recomendação |
+|---|---|---|---|---|
+| Q-01 | 1 | O lugar reservado da seta tira 22 px de toda linha clicável. As manchetes da Visão geral quebram antes, e a página cresce 86 px em 1440, 29 em 2560 e 72 em 390. No toque a seta nunca aparece. Fica assim? | Reservado em toda largura, como P-06 | Manter no ponteiro. Tirar a seta das manchetes, em que o texto vale mais que o sinal |
+| Q-02 | 1 | Os 8 px de respiro valem também acima e abaixo? P-07 não diz | Só dos lados. Na vertical, a altura do alvo, sem encobrir o vizinho | Manter. A altura vem de `CntSize` e da densidade; 8 px a mais entrariam na linha vizinha |
+| Q-03 | 1 | A faixa de aviso clicável do celular (`CntBanner`) não é card nem linha. Encolhe? | Encolhe, como antes | Não encolher: P-01 deixa a escala só para card e linha de lista |
+| Q-04 | 1 | Item de menu e opção do `CntCombobox` são linhas de lista? | Não encolhem, como antes | Manter. São controles, e a camada já se move ao abrir |
