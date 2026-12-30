@@ -220,7 +220,6 @@ class CntBanner extends StatelessWidget {
             excludeSemantics: true,
             child: CntPressable(
               onTap: onAction,
-              pressedScale: CntPressable.pressScale,
               child: Container(
                 constraints: const BoxConstraints(minHeight: CntSize.touch),
                 padding: const EdgeInsets.symmetric(

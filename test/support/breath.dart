@@ -140,7 +140,8 @@ Future<Breath?> breathOf(
     veil,
     content!,
     [
-      for (final arrow in arrows)
+      // Só com ícone, a seta é o próprio alvo.
+      for (final arrow in texts.isEmpty ? const <Rect>[] : arrows)
         (
           text: [
             for (final (rect, _) in texts)
@@ -227,6 +228,18 @@ Rect? veilBox(Element target) {
 
 /// A caixa pintada pelo véu, nas medidas do alvo.
 Rect? _veilOf(Element target) {
+  // O botão troca a cor da própria superfície.
+  if (target.widget is ButtonStyleButton) {
+    final surface = find.descendant(
+      of: find.byElementPredicate((element) => element == target),
+      matching: find.byType(Material),
+    );
+    final box = surface.evaluate().first.renderObject! as RenderBox;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(target.renderObject),
+      Offset.zero & box.size,
+    );
+  }
   final hover = target.cnt.hover;
   Rect? veil;
   final root = target.renderObject! as RenderBox;
@@ -291,7 +304,8 @@ class _VeilCanvas implements Canvas {
 List<Element> breathTargets() => [
   for (final element in find.byWidgetPredicate((widget) {
     return widget is CntPressable && widget.onTap != null && widget.enabled ||
-        widget is CntTapTarget && widget.onTap != null;
+        widget is CntTapTarget && widget.onTap != null ||
+        widget is ButtonStyleButton && widget.enabled;
   }).evaluate())
     if (element.renderObject case final RenderBox box
         when box.hasSize && box.attached && !box.size.isEmpty)

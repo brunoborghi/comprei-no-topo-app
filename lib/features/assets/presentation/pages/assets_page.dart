@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -601,7 +602,7 @@ class _AssetsPageState extends State<AssetsPage> {
                       height: math.max(
                         math.max(
                           height * _benchShare,
-                          CntSize.benchRow * _benchLines * scale,
+                          CntDataGrid.rowExtent(context) * _benchLines,
                         ),
                         left,
                       ),

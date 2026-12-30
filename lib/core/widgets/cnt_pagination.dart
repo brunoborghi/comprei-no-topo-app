@@ -270,6 +270,7 @@ class _PageButton extends StatelessWidget {
                   minWidth: CntSize.controlSm,
                   minHeight: CntSize.controlSm,
                 ),
+                padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
                 decoration: current
                     ? CntShape.box(
                         color: c.primarySoft,

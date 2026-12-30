@@ -190,6 +190,16 @@ class CntDataGrid<T> extends StatefulWidget {
     ).label.copyWith(color: c.textPrimary);
   }
 
+  /// Altura da linha: o texto ou o logo, com `x2` acima e abaixo.
+  static double rowExtent(BuildContext context) {
+    final text = style(context);
+    return math.max(
+          MediaQuery.textScalerOf(context).scale(text.fontSize!) * text.height!,
+          CntSize.logoXs,
+        ) +
+        2 * CntSpace.x2;
+  }
+
   @override
   State<CntDataGrid<T>> createState() => _CntDataGridState<T>();
 }
@@ -235,7 +245,10 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>>
   FocusNode get _focus =>
       widget.focusNode ?? (_ownFocus ??= FocusNode(debugLabel: 'Data grid'));
 
-  double get _extent =>
+  double get _extent => CntDataGrid.rowExtent(context);
+
+  /// Cabeçalho das colunas. O rodapé tem `x1` a mais.
+  double get _head =>
       math.max(1, MediaQuery.textScalerOf(context).scale(1)) * CntSize.benchRow;
 
   Map<String, int> _indexed() => {
@@ -504,7 +517,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>>
             ),
           ),
           SizedBox(
-            height: _extent,
+            height: _head,
             child: _line(
               fit,
               sort(null, widget.leadingLabel, '', right: false),
@@ -534,7 +547,7 @@ class _CntDataGridState<T> extends State<CntDataGrid<T>>
         ),
       ),
       child: SizedBox(
-        height: _extent + CntSpace.x1,
+        height: _head + CntSpace.x1,
         child: DefaultTextStyle(
           style: context.cntText.bodyStrong,
           maxLines: 1,

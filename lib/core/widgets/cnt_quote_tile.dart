@@ -298,7 +298,7 @@ class CntQuoteTile extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: CntSize.controlSm),
       padding: const EdgeInsets.symmetric(
         horizontal: CntSpace.x3,
-        vertical: CntSpace.x1,
+        vertical: CntSpace.x2,
       ),
       foregroundDecoration: CntShape.box(
         color: veil,

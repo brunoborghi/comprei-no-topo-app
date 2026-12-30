@@ -440,7 +440,7 @@ class _MenuRow<T> extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: CntSpace.x3,
-        vertical: CntSpace.x1_5,
+        vertical: CntSpace.x2,
       ),
       decoration: CntShape.box(
         color: marked && choice ? c.primarySoft : null,

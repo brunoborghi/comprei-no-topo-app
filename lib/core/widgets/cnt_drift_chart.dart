@@ -304,7 +304,7 @@ class _DriftChartState extends State<_DriftChart> {
     );
     if (wide) return _columns(scale, name, plot, weights, amount);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: CntSpace.x1_5),
+      padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -708,7 +708,7 @@ class _CommandRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: CntSpace.x3,
-                  vertical: CntSpace.x1,
+                  vertical: CntSpace.x2,
                 ),
                 child: Row(
                   spacing: CntSpace.x3,

@@ -248,7 +248,10 @@ class ExploreAssetIdentity extends StatelessWidget {
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: CntSize.touch),
-          child: Align(alignment: Alignment.centerLeft, child: cell),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: CntSpace.x1),
+            child: Align(alignment: Alignment.centerLeft, child: cell),
+          ),
         ),
       ),
     );

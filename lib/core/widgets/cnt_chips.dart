@@ -67,8 +67,8 @@ class CntFilterChip extends StatelessWidget {
         left: CntSpace.x3,
         // O X próprio traz a sua margem.
         right: split ? CntSpace.x8 : CntSpace.x3,
-        top: CntSpace.x1,
-        bottom: CntSpace.x1,
+        top: CntSpace.x2,
+        bottom: CntSpace.x2,
       ),
       foregroundDecoration: CntShape.box(
         radius: CntRadius.controls,

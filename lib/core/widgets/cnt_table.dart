@@ -237,7 +237,7 @@ class _CntDataRowState extends State<CntDataRow> {
       constraints: BoxConstraints(minHeight: density.rowMinHeight),
       padding: EdgeInsets.symmetric(
         horizontal: inset,
-        vertical: widget.dense ? density.listGap / 2 : density.listGap,
+        vertical: widget.dense ? CntSpace.x2 : density.listGap,
       ),
       alignment: Alignment.centerLeft,
       child: detail == null && !arrow

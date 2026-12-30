@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/breath.dart';
 
 /// A regra de respiro de `componentes.md`, medida com o ponteiro em cima de cada
-/// alvo das histórias: de cada lado, o realce passa 8 px do conteúdo; a seta fica
+/// alvo das histórias: dos quatro lados, o realce passa 8 px do conteúdo; a seta fica
 /// a 8 px do texto e a 12 px da borda; a linha mostra uma seta só; e o realce não
 /// encobre o texto vizinho.
 ///
@@ -21,6 +21,10 @@ const _exceptions = {
   'CntCrossingFrame',
 };
 
+/// A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda. Parada,
+/// está a 12.
+const _linkSlide = CntSpace.x0_5;
+
 /// Folga para o arredondamento da largura dos textos.
 const _slack = .25;
 
@@ -28,18 +32,24 @@ void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  void measure(String name, double width, WidgetBuilder build) {
-    testWidgets('$name · ${width.toInt()}', (tester) async {
+  void measure(
+    String name,
+    double width,
+    WidgetBuilder build, {
+    bool compact = false,
+  }) {
+    final density = compact ? ' · compacta' : '';
+    testWidgets('$name · ${width.toInt()}$density', (tester) async {
       tester.view
         ..physicalSize = Size(width, 6000)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          theme: CntTheme.dark(),
+          theme: CntTheme.withDensity(CntTheme.dark(), compact: compact),
           builder: (context, app) => MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: CatalogScope(child: app!),
+            child: CatalogScope(compact: compact, child: app!),
           ),
           home: Scaffold(body: Builder(builder: build)),
         ),
@@ -62,8 +72,14 @@ void main() {
         problems.addAll([
           if (at.left < CntSpace.x2 - _slack || at.right < CntSpace.x2 - _slack)
             '"${at.name}": realce a ${px(at.left)} e ${px(at.right)} px',
+          if (at.top < CntSpace.x2 - _slack || at.bottom < CntSpace.x2 - _slack)
+            '"${at.name}": realce a ${px(at.top)} px acima e '
+                '${px(at.bottom)} abaixo',
           for (final arrow in at.arrows)
-            if (arrow.edge < CntSpace.x3 - _slack ||
+            if (arrow.edge <
+                    CntSpace.x3 -
+                        _slack -
+                        (target.widget is TextButton ? _linkSlide : 0) ||
                 (arrow.text ?? CntSpace.x2) < CntSpace.x2 - _slack)
               '"${at.name}": seta a ${arrow.text} px do texto e '
                   '${px(arrow.edge)} da borda',
@@ -81,11 +97,16 @@ void main() {
 
   for (final story in catalogStories) {
     if (_exceptions.contains(story.component)) continue;
-    measure(story.component, 800, (_) => StoryPage(story));
+    for (final compact in [false, true]) {
+      measure(story.component, 800, (_) => StoryPage(story), compact: compact);
+    }
   }
   for (final story in screenStories) {
     for (final width in [390.0, 1440.0, 2560.0]) {
       measure(story.name, width, story.states.first.builder);
+    }
+    for (final width in [390.0, 1440.0]) {
+      measure(story.name, width, story.states.first.builder, compact: true);
     }
   }
 }

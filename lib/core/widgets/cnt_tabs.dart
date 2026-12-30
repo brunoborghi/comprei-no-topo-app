@@ -549,7 +549,7 @@ class CntSegmentedTabs<T> extends StatelessWidget {
                       ),
                       padding: EdgeInsets.symmetric(
                         horizontal: inset,
-                        vertical: CntSpace.x1,
+                        vertical: CntSpace.x2,
                       ),
                       decoration: CntShape.box(
                         color: veil,

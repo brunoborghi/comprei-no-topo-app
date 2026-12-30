@@ -98,8 +98,8 @@ abstract final class CntActionStyles {
       CntControlSize.lg => icon ? CntSize.touch : CntSize.controlLg,
     };
     final (horizontal, vertical) = switch (size) {
-      CntControlSize.sm => (CntSpace.x3, CntSpace.x1_5),
-      CntControlSize.md => (CntSpace.x4, compact ? CntSpace.x1_5 : CntSpace.x2),
+      CntControlSize.sm => (CntSpace.x3, CntSpace.x2),
+      CntControlSize.md => (CntSpace.x4, CntSpace.x2),
       CntControlSize.lg => (CntSpace.x5, CntSpace.x3),
     };
     bool selected(Set<WidgetState> states) =>

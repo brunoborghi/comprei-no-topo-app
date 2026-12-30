@@ -1,14 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_contribution.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/screens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,6 +244,19 @@ void main() {
         'trilha',
         CntBreadcrumbs(path: const ['Alvo', 'Fim'], onNavigate: (_) {}),
         CntBreadcrumbs,
+        false,
+      ),
+      (
+        'faixa de aviso do celular',
+        SizedBox(
+          width: 340,
+          child: CntBanner(
+            message: 'Alvo',
+            actionLabel: 'Ver',
+            onAction: () {},
+          ),
+        ),
+        CntBanner,
         false,
       ),
     ]) {
@@ -500,7 +518,185 @@ void main() {
     });
   });
 
+  group('Respiro acima e abaixo', () {
+    for (final compact in [false, true]) {
+      final theme = CntTheme.withDensity(CntTheme.dark(), compact: compact);
+
+      testWidgets('item de menu, compacta: $compact', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: CntActionMenu<int>(
+                label: 'Mais ações',
+                actions: const {1: 'Editar', 2: 'Excluir'},
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byType(CntActionMenu<int>));
+        await tester.pumpAndSettle();
+        final mouse = await breathMouse(tester);
+        final row = find.ancestor(
+          of: find.text('Editar'),
+          matching: find.byType(CntPressable),
+        );
+        final at = (await breathOf(tester, mouse, tester.element(row)))!;
+        expect(at.top, greaterThanOrEqualTo(CntSpace.x2));
+        expect(at.bottom, greaterThanOrEqualTo(CntSpace.x2));
+      });
+
+      testWidgets('linhas de gráfico, compacta: $compact', (tester) async {
+        tester.view
+          ..physicalSize = const Size(700, 900)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final mouse = await breathMouse(tester);
+        for (final width in [300.0, 660.0]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: CatalogScope(
+                compact: compact,
+                child: Scaffold(
+                  body: Center(
+                    child: SizedBox(
+                      width: width,
+                      child: const Column(
+                        children: [
+                          CntContribution(
+                            parts: [
+                              CntContributionPart('Ações BR', 100),
+                              CntContributionPart('FIIs', 60),
+                            ],
+                          ),
+                          CntDriftChart(
+                            title: 'Desvio',
+                            items: [
+                              CntDriftItem(
+                                label: 'Stocks',
+                                current: 34,
+                                target: 25,
+                              ),
+                              CntDriftItem(
+                                label: 'Cripto',
+                                current: 5,
+                                target: 14,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          for (final name in ['Ações BR', 'Stocks']) {
+            await mouse.moveTo(tester.getCenter(find.text(name)));
+            await tester.pump();
+            await tester.pump(instant);
+            final hover = tester.element(find.text(name)).cnt.hover;
+            final veil = tester.getRect(
+              find.byWidgetPredicate(
+                (w) =>
+                    w is DecoratedBox &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration as BoxDecoration).color == hover,
+              ),
+            );
+            for (final text in find.byType(RichText).evaluate()) {
+              final box = tester.getRect(
+                find.byElementPredicate((element) => element == text),
+              );
+              if (!veil.contains(box.center)) continue;
+              final above = box.top - veil.top,
+                  below = veil.bottom - box.bottom;
+              expect(above, greaterThanOrEqualTo(CntSpace.x2 - .01));
+              expect(below, greaterThanOrEqualTo(CntSpace.x2 - .01));
+            }
+          }
+        }
+      });
+
+      testWidgets('linha da Tabela, compacta: $compact', (tester) async {
+        for (final scale in [1.0, 1.5]) {
+          late double extent, line;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: Builder(
+                  builder: (context) {
+                    extent = CntDataGrid.rowExtent(context);
+                    return Center(
+                      child: Text('ALFA3', style: CntDataGrid.style(context)),
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+          line = tester.getSize(find.text('ALFA3')).height;
+          final free = extent - math.max(line, CntSize.logoXs);
+          // O parágrafo arredonda a altura para o pixel de cima.
+          expect(free, greaterThanOrEqualTo(2 * CntSpace.x2 - 1));
+        }
+      });
+    }
+  });
+
   group('Seta da linha', () {
+    for (final width in [390.0, 1366.0, 1440.0, 1920.0]) {
+      testWidgets('maiores altas: percentual na linha do código a $width', (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = Size(width, 6000)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final story = screenStories.singleWhere(
+          (story) => story.name == 'Visão geral, tela',
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CntTheme.dark(),
+            home: CatalogScope(
+              child: Scaffold(
+                body: Builder(builder: story.states.first.builder),
+              ),
+            ),
+          ),
+        );
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        final row = find
+            .ancestor(
+              of: find.textContaining('+1,20%', findRichText: true),
+              matching: find.byType(CntDataRow),
+            )
+            .first;
+        double middle(String text) => tester
+            .getCenter(
+              find
+                  .descendant(
+                    of: row,
+                    matching: find.textContaining(text, findRichText: true),
+                  )
+                  .first,
+            )
+            .dy;
+        expect(middle('+1,20%'), closeTo(middle('ABCD3'), 6));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+
     final arrow = find.byIcon(LucideIcons.chevronRight);
 
     testWidgets('tem lugar reservado, e o cabeçalho acompanha', (tester) async {

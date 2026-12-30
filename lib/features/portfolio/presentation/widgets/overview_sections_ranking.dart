@@ -241,7 +241,8 @@ class _MoverItemTile extends StatelessWidget {
       inset: CntSpace.x3,
       onTap: () => context.go(_positionPath(asset.ticker)),
       child: CntRecord(
-        minInlineWidth: 216,
+        // O lugar da seta sai da linha: o limite desce junto.
+        minInlineWidth: 218 - CntDataRow.arrowWidth,
         leading: CntAssetLogo(
           ticker: asset.ticker,
           brandCode: asset.brandCode,

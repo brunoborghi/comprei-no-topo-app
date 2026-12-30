@@ -277,7 +277,7 @@ class _CntContributionState extends State<CntContribution> {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: CntSpace.x1),
+      padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
       child: wide
           ? Row(
               spacing: CntSpace.x3,
