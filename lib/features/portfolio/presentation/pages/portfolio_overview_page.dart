@@ -36,6 +36,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -191,10 +192,12 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 state.status == PortfolioLoadStatus.failure) {
               return CntPageScaffold(
                 fill: true,
-                notice: CntOfflineNotice(onRetry: refresh),
                 status: CntPageStatus.error,
                 error: CntLoadFailure(
                   subject: 'a carteira',
+                  cause: ConnectionScope.offlineOf(context)
+                      ? 'Você está sem conexão.'
+                      : null,
                   size: CntStateSize.page,
                   onRetry: refresh,
                 ),
@@ -404,15 +407,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 );
                 return CntPageScaffold(
                   fill: true,
-                  notice: CntOfflineNotice(onRetry: refresh),
+                  notice: PortfolioReadNotice(failed: state.readFailed),
                   lead: [
-                    if (state.readFailed)
-                      CntLoadFailure(
-                        subject: 'a carteira',
-                        stale: true,
-                        staleSince: quotedAt,
-                        onRetry: refresh,
-                      ),
                     if (issues.isNotEmpty) OverviewReviewBanner(issues: issues),
                     if (!inShell)
                       Semantics(
