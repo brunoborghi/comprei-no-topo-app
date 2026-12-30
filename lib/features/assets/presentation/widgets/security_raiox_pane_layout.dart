@@ -26,11 +26,7 @@ extension _Layout on _SecurityRaioXPaneState {
     final checks = analysis.checklist, valuation = analysis.valuation;
     final dy = analysis.dy;
     final checklist =
-        !privatePosition &&
-            !widget.marketOnly &&
-            checks != null &&
-            valuation != null &&
-            dy != null
+        !widget.marketOnly && checks != null && valuation != null && dy != null
         ? _buildChecklist(asset, valuation, dy, checks)
         : null;
     final transactions = context
@@ -54,7 +50,12 @@ extension _Layout on _SecurityRaioXPaneState {
       report: report,
       masked: privatePosition,
       marketOnly: widget.marketOnly,
+      onRetry: () => _bloc.add(ProfileRequested(widget.asset)),
     );
+    // Sem preço, o cabeçalho já mostra a falha e a nova tentativa.
+    final outdated =
+        state.failure != null &&
+        (analysis.price != null || !asset.effectiveDisplayProfile.hasUnitPrice);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,11 +79,23 @@ extension _Layout on _SecurityRaioXPaneState {
               _SecurityHeader(
                 asset: asset,
                 price: analysis.price,
-                market: _marketProfile,
-                pending: _pending,
+                market: state.profile,
+                pending: state.loading,
+                failed: data.failed,
+                onRetry: data.onRetry,
                 marketOnly: widget.marketOnly,
                 checklist: checklist,
               ),
+              if (outdated)
+                CntNotice(
+                  type: CntNoticeType.warning,
+                  message: 'Não foi possível atualizar o perfil deste ativo.',
+                  action: CntButton.ghost(
+                    label: 'Tentar de novo',
+                    size: CntControlSize.sm,
+                    onPressed: data.onRetry,
+                  ),
+                ),
               _actions(context, asset),
               const CntDivider(),
               if (widget.marketOnly)
@@ -102,18 +115,10 @@ extension _Layout on _SecurityRaioXPaneState {
                   summit: !_hasLens(asset),
                   rangeShown: data.rangeShown,
                 ),
-              if (_failed)
-                CntNotice(
-                  type: CntNoticeType.warning,
-                  message: 'Não foi possível atualizar o perfil deste ativo.',
-                  action: CntButton.ghost(
-                    label: 'Tentar de novo',
-                    size: CntControlSize.sm,
-                    onPressed: () => _bloc.add(ProfileRequested(widget.asset)),
-                  ),
-                ),
               _RaioXBody(
                 data,
+                createStatements: widget.statements,
+                benchmark: widget.benchmark,
                 onDesiredYield: (dy) => _bloc.add(DesiredYieldChanged(dy)),
               ),
             ],
@@ -122,15 +127,27 @@ extension _Layout on _SecurityRaioXPaneState {
       ],
     );
 
+    final margin = widget.embedInDrawer
+        ? const EdgeInsets.only(bottom: CntSpace.x3)
+        : const EdgeInsets.all(CntSpace.x4);
     return PurchaseReadingHost(
       ticker: asset.ticker,
       transactions: transactions,
       listed: asset.effectiveDisplayProfile.hasLiveChart,
-      child: SingleChildScrollView(
-        padding: widget.embedInDrawer
-            ? const EdgeInsets.only(bottom: CntSpace.x3)
-            : const EdgeInsets.all(CntSpace.x4),
-        child: content,
+      load: widget.candles,
+      child: CustomScrollView(
+        slivers: [
+          CntNoticeSliver(
+            padding: margin.copyWith(
+              bottom: widget.embedInDrawer ? CntSpace.x3 : 0,
+            ),
+            child: CntOfflineNotice(onRetry: data.onRetry),
+          ),
+          SliverPadding(
+            padding: margin,
+            sliver: SliverToBoxAdapter(child: content),
+          ),
+        ],
       ),
     );
   }
@@ -227,6 +244,8 @@ class _SecurityHeader extends StatelessWidget {
     required this.price,
     required this.market,
     required this.pending,
+    required this.failed,
+    required this.onRetry,
     required this.marketOnly,
     required this.checklist,
   });
@@ -234,7 +253,10 @@ class _SecurityHeader extends StatelessWidget {
   final PortfolioAssetEntity asset;
   final double? price;
   final DynamicAssetProfileEntity? market;
-  final bool pending, marketOnly;
+
+  /// Sem [market]: a consulta está em curso ou falhou.
+  final bool pending, failed, marketOnly;
+  final VoidCallback onRetry;
   final _ChecklistResult? checklist;
 
   @override
@@ -244,6 +266,7 @@ class _SecurityHeader extends StatelessWidget {
     final market = this.market, checklist = this.checklist;
     final daily = asset.dailyChangePct;
     final low = market?.fiftyTwoWeekLow, high = market?.fiftyTwoWeekHigh;
+    final ranged = low != null && high != null && low < high;
     final trend = market?.sparkline ?? const <double>[];
     final lens = _hasLens(asset);
     final identity = CntAssetCell(
@@ -264,7 +287,9 @@ class _SecurityHeader extends StatelessWidget {
         CntBadge(
           'Nota ${checklist.score} · ${checklist.label}',
           tone: checklist.tone,
-        ),
+        )
+      else if (profile.hasScore && pending && !marketOnly)
+        const CntSkeleton(width: _scoreWidth, height: CntSpace.x6),
       if (profile.hasDividends && asset.dy12m != null)
         CntBadge(
           'DY ${CntFormat.percent(asset.dy12m!)}',
@@ -313,7 +338,13 @@ class _SecurityHeader extends StatelessWidget {
             );
           },
         ),
-        if (profile.hasUnitPrice)
+        if (profile.hasUnitPrice && price == null && failed)
+          CntLoadFailure(
+            subject: 'o preço',
+            size: CntStateSize.inline,
+            onRetry: onRetry,
+          )
+        else if (profile.hasUnitPrice)
           Wrap(
             spacing: CntSpace.x3,
             runSpacing: CntSpace.x1,
@@ -325,6 +356,7 @@ class _SecurityHeader extends StatelessWidget {
                 currency: _currencyOf(asset),
                 masked: false,
                 rolling: true,
+                loading: pending && price == null,
               ),
               ?change,
               ?_freshness(),
@@ -333,13 +365,14 @@ class _SecurityHeader extends StatelessWidget {
         else
           ?_freshness(),
         Wrap(spacing: CntSpace.x2, runSpacing: CntSpace.x2, children: badges),
-        if (low != null && high != null && low < high)
+        if (ranged || (pending && profile.hasLiveChart))
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x1,
             children: [
               Text('Faixa de 52 semanas', style: t.label),
               CntRangeBar(
+                loading: !ranged,
                 value: price,
                 min: low,
                 max: high,
@@ -357,11 +390,23 @@ class _SecurityHeader extends StatelessWidget {
     );
   }
 
+  /// Largura do selo da nota enquanto o perfil não chega.
+  static const _scoreWidth = 120.0;
+
+  /// `pricingLabel` termina na moeda do saldo, sempre o real. Aqui o texto fica
+  /// ao lado do preço, que pode estar em dólar.
+  String get _priceLabel {
+    final label = asset.pricingLabel, code = CurrencyCode.brl.code;
+    return asset.currency == CurrencyCode.brl || !label.endsWith(code)
+        ? label
+        : label.substring(0, label.length - code.length) + asset.currency.code;
+  }
+
   /// O horário acompanha o preço mostrado: o da avaliação da carteira ou, sem
   /// ela, o do perfil de mercado.
   CntFreshness? _freshness() {
     if (!marketOnly && asset.pricing != null) {
-      return CntFreshness.delayed(asset.pricingLabel);
+      return CntFreshness.delayed(_priceLabel);
     }
     final market = this.market;
     if (market == null || !market.priceAvailable || market.price != price) {

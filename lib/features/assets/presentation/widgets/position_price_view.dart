@@ -164,7 +164,7 @@ class _PositionPriceViewState extends State<PositionPriceView> {
         PortfolioRiskMetrics.sharpeReading,
       ),
       CntMetric(
-        label: 'Drawdown máximo',
+        term: CntTerm.quedaMaximaMensal,
         value: water == null
             ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
             : Text(CntFormat.percent(-water.worst, decimals: 1)),
@@ -181,16 +181,22 @@ class _PositionPriceViewState extends State<PositionPriceView> {
   @override
   Widget build(BuildContext context) {
     final asset = widget.asset;
-    final candles = [
-      if (asset.effectiveDisplayProfile.hasLiveChart)
-        PositionCandles(ticker: asset.ticker, owned: !widget.marketOnly),
-    ];
     final closed = closedMonths(_months).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x6,
       children: [
-        ...candles,
+        if (asset.effectiveDisplayProfile.hasLiveChart)
+          PositionCandles(ticker: asset.ticker, owned: !widget.marketOnly)
+        else
+          CntEmptyState(
+            kind: CntEmptyKind.unavailable,
+            size: widget.marketOnly
+                ? CntStateSize.section
+                : CntStateSize.inline,
+            title: 'Sem gráfico ao vivo deste ativo',
+            message: 'O mercado não fornece preços diários para ele.',
+          ),
         if (!widget.marketOnly) ...[
           if (_firstPurchase != null)
             PositionSummit.purchases(

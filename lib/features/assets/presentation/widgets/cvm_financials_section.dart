@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -176,9 +177,9 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
   /// Os números do relatório, sem limite de bom ou ruim.
   Widget _quality(BuildContext context, CvmFinancialsEntity? data) {
     final ratios = data?.ratios;
-    CntMetric metric(String label, double? value, {bool multiple = false}) =>
+    CntMetric metric(CntTerm term, double? value, {bool multiple = false}) =>
         CntMetric(
-          label: label,
+          term: term,
           tone: CntCardTone.inset,
           value: data == null
               ? null
@@ -193,16 +194,16 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
         CntStatStrip(
           minItemWidth: 136,
           children: [
-            metric('ROE', ratios?.roePct),
-            metric('ROIC', ratios?.roicPct),
-            metric('Margem líquida', ratios?.netMarginPct),
+            metric(CntTerm.retornoPatrimonio, ratios?.roePct),
+            metric(CntTerm.retornoCapital, ratios?.roicPct),
+            metric(CntTerm.margemLiquida, ratios?.netMarginPct),
             metric(
-              'Dívida líquida / EBITDA',
+              CntTerm.dividaSobreEbitda,
               ratios?.netDebtToEbitda,
               multiple: true,
             ),
             metric(
-              'Liquidez corrente',
+              CntTerm.liquidezCorrente,
               ratios?.currentLiquidity,
               multiple: true,
             ),
