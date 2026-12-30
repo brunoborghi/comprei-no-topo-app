@@ -191,7 +191,7 @@ void main() {
       final answer = tester
           .widget<FireAnswerPanel>(find.byType(FireAnswerPanel))
           .answer!;
-      final year = answer.verdict.$2!;
+      final year = answer.brief;
       final told = RegExp(
         '${RegExp.escape(CntFormat.brlWords(answer.neededBrl))}|$year|'
         r'R\$\s?[0-9]|chega lá|já chegou|A meta|Patrimônio alvo: [^v]|'

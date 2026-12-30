@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -90,7 +91,15 @@ void main() {
         tester.widget<CntDriftChart>(find.byType(CntDriftChart)).title,
         'Desvio da meta por classe',
       );
-      expect(find.text('Patrimônio'), findsNothing);
+      // Só o gráfico da queda diz "Patrimônio".
+      expect(
+        find.descendant(
+          of: find.byType(CntSummitChart),
+          matching: find.text('Patrimônio'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Patrimônio'), findsOneWidget);
       // A tabela de amostras vem fechada, na linha de baixo.
       expect(find.text('Classe ou ativo'), findsNothing);
       await tester.tap(find.text('Amostras por classe e ativo'));

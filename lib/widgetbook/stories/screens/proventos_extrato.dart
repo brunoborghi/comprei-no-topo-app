@@ -57,6 +57,7 @@ const proventosExtratoScreens = <ScreenStory>[
   ]),
   ScreenStory('Extrato', [
     ScreenState('Pronto', _statementReady),
+    ScreenState('Com filtro', _statementFiltered),
     ScreenState('Carregando', _statementLoading),
     ScreenState('Vazio', _statementEmpty),
     ScreenState('Falha', _statementFailed),
@@ -121,6 +122,11 @@ Widget _mapOffline(BuildContext _) => const DividendsSample(
 
 Widget _statementReady(BuildContext _) =>
     const DividendsSample(DividendsSampleView.statement);
+Widget _statementFiltered(BuildContext _) => const DividendsSample(
+  DividendsSampleView.statement,
+  DividendsSampleState.ready,
+  'ITUB4',
+);
 Widget _statementLoading(BuildContext _) => const DividendsSample(
   DividendsSampleView.statement,
   DividendsSampleState.loading,
@@ -166,11 +172,17 @@ enum DividendsSampleState {
 
 /// A página de verdade com uma carteira fictícia, sem rede.
 class DividendsSample extends StatefulWidget {
-  const DividendsSample(this.view, [this.state = DividendsSampleState.ready])
-    : super(key: null);
+  const DividendsSample(
+    this.view, [
+    this.state = DividendsSampleState.ready,
+    this.search,
+  ]) : super(key: null);
 
   final DividendsSampleView view;
   final DividendsSampleState state;
+
+  /// A busca com que o Extrato abre.
+  final String? search;
 
   @override
   State<DividendsSample> createState() => _DividendsSampleState();
@@ -240,6 +252,7 @@ class _DividendsSampleState extends State<DividendsSample> {
         signal: FixedConnection(offline: widget.state.isOffline),
         child: DividendsLedgerPage(
           openLedger: widget.view == DividendsSampleView.statement,
+          initialSearch: widget.search,
           showMap: widget.view == DividendsSampleView.map,
           history: () => _history,
         ),

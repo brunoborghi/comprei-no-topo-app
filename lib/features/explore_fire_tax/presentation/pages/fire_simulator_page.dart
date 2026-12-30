@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -27,6 +29,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
@@ -334,6 +337,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
       simulated: _manual,
     );
 
+    final paths = CntPathList.optional(context, [
+      ?incomeStepPath(CntJourneySignals.missingToNextStepOf(context)),
+    ]);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -380,7 +387,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 Semantics(
                   header: true,
                   child: Text(
-                    'Independência financeira',
+                    CntTerm.independenciaFinanceira.label,
                     style: context.cntText.pageTitle,
                   ),
                 ),
@@ -410,6 +417,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               ),
               const SizedBox(height: CntSpace.x6),
               FireKpiStrip(years: _years, data: loading ? null : outcome.kpis),
+              if (paths != null && !loading) ...[
+                const SizedBox(height: CntSpace.x6),
+                paths,
+              ],
               const CntDivider(gap: CntSpace.x8),
               if (wide)
                 CntEqualHeightRow(

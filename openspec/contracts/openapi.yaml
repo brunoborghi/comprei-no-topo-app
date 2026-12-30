@@ -3314,7 +3314,7 @@ components:
         name: { type: string }
         exchange: { type: string }
         quoteType: { type: string }
-        assetClass: { type: string }
+        assetClass: { type: string, description: 'Classe da carteira. FI-Infra, FI-Agro, FIP e FIDC negociados em bolsa vêm como `Fundos Listados`; FII continua `FIIs` e ETF, `ETFs`' }
         currency: { type: string, enum: [BRL, USD] }
         sector: { type: string }
         price: { type: [number, 'null'] }
@@ -3344,7 +3344,7 @@ components:
       properties:
         ticker: { type: string }
         name: { type: string }
-        assetClass: { type: string }
+        assetClass: { type: string, description: 'Classe da carteira. FI-Infra, FI-Agro, FIP e FIDC negociados em bolsa vêm como `Fundos Listados`; FII continua `FIIs` e ETF, `ETFs`' }
         sector: { type: string }
         exchange: { type: string }
         currency: { type: string, enum: [BRL, USD] }

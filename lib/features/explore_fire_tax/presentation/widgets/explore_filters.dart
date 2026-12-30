@@ -188,6 +188,7 @@ class ExploreFilters extends StatelessWidget {
               null,
               AssetClass.acoesBr,
               AssetClass.fiis,
+              AssetClass.fundosListados,
               AssetClass.stocksEua,
             ])
               CntFilterChip(

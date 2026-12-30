@@ -168,6 +168,18 @@ List<PurchaseCrossing> readCrossings(
   return List.unmodifiable(crossings);
 }
 
+/// Há quantos dias dura a compra em travessia mais antiga. Nulo sem nenhuma.
+int? oldestCrossingDays(Iterable<PurchaseCrossing> crossings) {
+  int? oldest;
+  for (final crossing in crossings) {
+    if (crossing.status == CrossingStatus.crossing &&
+        (oldest == null || crossing.days > oldest)) {
+      oldest = crossing.days;
+    }
+  }
+  return oldest;
+}
+
 /// As quedas que um ativo atravessou com posição em carteira. Só as que já
 /// voltaram ao pico: uma queda aberta não conta nada. Zerar a posição encerra a
 /// queda em andamento, e a compra seguinte começa outro pico.

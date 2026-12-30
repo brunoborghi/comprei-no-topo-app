@@ -158,6 +158,22 @@ final class AssetDisplayProfileEntity extends Equatable {
         hasLiveChart: true,
         tabs: ['valuation', 'fii_raiox', 'dividends_statement'],
       ),
+      // O perfil de FII sem a aba de vacância, imóveis e FFO.
+      AssetClass.fundosListados => const AssetDisplayProfileEntity(
+        profileKind: 'fii',
+        hasUnitPrice: true,
+        hasQuantity: true,
+        hasAvgPrice: true,
+        hasDailyChange: true,
+        hasGrossAndNetYield: false,
+        hasScore: true,
+        hasValuation: true,
+        hasMultiples: true,
+        hasDividends: true,
+        hasAiAnalysis: true,
+        hasLiveChart: true,
+        tabs: ['valuation', 'dividends_statement'],
+      ),
       AssetClass.stocksEua ||
       AssetClass.bdrs => const AssetDisplayProfileEntity(
         profileKind: 'equities_intl',

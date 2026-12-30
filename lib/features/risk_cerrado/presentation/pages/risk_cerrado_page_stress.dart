@@ -339,7 +339,7 @@ class _StressTestCard extends StatelessWidget {
               Text(
                 fixed
                     ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'
-                    : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
+                    : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, fundos listados, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
                 style: t.label,
               ),
             ],

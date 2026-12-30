@@ -336,7 +336,8 @@ final class DividendLedgerService {
         if (!total.isFinite) continue;
         final txType = ev.kind == CorporateEventKind.jcp
             ? TransactionType.jcp
-            : (assetClass == AssetClass.fiis
+            : (assetClass == AssetClass.fiis ||
+                      assetClass == AssetClass.fundosListados
                   ? TransactionType.rendimento
                   : TransactionType.dividendo);
 

@@ -36,6 +36,8 @@ final class QueryExploreCatalog {
     final market = ExploreListings.marketFor(assetClass);
     final search = query.trim();
     final size = limit.clamp(1, 60);
+    final filtered = ExploreListings.filteredHere(assetClass);
+    var reads = 0;
     while (!read.cancelled) {
       try {
         final result = await _market.fetchCatalog(
@@ -64,7 +66,9 @@ final class QueryExploreCatalog {
         }
         final now = DateTime.now().toUtc();
         items.addAll(
-          data.items.map((item) => ExploreListings.fromCatalog(item, now)),
+          data.items
+              .map((item) => ExploreListings.fromCatalog(item, now))
+              .where((item) => !filtered || item.assetClass == assetClass),
         );
         if (data.sectors.isNotEmpty) sectors = data.sectors;
         if (status.isEmpty &&
@@ -75,10 +79,19 @@ final class QueryExploreCatalog {
           page++;
           continue;
         }
+        // Uma página inteira pode não ter nenhum ativo da classe.
+        if (filtered &&
+            status == 'continue' &&
+            items.length < size &&
+            ++reads < 25) {
+          page++;
+          cursor = data.nextCursor;
+          continue;
+        }
         return Success((
           items: List<ScreenerSecurityEntity>.unmodifiable(items),
           sectors: List<String>.unmodifiable(sectors),
-          total: data.totalCount,
+          total: filtered ? items.length : data.totalCount,
           unknown: data.unknownCount,
           status: status.isEmpty && data.totalCount > 1500 ? 'partial' : status,
           next: status == 'continue' ? data.nextCursor : null,

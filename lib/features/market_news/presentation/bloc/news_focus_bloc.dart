@@ -65,6 +65,7 @@ final class NewsFocusState extends Equatable {
     this.portfolioTickers = const [],
     this.allNews = const [],
     this.visibleNews = const [],
+    this.portfolioNewsCount = 0,
     this.onlyPortfolio = false,
     this.focusIndicators = const [],
     this.focusPending = false,
@@ -84,6 +85,9 @@ final class NewsFocusState extends Equatable {
   final List<String> portfolioTickers;
   final List<NewsItemEntity> allNews;
   final List<NewsItemEntity> visibleNews;
+
+  /// Quantas de [allNews] citam um ativo da carteira, com ou sem filtro.
+  final int portfolioNewsCount;
   final bool onlyPortfolio;
   final List<FocusIndicatorEntity> focusIndicators;
   final bool focusPending, focusFailed;
@@ -102,6 +106,7 @@ final class NewsFocusState extends Equatable {
     portfolioTickers,
     allNews,
     visibleNews,
+    portfolioNewsCount,
     onlyPortfolio,
     focusIndicators,
     focusPending,
@@ -163,13 +168,15 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     final selected = category == null
         ? state.selectedEventCategory
         : category.category;
+    final aboutPortfolio = _aboutPortfolio(articles, tickers);
     return NewsFocusState(
       portfolioTickers: tickers,
       status: status ?? state.status,
       errorMessage: status == null ? state.errorMessage : error,
       allNews: articles,
       onlyPortfolio: mine,
-      visibleNews: _filterNews(articles, tickers, mine),
+      visibleNews: mine ? aboutPortfolio : articles,
+      portfolioNewsCount: aboutPortfolio.length,
       allEvents: calendar,
       calendarOnlyPortfolio: owned,
       selectedEventCategory: selected,
@@ -284,12 +291,10 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     return super.close();
   }
 
-  List<NewsItemEntity> _filterNews(
+  List<NewsItemEntity> _aboutPortfolio(
     List<NewsItemEntity> items,
     List<String> ownedTickers,
-    bool onlyPortfolio,
   ) {
-    if (!onlyPortfolio) return items;
     final owned = ownedTickers.map(_symbol).toSet();
     return items
         .where(

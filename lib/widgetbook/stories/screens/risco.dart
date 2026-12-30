@@ -29,6 +29,8 @@ import 'package:material_ui/material_ui.dart';
 const riscoScreens = <ScreenStory>[
   ScreenStory('Risco e metas', [
     ScreenState('Pronto', _ready),
+    ScreenState('Queda sem série do patrimônio', _noSeries),
+    ScreenState('Nenhuma queda', _noFall),
     ScreenState('Metas', _targets),
     ScreenState('Carregando', _loading),
     ScreenState('Carteira vazia', _empty),
@@ -46,6 +48,9 @@ const riscoScreens = <ScreenStory>[
 ];
 
 Widget _ready(BuildContext _) => const CatalogRiskPage();
+Widget _noSeries(BuildContext _) =>
+    const CatalogRiskPage(fall: CatalogFall.datesOnly);
+Widget _noFall(BuildContext _) => const CatalogRiskPage(fall: CatalogFall.none);
 Widget _targets(BuildContext _) => const CatalogRiskPage(openTargets: true);
 Widget _loading(BuildContext _) =>
     const CatalogRiskPage(at: CatalogRiskState.loading);
@@ -79,6 +84,9 @@ enum CatalogRiskState { ready, loading, empty, closed, failure, stale }
 
 enum CatalogNotes { confirmed, unavailable, legacy, loading }
 
+/// A maior queda: com a linha do patrimônio, só com as datas ou nenhuma.
+enum CatalogFall { line, datesOnly, none }
+
 /// A página real, com uma carteira fictícia que não sai do catálogo.
 class CatalogRiskPage extends StatefulWidget {
   const CatalogRiskPage({
@@ -87,10 +95,12 @@ class CatalogRiskPage extends StatefulWidget {
     this.notes = CatalogNotes.confirmed,
     this.openTargets = false,
     this.editing = false,
+    this.fall = CatalogFall.line,
   });
 
   final CatalogRiskState at;
   final CatalogNotes notes;
+  final CatalogFall fall;
   final bool openTargets;
 
   /// Uma nota já mudou: as ações ficam no rodapé da aba "Notas por ativo".
@@ -101,7 +111,7 @@ class CatalogRiskPage extends StatefulWidget {
 }
 
 class _CatalogRiskPageState extends State<CatalogRiskPage> {
-  late final _portfolio = _CatalogPortfolio(_stateOf(widget.at));
+  late final _portfolio = _CatalogPortfolio(_stateOf(widget.at, widget.fall));
 
   @override
   void initState() {
@@ -179,9 +189,27 @@ class _CatalogNotes implements CerradoNotesRepository {
   }) async => Success({...baseline, ...changes});
 }
 
+/// O saldo de cada fim de mês, com a queda de fevereiro a abril.
+const _closings = [
+  ('2025-10', 351200.0),
+  ('2025-11', 362800.0),
+  ('2025-12', 374500.0),
+  ('2026-01', 389100.0),
+  ('2026-02', 396400.0),
+  ('2026-03', 377900.0),
+  ('2026-04', 361300.0),
+  ('2026-05', 372600.0),
+  ('2026-06', 381900.0),
+  ('2026-07', 390700.0),
+  ('2026-08', 398200.0),
+  ('2026-09', 407500.0),
+  ('2026-10', 415900.0),
+  ('2026-11', 422300.0),
+];
+
 const _notes = {'ITSA4': 9, 'XPML11': 7, 'AAPL34': 4, 'BTC': 2};
 
-PortfolioState _stateOf(CatalogRiskState at) {
+PortfolioState _stateOf(CatalogRiskState at, CatalogFall fall) {
   final read = DateTime(2026, 12, 23, 14, 7);
   if (at == CatalogRiskState.loading) {
     return const PortfolioState(
@@ -211,7 +239,18 @@ PortfolioState _stateOf(CatalogRiskState at) {
         ),
       ],
     ),
-    _ => _snapshot,
+    _ => switch (fall) {
+      CatalogFall.line => _snapshotWith(history: _history, fall: _fall),
+      CatalogFall.datesOnly => _snapshotWith(fall: _fall),
+      CatalogFall.none => _snapshotWith(
+        history: _history,
+        fall: MaxDrawdown(
+          pct: 0,
+          peakDate: DateTime(2026, 11, 30),
+          troughDate: DateTime(2026, 11, 30),
+        ),
+      ),
+    },
   };
   return PortfolioState(
     ownerId: 'catalogo',
@@ -238,9 +277,34 @@ const _positions = [
   ('PREV MULTI', '', AssetClass.previdenciaOutros, 12860.42),
 ];
 
+/// Só classe em carteira tem amostra e par de correlação.
+final _held = [
+  for (final cls in AssetClass.values)
+    if (_positions.any((position) => position.$3 == cls)) cls,
+];
+
 RiskMetric _metric(double value) => RiskMetric(n: 36, value: value);
 
-final _snapshot = PortfolioSnapshot(
+final _history = [
+  for (final (month, wealth) in _closings)
+    MonthlyWealthPointEntity(
+      month: month,
+      label: month,
+      investedBrl: wealth * .85,
+      wealthBrl: wealth,
+    ),
+];
+
+final _fall = MaxDrawdown(
+  pct: 9.1,
+  peakDate: DateTime(2026, 2, 3),
+  troughDate: DateTime(2026, 4, 7),
+);
+
+PortfolioSnapshot _snapshotWith({
+  required MaxDrawdown fall,
+  List<MonthlyWealthPointEntity> history = const [],
+}) => PortfolioSnapshot(
   assets: [
     for (final (ticker, name, kind, balance) in _positions)
       PortfolioAssetEntity(
@@ -261,11 +325,8 @@ final _snapshot = PortfolioSnapshot(
         updatedAt: DateTime(2026, 12, 23),
       ),
   ],
-  maxDrawdown: MaxDrawdown(
-    pct: 9.1,
-    peakDate: DateTime(2026, 2, 3),
-    troughDate: DateTime(2026, 4, 7),
-  ),
+  consolidatedHistory: history,
+  maxDrawdown: fall,
   returnReport: ReturnReport(
     management: const ManagementReport.empty(),
     legacy: false,
@@ -280,7 +341,7 @@ final _snapshot = PortfolioSnapshot(
         volatility: _metric(14.2),
       ),
       rows: [
-        for (final (i, cls) in AssetClass.values.indexed)
+        for (final (i, cls) in _held.indexed)
           RiskRow(
             scope: 'class',
             key: cls.label,
@@ -299,8 +360,8 @@ final _snapshot = PortfolioSnapshot(
           ),
       ],
       pairs: [
-        for (final (i, a) in AssetClass.values.indexed)
-          for (final (j, b) in AssetClass.values.indexed)
+        for (final (i, a) in _held.indexed)
+          for (final (j, b) in _held.indexed)
             if (j > i)
               RiskPair(
                 scope: 'class',

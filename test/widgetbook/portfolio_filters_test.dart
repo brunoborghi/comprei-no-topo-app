@@ -2,6 +2,7 @@ import 'rapid_search_checks.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,7 +39,7 @@ void main() {
           }
 
           final (choice, total, count) = switch (area) {
-            FilterArea.assets => ('FIIs', 9, 1),
+            FilterArea.assets => ('FIIs', AssetClass.values.length, 1),
             FilterArea.news => ('Somente minha carteira', 4, 2),
             FilterArea.ledger => ('Renda', 3, 1),
             FilterArea.calendar => ('Somente minha carteira', 5, 4),

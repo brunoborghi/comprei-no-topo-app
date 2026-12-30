@@ -422,7 +422,12 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         extra: {'expectedOwnerId': owner, 'skipAutomaticRetry': true},
       ),
       data: {
-        'classTargets': {for (final e in targets.entries) e.key.label: e.value},
+        // Uma API anterior à classe recusa o pedido que a traz.
+        'classTargets': {
+          for (final e in targets.entries)
+            if (e.key != AssetClass.fundosListados || e.value > 0)
+              e.key.label: e.value,
+        },
       },
     );
     final data = response.data;
@@ -430,11 +435,16 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     if (data?['updated'] != true ||
         data?['targetRevision'] != revision + 1 ||
         raw is! Map ||
-        raw.length != AssetClass.values.length) {
+        raw.length !=
+            AssetClass.values.length -
+                (raw.containsKey(AssetClass.fundosListados.label) ? 0 : 1)) {
       throw const FormatException();
     }
     final result = {
-      for (final c in AssetClass.values) c: (raw[c.label] as num).toDouble(),
+      for (final c in AssetClass.values)
+        c: c == AssetClass.fundosListados && !raw.containsKey(c.label)
+            ? 0.0
+            : (raw[c.label] as num).toDouble(),
     };
     if (result.values.any((v) => targetUnits(v) == null) ||
         result.values.fold<int>(0, (sum, v) => sum + targetUnits(v)!) !=

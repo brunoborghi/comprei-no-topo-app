@@ -3,6 +3,9 @@ enum AssetClass {
   acoesBr('Ações BR'),
   fiis('FIIs'),
   etfs('ETFs'),
+
+  /// FI-Infra, Fiagro, FIP e FIDC negociados em bolsa.
+  fundosListados('Fundos Listados'),
   bdrs('BDRs'),
   stocksEua('Stocks EUA'),
   cripto('Cripto'),
@@ -28,6 +31,12 @@ enum AssetClass {
       'fii' ||
       'fundos imobiliários' ||
       'fundos imobiliarios' => AssetClass.fiis,
+      'fundo listado' ||
+      'fi-infra' ||
+      'fi-agro' ||
+      'fiagro' ||
+      'fip' ||
+      'fidc' => AssetClass.fundosListados,
       'bdrs' || 'bdr' => AssetClass.bdrs,
       'stocks eua' ||
       'stocks' ||

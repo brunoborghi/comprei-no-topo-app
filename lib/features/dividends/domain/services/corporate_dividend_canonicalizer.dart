@@ -2,7 +2,8 @@ import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
 /// Client-side fallback matching the BFF cash-event identity:
-/// FIIs collapse to one rendimento per competence month (`paymentDate` or `exDate`).
+/// FIIs collapse to one rendimento per competence month (`paymentDate` or
+/// `exDate`), and so do the listed funds, that follow their rule.
 /// Source rank: `b3` > `brapi` > `yahoo` > `cvm`.
 final class CorporateDividendCanonicalizer {
   const CorporateDividendCanonicalizer();
@@ -11,7 +12,10 @@ final class CorporateDividendCanonicalizer {
     required List<CorporateEventEntity> events,
     required AssetClass assetClass,
   }) {
-    if (assetClass != AssetClass.fiis) return events;
+    if (assetClass != AssetClass.fiis &&
+        assetClass != AssetClass.fundosListados) {
+      return events;
+    }
 
     final kept = <CorporateEventEntity>[];
     final fiiCash = <String, CorporateEventEntity>{};

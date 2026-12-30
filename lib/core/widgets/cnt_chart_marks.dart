@@ -107,6 +107,9 @@ void paintAreaPattern(
     case CntAreaPattern.crossed:
       rows();
       columns();
+    case CntAreaPattern.diamond:
+      _diagonals(canvas, area, mark, step);
+      _diagonals(canvas, area, mark, step, down: true);
     case CntAreaPattern.dots:
       for (var y = first(area.top); y < area.bottom; y += step) {
         for (var x = first(area.left); x < area.right; x += step) {
