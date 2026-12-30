@@ -26,6 +26,7 @@ extension IssueSummary on IssueKind {
     IssueKind.contract ||
     IssueKind.terms ||
     IssueKind.maturity ||
+    IssueKind.planQuote ||
     IssueKind.rdb => CntFormat.plural(count, 'posição', 'posições'),
     _ => CntFormat.plural(count, 'registro', 'registros'),
   };

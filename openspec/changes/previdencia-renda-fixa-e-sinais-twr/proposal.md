@@ -10,21 +10,21 @@ A API passou a ler o extrato do plano de previdência, a avaliar renda fixa pelo
 
 | Item | Estado no app | Onde está o delta |
 |---|---|---|
-| `POST /api/v1/portfolio/statements/preview` | Só na captura; lacuna no `openapi.yaml` | `api.md` 1 e 2 |
+| `POST /api/v1/portfolio/statements/preview` | Entregue: contrato, dados e tela | `api.md` 1 e 2 |
 | `POST /api/v1/portfolio/statements/import` | Idem | `api.md` 1 e 2 |
 | `POST /api/v1/portfolio/statements/migrations/{id}/revert` | Idem | `api.md` 1 e 2 |
 | `iof`, `maturity`, `liquidity`, `payments` em `CreateCustomProduct` e na leitura | Só na captura; o app ignora na leitura e não envia | `api.md` 3 |
 | `409` do cadastro também para contrato inválido | `openapi.yaml` diz `400` para "produto inválido" | `api.md` 3 |
 | Tipo `Amortização` em `POST /transactions` | Ausente no `openapi.yaml` e no `firestore-contract.json` | `api.md` 4 |
 | Tipos `Desdobramento`, `Grupamento`, `Bonificação` e grupos `Conversão`, `Evento corporativo` | Lacuna anterior do `firestore-contract.json` | `api.md` 4 |
-| `pricing.method` `plan_quote` e `bank_statement`; `pricing.reason` `missing_quote` | Texto livre, sem significado descrito | `api.md` 5 |
+| `pricing.method` `plan_quote` e `bank_statement`; `pricing.reason` `missing_quote` | Lidos e com texto próprio na tela; falta descrever no `openapi.yaml` | `api.md` 5 |
 | `planQuotes` e `planMigrations` em `deletedCounts`, `counts` e `progress` | Mapa livre; `deletedCounts` nem aparece no `openapi.yaml` | `api.md` 6 |
-| Ações `plan_statement` e `plan_revert` no recibo | Fora do enum de `OperationReceipt.action` | `api.md` 2 |
+| Ações `plan_statement` e `plan_revert` no recibo | Entregue | `api.md` 2 |
 | `409` da importação por linha de `Amortização` indevida | O app deixava toda amortização fora do arquivo | `api.md` 4 |
 | `fixedIncome.payments` e `payment` no relatório fiscal: IR e IOF estimados do que o contrato paga | Ignorados na leitura | `api.md` 5 |
 | `liquidityNotices` em `GET /portfolio` | Ignorado na leitura | `api.md` 5 |
 | `neutralScope`, `fixedIncomeSource`, `deferredFixedIncome`, `neutralEstimate`, `neutralSignals` | O app lê e exige os nomes com `rdb`, que continuam publicados | `api.md` 7 |
-| `403 ACCESS_REVOKED` e `503 IDENTITY_UNAVAILABLE` na gravação e na reversão do extrato | Já tratados para qualquer rota; faltam no `openapi.yaml` | `api.md` 8 |
+| `403 ACCESS_REVOKED` e `503 IDENTITY_UNAVAILABLE` na gravação e na reversão do extrato | Tratados e no `openapi.yaml` nessas duas rotas; faltam nas demais | `api.md` 8 |
 | `503` no lugar de `500` em transação disputada | Já tratado; falta no `openapi.yaml` | `api.md` 8 |
 | Sinais `contract_curve`, `curve_conflict`, `curve_excess_redemption`, `estimated_ipca`, `bank_statement`, `monthly_quote` | Mapa livre; só `bank_statement` tem texto | `api.md` 7 |
 
@@ -34,11 +34,11 @@ A API passou a ler o extrato do plano de previdência, a avaliar renda fixa pelo
 2. **Onda 1:** contrato publicado no app.
 3. **Onda 2:** domínio e dados, com textos dos sinais, aviso de liquidez, pagamentos e nomes neutros, sem tela nova.
 4. **Onda 3:** contrato de renda fixa no cadastro, lançamento de amortização, imposto estimado dos pagamentos e aviso de liquidez.
-5. **Onda 4:** extrato do plano: prévia, gravação, migração e reversão.
+5. **Onda 4 (entregue antes das ondas 2 e 3):** extrato do plano: prévia, gravação, migração e reversão, com a parte de contrato e de dados de que ela depende. A entrega não toca em produto, sinais do retorno nem renda fixa.
 
 ## O que não muda
 
-Nenhuma tela nesta entrega. `openapi.yaml`, `firestore-contract.json` e o inventário não mudam agora: como nas propostas anteriores, o contrato muda na onda que o implementa. O app não calcula cota, curva, IOF nem IR; mostra o que a API declara.
+Na Onda 0, nenhuma tela. O contrato muda na onda que o implementa: com o extrato, mudaram o `openapi.yaml` e o inventário; o `firestore-contract.json` ainda não. O app não calcula cota, curva, IOF nem IR; mostra o que a API declara.
 
 Ficam fora de escopo campos que só existem no desenho da API (`contributionOrigin`, `planId` na posição, `pending_quote`, `statement_stale`).
 
@@ -50,4 +50,4 @@ Ficam fora de escopo campos que só existem no desenho da API (`contributionOrig
 - **Tipo desconhecido vira `Compra`.** `TransactionType.fromContract` mantém essa regra para qualquer outro valor. Se a API criar mais um tipo, o erro volta. A tarefa 2.6 propõe um tipo `desconhecido`.
 - **Backup do app perde o contrato.** O JSON exportado pelo app não leva `iof`, `maturity`, `liquidity` e `payments` até a tarefa 2.1. O livro na API não é afetado: o app só cria produto, nunca regrava um existente.
 - **Regime de IR padrão.** O cadastro envia `Regressivo` se a pessoa não escolher, e a API agora lê esse campo. Um título isento cadastrado com o padrão pode ganhar IR estimado. Ver a dúvida 7 de `design.md`.
-- **Reversão depende do identificador.** Não há rota que liste migrações. Ver D4 em `design.md`.
+- **Reversão depende do identificador.** Não há rota que liste migrações. Quem limpar os dados do app ou trocar de aparelho não consegue desfazer por ele. Ver D4 em `design.md`.

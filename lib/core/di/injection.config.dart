@@ -63,6 +63,10 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/
     as _i278;
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart'
     as _i215;
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/plan_revert_bloc.dart'
+    as _i484;
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/plan_statement_bloc.dart'
+    as _i94;
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart'
     as _i969;
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart'
@@ -175,14 +179,22 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/marke
     as _i189;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart'
     as _i1023;
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/plan_statement_api.dart'
+    as _i1052;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
     as _i941;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_daily_attempts.dart'
     as _i325;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart'
     as _i312;
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart'
+    as _i328;
+import 'package:comprei_no_topo_app/features/portfolio/data/repositories/plan_statement_repository_impl.dart'
+    as _i97;
 import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart'
     as _i227;
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/plan_statement_repository.dart'
+    as _i749;
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
     as _i15;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart'
@@ -388,9 +400,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1023.NewsFocusBloc>(
       () => _i1023.NewsFocusBloc(gh<_i277.LiveMarketRepository>()),
     );
-    gh.lazySingleton<_i941.PortfolioApiDataSource>(
-      () => _i941.PortfolioApiDataSourceImpl(gh<_i361.Dio>()),
-    );
     gh.lazySingleton<_i36.PriceAlertsBloc>(
       () => _i36.PriceAlertsBloc(
         gh<_i277.LiveMarketRepository>(),
@@ -410,8 +419,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i59.FirebaseAuth>(),
       ),
     );
+    gh.lazySingleton<_i328.PortfolioOperations>(
+      () => _i328.PortfolioOperations(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i1065.ApiHealthProbe>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i941.PortfolioApiDataSource>(
+      () => _i941.PortfolioApiDataSourceImpl(
+        gh<_i361.Dio>(),
+        gh<_i328.PortfolioOperations>(),
+      ),
     );
     gh.lazySingleton<_i344.MarketIntelligenceRepository>(
       () => _i861.MarketIntelligenceRepositoryImpl(
@@ -504,6 +522,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i23.CerradoNotesRepository>(),
       ),
     );
+    gh.lazySingleton<_i1052.PlanStatementApi>(
+      () => _i1052.PlanStatementApi(
+        gh<_i361.Dio>(),
+        gh<_i328.PortfolioOperations>(),
+      ),
+    );
     gh.factory<_i120.CvmFinancialsBloc>(
       () => _i120.CvmFinancialsBloc(gh<_i344.MarketIntelligenceRepository>()),
     );
@@ -582,6 +606,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i187.LoadExploreProfiles>(),
       ),
     );
+    gh.lazySingleton<_i749.PlanStatementRepository>(
+      () => _i97.PlanStatementRepositoryImpl(gh<_i1052.PlanStatementApi>()),
+    );
     gh.lazySingleton<_i281.CompareSecurities>(
       () => registerModule.provideComparison(
         gh<_i187.LoadExploreProfiles>(),
@@ -604,6 +631,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i100.SignInWithGoogleUseCase>(),
         gh<_i220.ContinueAsGuestUseCase>(),
         gh<_i630.SignOutUseCase>(),
+      ),
+    );
+    gh.factory<_i94.PlanStatementBloc>(
+      () => _i94.PlanStatementBloc(
+        gh<_i749.PlanStatementRepository>(),
+        gh<_i133.TransferFiles>(),
+        gh<_i472.PortfolioCommandCoordinator>(),
+      ),
+    );
+    gh.factory<_i484.PlanRevertBloc>(
+      () => _i484.PlanRevertBloc(
+        gh<_i749.PlanStatementRepository>(),
+        gh<_i472.PortfolioCommandCoordinator>(),
       ),
     );
     gh.factory<_i997.ExploreComparisonBloc>(

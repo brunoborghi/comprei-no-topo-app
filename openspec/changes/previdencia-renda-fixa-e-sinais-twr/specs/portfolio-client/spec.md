@@ -70,6 +70,23 @@ O app MUST oferecer `mode=migrate` só quando a prévia trouxer `legacy_rows`, e
 - **WHEN** a reversão devolve `404`
 - **THEN** o app informa que não há migração a desfazer e nada muda no livro
 
+#### Scenario: Cópia antes de migrar
+- **GIVEN** uma prévia de migração sem avisos
+- **WHEN** ela é exibida
+- **THEN** o app oferece exportar a carteira
+- **AND** a confirmação avisa quando a cópia não foi feita, sem impedir a migração
+
+#### Scenario: Reversão sem resposta
+- **GIVEN** uma reversão enviada cuja resposta não chegou
+- **WHEN** a pessoa repete
+- **THEN** o app usa a mesma chave
+- **AND** o identificador da migração só é esquecido depois da confirmação
+
+#### Scenario: Troca de conta com o extrato aberto
+- **GIVEN** uma prévia aberta na conta A
+- **WHEN** a conta B entra
+- **THEN** o arquivo, a prévia e as migrações de A somem da tela e da memória
+
 ### Requirement: Contagens do reset toleram coleções novas
 O app MUST ler `deletedCounts`, `counts` e `progress` como mapas abertos e MUST aceitar a presença ou a ausência de `planQuotes` e `planMigrations`.
 

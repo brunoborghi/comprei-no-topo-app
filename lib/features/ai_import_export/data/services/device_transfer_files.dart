@@ -9,11 +9,17 @@ import 'package:share_plus/share_plus.dart';
 @LazySingleton(as: TransferFiles)
 class DeviceTransferFiles implements TransferFiles {
   @override
-  Future<Result<ImportSource?>> select() async {
+  Future<Result<ImportSource?>> select() =>
+      _pick(const ['xlsx', 'csv', 'json']);
+
+  @override
+  Future<Result<ImportSource?>> selectPdf() => _pick(const ['pdf']);
+
+  Future<Result<ImportSource?>> _pick(List<String> extensions) async {
     try {
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['xlsx', 'csv', 'json'],
+        allowedExtensions: extensions,
       );
       if (picked.isEmpty) return const Success(null);
       final file = picked.single;

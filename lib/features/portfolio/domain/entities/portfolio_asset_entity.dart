@@ -145,6 +145,29 @@ final class PortfolioAssetEntity extends Equatable {
   bool get estimatedValuation =>
       !hasPricingGap &&
       const {'curve', 'monthly_close'}.contains(pricing?['method']);
+
+  /// O saldo vem das cotas oficiais do plano de previdência.
+  bool get pricedByPlan => pricing?['method'] == 'plan_quote';
+
+  /// O plano está em cotas, com ou sem a cota do mês.
+  bool get controlledByPlan =>
+      pricedByPlan || pricing?['reason'] == 'missing_quote';
+
+  /// A cota tem mais de dois meses e está sendo repetida.
+  bool get planQuoteOutdated =>
+      pricedByPlan && !hasPricingGap && pricing?['estimatedAfter'] is String;
+
+  /// `aaaa-mm` da cota, que fecha no último dia do mês.
+  String? get planQuoteMonth {
+    final day = pricing?['asOf'];
+    return pricedByPlan &&
+            !hasPricingGap &&
+            day is String &&
+            RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(day)
+        ? day.substring(0, 7)
+        : null;
+  }
+
   String get pricingLabel {
     final p = pricing;
     if (p == null) return '';
@@ -156,6 +179,10 @@ final class PortfolioAssetEntity extends Equatable {
       'redemption' => 'PU de resgate',
       'market' => 'Preço de mercado',
       'monthly_close' => 'Fechamento mensal',
+      'plan_quote' when p['estimatedAfter'] is String =>
+        'Cota do plano desatualizada',
+      'plan_quote' => 'Cota do plano',
+      'bank_statement' => 'Saldo do extrato do banco',
       _ => 'Última cotação',
     };
     final reason = switch (p['reason']) {
@@ -163,6 +190,7 @@ final class PortfolioAssetEntity extends Equatable {
       'missing_cost_fx' => 'Câmbio da compra ausente',
       'missing_price' => 'Preço indisponível',
       'missing_pu' => 'PU indisponível',
+      'missing_quote' => 'Cota do plano ausente',
       'missing_curve' => 'Informe saldo ou curva',
       'missing_rate' => 'Série de taxas incompleta',
       'missing_fx' => 'Câmbio indisponível',

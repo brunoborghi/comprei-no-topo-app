@@ -2,7 +2,7 @@
 
 ## D1. O contrato muda na Onda 1, não na proposta
 
-`openapi.yaml`, `firestore-contract.json`, `campos.csv`, `contratos.csv` e o verificador mudam juntos. O teste de `tool/contracts/check.test.cjs` que hoje exige as três rotas de extrato como "lacuna YAML app" passa a exigir o contrato descrito. A captura e o SHA-256 não mudam.
+`openapi.yaml`, `firestore-contract.json`, `campos.csv`, `contratos.csv` e o verificador mudam juntos. O teste de `tool/contracts/check.test.cjs` exige as três rotas de extrato no contrato e com um só consumidor. A captura e o SHA-256 não mudam.
 
 ## D2. Amortização na leitura local
 
@@ -23,7 +23,13 @@ Na importação por arquivo, a linha de renda fixa com valor aparece como nova, 
 - `units` e `balanceBrl` só aparecem como valor se houver ao menos um mês `ok`; senão, "Indisponível".
 - Resposta só com `receipt` é sucesso: recarregar a carteira, sem esperar `preview`.
 - Reverter exige o identificador da migração. Até a API listar migrações, o app o guarda por titular nas preferências, sem valor financeiro. Sem ele, a reversão não é oferecida.
-- Valores em reais e cotas seguem a máscara de valores ocultos.
+- Valores em reais e cotas seguem a máscara de valores ocultos. O valor da cota é público e continua à vista. O `detail` de um aviso desconhecido pode citar valores e some junto.
+- **Entrada.** Um cartão em Importar e a ação "Enviar extrato" no Raio-X do ativo de previdência. As duas abrem a mesma folha. O Raio-X recebe a ação por `AssetDestinations.planStatement`, composta em `lib/app`, para `assets` não importar `ai_import_export`.
+- **Camadas.** Entidades e repositório ficam em `portfolio`, ao lado do livro e da chave de gravação. As telas e os BLoCs ficam em `ai_import_export`, que já cuida de arquivos. `PlanStatementBloc` leva o arquivo à gravação; `PlanRevertBloc` cuida só da reversão.
+- **Revisão.** A prévia não devolve a revisão que comparou. O app guarda a do livro à vista antes de pedir a prévia: se o livro mudar no meio, a gravação é recusada com `409`. Ver a dúvida 15.
+- **Sem resposta e `503`.** A prévia continua aberta e "Repetir envio" usa a mesma tentativa: chave, arquivo, modo e revisão. A carteira não recarrega nesse momento, porque a leitura resolve a chave pendente. Ao fechar a folha, ela recarrega e confirma ou cancela a tentativa. O app não repete sozinho.
+- **Cópia antes de migrar.** A prévia da migração oferece exportar a carteira em JSON. Não obriga: a confirmação avisa se a cópia não foi feita.
+- **Depois da migração.** Em cotas, o Raio-X troca Registrar e a curva por "Enviar extrato", porque a API recusa os dois.
 
 ## D5. Textos
 
@@ -39,7 +45,7 @@ Até a Onda 2, os cinco aparecem como "Outros dados do cálculo". `monthly_quote
 
 `rdb_curve`, `rdb_gross_cdi` e `rdb_excess_redemption` mantêm o texto atual.
 
-`pricingLabel`: `plan_quote` vira "Cota do plano", `bank_statement` vira "Saldo do extrato do banco" e `missing_quote` vira "Cota do plano ausente". Hoje os três caem em "Última cotação". `plan_quote` deixa de contar como cotação de mercado em `pricedByQuote` e `canSuggestQuote`, para o app não sugerir preço em lançamento que a API recusa.
+`pricingLabel`: `plan_quote` vira "Cota do plano", `bank_statement` vira "Saldo do extrato do banco" e `missing_quote` vira "Cota do plano ausente". `plan_quote` com `estimatedAfter` vira "Cota do plano desatualizada". `plan_quote` e `bank_statement` deixam de contar como cotação de mercado em `pricedByQuote`, e `plan_quote` também em `canSuggestQuote`, para o app não sugerir preço em lançamento que a API recusa.
 
 ## D6. Nomes neutros
 
@@ -71,3 +77,6 @@ Para decidir com a API antes da onda indicada.
 12. **`503` sem código (Onda 2).** Disputa, pausa de gravação e banco indisponível vêm como `{error}`, sem `code`. O app não consegue dizer qual foi. Pode haver um?
 13. **Saída dos nomes com `rdb` (Onda 2).** Depende do app. Qual versão mínima libera a retirada?
 14. **`reason` do aviso de liquidez (Onda 1).** Sem enum na captura, e `redeemableFrom` sem `format: date`. Pode declarar?
+15. **Revisão na prévia (Onda 4).** `StatementPreview` não diz contra qual revisão comparou. Pode devolver `revision`, para a gravação usar exatamente ela?
+16. **Reversão já desfeita (Onda 4).** Devolve `409` com `portfolio_conflict`, como a revisão alterada. O app compara o trecho "já foi desfeita" para deixar de oferecer a reversão. Pode haver um `code` próprio?
+17. **Livro mudado depois da migração (Onda 4).** A mesma frase cobre "já foi desfeita" e "o livro mudou depois dela". No segundo caso, a reversão ainda seria possível de outra forma? Hoje o app trata os dois como fim da oferta.

@@ -56,6 +56,14 @@ class _SmartImportTabState extends State<_SmartImportTab>
     );
   }
 
+  /// Um fluxo por vez: o extrato abre no lugar desta janela.
+  void _openPlanStatement() {
+    final navigator = Navigator.of(context);
+    _reset();
+    navigator.pop();
+    PlanStatementSheet.show(navigator.context);
+  }
+
   Future<void> _askToDiscard() async {
     if (_asking) return;
     _asking = true;
@@ -145,7 +153,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
     Widget column(int step, List<Widget> children) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
-      children: [_ImportSteps(step), ...children],
+      children: [TransferSteps(_steps, step), ...children],
     );
     return switch (state) {
       SmartImportIdle() || SmartImportSelecting() => column(0, [
@@ -254,6 +262,14 @@ class _SmartImportTabState extends State<_SmartImportTab>
             style: context.cntText.caption,
           ),
         ),
+        if (!TransferExamples.enabled)
+          CntLinkCard(
+            key: const Key('open_plan_statement'),
+            icon: LucideIcons.fileText,
+            title: 'Extrato da previdência',
+            subtitle: 'PDF do portal do plano, com cotas oficiais',
+            onTap: _openPlanStatement,
+          ),
         if (TransferExamples.enabled)
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -310,46 +326,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
   }
 }
 
-/// As quatro etapas em linha. Sem largura, só a atual.
-class _ImportSteps extends StatelessWidget {
-  const _ImportSteps(this.current);
-  final int current;
-
-  static const _names = ['Arquivo', 'Leitura', 'Revisão', 'Gravação'];
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      if (box.maxWidth < MediaQuery.textScalerOf(context).scale(560)) {
-        return CntStepHeading(
-          number: current + 1,
-          title: _names[current],
-          state: CntStepState.current,
-          summary: 'Etapa ${current + 1} de ${_names.length}',
-          last: true,
-        );
-      }
-      return Row(
-        spacing: CntSpace.x3,
-        children: [
-          for (final (i, name) in _names.indexed)
-            Expanded(
-              child: CntStepHeading(
-                number: i + 1,
-                title: name,
-                state: i < current
-                    ? CntStepState.done
-                    : i == current
-                    ? CntStepState.current
-                    : CntStepState.pending,
-                last: true,
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
+const _steps = ['Arquivo', 'Leitura', 'Revisão', 'Gravação'];
 
 class _Reading extends StatelessWidget {
   const _Reading(this.fileName, this.doing, this.cancel);
@@ -461,7 +438,7 @@ class _ImportReviewState extends State<_ImportReview> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: CntSpace.x4,
                 children: [
-                  const _ImportSteps(2),
+                  const TransferSteps(_steps, 2),
                   Text(
                     '${state.fileName} · ${state.sourceLabel}',
                     maxLines: 2,

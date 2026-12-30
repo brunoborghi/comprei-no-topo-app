@@ -20,6 +20,9 @@ class TestTransferFiles implements TransferFiles {
   Result<FileDelivery> result = const Success(FileDelivery.delivered);
   Completer<Result<FileDelivery>>? pending;
   @override
+  Future<Result<ImportSource?>> selectPdf() => select();
+
+  @override
   Future<Result<ImportSource?>> select() {
     final request = Completer<Result<ImportSource?>>();
     picks.add(request);

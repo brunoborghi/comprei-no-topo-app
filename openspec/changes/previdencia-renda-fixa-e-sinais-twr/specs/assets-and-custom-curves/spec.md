@@ -61,6 +61,13 @@ O app MUST mostrar `pricing.method: plan_quote` como cota do plano, com a data d
 - **WHEN** ela é exibida
 - **THEN** o app avisa que a cota está desatualizada e mostra a data dela
 
+#### Scenario: Detalhe no Raio-X
+- **GIVEN** uma posição com `plan_quote`, `asOf` `2026-11-30`, 10 mil cotas e cota de R$ 1,2345
+- **WHEN** o Raio-X é aberto
+- **THEN** aparecem as cotas, a cota com quatro casas e a competência nov/2026
+- **AND** a ação é enviar o extrato, sem lançamento nem curva
+- **AND** com valores ocultos, a quantidade some e a cota continua à vista
+
 ### Requirement: Imposto estimado do que o contrato paga
 O app MUST mostrar `fixedIncome.payments` como estimativa, com principal e rendimento separados, e MUST NOT somar esse imposto ao do saldo. A ausência do campo MUST NOT ser lida como imposto zero.
 

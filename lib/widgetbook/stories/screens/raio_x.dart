@@ -51,6 +51,7 @@ const raioXScreens = <ScreenStory>[
     ScreenState('Consulta de mercado sem gráfico', _market),
     ScreenState('Ação dos EUA', _abroad),
     ScreenState('Renda fixa', _bond),
+    ScreenState('Previdência em cotas', _plan),
     ScreenState('Valores ocultos', _business, masked: true),
     ScreenState('Valores ocultos, Técnica', _price, masked: true),
   ]),
@@ -93,6 +94,12 @@ Widget _bond(BuildContext _) => const RaioXPreview(
   kind: RaioXPreviewKind.bond,
 );
 
+Widget _plan(BuildContext _) => const RaioXPreview(
+  key: ValueKey('previdencia'),
+  kind: RaioXPreviewKind.plan,
+  answer: RaioXAnswer.empty,
+);
+
 /// Como as consultas de mercado respondem.
 enum RaioXAnswer { ready, loading, failed, empty }
 
@@ -106,6 +113,18 @@ enum RaioXPreviewKind {
   unlisted,
   abroad,
   bond,
+
+  /// Previdência avaliada pela cota do plano.
+  plan,
+
+  /// A cota está atrasada mais de dois meses.
+  planOutdated,
+
+  /// Em cotas, sem a cota.
+  planMissing,
+
+  /// Ainda lançada em reais, um aporte por mês.
+  planInReais,
 }
 
 /// O Raio-X de um ativo fictício, sem rede: página no celular e, a partir do
@@ -325,7 +344,58 @@ CandleBarEntity _bar(String ticker, DateTime at) {
   );
 }
 
+/// Plano fictício com 10 mil cotas de R\$ 1,2345 em novembro de 2026.
+PortfolioAssetEntity catalogPlanAsset({
+  bool outdated = false,
+  bool missing = false,
+  bool inReais = false,
+}) => PortfolioAssetEntity(
+  id: 'PLANO-A',
+  ownerId: 'catalog',
+  ticker: 'PLANO-A',
+  name: 'Plano fictício, Perfil A',
+  assetClass: AssetClass.previdenciaOutros,
+  sector: '',
+  currency: CurrencyCode.brl,
+  quantity: inReais ? 1 : 10000,
+  avgPrice: inReais ? 11000 : 1.1,
+  currentPrice: missing
+      ? 0
+      : inReais
+      ? 12345
+      : 1.2345,
+  fxRate: 1,
+  balanceBrl: missing ? 0 : 12345,
+  investedBrl: 11000,
+  weightPct: missing ? 0 : 9.4,
+  variationPct: missing ? null : 12.23,
+  pricing: {
+    'method': inReais ? 'cost' : 'plan_quote',
+    'version': 1,
+    'valueBrl': missing ? null : 12345.0,
+    'costBrl': 11000.0,
+    if (missing) 'reason': 'missing_quote' else 'asOf': '2026-11-30',
+    if (outdated) 'estimatedAfter': '2026-11-30',
+  },
+  displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+    AssetClass.previdenciaOutros,
+  ),
+  createdAt: _today,
+  updatedAt: _today,
+);
+
 PortfolioAssetEntity _assetOf(RaioXPreviewKind kind) {
+  switch (kind) {
+    case RaioXPreviewKind.plan:
+      return catalogPlanAsset();
+    case RaioXPreviewKind.planOutdated:
+      return catalogPlanAsset(outdated: true);
+    case RaioXPreviewKind.planMissing:
+      return catalogPlanAsset(missing: true);
+    case RaioXPreviewKind.planInReais:
+      return catalogPlanAsset(inReais: true);
+    default:
+  }
   final bond = kind == RaioXPreviewKind.bond;
   final abroad = kind == RaioXPreviewKind.abroad;
   final unpriced = kind == RaioXPreviewKind.unpriced;
