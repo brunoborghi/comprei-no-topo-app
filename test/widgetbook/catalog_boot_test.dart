@@ -101,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Visão geral'), findsWidgets);
-      expect(find.text('Patrimônio total'), findsOneWidget);
+      expect(find.text('Patrimônio'), findsWidgets);
       expect(find.byType(CntAssetLogo), findsWidgets);
       expect(find.text('WEGE3'), findsWidgets);
     },

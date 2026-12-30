@@ -24,11 +24,12 @@ CntReadout incomeOpening(
   final paid = summary.monthlyComparison
       .where((month) => month.currentYearBrl > 0)
       .length;
+  final ended = year != report.asOf.year;
   if (paid == 0 && (!complete || report.partialBook)) return CntReadout.none;
   return incomeLead(
     year: year,
     monthsWithIncome: paid,
-    months: year == report.asOf.year ? report.asOf.month : 12,
+    months: ended ? 12 : report.asOf.month,
     // A frase compara com o ano anterior. A tela deixa escolher outro.
     changePct:
         complete &&
@@ -36,26 +37,30 @@ CntReadout incomeOpening(
             summary.compareYear == year - 1
         ? summary.yoyGrowthPct
         : null,
+    receivedBefore: report.ledger.any(
+      (tx) => tx.type.isIncome && !StatementTotals.isForecast(tx, report.asOf),
+    ),
+    ended: ended,
     voice: voice,
   );
 }
 
-/// Os caminhos de Proventos. [onClasses] mostra o bloco Proventos por classe.
+/// Os caminhos de Proventos. [onClasses] mostra o bloco Proventos por classe. A
+/// data do próximo pagamento já está no indicador A receber.
 List<CntPath> incomePaths(
   DividendLedgerReport? report, {
   required VoidCallback onClasses,
 }) => report == null
     ? const []
     : [
-        ?nextPaymentPath(DateTime.tryParse(report.nextPaymentDay ?? '')),
         ?topPayingClassPath([
           for (final share in report.summary.classShares.entries)
             (name: share.key.label, sharePct: share.percentage),
         ], onOpen: onClasses),
       ];
 
-/// A frase que abre o Extrato. Os proventos são os recebidos, como no resumo: o
-/// que falta receber entra só no total.
+/// A frase que abre o Extrato. Os proventos são os recebidos, como no resumo, e o
+/// que falta receber vem à parte.
 CntReadout statementOpening(StatementTotals totals, {required bool filtered}) {
   int count(TransactionType type) => totals.counts[type] ?? 0;
   return statementLead(
@@ -65,6 +70,7 @@ CntReadout statementOpening(StatementTotals totals, {required bool filtered}) {
     income: totals.payments,
     contributions: count(TransactionType.aporte),
     withdrawals: count(TransactionType.retirada),
+    upcoming: totals.forecasts,
     filtered: filtered,
   );
 }

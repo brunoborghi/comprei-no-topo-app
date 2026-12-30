@@ -243,7 +243,7 @@ void main() {
       expect(notice, findsOneWidget);
       expect(
         tester.getRect(notice).bottom,
-        lessThan(tester.getRect(find.text('Saldo em ativos')).top),
+        lessThan(tester.getRect(find.text('Patrimônio')).top),
       );
     }
   });
@@ -282,7 +282,7 @@ void main() {
       final notice = find.text('Você está sem conexão');
       expect(
         tester.getRect(notice).bottom,
-        lessThan(tester.getRect(find.text('Saldo em ativos')).top),
+        lessThan(tester.getRect(find.text('Patrimônio')).top),
       );
       expect(find.textContaining('ITUB4', findRichText: true), findsWidgets);
     }
@@ -293,7 +293,7 @@ void main() {
   ) async {
     await open(tester, _named(_list, 'Carregando'));
     for (final label in [
-      'Saldo em ativos',
+      'Patrimônio',
       'Distância do topo',
       'Alocação por classe',
       'Último pregão',

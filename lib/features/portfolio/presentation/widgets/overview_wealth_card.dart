@@ -81,6 +81,7 @@ class OverviewWealthCard extends StatefulWidget {
     this.loading = false,
     this.estimated = false,
     this.unpriced = false,
+    this.gapTold = false,
   });
 
   /// Nulo quando não há de onde ler a série: a tela fica só com o mensal.
@@ -94,6 +95,9 @@ class OverviewWealthCard extends StatefulWidget {
   final List<WealthPoint> history;
   final CntHighWater? summit;
   final bool isMasked, celebrate, loading, estimated, unpriced;
+
+  /// A frase que abre a tela já diz a distância do topo.
+  final bool gapTold;
 
   @override
   State<OverviewWealthCard> createState() => _OverviewWealthCardState();
@@ -241,6 +245,7 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
       );
     }
     final note = CntMetric.captionStyle(context);
+    final gap = widget.gapTold ? CntSummitGap.exceptLast : CntSummitGap.always;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -253,6 +258,7 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
             loading: widget.loading,
             celebrate: widget.celebrate,
             summit: widget.summit,
+            gap: gap,
           )
         else
           CntSummitChart(
@@ -264,6 +270,7 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
             readout: daily.readout,
             investedLabel: OverviewDaily.investedLabel,
             gainOver: OverviewDaily.gainOver,
+            gap: gap,
           ),
         if (!widget.loading) ...[
           const SizedBox(height: CntSpace.x2),

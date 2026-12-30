@@ -53,12 +53,13 @@ CntReadout positionsLead(Iterable<({String name, double weightPct})> classes) {
   );
 }
 
-/// Raio-X de um ativo da carteira: "7,9% abaixo do topo, há 91 dias. Em
-/// travessia há 3 meses."
+/// Raio-X de um ativo da carteira: "Sua posição está 7,9% abaixo do topo, há 91
+/// dias. Em travessia há 3 meses."
 ///
-/// [high] é o topo da posição. [crossingDays] é a duração da compra em travessia
-/// mais antiga, nula quando não há. O valor do topo não entra na frase. Fora da
-/// carteira, não chame.
+/// [high] é o topo da posição, e a frase diz de quem ele é: a cotação tem outro.
+/// [crossingDays] é a duração da compra em travessia mais antiga, nula quando não
+/// há. Com a posição no topo, a travessia vem sozinha: uma mede o saldo e a outra,
+/// o preço pago, e juntas pareceriam se contradizer. Fora da carteira, não chame.
 CntReadout assetLead(
   CntHighWater? high, {
   int? crossingDays,
@@ -66,28 +67,49 @@ CntReadout assetLead(
   DateTime? now,
 }) {
   if (high == null) return CntReadout.none;
+  final crossing = crossingDays == null
+      ? null
+      : '${voice.crossingFor(crossingSpan(crossingDays))}.';
+  if (high.atTop && crossing != null) return CntReadout(crossing);
   final summit = highWaterReadout(high, masked: true, now: now);
-  if (crossingDays == null) return summit;
+  if (summit.notice) return CntReadout.none;
   return CntReadout(
-    '${summit.text} ${voice.crossingFor(crossingSpan(crossingDays))}.',
-    strong: summit.strong,
+    ['Sua posição está ${_lowerFirst(summit.text)}', ?crossing].join(' '),
+    strong: switch (summit.strong) {
+      final strong? => _lowerFirst(strong),
+      null => null,
+    },
   );
 }
+
+/// Com menos meses que isto, o ano mal começou: não se fala em "todos os meses".
+const _fewMonths = 3;
 
 /// Proventos: "Renda em todos os meses de 2026, 23,5% acima de 2025."
 ///
 /// [months] são os meses do ano que já contam: 12 em ano fechado. [changePct] é
 /// a variação contra o mesmo período do ano anterior, nula quando a tela não a
-/// mostra.
+/// mostra. [receivedBefore] diz se já houve renda em outro ano, e [ended], se o
+/// ano já fechou: as duas só mudam o texto de um ano sem renda.
 CntReadout incomeLead({
   required int year,
   required int monthsWithIncome,
   required int months,
   double? changePct,
+  bool receivedBefore = false,
+  bool ended = false,
   CntVoiceCopy voice = const CntVoiceCopy(),
 }) {
-  if (monthsWithIncome <= 0) return CntReadout('${voice.noIncomeYet}.');
-  final span = monthsWithIncome >= months
+  if (monthsWithIncome <= 0) {
+    return CntReadout(
+      !receivedBefore
+          ? '${voice.noIncomeYet}.'
+          : 'Nenhum provento em $year${ended ? '' : ' até agora'}.',
+    );
+  }
+  final span = months < _fewMonths
+      ? CntFormat.plural(monthsWithIncome, 'mês', 'meses')
+      : monthsWithIncome >= months
       ? 'todos os meses'
       : '$monthsWithIncome de ${CntFormat.plural(months, 'mês', 'meses')}';
   final change = changePct == null || !changePct.isFinite
@@ -100,10 +122,11 @@ CntReadout incomeLead({
   return CntReadout('Renda em $span de $year$change.', strong: span);
 }
 
-/// Extrato: "102 movimentações: 8 compras, 91 proventos e 1 aporte."
+/// Extrato: "102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber."
 ///
-/// O que é zero não aparece. [total] pode passar da soma: há movimentações de
-/// outros tipos. Com filtro: "12 movimentações neste filtro."
+/// O que é zero não aparece. [income] é o que já foi pago, e [upcoming], o que
+/// falta receber. [total] pode passar da soma: há movimentações de outros tipos.
+/// Com filtro: "12 movimentações neste filtro."
 CntReadout statementLead({
   required int total,
   int purchases = 0,
@@ -111,6 +134,7 @@ CntReadout statementLead({
   int income = 0,
   int contributions = 0,
   int withdrawals = 0,
+  int upcoming = 0,
   bool filtered = false,
 }) {
   if (total <= 0) return CntReadout.none;
@@ -122,6 +146,7 @@ CntReadout statementLead({
     if (income > 0) _count(income, 'provento', 'proventos'),
     if (contributions > 0) _count(contributions, 'aporte', 'aportes'),
     if (withdrawals > 0) _count(withdrawals, 'retirada', 'retiradas'),
+    if (upcoming > 0) _count(upcoming, 'a receber', 'a receber'),
   ];
   return CntReadout(
     parts.isEmpty ? '$lead.' : '$lead: ${_list(parts)}.',
@@ -211,11 +236,15 @@ CntReadout marketLead({
 /// O rótulo da frase de Notícias quando ela é a manchete do resumo.
 const aiLeadLabel = 'Gerado por IA';
 
-/// Panorama, Notícias: a manchete do resumo do dia, como o painel a mostra. Vai
-/// com [aiLeadLabel] em `CntLeadLine.label`. Sem resumo, use [newsCountLead].
+final _ended = RegExp(r'[.!?…:;]["”’»)]?$');
+
+/// Panorama, Notícias: a manchete do resumo do dia, com ponto final. O painel não
+/// a repete. Vai com [aiLeadLabel] em `CntLeadLine.label`. Sem resumo, use
+/// [newsCountLead].
 CntReadout newsHeadlineLead(String? headline) {
   final text = headline?.trim() ?? '';
-  return text.isEmpty ? CntReadout.none : CntReadout(text);
+  if (text.isEmpty) return CntReadout.none;
+  return CntReadout(_ended.hasMatch(text) ? text : '$text.');
 }
 
 /// Panorama, Notícias sem resumo: "4 notícias, 2 sobre ativos da sua carteira."
@@ -250,7 +279,7 @@ CntReadout focusLead({
   );
 }
 
-/// Explorar, Buscar e Fundos: "9 ativos encontrados, ordenados por DY."
+/// Explorar, Buscar: "9 ativos encontrados, ordenados por DY."
 ///
 /// [sortedBy] entra no meio da frase: "DY", "P/L", "preço", "código". Com
 /// [hasMore], a contagem é só do que já veio, e a frase diz "carregados".
@@ -268,18 +297,43 @@ CntReadout exploreLead({
   );
 }
 
-/// Explorar, Comparador: "PETR4 tem o maior DY entre os 4 comparados."
+/// Explorar, Fundos: "40 fundos, ordenados por DY." Com filtro, "3 de 40 fundos,
+/// ordenados por DY."
 ///
-/// Só há frase quando dá para afirmar: dois ativos ou mais, todos com DY, e um
-/// à frente na casa que a tela mostra.
+/// [total] é o tamanho da lista inteira, nulo enquanto só parte dela veio: aí a
+/// frase diz "carregados". [count] é o que está à vista.
+CntReadout fundsLead({
+  required int count,
+  required int? total,
+  required String sortedBy,
+}) {
+  if (count <= 0) return const CntReadout('Nenhum fundo neste filtro.');
+  final all = total ?? count;
+  final s = all == 1 ? '' : 's';
+  final lead = [
+    if (count < all) '${CntFormat.decimal(count.toDouble(), decimals: 0)} de ',
+    _count(all, 'fundo', 'fundos'),
+  ].join();
+  return CntReadout(
+    '$lead${total == null ? ' carregado$s' : ''}, ordenado$s por $sortedBy.',
+    strong: lead,
+  );
+}
+
+/// Explorar, Comparador: "PETR4 tem o maior DY entre os 4 comparados." Se algum
+/// não tem DY, "entre os 3 com DY."
+///
+/// Só há frase quando dá para afirmar: dois ativos ou mais com DY, e um à frente
+/// na casa que a tela mostra.
 CntReadout comparisonLead(
   Iterable<({String ticker, double? yieldPct})> compared,
 ) {
-  final items = compared.toList(growable: false);
-  if (items.length < 2 ||
-      items.any((item) => item.yieldPct?.isFinite != true)) {
-    return CntReadout.none;
-  }
+  final all = compared.toList(growable: false);
+  final items = [
+    for (final item in all)
+      if (item.yieldPct?.isFinite == true) item,
+  ];
+  if (items.length < 2) return CntReadout.none;
   int shown(double value) => (value * 100).round();
   final top = items.reduce((a, b) => b.yieldPct! > a.yieldPct! ? b : a);
   final tied = items.where(
@@ -287,17 +341,16 @@ CntReadout comparisonLead(
   );
   if (tied.length > 1) return CntReadout.none;
   return CntReadout(
-    '${top.ticker} tem o maior DY entre os ${items.length} comparados.',
+    '${top.ticker} tem o maior DY entre os ${items.length} '
+    '${items.length == all.length ? 'comparados' : 'com DY'}.',
     strong: top.ticker,
   );
 }
 
-/// Explorar, Alertas: "1 alerta ativo, nenhum disparado."
-CntReadout alertsLead({required int active, required int triggered}) {
-  if (active <= 0 && triggered <= 0) return CntReadout.none;
-  final lead = active <= 0
-      ? 'Nenhum alerta ativo'
-      : CntFormat.plural(active, 'alerta ativo', 'alertas ativos');
+/// Explorar, Alertas: "5 alertas, 1 disparado." [total] é o da lista.
+CntReadout alertsLead({required int total, required int triggered}) {
+  if (total <= 0) return CntReadout.none;
+  final lead = CntFormat.plural(total, 'alerta', 'alertas');
   final fired = triggered <= 0
       ? 'nenhum disparado'
       : CntFormat.plural(triggered, 'disparado', 'disparados');
@@ -350,6 +403,9 @@ bool _positive(double? value) => value != null && value.isFinite && value > 0;
 
 /// Com uma casa. O que existe nunca lê "0,0%".
 String _share(double percent) => summitDistance(percent);
+
+String _lowerFirst(String text) =>
+    '${text[0].toLowerCase()}${text.substring(1)}';
 
 /// Com o ponto do milhar.
 String _count(int count, String one, String many) =>

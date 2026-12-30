@@ -44,14 +44,6 @@ CntPath? topPositionPath(
         );
 }
 
-/// "Próximo pagamento em 05/01/2027", para os pagamentos a receber do Extrato.
-CntPath? nextPaymentPath(DateTime? date) => date == null
-    ? null
-    : (
-        text: 'Próximo pagamento em ${CntFormat.dateBr(date)}',
-        target: CntPathTarget.receivables,
-      );
-
 /// "FIIs pagam 58% da renda", para o bloco Proventos por classe, que [onOpen]
 /// mostra.
 CntPath? topPayingClassPath(
@@ -68,18 +60,6 @@ CntPath? topPayingClassPath(
           target: CntPathTarget.here(onOpen),
         );
 }
-
-/// "3 pagamentos a receber", para a seção do próprio Extrato, que [onOpen]
-/// mostra.
-CntPath? receivablesPath(int count, {required VoidCallback onOpen}) =>
-    count <= 0
-    ? null
-    : (
-        text:
-            '${CntFormat.plural(count, 'pagamento', 'pagamentos')} '
-            'a receber',
-        target: CntPathTarget.here(onOpen),
-      );
 
 /// "Ações BR está 9 p.p. acima da meta", para a aba Metas. Só o maior desvio,
 /// para qualquer lado. Passe só as classes com meta.
@@ -117,13 +97,16 @@ CntPath? incomeStepPath(int? missingPct) =>
       );
 
 /// "Dezembro tem DARF a pagar", para o mês, que [onOpen] mostra. [dueMonths] vai
-/// de 1 a 12; com mais de um, vale o mais antigo.
+/// de 1 a 12; com mais de um, vale o mais antigo. Se ele já é o mês à vista,
+/// [shown], não há aonde levar.
 CntPath? taxDuePath(
   Iterable<int> dueMonths, {
+  int? shown,
   required void Function(int month) onOpen,
 }) {
   if (dueMonths.isEmpty) return null;
   final month = dueMonths.reduce((a, b) => b < a ? b : a);
+  if (month == shown) return null;
   final name = monthNames[month - 1];
   return (
     text: '${name[0].toUpperCase()}${name.substring(1)} tem DARF a pagar',

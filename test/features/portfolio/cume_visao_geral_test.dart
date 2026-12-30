@@ -476,7 +476,12 @@ void main() {
         masked: false,
       ));
       await tester.pump(const Duration(seconds: 2));
-      final hero = tester.getRect(find.text('Patrimônio total'));
+      final hero = tester.getRect(
+        find.descendant(
+          of: find.byType(ExecutiveKpiStrip),
+          matching: find.text('Patrimônio'),
+        ),
+      );
       final metric = find.ancestor(
         of: find.text(width < 1920 ? 'Investido' : 'Valor investido'),
         matching: find.byType(CntMetric),

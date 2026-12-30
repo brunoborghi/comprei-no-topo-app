@@ -138,5 +138,6 @@ class _BriefingCardState extends State<_BriefingCard> {
     focusIndicators: widget.focusIndicators,
     narrator: widget.narrator,
     analyst: _analyst,
+    headlineShown: false,
   );
 }

@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_assessment.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_filters.dart';
@@ -65,23 +67,24 @@ void main() {
       ('Buscar ativos', 'Vazio', null),
       ('Buscar ativos', 'Carregando', null),
       ('Buscar ativos', 'Falha', null),
-      (
-        'Fundos imobiliários',
-        'Pronto',
-        '3 ativos encontrados, ordenados por DY.',
-      ),
+      ('Fundos imobiliários', 'Pronto', '3 fundos, ordenados por DY.'),
       (
         'Fundos imobiliários',
         'Lista parcial',
-        '3 ativos carregados, ordenados por DY.',
+        '3 fundos carregados, ordenados por DY.',
       ),
       ('Fundos imobiliários', 'Vazio', null),
       ('Fundos imobiliários', 'Falha', null),
-      // Um dos três não tem DY: não dá para dizer qual é o maior.
-      ('Comparador', 'Pronto', null),
+      // Um dos três não tem DY.
+      ('Comparador', 'Pronto', 'PETR4 tem o maior DY entre os 2 com DY.'),
+      (
+        'Comparador',
+        'Todos com DY',
+        'PETR4 tem o maior DY entre os 3 comparados.',
+      ),
       ('Comparador', 'Vazio', null),
       ('Comparador', 'Carregando', null),
-      ('Alertas de preço', 'Pronto', '4 alertas ativos, 1 disparado.'),
+      ('Alertas de preço', 'Pronto', '5 alertas, 1 disparado.'),
       ('Alertas de preço', 'Vazio', null),
       ('Alertas de preço', 'Falha', null),
     ]) {
@@ -158,9 +161,10 @@ void main() {
       final answer = tester
           .widget<FireAnswerPanel>(find.byType(FireAnswerPanel))
           .answer!;
-      expect(lead(tester), 'Você chega lá em ${answer.brief}.');
+      expect(lead(tester), answer.lead.text);
+      expect(lead(tester), matches(r'^Você chega lá em \d{4}\.$'));
       expect(
-        find.textContaining('Prazo estimado:', findRichText: true),
+        find.textContaining('Prazo estimado', findRichText: true),
         findsNothing,
       );
       expect(find.text(answer.premises), findsOneWidget);
@@ -201,22 +205,35 @@ void main() {
         lessThan(tester.getTopLeft(find.byType(TaxPeriodCard)).dy),
       );
       final month = find.text('Cálculo de dezembro de 2025');
-      expect(tester.getTopLeft(month).dy, greaterThan(500));
-      for (var i = 0; i < 2; i++) {
-        // O segundo toque não desmarca o mês.
-        await tester.ensureVisible(find.text('Dezembro tem DARF a pagar'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Dezembro tem DARF a pagar'));
-        await tester.pumpAndSettle();
-        expect(tester.getTopLeft(month).dy, inInclusiveRange(0, 450));
-        expect(find.text('Ver ano inteiro'), findsWidgets);
-      }
+      final path = find.text('Dezembro tem DARF a pagar');
+      // Sem escolha, o cálculo à vista já é o de dezembro.
+      expect(month, findsOneWidget);
+      expect(path, findsNothing);
+      final october = find.text('Out').first;
+      await tester.ensureVisible(october);
+      await tester.pumpAndSettle();
+      final steps = find.byType(CntStepHeading).evaluate().toList();
+      await tester.tap(october);
+      await tester.pumpAndSettle();
+      expect(month, findsNothing);
+      await tester.ensureVisible(path);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(CntPathList)).width,
+        lessThanOrEqualTo(CntSize.readingMax),
+      );
+      await tester.tap(path);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(month).dy, inInclusiveRange(0, 450));
+      expect(find.text('Ver ano inteiro'), findsWidgets);
+      // Chegou: o caminho sai, e os passos são os mesmos.
+      expect(path, findsNothing);
+      expect(find.byType(CntStepHeading).evaluate(), steps);
     });
 
     testWidgets('a frase não muda com valores ocultos', (tester) async {
       await show(tester, const TaxStory(), masked: true);
       expect(lead(tester), 'Em 2025, 1 mês com DARF a pagar e 1 a conferir.');
-      expect(find.text('Dezembro tem DARF a pagar'), findsOneWidget);
     });
 
     testWidgets('ano sem DARF não tem caminho', (tester) async {

@@ -4,10 +4,12 @@ import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,8 +33,8 @@ class MarketAssetLead extends StatelessWidget {
   /// Nulo quando a tela não deve ter frase.
   final String? ticker;
 
-  /// A máxima de 52 semanas não entra: `LiveQuoteEntity` ainda não a traz, e
-  /// `marketLead` fica com a reserva, o peso na carteira.
+  /// Só o peso na carteira. A máxima de 52 semanas entra quando a cotação a trouxer
+  /// (`LiveQuoteEntity`), com a mudança da Brapi.
   CntReadout _lead(PortfolioView view) => switch (_owned(view, ticker)) {
     final asset? => marketLead(
       ticker: asset.ticker,
@@ -43,10 +45,22 @@ class MarketAssetLead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<PortfolioFeed, PortfolioView, CntReadout>(
-        selector: _lead,
-        builder: (context, lead) =>
-            _spaced(context, CntLeadLine.optional(lead)),
+      BlocSelector<
+        PortfolioFeed,
+        PortfolioView,
+        ({CntReadout lead, bool waiting})
+      >(
+        selector: (view) => (
+          lead: _lead(view),
+          waiting:
+              ticker != null && view.pending && view.snapshot.assets.isEmpty,
+        ),
+        builder: (context, state) => _spaced(
+          context,
+          state.waiting
+              ? CntLeadLine.waiting()
+              : CntLeadLine.optional(state.lead),
+        ),
       );
 }
 
@@ -61,7 +75,10 @@ class MarketAssetPath extends StatelessWidget {
       BlocSelector<PortfolioFeed, PortfolioView, CntPath?>(
         selector: (view) => ownedAssetPath(_owned(view, ticker)?.ticker),
         builder: (context, path) =>
-            _spaced(context, CntPathList.optional(context, [?path])),
+            _spaced(context, switch (CntPathList.optional(context, [?path])) {
+              final paths? => CntReadingWidth(child: paths),
+              null => null,
+            }),
       );
 }
 

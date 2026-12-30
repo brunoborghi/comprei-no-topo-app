@@ -138,7 +138,7 @@ extension _Layout on _RiskCerradoViewState {
         lead: [
           if (_tab == _Tab.risk && !empty)
             if (summary == null)
-              const _LeadSkeleton()
+              CntLeadLine.waiting()
             else
               ?CntLeadLine.optional(reading.lead),
           if (GoRouter.maybeOf(context) != null &&
@@ -273,7 +273,14 @@ extension _Layout on _RiskCerradoViewState {
           waiting(CntTerm.quedaMaxima.label, const CntShapedSkeleton.curve())
         else if (drawdown != null)
           RiskDrawdownCard(drawdown),
-        RiskKpiStrip(summary: summary, estimate: estimate),
+        RiskKpiStrip(
+          key: const ValueKey('indicadores'),
+          summary: summary,
+          estimate: estimate,
+        ),
+        // Com chave, a grade abaixo continua a mesma quando ele entra ou sai.
+        if (paths != null)
+          CntReadingWidth(key: const ValueKey('caminhos'), child: paths),
         if (summary == null)
           // As seções guardam o lugar enquanto a leitura carrega.
           _riskGrid(
@@ -319,7 +326,6 @@ extension _Layout on _RiskCerradoViewState {
             observations: ({required open}) =>
                 _RiskObservations(summary: summary, open: open),
           ),
-        if (paths != null) CntReadingWidth(child: paths),
       ],
     );
   }
@@ -342,6 +348,7 @@ extension _Layout on _RiskCerradoViewState {
     // O tamanho em que `CntCorrelationMatrix` para de crescer.
     final whole = math.max(pair, 136 + 66.0 * (classes - 1) + padding);
     return LayoutBuilder(
+      key: const ValueKey('grade'),
       builder: (context, box) {
         int fit(double least, int most) => CntFlowGrid.columnsFor(
           box.maxWidth,
@@ -381,17 +388,4 @@ extension _Layout on _RiskCerradoViewState {
       },
     );
   }
-}
-
-/// O lugar de uma linha da frase enquanto a carteira carrega.
-class _LeadSkeleton extends StatelessWidget {
-  const _LeadSkeleton();
-
-  @override
-  Widget build(BuildContext context) => CntReadingWidth(
-    child: CntAreaSkeleton.custom(
-      label: 'Carregando a leitura',
-      child: CntBone(.8, MediaQuery.textScalerOf(context).scale(CntSpace.x5)),
-    ),
-  );
 }

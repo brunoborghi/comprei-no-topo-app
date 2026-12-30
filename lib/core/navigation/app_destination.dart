@@ -46,6 +46,7 @@ enum AppDestination {
       CntTerm.resultadoSobreCusto,
       CntTerm.rentabilidade,
       CntTerm.metodoMensal,
+      CntTerm.patrimonio,
       CntTerm.maiorPatrimonio,
       CntTerm.distanciaDoPico,
       CntTerm.valorInvestido,

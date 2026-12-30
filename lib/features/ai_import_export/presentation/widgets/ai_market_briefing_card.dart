@@ -31,7 +31,11 @@ class AiMarketBriefingCard extends StatelessWidget {
     required this.focusIndicators,
     this.narrator,
     this.analyst,
+    this.headlineShown = true,
   });
+
+  /// Falso onde a manchete já abre a página.
+  final bool headlineShown;
 
   /// Para o catálogo e os testes. Padrão: o do app.
   final AiAnalystBloc Function()? analyst;
@@ -66,6 +70,7 @@ class AiMarketBriefingCard extends StatelessWidget {
         headlines: headlines,
         focusIndicators: focusIndicators,
         narrator: narrator,
+        headlineShown: headlineShown,
       ),
     );
   }
@@ -76,8 +81,10 @@ class _AiMarketBriefingBody extends StatefulWidget {
     required this.headlines,
     required this.focusIndicators,
     required this.narrator,
+    required this.headlineShown,
   });
 
+  final bool headlineShown;
   final List<String> headlines;
   final List<FocusIndicatorEntity> focusIndicators;
   final JourneyNarrator? narrator;
@@ -185,7 +192,10 @@ class _AiMarketBriefingBodyState extends State<_AiMarketBriefingBody> {
                     onRetry: () => _trigger(context, forceRefresh: true),
                   ),
                 if (briefing != null)
-                  AiBriefingContent(briefing)
+                  AiBriefingContent(
+                    briefing,
+                    headlineShown: widget.headlineShown,
+                  )
                 else if (error == null)
                   CntReadingWidth(
                     child: Text(
@@ -210,8 +220,14 @@ const _sentToAi =
 
 /// The finished summary. Model and data sent open in "Sobre este resumo".
 class AiBriefingContent extends StatelessWidget {
-  const AiBriefingContent(this.briefing, {super.key});
+  const AiBriefingContent(
+    this.briefing, {
+    super.key,
+    this.headlineShown = true,
+  });
 
+  /// Falso onde a manchete já abre a página.
+  final bool headlineShown;
   final AiMarketBriefingEntity briefing;
 
   @override
@@ -248,7 +264,7 @@ class AiBriefingContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x2,
             children: [
-              Text(briefing.headline, style: t.bodyStrong),
+              if (headlineShown) Text(briefing.headline, style: t.bodyStrong),
               if (tone.isNotEmpty) CntBadge('Tom do dia: $tone'),
               Text(briefing.summary, style: t.body),
             ],

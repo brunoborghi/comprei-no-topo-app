@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
@@ -165,6 +166,17 @@ void main() {
         inChart(find.bySemanticsLabel(RegExp(RegExp.escape(sentence)))),
         findsWidgets,
       );
+      // A nota do último ponto não repete a distância que a frase já disse. As
+      // dos outros pontos continuam com a deles.
+      final frame = tester.widget<CntChartFrame>(
+        inChart(find.byType(CntChartFrame)),
+      );
+      final last = frame.labels.length - 1;
+      expect(sentence, contains('abaixo do topo'));
+      expect(frame.note!(last) ?? '', isNot(contains('do topo')));
+      expect([
+        for (var i = 0; i < last; i++) frame.note!(i) ?? '',
+      ], contains(contains('abaixo do topo')));
       semantics.dispose();
     });
   }
