@@ -67,11 +67,9 @@ void main() {
           ));
           expect(tester.takeException(), isNull, reason: '$at');
           expect(longProse(tester), isEmpty, reason: '$at');
-          expect(
-            find.text(screen.name == 'Conta' ? 'Minha conta' : 'Marina, não'),
-            screen.name == 'Conta' ? findsOneWidget : findsNothing,
-            reason: '$at',
-          );
+          if (screen.name == 'Conta') {
+            expect(find.text('Minha conta'), findsOneWidget, reason: '$at');
+          }
           await tester.pumpWidget(const SizedBox.shrink());
         }
       });

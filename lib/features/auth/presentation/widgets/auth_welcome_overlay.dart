@@ -192,6 +192,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
               ),
             ),
             Semantics(
+              container: true,
               button: true,
               label: 'Pular boas-vindas',
               onTap: _skip,

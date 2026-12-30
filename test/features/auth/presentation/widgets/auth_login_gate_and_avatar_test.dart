@@ -569,6 +569,7 @@ void main() {
       states.add(signedIn());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.semantics.byLabel('Workspace'), findsNothing);
       tester.semantics.tap(find.semantics.byLabel('Pular boas-vindas'));
       await tester.pump();

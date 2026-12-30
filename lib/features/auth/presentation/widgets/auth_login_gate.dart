@@ -83,10 +83,16 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
     _skipped = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final first = ReadingOrderTraversalPolicy().findFirstFocus(
-        _workspace,
-        ignoreCurrentFocus: true,
-      );
+      final policy = ReadingOrderTraversalPolicy();
+      FocusNode? next(FocusNode from) =>
+          policy.findFirstFocus(from, ignoreCurrentFocus: true);
+      // A busca para em cada escopo, e as rotas ficam em escopos próprios.
+      var from = _workspace;
+      var first = next(from);
+      while (first is FocusScopeNode && first != from) {
+        from = first;
+        first = next(from);
+      }
       if (first != _workspace) first?.requestFocus();
     });
   }
