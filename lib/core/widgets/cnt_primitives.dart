@@ -18,7 +18,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_sliding_mark.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, kIsWeb, precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show HapticFeedback, KeyEvent, KeyUpEvent, LogicalKeyboardKey;
@@ -900,6 +901,14 @@ class _RenderCntEqualHeightRow extends RenderBox
     }
 
     // Pass 2: stretch shorter siblings to match maxHeight and position all children.
+    // The hair of slack keeps the height from being tight. A tight child is a
+    // relayout boundary: if it grew later, it would overflow and the row would
+    // never measure it again. The upper bound stays, so centered content and
+    // fills still see the row height.
+    final stretched = math.min(
+      maxHeight + precisionErrorTolerance,
+      constraints.maxHeight,
+    );
     double dx = 0;
     child = firstChild;
     index = 0;
@@ -907,7 +916,12 @@ class _RenderCntEqualHeightRow extends RenderBox
       final w = widths[index];
       if ((child.size.height - maxHeight).abs() > 0.5) {
         child.layout(
-          BoxConstraints.tightFor(width: w, height: maxHeight),
+          BoxConstraints(
+            minWidth: w,
+            maxWidth: w,
+            minHeight: maxHeight,
+            maxHeight: stretched,
+          ),
           parentUsesSize: true,
         );
       }
