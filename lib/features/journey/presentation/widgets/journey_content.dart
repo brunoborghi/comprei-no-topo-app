@@ -34,7 +34,6 @@ class JourneyContent extends StatefulWidget {
     this.sources = const JourneySources(),
     this.sharing = false,
     this.notice,
-    this.onRetry,
   });
 
   final JourneyView view;
@@ -51,11 +50,8 @@ class JourneyContent extends StatefulWidget {
   /// Abre o Raio-X do ativo.
   final ValueChanged<String> onOpenAsset;
 
-  /// Aviso acima do título.
+  /// Aviso acima do título. Nulo, só o de conexão, sem ação.
   final Widget? notice;
-
-  /// Relê a carteira, na falta de conexão. O [notice] já tem a ação dele.
-  final VoidCallback? onRetry;
 
   @override
   State<JourneyContent> createState() => _JourneyContentState();
@@ -144,17 +140,9 @@ class _JourneyContentState extends State<JourneyContent>
         selected: tab,
         onChanged: widget.onTabChanged,
       ),
-      notice: CntOfflineNotice(
-        onRetry: widget.notice == null ? widget.onRetry : null,
-      ),
-      body: [
-        // Juntos, para o aviso não deslocar o resto e refazer a entrada.
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: gap,
-          children: [?widget.notice, _Top(widget.view, widget.sources)],
-        ),
-      ],
+      // Fora das seções, o aviso não desloca o resto nem refaz a entrada.
+      notice: widget.notice ?? const CntOfflineNotice(),
+      body: [_Top(widget.view, widget.sources)],
       slivers: [
         SliverFadeTransition(
           key: _tabs,

@@ -1,11 +1,13 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -80,6 +82,132 @@ void main() {
   );
 
   group('PortfolioBloc', () {
+    Future<PortfolioBloc> opened(
+      Stream<PortfolioSnapshot> Function() read,
+    ) async {
+      when(
+        () => portfolioRepo.watchPortfolio(
+          ownerId: any(named: 'ownerId'),
+          isAuthenticated: true,
+        ),
+      ).thenAnswer((_) => read());
+      final bloc = buildPortfolioBloc();
+      addTearDown(bloc.close);
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'u',
+          isAuthenticated: true,
+        ),
+      );
+      await pumpEventQueue();
+      return bloc;
+    }
+
+    test('guarda a hora da última leitura que deu certo', () async {
+      var fails = false;
+      final before = DateTime.now();
+      final bloc = await opened(
+        () => fails ? Stream.error('fora') : Stream.value(sampleSnapshot),
+      );
+      final readAt = bloc.state.lastReadAt!;
+      expect(readAt.isBefore(before), isFalse);
+      expect(readAt.isAfter(DateTime.now()), isFalse);
+
+      // As cotações têm a hora delas.
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await pumpEventQueue();
+      expect(bloc.state.lastReadAt, readAt);
+
+      fails = true;
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'u',
+          isAuthenticated: true,
+        ),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.readFailed, isTrue);
+      expect(bloc.state.lastReadAt, readAt);
+
+      // Outra conta não herda a hora.
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'outra',
+          isAuthenticated: true,
+        ),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.readFailed, isTrue);
+      expect(bloc.state.lastReadAt, isNull);
+    });
+
+    test('a leitura que vem com a escrita também conta', () async {
+      final bloc = await opened(() => Stream.value(sampleSnapshot));
+      final readAt = bloc.state.lastReadAt!;
+      when(
+        () => portfolioRepo.reconcilePortfolio(
+          ownerId: 'u',
+          isAuthenticated: true,
+        ),
+      ).thenAnswer((_) async => Success(sampleSnapshot));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      bloc.add(const PortfolioReconcileRequested());
+      await pumpEventQueue();
+      expect(bloc.state.lastReadAt!.isAfter(readAt), isTrue);
+    });
+
+    test('a mesma falha ao salvar produto avisa em cada tentativa', () async {
+      final product = CustomProductEntity(
+        id: 'custom-CDB',
+        ownerId: 'u',
+        code: 'CDB',
+        name: 'CDB',
+        category: 'CDB',
+        institution: 'Banco',
+        taxRegime: 'Isento',
+        curveType: YieldCurveType.prefixado,
+        rateValue: 10,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final bloc = await opened(() => Stream.value(sampleSnapshot));
+      when(
+        () => portfolioRepo.upsertCustomProduct(
+          ownerId: 'u',
+          isAuthenticated: true,
+          product: product,
+        ),
+      ).thenAnswer(
+        (_) async => const Err(ServerFailure(message: 'Produto rejeitado.')),
+      );
+      var ended = 0;
+      final sub = bloc.stream.listen((state) {
+        if (state.errorMessage != null) ended++;
+      });
+      addTearDown(sub.cancel);
+      for (final attempt in [1, 2]) {
+        bloc.add(PortfolioCustomProductSaved(product));
+        await pumpEventQueue();
+        expect(ended, attempt);
+      }
+    });
+
+    test('metas salvas avisam com o texto aprovado', () async {
+      const goals = {AssetClass.acoesBr: 100.0};
+      final bloc = await opened(() => Stream.value(sampleSnapshot));
+      when(
+        () => portfolioRepo.saveClassTargets(
+          ownerId: 'u',
+          isAuthenticated: true,
+          targets: goals,
+          targetRevision: 0,
+        ),
+      ).thenAnswer((_) async => const Success(goals));
+      bloc.add(const PortfolioClassTargetsSaved(goals));
+      await pumpEventQueue();
+      expect(bloc.state.feedbackMessage, 'Metas salvas');
+    });
+
     test(
       'grava alocação autenticada apenas após confirmação do repositório',
       () async {

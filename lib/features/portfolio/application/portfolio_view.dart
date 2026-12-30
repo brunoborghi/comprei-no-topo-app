@@ -20,6 +20,9 @@ abstract interface class PortfolioView {
   PortfolioSummaryEntity? get summary;
   Map<String, LiveQuoteEntity> get liveQuotes;
   DateTime? get lastQuotesUpdatedAt;
+
+  /// Quando a carteira à vista foi lida. A hora das cotações é outra.
+  DateTime? get lastReadAt;
   String? get errorMessage;
   Set<String> get hydratingTickers;
   PortfolioTransactionStatus get transactionStatus;

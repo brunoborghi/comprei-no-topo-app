@@ -63,6 +63,11 @@ final class PortfolioCommands {
         );
         return;
       }
+      // Sem isto, a mesma falha duas vezes seguidas não muda o estado, e quem
+      // salvou não fica sabendo que a segunda tentativa terminou.
+      if (event is PortfolioCustomProductSaved) {
+        emit(session.state.copyWith(clearError: true));
+      }
       if (session.unresolvedOwners.contains(owner) &&
           event is! PortfolioTransactionRecorded &&
           event is! PortfolioClassTargetsSaved) {
@@ -184,6 +189,7 @@ final class PortfolioCommands {
           session.state.copyWith(
             snapshot: previousSnapshot,
             summary: _valuationService.computeSummary(previousSnapshot),
+            lastReadAt: DateTime.now(),
           ),
         );
       }
@@ -250,6 +256,7 @@ final class PortfolioCommands {
               readFailed: outcome.refreshRequired,
               snapshot: enriched,
               summary: _valuationService.computeSummary(enriched),
+              lastReadAt: outcome.refreshRequired ? null : DateTime.now(),
               undoSnapshot: previousSnapshot,
               undoTransactionId: outcome.recordedTransaction.id,
               transactionStatus: PortfolioTransactionStatus.confirmed,
@@ -358,6 +365,7 @@ final class PortfolioCommands {
             readFailed: false,
             snapshot: restored,
             summary: summary,
+            lastReadAt: DateTime.now(),
             clearUndo: true,
             transactionStatus: PortfolioTransactionStatus.idle,
             feedbackMessage: 'Movimentação desfeita.',
@@ -414,7 +422,7 @@ final class PortfolioCommands {
             snapshot: updatedSnapshot,
             summary: summary,
             savingTargets: false,
-            feedbackMessage: 'Metas de alocação salvas.',
+            feedbackMessage: 'Metas salvas',
             clearError: true,
           ),
         );
@@ -454,6 +462,7 @@ final class PortfolioCommands {
           session.state.copyWith(
             snapshot: enriched,
             summary: _valuationService.computeSummary(enriched),
+            lastReadAt: DateTime.now(),
             feedbackMessage: 'Produto "${saved.name}" salvo.',
             clearError: true,
           ),
@@ -653,6 +662,7 @@ final class PortfolioCommands {
         session.state.copyWith(
           snapshot: enriched,
           summary: _valuationService.computeSummary(enriched),
+          lastReadAt: DateTime.now(),
         ),
       );
     } on Exception {
@@ -699,6 +709,7 @@ final class PortfolioCommands {
             snapshot: enriched,
             readFailed: false,
             summary: summary,
+            lastReadAt: DateTime.now(),
             feedbackMessage: event.silent ? null : 'Consolidação recalculada com curvas de Renda Fixa, Tesouro e histórico completo.',
             clearError: true,
           ),
@@ -750,6 +761,7 @@ final class PortfolioCommands {
             status: PortfolioLoadStatus.ready,
             snapshot: enriched,
             summary: summary,
+            lastReadAt: DateTime.now(),
             feedbackMessage:
                 'Saldo/curva de ${event.ticker.toUpperCase()} atualizado.',
             clearError: true,

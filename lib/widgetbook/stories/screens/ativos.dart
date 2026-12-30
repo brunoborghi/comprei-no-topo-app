@@ -28,6 +28,7 @@ const ativosScreens = <ScreenStory>[
     ScreenState('Posição sem preço', _unpriced),
     ScreenState('Dado antigo', _stale),
     ScreenState('Sem conexão', _offline),
+    ScreenState('Dado antigo sem conexão', _staleOffline),
   ]),
   ScreenStory('Tabela de Meus ativos (a partir de 1200)', [
     ScreenState('Pronta', _bench),
@@ -35,6 +36,7 @@ const ativosScreens = <ScreenStory>[
     ScreenState('Carregando', _benchLoading),
     ScreenState('Dado antigo', _benchStale),
     ScreenState('Sem conexão', _benchOffline),
+    ScreenState('Dado antigo sem conexão', _benchStaleOffline),
   ]),
 ];
 
@@ -49,6 +51,8 @@ Widget _unpriced(BuildContext context) => _Assets(_state(unpriced: true));
 Widget _stale(BuildContext context) =>
     _Assets(_state().copyWith(readFailed: true));
 Widget _offline(BuildContext context) => _Assets(_state(), offline: true);
+Widget _staleOffline(BuildContext context) =>
+    _Assets(_state().copyWith(readFailed: true), offline: true);
 Widget _bench(BuildContext context) => _Assets(_state(), bench: true);
 Widget _benchLoading(BuildContext context) => const _Assets(
   PortfolioState(status: PortfolioLoadStatus.loading),
@@ -58,6 +62,8 @@ Widget _benchStale(BuildContext context) =>
     _Assets(_state().copyWith(readFailed: true), bench: true);
 Widget _benchOffline(BuildContext context) =>
     _Assets(_state(), bench: true, offline: true);
+Widget _benchStaleOffline(BuildContext context) =>
+    _Assets(_state().copyWith(readFailed: true), bench: true, offline: true);
 
 /// Código, nome, classe, quantidade, preço, preço médio, variação do dia e
 /// rendimento. A posição sem preço só entra no estado dela.
@@ -174,6 +180,7 @@ PortfolioState _state({bool unpriced = false}) {
     status: PortfolioLoadStatus.ready,
     quotesSettled: true,
     lastQuotesUpdatedAt: _at,
+    lastReadAt: _at,
     liveQuotes: {
       for (final (code, _, _, _, price, _, move, _) in positions)
         if (move != null)
