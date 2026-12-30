@@ -44,7 +44,8 @@ class RiskDrawdownCard extends StatelessWidget {
         children: [
           CntReadoutText(view.sentence),
           if (peak != null) ...[
-            // A frase já está acima: o gráfico não a repete.
+            // A frase já está acima: o gráfico não a repete nem traz outro
+            // percentual, que o saldo mensal mediria diferente.
             CntReadings(
               shown: false,
               child: CntSummitChart(
@@ -53,6 +54,7 @@ class RiskDrawdownCard extends StatelessWidget {
                   (cubit) => cubit.state,
                 ),
                 readout: CntReadout.none,
+                gap: CntSummitGap.never,
                 pins: [
                   CntSummitPin(
                     peak,

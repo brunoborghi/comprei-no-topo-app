@@ -291,7 +291,9 @@ class ExecutiveKpiStrip extends StatelessWidget {
 
     final hero = CntMetric.hero(
       loadingArea: SkeletonArea.overview,
-      label: partial ? 'Patrimônio parcial' : 'Patrimônio total',
+      label: partial
+          ? '${CntTerm.patrimonio.label} parcial'
+          : CntTerm.patrimonio.label,
       value: summary == null
           ? null
           : CntAmount(summary.totalBalanceBrl, rolling: true),

@@ -3,9 +3,7 @@ part of 'fire_simulator_page.dart';
 typedef FireKpis = ({
   double fireNumberBrl,
   double progressPct,
-  String baseTimeLabel,
   String optimisticTimeLabel,
-  String? baseMonth,
   String? optimisticMonth,
   double finalMonthlyIncome,
 });
@@ -21,10 +19,6 @@ class FireKpiStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = this.data;
-    Widget arrival(String? month, String otherwise) => month == null
-        ? Text(otherwise)
-        : CntMaskedValue('Em $month', placeholder: 'Data oculta');
-
     return CntStatStrip(
       minItemWidth: 200,
       maxItemWidth: CntStatStrip.itemMax,
@@ -41,16 +35,16 @@ class FireKpiStrip extends StatelessWidget {
                 ),
         ),
         CntMetric(
-          label: CntTerm.prazoIndependencia.label,
-          term: CntTerm.prazoIndependencia,
-          value: data == null ? null : _FireDeadline(data.baseTimeLabel),
-          caption: arrival(data?.baseMonth, 'Cenário base'),
-        ),
-        CntMetric(
           label: 'Prazo otimista',
           term: CntTerm.cenarios,
           value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
-          caption: arrival(data?.optimisticMonth, 'Retorno +2 p.p. ao ano'),
+          caption: switch (data?.optimisticMonth) {
+            null => const Text('Retorno +2 p.p. ao ano'),
+            final month => CntMaskedValue(
+              'Em $month',
+              placeholder: 'Data oculta',
+            ),
+          },
         ),
         CntMetric(
           label: 'Renda passiva estimada ($years anos)',

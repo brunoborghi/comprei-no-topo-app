@@ -1,13 +1,13 @@
 ## ADDED Requirements
 
 ### Requirement: Frase de abertura de Meus ativos
-Meus ativos MUST abrir com uma frase que nomeia a maior classe e o peso dela na carteira, acima do saldo.
+Meus ativos MUST abrir com uma frase que nomeia a maior classe e o peso dela na carteira, acima do patrimônio.
 
 #### Scenario: Várias classes
 - **GIVEN** Ações BR com 43,5% da carteira, a maior classe
 - **WHEN** Meus ativos é exibida
 - **THEN** a frase informa Ações BR e 43,5%
-- **AND** o saldo continua em destaque abaixo dela
+- **AND** o patrimônio continua em destaque abaixo dela
 
 #### Scenario: Uma classe só
 - **WHEN** a carteira tem uma classe só
@@ -19,12 +19,22 @@ Meus ativos MUST abrir com uma frase que nomeia a maior classe e o peso dela na 
 - **THEN** a frase é a mesma
 
 ### Requirement: Frase de abertura do Raio-X
-O Raio-X de um ativo da carteira MUST abrir com a distância entre o saldo da posição e o topo dela, e MUST acrescentar a compra em travessia mais antiga, quando houver. O Raio-X de um ativo fora da carteira MUST NOT mostrar frase de abertura.
+O Raio-X de um ativo da carteira MUST abrir com a distância entre o saldo da posição e o topo dela, e MUST dizer que o topo é o da posição. MUST acrescentar a compra em travessia mais antiga, quando houver. Com a posição no topo e uma compra em travessia, a frase MUST trazer só a travessia. O Raio-X de um ativo fora da carteira MUST NOT mostrar frase de abertura.
 
 #### Scenario: Posição abaixo do topo com compra em travessia
 - **GIVEN** uma posição 7,9% abaixo do topo e uma compra em travessia há 3 meses
 - **WHEN** o Raio-X é aberto
-- **THEN** a frase informa a distância do topo e a travessia de 3 meses
+- **THEN** a frase informa que a posição está 7,9% abaixo do topo e a travessia de 3 meses
+
+#### Scenario: Posição no topo
+- **GIVEN** uma posição no topo desde 30 de novembro, sem compra em travessia
+- **WHEN** o Raio-X é aberto
+- **THEN** a frase informa que a posição está no topo desde essa data
+
+#### Scenario: Posição no topo com compra em travessia
+- **GIVEN** uma posição no topo e uma compra em travessia há 7 meses
+- **WHEN** o Raio-X é aberto
+- **THEN** a frase informa só a travessia de 7 meses
 
 #### Scenario: Ativo fora da carteira
 - **WHEN** o Raio-X de um ativo sem posição é aberto

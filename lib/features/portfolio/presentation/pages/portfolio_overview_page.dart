@@ -16,7 +16,6 @@ import '../widgets/overview_lens_data.dart';
 import '../widgets/overview_wealth_card.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
@@ -273,6 +272,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     loading: summary == null,
                     estimated: primarySeries?.daily == true,
                     unpriced: unpriced > 0,
+                    gapTold: !data.lead(masked: isMasked).isEmpty,
                   ),
                 );
                 final priorities = RepaintBoundary(
@@ -413,7 +413,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         ),
                       ),
                     if (summary == null)
-                      const _LeadBone()
+                      CntLeadLine.waiting(label: 'Carregando resumo')
                     else
                       ?CntLeadLine.optional(data.lead(masked: isMasked)),
                     // Juntos: vazio, o espaço não deixa um vão entre as seções.
@@ -453,15 +453,4 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
     return ColoredBox(color: context.cnt.canvas, child: pulse);
   }
-}
-
-/// A linha da frase de abertura, enquanto a carteira carrega.
-class _LeadBone extends StatelessWidget {
-  const _LeadBone();
-
-  @override
-  Widget build(BuildContext context) => CntAreaSkeleton.custom(
-    label: 'Carregando resumo',
-    child: CntBone(.6, MediaQuery.textScalerOf(context).scale(CntSpace.x5)),
-  );
 }

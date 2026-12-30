@@ -69,6 +69,7 @@ import '../support/cvm_stub.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/lead_finder.dart';
 import '../support/tap_tab.dart';
 
 class _FlowAlerts extends MockBloc<PriceAlertsEvent, PriceAlertsState>
@@ -1432,25 +1433,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/extrato');
     expect(
-      find.textContaining('47 movimentações: 45 compras e 2 proventos.'),
+      findLead('47 movimentações: 45 compras e 2 proventos.'),
       findsOneWidget,
     );
     router.go('/extrato?month=2023-05&ticker=HGLG11');
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 movimentação neste filtro.'), findsOneWidget);
+    expect(findLead('1 movimentação neste filtro.'), findsOneWidget);
     router.go('/extrato?month=2026-07&q=WEGE3');
     await tester.pumpAndSettle();
-    expect(find.textContaining('45 movimentações neste filtro.'), findsOneWidget);
+    expect(findLead('45 movimentações neste filtro.'), findsOneWidget);
     expect(find.text('Proventos · WEGE3'), findsNothing);
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/extrato?month=2026-07');
     router.go('/extrato?q=WEGE3');
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('45 movimentações neste filtro.'),
-      findsOneWidget,
-    );
+    expect(findLead('45 movimentações neste filtro.'), findsOneWidget);
     expect(
       tester.widget<TextField>(find.byType(TextField).first).controller!.text,
       'WEGE3',
@@ -1458,7 +1456,7 @@ void main() {
     router.go('/extrato');
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('47 movimentações: 45 compras e 2 proventos.'),
+      findLead('47 movimentações: 45 compras e 2 proventos.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -1484,7 +1482,10 @@ void main() {
               await tester.tap(find.text('2023').first);
             }
             await tester.pumpAndSettle();
-            expect(find.textContaining('ou com cobertura incompleta'), findsOneWidget);
+            expect(
+              find.textContaining('ou com cobertura incompleta'),
+              findsOneWidget,
+            );
             final privacy = BlocProvider.of<PrivacyCubit>(
               tester.element(find.text('Mapa anual')),
             );
@@ -1493,10 +1494,7 @@ void main() {
             CntHeatGrid grid() => tester.widget(find.byType(CntHeatGrid));
             expect(grid().masked, isTrue);
             expect(find.text('Escala geral'), findsNothing);
-            expect(
-              find.textContaining('Valores ocultos.'),
-              findsOneWidget,
-            );
+            expect(find.textContaining('Valores ocultos.'), findsOneWidget);
             await privacy.setMasked(false);
             await tester.pumpAndSettle();
             expect(grid().masked, isFalse);
@@ -1517,17 +1515,11 @@ void main() {
             await tester.tap(find.text('Conferir no extrato'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsOneWidget);
-            expect(
-              find.textContaining('1 movimentação neste filtro.'),
-              findsOneWidget,
-            );
+            expect(findLead('1 movimentação neste filtro.'), findsOneWidget);
             await tester.tap(find.byTooltip('Remover filtro de pagador'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsNothing);
-            expect(
-              find.textContaining('1 movimentação neste filtro.'),
-              findsOneWidget,
-            );
+            expect(findLead('1 movimentação neste filtro.'), findsOneWidget);
             expect(tester.takeException(), isNull);
           },
         );
@@ -1574,10 +1566,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await pumpLedger(tester, dark: dark, month: '2023-05');
-        expect(
-          find.textContaining('1 movimentação neste filtro.'),
-          findsOneWidget,
-        );
+        expect(findLead('1 movimentação neste filtro.'), findsOneWidget);
         expect(find.text('ITUB4'), findsNothing);
         await tester.ensureVisible(find.text('HGLG11').last);
         await tester.pumpAndSettle();

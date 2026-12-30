@@ -275,7 +275,7 @@ void main() {
       await pumpLoading(tester);
       expect(tester.takeException(), isNull);
       for (final label in [
-        'Patrimônio total',
+        'Patrimônio',
         'Evolução do patrimônio',
         'Maiores altas',
       ]) {
@@ -354,7 +354,7 @@ void main() {
               expect(find.text('Resumo da carteira'), findsOneWidget);
               expect(find.text('Evolução do patrimônio'), findsOneWidget);
               expect(find.text('Risco'), findsOneWidget);
-              expect(find.text('Patrimônio total'), findsOneWidget);
+              expect(find.text('Patrimônio'), findsOneWidget);
               expect(find.text('Rentabilidade'), findsWidgets);
               expect(find.byType(LinearProgressIndicator), findsNothing);
             }

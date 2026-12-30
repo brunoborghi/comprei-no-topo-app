@@ -26,28 +26,53 @@ class PanoramaLead extends StatelessWidget {
       builder: (context, headline, _) {
         final fromAi = newsHeadlineLead(headline);
         return fromAi.isEmpty
-            ? _select(_newsCount)
+            ? _select(
+                _newsCount,
+                waiting: (state) =>
+                    state.allNews.isEmpty &&
+                    (state.status == NewsFocusStatus.initial ||
+                        state.status == NewsFocusStatus.loading),
+              )
             : _line(context, fromAi, label: aiLeadLabel);
       },
     ),
-    PanoramaSection.focus => _select(_focus),
+    PanoramaSection.focus => _select(
+      _focus,
+      waiting: (state) =>
+          state.focusIndicators.isEmpty &&
+          (state.focusPending || state.status == NewsFocusStatus.initial),
+    ),
     _ => const SizedBox.shrink(),
   };
 
-  Widget _select(CntReadout Function(NewsFocusState) selector) =>
-      BlocSelector<NewsFocusBloc, NewsFocusState, CntReadout>(
-        selector: selector,
-        builder: _line,
+  Widget _select(
+    CntReadout Function(NewsFocusState) selector, {
+    required bool Function(NewsFocusState) waiting,
+  }) =>
+      BlocSelector<
+        NewsFocusBloc,
+        NewsFocusState,
+        ({CntReadout lead, bool waiting})
+      >(
+        selector: (state) => (lead: selector(state), waiting: waiting(state)),
+        builder: (context, state) =>
+            _line(context, state.lead, waiting: state.waiting),
       );
 
-  Widget _line(BuildContext context, CntReadout lead, {String? label}) =>
-      switch (CntLeadLine.optional(lead, label: label)) {
-        final line? => Padding(
-          padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
-          child: line,
-        ),
-        null => const SizedBox.shrink(),
-      };
+  Widget _line(
+    BuildContext context,
+    CntReadout lead, {
+    String? label,
+    bool waiting = false,
+  }) => switch (waiting
+      ? CntLeadLine.waiting()
+      : CntLeadLine.optional(lead, label: label)) {
+    final line? => Padding(
+      padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
+      child: line,
+    ),
+    null => const SizedBox.shrink(),
+  };
 }
 
 CntReadout _newsCount(NewsFocusState state) => newsCountLead(

@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/cume_widths.dart';
+import '../../support/lead_finder.dart';
 
 final _list = ativosScreens.first, _table = ativosScreens.last;
 
@@ -134,14 +135,11 @@ void main() {
   for (final width in [390.0, 1440.0]) {
     testWidgets('frase acima do saldo · ${width.toInt()}', (tester) async {
       await open(tester, _named(_list, 'Pronto'), width: width);
-      expect(find.text(sentence), findsOneWidget);
-      expect(
-        top(tester, lead),
-        lessThan(top(tester, find.text('Saldo em ativos'))),
-      );
+      expect(findLead(sentence), findsOneWidget);
+      expect(top(tester, lead), lessThan(top(tester, find.text('Patrimônio'))));
       expect(
         top(tester, paths),
-        greaterThan(top(tester, find.text('Saldo em ativos'))),
+        greaterThan(top(tester, find.text('Patrimônio'))),
       );
       expect(find.text('2 compras em travessia'), findsOneWidget);
       expect(find.textContaining(RegExp(r'^\w+ é \d+% da')), findsNothing);
@@ -152,7 +150,7 @@ void main() {
     tester,
   ) async {
     await open(tester, _named(_list, 'Pronto'), masked: true);
-    expect(find.text(sentence), findsOneWidget);
+    expect(findLead(sentence), findsOneWidget);
     expect(find.text('2 compras em travessia'), findsOneWidget);
   });
 
@@ -160,13 +158,13 @@ void main() {
     await open(tester, _named(_list, 'Pronto'));
     await tester.enterText(find.byType(EditableText).first, 'HGLG11');
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Saldo filtrado'), findsOneWidget);
-    expect(find.text(sentence), findsOneWidget);
+    expect(find.text('Patrimônio filtrado'), findsOneWidget);
+    expect(findLead(sentence), findsOneWidget);
   });
 
   testWidgets('uma classe só, e a maior posição abre o Raio-X', (tester) async {
     await open(tester, _named(_list, 'Uma classe só'));
-    expect(find.text('Toda a carteira está em Ações BR.'), findsOneWidget);
+    expect(findLead('Toda a carteira está em Ações BR.'), findsOneWidget);
     await tester.tap(find.text('ITUB4 é 33% da carteira'));
     await tester.tap(find.text('2 compras em travessia'));
     expect(opened, [const CntPathTarget.asset('ITUB4'), CntPathTarget.tops]);
@@ -193,11 +191,8 @@ void main() {
 
   testWidgets('a Tabela também abre com a frase', (tester) async {
     await open(tester, _named(_table, 'Pronta'), masked: true);
-    expect(find.text(sentence), findsOneWidget);
-    expect(
-      top(tester, lead),
-      lessThan(top(tester, find.text('Saldo em ativos'))),
-    );
+    expect(findLead(sentence), findsOneWidget);
+    expect(top(tester, lead), lessThan(top(tester, find.text('Patrimônio'))));
     expect(find.text('2 compras em travessia'), findsOneWidget);
     expect(BenchColumn.summit.label, CntTerm.distanciaDoPico.shortLabel);
     await tester.tap(find.text('Colunas'));

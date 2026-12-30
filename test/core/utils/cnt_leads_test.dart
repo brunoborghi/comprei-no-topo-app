@@ -90,24 +90,40 @@ void main() {
       DateTime(2026, 9, 28),
       DateTime(2026, 12, 28),
     );
-    reads(assetLead(high), '7,9% abaixo do topo, há 91 dias.');
-    reads(
-      assetLead(high, crossingDays: 95),
-      '7,9% abaixo do topo, há 91 dias. Em travessia há 3 meses.',
-    );
-    reads(
-      assetLead(high, crossingDays: 1),
-      '7,9% abaixo do topo, há 91 dias. Em travessia há 1 dia.',
-    );
+    const below = 'Sua posição está 7,9% abaixo do topo, há 91 dias.';
+    reads(assetLead(high), below);
+    reads(assetLead(high, crossingDays: 95), '$below Em travessia há 3 meses.');
+    reads(assetLead(high, crossingDays: 1), '$below Em travessia há 1 dia.');
     reads(
       assetLead(
         high,
         crossingDays: 95,
         voice: const CntVoiceCopy(playful: true),
       ),
-      '7,9% abaixo do topo, há 91 dias. 3 meses e contando. Segura.',
+      '$below 3 meses e contando. Segura.',
+    );
+    reads(
+      assetLead(_high(100, 99.99, DateTime(2026, 12), DateTime(2026, 12))),
+      'Sua posição está menos de 0,1% abaixo do topo.',
     );
     silent(assetLead(null, crossingDays: 95));
+  });
+
+  test('Raio-X no topo: sozinha, ou só a travessia', () {
+    final top = CntHighWater.of(
+      3,
+      (i) => [1.0, .5, 3.0][i],
+      date: (i) => DateTime(2026, 11, 28 + i),
+    );
+    final now = DateTime(2026, 12, 30);
+    reads(
+      assetLead(top, now: now),
+      'Sua posição está no topo desde 30 de novembro.',
+    );
+    reads(
+      assetLead(top, crossingDays: 215, now: now),
+      'Em travessia há 7 meses.',
+    );
   });
 
   test('Proventos', () {
@@ -142,6 +158,31 @@ void main() {
       ),
       'Nenhum provento ainda. Paciência.',
     );
+    // O ano mal começou.
+    reads(lead(1, months: 1), 'Renda em 1 mês de 2026.');
+    reads(
+      lead(2, months: 2, change: 10),
+      'Renda em 2 meses de 2026, 10,0% acima de 2025.',
+    );
+    reads(lead(1, months: 2), 'Renda em 1 mês de 2026.');
+    reads(lead(3, months: 3), 'Renda em todos os meses de 2026.');
+    reads(lead(2, months: 3), 'Renda em 2 de 3 meses de 2026.');
+    // Sem renda no ano, para quem já recebeu.
+    for (final (ended, text) in [
+      (false, 'Nenhum provento em 2026 até agora.'),
+      (true, 'Nenhum provento em 2026.'),
+    ]) {
+      reads(
+        incomeLead(
+          year: 2026,
+          monthsWithIncome: 0,
+          months: 12,
+          receivedBefore: true,
+          ended: ended,
+        ),
+        text,
+      );
+    }
   });
 
   test('Extrato', () {
@@ -149,6 +190,17 @@ void main() {
       statementLead(total: 102, purchases: 8, income: 91, contributions: 1),
       '102 movimentações: 8 compras, 91 proventos e 1 aporte.',
     );
+    reads(
+      statementLead(
+        total: 102,
+        purchases: 8,
+        income: 91,
+        contributions: 1,
+        upcoming: 2,
+      ),
+      '102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber.',
+    );
+    reads(statementLead(total: 1, upcoming: 1), '1 movimentação: 1 a receber.');
     reads(
       statementLead(
         total: 1240,
@@ -256,7 +308,10 @@ void main() {
   });
 
   test('Notícias', () {
-    reads(newsHeadlineLead(' Juros em queda '), 'Juros em queda');
+    reads(newsHeadlineLead(' Juros em queda '), 'Juros em queda.');
+    for (final ended in ['Juros caem.', 'Juros caem?', 'Disse: “caem!”']) {
+      reads(newsHeadlineLead(ended), ended);
+    }
     silent(newsHeadlineLead('  '));
     silent(newsHeadlineLead(null));
     reads(
@@ -292,6 +347,17 @@ void main() {
     reads(exploreLead(count: 0, sortedBy: 'DY'), 'Nenhum ativo neste filtro.');
   });
 
+  test('Fundos', () {
+    CntReadout lead(int count, int? total) =>
+        fundsLead(count: count, total: total, sortedBy: 'DY');
+    reads(lead(40, 40), '40 fundos, ordenados por DY.');
+    reads(lead(3, 40), '3 de 40 fundos, ordenados por DY.');
+    reads(lead(1, 40), '1 de 40 fundos, ordenados por DY.');
+    reads(lead(1, 1), '1 fundo, ordenado por DY.');
+    reads(lead(3, null), '3 fundos carregados, ordenados por DY.');
+    reads(lead(0, 40), 'Nenhum fundo neste filtro.');
+  });
+
   test('Comparador', () {
     reads(
       comparisonLead(const [
@@ -310,6 +376,15 @@ void main() {
         (ticker: 'PETR4', yieldPct: null),
       ]),
     );
+    reads(
+      comparisonLead(const [
+        (ticker: 'VALE3', yieldPct: 8),
+        (ticker: 'NUBR3', yieldPct: null),
+        (ticker: 'PETR4', yieldPct: 12),
+        (ticker: 'WEGE3', yieldPct: 1),
+      ]),
+      'PETR4 tem o maior DY entre os 3 com DY.',
+    );
     silent(
       comparisonLead(const [
         (ticker: 'VALE3', yieldPct: 8.001),
@@ -319,19 +394,10 @@ void main() {
   });
 
   test('Alertas', () {
-    reads(
-      alertsLead(active: 1, triggered: 0),
-      '1 alerta ativo, nenhum disparado.',
-    );
-    reads(
-      alertsLead(active: 3, triggered: 2),
-      '3 alertas ativos, 2 disparados.',
-    );
-    reads(
-      alertsLead(active: 0, triggered: 1),
-      'Nenhum alerta ativo, 1 disparado.',
-    );
-    silent(alertsLead(active: 0, triggered: 0));
+    reads(alertsLead(total: 1, triggered: 0), '1 alerta, nenhum disparado.');
+    reads(alertsLead(total: 5, triggered: 1), '5 alertas, 1 disparado.');
+    reads(alertsLead(total: 5, triggered: 2), '5 alertas, 2 disparados.');
+    silent(alertsLead(total: 0, triggered: 0));
   });
 
   test('Independência', () {

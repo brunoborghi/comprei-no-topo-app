@@ -31,6 +31,12 @@ class _PositionLeadState extends State<_PositionLead> {
   @override
   Widget build(BuildContext context) {
     final voice = CntVoice.of(context);
+    final waiting =
+        widget.report == null &&
+        // Com a carteira já na tela, sem relatório é ativo fora dela.
+        context.select<PortfolioFeed, bool>(
+          (feed) => feed.state.pending && feed.state.snapshot.assets.isEmpty,
+        );
     return BlocSelector<PurchaseReadingCubit, PurchaseReadingState, CntReadout>(
       selector: (state) => assetLead(
         _summit,
@@ -44,11 +50,11 @@ class _PositionLeadState extends State<_PositionLead> {
         voice: voice,
       ),
       // O respiro é dela: sem frase, não fica vão.
-      builder: (_, lead) => lead.isEmpty
+      builder: (_, lead) => lead.isEmpty && !waiting
           ? const SizedBox.shrink()
           : Padding(
               padding: const EdgeInsets.only(top: CntSpace.x3),
-              child: CntLeadLine(lead),
+              child: lead.isEmpty ? CntLeadLine.waiting() : CntLeadLine(lead),
             ),
     );
   }

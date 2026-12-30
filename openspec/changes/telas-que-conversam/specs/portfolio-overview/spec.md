@@ -33,6 +33,14 @@ O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da 
 
 ## ADDED Requirements
 
+### Requirement: Distância do topo dita uma vez
+Quando a frase de abertura da Visão geral informa a distância do topo, a nota do último ponto do gráfico MUST NOT repetir o percentual. A nota dos demais pontos continua com ele.
+
+#### Scenario: Último ponto do gráfico
+- **GIVEN** a frase de abertura com a distância do topo
+- **WHEN** a pessoa vê a nota do último ponto
+- **THEN** ela diz só quanto o patrimônio está acima ou abaixo do investido
+
 ### Requirement: Frase de abertura de Pendências
 Pendências MUST abrir com uma frase que conta os itens a conferir e os que se atualizam sozinhos.
 

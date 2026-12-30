@@ -24,6 +24,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/cume_widths.dart';
+import '../../support/lead_finder.dart';
 
 class _News extends MockBloc<NewsFocusEvent, NewsFocusState>
     implements NewsFocusBloc {}
@@ -158,6 +159,11 @@ void main() {
         at(1440),
       );
       final path = find.text('VALE3 está na sua carteira');
+      final block = tester.getRect(find.byType(CntPathList));
+      // Logo depois da faixa de índices, na largura de leitura.
+      expect(block.top, greaterThan(tester.getRect(strip).bottom));
+      expect(block.bottom, lessThan(top(tester, search)));
+      expect(block.width, lessThanOrEqualTo(CntSize.readingMax));
       await tester.ensureVisible(path);
       await tester.pump();
       await tester.tap(path);
@@ -194,7 +200,7 @@ void main() {
   });
 
   group('Panorama', () {
-    const headline = 'Bolsa abre em alta com minério e à espera do Copom';
+    const headline = 'Bolsa abre em alta com minério e à espera do Copom.';
     const count = '4 notícias, 3 sobre ativos da sua carteira.';
 
     testWidgets('com resumo, a manchete abre com a marca de IA', (
@@ -209,14 +215,11 @@ void main() {
       expect(lead(tester), headline);
       expect(find.text(aiLeadLabel), findsOneWidget);
       expect(
-        tester.getSemantics(
-          find.descendant(
-            of: find.byType(CntLeadLine),
-            matching: find.text(headline),
-          ),
-        ),
+        tester.getSemantics(findLead(headline)),
         isSemantics(isHeader: true, label: '$aiLeadLabel\n$headline'),
       );
+      // O painel não repete a manchete.
+      expect(find.textContaining('Bolsa abre em alta'), findsOneWidget);
       semantics.dispose();
     });
 

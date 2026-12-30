@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/lead_finder.dart';
 import '../support/pump_loading.dart';
 
 void main() {
@@ -122,47 +123,47 @@ void main() {
         }
 
         expect(
-          find.text('47 ativos encontrados, ordenados por DY.'),
+          findLead('47 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         await tap('FIIs');
         expect(
-          find.text('47 ativos encontrados, ordenados por DY.'),
+          findLead('47 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         await tap('Cancelar');
         expect(
-          find.text('47 ativos encontrados, ordenados por DY.'),
+          findLead('47 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         await tap('Filtros');
         await tap('FIIs');
         await tap('Aplicar filtros');
         expect(
-          find.text('14 ativos encontrados, ordenados por DY.'),
+          findLead('14 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         await checkRapidClear(
           tester,
-          find.text('14 ativos encontrados, ordenados por DY.'),
-          find.text('Nenhum ativo neste filtro.'),
+          findLead('14 ativos encontrados, ordenados por DY.'),
+          findLead('Nenhum ativo neste filtro.'),
         );
         await tester.enterText(find.byType(TextField), 'SIM103');
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
         expect(
-          find.text('1 ativo encontrado, ordenado por DY.'),
+          findLead('1 ativo encontrado, ordenado por DY.'),
           findsOneWidget,
         );
         await tester.tap(find.byTooltip('Limpar busca'));
         await tester.pumpAndSettle();
         expect(
-          find.text('14 ativos encontrados, ordenados por DY.'),
+          findLead('14 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         await tap('FIIs');
         expect(
-          find.text('47 ativos encontrados, ordenados por DY.'),
+          findLead('47 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         if (width > 700) {
@@ -203,7 +204,7 @@ void main() {
           await show(tester, width, dark, mode);
           if (mode == PilotMode.loading) {
             expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
-            expect(find.text('Nenhum ativo neste filtro.'), findsNothing);
+            expect(findLead('Nenhum ativo neste filtro.'), findsNothing);
           }
           if (mode == PilotMode.stale || mode == PilotMode.refresh) {
             expect(find.text('ALFA3'), findsOneWidget);
@@ -212,7 +213,7 @@ void main() {
             await tester.tap(find.text('Tentar de novo'));
             await tester.pumpAndSettle();
             expect(
-              find.text('5 ativos encontrados, ordenados por DY.'),
+              findLead('5 ativos encontrados, ordenados por DY.'),
               findsOneWidget,
             );
           }

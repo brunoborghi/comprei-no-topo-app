@@ -116,7 +116,7 @@ void main() {
   for (final masked in [false, true]) {
     testWidgets('o ponteiro troca a leitura, ocultos $masked', (tester) async {
       await show(tester, line, masked: masked);
-      expect(find.text('Patrimônio hoje'), findsOneWidget);
+      expect(find.text('Patrimônio no último fechamento'), findsOneWidget);
       expect(find.text('1,4% abaixo do topo'), findsOneWidget);
       final chart = tester.getRect(find.byType(CntJourneyChart));
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -129,7 +129,7 @@ void main() {
       expect(written(tester).contains('8.000'), !masked);
       await mouse.moveTo(Offset.zero);
       await tester.pump();
-      expect(find.text('Patrimônio hoje'), findsOneWidget);
+      expect(find.text('Patrimônio no último fechamento'), findsOneWidget);
       expect(written(tester).contains('148.320'), !masked);
       expect(written(tester).contains('412'), !masked);
     });

@@ -3,7 +3,6 @@ part of 'fire_simulator_page.dart';
 class _FireControls extends StatelessWidget {
   const _FireControls({
     super.key,
-    required this.answer,
     required this.draft,
     required this.manual,
     required this.compare,
@@ -15,8 +14,6 @@ class _FireControls extends StatelessWidget {
     required this.onRestore,
   });
 
-  /// A resposta, repetida ao lado do ajuste quando a do topo sai da vista.
-  final FireAnswer? answer;
   final _FireDraft draft;
   final bool manual, compare, loading, masked;
   final ValueChanged<_FireDraft> onChanged;
@@ -49,7 +46,9 @@ class _FireControls extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    manual ? 'Saldo simulado' : 'Saldo da carteira',
+                    manual
+                        ? '${CntTerm.patrimonio.label} simulado'
+                        : CntTerm.patrimonio.label,
                     style: t.label,
                   ),
                   loading
@@ -174,15 +173,6 @@ class _FireControls extends StatelessWidget {
               value: draft.swrPct.clamp(3, 7),
               onChangeEnd: (v) => onChanged(draft.copyWith(swrPct: v)),
             ),
-            if (answer case final answer?)
-              CntKeyValue(
-                label: 'Prazo estimado',
-                value: CntMaskedValue(
-                  answer.brief,
-                  placeholder: '•••',
-                  maxLines: 2,
-                ),
-              ),
             CntPreferenceSwitch(
               title: '3 cenários no gráfico',
               value: compare,
