@@ -12,8 +12,9 @@ final class ReadTransferFile {
   const ReadTransferFile();
   Future<Result<Uint8List?>> call(
     ImportSource source,
-    CancellationSignal signal,
-  ) async {
+    CancellationSignal signal, {
+    int? maxBytes,
+  }) async {
     if (signal.cancelled) return const Success(null);
     final bytes = BytesBuilder(copy: false);
     try {
@@ -26,6 +27,14 @@ final class ReadTransferFile {
       try {
         while (!signal.cancelled && await reader.moveNext()) {
           if (!signal.cancelled) bytes.add(reader.current);
+          // Um arquivo grande demais não termina de entrar na memória.
+          if (maxBytes != null && bytes.length > maxBytes) {
+            bytes.clear();
+            await reader.cancel();
+            return const Err(
+              ImportParseFailure(message: 'O arquivo é grande demais.'),
+            );
+          }
         }
       } finally {
         detach();

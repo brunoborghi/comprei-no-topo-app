@@ -193,6 +193,22 @@ extension _Layout on _SecurityRaioXPaneState {
       if (curve && profile.hasLiveChart) _RaioXAction.curve: curveLabel,
       if (profile.hasUnitPrice) _RaioXAction.alert: 'Criar alerta de preço',
     };
+    final statement = asset.assetClass == AssetClass.previdenciaOutros
+        ? context.read<AssetDestinations?>()?.planStatement
+        : null;
+    // Em cotas, só o extrato muda o plano: a API recusa lançamento, saldo e
+    // curva informados à mão.
+    if (statement != null && asset.controlledByPlan) {
+      return CntActionGroup(
+        primary: CntButton(
+          key: const Key('plan_statement_button'),
+          label: 'Enviar extrato',
+          icon: CntIcons.upload,
+          onPressed: () => statement(context),
+        ),
+        secondary: const [],
+      );
+    }
     return CntActionGroup(
       primary: CntButton(
         label: 'Registrar',
@@ -216,6 +232,13 @@ extension _Layout on _SecurityRaioXPaneState {
             label: curveLabel,
             icon: CntIcons.edit,
             onPressed: () => _openValuationEditor(context, asset),
+          ),
+        if (statement != null)
+          CntButton.secondary(
+            key: const Key('plan_statement_button'),
+            label: 'Enviar extrato',
+            icon: CntIcons.upload,
+            onPressed: () => statement(context),
           ),
         if (more.isNotEmpty)
           CntActionMenu<_RaioXAction>(

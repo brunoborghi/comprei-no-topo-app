@@ -126,10 +126,12 @@ typedef _ReadKey = ({
 
 @LazySingleton(as: PortfolioApiDataSource)
 class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
-  PortfolioApiDataSourceImpl(this._dio);
+  /// As gravações de extrato dividem [operations]: uma pendência por titular.
+  PortfolioApiDataSourceImpl(this._dio, [PortfolioOperations? operations])
+    : _operations = operations ?? PortfolioOperations(_dio);
 
   final Dio _dio;
-  late final _operations = PortfolioOperations(_dio);
+  final PortfolioOperations _operations;
 
   final _reads = <_ReadKey, Future<PortfolioSnapshot>>{};
 

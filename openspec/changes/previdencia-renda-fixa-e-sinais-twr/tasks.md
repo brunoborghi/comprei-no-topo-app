@@ -15,17 +15,17 @@ Aceite comum: `flutter analyze` sem avisos, `flutter test` verde, `node tool/arc
 ## 1. Contrato
 
 - [ ] 1.1 Levar as dúvidas 1, 2, 6 e 14 de `design.md` à API e ajustar `api.md` se a captura mudar.
-- [ ] 1.2 `openapi.yaml`: seções 1 a 8 de `api.md`.
+- [ ] 1.2 `openapi.yaml`: seções 1 a 8 de `api.md`. Feitas a 1, a 2 e as respostas da 8 para as rotas de extrato, com o esquema `AddTransactionRequest`. Faltam as seções 3, 5, 6 e 7 e o `requestBody` de `POST /transactions`.
 - [ ] 1.3 `firestore-contract.json`: seção 4 de `api.md`.
-- [ ] 1.4 Regenerar o inventário com `--candidate`, revisar `campos.csv` e `contratos.csv` e trocar, em `check.test.cjs`, a exigência de "lacuna YAML app". Atualizar `tool/contracts/README.md`.
+- [x] 1.4 (rotas de extrato; repetir a cada seção nova da 1.2) Regenerar o inventário com `--candidate`, revisar `campos.csv` e `contratos.csv` e trocar, em `check.test.cjs`, a exigência de "lacuna YAML app". Atualizar `tool/contracts/README.md`.
 
 ## 2. Domínio e dados (sem tela nova)
 
 - [ ] 2.1 Produto: D3 em entidade, modelo, `_parseCustomProduct`, `saveCustomProduct`, cache local e backup JSON. Testar ida e volta e o pedido idêntico ao atual sem os campos.
 - [ ] 2.2 Textos dos cinco sinais (D5) em `return_reasons.dart`.
-- [ ] 2.3 `pricingLabel`, `pricedByQuote` e `canSuggestQuote` (D5), com teste de `plan_quote`, `bank_statement` e `missing_quote`.
-- [ ] 2.4 `portfolio_issues.dart`: `missing_quote` pede o extrato do plano; `curve_excess_redemption` pede a conferência do resgate, como `rdb_excess_redemption`; `curve_conflict` pede a conferência dos contratos.
-- [ ] 2.5 Extrato: entidades em `portfolio/domain`, repositório e datasource com prévia, gravação e reversão. Testar 200, só `receipt`, as duas formas de 409, 400, 404, 410, 428, 503 e troca de titular durante a resposta.
+- [x] 2.3 `pricingLabel`, `pricedByQuote` e `canSuggestQuote` (D5), com teste de `plan_quote`, `bank_statement` e `missing_quote`.
+- [ ] 2.4 `portfolio_issues.dart`: `missing_quote` e a cota antiga pedem o extrato do plano (feito); `curve_excess_redemption` pede a conferência do resgate, como `rdb_excess_redemption`; `curve_conflict` pede a conferência dos contratos.
+- [x] 2.5 Extrato: entidades em `portfolio/domain`, repositório e datasource com prévia, gravação e reversão. Testar 200, só `receipt`, as duas formas de 409, 400, 404, 410, 428, 503 e troca de titular durante a resposta.
 - [ ] 2.6 Avaliar um tipo `desconhecido` em `TransactionType`, para o próximo valor novo não virar `Compra`.
 - [ ] 2.7 Importação: com `payments` lido na 2.1, marcar a amortização de contrato `amortizacao` como nova e pronta, e as demais como conflito. Considerar a compra do mesmo arquivo.
 - [ ] 2.8 Nomes neutros (D6) em `management_report_model.dart` e `portfolio_risk_metrics.dart`, com teste de cada par: só o antigo, só o neutro e os dois.
@@ -41,11 +41,11 @@ Aceite comum: `flutter analyze` sem avisos, `flutter test` verde, `node tool/arc
 
 ## 4. Telas de previdência por cotas
 
-- [ ] 4.1 Entrada do PDF em Importar (`smart_import_export_sheet.dart`), separada da planilha: até 5 MB, com estados de leitura, erro e arquivo não reconhecido.
-- [ ] 4.2 Prévia: meses, lançamentos novos, já gravados e em conflito, cotas e avisos por mês.
-- [ ] 4.3 Gravação com revisão, repetição segura e recarga da carteira.
-- [ ] 4.4 Migração com a confirmação de D4.
-- [ ] 4.5 Reversão. Depende da dúvida 3.
-- [ ] 4.6 Raio-X do plano: cotas, valor e data da cota, aviso de cota antiga (`estimatedAfter`) e sem lançamento comum.
+- [x] 4.1 Entrada do PDF em Importar (`smart_import_tab.dart`) e no Raio-X do plano, em folha própria (`plan_statement_sheet.dart`), separada da planilha: até 5 MB, com estados de leitura, erro e arquivo não reconhecido.
+- [x] 4.2 Prévia: meses, lançamentos novos, já gravados e em conflito, cotas e avisos por mês.
+- [x] 4.3 Gravação com revisão, repetição segura e recarga da carteira.
+- [x] 4.4 Migração com a confirmação de D4 e a oferta de exportar a carteira antes.
+- [x] 4.5 Reversão, só no aparelho que migrou. Reverter de outro aparelho depende da dúvida 3.
+- [x] 4.6 Raio-X do plano: cotas, valor e data da cota, aviso de cota antiga (`estimatedAfter`) e sem lançamento comum.
 - [ ] 4.7 Zerar carteira: cotas e cópias de migração na lista do que foi apagado.
-- [ ] 4.8 Imagens de referência, teclado, valores ocultos, dois temas e três larguras.
+- [ ] 4.8 Imagens de referência, teclado, valores ocultos, dois temas e três larguras. Feitos por teste os valores ocultos, os dois temas e seis larguras. Faltam teclado e leitor de tela, e a conferência em aparelho.
