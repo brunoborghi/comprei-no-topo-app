@@ -1,11 +1,14 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
@@ -30,20 +33,29 @@ import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart'
 class IssuesLoading extends StatelessWidget {
   const IssuesLoading({super.key});
   @override
-  Widget build(BuildContext context) => const CntAreaSkeleton.custom(
+  Widget build(BuildContext context) => CntAreaSkeleton.custom(
     label: 'Consultando pendências',
-    child: CntSectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: CntSpace.x3,
-        children: [
-          CntBone(.35, CntSpace.x4),
-          CntBone(.72, CntSpace.x5),
-          CntBone(1, CntSpace.x4),
-          CntBone(.85, CntSpace.x4),
-          CntBone(.4, CntSize.touch),
-        ],
-      ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: context.cntDensity.sectionGap,
+      children: [
+        // A frase de abertura.
+        CntBone(.6, MediaQuery.textScalerOf(context).scale(CntSpace.x5)),
+        const CntSectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x3,
+            children: [
+              CntBone(.35, CntSpace.x4),
+              CntBone(.72, CntSpace.x5),
+              CntBone(1, CntSpace.x4),
+              CntBone(.85, CntSpace.x4),
+              CntBone(.4, CntSize.touch),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -108,7 +120,8 @@ class IssuesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final groups = PortfolioIssues(data, uncertain: uncertain).groups;
+    final issues = PortfolioIssues(data, uncertain: uncertain);
+    final groups = issues.groups;
     final daily = data.managementReturns.daily;
     final empty =
         data.transactions.isEmpty &&
@@ -134,7 +147,6 @@ class IssuesView extends StatelessWidget {
     final automatic = IssueKind.values
         .where((k) => k.automatic && groups.containsKey(k))
         .toList();
-    final count = review.fold<int>(0, (n, k) => n + groups[k]!.length);
     final main = review.isNotEmpty
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,7 +163,7 @@ class IssuesView extends StatelessWidget {
                       style: context.cntText.sectionTitle,
                     ),
                   ),
-                  CntCount(count),
+                  CntCount(issues.toCheck),
                 ],
               ),
               for (final kind in review)
@@ -207,6 +219,17 @@ class IssuesView extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return CntPageScaffold(
       notice: PortfolioReadNotice(failed: failed),
+      lead: [
+        // Depois de uma falha, a falta de pendências não está confirmada.
+        ?CntLeadLine.optional(
+          empty || (failed && review.isEmpty)
+              ? CntReadout.none
+              : issuesLead(
+                  toCheck: issues.toCheck,
+                  automatic: issues.automatic,
+                ),
+        ),
+      ],
       body: [?main, if (!beside) ?updates],
       aside: beside ? [updates] : const [],
       after: [
