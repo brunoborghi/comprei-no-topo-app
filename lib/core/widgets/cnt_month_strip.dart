@@ -64,7 +64,7 @@ class _MonthStripState extends State<_MonthStrip> {
   String _status(int month) => widget.strip.paid.contains(month)
       ? 'pago'
       : widget.strip.expected.contains(month)
-      ? 'previsto'
+      ? 'a receber'
       : 'sem pagamento';
 
   String _month(int i) =>

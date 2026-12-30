@@ -68,7 +68,7 @@ final surfaceStories = <CatalogStory>[
         'Completo',
         CntSectionCard(
           title: 'Próximos proventos',
-          subtitle: 'Pagamentos previstos para junho',
+          subtitle: 'Pagamentos a receber em junho',
           action: CntActionLink(label: 'Ver agenda', onTap: storyNoop),
           child: _text,
         ),
@@ -130,7 +130,7 @@ final surfaceStories = <CatalogStory>[
         StoryPhone(
           CntSectionCard(
             title: 'Próximos proventos',
-            subtitle: 'Pagamentos previstos para junho',
+            subtitle: 'Pagamentos a receber em junho',
             action: CntActionLink(label: 'Ver agenda', onTap: storyNoop),
             child: CntSkeleton(),
           ),

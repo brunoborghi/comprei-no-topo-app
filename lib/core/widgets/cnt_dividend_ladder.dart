@@ -179,7 +179,7 @@ class CntDividendLadder extends StatelessWidget {
       table: () => (
         columns: [
           'Ano',
-          if (expected) ...['Recebido', 'Previsto'],
+          if (expected) ...['Recebido', 'A receber'],
           'Total',
         ],
         rows: [
@@ -199,7 +199,7 @@ class CntDividendLadder extends StatelessWidget {
               items: [
                 CntLegendItem(label: 'Recebido', color: c.primary),
                 CntLegendItem(
-                  label: 'Previsto',
+                  label: 'A receber',
                   color: c.primary,
                   mark: CntLegendMark.square,
                   hatched: true,
@@ -288,5 +288,5 @@ class CntDividendLadder extends StatelessWidget {
       : year.pending <= 0
       ? '${year.year}, ${_money(year.total)} por $unit'
       : '${year.year}, ${_money(year.received)} recebido e '
-            '${_money(year.pending)} previsto por $unit';
+            '${_money(year.pending)} a receber por $unit';
 }

@@ -44,7 +44,7 @@ class CntDriftChart extends StatelessWidget {
     required this.items,
     this.tolerance = 2,
     this.limit,
-    this.title = 'Distância da meta por classe',
+    this.title = 'Desvio da meta por classe',
     this.loading = false,
   }) : _suggestion = false;
 
@@ -54,7 +54,7 @@ class CntDriftChart extends StatelessWidget {
     required this.items,
     this.tolerance = 2,
     this.limit,
-    this.title = 'Distância da meta por classe',
+    this.title = 'Desvio da meta por classe',
     this.loading = false,
   }) : _suggestion = true;
 
@@ -132,7 +132,7 @@ class _DriftChartState extends State<_DriftChart> {
         'Classe',
         'Atual',
         'Meta',
-        'Diferença',
+        'Desvio',
         if (chart._suggestion) 'Aporte sugerido',
       ],
       rows: [

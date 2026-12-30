@@ -171,7 +171,7 @@ final chartNewBStories = <CatalogStory>[
     'CntHeatGrid',
     StoryFamily.charts,
     'Intensidade em duas dimensões, como proventos por ativo e mês.\n'
-        'Previsto tem hachura. Os totais somam só o realizado.',
+        'O que falta receber tem hachura. Os totais somam só o realizado.',
     (_) {
       Widget grid({
         int rows = 5,

@@ -137,8 +137,8 @@ String joinNames(List<String> names) => names.length < 2
     ? names.join()
     : '${names.take(names.length - 1).join(', ')} e ${names.last}';
 
-/// "Paga em março e junho. Previsto para setembro." Mês fora de 1 a 12 não
-/// conta, e o que já foi pago deixa de ser previsto.
+/// "Paga em março e junho. A receber em setembro." Mês fora de 1 a 12 não
+/// conta, e o que já foi pago deixa de estar a receber.
 String monthsSentence(Set<int> paid, Set<int> expected) {
   String list(bool Function(int month) test) => joinNames([
     for (var m = 1; m <= 12; m++)
@@ -150,7 +150,7 @@ String monthsSentence(Set<int> paid, Set<int> expected) {
       ? 'Sem pagamento no ano'
       : [
           if (done.isNotEmpty) 'Paga em $done',
-          if (next.isNotEmpty) 'Previsto para $next',
+          if (next.isNotEmpty) 'A receber em $next',
         ].join('. ');
 }
 

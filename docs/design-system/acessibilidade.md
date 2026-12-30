@@ -95,7 +95,7 @@ Resultado: `ok`, `falha` ou vazio quando não executado.
 
 | Passo | Esperado | Automático | Leitor real | Resultado |
 |---|---|---|---|---|
-| Barras por mês | Mês, recebido e previsto numa frase. Enter abre o Extrato do mês | Componente | Sim | |
+| Barras por mês | Mês, recebido e a receber numa frase. Enter abre o Extrato do mês | Componente | Sim | |
 | Mapa anual | Setas andam na grade. Cada célula diz ativo, mês e valor | Componente (`cnt_cell_charts_test`) | Sim | |
 | Faixa de meses de pagamento | Uma frase com os meses, e não doze letras | Componente (`cnt_new_charts_a_test`) | Sim | |
 | Extrato: filtrar | A nova contagem é anunciada | Não | Sim | |
