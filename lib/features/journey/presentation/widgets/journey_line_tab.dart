@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -258,7 +259,9 @@ class _Head extends StatelessWidget {
           spacing: CntSpace.x1,
           children: [
             Text(
-              date == null ? 'Patrimônio hoje' : journeyMonth(date),
+              date == null
+                  ? '${CntTerm.patrimonio.label} no último fechamento'
+                  : journeyMonth(date),
               style: t.label,
             ),
             FittedBox(
