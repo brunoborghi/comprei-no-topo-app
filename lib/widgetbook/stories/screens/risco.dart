@@ -38,6 +38,8 @@ const riscoScreens = <ScreenStory>[
     ScreenState('Notas sem confirmação', _notesFailure),
     ScreenState('Notas deste aparelho', _notesLegacy),
     ScreenState('Sem conexão', _offline),
+    ScreenState('Dado antigo sem conexão', _staleOffline),
+    ScreenState('Falha sem conexão', _failureOffline),
     ScreenState('Valores ocultos', _ready, masked: true),
   ]),
 ];
@@ -61,6 +63,14 @@ Widget _notesLegacy(BuildContext _) =>
 Widget _offline(BuildContext _) => const ConnectionScope(
   signal: FixedConnection(offline: true),
   child: CatalogRiskPage(),
+);
+Widget _staleOffline(BuildContext _) => const ConnectionScope(
+  signal: FixedConnection(offline: true),
+  child: CatalogRiskPage(at: CatalogRiskState.stale),
+);
+Widget _failureOffline(BuildContext _) => const ConnectionScope(
+  signal: FixedConnection(offline: true),
+  child: CatalogRiskPage(at: CatalogRiskState.failure),
 );
 
 enum CatalogRiskState { ready, loading, empty, closed, failure, stale }
@@ -198,6 +208,7 @@ PortfolioState _stateOf(CatalogRiskState at) {
     snapshot: snapshot,
     summary: const PortfolioValuationService().computeSummary(snapshot),
     lastQuotesUpdatedAt: read,
+    lastReadAt: DateTime(2026, 12, 23, 13, 40),
   );
 }
 

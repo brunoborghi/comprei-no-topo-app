@@ -366,4 +366,29 @@ void main() {
     expect(find.text('Você está sem conexão'), findsOneWidget);
     expect(find.text('Diversificação'), findsOneWidget);
   });
+
+  for (final (name, stale, offline) in [
+    ('Dado antigo', true, false),
+    ('Dado antigo sem conexão', true, true),
+    ('Falha', false, false),
+    ('Falha sem conexão', false, true),
+  ]) {
+    testWidgets('$name: um aviso só', (tester) async {
+      final state = riscoScreens.single.states.singleWhere(
+        (state) => state.name == name,
+      );
+      await showCume(tester, Builder(builder: state.builder), _at(1440));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      expect(
+        find.textContaining('Você está sem conexão'),
+        offline ? findsOneWidget : findsNothing,
+      );
+      // A hora é a da carteira. A das cotações, 14:07, é outra.
+      expect(
+        find.textContaining('Exibindo os dados de 23/12/2026 13:40.'),
+        stale ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 }

@@ -156,6 +156,21 @@ void main() {
           if (state.name == 'Sem conexão') {
             expect(find.text('Você está sem conexão'), findsOneWidget);
           }
+          // A hora é a da carteira. A das cotações, 14:02, é outra.
+          final stale = state.name.startsWith('Dado antigo');
+          if (stale || state.name.startsWith('Falha')) {
+            expect(
+              find.textContaining('Você está sem conexão'),
+              state.name.endsWith('sem conexão')
+                  ? findsOneWidget
+                  : findsNothing,
+            );
+            expect(find.text('Tentar de novo'), findsOneWidget);
+            expect(
+              find.textContaining('Exibindo os dados de 28/12/2026 13:40.'),
+              stale ? findsOneWidget : findsNothing,
+            );
+          }
         });
       }
     }
@@ -308,12 +323,16 @@ void main() {
             readFailed: true,
             snapshot: _snapshot,
             lastQuotesUpdatedAt: DateTime(2026, 12, 28, 14, 2),
+            lastReadAt: DateTime(2026, 12, 28, 13, 40),
           ),
         ),
         _at1440,
       );
       await tester.pump(const Duration(seconds: 1));
-      expect(find.textContaining('28/12 às 14:02'), findsOneWidget);
+      expect(
+        find.textContaining('Exibindo os dados de 28/12/2026 13:40.'),
+        findsOneWidget,
+      );
       expect(find.text(IssueKind.paymentReview.title), findsOneWidget);
     });
 

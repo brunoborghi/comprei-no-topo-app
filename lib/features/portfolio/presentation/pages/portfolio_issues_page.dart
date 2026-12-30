@@ -13,7 +13,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,7 +88,6 @@ class PortfolioIssuesPage extends StatelessWidget {
           data: data,
           failed: state.unavailable,
           uncertain: uncertain,
-          readAt: state.lastQuotesUpdatedAt,
           masked: masked,
         );
       },
@@ -103,13 +101,10 @@ class IssuesView extends StatelessWidget {
     required this.data,
     this.failed = false,
     this.uncertain = false,
-    this.readAt,
     this.masked = false,
   });
   final PortfolioSnapshot data;
 
-  /// De quando são os dados que continuam na tela depois de uma falha.
-  final DateTime? readAt;
   final bool failed, uncertain, masked;
 
   void _retry(BuildContext context) => context.read<PortfolioRefresh>().retry(
@@ -125,14 +120,15 @@ class IssuesView extends StatelessWidget {
         data.assets.isEmpty &&
         daily == null &&
         groups.isEmpty;
-    final notice = CntOfflineNotice(onRetry: () => _retry(context));
     if (failed && empty) {
       return CntPageScaffold(
         fill: true,
-        notice: notice,
         status: CntPageStatus.error,
         error: CntLoadFailure(
           subject: 'a carteira',
+          cause: ConnectionScope.offlineOf(context)
+              ? 'Você está sem conexão.'
+              : null,
           size: CntStateSize.page,
           onRetry: () => _retry(context),
         ),
@@ -215,19 +211,9 @@ class IssuesView extends StatelessWidget {
         updates != null &&
         MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
-    final read = readAt?.toLocal();
     return CntPageScaffold(
       fill: true,
-      notice: notice,
-      lead: [
-        if (failed)
-          PortfolioReadFailure(
-            stale: true,
-            staleSince: read == null
-                ? null
-                : DateFormat("dd/MM 'às' HH:mm").format(read),
-          ),
-      ],
+      notice: PortfolioReadNotice(failed: failed),
       body: [?main, if (!beside) ?updates],
       aside: beside ? [updates] : const [],
       after: [

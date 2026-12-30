@@ -14,7 +14,6 @@ extension _Layout on _RiskCerradoViewState {
         classTargets: b.state.snapshot.classTargets,
         returnReport: b.state.snapshot.returnReport,
         drawdown: b.state.snapshot.maxDrawdown,
-        quotedAt: b.state.lastQuotesUpdatedAt,
         summary: b.state.summary,
         ownerId: b.state.ownerId,
         isAuthenticated: b.state.isAuthenticated,
@@ -27,16 +26,6 @@ extension _Layout on _RiskCerradoViewState {
         portfolio.status == PortfolioLoadStatus.loading ||
         portfolio.status == PortfolioLoadStatus.initial ||
         portfolio.status == PortfolioLoadStatus.refreshing;
-    void retry() => context.read<PortfolioRefresh>().retry(
-      context.read<PortfolioFeed>().state,
-    );
-    final quotedAt = portfolio.quotedAt;
-    Widget recovery(bool stale) => CntLoadFailure(
-      subject: 'a carteira',
-      stale: stale,
-      staleSince: quotedAt == null ? null : CntFormat.dateTimeBr(quotedAt),
-      onRetry: retry,
-    );
     final report = context.select((RiskCerradoBloc bloc) => bloc.state.summary);
     final rows = context.select(
       (RiskCerradoBloc bloc) => _tab == _Tab.risk
@@ -46,11 +35,11 @@ extension _Layout on _RiskCerradoViewState {
     final summary = portfolio.empty && (loading || failed) ? null : report;
     final empty = portfolio.empty && !loading && !failed;
     if (summary == null && failed) {
-      return CntPageScaffold(
+      return const CntPageScaffold(
         fill: true,
         status: CntPageStatus.error,
-        error: recovery(false),
-        body: const [],
+        error: PortfolioReadFailure(),
+        body: [],
       );
     }
     final totalBalanceBrl =
@@ -99,7 +88,7 @@ extension _Layout on _RiskCerradoViewState {
       valueListenable: _goalsFooter,
       builder: (context, footer, _) => CntPageScaffold(
         fill: true,
-        notice: CntOfflineNotice(onRetry: retry),
+        notice: PortfolioReadNotice(failed: failed),
         controller: _scroll,
         footer: targets && goals != null ? footer : null,
         tabs: CntUnderlineTabs<_Tab>.labels(
@@ -112,10 +101,7 @@ extension _Layout on _RiskCerradoViewState {
           if (GoRouter.maybeOf(context) != null &&
               context.findAncestorWidgetOfExactType<AppShell>() == null)
             const CntPortfolioBackLinks(),
-          if (failed)
-            recovery(true)
-          else if (loading && summary != null)
-            const CntRefreshMark(),
+          if (!failed && loading && summary != null) const CntRefreshMark(),
           if (targets && portfolio.summary == null && summary != null && !empty)
             const CntEmptyState(
               kind: CntEmptyKind.unavailable,
