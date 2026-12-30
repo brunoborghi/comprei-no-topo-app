@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../domain/entities/tax_report.dart';
+import '../../domain/services/tax_listed_funds.dart';
 import 'tax_data.dart';
 import 'tax_copy.dart';
 
@@ -46,6 +48,10 @@ class _Book {
       white = PdfColors.white;
   final fmt = NumberFormat('#,##0.00', 'pt_BR');
   String money(Object? v) => v is num ? fmt.format(v) : '—';
+  static const _toCheck = 'A conferir';
+
+  /// Em Fundos Listados, valor nulo está a conferir, como na tela.
+  String checked(num? v) => v == null ? _toCheck : money(v);
   static const months = [
     'Jan',
     'Fev',
@@ -65,6 +71,11 @@ class _Book {
   late final sections = list(report['sections']);
   late final periods = list(report['assessment']?['periods']);
   late final holdings = list(report['assessment']?['holdings']);
+  late final listedFunds = [
+    for (final p in periods)
+      for (final fund in taxListedFundsOf(p))
+        (month: months[(p['month'] as int) - 1], fund: fund),
+  ];
   List<TaxData> section(String title) =>
       list(sections.where((s) => s['title'] == title).firstOrNull?['rows']);
   TaxData mode(TaxData p, String m) =>
@@ -281,6 +292,11 @@ class _Book {
             '05   Fundos imobiliários',
             'Resultados de FIIs, prejuízos a compensar e base de cálculo mensal.',
           ],
+          if (listedFunds.isNotEmpty)
+            [
+              '05   Fundos Listados',
+              'Ganho isento de FI-Infra e vendas de fundos sem regra, a conferir.',
+            ],
           [
             '06   Imposto pago ou retido',
             'IRRF, comprovantes de DARF e diferenças antes de transmitir.',
@@ -314,6 +330,11 @@ class _Book {
     }).toList();
     final bonus = section('Eventos')
         .where((r) => r['origin']?['kind'] == 'Bonificação');
+    // Prejuízo não é rendimento. Ganho nulo está a conferir e continua à vista.
+    final exemptFunds = listedFunds.where(
+      (row) =>
+          row.fund.rule == TaxListedRule.exempt && (row.fund.exempt ?? 1) > 0,
+    );
     chapter(
       exempt ? '01  RENDIMENTOS' : '02  RENDIMENTOS',
       exempt
@@ -353,6 +374,29 @@ class _Book {
             space(4),
             txt(
               '¹ Os totais comuns incluem também operações que não participam da faixa de isenção. Consulte a ficha 04 e a memória dos negócios.',
+              9,
+              muted,
+            ),
+          ],
+          if (exemptFunds.isNotEmpty) ...[
+            heading('Ganhos isentos em Fundos Listados'),
+            table(
+              ['Competência', 'Vendas', 'Resultado', 'Ganho isento'],
+              [1.3, 1.5, 1.6, 1.5],
+              [
+                for (final (:month, :fund) in exemptFunds)
+                  [
+                    month,
+                    checked(fund.sales),
+                    checked(fund.result),
+                    checked(fund.exempt),
+                  ],
+              ],
+              numeric: 1,
+            ),
+            space(4),
+            txt(
+              'Vendas de FI-Infra, fora da faixa de isenção de ações. Este ganho não está no valor de ações à vista.',
               9,
               muted,
             ),
@@ -633,6 +677,58 @@ class _Book {
     );
   }
 
+  /// As vendas que a API apura fora das três modalidades. Sem linhas, não há
+  /// ficha.
+  void funds() {
+    if (listedFunds.isEmpty) return;
+    chapter(
+      '05  RENDA VARIÁVEL',
+      'Fundos Listados por mês',
+      'Renda Variável   /   Vendas de FI-Infra e de fundos sem regra de cálculo, separadas das operações comuns, do day trade e dos FIIs.',
+      [
+        table(
+          [
+            'Mês',
+            'Regra',
+            'Vendas',
+            'Custo',
+            'Despesas',
+            'Resultado',
+            'Ganho isento',
+            'Imposto',
+          ],
+          [.62, 1.1, 1, 1, .9, 1, 1.1, 1.1],
+          [
+            for (final (:month, :fund) in listedFunds)
+              [
+                month,
+                fund.rule == TaxListedRule.exempt ? 'FI-Infra' : 'Sem regra',
+                checked(fund.sales),
+                checked(fund.cost),
+                checked(fund.fees),
+                checked(fund.result),
+                checked(fund.exempt),
+                fund.rule == TaxListedRule.exempt ? 'Sem imposto' : _toCheck,
+              ],
+          ],
+          numeric: 2,
+        ),
+        space(),
+        txt(
+          'O prejuízo de FI-Infra não compensa outros ganhos. Venda sem regra fica fora do cálculo, e o mês fica sem total e sem valor de guia até a conferência.',
+          9,
+          muted,
+        ),
+        if (listedFunds.any((row) => row.fund.estimatedFees))
+          txt(
+            'A ficha inclui despesas estimadas. Substitua pelas despesas da nota.',
+            9,
+            muted,
+          ),
+      ],
+    );
+  }
+
   void withheld() {
     final receipts = list(report['assessment']?['inputs']?['receipts']);
     chapter(
@@ -886,6 +982,7 @@ class _Book {
     assets();
     markets(false);
     markets(true);
+    funds();
     withheld();
     copyGuide();
     if (periods.isNotEmpty) rules();

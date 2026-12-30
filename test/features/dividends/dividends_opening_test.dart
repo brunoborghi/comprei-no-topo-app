@@ -10,9 +10,12 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends
 import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/models/dividends_opening.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/payment_reconciliation_card.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/statement_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -460,5 +463,100 @@ void main() {
     router.go('/extrato?tab=a-receber');
     await tester.pumpAndSettle();
     shown();
+  });
+
+  // Uma leitura nova traz o próximo pagamento. O que está abaixo não recomeça.
+  testWidgets('o caminho entra e sai sem fechar a conferência', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 4000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    if (getIt.isRegistered<DividendsLedgerBloc>()) {
+      await getIt.unregister<DividendsLedgerBloc>();
+    }
+    getIt.registerFactory(() => DividendsLedgerBloc.withoutMarket(_service));
+    addTearDown(() => getIt.unregister<DividendsLedgerBloc>());
+    final now = DateTime.now();
+    String day(int days) =>
+        now.add(Duration(days: days)).toIso8601String().substring(0, 10);
+    PortfolioState read({required bool expected}) => PortfolioState(
+      ownerId: 'x',
+      isAuthenticated: true,
+      status: PortfolioLoadStatus.ready,
+      snapshot: PortfolioSnapshot(
+        revision: 1,
+        transactions: [
+          _tx('2024-01-02', type: TransactionType.compra),
+          _tx(day(0), total: 40),
+          _tx(day(0), total: 35, assetClass: AssetClass.acoesBr),
+          _tx(day(0), total: 25, assetClass: AssetClass.stocksEua),
+          if (expected) _tx(day(5), status: 'A Receber'),
+        ],
+        returnReport: ReturnReport(
+          management: const ManagementReport.empty(),
+          legacy: false,
+          incomeEvidence: IncomeEvidence(
+            revision: 1,
+            managementOnly: true,
+            evidence: const [],
+            paymentHistory: PaymentHistory(
+              from: day(-30),
+              through: day(0),
+              symbols: const ['ABCD11'],
+              days: [
+                PaymentDay(
+                  ticker: 'ABCD11',
+                  date: day(0),
+                  netBrl: 100,
+                  count: 3,
+                  dated: true,
+                  blocked: false,
+                  principal: false,
+                  installments: const [40, 35, 25],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final feed = _Feed(read(expected: false));
+    addTearDown(feed.close);
+    final privacy = await testPrivacy();
+    addTearDown(privacy.close);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<PortfolioFeed>.value(value: PortfolioFeed(feed)),
+          BlocProvider<PrivacyCubit>.value(value: privacy),
+        ],
+        child: MaterialApp(
+          theme: CntTheme.dark(),
+          home: CntPathOpener(
+            onOpen: (_) {},
+            child: Scaffold(body: DividendsLedgerPage(history: () => null)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CntPathList), findsNothing);
+    final card = find.byType(PaymentReconciliationCard);
+    await tester.tap(find.textContaining('Conferência com o arquivo'));
+    await tester.pumpAndSettle();
+    final open = find.textContaining('grupos por ativo e dia');
+    expect(open, findsOneWidget);
+    final state = tester.state(card);
+    for (final expected in [true, false]) {
+      feed.emit(read(expected: expected));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(CntPathList),
+        expected ? findsOneWidget : findsNothing,
+      );
+      expect(tester.state(card), same(state));
+      expect(open, findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
   });
 }

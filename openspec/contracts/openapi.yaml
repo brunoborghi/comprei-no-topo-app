@@ -2973,6 +2973,36 @@ components:
         estimate: { type: [number, 'null'] }
         assumedOpening: { type: boolean }
         estimatedFees: { type: boolean }
+    TaxListedFund:
+      type: object
+      description: >-
+        Vendas de Fundos Listados que nenhuma modalidade de `balances` recebe, no mesmo formato.
+        Em `fi_infra` o ganho é isento, o imposto é zero e o prejuízo não compensa outros ganhos; com `result` nulo falta o custo e `exempt` não tem significado.
+        Em `review` não há regra: `cost`, `result`, `prior`, `used`, `remaining`, `base` e `estimate` vêm nulos e `exempt` não tem significado.
+        O aplicativo trata qualquer outro `mode` como `review`. Fiagro sai na modalidade `fii` de `balances`.
+      properties:
+        mode: { type: string, description: "`fi_infra` ou `review`." }
+        sales: { type: number }
+        cost: { type: [number, 'null'] }
+        fees: { type: number }
+        result: { type: [number, 'null'] }
+        exempt: { type: number }
+        prior: { type: [number, 'null'] }
+        used: { type: [number, 'null'] }
+        remaining: { type: [number, 'null'] }
+        base: { type: [number, 'null'] }
+        estimate: { type: [number, 'null'] }
+        assumedOpening: { type: boolean }
+        estimatedFees: { type: boolean }
+    TaxClassNotice:
+      type: object
+      description: Fundo gravado como `FIIs` cujo tipo no catálogo é outro. A API não muda a classe.
+      required: [ticker, assetClass, kind, message]
+      properties:
+        ticker: { type: string }
+        assetClass: { type: string, description: Classe gravada na carteira. }
+        kind: { type: string, description: Tipo do fundo no catálogo, como `fi-infra`. }
+        message: { type: string, description: Texto para exibir como veio. }
     TaxReport:
       type: object
       required: [year, exercise, years, version, notice, revision, sections]
@@ -3001,6 +3031,10 @@ components:
                   units: { type: [number, 'null'] }
                   average: { type: [number, 'null'] }
             suggestedRights: { type: [integer, 'null'] }
+            classNotices:
+              type: array
+              description: Ausente em versões anteriores da API, o que vale como lista vazia.
+              items: { $ref: '#/components/schemas/TaxClassNotice' }
             inputs: { $ref: '#/components/schemas/TaxInputs' }
             choices:
               type: array
@@ -3034,6 +3068,10 @@ components:
                       outstanding: { type: [number, 'null'] }
                       provisional: { type: boolean }
                   balances: { type: array, items: { $ref: '#/components/schemas/TaxBalance' } }
+                  listedFunds:
+                    type: array
+                    description: Ausente em versões anteriores da API, o que vale como lista vazia. Com uma linha `review`, `result`, `estimate` e `remaining` do mês e `principal` e `outstanding` da guia vêm nulos.
+                    items: { $ref: '#/components/schemas/TaxListedFund' }
         calendar:
           type: array
           items:

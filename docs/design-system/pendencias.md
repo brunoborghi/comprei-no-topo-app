@@ -257,6 +257,47 @@ Lacunas do inventário ainda abertas nas telas: AT-17, AT-25, AT-26, AT-28 e AT-
 - **Servidor** diante de código repetido de produto.
 - **Histórias do catálogo** que não abrem o destino: Raio-X e Registro em Meus ativos, "Registrar" no Raio-X, "Ver gráfico" e o toque no alerta no Explorar, painéis do Imposto e o botão da IA no Panorama.
 
+## Telas que conversam (30/12/2026)
+
+A mudança `telas-que-conversam` deu a cada tela uma frase de abertura e até três caminhos. As escolhas que esperam o responsável são as perguntas Q-07 a Q-21 de [decisoes.md](../../openspec/changes/telas-que-conversam/decisoes.md). A mudança ainda não foi arquivada (tarefa 8.7).
+
+### Para a mudança da Brapi
+
+A mudança [`brapi-fundamentos`](../../openspec/changes/brapi-fundamentos/) não prevê nada disto. O registro fica aqui até ela ser revista.
+
+| Tela | O que a frase precisa |
+|---|---|
+| Mercado | A máxima de 52 semanas na cotação (`LiveQuoteEntity`). Hoje só o perfil do ativo a traz, e a frase mostra só o peso na carteira (Q-07) |
+| Panorama | Nenhum campo novo. No Focus, a frase some quando a fonte é ilustrativa |
+| Explorar | O buscador no servidor (onda 3 dela) muda a contagem, a ordem e as páginas. Rever "encontrados" e "carregados" em Buscar e Fundos, e o maior DY no Comparador |
+
+A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda máxima" e os caminhos.
+
+### Para o arquivamento (8.7)
+
+- `openspec/specs/portfolio-overview/spec.md` ainda diz "Progresso FIRE" nas linhas 4, 42, 125 e 128. No app o nome é "Independência financeira".
+- Os cenários da máxima de 52 semanas, em `live-market-and-news-focus`, não estão atendidos.
+- `lib/widgetbook/catalog_fixtures.dart` ainda usa "progresso FIRE" numa mensagem de exemplo.
+
+### Quadros em 2560 (tarefa 8.4)
+
+30/12/2026, 2560 por 900, tema escuro, Chrome sem janela, simulador em `--release`. Antes é `4ad125bf`, logo antes da onda 1. Depois é `6c4a9a45`. O servidor fictício foi alterado fora do repositório para trazer uma queda máxima. Duas passadas alternadas de três rolagens.
+
+| Tela | Trabalho p95, antes | Trabalho p95, depois |
+|---|---|---|
+| Visão geral | 5,6 a 7,0 ms | 5,4 a 7,3 ms |
+| Risco e metas | 6,4 a 8,1 ms | 7,3 a 8,2 ms |
+
+- **O trabalho por quadro ficou praticamente igual.**
+- **Sinal a investigar em Risco e metas:** com a máquina calma, a versão nova perdeu de 6 a 8 batidas por rolagem em seis de seis execuções, e a antiga, de 0 a 5. O trabalho no processador não explica. A hipótese é a pintura do gráfico da queda. A causa não foi apurada.
+- Nas outras passadas, as duas versões perderam mais de 20 batidas por rolagem, em todas as telas. É a irregularidade da máquina que a onda 16 já tinha registrado.
+
+### Abertos
+
+- Pendências, abaixo de 1200 px: um bloco aberto fecha quando a leitura se recupera de uma falha. Em Proventos acontece o mesmo com o aviso de falha dos eventos e o de carteira parcial. Visto na leitura do código, sem teste.
+- O catálogo não tem história do Comparador com a frase: o exemplo traz um ativo sem DY.
+- As histórias de Visão geral e Pendências mostram um nome real no rodapé da barra lateral. Trocar por um fictício.
+
 ## Movimento e respiro do Cume (30/12/2026)
 
 A mudança [cume-movimento](../../openspec/changes/cume-movimento/tasks.md) alinhou as 18 situações de [padroes.md](padroes.md) 5.2. O estado de cada uma está na [auditoria](../../openspec/changes/cume-movimento/auditoria.md#9-estado-final). Falta a conferência do responsável e o arquivamento (tarefa 5.6).

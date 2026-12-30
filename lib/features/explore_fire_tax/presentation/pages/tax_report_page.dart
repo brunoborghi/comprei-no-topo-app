@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -42,6 +43,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_listed_funds.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 
 import 'tax_data.dart';
@@ -577,6 +579,7 @@ class _WorkspaceState extends State<_Workspace> {
   late int tab = reconciled && _list(sections[pending]['rows']).isNotEmpty
       ? pending
       : 0;
+  late final classNotices = taxClassNoticesOf(widget.report);
   int month = 0;
 
   /// O cálculo do mês escolhido.
@@ -728,6 +731,7 @@ class _WorkspaceState extends State<_Workspace> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
       children: [
+        for (final notice in classNotices) _ClassNotice(notice),
         _Dashboard(
           periods: periods,
           assessments: _list(assessment?['periods']),

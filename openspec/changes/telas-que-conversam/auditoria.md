@@ -16,6 +16,18 @@ A entrada liga cinco momentos a cinco áreas (`auth_login_gate.dart`).
 | Paciência | Proventos | Recebido, a receber, média e YoC. Os degraus ficam na Travessia, com um atalho | Em parte |
 | Novo topo | Travessia | Linha com topos, marcos e hábitos, e uma frase | Sim |
 
+### Depois da mudança
+
+30/12/2026, na onda 8, pelas capturas do catálogo em 1440 e 390 e pelo código.
+
+| Momento | Área | O que a área mostra agora | Cumpre |
+|---|---|---|---|
+| Euforia | Mercado | A frase traz só o peso do ativo na carteira ("VALE3 é 30,0% da sua carteira.") e um atalho para o Raio-X. Nada sobre a máxima nem sobre as compras | Não. A máxima não chega à tela (Q-07) |
+| Topo | Meus ativos | "Distância do topo" da carteira e, com a contagem pronta, o caminho das compras em travessia para a aba Topos. A frase fala da maior classe | Em parte, melhor que antes |
+| Arrependimento | Risco e metas | "Queda máxima" vem logo depois da frase, com a linha, o topo e o vão. A frase de abertura fala da concentração | Sim, com ressalva: sem série que confirme a queda, o cartão fica só com o texto (Q-13) |
+| Paciência | Proventos | A frase conta os meses com renda. O próximo degrau continua como atalho, e os degraus, na Travessia | Em parte, melhor que antes |
+| Novo topo | Travessia | Não mudou | Sim |
+
 ## 2. Duas vozes
 
 Travessia: "4 superados, 2 em travessia.", "25 meses seguidos com aporte". Independência: "Prazo estimado: 2040". Telas da carteira: "Concentração", "Volatilidade", "Realizados".
