@@ -91,11 +91,13 @@ class _AdminStatusCardState extends State<AdminStatusCard> {
         spacing: CntSpace.x4,
         children: [
           if (failed)
-            CntNotice(
-              type: CntNoticeType.warning,
-              title: 'A API não respondeu',
-              message: 'Cotações, proventos e análises podem não atualizar. Verifique de novo em alguns minutos.',
-              action: verify(CntButtonKind.ghost, CntControlSize.sm),
+            CntReadingWidth(
+              child: CntNotice(
+                type: CntNoticeType.warning,
+                title: 'A API não respondeu',
+                message: 'Cotações, proventos e análises podem não atualizar. Verifique de novo em alguns minutos.',
+                action: verify(CntButtonKind.ghost, CntControlSize.sm),
+              ),
             ),
           CntStatStrip(
             // "Dados compartilhados" cabe sem encolher.

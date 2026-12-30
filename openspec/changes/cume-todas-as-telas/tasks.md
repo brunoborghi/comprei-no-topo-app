@@ -221,12 +221,12 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** mudam `shell_command_keyboard_test.dart`, `shell_chrome_identity_test.dart`, `shell_semantics_test.dart`, `missing_page_test.dart`, `admin_panel_and_personal_actions_test.dart` e os de `test/features/ai_import_export/`. Nasce `cume_moldura_test.dart`.
 - **É a única onda de área que escreve em `lib/app` e, com M-01, em `lib/core/widgets/app_shell*`.**
 
-- [ ] 15.1 Margem do cabeçalho igual à da página em toda largura, e divisor pelo componente (TM-21, TM-22). **Depende de M-01.**
-- [ ] 15.2 Texto da IA em `CntReadingWidth` (TM-32).
-- [ ] 15.3 Falha ao atualizar a análise mantém a anterior, marcada como dado antigo (TM-31).
-- [ ] 15.4 Barra de comandos: campo e textos do sistema. **O nome de ocultar valores depende de V-03.**
-- [ ] 15.5 Arquivos da carteira e Administração: lacunas TM de componente, estados e vocabulário. O tamanho do diálogo de Arquivos segue D-04 do inventário (vira constante do componente, com os 920 por 740 de hoje).
-- [ ] 15.6 Remover as duas telas técnicas sem rota. **Depende de G-13.**
+- [x] 15.1 Margem do cabeçalho igual à da página em toda largura, e divisor pelo componente (TM-21, TM-22). **Depende de M-01.**
+- [x] 15.2 Texto da IA em `CntReadingWidth` (TM-32).
+- [x] 15.3 Falha ao atualizar a análise mantém a anterior, marcada como dado antigo (TM-31).
+- [x] 15.4 Barra de comandos: campo e textos do sistema. **O nome de ocultar valores depende de V-03.**
+- [x] 15.5 Arquivos da carteira e Administração: lacunas TM de componente, estados e vocabulário. O tamanho do diálogo de Arquivos segue D-04 do inventário (vira constante do componente, com os 920 por 740 de hoje).
+- [x] 15.6 Remover as duas telas técnicas sem rota. **Depende de G-13.**
 - [ ] 15.7 História e `cume_moldura_test.dart` ativo: aviso de conexão em todas as rotas, cabeçalho alinhado em 768, 1200 e 1439.
 
 ## Onda 16. Fechamento
