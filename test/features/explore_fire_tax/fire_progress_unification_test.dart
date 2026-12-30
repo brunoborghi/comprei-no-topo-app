@@ -127,7 +127,7 @@ void main() {
     }
 
     await pump(const AppPortfolioOverview());
-    expect(find.text('Progresso FIRE'), findsOneWidget);
+    expect(find.text('Independência financeira'), findsOneWidget);
     expect(find.text('35,5%'), findsOneWidget);
 
     await pump(const FireSimulatorPage());
