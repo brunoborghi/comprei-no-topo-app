@@ -138,12 +138,12 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Requisitos:** "Fluxo de investidores sem cor de ganho e perda", "Mercado e Panorama na largura toda" (a parte do Panorama).
 - **Testes:** conferir `review_lists_market_insights_test.dart` e os de `test/features/market_news`. Nasce `cume_panorama_test.dart`.
 
-- [ ] 9.1 Margem do sistema. Notícias e blocos de apoio lado a lado em área larga, com a linha da notícia até 680. A divisão segue D6 do inventário.
-- [ ] 9.2 Fluxo de investidores com cor de série, sinal e rótulo (ME-30). Formato e nomes de `CntInvestorFlowChart` vão por PR de fundamentos.
-- [ ] 9.3 Estados por seção: Focus, calendário, Tesouro e fluxo com vazio, falha e dado antigo próprios.
-- [ ] 9.4 Nomes das fontes. **Depende de V-08.**
-- [ ] 9.5 Dividir a página em partes por seção, sem mudar comportamento, se isso reduzir o arquivo.
-- [ ] 9.6 História e `cume_panorama_test.dart` ativo.
+- [x] 9.1 Margem do sistema. Notícias e blocos de apoio lado a lado em área larga, com a linha da notícia até 680. A divisão segue D6 do inventário.
+- [x] 9.2 Fluxo de investidores com cor de série, sinal e rótulo (ME-30). Formato e nomes de `CntInvestorFlowChart` vão por PR de fundamentos.
+- [x] 9.3 Estados por seção: Focus, calendário, Tesouro e fluxo com vazio, falha e dado antigo próprios.
+- [x] 9.4 Nomes das fontes. **Depende de V-08.**
+- [x] 9.5 Dividir a página em partes por seção, sem mudar comportamento, se isso reduzir o arquivo.
+- [x] 9.6 História e `cume_panorama_test.dart` ativo.
 
 ## Onda 10. Explorar
 
