@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/transaction_correction.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/wealth_daily.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
@@ -41,6 +42,16 @@ abstract interface class PortfolioRepository {
     required PortfolioSnapshot previousSnapshot,
     required String transactionIdToRemove,
     int? expectedRevision,
+  });
+
+  /// Corrects a recorded transaction in one revision, or removes it when
+  /// [correction] is null. A confirmed write whose later read failed succeeds
+  /// with null.
+  Future<Result<PortfolioSnapshot?>> amendTransaction({
+    required String ownerId,
+    required String transactionId,
+    required TransactionCorrection? correction,
+    required int? expectedRevision,
   });
 
   /// Persists target allocation percentages across the 6 asset classes.

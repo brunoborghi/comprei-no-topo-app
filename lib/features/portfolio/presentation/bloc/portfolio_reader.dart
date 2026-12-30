@@ -9,6 +9,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'portfolio_quotes.dart';
 import 'portfolio_session.dart';
 
+/// What the app says once a correction or a removal is confirmed.
+String? amendedMessage(String? action) => switch (action) {
+  'edit' => 'Movimentação corrigida.',
+  'delete' => 'Movimentação excluída.',
+  _ => null,
+};
+
 final class PortfolioReader {
   PortfolioReader(
     this.session,
@@ -98,11 +105,12 @@ final class PortfolioReader {
             !session.activeOwners.contains(event.ownerId) &&
             session.unresolvedOwners.remove(event.ownerId);
         final recovery = rawSnapshot.recoveredOperation;
-        final recovered = recovery == 'add' || recovery == 'delete';
+        final amended = amendedMessage(recovery);
+        final recovered = amended != null || recovery == 'add';
         final rejected =
             resolved ||
             const ['expired', 'cancelled', 'superseded'].contains(recovery);
-        if (recovered || recovery == 'superseded') {
+        if (recovery != 'edit' && recovered || recovery == 'superseded') {
           session.drafts.remove(event.ownerId);
         }
         final enriched = quotes.apply(rawSnapshot, session.state.liveQuotes);
@@ -123,6 +131,7 @@ final class PortfolioReader {
               ? PortfolioTransactionStatus.rejected
               : null,
           clearTransactionError: recovered,
+          feedbackMessage: amended,
           transactionError: !recovered && rejected
               ? 'Extrato atualizado. Confira as movimentações antes de uma nova tentativa.'
               : null,

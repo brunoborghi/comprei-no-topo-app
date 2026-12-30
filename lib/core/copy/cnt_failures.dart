@@ -19,6 +19,12 @@ abstract final class CntFailureCopy {
       'Os dados mudaram desde que você abriu esta tela. Atualize e revise antes de continuar.';
   static const uncertain =
       'Não recebemos a confirmação. Confira o extrato antes de registrar de novo.';
+  static const reviewAgain =
+      'A carteira mudou e já foi atualizada. Revise e confirme de novo.';
+  static const uncertainAmendment =
+      'Não recebemos a confirmação. Atualize a carteira e confira a movimentação.';
+  static const transactionGone =
+      'Esta movimentação não está mais na carteira. Atualize para conferir.';
   static const invalid = 'Os dados não foram aceitos. Revise e tente de novo.';
   static const notFound = 'Não encontramos esta informação.';
   static const unknown = 'Algo não saiu como esperado. Tente de novo.';
@@ -26,6 +32,26 @@ abstract final class CntFailureCopy {
       'Você não tem quantidade suficiente para esta venda.';
   static const cannotAmortize =
       'Amortização só entra em título de renda fixa cujo contrato amortiza.';
+
+  /// Why a transaction cannot be corrected by hand.
+  static String locked(Object? reason) => switch (reason) {
+    'plan_statement' => 'Esta movimentação veio do extrato da previdência. Só um novo extrato pode mudá-la.',
+    'plan_pending' => 'Esta contribuição aguarda a cota do plano. O próximo extrato vai substituí-la.',
+    'conversion' => 'Esta movimentação faz parte de uma conversão. As duas pontas só mudam juntas.',
+    _ => 'Esta movimentação foi importada. Ela só muda na origem, com um novo arquivo ou extrato.',
+  };
+
+  /// A correction or removal the ledger refused. Null when the code is new.
+  static String? amendment(Object? code, Object? reason) => switch (code) {
+    'transaction_locked' => locked(reason),
+    'position_oversold' => 'A mudança deixaria uma venda maior do que a quantidade que você tinha no dia.',
+    'conversion_broken' => 'A mudança desfaria uma conversão da carteira.',
+    'plan_units' => 'Este plano é controlado em cotas. Use a data e o valor de uma cota do extrato.',
+    'amortization_unmatched' => cannotAmortize,
+    'product_missing' =>
+      'O produto desta movimentação não está mais cadastrado.',
+    _ => null,
+  };
 
   static String access(String? code) => switch (code) {
     'EMAIL_NOT_VERIFIED' =>

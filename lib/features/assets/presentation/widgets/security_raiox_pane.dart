@@ -50,6 +50,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/position_refere
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/transaction_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';

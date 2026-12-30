@@ -123,6 +123,7 @@ void main() {
           ),
           Provider<AssetDestinations>.value(
             value: AssetDestinations(
+              amend: ({required transactionId}) => const SizedBox(),
               compose: (
                 _, {
                 required initialTicker,

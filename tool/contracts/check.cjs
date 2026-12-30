@@ -50,7 +50,8 @@ const retired = new Set([
 const expanded = new Set([
   'GET /api/v1/market/fundamentals/{ticker}', 'GET /api/v1/portfolio/fundamentals',
   'GET /api/v1/portfolio/benchmarks', 'GET /api/v1/portfolio/income-evidence',
-  'GET /api/v1/portfolio', 'POST /api/v1/admin/market/sync-fundamentals'
+  'GET /api/v1/portfolio', 'POST /api/v1/admin/market/sync-fundamentals',
+  'DELETE /api/v1/portfolio/transactions/{id}'
 ]);
 // Extrato de previdência (API #78). O app ainda não consome: fica como lacuna YAML app.
 const statements = {
@@ -69,14 +70,28 @@ function verifyStatements(runtime,next){
       route.includes('{id}')?[['id','path',true]]:[],route);
   }
 }
+// Correção de uma movimentação: os sete campos vão juntos e só quantidade e preço aceitam nulo.
+function verifyEdit(runtime,op,route){
+  assert.equal(runtime.routes[route],'AllowlistedInvestor',route);
+  assert.equal(op.requestBody.content['application/json'].schema.$ref,'#/components/schemas/EditTransactionRequest');
+  assert.deepEqual(Object.keys(op.responses),['200','400','404','409','422','428','503'],route);
+  assert.equal(op.responses[200].content['application/json'].schema.$ref,'#/components/schemas/EditTransactionResponse');
+  const {required,properties}=runtime.schemas.EditTransactionRequest;
+  const names=['date','type','quantity','unitPrice','totalBrl','feesBrl','notes'];
+  assert.deepEqual(Object.keys(properties),names);
+  assert.deepEqual(required,names);
+  assert.deepEqual(names.filter(n=>[].concat(properties[n].type).includes('null')),['quantity','unitPrice']);
+}
 function verifyRuntime(runtime,published,ref){
   const old=operations(published.paths), next=operations(runtime.paths);
   const catalog = 'POST /api/v1/portfolio/custom-products';
   const summary = 'GET /api/v1/portfolio/summary', positions = 'GET /api/v1/portfolio/positions';
   const wealth = 'GET /api/v1/portfolio/wealth-daily'; // change patrimonio-diario
-  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,wealth,...Object.keys(statements)].sort(),
-    'operações publicadas, cadastro E05, leituras E06 e extrato de previdência');
+  const edit = 'PUT /api/v1/portfolio/transactions/{id}'; // change edicao-de-lancamentos
+  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,wealth,edit,...Object.keys(statements)].sort(),
+    'operações publicadas, cadastro E05, leituras E06, extrato de previdência e edição de lançamento');
   verifyStatements(runtime,next);
+  verifyEdit(runtime,next[edit],edit);
   for(const [route,shape,status] of [[summary,'PortfolioSummaryView',['200','409','503']],
     [positions,'PortfolioPositionPage',['200','400','409','503']],[wealth,'WealthDailyView',['200','400','409','503']]]){
     assert.equal(runtime.routes[route],'AllowlistedInvestor');

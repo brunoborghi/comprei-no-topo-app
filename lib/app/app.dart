@@ -181,6 +181,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                     previous.transactionAttemptId !=
                         current.transactionAttemptId),
             listener: (context, state) {
+              // A correction announces itself through the feedback message.
+              if (state.feedbackMessage != null) return;
               final txId = state.undoTransactionId;
               final ownerId = state.ownerId;
               final bloc = context.read<PortfolioBloc>();
