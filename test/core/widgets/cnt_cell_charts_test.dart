@@ -294,16 +294,16 @@ void main() {
       await show(tester, _grid(onOpen: (r, c) => opened = (r, c)));
       expect(node(tester).label, contains('HGLG11 em Jan, R\$\u00A01.234,00'));
       expect(node(tester).label, contains('Total de R\$\u00A01.244,00'));
-      expect(find.text('* Ainda há previsto'), findsOneWidget);
+      expect(find.text('* Ainda há a receber'), findsOneWidget);
 
       await tester.tapAt(tester.getTopLeft(cells) + const Offset(20, 50));
       await tester.pump();
       expect(opened, (0, 0));
       await key(tester, LogicalKeyboardKey.arrowRight);
-      expect(find.text('Previsto R\$\u00A05,00'), findsOneWidget);
+      expect(find.text('A receber R\$\u00A05,00'), findsOneWidget);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(find.text('HGLG11 · Mar'), findsOneWidget);
-      expect(node(tester).value, 'HGLG11, Mar, previsto R\$\u00A0777,00');
+      expect(node(tester).value, 'HGLG11, Mar, a receber R\$\u00A0777,00');
       await key(tester, LogicalKeyboardKey.enter);
       expect(opened, (0, 2));
       handle.dispose();

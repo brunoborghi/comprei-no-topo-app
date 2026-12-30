@@ -28,14 +28,14 @@ void main() {
   Rect rect(WidgetTester tester, String name) =>
       tester.getRect(find.byKey(ValueKey(name)));
 
-  testWidgets('Margem, largura máxima e ritmo seguem a janela', (tester) async {
+  testWidgets('Margem, largura total e ritmo seguem a janela', (tester) async {
     for (final (width, margin, content) in [
       (390.0, 16.0, 358.0),
       (679.0, 16.0, 647.0),
       (680.0, 24.0, 632.0),
       (1439.0, 24.0, 1391.0),
       (1440.0, 32.0, 1376.0),
-      (2200.0, 32.0, CntSize.contentMax),
+      (2200.0, 32.0, 2136.0),
     ]) {
       for (final compact in [false, true]) {
         await show(
@@ -157,7 +157,9 @@ void main() {
     expect(find.byKey(const ValueKey('dado')), findsOneWidget);
   });
 
-  testWidgets('Com fill, o conteúdo vai de margem a margem', (tester) async {
+  testWidgets('O conteúdo e a coluna lateral vão de margem a margem', (
+    tester,
+  ) async {
     for (final (width, content) in [
       (390.0, 358.0),
       (1440.0, 1376.0),
@@ -167,7 +169,6 @@ void main() {
       await show(
         tester,
         CntPageScaffold(
-          fill: true,
           lead: [box('a')],
           body: [box('b')],
           aside: [box('lado')],
@@ -206,7 +207,6 @@ void main() {
     addTearDown(scroll.dispose);
     Widget page({Widget? footer, CntPageStatus status = CntPageStatus.ready}) =>
         CntPageScaffold(
-          fill: true,
           controller: scroll,
           status: status,
           loading: box('carga'),
@@ -239,11 +239,7 @@ void main() {
   testWidgets('Rodapé alto rola no próprio espaço', (tester) async {
     await show(
       tester,
-      CntPageScaffold(
-        fill: true,
-        body: [box('corpo')],
-        footer: box('soma', height: 900),
-      ),
+      CntPageScaffold(body: [box('corpo')], footer: box('soma', height: 900)),
       height: 400,
     );
     expect(tester.takeException(), isNull);
@@ -253,26 +249,24 @@ void main() {
     );
   });
 
-  testWidgets('Com fill e texto grande, a coluna lateral desce', (
-    tester,
-  ) async {
-    for (final (fill, beside) in [(true, false), (false, true)]) {
+  testWidgets('Com texto grande, a coluna lateral desce', (tester) async {
+    for (final (scale, beside) in [(1.3, true), (1.5, false)]) {
       await show(
         tester,
         MediaQuery(
-          data: const MediaQueryData(
-            size: Size(1440, 700),
-            textScaler: TextScaler.linear(1.5),
+          data: MediaQueryData(
+            size: const Size(1440, 700),
+            textScaler: TextScaler.linear(scale),
           ),
-          child: CntPageScaffold(
-            fill: fill,
-            body: [box('corpo')],
-            aside: [box('lado')],
-          ),
+          child: CntPageScaffold(body: [box('corpo')], aside: [box('lado')]),
         ),
         width: 1440,
       );
-      expect(rect(tester, 'lado').top == rect(tester, 'corpo').top, beside);
+      expect(
+        rect(tester, 'lado').top == rect(tester, 'corpo').top,
+        beside,
+        reason: '$scale',
+      );
     }
   });
 }

@@ -52,6 +52,9 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
   bool allWarnings = false;
   String? mode;
 
+  /// O que a pessoa abriu ou fechou. Vale mais que o padrão de cada largura.
+  final opened = <String, bool>{};
+
   @override
   void didUpdateWidget(_TaxBalancePanel old) {
     super.didUpdateWidget(old);
@@ -151,16 +154,18 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
 
   /// Modalidades e fechamento em colunas de mesma quantidade de itens. A menor
   /// largura é a da coluna lateral, que já leva listas de rótulo e valor.
-  Widget _columns(List<Widget> items) => LayoutBuilder(
+  Widget _columns(List<Widget> items, {required bool single}) => LayoutBuilder(
     builder: (context, box) {
       final least = MediaQuery.textScalerOf(context)
           .scale(CntPageScaffold.asideMin);
       return CntFlowGrid(
         minItemWidth: CntPageScaffold.asideMin,
-        maxColumns: cntEvenColumns(
-          items.length,
-          CntFlowGrid.columnsFor(box.maxWidth, minItemWidth: least),
-        ),
+        maxColumns: single
+            ? 1
+            : cntEvenColumns(
+                items.length,
+                CntFlowGrid.columnsFor(box.maxWidth, minItemWidth: least),
+              ),
         rowGap: 0,
         children: [
           for (final item in items)
@@ -263,140 +268,167 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
           ),
           // Um gráfico só divide a linha com o que vem depois dele, na mesma
           // ordem de leitura.
-          CntFlowGrid(
-            minItemWidth: CntChartTheme.wideWidth,
-            maxColumns: charts.length == 1 ? 2 : 1,
-            rowGap: CntSpace.x4,
-            children: [
-              if (charts.isNotEmpty)
-                KeyedSubtree(
-                  key: const ValueKey('gráfico'),
-                  child: _waterfalls(charts, masked: masked),
-                ),
-              Column(
-                key: const ValueKey('detalhes'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: CntSpace.x4,
+          LayoutBuilder(
+            builder: (context, box) {
+              final least = MediaQuery.textScalerOf(context)
+                  .scale(CntChartTheme.wideWidth);
+              // Ao lado do gráfico, a conta dele já vem aberta.
+              final beside =
+                  charts.length == 1 &&
+                  CntFlowGrid.columnsFor(box.maxWidth, minItemWidth: least) > 1;
+              return CntFlowGrid(
+                minItemWidth: CntChartTheme.wideWidth,
+                maxColumns: beside ? 2 : 1,
+                rowGap: CntSpace.x4,
                 children: [
-                  for (final b in exempt)
-                    CntReadingWidth(
-                      child: CntNotice(
-                        type: CntNoticeType.info,
-                        size: CntNoticeSize.sm,
-                        message:
-                            '${TaxBookDraft.modes[b['mode']]}: ${_money(b['exempt'], masked: masked)} de ganho isento neste mês.',
-                      ),
+                  if (charts.isNotEmpty)
+                    KeyedSubtree(
+                      key: const ValueKey('gráfico'),
+                      child: _waterfalls(charts, masked: masked),
                     ),
-                  if (warnings.isNotEmpty)
-                    CntReadingWidth(
-                      child: CntNotice(
-                        type: CntNoticeType.warning,
-                        title: 'Confira este mês',
-                        // O texto vem da API e pode citar valores.
-                        message: masked
-                            ? '${CntFormat.plural(warnings.length, 'aviso', 'avisos')} neste mês. Mostre os valores para ler.'
-                            : shown.join('\n'),
-                        action: masked || warnings.length <= 2
-                            ? null
-                            : CntButton.ghost(
-                                label: allWarnings
-                                    ? 'Ver menos'
-                                    : 'Ver todos os ${warnings.length} avisos',
+                  Column(
+                    key: const ValueKey('detalhes'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CntSpace.x4,
+                    children: [
+                      for (final b in exempt)
+                        CntReadingWidth(
+                          child: CntNotice(
+                            type: CntNoticeType.info,
+                            size: CntNoticeSize.sm,
+                            message:
+                                '${TaxBookDraft.modes[b['mode']]}: ${_money(b['exempt'], masked: masked)} de ganho isento neste mês.',
+                          ),
+                        ),
+                      if (warnings.isNotEmpty)
+                        CntReadingWidth(
+                          child: CntNotice(
+                            type: CntNoticeType.warning,
+                            title: 'Confira este mês',
+                            // O texto vem da API e pode citar valores.
+                            message: masked
+                                ? '${CntFormat.plural(warnings.length, 'aviso', 'avisos')} neste mês. Mostre os valores para ler.'
+                                : shown.join('\n'),
+                            action: masked || warnings.length <= 2
+                                ? null
+                                : CntButton.ghost(
+                                    label: allWarnings
+                                        ? 'Ver menos'
+                                        : 'Ver todos os ${warnings.length} avisos',
+                                    size: CntControlSize.sm,
+                                    onPressed: () => setState(
+                                      () => allWarnings = !allWarnings,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      if (suggest != null &&
+                          (widget.month == 0 || widget.month == 3))
+                        CntReadingWidth(
+                          child: CntNotice(
+                            type: CntNoticeType.info,
+                            message:
+                                'VAMO1 · ${masked ? '' : '$suggest '}direitos previstos em março. Confira a nota.',
+                            action: CntButton.ghost(
+                              label: 'Conferir direitos',
+                              size: CntControlSize.sm,
+                              onPressed: edit == null ? null : () => edit(2),
+                            ),
+                          ),
+                        ),
+                      if (widget.month == 0 && pending.isNotEmpty)
+                        Wrap(
+                          spacing: CntSpace.x2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              CntFormat.plural(
+                                pending.length,
+                                'mês para revisar',
+                                'meses para revisar',
+                              ),
+                              style: t.label,
+                            ),
+                            for (final p in pending)
+                              CntButton.ghost(
+                                label:
+                                    'Revisar ${_shortMonth(p['month'] as int)}',
                                 size: CntControlSize.sm,
                                 onPressed: () =>
-                                    setState(() => allWarnings = !allWarnings),
+                                    widget.selectMonth(p['month'] as int),
                               ),
-                      ),
-                    ),
-                  if (suggest != null &&
-                      (widget.month == 0 || widget.month == 3))
-                    CntReadingWidth(
-                      child: CntNotice(
-                        type: CntNoticeType.info,
-                        message:
-                            'VAMO1 · ${masked ? '' : '$suggest '}direitos previstos em março. Confira a nota.',
-                        action: CntButton.ghost(
-                          label: 'Conferir direitos',
-                          size: CntControlSize.sm,
-                          onPressed: edit == null ? null : () => edit(2),
-                        ),
-                      ),
-                    ),
-                  if (widget.month == 0 && pending.isNotEmpty)
-                    Wrap(
-                      spacing: CntSpace.x2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          CntFormat.plural(
-                            pending.length,
-                            'mês para revisar',
-                            'meses para revisar',
-                          ),
-                          style: t.label,
-                        ),
-                        for (final p in pending)
-                          CntButton.ghost(
-                            label: 'Revisar ${_shortMonth(p['month'] as int)}',
-                            size: CntControlSize.sm,
-                            onPressed: () =>
-                                widget.selectMonth(p['month'] as int),
-                          ),
-                      ],
-                    ),
-                  _columns([
-                    for (final b in balances)
-                      CntDisclosure(
-                        key: ValueKey(b['mode']),
-                        title: TaxBookDraft.modes[b['mode']]!,
-                        summary: _MoneyText(
-                          (money) => b['sales'] == 0
-                              ? 'Sem vendas'
-                              : 'Imposto estimado ${money(b['estimate'])}',
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: CntSpace.x2,
-                          children: [
-                            _rows(b, _balanceRows, 'estimate'),
-                            if (b['assumedOpening'] == true)
-                              Text('Saldo inicial a confirmar', style: t.label),
                           ],
                         ),
-                      ),
-                    if (settlement != null)
-                      CntDisclosure(
-                        key: const ValueKey('settlement'),
-                        title: 'Imposto retido e DARF 6015',
-                        summary: CntBadge(guide.label, tone: guide.tone),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: CntSpace.x3,
-                          children: [
-                            _rows(settlement, _settlementRows, 'outstanding'),
-                            CntReadingWidth(
-                              child: Text(
-                                settlement['principal'] == null
-                                    ? 'Falta informação para fechar o mês. Confira o imposto retido e os meses anteriores.'
-                                    : 'Sem juros e multas. Valores abaixo de R\$ 10 somam-se até atingir o mínimo da guia. Confira os comprovantes antes de pagar.',
-                                style: t.label,
-                              ),
+                      _columns([
+                        for (final b in balances)
+                          CntDisclosure(
+                            key: ValueKey(b['mode']),
+                            expanded:
+                                opened[b['mode']] ??
+                                (beside && charts.containsKey(b['mode'])),
+                            onChanged: (open) => setState(
+                              () => opened[b['mode'] as String] = open,
                             ),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: CntButton.secondary(
-                                label: 'Conferir retenções',
-                                size: CntControlSize.sm,
-                                onPressed: edit == null ? null : () => edit(3),
-                              ),
+                            title: TaxBookDraft.modes[b['mode']]!,
+                            summary: _MoneyText(
+                              (money) => b['sales'] == 0
+                                  ? 'Sem vendas'
+                                  : 'Imposto estimado ${money(b['estimate'])}',
                             ),
-                          ],
-                        ),
-                      ),
-                  ]),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: CntSpace.x2,
+                              children: [
+                                _rows(b, _balanceRows, 'estimate'),
+                                if (b['assumedOpening'] == true)
+                                  Text(
+                                    'Saldo inicial a confirmar',
+                                    style: t.label,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        if (settlement != null)
+                          CntDisclosure(
+                            key: const ValueKey('settlement'),
+                            title: 'Imposto retido e DARF 6015',
+                            summary: CntBadge(guide.label, tone: guide.tone),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: CntSpace.x3,
+                              children: [
+                                _rows(
+                                  settlement,
+                                  _settlementRows,
+                                  'outstanding',
+                                ),
+                                CntReadingWidth(
+                                  child: Text(
+                                    settlement['principal'] == null
+                                        ? 'Falta informação para fechar o mês. Confira o imposto retido e os meses anteriores.'
+                                        : 'Sem juros e multas. Valores abaixo de R\$ 10 somam-se até atingir o mínimo da guia. Confira os comprovantes antes de pagar.',
+                                    style: t.label,
+                                  ),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: CntButton.secondary(
+                                    label: 'Conferir retenções',
+                                    size: CntControlSize.sm,
+                                    onPressed: edit == null
+                                        ? null
+                                        : () => edit(3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ], single: beside),
+                    ],
+                  ),
                 ],
-              ),
-            ],
+              );
+            },
           ),
           CntReadingWidth(
             child: Text(

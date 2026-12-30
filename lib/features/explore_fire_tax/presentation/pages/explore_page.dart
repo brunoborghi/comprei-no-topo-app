@@ -377,7 +377,6 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
               Expanded(
                 child: CntPageScaffold(
                   controller: _scroll,
-                  fill: true,
                   notice: CntOfflineNotice(onRetry: _retry),
                   tabs: _ExploreTabs(
                     selected: _tab,

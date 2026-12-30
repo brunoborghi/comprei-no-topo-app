@@ -188,7 +188,6 @@ class _NewsFocusViewState extends State<NewsFocusView> {
         final feed =
             _tab == _NewsMainTab.noticias || _tab == _NewsMainTab.calendario;
         return CntPageScaffold(
-          fill: true,
           notice: CntOfflineNotice(onRetry: () => _reload(context)),
           tabs: CntUnderlineTabs<_NewsMainTab>.labels(
             expand: !isWide,

@@ -29,13 +29,33 @@ enum OverviewBlock {
     allocation || income || positions || health => false,
   };
 
+  /// Uma faixa de poucos indicadores, que sozinha pararia no meio da linha.
+  bool get isStrip => this == income || this == health;
+
+  bool _pairsWith(OverviewBlock next) =>
+      isChart && next.isChart || isStrip && next.isStrip;
+
+  /// Menor card em que uma faixa de três indicadores os mostra com o nome inteiro
+  /// e a ação fica na linha do título. Medido no card, com texto em 1,0.
+  static const threeWide = 840.0;
+
+  /// O mesmo com quatro indicadores: "Renda passiva" na Técnica.
+  static const fourWide = 1072.0;
+
+  /// O mínimo de cada card do par de faixas: o maior entre os dois da visão, no
+  /// múltiplo de 8 acima. `cume_visao_geral_test` mede os cards e confere.
+  static double stripWidth(CntLens lens) => switch (lens) {
+    CntLens.price => fourWide,
+    CntLens.business => threeWide,
+  };
+
   /// As linhas da página, na ordem de leitura: um bloco sozinho ou um par de
-  /// gráficos vizinhos.
+  /// vizinhos, de gráficos ou de faixas de indicadores.
   static List<List<OverviewBlock>> rows(List<OverviewBlock> order) {
     final rows = <List<OverviewBlock>>[];
     for (final block in order) {
       final last = rows.lastOrNull;
-      if (block.isChart && last?.length == 1 && last!.single.isChart) {
+      if (last?.length == 1 && last!.single._pairsWith(block)) {
         last.add(block);
       } else {
         rows.add([block]);
@@ -44,8 +64,8 @@ enum OverviewBlock {
     return rows;
   }
 
-  /// Os seis primeiros são os da visão (`lentes.md` 3). Os demais vêm depois: a
-  /// visão muda a ordem e não esconde nada.
+  /// Primeiro os da visão (`lentes.md` 3), depois os demais: a visão muda a ordem
+  /// e não esconde nada. Em Fundamentos, o risco vem logo depois da renda.
   static List<OverviewBlock> order(CntLens lens) => switch (lens) {
     CntLens.price => const [
       returns,
@@ -61,11 +81,11 @@ enum OverviewBlock {
     CntLens.business => const [
       monthlyIncome,
       income,
+      health,
       allocation,
       positions,
       returns,
       riskReturn,
-      health,
       monthlyReturns,
       contribution,
     ],
@@ -141,7 +161,9 @@ class _Reordered extends StatelessWidget {
       OverviewPart.first => order.sublist(0, 1),
       OverviewPart.rest => order.sublist(1),
     });
-    Widget card(OverviewBlock block) => KeyedSubtree(
+    // Cada bloco na sua camada: o realce sob o ponteiro repinta só ele, e não a
+    // página toda, ainda mais com a rolagem passando debaixo do ponteiro.
+    Widget card(OverviewBlock block) => RepaintBoundary(
       key: keys[block],
       child: KeyedSubtree(key: ValueKey(block), child: blocks[block]!),
     );
@@ -157,10 +179,12 @@ class _Reordered extends StatelessWidget {
               card(row.single)
             else
               CntFlowGrid(
-                // Cada gráfico com a largura em que ele chega à altura cheia.
-                minItemWidth:
-                    CntChartTheme.wideWidth +
-                    2 * context.cntDensity.cardPadding,
+                // Um gráfico precisa da largura em que chega à altura cheia. Uma
+                // faixa de indicadores, da que mostra os nomes inteiros.
+                minItemWidth: row.first.isStrip
+                    ? OverviewBlock.stripWidth(lens)
+                    : CntChartTheme.wideWidth +
+                          2 * context.cntDensity.cardPadding,
                 maxColumns: 2,
                 gap: gap,
                 children: [for (final block in row) card(block)],

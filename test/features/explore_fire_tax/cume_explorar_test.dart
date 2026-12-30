@@ -3,7 +3,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_asset_list.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,24 +99,51 @@ void main() {
     expect(await columns(2560), 4);
   });
 
-  testWidgets('Os números da lista ficam juntos à direita em 2560', (
-    tester,
-  ) async {
-    Future<double> gap(double width) async {
-      await showCume(
-        tester,
-        _screen(_state('Buscar ativos', 'Pronto')),
-        _at(width),
-      );
-      await _settle(tester);
-      return tester.getTopRight(find.text('ROE')).dx -
-          tester.getTopRight(find.text('P/VP')).dx;
-    }
+  testWidgets(
+    'As colunas da lista crescem juntas, e o preço fica perto do nome',
+    (tester) async {
+      for (final (tab, ticker) in [
+        ('Buscar ativos', 'PETR4'),
+        ('Fundos imobiliários', 'KNCR11'),
+      ]) {
+        Future<({double price, double second, double away})> at(
+          double width,
+        ) async {
+          await showCume(tester, _screen(_state(tab, 'Pronto')), _at(width));
+          await _settle(tester);
+          final identity = find.ancestor(
+            of: find.text(ticker),
+            matching: find.byType(ExploreAssetIdentity),
+          );
+          final row = find.ancestor(
+            of: identity,
+            matching: find.byType(CntDataRow),
+          );
+          final columns = [
+            for (final cell
+                in find
+                    .descendant(of: row, matching: find.byType(ExploreValue))
+                    .evaluate())
+              tester.getRect(find.byElementPredicate((e) => e == cell)).right,
+          ];
+          final start = tester.getRect(identity).left;
+          final name = tester.getRect(find.text(ticker)).right;
+          return (
+            price: columns[0] - start,
+            second: columns[1] - columns[0],
+            away: columns[0] - name,
+          );
+        }
 
-    final at1440 = await gap(1440), at2560 = await gap(2560);
-    expect(at2560, greaterThanOrEqualTo(at1440));
-    expect(at2560, lessThan(at1440 * 1.1));
-  });
+        final small = await at(1440), wide = await at(2560);
+        final growth = wide.price / small.price;
+        expect(growth, greaterThan(1.5), reason: tab);
+        expect(wide.second / small.second, closeTo(growth, .1), reason: tab);
+        // Antes, só a coluna do nome crescia, e passava de 1.300.
+        expect(wide.away, lessThan(800), reason: tab);
+      }
+    },
+  );
 
   testWidgets('Métrica ausente é travessão e a sigla abre a ajuda', (
     tester,

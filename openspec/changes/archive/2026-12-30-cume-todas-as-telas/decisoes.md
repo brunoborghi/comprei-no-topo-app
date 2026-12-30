@@ -111,5 +111,23 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-13 | Projeção da Independência com valores ocultos | Usa `CntFireProjectionChart` com `isMasked`, com a escala partindo do zero. O desenho próprio da tela sai |
 | R-14 | Frase de leitura da Correlação com célula em foco | Quadro flutuante ao lado da célula, como a onda 15b fez |
 | R-15 | Escala da projeção com valores ocultos | Não parte do zero. Do zero, a altura da curva e a porcentagem alcançada, que segue visível, permitiam estimar o ano da chegada. Corrige R-13 nesse ponto |
+| R-16 | Quadros da Visão geral em 2560, cerca do dobro do trabalho | Investigar agora, antes de fechar a onda 16 |
+| R-17 | Textos que ainda contrariam decisões | Corrigir antes de arquivar: "A receber" em tudo (V-01), "Desvio" no gráfico (V-02) e "neste aparelho" em Arquivos |
+| R-18 | Comportamentos que não cumprem decisão | Corrigir antes de arquivar: preço longo na lista do Mercado (ME-09), histórico de rentabilidade visível em Pendências com valores ocultos, ações das notas no rodapé preso (RI-18) |
+| R-19 | Sobras de espaço em 2560 vistas nas capturas | Tratar agora, antes de arquivar, com uma pergunta por decisão |
+| R-20 | Visão geral em 2560: "Renda passiva" e "Risco" pela metade | Lado a lado em 2560. Em Fundamentos, "Risco" sobe para depois de "Renda passiva", também em 1440 |
+| R-21 | Cards mais baixos que o vizinho | Versão mínima: só Volatilidade (empilha, como em 1440) e "Proventos por classe". Nenhum número novo |
+| R-22 | Vazio ao lado da composição | Imposto: itens em uma coluna e o gráfico já aberto. Independência: "Renda da carteira" embaixo de "Resultado", também em 1440 |
+| R-23 | Nome longe do valor em listas | Imposto em duas colunas de registros; Explorar com todas as colunas crescendo juntas; Travessia com a linha até 680 e a data perto do título |
+| R-24 | Mensagem de falha da tela | No meio, com título grande, quando a falha é tudo o que há na tela. Travessia e Imposto seguem no alto |
+| R-25 | Cartões de índice do Mercado em 2560 | Ocupam a linha toda com cinco ou mais. Exceção a G-02 |
+| R-26 | Último item sozinho na linha | Só o Magic Number, de 4 + 1 para 3 + 2. O Raio-X fica |
+| R-27 | Título do Focus e formulário de alerta | Só o título do Focus, com a frase de instrução como subtítulo. Alertas, textos da IA e Administração ficam |
+| R-28 | Par "Renda passiva" e "Risco" em 1920, com cards estreitos | Lado a lado só quando os dois cabem inteiros, com os nomes completos e a ação na linha do título. A medida sai do conteúdo |
+| R-29 | Proventos em 2560 depois de R-21: vazio maior sob "Proventos mensais" e meses sem nome | Desfazer em Proventos. A tela volta ao arranjo anterior |
+| R-30 | Título grande nas falhas de Proventos, Extrato e Risco | Extrato e Risco sim. Proventos fica, porque as abas continuam à vista |
+| R-31 | Redundâncias de "A receber" | Sai a legenda repetida da Visão geral e sai a variante duplicada do selo |
+| R-32 | Desperdícios de pintura no núcleo (seta da linha de tabela; camada por seção com coluna lateral) | Tratar na mudança `cume-movimento`. Aqui ficam em `pendencias.md` |
+| R-33 | Escolhas na edição das notas (dois grupos no rodapé; "Redefinir" e "Salvo" no cabeçalho; "Cancelar edição" desabilitado no envio) | Aceitas como estão |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.

@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Um marco na lista, com os textos prontos.
@@ -105,7 +106,14 @@ class _Row extends StatelessWidget {
               style: t.heading.copyWith(color: c.textSecondary),
             ),
           )
-        : _Entry(entries[index], last: index == entries.length - 1, drop: drop);
+        // Até a largura de leitura, para a data não se afastar do título.
+        : CntReadingWidth(
+            child: _Entry(
+              entries[index],
+              last: index == entries.length - 1,
+              drop: drop,
+            ),
+          );
     final year = index > 0
         ? null
         : Semantics(

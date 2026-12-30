@@ -89,8 +89,10 @@ class FireSimulatorPage extends StatelessWidget {
         state.readFailed || state.status == PortfolioLoadStatus.failure;
     final empty = state.summary == null && state.snapshot.assets.isEmpty;
     if (empty && failed) {
-      return _FireFrame(
-        child: CntLoadFailure(
+      return CntPageScaffold(
+        status: CntPageStatus.error,
+        body: const [],
+        error: CntLoadFailure(
           subject: 'a carteira',
           size: CntStateSize.page,
           cause: ConnectionScope.offlineOf(context)
@@ -425,12 +427,23 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 minItemWidth: CntChartTheme.wideWidth,
                 maxColumns: 2,
                 children: [
-                  _FireResult(
+                  // Os dois são curtos: juntos, dividem a linha com o gráfico.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: context.cntDensity.sectionGap,
+                    children: [
+                      _FireResult(outcome: outcome, loading: loading),
+                      _FireIncome(
+                        widget.snapshot.fire?.income,
+                        loading: loading,
+                      ),
+                    ],
+                  ),
+                  _FireComposition(
                     outcome: outcome,
                     loading: loading,
                     masked: masked,
                   ),
-                  _FireIncome(widget.snapshot.fire?.income, loading: loading),
                 ],
               ),
               const CntDivider(gap: CntSpace.x8),

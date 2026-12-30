@@ -155,7 +155,6 @@ void main() {
             sidebarCollapsed: collapsed,
             onSelectDestination: (_) {},
             body: const CntPageScaffold(
-              fill: true,
               body: [
                 CntCardSurface(key: Key('bloco'), child: SizedBox(height: 40)),
               ],

@@ -1,5 +1,5 @@
 {
-  "version": "4.0.0",
+  "version": "5.0.0",
   "identity": {
     "name": "Cume",
     "displayFamily": "Bricolage Grotesque",
@@ -710,7 +710,6 @@
     "dialogWide": 580,
     "benchRow": 32,
     "benchPanel": 480,
-    "contentMax": 1680,
     "readingMax": 680,
     "drawerFraction": 0.5
   },

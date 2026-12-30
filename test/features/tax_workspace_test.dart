@@ -13,7 +13,6 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
@@ -384,7 +383,7 @@ void main() {
       expect(find.text('TEST11'), findsNothing);
       await tap(
         find.descendant(
-          of: find.byType(CntPagedList<TaxData>),
+          of: find.byKey(const ValueKey('registros')),
           matching: find.text('ABCD3'),
         ),
       );

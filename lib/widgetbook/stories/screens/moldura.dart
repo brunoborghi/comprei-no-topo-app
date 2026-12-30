@@ -340,7 +340,6 @@ class CatalogAi extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _CatalogPortfolio(
     child: CntPageScaffold(
-      fill: true,
       notice: const CntOfflineNotice(),
       body: [
         AiMarketBriefingCard(

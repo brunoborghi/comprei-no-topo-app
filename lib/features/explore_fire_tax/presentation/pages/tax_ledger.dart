@@ -31,6 +31,9 @@ class _LedgerState extends State<_Ledger> {
   final query = TextEditingController();
   String product = '', kind = '', status = '';
   bool alphabetical = false;
+
+  /// A página escolhida e o filtro em que ela vale. Outro filtro volta à primeira.
+  (String, int) page = ('', 1);
   late final classes = choices('product');
   late final kinds = choices('kind');
 
@@ -199,24 +202,9 @@ class _LedgerState extends State<_Ledger> {
                 style: t.label,
               ),
             ],
-            CntPagedList<TaxData>(
-              items: list,
-              filterKey: '$product-$kind-$status-${query.text}-$alphabetical',
-              pageSize: 10,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              emptyMessage: 'Nenhum registro para esta seleção',
-              onClearFilters: active ? clear : widget.clearMonth,
-              itemBuilder: (context, row, index) => CntDataRow(
-                child: _TaxRow(
-                  key: ObjectKey(row),
-                  row: row,
-                  reviewed: widget.reviewed.contains(row),
-                  review: () => widget.onReview(row),
-                  modern: widget.modern,
-                  masked: widget.masked,
-                ),
-              ),
+            KeyedSubtree(
+              key: const ValueKey('registros'),
+              child: _records(context, list, active: active),
             ),
           ],
           if (title == 'Pendências' && list.isNotEmpty)
@@ -228,6 +216,74 @@ class _LedgerState extends State<_Ledger> {
             ),
         ],
       ),
+    );
+  }
+
+  /// No celular, a lista cresce com a rolagem. A partir daí tem páginas, e em
+  /// área larga duas colunas, para o valor ficar perto do nome.
+  Widget _records(
+    BuildContext context,
+    List<TaxData> list, {
+    required bool active,
+  }) {
+    const pageSize = CntPagedCollection.defaultPageSize;
+    final filterKey = '$product-$kind-$status-${query.text}-$alphabetical';
+    Widget record(TaxData row) => CntDataRow(
+      child: _TaxRow(
+        key: ObjectKey(row),
+        row: row,
+        reviewed: widget.reviewed.contains(row),
+        review: () => widget.onReview(row),
+        modern: widget.modern,
+        masked: widget.masked,
+      ),
+    );
+    if (list.isEmpty ||
+        MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min) {
+      return CntPagedList<TaxData>(
+        items: list,
+        filterKey: filterKey,
+        pageSize: pageSize,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        emptyMessage: 'Nenhum registro para esta seleção',
+        onClearFilters: active ? clear : widget.clearMonth,
+        itemBuilder: (context, row, index) => record(row),
+      );
+    }
+    final pages = CntPagedCollection(
+      items: list,
+      pageSize: pageSize,
+      page: page.$1 == filterKey ? page.$2 : 1,
+    );
+    final shown = pages.pageItems;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CntFlowGrid(
+          minItemWidth: CntChartTheme.wideWidth,
+          maxColumns: 2,
+          rowGap: 0,
+          children: [
+            for (final row in shown)
+              // Aberto o vizinho, este fica no alto da linha.
+              Column(
+                key: ObjectKey(row),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [record(row)],
+              ),
+            // Sozinho, o registro também fica em meia largura.
+            if (shown.length == 1) const SizedBox.shrink(),
+          ],
+        ),
+        CntPager(
+          page: pages.safePage,
+          totalPages: pages.totalPages,
+          totalItems: pages.total,
+          pageSize: pageSize,
+          onPageChanged: (next) => setState(() => page = (filterKey, next)),
+        ),
+      ],
     );
   }
 

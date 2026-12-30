@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
@@ -145,6 +146,22 @@ Future<void> showCume(
       ),
     ),
   );
+}
+
+/// A falha é tudo o que há na tela: título de página, no meio da área.
+void expectPageFailure(WidgetTester tester, String reason) {
+  expect(tester.takeException(), isNull, reason: reason);
+  expect(
+    tester.widget<CntStateLayout>(find.byType(CntStateLayout)).size,
+    CntStateSize.page,
+    reason: reason,
+  );
+  final page = tester.getRect(find.byType(CntPageScaffold));
+  final title = find.text('Não foi possível carregar a carteira');
+  final top = tester.getRect(title).top;
+  final bottom = tester.getRect(find.text('Tentar de novo')).bottom;
+  expect(top, greaterThan(page.height / 4), reason: reason);
+  expect(bottom, lessThan(page.height * 3 / 4), reason: reason);
 }
 
 /// O que a tela aberta descumpre: algum bloco chega à margem direita, nenhum

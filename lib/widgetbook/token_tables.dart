@@ -153,7 +153,6 @@ const sizeTokens = {
   'dialogWide': CntSize.dialogWide,
   'benchRow': CntSize.benchRow,
   'benchPanel': CntSize.benchPanel,
-  'contentMax': CntSize.contentMax,
   'readingMax': CntSize.readingMax,
 };
 

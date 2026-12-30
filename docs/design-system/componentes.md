@@ -114,6 +114,8 @@ Hoje há 45 `TextField` e `TextFormField` soltos, cada um montando `CntFieldWell
 
 Campo com lupa à esquerda, limpar à direita e, opcionalmente, o atalho em `CntKbd`. Espera de digitação de 300 ms (`CntMotion.debounce`). A busca de ativos do Mercado usa os 350 ms do próprio bloc. Substitui `cntSearchDecoration` aplicado à mão (`live_market_page_quote.dart:4`, `portfolio_issue_details.dart`, `statement_widgets.dart:135`).
 
+`CntSearchField.command` é a busca sem poço nem borda, para o topo de uma camada que já é a moldura do campo: altura mínima de 52, lupa de `iconLg` e texto no papel `command` (17 px). Só a barra de comandos usa.
+
 ### CntCombobox — Novo
 
 Campo de busca com lista de sugestões ancorada, em camada `raised`. Não existe hoje: a busca do Mercado desenha um `Container` com `ListTile` (`live_market_page_quote.dart:63`), o registro tem lista própria (`quick_composer_sheet_standard.dart:86`) e o comparador abre um diálogo cru (`explore_page_asset_picker.dart:6`).
@@ -242,7 +244,7 @@ Altura de 64. Ícone de 22 e rótulo `caption`. Ativo: traço de 2 px por 16 aci
 | | |
 |---|---|
 | Camada | `floating`, raio `overlay`, largura `dialogWide`, a 12% do topo da janela. No celular, tela cheia |
-| Campo | Sem borda, altura 52, texto `body` grande (17), lupa à esquerda, `CntKbd` "Esc" à direita |
+| Campo | `CntSearchField.command`: sem borda, altura 52, papel `command` (17), lupa à esquerda. `CntKbd` "Esc" à direita |
 | Grupos | Rótulo em `overline`. Ações rápidas, Minha carteira, Ir para, Mercado |
 | Linha | Altura 44. Ícone 18 num quadrado de 32 com fundo `elevated` e raio `control`, ou `CntAssetLogo`. Título `bodyStrong`, apoio `caption`. À direita, atalho em `CntKbd` ou seta de retorno na linha ativa |
 | Linha ativa | `primarySoft`, sem borda |
@@ -350,7 +352,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 | Anatomia | Ponto ou ícone opcional (12) e rótulo em `caption` de peso 600. Altura 20, preenchimento 6, raio `tag` |
 | Tons | `neutral`, `brand`, `positive`, `negative`, `warning`, `info` |
 | Variantes | `soft` (fundo `*Soft`, texto na cor), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
-| Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "Previsto", "Vencida"). A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
+| Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "A receber", "Vencida"). O provento ainda não pago tem um só estado, `expected`. A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
 | Substitui | `CntStatusText` (escolhe cor por palavra em português, `cnt_primitives.dart:548`, sem nenhum uso), `QuoteStatusText`, o selo de curva (`security_raiox_pane_layout.dart:221`), o selo "n destaques" (`explore_page_comparison_cards.dart:137`), "Usar" (`quick_composer_sheet_standard.dart:389`), "Sem diferença" (`tax_ledger.dart:379`), a situação no extrato (`statement_widgets.dart:445`), "Salvo" (`risk_cerrado_page_notes.dart:104`) |
 
 Mapa de estados do domínio para tom:
@@ -358,7 +360,7 @@ Mapa de estados do domínio para tom:
 | Estado | Tom | Variante |
 |---|---|---|
 | Confirmado, Recebido, Em dia, Conferido, Salvo | `positive` | `dot` |
-| Previsto, Estimado, Anunciado | `info` | `outline` |
+| A receber, Estimado | `info` | `outline` |
 | Pendente, A conferir, Parcial, Desatualizado | `warning` | `soft` |
 | Vencida, Falhou, Divergente | `negative` | `soft` |
 | Mercado fechado, Sem dado, Fora da carteira | `neutral` | `dot` |
@@ -407,6 +409,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 |---|---|
 | Anatomia | Rótulo (`labelStrong`) e apoio (`caption`), preço em `kpiSm` com `CntRollingNumber`, `CntDelta` na variante `text`, `CntSparkline` opcional de 56 por 20, `CntFreshness` quando o dado não é do momento |
 | Variantes | `tile` (card `inset`, largura mínima de 168), `row` (linha de lista), `chip` (código e variação, altura 32) |
+| Preço longo | Em `row`, o preço mede o que precisa, em `kpiSm`, e o nome cede o espaço com reticências. Só encolhe se não deixar 64 px para o código. Em `tile`, encolhe para caber no card |
 | Estados | Carregando (esqueleto no preço), sem dado ("Indisponível" em `textTertiary`), anterior (preço normal, `CntBadge` "Anterior" no lugar da variação), escolhido (`primarySoft`) |
 
 ### CntPeriodReturns — Novo (onda 10)
@@ -589,9 +592,10 @@ Há 80 `Divider` com alturas 22, 26, 29, 30, 32, 36, 40, 41 e 48. Passa a existi
 | | |
 |---|---|
 | Margens | 16 abaixo de 680, 24 de 680 a 1439, 32 a partir de 1440 |
-| Largura | De margem a margem com `fill: true`. Sem ele, até `contentMax` (1680), só até todas as telas refluírem. Texto corrido limitado a `readingMax` |
+| Largura | De margem a margem, em qualquer largura. Texto corrido limitado a `readingMax` |
 | Ritmo | `sectionGap` entre filhos diretos. Nenhuma tela escreve `SizedBox` entre seções |
-| Regiões | `lead` (o valor principal e os indicadores, sem card), `body`, `aside` opcional (coluna lateral de 320 a 392 a partir de 1200; com `fill` e texto acima de 130%, desce), `after` (seções na largura toda depois das duas colunas), `notice` (`CntOfflineNotice`, no topo) |
+| Regiões | `lead` (o valor principal e os indicadores, sem card), `body`, `aside` opcional (coluna lateral de 320 a 392 a partir de 1200; com texto acima de 130%, desce), `after` (seções na largura toda depois das duas colunas), `notice` (`CntOfflineNotice` ou `PortfolioReadNotice`, no topo) |
+| Rodapé | `footer`, opcional: preso ao pé, fora da rolagem, com divisor. Para o que se confere e confirma durante uma edição. Toma no máximo 40% da altura e rola por dentro quando passa disso. Some quando um estado troca as seções |
 | Rolagem | Uma só por página. Cabeçalho de abas da página fica preso ao topo |
 | Estados da página | `loading`, `empty`, `error`, `masked`: recebe o widget de cada estado e garante que ocupam a mesma área, sem salto |
 
@@ -644,11 +648,13 @@ Não há um vazio genérico. Os vazios de hoje são textos soltos ou caixas com 
 
 ### CntLoadFailure — Refino
 
-Três tamanhos como o vazio. `CntPinArt` na variante `queda`. Título "Não foi possível carregar X", a causa em uma frase quando conhecida (sem conexão, tempo esgotado, serviço fora) e "Tentar de novo" com estado de espera. A variante `stale` é um `CntNotice` de aviso com a hora do último dado. `secondary` oferece outra saída ao lado de "Tentar de novo", e `title` troca o título quando a falha não é de leitura.
+Três tamanhos como o vazio. `CntPinArt` na variante `queda`. Título "Não foi possível carregar X", a causa em uma frase quando conhecida (sem conexão, tempo esgotado, serviço fora) e "Tentar de novo" com estado de espera. A variante `stale` é um `CntNotice` de aviso com a hora do último dado. `secondary` oferece outra saída ao lado de "Tentar de novo", e `title` troca o título quando a falha não é de leitura. A falha da carteira usa `PortfolioReadFailure`, que preenche a causa quando falta conexão. Ela não aceita tamanho: a tela que precisa de `page` usa `CntLoadFailure` direto.
 
 ### CntOfflineNotice — Novo
 
-Falta de conexão, igual em toda tela. Aparece e some sozinho, pelo `ConnectionScope` ligado em `lib/app`. Diz o que continua valendo e, quando a tela sabe repetir a consulta, oferece "Tentar de novo". Vai em `notice` de `CntPageScaffold` ou num `CntNoticeSliver`, que não ocupa espaço vazio e não move o que está à vista.
+Falta de conexão, igual em toda tela. Aparece e some sozinho, pelo `ConnectionScope` ligado em `lib/app`. Diz o que continua valendo e, quando a tela sabe repetir a consulta, oferece "Tentar de novo". Vai em `notice` de `CntPageScaffold` ou num `CntNoticeSliver`, que não ocupa espaço vazio e não move o que está à vista. `stillValid` troca a frase, e `CntOfflineNotice.stamp` escreve a data e a hora dela ("28/12/2026 14:02").
+
+**`PortfolioReadNotice`** (`lib/shared/portfolio/portfolio_read_status.dart`) vai no lugar dele nas telas da carteira. Junta falta de conexão e leitura que falhou num aviso só, com a hora da última leitura e uma nova tentativa. Sem nada a avisar, não ocupa espaço.
 
 ### Esqueletos — Refino
 

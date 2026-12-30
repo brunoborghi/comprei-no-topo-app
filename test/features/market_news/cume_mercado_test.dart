@@ -1,9 +1,11 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
@@ -69,7 +71,15 @@ void main() {
         expect(fullscreen.right, lessThanOrEqualTo(canvas.right + .5));
         final margin = CntPageScaffold.marginFor(it.width);
         expect(right, moreOrLessEquals(it.width - margin, epsilon: 1));
+        final strip = find.byType(LiveMarketMacroStrip);
+        final indices = find
+            .descendant(of: strip, matching: find.byType(CntQuoteTile))
+            .evaluate()
+            .toSet();
+        expect(indices, hasLength(5));
         for (final tile in find.byType(CntQuoteTile).evaluate()) {
+          // Cinco cartões de índice dividem a linha toda (R-25).
+          if (indices.contains(tile)) continue;
           expect(
             (tile.renderObject! as RenderBox).size.width,
             lessThanOrEqualTo(CntStatStrip.itemMax * it.scale + .5),
@@ -78,6 +88,78 @@ void main() {
       },
     );
   }
+
+  for (final width in [1440.0, 1920.0, 2560.0]) {
+    testWidgets('os preços da carteira têm o mesmo tamanho · $width', (
+      tester,
+    ) async {
+      await open(tester, MercadoState.ready, at(width));
+      final prices = find.descendant(
+        of: find.byKey(_watchlist),
+        matching: find.byType(CntRollingNumber),
+      );
+      expect(prices, findsNWidgets(6));
+      final heights = {
+        for (final element in prices.evaluate())
+          tester
+              .getRect(find.byElementPredicate((e) => e == element))
+              .height
+              .toStringAsFixed(2),
+      };
+      expect(heights, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('os cartões de índice ocupam a linha toda com cinco ou mais', (
+    tester,
+  ) async {
+    for (final width in [1440.0, 1920.0, 2560.0]) {
+      await open(tester, MercadoState.ready, at(width));
+      final strip = tester.getRect(find.byType(LiveMarketMacroStrip));
+      final tiles = [
+        for (final tile
+            in find
+                .descendant(
+                  of: find.byType(LiveMarketMacroStrip),
+                  matching: find.byType(CntQuoteTile),
+                )
+                .evaluate())
+          tester.getRect(find.byElementPredicate((e) => e == tile)),
+      ];
+      expect(tiles, hasLength(5));
+      expect(tiles.first.left, closeTo(strip.left, .5));
+      expect(tiles.last.right, closeTo(strip.right, .5));
+      final share = (strip.width - CntSpace.x2 * 4) / 5;
+      for (final tile in tiles) {
+        expect(tile.width, closeTo(share, .5));
+      }
+      expect(
+        share,
+        width == 2560
+            ? closeTo(442.4, 1)
+            : lessThanOrEqualTo(CntStatStrip.itemMax),
+      );
+    }
+  });
+
+  testWidgets('com menos de cinco índices, o cartão para no limite', (
+    tester,
+  ) async {
+    await open(tester, MercadoState.ready, at(2560));
+    tester
+        .element(find.byType(LiveMarketMacroStrip))
+        .read<MarketIndicesBloc>()
+        .add(LiveMarketMacroStripChanged(const ['^BVSP', '^GSPC']));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+    final tiles = find.descendant(
+      of: find.byType(LiveMarketMacroStrip),
+      matching: find.byType(CntQuoteTile),
+    );
+    expect(tiles, findsNWidgets(2));
+    expect(tester.getSize(tiles.first).width, CntStatStrip.itemMax);
+  });
 
   for (final state in MercadoState.values) {
     for (final width in [390.0, 1440.0]) {
