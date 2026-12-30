@@ -88,3 +88,23 @@ Decisões que só afetam uma tela. A numeração é a do inventário da área.
 | Design system | Coluna lateral, painel acima de 960, "Importação concluída" | [design-system.md](inventario/design-system.md), 3, 7 e 11 |
 
 **Resposta (29/12/2026):** as decisões por área seguem a recomendação escrita em cada inventário. Onde a decisão pede um número que nenhuma referência define, a tarefa fica de fora e a onda anota a pergunta.
+
+## 6. Respostas de 30/12/2026 (depois das ondas 1 a 15)
+
+As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaixo saíram de `achados/README.md`. O responsável respondeu por questionário.
+
+| # | Pergunta | Resposta |
+|---|---|---|
+| R-01 | O que vem depois das ondas | PR de fundamentos (onda 15b) só com o que fecha tarefa aberta, mais o travessão no lugar de "N/D" e a hora do dado antigo. Depois a onda 16 |
+| R-02 | Defeitos antigos a corrigir na onda 15b, cada um com teste | "Salvando…" preso em Produtos sem código; projeção e Magic Number fora do `build`; um aviso só quando falta conexão e a leitura falha; gráfico da Independência sem ano e sem meta com valores ocultos |
+| R-03 | Textos | "Metas salvas"; "neste aparelho"; "Ativo" no menu Ordenar; "Data-com" no filtro do calendário |
+| R-04 | Boas-vindas com movimento reduzido | Não mostrar, como era antes da onda 14 |
+| R-05 | "Distância do topo" em Meus ativos, 1440 | Fica abaixo do saldo. É exceção a G-02, a registrar em `padroes.md` (16.4) |
+| R-06 | Casas de DY e valor de mercado no Explorar | Duas, como antes da onda 10 |
+| R-07 | Largura mínima das colunas do detalhe da posição (D8) | 392 (`CntStatStrip.itemMax`) no painel de Meus ativos e no Raio-X |
+| R-08 | Campo da barra de comandos | Volta ao campo liso, pela variante sem borda de `CntSearchField` (TM-25) |
+| R-09 | Altura mínima das velas no Mercado | 540 com RSI ou MACD, 460 sem (M-05) |
+| R-10 | Imposto de Renda com valores ocultos | Fica como a onda 12 deixou: detalhe e avisos ocultos, copiar desligado |
+| R-11 | Metas por classe em Risco e metas | Barra e legenda param em 392. O espaço que sobra em 1440 vai para `pendencias.md` (16.4) |
+
+O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.
