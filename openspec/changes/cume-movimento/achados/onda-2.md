@@ -40,3 +40,7 @@
 
 - O app no navegador, no Android e no iOS. Tudo foi visto por teste de widget.
 - O gesto de voltar do iPhone descrito acima: conclusão da leitura do código do Flutter.
+
+## Imagens de referência
+
+Nenhuma muda. As imagens foram geradas no Windows, numa cópia à parte, com a base e com o ramo, e comparadas byte a byte: todas iguais.
