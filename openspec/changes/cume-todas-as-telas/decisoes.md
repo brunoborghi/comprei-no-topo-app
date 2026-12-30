@@ -100,11 +100,15 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-03 | Textos | "Metas salvas"; "neste aparelho"; "Ativo" no menu Ordenar; "Data-com" no filtro do calendário |
 | R-04 | Boas-vindas com movimento reduzido | Não mostrar, como era antes da onda 14 |
 | R-05 | "Distância do topo" em Meus ativos, 1440 | Fica abaixo do saldo. É exceção a G-02, a registrar em `padroes.md` (16.4) |
-| R-06 | Casas de DY e valor de mercado no Explorar | Duas, como antes da onda 10 |
+| R-06 | Casas de DY e valor de mercado no Explorar | Duas em tudo: lista, fundos, filtros e comparador. A pergunta dizia "como antes", mas antes da onda 10 só o comparador usava duas. Refeita com o fato certo, a resposta foi manter duas nos quatro lugares |
 | R-07 | Largura mínima das colunas do detalhe da posição (D8) | 392 (`CntStatStrip.itemMax`) no painel de Meus ativos e no Raio-X |
 | R-08 | Campo da barra de comandos | Volta ao campo liso, pela variante sem borda de `CntSearchField` (TM-25) |
 | R-09 | Altura mínima das velas no Mercado | 540 com RSI ou MACD, 460 sem (M-05) |
 | R-10 | Imposto de Renda com valores ocultos | Fica como a onda 12 deixou: detalhe e avisos ocultos, copiar desligado |
 | R-11 | Metas por classe em Risco e metas | Barra e legenda param em 392. O espaço que sobra em 1440 vai para `pendencias.md` (16.4) |
+
+| R-12 | Aviso sem conexão na Independência | Igual às outras telas: aviso único com a hora da carteira. A frase própria sai |
+| R-13 | Projeção da Independência com valores ocultos | Usa `CntFireProjectionChart` com `isMasked`, com a escala partindo do zero. O desenho próprio da tela sai |
+| R-14 | Frase de leitura da Correlação com célula em foco | Quadro flutuante ao lado da célula, como a onda 15b fez |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.
