@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/corporate
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_listings.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_transaction_model.dart';
@@ -276,17 +275,6 @@ void main() {
       );
       expect(catalog.asked, [('fiis', 1, null)]);
     });
-  });
-
-  // 1F.5: vale até o titular decidir a regra por tipo de fundo.
-  test('no imposto, a conferência trata a classe como FIIs', () {
-    final fund = TaxFolder('Fundos Listados', 'TEST11', null);
-    final fii = TaxFolder('FIIs', 'TEST11', null);
-    expect(
-      (fund.market, fund.units, fund.foreign),
-      (fii.market, fii.units, fii.foreign),
-    );
-    expect(fund.market, isTrue);
   });
 
   group('Metas', () {

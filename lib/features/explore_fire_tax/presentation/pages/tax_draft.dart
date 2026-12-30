@@ -211,11 +211,8 @@ class TaxFolder {
   final credits = <TaxData>[];
   String get name =>
       [ticker, product, if (contract?.isNotEmpty == true) contract].join(' · ');
-  // TODO(1F.5, brapi-fonte-principal): Fundos Listados segue a regra de FIIs até
-  // o titular decidir a regra por tipo de fundo.
-  bool get fund => const ['FIIs', 'Fundos Listados'].contains(product);
   bool get market =>
-      fund || const ['Ações BR', 'ETFs', 'BDRs'].contains(product);
+      const ['Ações BR', 'FIIs', 'ETFs', 'BDRs'].contains(product);
   bool get units => !const [
     'Renda Fixa',
     'Tesouro',

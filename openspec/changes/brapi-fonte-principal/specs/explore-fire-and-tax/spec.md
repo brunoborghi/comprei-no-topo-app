@@ -31,7 +31,7 @@ O app SHALL aceitar `Fundos Listados` como classe de ativo no registro, na carte
 - **WHEN** a carteira tem um FI-Infra gravado como `FIIs` antes desta mudança
 - **THEN** ele continua como FIIs até o titular editar a classe
 
-#### Scenario: Imposto enquanto a regra por tipo não existe
-- **WHEN** a calculadora de imposto encontra uma venda de ativo da classe Fundos Listados
-- **THEN** aplica a mesma regra de FIIs
-
+#### Scenario: Imposto apurado pela API
+- **WHEN** a API devolve a apuração de uma venda de ativo da classe Fundos Listados, com ganho isento ou a conferir
+- **THEN** o app exibe o que a API apurou
+- **AND** não calcula imposto por conta própria
