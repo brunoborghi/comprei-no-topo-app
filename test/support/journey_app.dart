@@ -28,6 +28,7 @@ void registerJourney({
     generation: () => 1,
   );
   getIt
+    ..registerSingleton(candles)
     ..registerFactory(() => JourneyBloc(build))
     ..registerFactory(() => JourneyTopsCubit(build, candles))
     ..registerFactory(
