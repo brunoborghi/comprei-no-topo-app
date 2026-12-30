@@ -573,9 +573,9 @@ void main() {
           await tester.enterText(field('Renda mensal desejada'), '1500,50');
           await tester.enterText(field('Saldo inicial'), '9000');
           await tap('Simular');
-          expect(find.text('Saldo simulado'), findsOneWidget);
+          expect(find.text('Patrimônio simulado'), findsOneWidget);
           await tap('Restaurar padrões');
-          expect(find.text('Saldo da carteira'), findsOneWidget);
+          expect(find.text('Patrimônio'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );

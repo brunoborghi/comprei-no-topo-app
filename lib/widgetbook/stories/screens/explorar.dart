@@ -53,6 +53,7 @@ const explorarScreens = <ScreenStory>[
   ScreenStory('Explorar: Comparador', [
     ScreenState('Pronto', _comparison),
     ScreenState('Quatro ativos', _comparisonFull),
+    ScreenState('Todos com DY', _comparisonYields),
     ScreenState('Carregando', _comparisonLoading),
     ScreenState('Vazio', _comparisonEmpty),
     ScreenState('Falha', _comparisonFailed),
@@ -97,6 +98,11 @@ Widget _comparison(BuildContext _) =>
     _story('comparador', _Feed.ready, compared: _pair);
 Widget _comparisonFull(BuildContext _) =>
     _story('comparador', _Feed.ready, compared: const [..._pair, 'ITUB4']);
+Widget _comparisonYields(BuildContext _) => _story(
+  'comparador',
+  _Feed.ready,
+  compared: const ['PETR4', 'WEGE3', 'ITUB4'],
+);
 Widget _comparisonLoading(BuildContext _) =>
     _story('comparador', _Feed.loading, compared: _pair);
 Widget _comparisonEmpty(BuildContext _) => _story('comparador', _Feed.ready);

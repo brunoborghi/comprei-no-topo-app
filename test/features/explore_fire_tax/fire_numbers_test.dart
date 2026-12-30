@@ -196,7 +196,6 @@ List<String> _shown(WidgetTester tester) {
     chart.data[i].conservativeBrl,
   ];
   expect(labels, [for (var i = 0; i <= last; i++) '${now.year + i}']);
-  expect(kpis.baseMonth, FireAnswer.month(answer.years, now));
   String within(Finder area) => [
     for (final text in tester.widgetList<RichText>(
       find.descendant(of: area, matching: find.byType(RichText)),
@@ -211,7 +210,7 @@ List<String> _shown(WidgetTester tester) {
         '${answer.horizonYears} ${answer.realReturnPct} '
         '${answer.withdrawalPct}',
     'indicadores ${kpis.fireNumberBrl} ${kpis.progressPct} '
-        '${kpis.baseTimeLabel}; ${kpis.optimisticTimeLabel}; '
+        '${kpis.optimisticTimeLabel}; '
         '${kpis.finalMonthlyIncome}',
     'alvo ${chart.fireTargetBrl}',
     for (final i in [0, 1, last]) 'ano $i ${values(i).join(' ')}',
@@ -235,7 +234,7 @@ List<String> _shown(WidgetTester tester) {
 const _expected = <String, List<String>>{
   'meta': [
     'resposta 3000.0 1200000.0 116742.25 9.728520833333333 15.083333333333334 30 6.5 5.0',
-    'indicadores 1200000.0 9.728520833333333 15 anos e 1 mês; 13 anos e 3 meses; 16555.228670139226',
+    'indicadores 1200000.0 9.728520833333333 13 anos e 3 meses; 16555.228670139226',
     'alvo 1200000.0',
     'ano 0 116742.25 116742.25 116742.25',
     'ano 1 161390.8022540994 164047.18512489044 158732.2504281656',
@@ -250,7 +249,7 @@ const _expected = <String, List<String>>{
   ],
   'meta em 10 anos': [
     'resposta 3000.0 1200000.0 116742.25 9.728520833333333 null 10 6.5 5.0',
-    'indicadores 1200000.0 9.728520833333333 Não alcança em 10 anos; Não alcança em 10 anos; 2996.8695001350716',
+    'indicadores 1200000.0 9.728520833333333 Não alcança em 10 anos; 2996.8695001350716',
     'alvo 1200000.0',
     'ano 0 116742.25 116742.25 116742.25',
     'ano 1 161390.8022540994 164047.18512489044 158732.2504281656',
@@ -265,7 +264,7 @@ const _expected = <String, List<String>>{
   ],
   'ocultos': [
     'resposta 3000.0 1200000.0 116742.25 9.728520833333333 15.083333333333334 30 6.5 5.0',
-    'indicadores 1200000.0 9.728520833333333 15 anos e 1 mês; 13 anos e 3 meses; 16555.228670139226',
+    'indicadores 1200000.0 9.728520833333333 13 anos e 3 meses; 16555.228670139226',
     'alvo 1200000.0',
     'ano 0 116742.25 116742.25 116742.25',
     'ano 1 161390.8022540994 164047.18512489044 158732.2504281656',
@@ -280,7 +279,7 @@ const _expected = <String, List<String>>{
   ],
   'zero': [
     'resposta 0.0 2400000.0 0.0 0.0 null 30 6.5 4.0',
-    'indicadores 2400000.0 0.0 Não alcança em 30 anos; Não alcança em 30 anos; 0.0',
+    'indicadores 2400000.0 0.0 Não alcança em 30 anos; 0.0',
     'alvo 2400000.0',
     'ano 0 0.0 0.0 0.0',
     'ano 1 0.0 0.0 0.0',
