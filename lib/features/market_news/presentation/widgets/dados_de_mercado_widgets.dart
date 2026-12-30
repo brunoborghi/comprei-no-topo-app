@@ -54,9 +54,9 @@ String? marketReadAt(String updatedAt) =>
 /// Fonte, data e cobertura no topo de uma seção. Em vez do `subtitle` do card,
 /// que não tem limite de largura, para no limite de leitura.
 class MarketSourceLine extends StatelessWidget {
-  const MarketSourceLine(this.text, {super.key, required this.child});
+  const MarketSourceLine(this.text, {super.key, this.child});
   final String text;
-  final Widget child;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -65,7 +65,7 @@ class MarketSourceLine extends StatelessWidget {
     spacing: context.cntDensity.titleGap,
     children: [
       CntReadingWidth(child: Text(text, style: context.cntText.caption)),
-      child,
+      ?child,
     ],
   );
 }

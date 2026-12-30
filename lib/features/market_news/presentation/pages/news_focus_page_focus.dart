@@ -171,11 +171,22 @@ extension _Focus on _NewsFocusViewState {
     );
     final safeIdx = index < 0 ? 0 : index;
     final selected = indicators.isEmpty ? null : indicators[safeIdx];
-    final pick = CntReadingWidth(
-      child: Text(
-        'Selecione um indicador para comparar as projeções por ano.',
-        style: context.cntText.body.copyWith(color: context.cnt.textSecondary),
-      ),
+    final source = MarketSourceLine(
+      loading ? 'Consultando boletim…' : _focusMetaLabel(state),
+      child: selected == null && !loading
+          ? const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              title: 'Boletim sem projeções',
+              message: 'Nenhuma projeção disponível no boletim recebido.',
+            )
+          : state.focusFailed && !state.focusPending
+          ? CntLoadFailure(
+              subject: 'o Boletim Focus',
+              stale: true,
+              staleSince: marketReadAt(state.focusUpdatedAt),
+              onRetry: () => _reload(context),
+            )
+          : null,
     );
     final table = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,6 +195,10 @@ extension _Focus on _NewsFocusViewState {
         CntSectionCard(
           embedded: true,
           title: 'Projeções do Boletim Focus',
+          // Com o subtítulo, o título começa no alto, como os dos gráficos.
+          subtitle: selected == null && !loading
+              ? null
+              : 'Selecione um indicador para comparar as projeções por ano.',
           minInlineWidth: CntPageScaffold.asideMax,
           action: CntButton.ghost(
             label: 'Atualizar',
@@ -191,25 +206,7 @@ extension _Focus on _NewsFocusViewState {
             size: CntControlSize.sm,
             onPressed: state.focusPending ? null : () => _reload(context),
           ),
-          child: MarketSourceLine(
-            loading ? 'Consultando boletim…' : _focusMetaLabel(state),
-            child: selected == null && !loading
-                ? const CntEmptyState(
-                    kind: CntEmptyKind.unavailable,
-                    title: 'Boletim sem projeções',
-                    message: 'Nenhuma projeção disponível no boletim recebido.',
-                  )
-                : state.focusPending
-                ? CntRefreshMark(child: pick)
-                : state.focusFailed
-                ? CntLoadFailure(
-                    subject: 'o Boletim Focus',
-                    stale: true,
-                    staleSince: marketReadAt(state.focusUpdatedAt),
-                    onRetry: () => _reload(context),
-                  )
-                : pick,
-          ),
+          child: state.focusPending ? CntRefreshMark(child: source) : source,
         ),
         if (loading || selected != null)
           FocusIndicatorGrid(

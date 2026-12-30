@@ -79,6 +79,13 @@ Os registros do Imposto de Renda MUST ficar em duas colunas quando cabem duas de
 - **WHEN** os registros são exibidos numa janela de 1440 px
 - **THEN** há um por linha
 
+### Requirement: Nome perto do valor na lista do Explorar
+Nas abas de busca e de fundos imobiliários do Explorar, quando a lista é uma tabela, todas as colunas de dados MUST crescer com a área, na mesma proporção. A sobra de largura MUST NOT ficar só na coluna do nome.
+
+#### Scenario: Lista em 2560
+- **WHEN** a lista de ativos é exibida numa janela de 2560 px
+- **THEN** a coluna do nome e as de número são mais largas que em 1440 px, com a mesma proporção entre elas
+
 ### Requirement: Falha do Imposto preserva a escolha do ano
 Na tela de Imposto de Renda, a falha de uma consulta MUST manter visível o seletor do ano, e a mensagem MUST ficar no alto, logo abaixo dele. O relatório anterior MUST continuar na tela enquanto uma consulta do mesmo ano está em andamento.
 

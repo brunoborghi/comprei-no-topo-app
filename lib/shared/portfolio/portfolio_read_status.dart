@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
@@ -22,8 +23,16 @@ void _retry(BuildContext context) =>
 /// A leitura da carteira falhou. Sem dado na tela, diz também quando a causa é a
 /// falta de conexão, e dispensa o `CntOfflineNotice`.
 class PortfolioReadFailure extends StatelessWidget {
-  const PortfolioReadFailure({super.key, this.stale = false, this.staleSince});
+  const PortfolioReadFailure({
+    super.key,
+    this.stale = false,
+    this.staleSince,
+    this.size = CntStateSize.section,
+  });
   final bool stale;
+
+  /// `page` quando a falha é tudo o que há na tela.
+  final CntStateSize size;
 
   /// Hora do último dado, já escrita: "14:02".
   final String? staleSince;
@@ -32,6 +41,7 @@ class PortfolioReadFailure extends StatelessWidget {
     subject: 'a carteira',
     stale: stale,
     staleSince: staleSince,
+    size: size,
     cause: ConnectionScope.offlineOf(context) ? 'Você está sem conexão.' : null,
     onRetry: () => _retry(context),
   );

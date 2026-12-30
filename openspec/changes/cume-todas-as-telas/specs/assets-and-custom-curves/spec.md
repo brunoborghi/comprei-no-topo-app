@@ -11,6 +11,13 @@ Meus ativos MUST abrir com o valor principal fora de card, seguido dos indicador
 - **WHEN** Meus ativos é exibido numa janela de 2560 px
 - **THEN** a lista ocupa a largura toda da área, com margem lateral de 32 px
 
+### Requirement: Falha da carteira em Meus ativos
+Quando a leitura da carteira falha e não há dado a mostrar, a mensagem de falha MUST ficar no meio da área da página, com o título no tamanho de página e a ação de tentar de novo.
+
+#### Scenario: Falha sem dado na tela
+- **WHEN** Meus ativos é aberto e a leitura da carteira falha
+- **THEN** a mensagem aparece no meio da área da página, com "Tentar de novo"
+
 ### Requirement: Estados distintos no Raio-X
 O Raio-X MUST distinguir carregando, falha e ausência de dado no preço, nas velas e em cada bloco de fundamentos. Uma aba MUST NOT ficar em branco: sem dado, mostra o vazio com o motivo.
 

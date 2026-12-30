@@ -135,6 +135,10 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
   /// Largura da telha quando a faixa rola.
   static const _tile = 208.0;
 
+  /// Quantidade de telhas a partir da qual elas ocupam a linha toda. É a da
+  /// faixa padrão, e exceção ao limite por indicador (`padroes.md` 1.5).
+  static final _fillFrom = MacroStripPreviewDefaults.symbols.length;
+
   @override
   Widget build(BuildContext context) {
     final specs = [
@@ -176,12 +180,12 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         final inline = !widget.isMobile && box.maxWidth >= scaler.scale(580);
         final scroll =
             widget.isMobile || box.maxWidth < tiles.length * scaler.scale(184);
-        // Em área larga a telha para no limite, e a sobra fica à direita.
         final gaps = CntSpace.x2 * (tiles.length - 1);
-        final share = math.min(
-          scaler.scale(CntStatStrip.itemMax),
-          (box.maxWidth - gaps) / tiles.length,
-        );
+        final even = (box.maxWidth - gaps) / tiles.length;
+        // Com poucas telhas, cada uma para no limite, e a sobra fica à direita.
+        final share = tiles.length >= _fillFrom
+            ? even
+            : math.min(scaler.scale(CntStatStrip.itemMax), even);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

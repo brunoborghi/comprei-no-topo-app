@@ -285,29 +285,11 @@ class ExploreAssetList extends StatelessWidget {
   static const _actionsWidth = 188.0;
   static const _identityFlex = 5;
 
-  /// A área de uma janela de 1440. Até aqui todas as colunas crescem. Depois, só
-  /// a do nome: os números ficam juntos, à direita.
-  static const _evenUpTo = 1440 - CntSize.sidebar - CntSpace.x8 * 2;
-
-  /// Largura de uma parte das colunas de número, ou nulo para dividir a linha.
-  double? _numberPart(double width, TextScaler scaler) {
-    final even = scaler.scale(_evenUpTo);
-    if (width <= even) return null;
-    final parts = columns.fold(_identityFlex, (sum, c) => sum + c.flex);
-    return (even - CntSpace.x3 - scaler.scale(_actionsWidth)) / parts;
-  }
-
   static const _inset = EdgeInsets.symmetric(horizontal: CntSpace.x2);
 
-  Widget _line(
-    BuildContext context,
-    double? part, {
-    Security? asset,
-    bool waiting = false,
-  }) {
-    Widget number(ExploreColumn column, Widget child) => part == null
-        ? Expanded(flex: column.flex, child: child)
-        : SizedBox(width: part * column.flex, child: child);
+  /// As colunas dividem a linha na mesma proporção em qualquer largura, para o
+  /// nome não se afastar do primeiro número.
+  Widget _line(BuildContext context, {Security? asset, bool waiting = false}) {
     return Row(
       children: [
         Expanded(
@@ -319,9 +301,9 @@ class ExploreAssetList extends StatelessWidget {
               : Padding(padding: _inset, child: _identity(asset)),
         ),
         for (final column in columns)
-          number(
-            column,
-            waiting
+          Expanded(
+            flex: column.flex,
+            child: waiting
                 ? const Padding(
                     padding: _inset,
                     child: CntBone(.7, CntSpace.x4, end: true),
@@ -419,7 +401,6 @@ class ExploreAssetList extends StatelessWidget {
       final wide =
           box.maxWidth >= tableMinWidth && scaler.scale(14) <= 16 ||
           box.maxWidth >= scaler.scale(tableMinWidth);
-      final part = _numberPart(box.maxWidth, scaler);
       final terms = [for (final column in columns) ?column.term];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -463,12 +444,12 @@ class ExploreAssetList extends StatelessWidget {
             placeholder: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (wide) CntTableHeader(child: _line(context, part)),
+                if (wide) CntTableHeader(child: _line(context)),
                 for (var i = 0; i < (wide ? 6 : 3); i++)
                   CntDataRow(
                     inset: wide ? 0 : CntSpace.x2,
                     child: wide
-                        ? _line(context, part, waiting: true)
+                        ? _line(context, waiting: true)
                         : _WaitingRecord(columns.length - 1),
                   ),
               ],
@@ -479,14 +460,12 @@ class ExploreAssetList extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               onVisibleItems: onVisible,
-              header: wide ? CntTableHeader(child: _line(context, part)) : null,
+              header: wide ? CntTableHeader(child: _line(context)) : null,
               itemBuilder: (context, asset, _) => CntDataRow(
                 key: ValueKey(asset.ticker),
                 selected: compared.contains(asset.ticker),
                 inset: wide ? 0 : CntSpace.x2,
-                child: wide
-                    ? _line(context, part, asset: asset)
-                    : _record(asset),
+                child: wide ? _line(context, asset: asset) : _record(asset),
               ),
             ),
           ),

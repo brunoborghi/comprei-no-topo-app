@@ -35,7 +35,7 @@ Os totais de entrada e saída do fluxo de investidores MUST usar as cores de sé
 - **AND** nenhum total usa o verde de ganho nem o vermelho de perda
 
 ### Requirement: Mercado e Panorama na largura toda
-Mercado e Panorama de mercado MUST usar as margens do andaime de página e refluir pela largura da área. No Panorama, em áreas largas, o conteúdo MUST se organizar em mais de uma coluna, em vez de esticar uma coluna só. Cartões de cotação e de referência MUST respeitar a largura máxima por item.
+Mercado e Panorama de mercado MUST usar as margens do andaime de página e refluir pela largura da área. No Panorama, em áreas largas, o conteúdo MUST se organizar em mais de uma coluna, em vez de esticar uma coluna só. Cartões de cotação e de referência MUST respeitar a largura máxima por item, com uma exceção: quando há cinco ou mais cartões de índice e eles cabem sem rolar, eles MUST dividir a linha toda.
 
 #### Scenario: Panorama em 2560
 - **WHEN** o Panorama é exibido numa janela de 2560 px
@@ -45,7 +45,16 @@ Mercado e Panorama de mercado MUST usar as margens do andaime de página e reflu
 #### Scenario: Mercado em 2560
 - **WHEN** o Mercado é exibido numa janela de 2560 px
 - **THEN** a margem lateral é de 32 px
-- **AND** os cartões de referência ficam alinhados à esquerda, sem se espalhar
+- **AND** os cinco cartões de índice têm a mesma largura e vão da margem esquerda à direita
+
+#### Scenario: Menos de cinco índices em 2560
+- **WHEN** a pessoa deixa menos de cinco índices na faixa, numa janela de 2560 px
+- **THEN** cada cartão para na largura máxima do item, e a sobra fica à direita
+
+#### Scenario: Títulos do Boletim Focus em 2560
+- **WHEN** a tabela do Boletim Focus divide a linha com os dois gráficos
+- **THEN** os três títulos começam na mesma altura
+- **AND** a instrução de selecionar um indicador é o subtítulo da tabela
 
 #### Scenario: Preço na lista da carteira
 - **WHEN** a lista da carteira mostra um ativo de preço largo
