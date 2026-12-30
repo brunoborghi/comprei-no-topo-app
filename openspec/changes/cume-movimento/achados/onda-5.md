@@ -1,12 +1,11 @@
 # Achados, Onda 5 (cobertura e fechamento)
 
-30/12/2026. Tarefas 5.1 a 5.5 e 5.7 a 5.10. A 5.6 é do responsável.
+30/12/2026. Tarefas 5.1 a 5.5 e 5.7 a 5.13, em duas passadas. A [segunda](#segunda-passada) aplica P-24 a P-26 e corrige parte do que a primeira achou. A 5.6 é do responsável.
 
 ## Conferir
 
-- **A barra lateral dá um salto visível.** Ao passar pelos 200 px, os ícones pulam cerca de 65 px para a direita e 17 px para baixo num quadro só, e voltam deslizando. Não foi corrigido: Q-10.
-- **Restam seis esmaecimentos lineares**, fora dos quatro de P-16: Q-08.
-- **Os botões internos do calendário** seguem com o tooltip do Material: Q-09.
+- **A barra lateral dava um salto visível.** Ao passar pelos 200 px, os ícones pulavam cerca de 65 px para a direita e 17 px para baixo num quadro só, e voltavam deslizando. É anterior à mudança. Corrigido na segunda passada (P-26).
+- **Os botões internos do calendário** seguem com o tooltip do Material: aceito em P-25.
 - **A troca de visão no Raio-X deixa a área vazia por um instante.** Ver a tabela da conferência.
 
 ## O que mudou
@@ -36,7 +35,7 @@ Compilação `--release` da árvore desta onda, com a carteira de exemplo de `to
 | Pergunta | Resposta |
 |---|---|
 | O navegador repassa ao Flutter o pedido de movimento reduzido? | Sim. Com o pedido emulado, desvio, cascata e barra lateral aparecem prontos. Com o Chrome aberto com `--force-prefers-reduced-motion`, a barra troca na hora. A passagem do Windows para o Chrome não foi testada: exigiria mudar uma configuração do sistema |
-| A barra lateral salta aos 200 px? | Sim, nos dois sentidos (Q-10). Filmado no escuro, quadro a quadro |
+| A barra lateral salta aos 200 px? | Sim, nos dois sentidos. Corrigido depois (P-26). Filmado no escuro, quadro a quadro |
 | A escala de 0,985 e o hover de 90 ms se notam? | A medida está certa; a percepção é de quem usa. Na linha de Meus ativos, a cor do hover chega ao fim em cerca de 100 ms. A escala recua 9 px de cada lado numa linha de cerca de 1.120 px, em cerca de 150 ms, e se vê na captura |
 
 **O restante da lista**
@@ -53,7 +52,7 @@ Compilação `--release` da árvore desta onda, com a carteira de exemplo de `to
 | Cascata e desvio | Barras crescem em sequência; textos já no lugar |
 | Importar/Exportar | O conteúdo troca direto, e só o indicador desliza. Abas filmadas só no escuro |
 
-**Detalhes, sem correção**
+**Detalhes.** Os dois primeiros foram corrigidos na segunda passada.
 
 - Em Risco, o realce da ajuda de "Diversificação" encosta no fim do rótulo ao lado, sem cobri-lo.
 - No Extrato, o realce do título "Data" termina a cerca de 5 px do título "Ativo".
@@ -113,3 +112,25 @@ Nenhuma muda. Comparadas no Windows com e sem o código da onda: as mesmas 90 fa
 - A curva da onda entrou na função comum. Vale também para o ponto de hoje da Linha e para a celebração dos gráficos.
 - O tooltip abre com foco só quando ele vem do teclado.
 - O botão de ícone e o tooltip são lidos como um item só pelo leitor de tela.
+
+## Segunda passada
+
+**Barra lateral (P-26).** O mesmo salto foi filmado em `de9c309f`: é anterior a esta mudança, que não tocou na lógica dos 200 px.
+
+- A barra trocava de arranjo de uma vez. Agora o que muda de lugar (recuos, altura entre os grupos, botão) acompanha a largura. Rótulos, ícone e texto do botão continuam a trocar aos 200 px.
+- Os ícones andam 5 px na horizontal, até o meio da barra recolhida.
+- **O botão não pode ficar parado até o fim e também não pular**, porque recolhido ele fica embaixo da marca. Ele segue a borda direita e desce 54 px pelo caminho.
+- O teste compara cada ícone, a marca, o retrato e o botão a cada 8 ms. Nenhum pode andar mais que a borda da barra no mesmo quadro, mais 10% e 1 px. A borda dá a velocidade real: percorre 176 px, e o botão a segue e ainda desce. Sem a correção, "Visão geral" andava 68 px num quadro em que o limite é 9.
+- No Chrome, sem janela, filmada nos dois sentidos, no escuro e no claro: nenhum salto. Ao abrir, o tooltip do botão, que está sumindo, passa de cima para baixo dele no caminho.
+
+**Esmaecimentos (P-24).** Os seis usam as curvas do tema. Só a seta do hover tem saída animada, e ela usa `exit`. Cada um tem um teste que falha sem a troca. `journey_content.dart` é override de Categoria A: mudou só a curva.
+
+**Respiro.** A regra de P-07 mede do realce ao próprio conteúdo e proíbe cobrir o vizinho, mas não dizia a distância até ele. A regra ganhou essa linha, com `x2`, para dois casos: nome de coluna e ajuda depois de um rótulo.
+
+- `CntSortHeading`: do lado da outra coluna, o respiro passou para dentro da própria coluna. "Data" ficava a 4 px de "Ativo" na medida do teste, e em Meus ativos e em `CntDataGrid` o realce encostava no nome vizinho. A largura das colunas e a área de toque não mudaram.
+- `CntTermHelpButton`: 8 px depois do rótulo. O ícone anda 8 px em Risco, Independência, Raio-X, Comparador e filtros de Explorar.
+- No cabeçalho de coluna com ajuda, nada mudou: afastar tiraria largura do nome.
+
+**Raio-X.** Pela leitura, o quadro vazio é do `CntLensFade`, que recomeça da opacidade zero, e não da carga das velas.
+
+**Imagens de referência.** Mudam seis, nenhuma gravada: `CntKeyValue`, `CntSliderField` e `CntTermHelp`, no claro e no escuro, pelos 8 px da ajuda. `CntDesktopSidebar` em repouso não muda. As outras 90 que falham no Windows geram a mesma imagem da primeira passada.

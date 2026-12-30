@@ -62,3 +62,6 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 - [x] 5.8 `CntIconButton` com `CntTooltip` no lugar do tooltip do Material, com o mesmo texto para leitor de tela (P-18).
 - [x] 5.9 Volta por arrasto da borda no iPhone com movimento reduzido: conferida com teste e corrigida em `CntPageRoute`, com o gesto mantido (P-19).
 - [x] 5.10 Quadros da Visão geral e da Independência na Web em 2560, `main` contra a base anterior à mudança, com poucos processos ao lado. Só registro ([onda-5](achados/onda-5.md)).
+- [x] 5.11 Barra lateral sem salto ao recolher e abrir, com teste quadro a quadro nos dois sentidos, conferência no Chrome e registro em `flutter-overrides.md` (P-26).
+- [x] 5.12 `enter` e `exit` nos seis esmaecimentos que ainda eram lineares, com teste de cada um (P-24).
+- [x] 5.13 Realce do nome de coluna e da ajuda depois de um rótulo a `x2` do texto vizinho, no componente, com a medida em `respiro_test.dart`. O cabeçalho com ajuda fica em `pendencias.md`.

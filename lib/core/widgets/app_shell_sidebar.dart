@@ -69,14 +69,21 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
         // Os rótulos somem antes de a barra terminar de fechar.
         labels: ((box.maxWidth - _labelsFrom) / (CntSize.sidebar - _labelsFrom))
             .clamp(0.0, 1.0),
+        closed:
+            ((CntSize.sidebar - box.maxWidth) /
+                    (CntSize.sidebar - CntSize.sidebarRail))
+                .clamp(0.0, 1.0),
       ),
     ),
   );
 
+  /// [closed] vai de 0, aberta, a 1, recolhida, com a largura. O que muda de
+  /// lugar entre os dois arranjos anda com ele, e nada pula aos [_labelsFrom].
   Widget _contents(
     BuildContext context, {
     required bool rail,
     required double labels,
+    required double closed,
   }) {
     final c = context.cnt;
     final t = context.cntText;
@@ -90,31 +97,34 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
       onPressed: widget.onToggleCollapsed,
     );
 
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           height: CntSize.header,
-          padding: EdgeInsets.symmetric(
-            horizontal: rail ? CntSpace.x3 : CntSpace.x4,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: CntSpace.x4),
           child: Row(
-            mainAxisAlignment: rail
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: _brand(context, rail: rail, labels: labels),
+                child: _brand(
+                  context,
+                  rail: rail,
+                  labels: labels,
+                  closed: closed,
+                ),
               ),
-              if (!widget.isTablet && !rail) toggle,
+              // O lugar do botão, até onde a marca precisa dele.
+              if (!widget.isTablet && !rail)
+                const SizedBox(width: CntSize.touch),
             ],
           ),
         ),
-        if (!widget.isTablet && rail) Center(child: toggle),
+        // Recolhida, o botão fica embaixo da marca.
+        if (!widget.isTablet) SizedBox(height: CntSize.touch * closed),
         Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(
-              horizontal: rail ? CntSpace.x4 : CntSpace.x3,
+              horizontal: lerpDouble(CntSpace.x3, CntSpace.x4, closed)!,
               vertical: CntSpace.x2,
             ),
             child: CntSlidingMark(
@@ -126,30 +136,32 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final group in groups) ...[
-                    if (rail) ...[
-                      if (group != groups.first) const _ChromeDivider(),
-                    ] else if (group.length > 1 ||
-                        group.first.label != group.first.group.label)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          CntSpace.x3,
-                          group == groups.first ? CntSpace.x1 : CntSpace.x4,
-                          CntSpace.x3,
-                          CntSpace.x1_5,
+                    // O nome do grupo dá a altura dele ao divisor aos poucos.
+                    if (closed < 1)
+                      Align(
+                        alignment: Alignment.topLeft,
+                        heightFactor: 1 - closed,
+                        child:
+                            group.length > 1 ||
+                                group.first.label != group.first.group.label
+                            ? _groupName(
+                                group.first.group.label,
+                                first: group == groups.first,
+                                opacity: labels,
+                                style: t.overline.copyWith(
+                                  color: c.chromeFaint,
+                                ),
+                              )
+                            : const SizedBox(height: CntSpace.x4),
+                      ),
+                    if (closed > 0 && group != groups.first)
+                      Align(
+                        heightFactor: closed,
+                        child: Opacity(
+                          opacity: closed,
+                          child: const _ChromeDivider(),
                         ),
-                        child: Semantics(
-                          header: true,
-                          child: Opacity(
-                            opacity: labels,
-                            child: Text(
-                              group.first.group.label,
-                              style: t.overline.copyWith(color: c.chromeFaint),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox(height: CntSpace.x4),
+                      ),
                     for (final item in group)
                       _SidebarNavItem(
                         key: _keys[item],
@@ -157,6 +169,7 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
                         active: item == widget.activeDestination,
                         rail: rail,
                         labels: labels,
+                        closed: closed,
                         alerts: item == AppDestination.explorar
                             ? widget.triggeredAlertsCount
                             : 0,
@@ -170,9 +183,56 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
         ),
         Padding(
           padding: const EdgeInsets.all(CntSpace.x3),
-          child: _account(context, rail: rail, labels: labels),
+          child: _account(context, rail: rail, labels: labels, closed: closed),
         ),
       ],
+    );
+    if (widget.isTablet) return column;
+    // Um botão só nos dois arranjos: segue a borda direita e desce com a barra.
+    return Stack(
+      children: [
+        Positioned.fill(child: column),
+        Positioned(
+          top: lerpDouble(
+            (CntSize.header - CntSize.touch) / 2,
+            CntSize.header,
+            closed,
+          ),
+          right: CntSpace.x4,
+          child: toggle,
+        ),
+      ],
+    );
+  }
+
+  /// O nome do grupo na largura da barra aberta: fechar não o quebra em linhas.
+  Widget _groupName(
+    String name, {
+    required bool first,
+    required double opacity,
+    required TextStyle style,
+  }) {
+    const width = CntSize.sidebar - CntSpace.x3 * 2;
+    return OverflowBox(
+      alignment: Alignment.topLeft,
+      minWidth: width,
+      maxWidth: width,
+      fit: OverflowBoxFit.deferToChild,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          CntSpace.x3,
+          first ? CntSpace.x1 : CntSpace.x4,
+          CntSpace.x3,
+          CntSpace.x1_5,
+        ),
+        child: Semantics(
+          header: true,
+          child: Opacity(
+            opacity: opacity,
+            child: Text(name, style: style),
+          ),
+        ),
+      ),
     );
   }
 
@@ -180,8 +240,13 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
     BuildContext context, {
     required bool rail,
     required double labels,
+    required double closed,
   }) {
     final c = context.cnt;
+    const mark = 28.0;
+    final named = MediaQuery.textScalerOf(context).scale(1) <= 1.25;
+    // Sem o nome, a marca fica no meio do alvo.
+    final lead = (CntSize.touch - mark) / 2 * (named ? closed : 1);
     return Semantics(
       button: true,
       label: 'Comprei no Topo, ir à Visão geral',
@@ -199,21 +264,23 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
               minHeight: CntSize.touch,
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
-              spacing: CntSpace.x2,
               children: [
-                const _ShellBrand(28),
-                if (!rail && MediaQuery.textScalerOf(context).scale(1) <= 1.25)
+                SizedBox(width: lead),
+                const _ShellBrand(mark),
+                if (!rail && named)
                   Flexible(
-                    child: Opacity(
-                      opacity: labels,
-                      child: Text(
-                        'Comprei no Topo',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.cntText.sectionTitle.copyWith(
-                          color: c.chromeText,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: CntSpace.x2),
+                      child: Opacity(
+                        opacity: labels,
+                        child: Text(
+                          'Comprei no Topo',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.cntText.sectionTitle.copyWith(
+                            color: c.chromeText,
+                          ),
                         ),
                       ),
                     ),
@@ -230,9 +297,16 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
     BuildContext context, {
     required bool rail,
     required double labels,
+    required double closed,
   }) {
     final c = context.cnt;
     final t = context.cntText;
+    // O que falta para o retrato ficar no meio da barra recolhida.
+    const inset =
+        (CntSize.sidebarRail - CntSize.logoMd) / 2 -
+        CntSpace.x3 -
+        CntSpace.x2 -
+        CntStroke.hairline;
     return CntTooltip(
       message: 'Conta e preferências',
       child: Semantics(
@@ -250,16 +324,14 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
               radius: CntRadius.panels,
             ),
             child: Row(
-              mainAxisAlignment: rail
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
-              spacing: CntSpace.x2,
               children: [
+                SizedBox(width: inset * closed),
                 CntUserAvatar(
                   initials: widget.profileInitials,
                   photoUrl: widget.profilePhotoUrl,
                   size: CntSize.logoMd,
                 ),
+                if (!rail) const SizedBox(width: CntSpace.x2),
                 if (!rail)
                   Expanded(
                     child: Opacity(

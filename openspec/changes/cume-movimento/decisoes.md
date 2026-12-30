@@ -27,6 +27,9 @@ Respondidas pelo responsável em 30/12/2026, por questionário.
 | P-21 | A cascata deixou o quadro que monta a Independência 4,5 ms mais lento na mediana (223,6 para 228,1), num quadro que varia até 86 ms entre rodadas da mesma versão | A entrada fica. O limite de 2 ms no p95 vale para o rolar e para os quadros depois da montagem |
 | P-22 | A rosca refaz a entrada ao sair de uma lista preguiçosa e voltar? | Confirmar com teste e proteger como os outros gráficos |
 | P-23 | Camada de pintura por seção em `CntPageScaffold` com coluna lateral, com ganho medido abaixo do ruído | Aplicar, com teste de que rolar não repinta as seções |
+| P-24 | Os seis esmaecimentos ainda lineares: palco (`enterRising`), conteúdo da aba da Travessia, ponto de hoje da Linha, rótulos do fim da linha, valor revelado e seta do hover (era Q-08) | A regra de P-16: `enter` no que aparece e `exit` no que some, com teste de cada um. *Decidido por quem coordena, com autorização do responsável de 30/12/2026, a rever por ele.* |
+| P-25 | O tooltip dos botões internos do calendário, que é do Material (era Q-09) | Aceito, junto com P-17, e registrado em `padroes.md`. Resolve-se com o calendário próprio, que é proposta separada. *Decidido por quem coordena, com autorização do responsável de 30/12/2026, a rever por ele.* |
+| P-26 | Salto da barra lateral ao recolher e expandir (era Q-10) | Corrigir, autorizado pelo responsável em 30/12/2026 (override de Categoria A) |
 
 ## Como aplicar P-01
 
@@ -40,6 +43,4 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
 
-- **Q-08 (onda 5). Os esmaecimentos que seguem lineares fora dos quatro de P-16.** São seis: a troca de tela do palco (`enterRising`, em `cnt_entrance.dart`), o conteúdo da aba da Travessia (`journey_content.dart`), o ponto de hoje da Linha (`cnt_journey_chart.dart`), os rótulos do fim da linha (`cnt_chart_frame.dart`), a máscara de valores (`cnt_mask.dart`) e a seta do hover (`cnt_table.dart`). **Recomendação:** `enter` nos seis, com teste, como em P-16.
-- **Q-09 (onda 5). O tooltip dos botões internos do calendário.** As setas de mês e o botão de digitação são do Material e usam o tooltip dele: 150 ms na entrada e 75 na saída, sem ler a preferência do app. P-17 aceitou só os dois movimentos de 200 ms. **Recomendação:** aceitar junto e resolver no calendário próprio, se ele vier.
-- **Q-10 (onda 5). O salto da barra lateral aos 200 px.** Visto no Chrome: ao recolher, os ícones pulam cerca de 65 px para a direita e 17 px para baixo num quadro só, e depois voltam deslizando para a esquerda. Ao abrir, o caminho inverso. **Recomendação:** durante o movimento, manter os ícones na margem esquerda, em vez de centrados na largura do momento, e deixar o botão de recolher no lugar dele até o fim.
+Nenhuma.

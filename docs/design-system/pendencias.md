@@ -302,15 +302,21 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 
 A mudança [cume-movimento](../../openspec/changes/cume-movimento/tasks.md) alinhou as 18 situações de [padroes.md](padroes.md) 5.2. O estado de cada uma está na [auditoria](../../openspec/changes/cume-movimento/auditoria.md#9-estado-final). Falta a conferência do responsável e o arquivamento (tarefa 5.6).
 
-**Perguntas em aberto**, em [decisoes.md](../../openspec/changes/cume-movimento/decisoes.md):
+Não há pergunta em aberto. P-24 e P-25 foram decididas por quem coordena, com autorização do responsável, que ainda vai rever ([decisoes.md](../../openspec/changes/cume-movimento/decisoes.md)).
 
-- Q-08: seis esmaecimentos ainda lineares.
-- Q-09: tooltip dos botões internos do calendário.
-- Q-10: salto da barra lateral ao passar pelos 200 px.
+**Vistos e não corrigidos**
+
+| Onde | O que acontece | A decidir |
+|---|---|---|
+| Raio-X, troca de visão | O bloco fica vazio no primeiro quadro. É do `CntLensFade`, que troca o conteúdo e recomeça da opacidade zero. As velas são outro atraso: a área delas só se preenche depois, quando o gráfico carrega | Se a troca parte de uma opacidade maior que zero |
+| "Caminhos" e indicadores | Os realces têm cantos quase retos | Se o raio acompanha o dos cards |
+| Ajuda no cabeçalho de coluna (`CntSortHeading` e a tabela de Explorar) | O realce encosta no próprio nome. Afastá-lo tira 8 px do nome, em coluna de largura fixa | Rever junto com a largura das colunas |
+| Barra lateral, com texto acima de 130% | O nome de uma página pode ocupar duas linhas. Aos 200 px ele some, e a altura do item muda de uma vez | Se o nome fica numa linha durante o movimento |
+| Barra lateral, ao alargar a janela de tablet para computador | O botão de recolher surge de uma vez, e os ícones descem 44 px no primeiro quadro. Lido no código, não filmado | Se vale animar |
 
 **Aceito, sem prazo**
 
-- Dois movimentos de 200 ms do calendário não respeitam o movimento reduzido (P-17). Um calendário próprio é proposta separada.
+- Dois movimentos de 200 ms do calendário e o tooltip dos botões internos dele não respeitam o movimento reduzido (P-17, P-25). Um calendário próprio é proposta separada.
 - Os gráficos fora da lista de [graficos.md](graficos.md) aparecem prontos (P-03).
 
 **Nunca verificado**

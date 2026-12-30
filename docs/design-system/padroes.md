@@ -171,7 +171,7 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 
 Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
 
-**Exceção do calendário.** Dois movimentos do Material levam 200 ms fixos e continuam com movimento reduzido: a altura do diálogo, ao trocar entre calendário e digitação, e a seta do título, ao abrir a lista de anos. Aceitos em P-17 de `cume-movimento`. Só um calendário próprio os tira.
+**Exceção do calendário.** Dois movimentos do Material levam 200 ms fixos e continuam com movimento reduzido: a altura do diálogo, ao trocar entre calendário e digitação, e a seta do título, ao abrir a lista de anos. Os botões internos (setas de mês e digitação) usam o tooltip do Material: 150 ms na entrada e 75 na saída, também com movimento reduzido. Aceitos em P-17 e P-25 de `cume-movimento`. Só um calendário próprio, que é proposta separada, os tira.
 
 ### 5.2 Coreografia
 

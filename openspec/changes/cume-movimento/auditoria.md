@@ -183,7 +183,7 @@ O teste dos tokens (`test/core/theme/cnt_tokens_test.dart:21`) confere que o mov
 
 ## 9. Estado final
 
-30/12/2026, depois das cinco ondas. As 18 situações seguem a tabela de `padroes.md` 5.2. O que ficou aberto está em [decisoes.md](decisoes.md), Q-08 a Q-10.
+30/12/2026, depois das cinco ondas. As 18 situações seguem a tabela de `padroes.md` 5.2. O que ficou sem correção está em [pendencias.md](../../../docs/design-system/pendencias.md).
 
 "Teste" quer dizer teste do movimento e, onde se aplica, do movimento reduzido. "Chrome" quer dizer vista na conferência da onda 5, no navegador sem janela ([achados](achados/onda-5.md)).
 
@@ -193,12 +193,12 @@ O teste dos tokens (`test/core/theme/cnt_tokens_test.dart:21`) confere que o mov
 | 2 | Pressionar | b | a | Escala só em cards e linhas de lista (1.2) | Sim | Uma linha |
 | 3 | Foco | a | a | O anel usa a caixa do realce (1.6) | Presença | Não |
 | 4 | Trocar de aba | d | a | Importar/Exportar troca direto (2.5). A Travessia é exceção registrada (5.2) | Sim | Importar/Exportar |
-| 5 | Menu, tooltip, popover | b | a | Tooltip e combobox com o movimento do sistema (2.2, 2.3), inclusive no botão de ícone (5.8). Falta o botão interno do calendário (Q-09) | Sim | Tooltip e combobox |
+| 5 | Menu, tooltip, popover | b | a | Tooltip e combobox com o movimento do sistema (2.2, 2.3), inclusive no botão de ícone (5.8). Os botões internos do calendário são exceção registrada (P-25) | Sim | Tooltip e combobox |
 | 6 | Painel lateral | a | a | Véu com `enter` (2.6). Curva no divisor do cabeçalho (5.7) | Sim | Aberto, sem filmar |
 | 7 | Folha inferior | a | a | Volta da folha solta no meio (2.6) | Sim | Não |
 | 8 | Diálogo | d | a | Calendário por `showCntDialog` (2.4). Os dois movimentos de 200 ms são exceção registrada (P-17) | Sim | Calendário |
 | 9 | Sanfona | a | a | — | Sim | Só o realce |
-| 10 | Recolher a barra lateral | a | a, com salto aos 200 px | Nada. O salto é visível (Q-10) | Sim | Sim |
+| 10 | Recolher a barra lateral | a | a | O salto aos 200 px, anterior à mudança (5.11) | Sim | Sim |
 | 11 | Trocar de seção | a | a | — | Sim | Não filmada |
 | 12 | Aviso flutuante | a | a | — | Sim (5.1) | Não |
 | 13 | Valor muda | a | a | Realce em `deliberate` (4.3), com curva (5.7) | Sim | Não |
@@ -206,8 +206,8 @@ O teste dos tokens (`test/core/theme/cnt_tokens_test.dart:21`) confere que o mov
 | 15 | Barra de progresso | a | a | — | Sim | Não |
 | 16 | Lista carrega | a | a | — | Sim | Não |
 | 17 | Página empilhada | a | a | `CntPageRoute` respeita a preferência do app (2.1), inclusive ao soltar o gesto do iPhone (5.9) | Sim | Não |
-| 18 | Momento de destaque | a | a | Curva na onda e no alfinete (4.4, 5.7) | Sim | Não |
+| 18 | Momento de destaque | a | a | Curva na onda, no alfinete e nos demais esmaecimentos (4.4, 5.7, 5.12) | Sim | Não |
 
-**Movimento reduzido (seção 4).** Página empilhada, abas de importação, abertura do calendário e passagem de mês, tooltip, botões e folha solta no meio passaram a respeitar a preferência do app. Continuam fora: os dois movimentos aceitos do calendário (P-17), o tooltip dos botões internos dele (Q-09) e o indicador de puxar para recarregar, que é espera.
+**Movimento reduzido (seção 4).** Página empilhada, abas de importação, abertura do calendário e passagem de mês, tooltip, botões e folha solta no meio passaram a respeitar a preferência do app. Continuam fora: os dois movimentos aceitos do calendário (P-17), o tooltip dos botões internos dele (P-25) e o indicador de puxar para recarregar, que é espera.
 
-**O que a seção 7 perguntava.** O navegador repassa o pedido de movimento reduzido ao Flutter. A barra lateral salta. As medidas de hover e escala estão certas na tela. A rosca e os gráficos refaziam a entrada ao voltar, e foram protegidos. A folha no aparelho e a percepção de quem usa continuam sem resposta.
+**O que a seção 7 perguntava.** O navegador repassa o pedido de movimento reduzido ao Flutter. A barra lateral saltava, e foi corrigida (5.11). As medidas de hover e escala estão certas na tela. A rosca e os gráficos refaziam a entrada ao voltar, e foram protegidos. A folha no aparelho e a percepção de quem usa continuam sem resposta.

@@ -33,12 +33,15 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | Do conteúdo à borda do realce, dos quatro lados | `x2` (8) |
 | Da seta ao texto vizinho | `x2` (8) |
 | Da seta à borda do realce | `x3` (12) |
+| Do realce do nome de coluna, ou da ajuda depois de um rótulo, ao texto vizinho | `x2` (8) |
 | Setas numa linha | Uma |
 
 - **Sangria.** O alvo sem preenchimento próprio usa `bleed` em `CntPressable`: o véu, a pressão e o anel de foco passam da caixa do alvo. O layout, a área de toque e o alinhamento do texto não mudam. Linha, sanfona e card plano usam `x3`. Indicador e texto solto usam `x2`.
 - **Limite.** A sangria para na borda do card e no recorte da rolagem. Onde o espaço é menor que ela, ocupa o que houver. Uma faixa que rola precisa de preenchimento próprio nas pontas.
 - **Na vertical** o realce tem a altura do alvo e não encobre o vizinho. O alvo baixo cresce: `x2` acima e abaixo da linha do texto, com a altura de `CntSize` ou da densidade como mínimo. Não há sangria vertical sobre a linha vizinha.
 - **O que se mede.** Do limite do realce à caixa da fonte, ou ao desenho do ícone. A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda.
+- **Nome de coluna.** Em `CntSortHeading` sem ajuda, o realce passa do texto só do lado alinhado aos dados. Do outro, os 8 ficam dentro da coluna, e ele não chega à coluna vizinha.
+- **Ajuda depois de um rótulo.** `CntTermHelpButton` fica a 8 do rótulo. No cabeçalho de coluna usa `beside: false`: a coluna tem largura fixa, e o realce encosta no próprio nome.
 - **Seta do hover.** `CntDataRow` reserva o lugar da seta (`CntDataRow.arrowWidth`), e só a opacidade muda. O cabeçalho das colunas usa `arrow: true` para acompanhar. A linha com seta ou sinal próprio usa `arrow: false`.
 
 `test/widgetbook/respiro_test.dart` mede a regra com o ponteiro em cada alvo das histórias. Exceções, na mesma lista do teste:

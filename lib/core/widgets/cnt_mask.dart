@@ -70,7 +70,9 @@ class _MaskRevealState extends State<MaskReveal>
 
   @override
   Widget build(BuildContext context) => FadeTransition(
-    opacity: _fade ?? kAlwaysCompleteAnimation,
+    opacity:
+        _fade?.drive(CurveTween(curve: CntMotion.enter)) ??
+        kAlwaysCompleteAnimation,
     // O primeiro quadro é transparente, mas o valor já é lido.
     alwaysIncludeSemantics: true,
     child: widget.child,

@@ -56,7 +56,7 @@ class _CntEntranceState extends State<CntEntrance>
 
 /// [child] aparece e sobe um passo da escala enquanto [progress] vai de 0 a 1.
 Widget enterRising(Animation<double> progress, Widget child) => FadeTransition(
-  opacity: progress,
+  opacity: progress.drive(CurveTween(curve: CntMotion.enter)),
   alwaysIncludeSemantics: true,
   child: AnimatedBuilder(
     animation: progress,

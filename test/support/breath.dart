@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -11,7 +12,14 @@ import 'package:material_ui/material_ui.dart';
 /// O que o realce de um alvo mede com o ponteiro em cima, em pixels do próprio
 /// alvo. Nulo é "não se aplica".
 class Breath {
-  Breath(this.name, this.veil, this.content, this.arrows, this.covered);
+  Breath(
+    this.name,
+    this.veil,
+    this.content,
+    this.arrows,
+    this.covered,
+    this.beside,
+  );
 
   /// Os primeiros textos do alvo, para achá-lo na tela.
   final String name;
@@ -22,6 +30,9 @@ class Breath {
 
   /// Texto de fora do alvo que o realce encobre.
   final List<String> covered;
+
+  /// Do realce ao texto de fora mais próximo, na mesma linha.
+  final double? beside;
 
   double get left => content.left - veil.left;
   double get right => veil.right - content.right;
@@ -121,6 +132,7 @@ Future<Breath?> breathOf(
 
   final onScreen = MatrixUtils.transformRect(box.getTransformTo(null), veil);
   final covered = <String>[];
+  double? beside;
   for (final other in find.byType(RichText).evaluate()) {
     final object = other.renderObject;
     if (object is! RenderParagraph || !object.hasSize || !object.attached) {
@@ -130,7 +142,17 @@ Future<Breath?> breathOf(
     other.visitAncestorElements((up) => !(mine = up == target));
     if (mine) continue;
     final ink = _ink(object);
-    if (ink == null || !ink.overlaps(onScreen.deflate(.5))) continue;
+    if (ink == null) continue;
+    if (ink.top < onScreen.bottom - .5 &&
+        ink.bottom > onScreen.top + .5 &&
+        _shown(tester, object, ink.center)) {
+      final gap = math.max(
+        ink.left - onScreen.right,
+        onScreen.left - ink.right,
+      );
+      if (gap >= -.5) beside = math.min(beside ?? gap, gap);
+    }
+    if (!ink.overlaps(onScreen.deflate(.5))) continue;
     if (!_shown(tester, object, ink.intersect(onScreen).center)) continue;
     covered.add(object.text.toPlainText());
   }
@@ -156,6 +178,7 @@ Future<Breath?> breathOf(
         ),
     ],
     covered,
+    beside,
   );
 }
 
