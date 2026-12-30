@@ -13,19 +13,14 @@ extension _Statement on _DividendsLedgerViewState {
     required DividendsLedgerState ledgerState,
     required List<PortfolioTransactionEntity> allTransactions,
     required List<PortfolioTransactionEntity> filteredTransactions,
+    required StatementTotals totals,
     required double area,
     bool loading = false,
   }) {
     final bloc = context.read<DividendsLedgerBloc>();
-    final totals =
-        ledgerState.report?.statement(filteredTransactions) ??
-        const StatementTotals();
     final filterKey =
         '${ledgerState.selectedGroup?.name}|${ledgerState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker';
-    final filtered =
-        ledgerState.selectedGroup != null ||
-        ledgerState.searchQuery.isNotEmpty ||
-        _selectedMonthIdx != null;
+    final filtered = _statementFiltered(ledgerState);
     void clear() {
       _searchCtrl.clear();
       bloc
@@ -40,17 +35,45 @@ extension _Statement on _DividendsLedgerViewState {
       payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
       loading: loading,
     );
+    final open = _receivablesFilter == filterKey;
     final forecasts = loading || totals.upcoming.isEmpty
         ? null
         : StatementForecasts(
-            key: ValueKey(filterKey),
+            key: ValueKey((filterKey, open ? _receivablesAsked : 0)),
             summary: totals,
             filterKey: filterKey,
+            expanded: open,
             onOpen: (tx) => _transactionDetail(context, tx),
           );
+    void showReceivables() {
+      _updateView(() {
+        _receivablesFilter = filterKey;
+        _receivablesAsked++;
+      });
+      _reveal(_receivablesKey);
+    }
+
+    if (_receivablesPending &&
+        !loading &&
+        (forecasts != null || !ledgerState.isLoadingEvents) &&
+        ledgerState.selectedGroup == null &&
+        ledgerState.searchQuery == _searchCtrl.text.trim()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_receivablesPending) return;
+        _receivablesPending = false;
+        if (forecasts != null) showReceivables();
+        _clearReceivablesAddress();
+      });
+    }
+    final receivables = forecasts == null
+        ? null
+        : KeyedSubtree(key: _receivablesKey, child: forecasts);
+    final paths = CntPathList.optional(context, [
+      ?receivablesPath(loading ? 0 : totals.forecasts, onOpen: showReceivables),
+    ]);
     // Sem realizados, a lista do que falta receber é o conteúdo da tela.
     final beside =
-        forecasts != null &&
+        receivables != null &&
         totals.settled.isNotEmpty &&
         area >= _Reflow.statement;
     return CntSearchRegion(
@@ -98,6 +121,7 @@ extension _Statement on _DividendsLedgerViewState {
             ),
           ),
         // Abaixo da busca: um resultado vazio nunca move o campo.
+        if (paths != null) ...[const SizedBox(height: CntSpace.x6), paths],
         if (loading || filteredTransactions.isNotEmpty) ...[
           const SizedBox(height: CntSpace.x6),
           if (beside)
@@ -106,7 +130,7 @@ extension _Statement on _DividendsLedgerViewState {
               spacing: CntSpace.x6,
               children: [
                 Expanded(flex: 2, child: statement),
-                Expanded(child: forecasts),
+                Expanded(child: receivables),
               ],
             )
           else
@@ -146,7 +170,7 @@ extension _Statement on _DividendsLedgerViewState {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: context.cntDensity.sectionGap,
                   children: [
-                    if (!beside) ?forecasts,
+                    if (!beside) ?receivables,
                     if (totals.settled.isNotEmpty)
                       CntSectionCard(
                         title: 'Realizados',
