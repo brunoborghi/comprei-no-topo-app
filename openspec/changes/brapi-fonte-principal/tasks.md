@@ -42,6 +42,7 @@ A API apura e o app exibe: nenhum valor é calculado, somado ou deduzido aqui. F
 - [x] 1G.4 Teste: mês com total nulo mostra "A conferir" no total, no selo do mês e na guia.
 - [x] 1G.5 Teste e código dos avisos de classe, com o texto da API e o caminho para o Raio-X do ativo.
 - [x] 1G.6 Aceite comum. No Windows, 90 imagens de referência diferem por poucos pixels também na `main`; vale o resultado do CI.
+- [x] 1G.7 Teste e código do PDF em `tax_document.dart` (PR próprio): ficha "Fundos Listados por mês" com vendas, custo, despesas, resultado, ganho isento e imposto; venda sem regra com "A conferir", nunca zero; ganho isento de FI-Infra também na ficha de rendimentos isentos, em tabela separada da de ações e sem soma. O teste lê o texto do PDF gerado.
 
 ## 2. Onda 2 · Índices, pendência e Tesouro (depois da Onda 2 da API)
 
