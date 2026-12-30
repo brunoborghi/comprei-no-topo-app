@@ -1084,6 +1084,17 @@ class _Grid extends CustomPainter {
       !listEquals(old.lines, lines);
 }
 
+/// Quanto a marca [index] de [count] já cresceu, de 0 a 1, quando a entrada está
+/// em [t]. As marcas crescem da base, uma depois da outra.
+double chartMarkGrowth(double t, int index, int count) {
+  // Atraso entre vizinhas e o máximo somado, em partes da entrada.
+  final delay = 12 / CntMotion.regular.deliberate.inMilliseconds;
+  const limit = .5;
+  final step = count < 2 ? 0.0 : math.min(delay, limit / (count - 1));
+  final span = 1 - step * (count - 1);
+  return CntMotion.enter.transform(((t - step * index) / span).clamp(0.0, 1.0));
+}
+
 /// Entrada única: a linha se revela da esquerda para a direita e as barras
 /// crescem da base, uma depois da outra.
 class _Reveal extends CustomClipper<Path> {
@@ -1093,10 +1104,6 @@ class _Reveal extends CustomClipper<Path> {
   final CntPlotLayout layout;
   final _Scale scale;
   final Rect area;
-
-  /// Atraso entre barras vizinhas e o máximo somado, em partes da entrada.
-  static final _step = 12 / CntMotion.regular.deliberate.inMilliseconds;
-  static const _limit = .5;
 
   @override
   Path getClip(Size size) {
@@ -1112,14 +1119,8 @@ class _Reveal extends CustomClipper<Path> {
     }
     final base = scale.y(0, area);
     final slot = area.width / layout.count;
-    final step = layout.count < 2
-        ? 0.0
-        : math.min(_step, _limit / (layout.count - 1));
-    final span = 1 - step * (layout.count - 1);
     for (var i = 0; i < layout.count; i++) {
-      final grown = CntMotion.enter.transform(
-        ((t - step * i) / span).clamp(0.0, 1.0),
-      );
+      final grown = chartMarkGrowth(t, i, layout.count);
       path.addRect(
         Rect.fromLTRB(
           area.left + slot * i,

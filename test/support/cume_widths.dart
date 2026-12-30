@@ -107,6 +107,7 @@ Future<void> showCume(
   Widget page,
   CumeCase at, {
   double height = 1000,
+  bool still = true,
 }) async {
   final size = Size(at.width, height);
   tester.view
@@ -125,7 +126,7 @@ Future<void> showCume(
           data: MediaQueryData(
             size: size,
             textScaler: TextScaler.linear(at.scale),
-            disableAnimations: true,
+            disableAnimations: still,
           ),
           child: app!,
         ),

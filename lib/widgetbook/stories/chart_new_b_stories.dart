@@ -206,7 +206,8 @@ final chartNewBStories = <CatalogStory>[
     'CntWaterfall',
     StoryFamily.charts,
     'De que é feito um número: o que soma, o que subtrai e o total.\n'
-        'O total é calculado. Em área estreita, vira lista.',
+        'O total é calculado. Em área estreita, vira lista.\n'
+        'As barras crescem do zero uma vez, ao montar. Os textos não se movem.',
     (_) {
       Widget steps(
         List<CntWaterfallStep> steps, {
@@ -233,7 +234,8 @@ final chartNewBStories = <CatalogStory>[
     'CntTreemap',
     StoryFamily.charts,
     'O que pesa na carteira e como cada posição foi no período.\n'
-        'A área é o peso. As menores são somadas em "Outros" da classe.',
+        'A área é o peso. As menores são somadas em "Outros" da classe.\n'
+        'O mapa se revela da esquerda para a direita uma vez, ao montar.',
     (_) {
       Widget map({
         List<CntTreemapItem> items = _positions,

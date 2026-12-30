@@ -40,6 +40,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/cnt_app.dart';
 import '../support/tap_tab.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
@@ -860,14 +861,21 @@ void main() {
       expect(year, '2032');
       expect(frame(1).labels, ['18/12/2026']);
       expect(frame(1).series.single.at(0), 0);
+      final history = find.byType(CntChartFrame).at(1);
+      final state = tester.state(history);
       await tester.tap(
         find.descendant(
           of: find.byType(CntSegmentedTabs<String>),
           matching: find.text('2030'),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
       expect(year, '2030');
+      // A entrada não recomeça com o ano novo.
+      expect(tester.state(history), same(state));
+      expect(plotRevealed(tester, history), isTrue);
+      await tester.pumpAndSettle();
       expect(frame(0).selected, 0);
       expect(frame(1).labels, hasLength(3));
       expect(tester.takeException(), isNull);

@@ -36,7 +36,6 @@ class _FireProjection extends StatelessWidget {
           ),
         ),
         CntFireProjectionChart(
-          key: ValueKey(years),
           data: outcome.points,
           fireTargetBrl: outcome.neededBrl,
           isMasked: masked,
