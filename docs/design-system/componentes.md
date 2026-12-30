@@ -409,6 +409,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 |---|---|
 | Anatomia | Rótulo (`labelStrong`) e apoio (`caption`), preço em `kpiSm` com `CntRollingNumber`, `CntDelta` na variante `text`, `CntSparkline` opcional de 56 por 20, `CntFreshness` quando o dado não é do momento |
 | Variantes | `tile` (card `inset`, largura mínima de 168), `row` (linha de lista), `chip` (código e variação, altura 32) |
+| Preço longo | Em `row`, o preço mede o que precisa, em `kpiSm`, e o nome cede o espaço com reticências. Só encolhe se não deixar 64 px para o código. Em `tile`, encolhe para caber no card |
 | Estados | Carregando (esqueleto no preço), sem dado ("Indisponível" em `textTertiary`), anterior (preço normal, `CntBadge` "Anterior" no lugar da variação), escolhido (`primarySoft`) |
 
 ### CntPeriodReturns — Novo (onda 10)

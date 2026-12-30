@@ -51,10 +51,17 @@ A distância entre o peso atual e o peso da meta MUST se chamar `Desvio da meta`
 The system MUST allow assigning a conviction score (`1` to `10`) to each portfolio asset, persisting `cerradoNotes` in `/users/{uid}`, and computing ideal target weights proportional to score (`score / sum(scores)`) to suggest where to allocate a new cash contribution.
 
 #### Scenario: Edição de notas no mobile sem quebra de cabeçalho
-- GIVEN the user opens `Risco e Metas` on a mobile viewport (`< 768px`) and drags any asset conviction slider
-- WHEN the action buttons (`Redefinir notas para 5`, `Cancelar edição` and `Salvar notas`) appear in the `Diagrama do Cerrado` card header
-- THEN the card title and subtitle MUST remain full-width above the action buttons without collapsing into vertical single-character lines
-- AND `Redefinir notas para 5` MUST appear only while some score differs from 5, and `Cancelar edição` only while there are unsaved scores.
+- GIVEN the user opens the `Notas por ativo` tab of `Risco e Metas` on a mobile viewport (`< 768px`)
+- WHEN the user changes any asset score
+- THEN `Cancelar edição` and `Salvar notas` MUST appear in a footer pinned to the bottom of the page, outside the scroll area, and MUST NOT appear in the `Diagrama do Cerrado` card header
+- AND the footer MUST stay in place while the list scrolls, and MUST disappear when the edit is cancelled or saved
+- AND `Redefinir notas para 5` MUST stay in the card header, only while some score differs from 5, with the card title and subtitle full-width above it, without collapsing into vertical single-character lines.
+
+#### Scenario: Edição de metas e de notas ao mesmo tempo
+- **GIVEN** a pessoa mudou uma meta e não salvou
+- **WHEN** ela muda uma nota na aba `Notas por ativo`
+- **THEN** o rodapé traz as ações das duas edições, sem sobreposição, cada grupo com o nome da sua aba, e o da aba aberta vem primeiro
+- **AND** cancelar ou salvar uma edição não muda a outra
 
 #### Scenario: Simulação de novo aporte pelo Diagrama do Cerrado
 - GIVEN the user enters a new contribution amount (e.g., `R$ 5.000,00`)

@@ -16,14 +16,11 @@ import 'package:material_ui/material_ui.dart';
 
 String _period(String key) => CntFormat.monthKey(key);
 
+/// Só percentuais, datas e contagens de ocorrências: nada some com os valores
+/// ocultos, e nenhum deles permite chegar a um valor em dinheiro.
 class ManagementReturnsTable extends StatefulWidget {
-  const ManagementReturnsTable({
-    super.key,
-    required this.window,
-    required this.masked,
-  });
+  const ManagementReturnsTable({super.key, required this.window});
   final ManagementWindow window;
-  final bool masked;
 
   @override
   State<ManagementReturnsTable> createState() => _ManagementReturnsTableState();
@@ -41,8 +38,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
     if (before.revision != after.revision ||
         before.through != after.through ||
         before.daily != after.daily ||
-        before.months.length != after.months.length ||
-        oldWidget.masked != widget.masked) {
+        before.months.length != after.months.length) {
       visible = 12;
       _expanded.clear();
     }
@@ -51,12 +47,6 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
   @override
   Widget build(BuildContext context) {
     final w = widget.window, t = context.cntText, c = context.cnt;
-    if (widget.masked) {
-      return const CntEmptyState(
-        kind: CntEmptyKind.masked,
-        title: 'Rentabilidade oculta',
-      );
-    }
     if (w.months.isEmpty) {
       return const CntEmptyState(
         kind: CntEmptyKind.unavailable,

@@ -17,6 +17,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -1224,6 +1225,31 @@ final dataStories = <CatalogStory>[
                 freshness: const CntFreshness.closed(),
               ),
             ],
+          ),
+        ),
+        (
+          'Linha com preço longo: o nome cede o espaço',
+          const SizedBox(
+            width: CntPageScaffold.asideMin,
+            child: Column(
+              children: [
+                CntQuoteTile.row(
+                  label: 'BTC',
+                  name: 'Bitcoin negociado em reais',
+                  price: 523480,
+                  change: -2.1,
+                  onTap: storyNoop,
+                ),
+                CntQuoteTile.row(
+                  label: 'BRK.A',
+                  name: 'Berkshire Hathaway Inc. Class A',
+                  price: 742150.25,
+                  format: CntFormat.usd,
+                  change: .4,
+                  onTap: storyNoop,
+                ),
+              ],
+            ),
           ),
         ),
         (
