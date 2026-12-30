@@ -110,6 +110,14 @@ extension _Layout on _DividendsLedgerViewState {
                   (statement ? report?.statement(monthFilteredTx) : null) ??
                   const StatementTotals();
               final income = _subTab == _DividendsSubTab.analise && !loading;
+              final opening = income
+                  ? incomeOpening(
+                      report,
+                      complete:
+                          state.eventsFailure == null && !state.isLoadingEvents,
+                      voice: CntVoice.of(context),
+                    )
+                  : CntReadout.none;
               final refresh = state.isLoadingEvents
                   ? const CntRefreshMark(label: 'Atualizando proventos')
                   : null;
@@ -157,17 +165,9 @@ extension _Layout on _DividendsLedgerViewState {
                   if (_subTab == _DividendsSubTab.analise)
                     _opened(
                       context,
-                      income
-                          ? CntLeadLine.optional(
-                              incomeOpening(
-                                report,
-                                complete:
-                                    state.eventsFailure == null &&
-                                    !state.isLoadingEvents,
-                                voice: CntVoice.of(context),
-                              ),
-                            )
-                          : null,
+                      opening.isEmpty && (loading || state.isLoadingEvents)
+                          ? CntLeadLine.waiting()
+                          : CntLeadLine.optional(opening),
                       // Juntos: vazio, o espaço não deixa um vão entre as seções.
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,7 +308,10 @@ extension _Layout on _DividendsLedgerViewState {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: context.cntDensity.sectionGap,
-        children: [?opening, section],
+        children: [
+          ?opening,
+          KeyedSubtree(key: const ValueKey('seção'), child: section),
+        ],
       );
 
   /// A ordem de leitura é a mesma em toda largura.
@@ -327,14 +330,15 @@ extension _Layout on _DividendsLedgerViewState {
           flexes: flexes,
           children: [first, second],
         );
+    final wayOut = paths == null ? null : CntReadingWidth(child: paths);
     if (area >= _Reflow.full) {
       return [
-        _opened(context, paths, pair(const [6, 6], monthly, annual)),
+        _opened(context, wayOut, pair(const [6, 6], monthly, annual)),
         pair(const [4, 8], classes, payers),
       ];
     }
     return [
-      _opened(context, paths, monthly),
+      _opened(context, wayOut, monthly),
       if (area >= _Reflow.pair)
         pair(const [8, 4], annual, classes)
       else ...[

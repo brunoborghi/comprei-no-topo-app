@@ -117,7 +117,7 @@ void main() {
       );
     });
 
-    test('em janeiro, um mês pago são todos', () {
+    test('em janeiro, um mês pago não são todos', () {
       expect(
         lead(
           _report([
@@ -126,7 +126,7 @@ void main() {
             _tx('2027-01-10', total: 110),
           ], asOf: DateTime.utc(2027, 1, 20)),
         ),
-        'Renda em todos os meses de 2027, 10,0% acima de 2026.',
+        'Renda em 1 mês de 2027, 10,0% acima de 2026.',
       );
     });
 
@@ -144,9 +144,20 @@ void main() {
       expect(lead(report, complete: false), isEmpty);
       expect(lead(null), isEmpty);
     });
+
+    test('ano sem renda de quem já recebeu em outro', () {
+      final paid = [_old, ..._year(2025, 100)];
+      expect(lead(_report(paid)), 'Nenhum provento em 2026 até agora.');
+      expect(lead(_report(paid, year: 2024)), 'Nenhum provento em 2024.');
+      // O que ainda vai ser pago não conta como recebido.
+      expect(
+        lead(_report([_old, _tx('2027-01-05', status: 'A Receber')])),
+        'A trilha começa no primeiro provento.',
+      );
+    });
   });
 
-  test('caminhos de Proventos: próximo pagamento e classe a partir de 50%', () {
+  test('caminhos de Proventos: a classe a partir de 50%, sem a data', () {
     List<String> texts(DividendLedgerReport? report) => [
       for (final path in incomePaths(report, onClasses: () {})) path.text,
     ];
@@ -159,7 +170,8 @@ void main() {
           next,
         ]),
       ),
-      ['Próximo pagamento em 05/01/2027', 'FIIs pagam 58% da renda'],
+      // O próximo pagamento já está no indicador A receber.
+      ['FIIs pagam 58% da renda'],
     );
     expect(
       texts(
@@ -184,7 +196,7 @@ void main() {
     ], DateTime.utc(2026, 12, 30));
     expect(
       statementOpening(totals, filtered: false).text,
-      '5 movimentações: 2 compras, 1 provento e 1 aporte.',
+      '5 movimentações: 2 compras, 1 provento, 1 aporte e 1 a receber.',
     );
     expect(
       statementOpening(totals, filtered: true).text,
@@ -260,9 +272,10 @@ void main() {
           seen.add(
             [
               text(tester),
-              for (final path
-                  in tester.widget<CntPathList>(find.byType(CntPathList)).paths)
-                path.text,
+              for (final list in tester.widgetList<CntPathList>(
+                find.byType(CntPathList),
+              ))
+                for (final path in list.paths) path.text,
             ].join('|'),
           );
           await tester.pumpWidget(const SizedBox());
@@ -300,30 +313,27 @@ void main() {
       }
     });
 
-    testWidgets('os caminhos levam ao a receber e ao bloco por classe', (
-      tester,
-    ) async {
-      final opened = <CntPathTarget>[];
+    testWidgets('o caminho leva ao bloco por classe', (tester) async {
       await show(
         tester,
         const DividendsSample(DividendsSampleView.analysis),
         width: 390,
         height: 800,
-        onOpen: opened.add,
+        onOpen: (_) {},
       );
-      final next = find.textContaining('Próximo pagamento em');
-      await tester.scrollUntilVisible(
-        next,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(next);
-      await tester.pumpAndSettle();
-      await tester.tap(next);
-      expect(opened, [CntPathTarget.receivables]);
+      expect(find.textContaining('Próximo pagamento em'), findsNothing);
       final classes = find.text('Proventos por classe');
       expect(classes, findsNothing);
       final share = find.textContaining('% da renda');
+      await tester.scrollUntilVisible(
+        share,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.getSize(find.byType(CntPathList)).width,
+        lessThanOrEqualTo(CntSize.readingMax),
+      );
       await tester.ensureVisible(share);
       await tester.pumpAndSettle();
       await tester.tap(share);
@@ -333,7 +343,7 @@ void main() {
     });
 
     testWidgets(
-      'no Extrato, o caminho abre a seção; com filtro, a frase muda',
+      'no Extrato, a soma fecha sem caminho; com filtro, a frase muda',
       (tester) async {
         await show(
           tester,
@@ -342,25 +352,12 @@ void main() {
           height: 700,
         );
         expect(text(tester), contains('8 compras'));
+        expect(text(tester), endsWith(' e 2 a receber.'));
         expect(text(tester), isNot(contains('venda')));
         expect(find.textContaining('Todos os períodos'), findsNothing);
-        expect(find.byType(StatementList), findsOneWidget);
-        final path = find.descendant(
-          of: find.byType(CntPathList),
-          matching: find.text('2 pagamentos a receber'),
-        );
-        await tester.ensureVisible(path);
-        await tester.pumpAndSettle();
-        await tester.tap(path);
-        await tester.pumpAndSettle();
-        expect(find.text('A receber').hitTestable(), findsWidgets);
-        expect(
-          find.descendant(
-            of: find.byType(StatementForecasts),
-            matching: find.byType(StatementList),
-          ),
-          findsOneWidget,
-        );
+        // A seção já está na tela.
+        expect(find.byType(StatementForecasts), findsOneWidget);
+        expect(find.byType(CntPathList), findsNothing);
         await tester.pumpWidget(const SizedBox());
         await show(
           tester,
@@ -465,7 +462,7 @@ void main() {
     shown();
   });
 
-  // Uma leitura nova traz o próximo pagamento. O que está abaixo não recomeça.
+  // Uma leitura nova muda a classe que mais paga. O que está abaixo não recomeça.
   testWidgets('o caminho entra e sai sem fechar a conferência', (tester) async {
     tester.view
       ..physicalSize = const Size(390, 4000)
@@ -488,9 +485,12 @@ void main() {
         transactions: [
           _tx('2024-01-02', type: TransactionType.compra),
           _tx(day(0), total: 40),
-          _tx(day(0), total: 35, assetClass: AssetClass.acoesBr),
+          _tx(
+            day(0),
+            total: 35,
+            assetClass: expected ? AssetClass.fiis : AssetClass.acoesBr,
+          ),
           _tx(day(0), total: 25, assetClass: AssetClass.stocksEua),
-          if (expected) _tx(day(5), status: 'A Receber'),
         ],
         returnReport: ReturnReport(
           management: const ManagementReport.empty(),
