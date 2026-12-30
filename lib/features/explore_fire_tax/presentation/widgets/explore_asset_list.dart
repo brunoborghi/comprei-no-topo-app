@@ -1,11 +1,13 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -50,7 +52,7 @@ enum MarketColumn {
   /// O sentido de quando a coluna passa a ordenar.
   bool get startsAscending => this == ticker || this == pvp;
 
-  Widget cell(Security asset, {bool mobile = false}) => CntMarketValue(
+  Widget cell(Security asset, {bool mobile = false}) => ExploreValue(
     label: label,
     value: asset.metric(metric!),
     showLabel: mobile && this != price,
@@ -64,6 +66,60 @@ enum MarketColumn {
     },
     decimals: this == pvp ? 2 : 1,
   );
+}
+
+/// Um dado de mercado. Sem valor, o travessão. [CntMarketValue] ainda escreve
+/// "N/D": quando ele mudar, este sai.
+class ExploreValue extends StatelessWidget {
+  const ExploreValue({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.unit,
+    this.decimals = 2,
+    this.showLabel = false,
+  });
+
+  final String label;
+  final double? value;
+  final CntMarketUnit unit;
+  final int decimals;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (value?.isFinite ?? false) {
+      return CntMarketValue(
+        label: label,
+        value: value,
+        unit: unit,
+        decimals: decimals,
+        showLabel: showLabel,
+      );
+    }
+    final t = context.cntText;
+    return Semantics(
+      label: '$label, indisponível',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: showLabel
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        spacing: CntSpace.x0_5,
+        children: [
+          if (showLabel) Text(label, style: t.caption),
+          CntTooltip(
+            message: 'Indicador indisponível',
+            excludeFromSemantics: true,
+            child: Text(
+              CntFormat.missing,
+              style: t.body.copyWith(color: context.cnt.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Coluna de número da lista. Sem [sort], ela não ordena.
@@ -227,13 +283,35 @@ class ExploreAssetList extends StatelessWidget {
   final ValueChanged<List<Security>>? onVisible;
 
   static const _actionsWidth = 188.0;
+  static const _identityFlex = 5;
+
+  /// A área de uma janela de 1440. Até aqui todas as colunas crescem. Depois, só
+  /// a do nome: os números ficam juntos, à direita.
+  static const _evenUpTo = 1440 - CntSize.sidebar - CntSpace.x8 * 2;
+
+  /// Largura de uma parte das colunas de número, ou nulo para dividir a linha.
+  double? _numberPart(double width, TextScaler scaler) {
+    final even = scaler.scale(_evenUpTo);
+    if (width <= even) return null;
+    final parts = columns.fold(_identityFlex, (sum, c) => sum + c.flex);
+    return (even - CntSpace.x3 - scaler.scale(_actionsWidth)) / parts;
+  }
+
   static const _inset = EdgeInsets.symmetric(horizontal: CntSpace.x2);
 
-  Widget _line(BuildContext context, {Security? asset, bool waiting = false}) {
+  Widget _line(
+    BuildContext context,
+    double? part, {
+    Security? asset,
+    bool waiting = false,
+  }) {
+    Widget number(ExploreColumn column, Widget child) => part == null
+        ? Expanded(flex: column.flex, child: child)
+        : SizedBox(width: part * column.flex, child: child);
     return Row(
       children: [
         Expanded(
-          flex: 5,
+          flex: _identityFlex,
           child: waiting
               ? const Padding(padding: _inset, child: _WaitingIdentity())
               : asset == null
@@ -241,9 +319,9 @@ class ExploreAssetList extends StatelessWidget {
               : Padding(padding: _inset, child: _identity(asset)),
         ),
         for (final column in columns)
-          Expanded(
-            flex: column.flex,
-            child: waiting
+          number(
+            column,
+            waiting
                 ? const Padding(
                     padding: _inset,
                     child: CntBone(.7, CntSpace.x4, end: true),
@@ -254,7 +332,7 @@ class ExploreAssetList extends StatelessWidget {
           ),
         const SizedBox(width: CntSpace.x3),
         SizedBox(
-          width: _actionsWidth,
+          width: MediaQuery.textScalerOf(context).scale(_actionsWidth),
           child: waiting
               ? const CntBone(.85, CntSize.controlSm)
               : asset == null
@@ -337,9 +415,11 @@ class ExploreAssetList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context);
       final wide =
-          box.maxWidth >= tableMinWidth &&
-          MediaQuery.textScalerOf(context).scale(14) <= 16;
+          box.maxWidth >= tableMinWidth && scaler.scale(14) <= 16 ||
+          box.maxWidth >= scaler.scale(tableMinWidth);
+      final part = _numberPart(box.maxWidth, scaler);
       final terms = [for (final column in columns) ?column.term];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -383,12 +463,12 @@ class ExploreAssetList extends StatelessWidget {
             placeholder: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (wide) CntTableHeader(child: _line(context)),
+                if (wide) CntTableHeader(child: _line(context, part)),
                 for (var i = 0; i < (wide ? 6 : 3); i++)
                   CntDataRow(
                     inset: wide ? 0 : CntSpace.x2,
                     child: wide
-                        ? _line(context, waiting: true)
+                        ? _line(context, part, waiting: true)
                         : _WaitingRecord(columns.length - 1),
                   ),
               ],
@@ -399,19 +479,23 @@ class ExploreAssetList extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               onVisibleItems: onVisible,
-              header: wide ? CntTableHeader(child: _line(context)) : null,
+              header: wide ? CntTableHeader(child: _line(context, part)) : null,
               itemBuilder: (context, asset, _) => CntDataRow(
                 key: ValueKey(asset.ticker),
                 selected: compared.contains(asset.ticker),
                 inset: wide ? 0 : CntSpace.x2,
-                child: wide ? _line(context, asset: asset) : _record(asset),
+                child: wide
+                    ? _line(context, part, asset: asset)
+                    : _record(asset),
               ),
             ),
           ),
           const SizedBox(height: CntSpace.x2),
-          Text(
-            'N/D: indicador indisponível. A ordenação considera só os ativos já carregados.',
-            style: context.cntText.caption,
+          CntReadingWidth(
+            child: Text(
+              'Travessão: indicador indisponível. A ordenação considera só os ativos já carregados.',
+              style: context.cntText.caption,
+            ),
           ),
         ],
       );

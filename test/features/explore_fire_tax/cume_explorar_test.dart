@@ -1,3 +1,222 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../support/cume_widths.dart';
 
-void main() => cumePending('Explorar', wave: 10);
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+}
+
+Widget _screen(ScreenState state) => Builder(builder: state.builder);
+
+ScreenState _state(String tab, String name) => explorarScreens
+    .firstWhere((screen) => screen.name.endsWith(tab))
+    .states
+    .firstWhere((state) => state.name == name);
+
+CumeCase _at(double width) =>
+    (width: width, scale: 1, dark: true, masked: false);
+
+void main() {
+  for (final screen in explorarScreens) {
+    testCume(
+      screen.name,
+      build: (_) => _screen(screen.states.first),
+      settle: _settle,
+    );
+    for (final state in screen.states.skip(1)) {
+      testWidgets('${screen.name} · ${state.name}, nas seis larguras', (
+        tester,
+      ) async {
+        for (final width in cumeWidths) {
+          await showCume(tester, _screen(state), _at(width));
+          await _settle(tester);
+          expect(tester.takeException(), isNull, reason: '$width');
+          // Falha e vazio da página ficam no centro, sem card.
+          expect(
+            cumeProblems(tester, _at(width))
+              ..remove('nenhum card, grade ou tabela na tela'),
+            isEmpty,
+            reason: '$width',
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
+  }
+
+  testCume(
+    'Explorar com os filtros abertos',
+    build: (_) => _screen(_state('Buscar ativos', 'Pronto')),
+    settle: (tester) async {
+      await _settle(tester);
+      await tester.tap(find.text('Filtros'));
+      await _settle(tester);
+    },
+  );
+
+  testWidgets('Os filtros ganham colunas sem passar do máximo por item', (
+    tester,
+  ) async {
+    Future<int> columns(double width) async {
+      await showCume(
+        tester,
+        _screen(_state('Buscar ativos', 'Pronto')),
+        _at(width),
+      );
+      await _settle(tester);
+      if (find.byType(CntSliderField).evaluate().isEmpty) {
+        await tester.tap(find.text('Filtros'));
+        await _settle(tester);
+      }
+      final fields = [
+        for (final field in find.byType(CntSliderField).evaluate())
+          tester.getRect(find.byElementPredicate((e) => e == field)),
+      ];
+      expect(fields, hasLength(4));
+      if (width >= 1200) {
+        for (final rect in fields) {
+          expect(rect.width, lessThanOrEqualTo(CntStatStrip.itemMax + .1));
+        }
+      }
+      return fields.where((rect) => rect.top == fields.first.top).length;
+    }
+
+    expect(await columns(390), 1);
+    expect(await columns(1440), 2);
+    expect(await columns(2560), 4);
+  });
+
+  testWidgets('Os números da lista ficam juntos à direita em 2560', (
+    tester,
+  ) async {
+    Future<double> gap(double width) async {
+      await showCume(
+        tester,
+        _screen(_state('Buscar ativos', 'Pronto')),
+        _at(width),
+      );
+      await _settle(tester);
+      return tester.getTopRight(find.text('ROE')).dx -
+          tester.getTopRight(find.text('P/VP')).dx;
+    }
+
+    final at1440 = await gap(1440), at2560 = await gap(2560);
+    expect(at2560, greaterThanOrEqualTo(at1440));
+    expect(at2560, lessThan(at1440 * 1.1));
+  });
+
+  testWidgets('Métrica ausente é travessão e a sigla abre a ajuda', (
+    tester,
+  ) async {
+    await showCume(
+      tester,
+      _screen(_state('Comparador', 'Pronto')),
+      _at(1440),
+      height: 2400,
+    );
+    await _settle(tester);
+    expect(find.text('N/D'), findsNothing);
+    expect(find.text(CntFormat.missing), findsWidgets);
+    expect(find.text('14,2%'), findsOneWidget);
+    expect(find.text('CAGR receitas (5a)'), findsNothing);
+    await tester.tap(find.byTooltip('Entenda P/L'));
+    await _settle(tester);
+    expect(find.textContaining('Preço da ação dividido pelo lucro'), findsOne);
+  });
+
+  testWidgets('Alertas em duas colunas só onde cabem', (tester) async {
+    Future<bool> paired(double width) async {
+      await showCume(
+        tester,
+        _screen(_state('Alertas de preço', 'Pronto')),
+        _at(width),
+        height: 1800,
+      );
+      await _settle(tester);
+      return tester.getTopLeft(find.text('PETR4')).dy ==
+          tester.getTopLeft(find.text('WEGE3')).dy;
+    }
+
+    expect(await paired(390), isFalse);
+    expect(await paired(1920), isTrue);
+  });
+
+  testWidgets('Falha de salvar, de excluir e de carregar ficam separadas', (
+    tester,
+  ) async {
+    final size = _at(1440);
+    await showCume(
+      tester,
+      _screen(_state('Alertas de preço', 'Pronto')),
+      size,
+      height: 1800,
+    );
+    await _settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'PETR4');
+    await tester.enterText(find.byType(TextField).last, '30,50');
+    await tester.tap(find.text('Criar alerta'));
+    await _settle(tester);
+    expect(find.text('O alerta não foi salvo'), findsOneWidget);
+    expect(find.byType(CntLoadFailure), findsNothing);
+    expect(find.byType(CntBadge), findsWidgets);
+
+    await showCume(
+      tester,
+      _screen(_state('Alertas de preço', 'Falha')),
+      size,
+      height: 1800,
+    );
+    await _settle(tester);
+    expect(find.byType(CntLoadFailure), findsOneWidget);
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await showCume(
+      tester,
+      _screen(_state('Alertas de preço', 'Pronto')),
+      size,
+      height: 1800,
+    );
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Excluir alerta de WEGE3'));
+    await _settle(tester);
+    await tester.tap(find.text('Excluir alerta'));
+    await _settle(tester);
+    expect(find.text('O alerta não foi excluído'), findsOneWidget);
+    expect(find.byType(CntLoadFailure), findsNothing);
+  });
+
+  testWidgets('Lista de fundos vencida traz a ação no aviso', (tester) async {
+    await showCume(
+      tester,
+      _screen(_state('Fundos imobiliários', 'Lista vencida')),
+      _at(1440),
+    );
+    await _settle(tester);
+    expect(find.text('Atualizar lista'), findsOneWidget);
+    expect(find.byType(CntLoadFailure), findsNothing);
+    expect(find.text('HGLG11'), findsOneWidget);
+  });
+
+  testWidgets('Sem conexão, o aviso fica no topo e a lista continua', (
+    tester,
+  ) async {
+    await showCume(
+      tester,
+      _screen(_state('Buscar ativos', 'Sem conexão')),
+      _at(1440),
+    );
+    await _settle(tester);
+    expect(find.text('Você está sem conexão'), findsOneWidget);
+    expect(find.text('PETR4'), findsOneWidget);
+  });
+}

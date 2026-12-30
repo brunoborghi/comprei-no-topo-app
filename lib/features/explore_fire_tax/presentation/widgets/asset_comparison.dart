@@ -1,8 +1,11 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Display-ready values in the order of [AssetComparison.tickers].
@@ -11,12 +14,18 @@ class ComparisonRow {
     required this.group,
     required this.label,
     required this.values,
+    this.term,
     this.periods,
     this.highlights,
     this.highlightLabel = 'Destaque',
   });
   final String group, label, highlightLabel;
-  final List<String> values;
+
+  /// Nulo é métrica ausente e aparece como travessão.
+  final List<String?> values;
+
+  /// A ajuda ao lado do nome.
+  final CntTerm? term;
   final List<String?>? periods;
   final List<bool>? highlights;
 }
@@ -39,6 +48,9 @@ class AssetComparison extends StatefulWidget {
 }
 
 class _AssetComparisonState extends State<AssetComparison> {
+  /// Larguras mínimas do nome e de cada ativo, e a proporção entre eles.
+  static const _nameMin = 200, _valueMin = 135;
+
   late String? _metric = widget.initialMetric;
 
   @override
@@ -56,7 +68,7 @@ class _AssetComparisonState extends State<AssetComparison> {
         label: [
           tickers[index],
           row.label,
-          text == 'N/D' ? 'Indisponível' : text,
+          text ?? 'Indisponível',
           ?period,
           if (highlight) row.highlightLabel,
         ].join(', '),
@@ -65,10 +77,10 @@ class _AssetComparisonState extends State<AssetComparison> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              text,
+              text ?? CntFormat.missing,
               textAlign: TextAlign.end,
               style: (highlight ? t.bodyStrong : t.body).copyWith(
-                color: text == 'N/D' ? c.textSecondary : c.textPrimary,
+                color: text == null ? c.textSecondary : c.textPrimary,
                 fontFeatures: CntTheme.tabular,
               ),
             ),
@@ -89,20 +101,38 @@ class _AssetComparisonState extends State<AssetComparison> {
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final compact =
-            MediaQuery.sizeOf(context).width < 768 ||
-            constraints.maxWidth < (220 + tickers.length * 135) * scale;
+            MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min ||
+            constraints.maxWidth <
+                (_nameMin + CntSpace.x5 + tickers.length * _valueMin) * scale;
         if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CntSelectField<String>(
-                label: 'Indicador',
-                value: current.label,
-                options: {for (final r in rows) r.label: r.label},
-                onChanged: (label) {
-                  setState(() => _metric = label);
-                  widget.onMetricChanged?.call(label);
-                },
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: CntSpace.x1,
+                children: [
+                  Expanded(
+                    child: CntSelectField<String>(
+                      label: 'Indicador',
+                      value: current.label,
+                      options: {for (final r in rows) r.label: r.label},
+                      onChanged: (label) {
+                        setState(() => _metric = label);
+                        widget.onMetricChanged?.call(label);
+                      },
+                    ),
+                  ),
+                  // O campo não muda de largura ao trocar de indicador.
+                  if (rows.any((r) => r.term != null))
+                    SizedBox(
+                      width: CntSpace.x6,
+                      child: switch (current.term) {
+                        final term? => CntTermHelpButton(term),
+                        null => null,
+                      },
+                    ),
+                ],
               ),
               const SizedBox(height: CntSpace.x2),
               for (var i = 0; i < tickers.length; i++)
@@ -120,9 +150,10 @@ class _AssetComparisonState extends State<AssetComparison> {
 
         Widget line(Widget name, Widget Function(int index) cell) => Row(
           children: [
-            SizedBox(width: 200 * scale, child: name),
+            Expanded(flex: _nameMin, child: name),
             for (var i = 0; i < tickers.length; i++)
               Expanded(
+                flex: _valueMin,
                 child: Padding(
                   padding: const EdgeInsets.only(left: CntSpace.x2),
                   child: cell(i),
@@ -160,7 +191,13 @@ class _AssetComparisonState extends State<AssetComparison> {
                     for (final row in members)
                       CntDataRow(
                         child: line(
-                          Text(row.label, style: t.body),
+                          Row(
+                            children: [
+                              Flexible(child: Text(row.label, style: t.body)),
+                              if (row.term case final term?)
+                                CntTermHelpButton(term),
+                            ],
+                          ),
                           (i) => value(row, i),
                         ),
                       ),

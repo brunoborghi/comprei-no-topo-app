@@ -91,7 +91,6 @@ class _ExploreScreenerState extends State<ExploreScreener> {
         ),
         const SizedBox(height: CntSpace.x2),
         CntCardSurface(
-          padding: const EdgeInsets.all(CntSpace.x4),
           child: CntQueryPanel(
             loading: widget.loading,
             failed: widget.failed,
