@@ -25,6 +25,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
@@ -53,6 +54,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 
 import 'tax_assessment.dart';
@@ -60,6 +63,7 @@ import 'tax_copy.dart';
 import 'tax_document.dart';
 import 'tax_draft.dart';
 
+import '../widgets/opening_line.dart';
 import 'tax_inputs.dart';
 
 part 'tax_export.dart';
@@ -461,6 +465,9 @@ class _ReportState extends State<_Report> {
     final current = context.select((TaxReportBloc b) => b.state);
     final masked = context.select((PrivacyCubit c) => c.state);
     final data = current.report?.fields;
+    final lead = context.select(
+      (TaxReportBloc b) => taxOpening(b.state.report?.fields).lead,
+    );
     final revision = context.read<PortfolioFeed>().state.snapshot.revision;
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
@@ -471,16 +478,25 @@ class _ReportState extends State<_Report> {
           const CntPortfolioBackLinks(),
         // Na falha da primeira consulta ainda não há ano para escolher.
         if (!current.failed || current.years.isNotEmpty)
-          TaxPeriodCard(
-            data: data,
-            year: current.selectedYear,
-            years: current.years,
-            failed: current.failed,
-            refreshing: current.refreshing,
-            onChanged: (year) {
-              draft = null;
-              refresh(year);
-            },
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OpeningLine(
+                current.failed ? CntReadout.none : lead,
+                loading: data == null && !current.failed,
+              ),
+              TaxPeriodCard(
+                data: data,
+                year: current.selectedYear,
+                years: current.years,
+                failed: current.failed,
+                refreshing: current.refreshing,
+                onChanged: (year) {
+                  draft = null;
+                  refresh(year);
+                },
+              ),
+            ],
           ),
       ],
       // Um só item: a lista descarta o que sai da tela, e a conferência em
@@ -557,10 +573,14 @@ class _WorkspaceState extends State<_Workspace> {
   late final periods = _list(widget.report['calendar']);
   late final pending = sections.indexWhere((s) => s['title'] == 'Pendências');
   late final reconciled = pending >= 0;
+  late final dueMonths = taxOpening(widget.report).dueMonths;
   late int tab = reconciled && _list(sections[pending]['rows']).isNotEmpty
       ? pending
       : 0;
   int month = 0;
+
+  /// O cálculo do mês escolhido.
+  final _balance = GlobalKey();
   final reviewed = <TaxData>{};
   int get total => sections.fold(0, (n, s) => n + _list(s['rows']).length);
   bool monthly(int index) =>
@@ -623,6 +643,20 @@ class _WorkspaceState extends State<_Workspace> {
       tab = index < 0 ? 0 : index;
     }
   });
+
+  /// Escolhe o mês, se ainda não estiver, e leva o cálculo dele à vista.
+  void openMonth(int value) {
+    if (month != value) chooseMonth(value);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _balance.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: CntMotion.of(context).base,
+        curve: CntMotion.standard,
+      );
+    });
+  }
 
   /// Conteúdo de um painel desta consulta.
   Widget gate(
@@ -703,6 +737,7 @@ class _WorkspaceState extends State<_Workspace> {
         ),
         if (assessment is TaxData)
           _TaxBalancePanel(
+            key: _balance,
             report: report,
             month: month,
             edit: widget.locked ? null : adjust,
@@ -823,6 +858,9 @@ class _WorkspaceState extends State<_Workspace> {
         ? CntStepState.current
         : CntStepState.pending;
     final at = modern ? 1 : 0;
+    final paths = CntPathList.optional(context, [
+      ?taxDuePath(dueMonths, onOpen: openMonth),
+    ]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -843,6 +881,10 @@ class _WorkspaceState extends State<_Workspace> {
               ),
             ),
           ),
+        if (paths != null) ...[
+          paths,
+          SizedBox(height: context.cntDensity.sectionGap),
+        ],
         if (modern)
           CntStepHeading(
             number: 1,
