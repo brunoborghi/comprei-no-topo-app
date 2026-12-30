@@ -113,14 +113,14 @@ class OperationalTriad extends StatelessWidget {
           CntLinkCard(
             flat: true,
             icon: LucideIcons.flame,
-            title: 'Progresso FIRE',
+            title: CntTerm.independenciaFinanceira.label,
             subtitle: progress == null
                 ? null
                 : isMasked
                 ? 'Taxa de retirada: $rate% a.a.'
                 : 'Alvo: ${CntFormat.brlWords(goal.capital)} · ${CntFormat.brlWords(goal.income)} por mês · retirada $rate% a.a.',
             value: progress == null
-                ? loading('Carregando progresso FIRE')
+                ? loading('Carregando independência financeira')
                 : Text(
                     CntFormat.percent(progress, decimals: 1),
                     style: context.cntText.kpiSm,
@@ -129,9 +129,17 @@ class OperationalTriad extends StatelessWidget {
           ),
           const SizedBox(height: CntSpace.x1),
           if (progress == null)
-            const CntProgress.weight(0, max: 1, text: 'Progresso FIRE')
+            CntProgress.weight(
+              0,
+              max: 1,
+              text: CntTerm.independenciaFinanceira.label,
+            )
           else
-            CntProgress(progress / 100, label: 'Progresso FIRE', target: 1),
+            CntProgress(
+              progress / 100,
+              label: CntTerm.independenciaFinanceira.label,
+              target: 1,
+            ),
         ],
       ),
     );

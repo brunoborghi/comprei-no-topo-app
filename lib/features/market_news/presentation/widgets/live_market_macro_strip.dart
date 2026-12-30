@@ -27,14 +27,12 @@ class LiveMarketMacroStrip extends StatelessWidget {
     required this.isMobile,
     required this.onSelectSymbol,
     this.onPickerVisibilityChanged,
-    this.search,
     this.selectedSymbol = '',
   });
 
   final String selectedSymbol;
   final bool isMobile;
   final ValueChanged<String> onSelectSymbol;
-  final Widget? search;
   final ValueChanged<bool>? onPickerVisibilityChanged;
 
   @override
@@ -97,7 +95,6 @@ class LiveMarketMacroStrip extends StatelessWidget {
               isMobile: isMobile,
               onSelectSymbol: onSelectSymbol,
               onPickerVisibilityChanged: onPickerVisibilityChanged,
-              search: search,
             ),
           ],
         );
@@ -111,7 +108,6 @@ class _MacroStripBody extends StatefulWidget {
     required this.loading,
     required this.symbols,
     required this.quotes,
-    this.search,
     required this.selectedSymbol,
     required this.isMobile,
     required this.onSelectSymbol,
@@ -119,7 +115,6 @@ class _MacroStripBody extends StatefulWidget {
   });
 
   final List<String> symbols;
-  final Widget? search;
   final Map<String, LiveQuoteEntity> quotes;
   final bool loading;
   final String selectedSymbol;
@@ -177,7 +172,6 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
     return LayoutBuilder(
       builder: (context, box) {
         final scaler = MediaQuery.textScalerOf(context);
-        final inline = !widget.isMobile && box.maxWidth >= scaler.scale(580);
         final scroll =
             widget.isMobile || box.maxWidth < tiles.length * scaler.scale(184);
         final gaps = CntSpace.x2 * (tiles.length - 1);
@@ -189,27 +183,16 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (inline && widget.search != null)
-              Row(
-                children: [
-                  Expanded(child: widget.search!),
-                  const SizedBox(width: CntSpace.x4),
-                  customize,
-                ],
-              )
-            else ...[
-              if (widget.search != null) widget.search!,
-              Wrap(
-                spacing: CntSpace.x2,
-                runSpacing: CntSpace.x1,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('Referências', style: context.cntText.sectionTitle),
-                  customize,
-                ],
-              ),
-            ],
+            Wrap(
+              spacing: CntSpace.x2,
+              runSpacing: CntSpace.x1,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Referências', style: context.cntText.sectionTitle),
+                customize,
+              ],
+            ),
             const SizedBox(height: CntSpace.x3),
             if (scroll)
               SingleChildScrollView(

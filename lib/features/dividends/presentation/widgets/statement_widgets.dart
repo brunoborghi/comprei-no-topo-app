@@ -234,8 +234,11 @@ class StatementForecasts extends StatelessWidget {
     required this.summary,
     required this.filterKey,
     required this.onOpen,
+    this.expanded = false,
   });
 
+  /// Já aberto quando montado: alguém pediu esta seção.
+  final bool expanded;
   final StatementTotals summary;
   final String filterKey;
   final ValueChanged<PortfolioTransactionEntity> onOpen;
@@ -248,7 +251,7 @@ class StatementForecasts extends StatelessWidget {
       subtitle: statementCount(summary.forecasts, 'pagamento', 'pagamentos'),
       summary: CntAmount(summary.expected, size: CntAmountSize.body),
       // Sem mais nada na tela, recolhido pareceria uma página vazia.
-      initiallyExpanded: summary.settled.isEmpty,
+      initiallyExpanded: expanded || summary.settled.isEmpty,
       child: StatementList(
         items: summary.upcoming,
         filterKey: '$filterKey|previstos',

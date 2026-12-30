@@ -23,6 +23,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_lead.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_split.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -144,6 +145,9 @@ class _NewsFocusViewState extends State<NewsFocusView> {
     }
   }
 
+  /// Do resumo do dia à vista no cartão.
+  final _briefingHeadline = ValueNotifier<String?>(null);
+
   String? _selectedIndicator;
   String? _focusYear;
 
@@ -154,6 +158,7 @@ class _NewsFocusViewState extends State<NewsFocusView> {
   void dispose() {
     _newsSearchCtrl.dispose();
     _calSearchCtrl.dispose();
+    _briefingHeadline.dispose();
     super.dispose();
   }
 
@@ -209,21 +214,31 @@ class _NewsFocusViewState extends State<NewsFocusView> {
               ? _feedStatus(context, state, news.length, events.length)
               : null,
           // Uma seção só: em lista, a página das notícias e o resumo gerado se
-          // perderiam ao sair da tela.
+          // perderiam ao sair da tela. Por isso a frase abre a seção, e não
+          // `lead`: entrando e saindo dali, ela trocaria a seção de lugar.
           body: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (feed)
+                  PanoramaLead(_section, briefingHeadline: _briefingHeadline),
                 Visibility(
+                  key: const ValueKey('noticias'),
                   visible: _tab == _NewsMainTab.noticias,
                   maintainState: true,
                   child: PanoramaSplit(
                     main: _buildNewsTab(context, state, news),
-                    support: MarketActions.of(context).briefing(
-                      headlines: state.allNews
-                          .map((n) => n.title)
-                          .toList(growable: false),
-                      focusIndicators: state.focusIndicators,
+                    support: NotificationListener<BriefingHeadlineChanged>(
+                      onNotification: (briefing) {
+                        _briefingHeadline.value = briefing.headline;
+                        return true;
+                      },
+                      child: MarketActions.of(context).briefing(
+                        headlines: state.allNews
+                            .map((n) => n.title)
+                            .toList(growable: false),
+                        focusIndicators: state.focusIndicators,
+                      ),
                     ),
                   ),
                 ),
@@ -249,6 +264,7 @@ class _NewsFocusViewState extends State<NewsFocusView> {
                     ),
                   ),
                   const SizedBox(height: CntSpace.x5),
+                  PanoramaLead(_section, briefingHeadline: _briefingHeadline),
                 ],
                 switch (_section) {
                   PanoramaSection.noticias => const SizedBox.shrink(),
