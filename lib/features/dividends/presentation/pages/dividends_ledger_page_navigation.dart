@@ -1,17 +1,16 @@
 part of 'dividends_ledger_page.dart';
 
 extension _Navigation on _DividendsLedgerViewState {
-  /// Larguras em que o período cabe na linha da contagem, com e sem o botão do
-  /// histórico, e em que o botão mostra o nome.
-  static const _besideHistory = 348.0,
-      _besideCount = 285.0,
-      _historyLabel = 540.0;
+  /// Largura em que o botão do histórico mostra o nome.
+  static const _historyLabel = 540.0;
 
-  Widget _statementHeader(BuildContext context, {required int? count}) {
-    final period = _selectedMonthIdx == null
-        ? 'Todos os períodos'
-        : _period(_selectedMonthIdx!);
-    final t = context.cntText;
+  bool _statementFiltered(DividendsLedgerState state) =>
+      state.selectedGroup != null ||
+      state.searchQuery.isNotEmpty ||
+      _selectedMonthIdx != null;
+
+  /// [lead] é nula durante a carga.
+  Widget _statementHeader(BuildContext context, {required CntReadout? lead}) {
     final createLedger = widget.createLedger;
     final hasHistory =
         createLedger != null &&
@@ -19,32 +18,19 @@ extension _Navigation on _DividendsLedgerViewState {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final stacked = width < (hasHistory ? _besideHistory : _besideCount);
         return Row(
+          spacing: CntSpace.x3,
           children: [
             Expanded(
-              child: Semantics(
-                header: true,
-                child: Text.rich(
-                  TextSpan(
-                    text: count == null
-                        ? 'Carregando extrato'
-                        : statementCount(
-                            count,
-                            'movimentação',
-                            'movimentações',
-                          ),
-                    style: t.sectionTitle,
-                    children: [
-                      if (count != null)
-                        TextSpan(
-                          text: stacked ? '\n$period' : ' · $period',
-                          style: t.label,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              child: lead == null
+                  ? Semantics(
+                      header: true,
+                      child: Text(
+                        'Carregando extrato',
+                        style: context.cntText.sectionTitle,
+                      ),
+                    )
+                  : CntLeadLine(lead),
             ),
             if (hasHistory)
               LedgerPanel(

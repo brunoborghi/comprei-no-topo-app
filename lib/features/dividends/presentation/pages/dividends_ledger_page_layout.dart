@@ -106,6 +106,10 @@ extension _Layout on _DividendsLedgerViewState {
                           m == (_selectedMonthIdx! + 1);
                     }).toList();
 
+              final statementTotals =
+                  (statement ? report?.statement(monthFilteredTx) : null) ??
+                  const StatementTotals();
+              final income = _subTab == _DividendsSubTab.analise && !loading;
               final refresh = state.isLoadingEvents
                   ? const CntRefreshMark(label: 'Atualizando proventos')
                   : null;
@@ -134,7 +138,12 @@ extension _Layout on _DividendsLedgerViewState {
                         ?refresh,
                         _statementHeader(
                           context,
-                          count: loading ? null : monthFilteredTx.length,
+                          lead: loading
+                              ? null
+                              : statementOpening(
+                                  statementTotals,
+                                  filtered: _statementFiltered(state),
+                                ),
                         ),
                       ],
                     ),
@@ -144,6 +153,16 @@ extension _Layout on _DividendsLedgerViewState {
                       message: statement
                           ? 'Cobertura parcial de proventos. Os totais incluem os pagamentos disponíveis e podem mudar.'
                           : 'Cobertura parcial. Os totais incluem os pagamentos disponíveis e podem mudar.',
+                    ),
+                  if (income)
+                    ?CntLeadLine.optional(
+                      incomeOpening(
+                        report,
+                        complete:
+                            state.eventsFailure == null &&
+                            !state.isLoadingEvents,
+                        voice: CntVoice.of(context),
+                      ),
                     ),
                   if (_subTab == _DividendsSubTab.analise)
                     // Juntos: vazio, o espaço não deixa um vão entre as seções.
@@ -167,6 +186,14 @@ extension _Layout on _DividendsLedgerViewState {
                 ],
                 body: switch (_subTab) {
                   _DividendsSubTab.analise => [
+                    if (income)
+                      ?CntPathList.optional(
+                        context,
+                        incomePaths(
+                          report,
+                          onClasses: () => _reveal(_classesKey),
+                        ),
+                      ),
                     ..._analysis(
                       context,
                       area: area,
@@ -188,7 +215,10 @@ extension _Layout on _DividendsLedgerViewState {
                         monthlyBars: monthlyBars,
                         isMasked: isMasked,
                       ),
-                      classes: _buildClassIncomeCard(context, summary),
+                      classes: KeyedSubtree(
+                        key: _classesKey,
+                        child: _buildClassIncomeCard(context, summary),
+                      ),
                       payers: _payersCard(
                         context,
                         summary: summary,
@@ -226,6 +256,7 @@ extension _Layout on _DividendsLedgerViewState {
                       ledgerState: state,
                       allTransactions: allTransactions,
                       filteredTransactions: monthFilteredTx,
+                      totals: statementTotals,
                       // Events still on their way: the statement is not known to be
                       // empty yet.
                       loading:
