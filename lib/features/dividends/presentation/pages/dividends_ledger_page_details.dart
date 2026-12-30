@@ -167,7 +167,7 @@ extension _Details on _DividendsLedgerViewState {
       );
     } else {
       nav.push(
-        MaterialPageRoute<void>(
+        CntPageRoute<void>(
           builder: (ctx) => Scaffold(
             backgroundColor: ctx.cnt.canvas,
             body: SafeArea(child: pane),

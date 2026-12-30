@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -58,7 +59,7 @@ void main() {
           scale: scale,
         ),
       );
-      expect(find.byType(Tooltip), cut ? findsOne : findsNothing);
+      expect(find.byType(CntTooltip), cut ? findsOne : findsNothing);
       expect(tester.takeException(), isNull);
     }
   });

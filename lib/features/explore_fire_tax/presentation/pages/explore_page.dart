@@ -19,6 +19,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
@@ -241,7 +242,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute<void>(
+        CntPageRoute<void>(
           builder: (ctx) => Scaffold(
             backgroundColor: ctx.cnt.canvas,
             body: SafeArea(child: pane),
