@@ -105,6 +105,8 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return BlocConsumer<AuthBloc, AuthState>(
       listenWhen: (previous, current) {
         // Only a sign-in the person just made earns the greeting. A restored
@@ -116,7 +118,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
         return _inside(previous) != _inside(current);
       },
       listener: (context, state) {
-        final greet = _inside(state) && _fromSignIn;
+        final greet = _inside(state) && _fromSignIn && !reduceMotion;
         if (greet == _welcome) return;
         setState(() {
           _welcome = greet;

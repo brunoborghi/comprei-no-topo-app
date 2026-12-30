@@ -49,7 +49,37 @@ final class FireProjectionResult extends Equatable {
   ];
 }
 
+/// De que é feito o saldo no fim do prazo, no cenário base, e o retorno dos outros
+/// dois cenários.
+final class FireOutcomeSummary extends Equatable {
+  const FireOutcomeSummary({
+    required this.investedBrl,
+    required this.yieldBrl,
+    required this.finalMonthlyIncomeBrl,
+    required this.conservativeRatePct,
+    required this.optimisticRatePct,
+  });
+
+  final double investedBrl;
+  final double yieldBrl;
+  final double finalMonthlyIncomeBrl;
+  final double conservativeRatePct;
+  final double optimisticRatePct;
+
+  @override
+  List<Object?> get props => [
+    investedBrl,
+    yieldBrl,
+    finalMonthlyIncomeBrl,
+    conservativeRatePct,
+    optimisticRatePct,
+  ];
+}
+
 final class FireProjectionService {
+  /// Distância do cenário base, em pontos percentuais ao ano.
+  static const scenarioSpreadPct = 2.0;
+
   static double realRate(double nominalPct, double inflationPct) {
     if (!nominalPct.isFinite ||
         !inflationPct.isFinite ||
@@ -61,6 +91,25 @@ final class FireProjectionService {
   }
 
   const FireProjectionService();
+
+  /// Recebe as mesmas premissas que geraram [result].
+  FireOutcomeSummary summarize(
+    FireProjectionResult result, {
+    required double currentBalanceBrl,
+    required double monthlyContributionBrl,
+    required double expectedRealReturnPct,
+    required double swrPct,
+  }) {
+    final end = result.trajectory.last;
+    final invested = monthlyContributionBrl * 12 * end.year;
+    return FireOutcomeSummary(
+      investedBrl: invested,
+      yieldBrl: end.baseBrl - invested - currentBalanceBrl,
+      finalMonthlyIncomeBrl: end.baseBrl * (swrPct / 100) / 12,
+      conservativeRatePct: expectedRealReturnPct - scenarioSpreadPct,
+      optimisticRatePct: expectedRealReturnPct + scenarioSpreadPct,
+    );
+  }
 
   FireProjectionResult project({
     required double currentBalanceBrl,
@@ -96,9 +145,9 @@ final class FireProjectionService {
         ? (safeCurrent / fireNumber * 100.0).clamp(0.0, 100.0)
         : 0.0;
 
-    final conservativeRate = expectedRealReturnPct - 2.0;
+    final conservativeRate = expectedRealReturnPct - scenarioSpreadPct;
     final baseRate = expectedRealReturnPct;
-    final optimisticRate = expectedRealReturnPct + 2.0;
+    final optimisticRate = expectedRealReturnPct + scenarioSpreadPct;
 
     final consSim = _simulateScenario(
       initial: safeCurrent,

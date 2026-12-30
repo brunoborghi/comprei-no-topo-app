@@ -103,10 +103,7 @@ class _FireStoryState extends State<_FireStory> {
     ],
     child: ConnectionScope(
       signal: FixedConnection(offline: widget.offline),
-      child: FireSimulatorPage(
-        projection: () => _service,
-        simulator: () => FireSimulatorCubit(_service),
-      ),
+      child: FireSimulatorPage(simulator: () => FireSimulatorCubit(_service)),
     ),
   );
 }

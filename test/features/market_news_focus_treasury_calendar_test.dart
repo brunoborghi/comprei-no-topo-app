@@ -1335,12 +1335,14 @@ void main() {
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Datas-Com').first);
+    expect(find.text('Datas-Com'), findsNothing);
+    await tester.tap(find.text('Data-com').last);
     await tester.pump();
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();
     expect(find.text('Provento WEGE3'), findsOneWidget);
     expect(find.text('Balanço WEGE3'), findsNothing);
+    expect(find.text('Datas-Com'), findsNothing);
 
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();

@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,11 +128,49 @@ void main() {
     await _settle(tester);
     expect(find.text('N/D'), findsNothing);
     expect(find.text(CntFormat.missing), findsWidgets);
-    expect(find.text('14,2%'), findsOneWidget);
+    expect(find.text('14,20%'), findsOneWidget);
+    expect(find.text('R\$\u00A0233,09\u00A0bi'), findsOneWidget);
     expect(find.text('CAGR receitas (5a)'), findsNothing);
     await tester.tap(find.byTooltip('Entenda P/L'));
     await _settle(tester);
     expect(find.textContaining('Preço da ação dividido pelo lucro'), findsOne);
+  });
+
+  test('Valor de mercado tem duas casas, também abaixo de um bilhão', () {
+    expect(exploreMarketCap(233.088), 'R\$\u00A0233,09\u00A0bi');
+    expect(exploreMarketCap(1), 'R\$\u00A01,00\u00A0bi');
+    expect(exploreMarketCap(.999999), 'R\$\u00A01,00\u00A0bi');
+    expect(exploreMarketCap(.0042), 'R\$\u00A04,20\u00A0mi');
+  });
+
+  testWidgets('DY tem duas casas na lista, nos fundos e nos filtros', (
+    tester,
+  ) async {
+    for (final tab in ['Buscar ativos', 'Fundos imobiliários']) {
+      await showCume(tester, _screen(_state(tab, 'Pronto')), _at(1440));
+      await _settle(tester);
+      expect(find.text('8,90%'), findsOneWidget, reason: tab);
+    }
+    await showCume(
+      tester,
+      _screen(_state('Buscar ativos', 'Pronto')),
+      _at(1440),
+    );
+    await _settle(tester);
+    // O ROE continua com uma.
+    expect(find.text('28,4%'), findsOneWidget);
+    await tester.tap(find.text('Filtros'));
+    await _settle(tester);
+    CntSliderField field(String label) => tester.widget(
+      find.byWidgetPredicate((w) => w is CntSliderField && w.label == label),
+    );
+    expect(field('DY mínimo (12m)').format(8.5), '8,50%');
+    expect(field('ROE mínimo').format(8.5), '8,5%');
+    field('DY mínimo (12m)').onChangeEnd!(8.5);
+    await _settle(tester);
+    await tester.tap(find.text('Aplicar filtros'));
+    await _settle(tester);
+    expect(find.text('DY ≥ 8,50%'), findsOneWidget);
   });
 
   testWidgets('Alertas em duas colunas só onde cabem', (tester) async {

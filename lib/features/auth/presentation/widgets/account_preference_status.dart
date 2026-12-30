@@ -34,7 +34,7 @@ class AccountPreferenceStatus extends StatelessWidget {
       'local' => (
         CntIcons.success,
         CntTone.neutral,
-        'Preferências salvas neste dispositivo.',
+        'Preferências salvas neste aparelho.',
       ),
       _ => (
         LucideIcons.cloud,

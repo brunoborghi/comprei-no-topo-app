@@ -262,12 +262,12 @@ Depois do PR 110. Fecha as tarefas que as ondas de área não podiam fechar por 
 
 - **Arquivos:** `lib/features/auth/presentation/**`, `lib/features/explore_fire_tax/presentation/**` (e o serviço de domínio novo de 15b.16), `lib/features/assets/**`, `lib/features/market_news/presentation/**`, `lib/shared/portfolio/portfolio_filters.dart`, e os testes desses arquivos.
 
-- [ ] 15b.12 Boas-vindas não aparecem com movimento reduzido (R-04): volta `&& !reduceMotion` a `greet`, em `auth_login_gate.dart`, e o teste.
-- [ ] 15b.13 DY e valor de mercado com duas casas na lista, nos fundos, nos filtros e no comparador do Explorar (R-06).
-- [ ] 15b.14 Detalhe da posição no Raio-X: colunas por `CntStatStrip.itemMax`, como no painel de Meus ativos (R-07).
-- [ ] 15b.15 Velas do Mercado: altura mínima de 540 com RSI ou MACD ligados, 460 sem (R-09).
-- [ ] 15b.16 Projeção e Magic Number da Independência saem do `build` (R-02, regra 7 de `AGENTS.md`). O resultado não muda: um teste compara os números antes e depois.
-- [ ] 15b.18 Textos (R-03): "neste aparelho" em `account_preference_status.dart`; "Ativo" no menu Ordenar de Meus ativos (`position_insights.dart`); "Data-com" no filtro do calendário (`portfolio_filters.dart`).
+- [x] 15b.12 Boas-vindas não aparecem com movimento reduzido (R-04): volta `&& !reduceMotion` a `greet`, em `auth_login_gate.dart`, e o teste.
+- [x] 15b.13 DY e valor de mercado com duas casas na lista, nos fundos, nos filtros e no comparador do Explorar (R-06).
+- [x] 15b.14 Detalhe da posição no Raio-X: colunas por `CntStatStrip.itemMax`, como no painel de Meus ativos (R-07).
+- [x] 15b.15 Velas do Mercado: altura mínima de 540 com RSI ou MACD ligados, 460 sem (R-09).
+- [x] 15b.16 Projeção e Magic Number da Independência saem do `build` (R-02, regra 7 de `AGENTS.md`). O resultado não muda: um teste compara os números antes e depois.
+- [x] 15b.18 Textos (R-03): "neste aparelho" em `account_preference_status.dart`; "Ativo" no menu Ordenar de Meus ativos (`position_insights.dart`); "Data-com" no filtro do calendário (`portfolio_filters.dart`).
 
 ## Onda 16. Fechamento
 

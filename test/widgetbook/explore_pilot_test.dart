@@ -73,7 +73,7 @@ void main() {
       ) async {
         await show(tester, width, dark, PilotMode.loaded);
         expect(find.text('—'), findsNWidgets(4));
-        expect(find.text('0,0%'), findsOneWidget);
+        expect(find.text('0,00%'), findsOneWidget);
         expect(find.text('−3,8%'), findsOneWidget);
         expect(
           find.text('Ordenar por'),

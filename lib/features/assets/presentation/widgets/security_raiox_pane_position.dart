@@ -298,7 +298,7 @@ class _KeyValueGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CntFlowGrid(
-    minItemWidth: CntPageScaffold.asideMin,
+    minItemWidth: CntStatStrip.itemMax,
     rowGap: 0,
     children: [
       for (final child in children)

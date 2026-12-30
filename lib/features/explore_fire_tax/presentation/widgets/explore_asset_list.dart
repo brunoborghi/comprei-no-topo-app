@@ -64,7 +64,7 @@ enum MarketColumn {
       pl || pvp => CntMarketUnit.multiple,
       _ => CntMarketUnit.percent,
     },
-    decimals: this == pvp ? 2 : 1,
+    decimals: this == pvp || this == dy ? 2 : 1,
   );
 }
 

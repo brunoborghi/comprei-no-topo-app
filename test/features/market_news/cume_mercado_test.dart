@@ -65,9 +65,9 @@ void main() {
             ? canvas.right
             : tester.getRect(aside).right;
         // O botão não fica escondido na rolagem da barra de controles.
-      final fullscreen = tester.getRect(find.byTooltip('Tela cheia'));
-      expect(fullscreen.right, lessThanOrEqualTo(canvas.right + .5));
-      final margin = CntPageScaffold.marginFor(it.width);
+        final fullscreen = tester.getRect(find.byTooltip('Tela cheia'));
+        expect(fullscreen.right, lessThanOrEqualTo(canvas.right + .5));
+        final margin = CntPageScaffold.marginFor(it.width);
         expect(right, moreOrLessEquals(it.width - margin, epsilon: 1));
         for (final tile in find.byType(CntQuoteTile).evaluate()) {
           expect(
@@ -123,9 +123,36 @@ void main() {
       expect(tester.getRect(find.byKey(_watchlist)).bottom, canvas.bottom);
 
       await open(tester, MercadoState.ready, at(1440), height: 700);
-      expect(tester.getSize(find.byKey(_canvas)).height, 460);
+      // O RSI já vem ligado.
+      expect(tester.getSize(find.byKey(_canvas)).height, 540);
     },
   );
+
+  testWidgets('RSI ou MACD pedem velas de 540 em janela baixa', (tester) async {
+    double height() => tester.getSize(find.byKey(_canvas)).height;
+    Future<void> toggle(String key) async {
+      bloc(tester).add(LiveMarketIndicatorToggled(key));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await open(tester, MercadoState.ready, at(1440), height: 700);
+    final flags = bloc(tester).state.indicators;
+    if (flags.rsi) await toggle('rsi');
+    if (flags.macd) await toggle('macd');
+    expect(height(), 460);
+    for (final key in ['rsi', 'macd']) {
+      await toggle(key);
+      expect(height(), 540, reason: key);
+      await toggle(key);
+      expect(height(), 460, reason: key);
+    }
+
+    // No celular a altura é uma só.
+    await open(tester, MercadoState.ready, at(390), height: 700);
+    if (!bloc(tester).state.indicators.rsi) await toggle('rsi');
+    expect(height(), 380);
+  });
 
   testWidgets('as velas não são recriadas ao rolar nem ao mudar de largura', (
     tester,

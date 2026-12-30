@@ -10,17 +10,13 @@ List<MarketEventEntity> _matchingEvents(NewsFocusState state, String query) {
             _eventDate(e.date).contains(q) ||
             e.title.toLowerCase().contains(q) ||
             e.category.toLowerCase().contains(q) ||
-            _eventKind(e.category).toLowerCase().contains(q) ||
+            PortfolioFilters.categoryLabel(e.category)
+                .toLowerCase()
+                .contains(q) ||
             (e.ticker ?? '').toLowerCase().contains(q),
       )
       .toList();
 }
-
-/// O tipo como se escreve na tela. A chave do filtro continua a da API.
-String _eventKind(String category) => switch (category) {
-  'Datas-Com' => 'Data-com',
-  _ => category,
-};
 
 extension _Calendar on _NewsFocusViewState {
   Widget _buildCalendarTab(
@@ -124,7 +120,7 @@ extension _Calendar on _NewsFocusViewState {
                     _calendarTitle(e.title),
                     [
                       ('Data', _eventDate(e.date)),
-                      ('Tipo', _eventKind(e.category)),
+                      ('Tipo', PortfolioFilters.categoryLabel(e.category)),
                       if (e.source != null)
                         ('Fonte', formatMarketSourceLabel(e.source!)),
                       if (e.confirmation != null)
@@ -163,7 +159,7 @@ extension _Calendar on _NewsFocusViewState {
                                   'Data a confirmar',
                                 if (e.ticker?.isNotEmpty == true)
                                   CntFormat.friendlyTicker(e.ticker!),
-                                _eventKind(e.category),
+                                PortfolioFilters.categoryLabel(e.category),
                                 if (e.confirmation != null)
                                   _confirmation(e.confirmation!),
                               ].join(' · '),
