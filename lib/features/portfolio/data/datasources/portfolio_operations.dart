@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A later read must never rebase a previously reviewed transaction.
@@ -10,7 +11,17 @@ final class StaleOrderRevision implements Exception {
   const StaleOrderRevision();
 }
 
+/// Extrato do plano: quem envia escolhe a chave, para repetir com a mesma.
+final class PlanOperation {
+  const PlanOperation(this.id, {this.migratedTicker});
+  final String id;
+
+  /// Código do plano, quando a gravação é uma migração que pode ser desfeita.
+  final String? migratedTicker;
+}
+
 /// One outstanding financial write per account. Never store the request body.
+@lazySingleton
 final class PortfolioOperations {
   PortfolioOperations(this._dio);
 
@@ -20,6 +31,10 @@ final class PortfolioOperations {
   final _awaitingRead = <String, int>{};
   final _targetRevisions = <String, int>{};
   final _writeEpochs = <String, int>{};
+
+  /// Como terminou cada tentativa de extrato que uma leitura resolveu. Nulo:
+  /// cancelada ou expirada. Vale enquanto a tela puder repetir a tentativa.
+  final _planOutcomes = <String, Map<String, dynamic>?>{};
 
   (int?, int?, int?, int) readStamp(String owner) => (
     _revisions[owner],
@@ -55,6 +70,45 @@ final class PortfolioOperations {
 
   String _slot(String owner) => 'portfolio.operation.v1.$owner';
 
+  static const _planActions = {'plan_statement', 'plan_revert'};
+
+  String newId() => List.generate(
+    16,
+    (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+
+  String _migrationSlot(String owner) => 'portfolio.plan_migrations.v1.$owner';
+
+  /// Identificador e código do plano das migrações que podem ser desfeitas. Nenhum
+  /// valor da carteira entra aqui.
+  Future<Map<String, String>> planMigrations(String owner) async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = prefs.getString(_migrationSlot(owner));
+    if (value == null) return {};
+    try {
+      return Map<String, String>.from(jsonDecode(value) as Map);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> forgetMigration(String owner, String id) async {
+    final known = await planMigrations(owner);
+    if (known.remove(id) != null) await _saveMigrations(owner, known);
+  }
+
+  Future<void> _saveMigrations(String owner, Map<String, String> known) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (known.isEmpty) {
+      await prefs.remove(_migrationSlot(owner));
+    } else if (!await prefs.setString(
+      _migrationSlot(owner),
+      jsonEncode(known),
+    )) {
+      throw StateError('Aguardando o registro da migração.');
+    }
+  }
+
   String _subjectDigest(String subject) =>
       sha256.convert(utf8.encode(subject)).toString();
 
@@ -71,7 +125,12 @@ final class PortfolioOperations {
     Future<Response<Map<String, dynamic>>> Function(Options) send, {
     String? subject,
     int? expectedRevision,
+    PlanOperation? plan,
   }) async {
+    if (plan != null) {
+      final prior = await _priorPlan(owner, plan.id);
+      if (prior != null) return prior;
+    }
     final base = _revisions[owner];
     if (expectedRevision != null && base != expectedRevision) {
       throw const StaleOrderRevision();
@@ -84,18 +143,18 @@ final class PortfolioOperations {
     try {
       final prefs = await SharedPreferences.getInstance();
       final slot = _slot(owner);
-      if (prefs.containsKey(slot)) {
+      final waiting = prefs.getString(slot);
+      if (waiting != null &&
+          (plan == null || jsonDecode(waiting)['operationId'] != plan.id)) {
         throw StateError('Confira a operação anterior antes de registrar.');
       }
-      final id = List.generate(
-        16,
-        (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-      ).join();
+      final id = plan?.id ?? newId();
       final pending = jsonEncode({
         'operationId': id,
         'action': action,
         'baseRevision': base,
         if (subject != null) 'subjectDigest': _subjectDigest(subject),
+        'migratedTicker': ?plan?.migratedTicker,
       });
       if (!await prefs.setString(slot, pending)) {
         throw StateError('Falha ao preparar a operação.');
@@ -103,15 +162,31 @@ final class PortfolioOperations {
       try {
         final data = (await send(_options(owner, id, base))).data!;
         final receipt = data['receipt'];
+        // O extrato sem nada novo não sobe a revisão e não tem recibo.
+        if (plan != null &&
+            receipt == null &&
+            data['ok'] == true &&
+            data['imported'] == 0 &&
+            data['quotes'] == 0) {
+          await prefs.remove(slot);
+          return data;
+        }
         _validate(receipt, id, action, base: base, subject: subject);
-        await _remember(prefs, slot, Map<String, Object?>.from(receipt as Map));
+        await _remember(
+          prefs,
+          owner,
+          Map<String, Object?>.from(receipt as Map),
+          migratedTicker: plan?.migratedTicker,
+        );
         return data;
       } on DioException catch (error) {
         final status = error.response?.statusCode;
         if (const [400, 401, 403, 404, 422, 428].contains(status) ||
             (status == 409 &&
                 error.response?.data is Map &&
-                error.response?.data['code'] == 'portfolio_conflict')) {
+                (error.response?.data['code'] == 'portfolio_conflict' ||
+                    // O extrato recusado por avisos: nada foi gravado.
+                    plan != null && error.response?.data['ok'] == false))) {
           await prefs.remove(slot);
         }
         rethrow;
@@ -120,6 +195,23 @@ final class PortfolioOperations {
       _active.remove(owner);
       _advance(owner);
     }
+  }
+
+  /// A resposta de uma tentativa que já foi resolvida. Nulo: ainda é preciso
+  /// enviar.
+  Future<Map<String, dynamic>?> _priorPlan(String owner, String id) async {
+    if (_planOutcomes.containsKey(id)) {
+      final receipt = _planOutcomes[id];
+      if (receipt == null) throw const StaleOrderRevision();
+      return {'receipt': receipt};
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final value = prefs.getString(_slot(owner));
+    if (value == null) return null;
+    final pending = jsonDecode(value) as Map<String, dynamic>;
+    return pending['operationId'] == id && pending['transactionId'] != null
+        ? {'receipt': pending}
+        : null;
   }
 
   void _validate(
@@ -144,9 +236,20 @@ final class PortfolioOperations {
 
   Future<void> _remember(
     SharedPreferences prefs,
-    String slot,
-    Map receipt,
-  ) async {
+    String owner,
+    Map receipt, {
+    String? migratedTicker,
+  }) async {
+    final slot = _slot(owner);
+    // Antes do recibo: se o app fechar aqui, a próxima leitura repete este passo.
+    if (migratedTicker != null) {
+      final known = await planMigrations(owner)
+        ..removeWhere((_, ticker) => ticker == migratedTicker);
+      known[receipt['operationId'] as String] = migratedTicker;
+      await _saveMigrations(owner, known);
+    } else if (receipt['action'] == 'plan_revert') {
+      await forgetMigration(owner, receipt['transactionId'] as String);
+    }
     final minimal = {
       for (final field in [
         'operationId',
@@ -214,7 +317,12 @@ final class PortfolioOperations {
       throw const FormatException('O recibo pertence a outro ajuste.');
     }
     if (prefs.getString(slot) != value) throw StateError('Tentativa alterada.');
-    await _remember(prefs, slot, Map<String, Object?>.from(receipt as Map));
+    await _remember(
+      prefs,
+      owner,
+      Map<String, Object?>.from(receipt as Map),
+      migratedTicker: pending['migratedTicker'] as String?,
+    );
     return Map<String, dynamic>.from(receipt);
   }
 
@@ -245,6 +353,8 @@ final class PortfolioOperations {
       'custom-product' => products.contains(subject),
       'valuation' => tickers.contains(subject),
       'reconcile' => subject == 'reconcile',
+      // A revisão do recibo já prova que o livro lido contém a gravação.
+      'plan_statement' || 'plan_revert' => subject is String,
       _ => false,
     };
     if (expected != null &&
@@ -259,6 +369,11 @@ final class PortfolioOperations {
     if (current != null &&
         jsonDecode(current)['operationId'] == pending['operationId']) {
       await prefs.remove(slot);
+    }
+    if (_planActions.contains(pending['action'])) {
+      _planOutcomes[pending['operationId'] as String] = subject is String
+          ? pending
+          : null;
     }
     if (pending['expired'] == true) return 'expired';
     if (pending['cancelled'] == true) return 'cancelled';

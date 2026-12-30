@@ -77,6 +77,13 @@ enum IssueKind {
     ReviewArea.income,
     secondStep: 'Compare com o valor registrado na carteira. Se o crédito já constar, não o lance novamente.',
   ),
+  planQuote(
+    'Envie o extrato da previdência',
+    'Sem a cota do mês, a carteira usa um valor antigo ou deixa o saldo do plano indisponível.',
+    'Baixe no portal do plano o histórico de movimentações em PDF.',
+    ReviewArea.position,
+    secondStep: 'Abra a posição e envie o extrato. Você confere a prévia antes de gravar.',
+  ),
   fx(
     'Câmbio em atualização',
     'Falta a cotação da moeda para calcular o custo ou o saldo em reais.',
@@ -193,6 +200,8 @@ class PortfolioIssues {
         'conversion_pending' => IssueKind.conversion,
         'matured' => IssueKind.maturity,
         'missing_pu' || 'missing_price' || 'missing_rate' => IssueKind.price,
+        'missing_quote' => IssueKind.planQuote,
+        null when asset.planQuoteOutdated => IssueKind.planQuote,
         _ =>
           asset.pricing?['estimatedAfter'] != null
               ? IssueKind.price

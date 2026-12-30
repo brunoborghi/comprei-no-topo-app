@@ -53,7 +53,7 @@ const expanded = new Set([
   'GET /api/v1/portfolio', 'POST /api/v1/admin/market/sync-fundamentals',
   'DELETE /api/v1/portfolio/transactions/{id}'
 ]);
-// Extrato de previdência (API #78). O app ainda não consome: fica como lacuna YAML app.
+// Extrato de previdência (API #78). O app consome pela tela do extrato, na mudança previdencia-renda-fixa-e-sinais-twr.
 const statements = {
   'POST /api/v1/portfolio/statements/preview':{200:'StatementPreview',400:null},
   'POST /api/v1/portfolio/statements/import':{200:'StatementImportResult',400:null,409:'StatementImportResult',428:null},

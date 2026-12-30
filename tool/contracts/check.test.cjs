@@ -172,7 +172,7 @@ test('boletim recebe journey e devolve journeyNote, os dois opcionais',()=>{
   }
 });
 
-test('extrato de previdência e produto por contrato: delta da API aprovado campo a campo, sem consumidor',()=>{
+test('extrato de previdência e produto por contrato: delta da API aprovado campo a campo, com contrato e consumidor',()=>{
   const {verifyRuntime}=require('./check.cjs');
   const runtime=require('./contracts.runtime.json'), published=require('./published.json');
   const [spec]=current();
@@ -181,9 +181,9 @@ test('extrato de previdência e produto por contrato: delta da API aprovado camp
   assert.equal(rows.length,3);
   for(const row of rows){
     assert.equal(row[2],'AllowlistedInvestor');
-    assert.equal(row[4],false);
-    assert.equal(row[5],'');
-    assert.match(row[6],/lacuna YAML app/);
+    assert.equal(row[4],true);
+    assert.equal(row[5],'features/portfolio/data/datasources/plan_statement_api.dart');
+    assert.equal(row[6],'direta');
   }
   for(const mutate of [
     x=>{x.routes['POST '+path+'import']='no-policy';},

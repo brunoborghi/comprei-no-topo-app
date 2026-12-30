@@ -16,6 +16,14 @@ String? amendedMessage(String? action) => switch (action) {
   _ => null,
 };
 
+/// O extrato da previdência confirmado por uma leitura, inclusive quando a
+/// resposta se perdeu e a tela já fechou.
+String? planMessage(String? action) => switch (action) {
+  'plan_statement' => 'Extrato da previdência gravado.',
+  'plan_revert' => 'Migração da previdência desfeita.',
+  _ => null,
+};
+
 final class PortfolioReader {
   PortfolioReader(
     this.session,
@@ -132,7 +140,7 @@ final class PortfolioReader {
               ? PortfolioTransactionStatus.rejected
               : null,
           clearTransactionError: recovered,
-          feedbackMessage: amended,
+          feedbackMessage: amended ?? planMessage(recovery),
           transactionError: !recovered && rejected
               ? 'Extrato atualizado. Confira as movimentações antes de uma nova tentativa.'
               : null,

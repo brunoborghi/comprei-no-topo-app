@@ -38,5 +38,10 @@ extension PositionReference on PortfolioAssetEntity {
       currentPrice.isFinite &&
       currentPrice > 0 &&
       !lacksValuation &&
-      !const {'curve', 'manual', 'monthly_close'}.contains(pricing?['method']);
+      !const {
+        'curve',
+        'manual',
+        'monthly_close',
+        'plan_quote',
+      }.contains(pricing?['method']);
 }

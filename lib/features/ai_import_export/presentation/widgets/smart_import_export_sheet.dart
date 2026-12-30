@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/file_drop.dart';
@@ -24,7 +23,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
@@ -39,7 +37,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'plan_statement_sheet.dart';
 import 'transfer_examples.dart';
+import 'transfer_frame.dart';
 
 part 'portfolio_reset_card.dart';
 part 'smart_import_tab.dart';
@@ -57,8 +57,7 @@ class SmartImportExportSheet extends StatelessWidget {
 
   static const _title = 'Arquivos da carteira';
 
-  /// Tarefa longa demais para os dois tamanhos de `CntDialog`.
-  static const dialogSize = Size(920, 740);
+  static const dialogSize = transferDialogSize;
 
   final FileExportBloc Function()? exportFactory;
 
@@ -67,37 +66,14 @@ class SmartImportExportSheet extends StatelessWidget {
   /// A camada em volta já traz o título e o botão de fechar.
   final bool framed;
 
-  static Future<void> show(BuildContext context) {
-    final mobile =
-        MediaQuery.sizeOf(context).width < AppLayoutTokens.tabletMinWidth;
-    final content = SmartImportExportSheet(
+  static Future<void> show(BuildContext context) => showTransferPanel(
+    context,
+    title: _title,
+    builder: (framed) => SmartImportExportSheet(
       importFactory: ScreenFactory.smartImportBloc,
-      framed: mobile,
-    );
-    if (mobile) {
-      return showCntSheet<void>(
-        context: context,
-        title: _title,
-        scrollBody: false,
-        body: content,
-      );
-    }
-    return showCntDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.all(CntSpace.x6),
-        constraints: BoxConstraints.loose(dialogSize),
-        child: CntGround(
-          CntGroundTone.surface,
-          child: ClipRSuperellipse(
-            borderRadius: CntRadius.dialogs,
-            child: content,
-          ),
-        ),
-      ),
-    );
-  }
+      framed: framed,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -189,33 +165,7 @@ class _TransferPanelState extends State<_TransferPanel> {
             children: [
               _TransferProgress(bloc: bloc),
               if (!widget.framed)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    CntSpace.x6,
-                    CntSpace.x4,
-                    CntSpace.x3,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          namesRoute: true,
-                          child: Text(
-                            SmartImportExportSheet._title,
-                            style: context.cntText.pageTitle,
-                          ),
-                        ),
-                      ),
-                      CntIconButton(
-                        icon: CntIcons.close,
-                        tooltip: 'Fechar',
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                    ],
-                  ),
-                ),
+                const TransferHeader(SmartImportExportSheet._title),
               ListenableBuilder(
                 listenable: tabs,
                 builder: (context, _) => CntUnderlineTabs<int>.labels(

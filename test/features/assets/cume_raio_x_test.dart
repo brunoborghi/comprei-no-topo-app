@@ -62,6 +62,13 @@ void main() {
     'Raio-X de renda fixa',
     build: (_) => const RaioXPreview(kind: RaioXPreviewKind.bond),
   );
+  testCume(
+    'Raio-X de previdência em cotas',
+    build: (_) => const RaioXPreview(
+      kind: RaioXPreviewKind.plan,
+      answer: RaioXAnswer.empty,
+    ),
+  );
 
   Future<void> show(
     WidgetTester tester,

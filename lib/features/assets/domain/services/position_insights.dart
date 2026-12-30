@@ -44,7 +44,8 @@ extension AssetMarket on PortfolioAssetEntity {
     return date == null ? null : DateTime(date.year, date.month, date.day);
   }
 
-  /// Priced by a quote, not by a curve or a balance the investor typed.
+  /// Priced by a quote, not by a curve, a plan or a
+  /// statement, nor a balance the investor typed.
   bool get pricedByQuote =>
       pricing != null &&
       !hasPricingGap &&
@@ -53,6 +54,8 @@ extension AssetMarket on PortfolioAssetEntity {
         'manual',
         'monthly_close',
         'redemption',
+        'plan_quote',
+        'bank_statement',
       }.contains(pricing!['method']);
 }
 

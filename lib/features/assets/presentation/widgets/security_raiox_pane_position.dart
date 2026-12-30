@@ -89,9 +89,18 @@ class _OwnedPositionState extends State<_OwnedPosition> {
               ],
               if (asset.profitabilityPct case final result?)
                 'Rentabilidade: ${CntFormat.percent(result, showPlusSign: true)}',
+              if (asset.pricing?['reason'] == 'missing_quote')
+                'Envie o extrato do plano para ver o saldo',
             ].join(' · '),
           )
         else ...[
+          if (asset.planQuoteOutdated)
+            CntNotice(
+              type: CntNoticeType.warning,
+              title: 'Cota desatualizada',
+              message:
+                  'O saldo usa a cota de ${CntFormat.dateBr(asset.pricing!['asOf'])}. Envie um extrato mais recente do plano.',
+            ),
           LayoutBuilder(
             // Colunas estreitas abreviam o saldo no painel largo. No celular,
             // duas colunas ainda cabem com os valores inteiros.
@@ -242,7 +251,26 @@ class _OwnedPositionState extends State<_OwnedPosition> {
     final profile = asset.effectiveDisplayProfile;
     final curve = asset.yieldCurve, tax = asset.estimatedIrRatePct;
     return [
-      if (curve != null) ...[
+      if (asset.planQuoteMonth case final month?) ...[
+        CntKeyValue(
+          label: 'Cotas',
+          value: _hidden(CntFormat.quantity(asset.quantity)),
+        ),
+        CntKeyValue(
+          label: 'Cota do plano',
+          // Preço público do plano: não se oculta.
+          value: CntAmount(
+            asset.currentPrice > 0 ? asset.currentPrice : null,
+            size: CntAmountSize.body,
+            decimals: 4,
+            masked: false,
+          ),
+        ),
+        CntKeyValue(
+          label: 'Competência',
+          value: Text(CntFormat.monthKey(month)),
+        ),
+      ] else if (curve != null) ...[
         CntKeyValue(label: 'Indexador', value: Text(_curveIndex(curve))),
         CntKeyValue(label: 'Taxa contratada', value: Text(_curveRate(curve))),
       ] else if (profile.isFixedIncome)

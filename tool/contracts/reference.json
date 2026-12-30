@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "220011918355930e3554c82949e061716eb1e6cd1f7c8c1d7b07cbeeca28fad9",
+    "fieldsDigest": "c9311a2cd28a9bc0fcabd6b17f40d230892c24faa690b88f754757d34ce282f4",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -224,6 +224,11 @@
     "features/portfolio/data/datasources/benchmark_api.dart": [
       "/api/v1/portfolio/benchmarks"
     ],
+    "features/portfolio/data/datasources/plan_statement_api.dart": [
+      "/api/v1/portfolio/statements/import",
+      "/api/v1/portfolio/statements/migrations/{}/revert",
+      "/api/v1/portfolio/statements/preview"
+    ],
     "features/portfolio/data/datasources/portfolio_api_datasource.dart": [
       "/api/v1/portfolio",
       "/api/v1/portfolio/assets/{}/valuation",
@@ -297,6 +302,9 @@
     "POST /api/v1/portfolio/reset/{id}/restore": "8a7c3a7d8dcb65b46c52b783df58a68907b325f3d73b887378c5139fca1c7104",
     "POST /api/v1/portfolio/reset": "24263d2b7403d3853566b2eaef3a72352510f7845986bbb8d94cfa6169b46416",
     "POST /api/v1/portfolio/reconcile": "724f7edf12612392d2d10c01c4efb9bb45b476de97f0002f1e90f1360d59d2ad",
+    "POST /api/v1/portfolio/statements/preview": "570b71dc4690a6c3f09a4863add7f884d953b011646b62b8ef8ae284a69d564a",
+    "POST /api/v1/portfolio/statements/import": "243868c64d99594f8937efb54919669eeb5ac25e56ae53bb2485744de63f98d3",
+    "POST /api/v1/portfolio/statements/migrations/{id}/revert": "8c858965937e85587fb30526cc85d5a8b52366b8be3ce3a1e45d84c07fa1d4f8",
     "PUT /api/v1/portfolio/assets/{ticker}/valuation": "fa18662885d52f915544cc52d7a76f9b97875a108bb13aefa348d218def7eabb",
     "PUT /api/v1/admin/market/catalog/{ticker}": "3a19b39279416cc78daf128bea0e55f908023c7ed0fbbd16673f70142e272666",
     "POST /api/v1/admin/market/dumps/ingest": "9a4d142e1a621eb0e1b8519d1f9e73a69117bc84b96ea50f8a73681b9f839ac8",
@@ -308,6 +316,17 @@
     "POST /api/v1/admin/market/dividends/{ticker}/preview": "05857e96a17bd615bc87797f7eb955de8b04b21b1329dcc8f5b111d54fa8441e",
     "POST /api/v1/admin/market/dividends/{ticker}/confirm": "0f9fc4453dd24f91eb6324b68d28202ca5dba01ad8af54b5049cee33c7aecbfd",
     "GET /api/v1/admin/system/status": "9054fb80078f1e9fd49c01c8dee0bbdf6d1ee3989f929cdc7afbc7d25d28a4dd",
+    "AddTransactionRequest": "9c111d062d16a9bf6866906cc58fca60120cbb13c58c70bb0791563bbdb9a44d",
+    "StatementPreview": "d1179bbcd121f9b8c8f40de7c0ab5239d71aba0791e1534960188cafa28bd212",
+    "StatementMonth": "9d341e34d10bd96bb2beb47358fd19a2f8feb41937ce30605640410ce49edb3d",
+    "StatementRow": "394ba3f647a4957b6cdc78aa82da775425d1f84fc0426106357c4c218a736af4",
+    "StatementQuote": "e31a5da2ce555ebf5d29764e2bf32e55307799cd0f61d78a9abfaaa7a12de4e7",
+    "StatementIssue": "67b99a5b550525c0db362ea22f5007c677df4e5a1eaf1e8c7019d5d438e5b03b",
+    "StatementSwap": "a8f38d7a301e4f1f4a7e8d9f58bcbad663aa68df65a978f1c3cb42b9df7e2f6c",
+    "StatementImportResult": "ab0c752f0b3e330174b7276dcdd508d978a2dc32d3cdfd1740f62cf71bf46a0f",
+    "StatementRevertResult": "22c9a9ee53e1549baa8d0adb4819b92450c4da72f0fc3888b138a4936e50f992",
+    "StatementReplay": "13033656b5aef8d0251fac5ec5ae57f62217d5f63025128d26a26c7474c41fc8",
+    "StatementRefusal": "1e70f9b374464ce709ee4b225faabc399d679d7f81980d2ea8e718c8656ef9f3",
     "EditTransactionRequest": "bf8f2c72ab94afe109e43f05ebd1d84726446476c89618ae73db9825ac40cbff",
     "FireReference": "7dc550981be3845b337855896562447bec67a4743abbb5fb95d2983c469ac7e9",
     "IncomeEvidenceResponse": "a774bd7f971d0f96c11de6760739486d5966c7ac24ab25d95c773014d1d4cfd8",
@@ -374,7 +393,7 @@
     "MonthlyProfitabilityPoint": "aeaf2cc53bebf1fee18cebfbeb0e76cc7faafb1afdf79c0a3c1febeca81abb83",
     "OperationResult": "13033656b5aef8d0251fac5ec5ae57f62217d5f63025128d26a26c7474c41fc8",
     "CreateCustomProduct": "0a6c97832f2f7ca26db25bd296a36285db0f4401fc988a1043deb788e982ac6e",
-    "OperationReceipt": "e2f4ddb8769156e17a0ee843753aa20f29e7564a3a9c06bd63e556aadaaf9ecd",
+    "OperationReceipt": "028b55d39c7bbdb21b26abb67861238fa99f4be6e606782690b285235edd3cb0",
     "ImportBatch": "eea7e5c6467ad9ecdb4f3ebf850cbca114764b5d815da8491d0b30a66cb44f74",
     "ImportLine": "1176f8f63ae9b2db386f0613a9424292c78fa6dbaa00bb20c7f611cc9232f32a",
     "ImportReceipt": "79547d1f80c8d93f7ab0ae8ec23c4a8f62006ce2fe348071a587a76b332a2d67",

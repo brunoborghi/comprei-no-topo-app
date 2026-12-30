@@ -9,6 +9,7 @@ final class AssetDestinations {
     required this.compose,
     required this.details,
     required this.amend,
+    this.planStatement,
   });
 
   final Future<void> Function(
@@ -30,4 +31,8 @@ final class AssetDestinations {
 
   /// Corrigir e excluir uma movimentação do livro, para o rodapé do detalhe.
   final Widget Function({required String transactionId}) amend;
+
+  /// Extrato da previdência em PDF. Nulo onde o fluxo não existe, como no
+  /// catálogo.
+  final Future<void> Function(BuildContext)? planStatement;
 }

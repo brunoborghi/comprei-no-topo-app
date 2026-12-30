@@ -23,6 +23,9 @@ enum FileDelivery { delivered, dismissed, unconfirmed }
 abstract interface class TransferFiles {
   /// A dismissed chooser returns Success(null).
   Future<Result<ImportSource?>> select();
+
+  /// O extrato em PDF. Fechar o seletor também devolve Success(null).
+  Future<Result<ImportSource?>> selectPdf();
   Future<Result<FileDelivery>> share(TransferDocument document);
   Future<Result<FileDelivery>> save(TransferDocument document);
 }

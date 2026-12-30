@@ -22,6 +22,8 @@ import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.da
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/plan_revert_bloc.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/plan_statement_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_tax_report.dart';
@@ -113,6 +115,8 @@ Future<void> configureDependencies() async {
 abstract final class ScreenFactory {
   static AiAnalystBloc aiAnalystBloc() => getIt<AiAnalystBloc>();
   static SmartImportBloc smartImportBloc() => getIt<SmartImportBloc>();
+  static PlanStatementBloc planStatementBloc() => getIt<PlanStatementBloc>();
+  static PlanRevertBloc planRevertBloc() => getIt<PlanRevertBloc>();
   static FileExportBloc fileExportBloc() => getIt<FileExportBloc>();
   static LoadMarketCandles? loadMarketCandles() =>
       getIt.isRegistered<LoadMarketCandles>()
