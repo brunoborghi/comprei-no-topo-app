@@ -23,6 +23,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/transaction_correction.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_cost.dart';
 import 'package:dio/dio.dart';
@@ -69,6 +70,12 @@ abstract interface class PortfolioApiDataSource {
   });
   Future<PortfolioTransactionEntity> addTransaction(
     PortfolioTransactionEntity transaction, {
+    int? expectedRevision,
+  });
+  Future<void> updateTransaction(
+    String transactionId,
+    TransactionCorrection correction, {
+    required String ownerId,
     int? expectedRevision,
   });
   Future<void> deleteTransaction(
@@ -329,6 +336,28 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       throw const FormatException('Identidade da transação não confirmada.');
     }
     return recorded;
+  }
+
+  @override
+  Future<void> updateTransaction(
+    String transactionId,
+    TransactionCorrection correction, {
+    required String ownerId,
+    int? expectedRevision,
+  }) async {
+    final path =
+        '/api/v1/portfolio/transactions/${Uri.encodeComponent(transactionId)}';
+    await _operations.write(
+      ownerId,
+      'edit',
+      (options) => _dio.put<Map<String, dynamic>>(
+        path,
+        data: correction.toContract(),
+        options: options,
+      ),
+      subject: transactionId,
+      expectedRevision: expectedRevision,
+    );
   }
 
   @override

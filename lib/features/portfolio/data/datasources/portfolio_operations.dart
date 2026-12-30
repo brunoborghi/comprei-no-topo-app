@@ -108,7 +108,7 @@ final class PortfolioOperations {
         return data;
       } on DioException catch (error) {
         final status = error.response?.statusCode;
-        if (const [400, 401, 403, 404, 422].contains(status) ||
+        if (const [400, 401, 403, 404, 422, 428].contains(status) ||
             (status == 409 &&
                 error.response?.data is Map &&
                 error.response?.data['code'] == 'portfolio_conflict')) {
@@ -240,7 +240,7 @@ final class PortfolioOperations {
     final expected = pending['revision'] as int?;
     final subject = pending['transactionId'];
     final matches = switch (pending['action']) {
-      'add' => ids.contains(subject),
+      'add' || 'edit' => ids.contains(subject),
       'delete' => !ids.contains(subject),
       'custom-product' => products.contains(subject),
       'valuation' => tickers.contains(subject),

@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_amendment.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -313,6 +314,10 @@ class _Book extends Cubit<PortfolioState>
       pending.copyWith(transactionStatus: PortfolioTransactionStatus.confirmed),
     );
   }
+
+  /// Esta área só registra: corrigir e excluir ficam no Extrato e no Raio-X.
+  @override
+  void amend(TransactionAmendment amendment) {}
 
   @override
   String newAttemptId() => 'catalogo-${_attempts++}';

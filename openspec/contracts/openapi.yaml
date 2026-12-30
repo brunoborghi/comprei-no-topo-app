@@ -1203,6 +1203,46 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
 
   /api/v1/portfolio/transactions/{id}:
+    put:
+      operationId: editPortfolioTransactionV1
+      x-policy: AllowlistedInvestor
+      tags: [Carteira]
+      summary: Corrige uma movimentação registrada à mão, com o mesmo ID e em uma só revisão
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { in: header, name: X-Expected-Revision, required: true, schema: { type: integer, minimum: 0 } }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EditTransactionRequest' }
+      responses:
+        '200':
+          description: Correção confirmada ou recibo da repetição
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transaction: { type: object }
+                  consolidatedAssetsCount: { type: integer }
+                  updatedAt: { type: string, format: date-time }
+                  receipt: { $ref: '#/components/schemas/OperationReceipt' }
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '409': { description: Revisão incompatível. Atualize a carteira e confira de novo. }
+        '410': { description: Chave expirada }
+        '422':
+          $ref: '#/components/responses/TransactionRefused'
+        '428': { description: Faltam os cabeçalhos de escrita versionada }
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
     delete:
       operationId: deletePortfolioTransactionV1
       tags: [Carteira]
@@ -1230,6 +1270,8 @@ paths:
                   updatedAt: { type: string, format: date-time }
                   receipt: { $ref: '#/components/schemas/OperationReceipt' }
         '410': { description: Chave expirada }
+        '422':
+          $ref: '#/components/responses/TransactionRefused'
         '404':
           $ref: '#/components/responses/ErrorResponse'
 
@@ -1681,7 +1723,39 @@ components:
             properties:
               error: { type: string }
 
+    TransactionRefused:
+      description: O livro recusa a mudança. O app traduz code e reason e não mostra error.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, error]
+            properties:
+              code:
+                type: string
+                enum: [transaction_locked, position_oversold, plan_units, amortization_unmatched, conversion_broken, product_missing]
+              reason:
+                type: [string, 'null']
+                description: Só em transaction_locked
+                enum: [plan_statement, plan_pending, imported, conversion, null]
+              error: { type: string }
+
   schemas:
+    EditTransactionRequest:
+      type: object
+      description: Os sete campos vão sempre. Um campo desconhecido é recusado com 400.
+      additionalProperties: false
+      required: [date, type, quantity, unitPrice, totalBrl, feesBrl, notes]
+      properties:
+        date: { type: string, format: date }
+        type:
+          type: string
+          enum: [Compra, Venda, Aporte, Retirada, Dividendo, Rendimento, JCP, Taxa/Corretagem, Desdobramento, Grupamento, Bonificação, Amortização]
+        quantity: { type: [number, 'null'], minimum: 0 }
+        unitPrice: { type: [number, 'null'], minimum: 0, x-unit: moeda da movimentação }
+        totalBrl: { type: number, minimum: 0, x-unit: BRL }
+        feesBrl: { type: number, minimum: 0, x-unit: BRL }
+        notes: { type: string }
     FireReference:
       type: [object, 'null']
       properties:
@@ -3258,7 +3332,7 @@ components:
       required: [operationId, action, status, recordedAt, expiresAt]
       properties:
         operationId: { type: string }
-        action: { type: string, enum: [add, delete, cancel, custom-product, import, reconcile, valuation] }
+        action: { type: string, enum: [add, edit, delete, cancel, custom-product, import, reconcile, valuation] }
         status: { type: string, enum: [confirmed, cancelled] }
         transactionId: { type: [string, 'null'] }
         revision: { type: [integer, 'null'] }

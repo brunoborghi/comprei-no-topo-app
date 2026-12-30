@@ -3,8 +3,10 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widge
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_candles.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/transaction_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_amendment.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
@@ -29,6 +31,7 @@ class AppPortfolioScope extends MultiProvider {
              value: const AssetDestinations(
                compose: QuickComposerSheet.show,
                details: SecurityRaioXPane.new,
+               amend: TransactionActions.new,
              ),
            ),
            Provider<AssetAnalysisBuilder>.value(value: AiAssetAnalysisCard.new),
@@ -188,5 +191,12 @@ final class _Entries implements PortfolioEntries {
       return;
     }
     _bloc.add(PortfolioTransactionRecorded(draft));
+  }
+
+  @override
+  void amend(TransactionAmendment amendment) {
+    if (amendment.originOwnerId == _bloc.state.ownerId) {
+      _bloc.add(PortfolioTransactionAmended(amendment));
+    }
   }
 }

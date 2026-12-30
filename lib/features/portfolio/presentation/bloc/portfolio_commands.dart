@@ -1,4 +1,6 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_amendment.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
@@ -11,6 +13,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'portfolio_quotes.dart';
+import 'portfolio_reader.dart';
 import 'portfolio_session.dart';
 
 String portfolioDayInBrasilia(DateTime instant) => instant
@@ -65,6 +68,7 @@ final class PortfolioCommands {
       }
       if (session.unresolvedOwners.contains(owner) &&
           event is! PortfolioTransactionRecorded &&
+          event is! PortfolioTransactionAmended &&
           event is! PortfolioClassTargetsSaved) {
         emit(
           session.state.copyWith(
@@ -76,6 +80,10 @@ final class PortfolioCommands {
       await switch (event) {
         PortfolioTransactionRecorded() => _onTransactionRecorded(
           event.draft,
+          emit,
+        ),
+        PortfolioTransactionAmended() => _onTransactionAmended(
+          event.amendment,
           emit,
         ),
         PortfolioUndoLastTransactionRequested() => _onUndoLastTransaction(
@@ -299,6 +307,116 @@ final class PortfolioCommands {
             transactionStatus: PortfolioTransactionStatus.uncertain,
             transactionError:
                 'Atualize e confira o extrato antes de registrar novamente.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _onTransactionAmended(
+    TransactionAmendment event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final owner = session.state.ownerId;
+    final epoch = session.epoch;
+    final attempt = event.attemptId;
+    final seen = _attemptIds.putIfAbsent(owner, () => <String>{});
+    if (event.originOwnerId != owner ||
+        !session.state.isAuthenticated ||
+        session.activeOwners.contains(owner) ||
+        !seen.add(attempt)) {
+      return;
+    }
+    void refuse(String message, {bool uncertain = false, bool stale = false}) {
+      if (uncertain) session.unresolvedOwners.add(owner);
+      if (epoch != session.epoch || emit.isDone) return;
+      emit(
+        session.state.copyWith(
+          transactionAttemptId: attempt,
+          transactionStatus: uncertain
+              ? PortfolioTransactionStatus.uncertain
+              : PortfolioTransactionStatus.rejected,
+          transactionError: message,
+          readFailed: session.state.readFailed || stale,
+        ),
+      );
+    }
+
+    if (session.unresolvedOwners.contains(owner) ||
+        session.state.readFailed ||
+        session.state.summary == null) {
+      return refuse(CntFailureCopy.uncertainAmendment, uncertain: true);
+    }
+    if (event.expectedRevision != session.state.snapshot.revision) {
+      return refuse(CntFailureCopy.changed);
+    }
+    session.activeOwners.add(owner);
+    emit(
+      session.state.copyWith(
+        transactionAttemptId: attempt,
+        transactionStatus: PortfolioTransactionStatus.pending,
+        clearTransactionError: true,
+        clearUndo: true,
+        clearFeedback: true,
+      ),
+    );
+    try {
+      final result = await _portfolioRepository.amendTransaction(
+        ownerId: owner,
+        transactionId: event.transactionId,
+        correction: event.correction,
+        expectedRevision: event.expectedRevision,
+      );
+      result.fold(
+        onSuccess: (confirmed) {
+          if (epoch != session.epoch || emit.isDone) {
+            session.unresolvedOwners.add(owner);
+            return;
+          }
+          session.writeVersion++;
+          final book = confirmed == null
+              ? null
+              : quotes.apply(confirmed, session.state.liveQuotes);
+          emit(
+            session.state.copyWith(
+              status: book == null
+                  ? PortfolioLoadStatus.failure
+                  : PortfolioLoadStatus.ready,
+              readFailed: book == null,
+              snapshot: book,
+              summary: book == null
+                  ? null
+                  : _valuationService.computeSummary(book),
+              transactionStatus: PortfolioTransactionStatus.confirmed,
+              feedbackMessage: amendedMessage(
+                event.correction == null ? 'delete' : 'edit',
+              ),
+              clearTransactionError: true,
+              clearError: true,
+            ),
+          );
+        },
+        onFailure: (failure) {
+          final status = failure is ServerFailure ? failure.statusCode : null;
+          refuse(
+            failure.message,
+            uncertain: status == null,
+            // The book on screen is not the one on the server.
+            stale: const [404, 409, 428].contains(status),
+          );
+        },
+      );
+    } catch (_) {
+      refuse(CntFailureCopy.uncertainAmendment, uncertain: true);
+    } finally {
+      session.activeOwners.remove(owner);
+      if (epoch != session.epoch &&
+          session.state.ownerId == owner &&
+          !emit.isDone) {
+        emit(
+          session.state.copyWith(
+            transactionStatus: PortfolioTransactionStatus.uncertain,
+            transactionError: CntFailureCopy.uncertainAmendment,
           ),
         );
       }

@@ -46,6 +46,7 @@ class _Movements extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, tx, index) => CntDataRow(
                 divider: index < transactions.length - 1,
+                onTap: () => showTransactionDetail(context, tx),
                 child: CntRecord(
                   title: Wrap(
                     spacing: CntSpace.x2,

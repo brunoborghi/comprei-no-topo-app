@@ -25,6 +25,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -179,6 +180,24 @@ class _DividendsSampleState extends State<DividendsSample> {
     providers: [
       Provider<PortfolioFeed>.value(value: PortfolioFeed(_portfolio)),
       Provider<PortfolioRefresh>.value(value: const _NoRefresh()),
+      Provider<AssetDestinations>.value(
+        value: AssetDestinations(
+          compose: (
+            _, {
+            required initialTicker,
+            required initialAssetClass,
+          }) async {},
+          details: ({
+            required asset,
+            required marketOnly,
+            required embedInDrawer,
+            required showBackHeader,
+            required onAlert,
+            required onChart,
+          }) => const SizedBox.shrink(),
+          amend: ({required transactionId}) => const SizedBox.shrink(),
+        ),
+      ),
     ],
     child: PortfolioEntryActions(
       compose: (_) {},

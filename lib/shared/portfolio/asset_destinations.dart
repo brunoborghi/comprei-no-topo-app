@@ -5,7 +5,11 @@ import 'package:flutter/widgets.dart';
 /// The caller owns the route and its back stack. The app supplies the
 /// transaction sheet and the asset pane without exposing their internals.
 final class AssetDestinations {
-  const AssetDestinations({required this.compose, required this.details});
+  const AssetDestinations({
+    required this.compose,
+    required this.details,
+    required this.amend,
+  });
 
   final Future<void> Function(
     BuildContext, {
@@ -23,4 +27,7 @@ final class AssetDestinations {
     required VoidCallback onChart,
   })
   details;
+
+  /// Corrigir e excluir uma movimentação do livro, para o rodapé do detalhe.
+  final Widget Function({required String transactionId}) amend;
 }

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_amendment.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -40,6 +41,15 @@ final class PortfolioTransactionRecorded extends PortfolioCommand {
 
   @override
   List<Object?> get props => [draft];
+}
+
+/// Corrects or removes a transaction recorded before.
+final class PortfolioTransactionAmended extends PortfolioCommand {
+  const PortfolioTransactionAmended(this.amendment);
+  final TransactionAmendment amendment;
+
+  @override
+  List<Object?> get props => [amendment];
 }
 
 final class PortfolioUndoLastTransactionRequested extends PortfolioCommand {
