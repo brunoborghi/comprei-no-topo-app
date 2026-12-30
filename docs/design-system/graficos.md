@@ -189,17 +189,17 @@ Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [ass
 | | |
 |---|---|
 | Barras | Empilhadas por classe, na ordem da tabela, com vão de 2 px. Raio 4 só no topo da pilha |
-| Previsto | Mesma cor, com hachura a 45°. Fica acima do recebido na pilha |
+| A receber | Mesma cor, com hachura a 45°. Fica acima do recebido na pilha |
 | Mês atual | Rótulo do eixo em `textPrimary` de peso 600 |
 | Média | Linha tracejada 3-3 em `textTertiary` com o rótulo "Média R$ 1.240" à direita |
-| Leitura | Total do mês em foco, recebido e previsto separados |
+| Leitura | Total do mês em foco, recebido e a receber separados. Se houver estimativa na soma, ela se chama "Previsto" |
 | Toque | Abre o Extrato do mês. O tooltip avisa |
 | Foco | As outras barras vão a 35%. Uma marca de 2 px sob a barra em foco |
 | Antes | Previsto em cinza, gradiente para branco, faixa em gradiente na seleção |
 
 ### 3.5 Proventos por ano (`CntAnnualDividendsChart`)
 
-Barras simples em `primary`, valor no topo de cada barra (são poucas). O ano corrente tem a parte recebida cheia e a parte prevista hachurada. Sobre cada barra, a partir da segunda, um `CntDelta` na variante `inline` com o crescimento sobre o ano anterior.
+Barras simples em `primary`, valor no topo de cada barra (são poucas). O ano corrente tem a parte recebida cheia e a parte a receber hachurada. Sobre cada barra, a partir da segunda, um `CntDelta` na variante `inline` com o crescimento sobre o ano anterior.
 
 ### 3.6 Comparativo mensal (`CntMonthlyComparisonBarChart`)
 
@@ -266,7 +266,7 @@ Barra única de 100%, altura 12, raio `pill`, vão de 2 px, na ordem das classes
 
 | | |
 |---|---|
-| Desenho | Uma linha por classe. Eixo central na meta. O nome da medida é "Desvio da meta": a tela passa o título, porque o padrão do componente ainda diz "Distância da meta por classe". Barra para a direita quando a classe está acima da meta, para a esquerda quando está abaixo |
+| Desenho | Uma linha por classe. Eixo central na meta. O nome da medida é "Desvio da meta": o título padrão é "Desvio da meta por classe", e a coluna da tabela de dados, "Desvio". Barra para a direita quando a classe está acima da meta, para a esquerda quando está abaixo |
 | Cor | Escala `diverging`: violeta acima, turquesa abaixo. Estar acima ou abaixo não é bom nem ruim, então não se usa verde e rosa |
 | Tolerância | Faixa central em `elevated` com a margem aceita (padrão de 2 p.p.). Barra dentro da faixa fica em `textTertiary` e a classe recebe "Na meta" |
 | Rótulos | À esquerda, a classe com seu ponto de cor. Na ponta da barra, o desvio em p.p. À direita, atual e meta ("18% de 25%") |
@@ -299,7 +299,7 @@ Base do mapa de proventos e de qualquer grade de intensidade.
 | Desenho | Linhas (ativos) por colunas (meses). Célula de raio `tag`, vão de 2 px, altura mínima de 44 no toque e 32 no computador |
 | Cor | Escala `sequential` em sete passos. Célula sem valor em `elevated` com "—". Texto por contraste |
 | Escala | Geral (todas as células na mesma escala) ou por linha (cada ativo na sua). A legenda diz qual está valendo |
-| Previsto | Célula com hachura, no passo de cor do valor previsto |
+| A receber | Célula com hachura, no passo de cor do valor a receber |
 | Totais | Coluna final com o total da linha e linha final com o total do mês, em `bodyStrong`, sem cor |
 | Foco | Contorno `primary` na célula, cabeçalhos da linha e da coluna em `textPrimary` |
 | Mês atual | Cabeçalho da coluna em peso 600 e um traço de 2 px em `primary` sob ele |
@@ -334,7 +334,7 @@ Barras flutuantes que partem de onde a anterior terminou: início, parcelas que 
 
 ### 4.9 CntMonthStrip
 
-Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses abaixo, que mostram em que meses algo acontece. Célula cheia na cor do item quando houve pagamento, hachurada quando está previsto, `elevated` quando não. Substitui `_calendar` (`dividend_payers_card.dart:586`). Leitura para o leitor de tela: "Paga em março, junho, setembro e dezembro".
+Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses abaixo, que mostram em que meses algo acontece. Célula cheia na cor do item quando houve pagamento, hachurada quando está a receber, `elevated` quando não. Substitui `_calendar` (`dividend_payers_card.dart:586`). Leitura para o leitor de tela: "Paga em março, junho, setembro e dezembro". Com meses a receber: "Paga em março. A receber em setembro".
 
 ### 4.10 CntTreemap
 
@@ -423,7 +423,7 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 
 | | |
 |---|---|
-| Desenho | Cinco barras, uma por ano, de proventos por ação. Largura máxima de 40, raio 4 no topo, `primary`. O ano corrente é cheio até o recebido e hachurado no previsto |
+| Desenho | Cinco barras, uma por ano, de proventos por ação. Largura máxima de 40, raio 4 no topo, `primary`. O ano corrente é cheio até o recebido e hachurado no que falta receber |
 | Rótulos | Valor por ação sobre a barra; ano abaixo |
 | Ao lado | `CntMetric` de DY, **YoC** e crescimento ao ano. O YoC só com posição e preço médio conhecido |
 | Frase | "Proventos por ação cresceram 8% ao ano em 5 anos." O ano corrente não entra no crescimento |

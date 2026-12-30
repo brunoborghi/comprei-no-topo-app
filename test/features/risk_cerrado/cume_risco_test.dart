@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_correlation_matrix.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
@@ -12,6 +13,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -94,6 +96,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Classe ou ativo'), findsOneWidget);
     });
+
+    for (final (width, dark) in [(2560.0, true), (2560.0, false)]) {
+      testWidgets(
+        '$width: a linha acompanha o card que cresce depois · escuro=$dark',
+        (tester) async {
+          await showCume(tester, const CatalogRiskPage(), (
+            width: width,
+            scale: 1,
+            dark: dark,
+            masked: false,
+          ), height: 4000);
+          // Em etapas: os cards passam pela espera antes de ter o conteúdo.
+          for (var step = 0; step < 4; step++) {
+            await tester.pump(const Duration(milliseconds: 600));
+            expect(tester.takeException(), isNull, reason: 'Etapa $step');
+          }
+          final correlation = _card(tester, 'Correlação entre classes');
+          expect(
+            tester.getRect(find.byType(CntCorrelationMatrix)).bottom,
+            lessThan(correlation.bottom),
+          );
+          expect(
+            _card(tester, 'Desvio da meta').bottom,
+            closeTo(correlation.bottom, .5),
+          );
+        },
+      );
+    }
 
     for (final width in [1440.0, 1920.0]) {
       testWidgets('$width: a correlação divide a linha com as amostras', (
@@ -339,6 +369,149 @@ void main() {
       expect(find.text('Importar notas locais'), findsNothing);
       expect(find.text('Salvo'), findsOneWidget);
     });
+  });
+
+  group('Ações das notas', () {
+    Finder within(Type type, String text) =>
+        find.descendant(of: find.byType(type), matching: find.text(text));
+    final cancel = find.text('Cancelar edição');
+    final save = find.text('Salvar notas');
+
+    Future<void> edit(WidgetTester tester, double score) async {
+      final note = tester.widget<CntSliderField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('ITSA4')),
+          matching: find.byType(CntSliderField),
+        ),
+      );
+      note.onChangeEnd!(score);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (width, scale) in [
+      (390.0, 1.0),
+      (390.0, 2.0),
+      (768.0, 1.0),
+      (1440.0, 1.0),
+      (2560.0, 1.0),
+    ]) {
+      testWidgets('presas ao pé só durante a edição · $width, texto $scale', (
+        tester,
+      ) async {
+        await showCume(tester, const CatalogRiskPage(), (
+          width: width,
+          scale: scale,
+          dark: true,
+          masked: false,
+        ), height: 700);
+        await _open(tester, 'Notas por ativo');
+        expect(cancel, findsNothing);
+        expect(save, findsNothing);
+        await edit(tester, 7);
+        // Fora do card e da rolagem.
+        expect(within(CntSectionCard, 'Salvar notas'), findsNothing);
+        expect(within(CntSectionCard, 'Cancelar edição'), findsNothing);
+        expect(
+          within(CntSectionCard, 'Redefinir notas para 5'),
+          findsOneWidget,
+        );
+        final at = tester.getRect(save);
+        expect(at.bottom, lessThanOrEqualTo(700));
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(save), at);
+        await tapTab(tester, find.text('Risco'));
+        await tester.pumpAndSettle();
+        expect(save, findsNothing);
+        await tapTab(tester, find.text('Notas por ativo'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(cancel);
+        await tester.tap(cancel);
+        await tester.pumpAndSettle();
+        expect(save, findsNothing);
+        await edit(tester, 7);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(save, findsNothing);
+        expect(find.text('Salvo'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('o Tab chega às ações e o Enter salva', (tester) async {
+      await showCume(tester, const CatalogRiskPage(), _at(1440), height: 700);
+      await _open(tester, 'Notas por ativo');
+      await edit(tester, 7);
+      bool on(String label) =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<CntButton>()
+              ?.label ==
+          label;
+
+      Future<void> reach(String label) async {
+        for (var i = 0; i < 60 && !on(label); i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(on(label), isTrue, reason: label);
+      }
+
+      await reach('Cancelar edição');
+      await reach('Salvar notas');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Salvo'), findsOneWidget);
+    });
+
+    for (final width in [390.0, 1440.0]) {
+      testWidgets('metas e notas em edição: as duas ações · $width', (
+        tester,
+      ) async {
+        await showCume(
+          tester,
+          const CatalogRiskPage(),
+          _at(width),
+          height: 900,
+        );
+        await _open(tester, 'Metas');
+        final field = find.descendant(
+          of: find.byKey(const ValueKey(AssetClass.fiis)),
+          matching: find.byType(EditableText),
+        );
+        await tester.ensureVisible(field);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, '21');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        final goals = find.text('Salvar metas');
+        expect(goals, findsOneWidget);
+        // A edição das metas não abre o rodapé das notas.
+        await tapTab(tester, find.text('Notas por ativo'));
+        await tester.pumpAndSettle();
+        expect(goals, findsNothing);
+        await edit(tester, 7);
+        expect(goals, findsOneWidget);
+        expect(cancel, findsNWidgets(2));
+        final notesAt = tester.getRect(save), goalsAt = tester.getRect(goals);
+        expect(notesAt.bottom, lessThan(goalsAt.top));
+        expect(notesAt.bottom, lessThanOrEqualTo(900));
+        // Na outra aba, a ordem se inverte.
+        await tapTab(tester, find.text('Metas').first);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(goals).bottom,
+          lessThan(tester.getRect(save).top),
+        );
+        // Cancelar uma não mexe na outra.
+        await tester.ensureVisible(cancel.last);
+        await tester.pumpAndSettle();
+        await tester.tap(cancel.last);
+        await tester.pumpAndSettle();
+        expect(save, findsNothing);
+        expect(goals, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('Simulação: o patrimônio vem antes da perda, com o percentual', (

@@ -172,7 +172,7 @@ final lensBStories = <CatalogStory>[
     'CntDividendLadder',
     StoryFamily.charts,
     'Proventos por ação nos últimos cinco anos e quanto eles rendem.\n'
-        'O ano corrente tem o previsto hachurado e fica fora do crescimento.',
+        'O ano corrente tem hachura no que falta receber e fica fora do crescimento.',
     (_) => [
       (
         'Na carteira, com o ano corrente',

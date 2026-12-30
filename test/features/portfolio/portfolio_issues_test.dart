@@ -318,6 +318,7 @@ void main() {
   testWidgets('Privacidade mantém a estrutura e não expõe valores', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     SharedPreferences.setMockInitialValues({
       'comprei_no_topo_privacy_masked': true,
     });
@@ -353,16 +354,29 @@ void main() {
     expect(find.byType(IssuesView), findsOneWidget);
     expect(find.text('A conferir'), findsOneWidget);
     expect(find.textContaining('TEST3'), findsOneWidget);
-    // O histórico, aberto, continua sem valores.
+    // O histórico, aberto, mostra os percentuais e nenhum dinheiro.
     final history = find.text('Histórico de rentabilidade');
     await tester.ensureVisible(history);
     await tester.tap(history);
     await tester.pumpAndSettle();
-    expect(find.text('Metodologia'), findsNothing);
-    expect(
-      find.textContaining(RegExp(r'R\$\s*[−+]?\d'), findRichText: true),
-      findsNothing,
+    expect(find.text('Rentabilidade oculta'), findsNothing);
+    expect(find.text('Metodologia'), findsOneWidget);
+    expect(find.text('dez/2026'), findsOneWidget);
+    // Rentabilidade em `CntDelta` e acumulado em texto.
+    expect(find.text('0,00%', findRichText: true), findsNWidgets(2));
+    await tester.tap(find.text('dez/2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalhes do cálculo'), findsOneWidget);
+    final row = find.bySemanticsLabel(RegExp('^dez/2026, Rentabilidade 0,00%'));
+    expect(row, findsOneWidget);
+    // Dinheiro, em qualquer das duas moedas, e quantidade de papéis.
+    final secret = RegExp(
+      r'R\$|US\$|\d\s+(reais|dólares|cotas?|unidades?|ações|papéis)',
+      caseSensitive: false,
     );
+    expect(find.textContaining(secret, findRichText: true), findsNothing);
+    expect(find.bySemanticsLabel(secret), findsNothing);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 }

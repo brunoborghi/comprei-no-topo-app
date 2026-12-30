@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';

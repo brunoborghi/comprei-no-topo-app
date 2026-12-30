@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -77,6 +78,28 @@ void main() {
         }
       },
     );
+  }
+
+  for (final width in [1440.0, 1920.0, 2560.0]) {
+    testWidgets('os preços da carteira têm o mesmo tamanho · $width', (
+      tester,
+    ) async {
+      await open(tester, MercadoState.ready, at(width));
+      final prices = find.descendant(
+        of: find.byKey(_watchlist),
+        matching: find.byType(CntRollingNumber),
+      );
+      expect(prices, findsNWidgets(6));
+      final heights = {
+        for (final element in prices.evaluate())
+          tester
+              .getRect(find.byElementPredicate((e) => e == element))
+              .height
+              .toStringAsFixed(2),
+      };
+      expect(heights, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final state in MercadoState.values) {

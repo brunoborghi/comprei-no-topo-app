@@ -126,7 +126,7 @@ class CntHeatGrid extends StatelessWidget {
       ? 'sem valor'
       : [
           if (value.value != 0) CntFormat.brl(value.value),
-          if (value.expected > 0) 'previsto ${CntFormat.brl(value.expected)}',
+          if (value.expected > 0) 'a receber ${CntFormat.brl(value.expected)}',
         ].join(', ');
 
   @override
@@ -444,7 +444,7 @@ class CntHeatGrid extends StatelessWidget {
                   CntLegend(
                     items: [
                       CntLegendItem(
-                        label: 'Previsto',
+                        label: 'A receber',
                         color: c.primary,
                         mark: CntLegendMark.square,
                         hatched: true,
@@ -453,7 +453,7 @@ class CntHeatGrid extends StatelessWidget {
                   ),
                 if (partial)
                   Text(
-                    '* Ainda há previsto',
+                    '* Ainda há a receber',
                     style: caption.copyWith(color: c.textSecondary),
                   ),
               ],
@@ -490,8 +490,8 @@ class CntHeatGrid extends StatelessWidget {
         if (!masked && value != null && value.expected > 0)
           CntBadge(
             value.forecast
-                ? 'Previsto'
-                : 'Previsto ${CntFormat.brl(value.expected)}',
+                ? 'A receber'
+                : 'A receber ${CntFormat.brl(value.expected)}',
           ),
       ],
     );

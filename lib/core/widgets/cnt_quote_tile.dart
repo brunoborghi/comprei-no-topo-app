@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -27,7 +29,8 @@ class CntQuoteTile extends StatelessWidget {
     this.onTap,
   }) : _layout = _QuoteLayout.tile;
 
-  /// Linha de lista.
+  /// Linha de lista. O preço fica no tamanho do papel de texto, e o nome cede o
+  /// espaço que faltar.
   const CntQuoteTile.row({
     super.key,
     required this.label,
@@ -60,6 +63,9 @@ class CntQuoteTile extends StatelessWidget {
        freshness = null;
 
   static const minWidth = 168.0;
+
+  /// O que a linha guarda para o código antes de um preço extremo encolher.
+  static const _labelMin = CntSpace.x16;
 
   final String label;
   final String? name;
@@ -245,27 +251,40 @@ class CntQuoteTile extends StatelessWidget {
           color: selected ? context.cnt.primarySoft : null,
           radius: CntRadius.controls,
         ),
-        child: Row(
-          spacing: CntSpace.x3,
-          children: [
-            Expanded(
-              flex: 3,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [_names(context), ?freshness],
-              ),
-            ),
-            ?_spark,
-            Expanded(
-              flex: 2,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [_price(context), ?move],
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final spark = _spark;
+            final reserved =
+                MediaQuery.textScalerOf(context).scale(_labelMin) +
+                CntSpace.x3 +
+                (spark == null
+                    ? 0
+                    : CntSparklineSize.table.width + CntSpace.x3);
+            return Row(
+              spacing: CntSpace.x3,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [_names(context), ?freshness],
+                  ),
+                ),
+                ?spark,
+                // Sem fração fixa: o preço mede o que precisa.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: math.max(0, box.maxWidth - reserved),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [_price(context), ?move],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
       CntRadius.controls,

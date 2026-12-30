@@ -38,8 +38,8 @@ Ordenado pelo número de ondas. Pedidos do mesmo tipo no mesmo componente estão
 | 11 | `CntPageScaffold`: rodapé preso opcional (RI-27) | Não existe | 7 | Risco e metas: soma das metas (7.6) e ações das notas (RI-18) **Rodapé e soma das metas fechados em 15b.4. As ações das notas seguem no cabeçalho.** |
 | 12 | `CntPageScaffold`: `aside` antes de `body` ao empilhar | `aside` vem sempre depois. `PanoramaSplit` faz a regra na tela | 9 | Panorama: taxas, totais do fluxo e tabela do Focus |
 | 13 | `CntCorrelationMatrix` | A frase (`_board`) aparecer só com `CntReadings` quando não há célula em foco (RI-12); função pública para a largura da grade | 7 | Risco e metas (7.5) **Frase fechada em 15b.3. A largura pública segue aberta.** |
-| 14 | `CntDriftChart` | Título padrão e coluna "Diferença" passarem a "Desvio" (V-02) | 7 | Risco e metas |
-| 15 | `cnt_analytical_charts.dart`, `cnt_badge.dart`, `cnt_dividend_ladder.dart`, `cnt_heat_grid.dart` | "Anunciado" e "Previsto" passarem a "A receber" (V-01), com imagens novas | 6 | Proventos: a barra diz "Previsto" e os cartões dizem "A receber" |
+| 14 | `CntDriftChart` | Título padrão e coluna "Diferença" passarem a "Desvio" (V-02) | 7 | Risco e metas **Fechado em 16-f.** |
+| 15 | `cnt_analytical_charts.dart`, `cnt_badge.dart`, `cnt_dividend_ladder.dart`, `cnt_heat_grid.dart` | "Anunciado" e "Previsto" passarem a "A receber" (V-01), com imagens novas | 6 | Proventos: a barra diz "Previsto" e os cartões dizem "A receber" **Fechado em 16-f.** |
 | 16 | `CntInvestorFlowChart` | Um nome e um formato só (ME-31); expor as cores das séries (`_ordered` é privada) | 9 | Panorama, Fluxo B3 |
 | 17 | `CntSectionCard.subtitle` | Limite de leitura. O Panorama usa `MarketSourceLine` | 9 | Panorama |
 | 18 | `CntDialog` | Cabeçalho e ações presos, e largura que muda com o conteúdo (AT-34) | 5 | Registro continua em `Dialog` |
@@ -119,7 +119,7 @@ Uma linha por escolha feita sem decisão escrita, ou que desvia de uma decisão.
 | 7 | Correlação: par com as amostras em 1440 e 1920, três blocos em 2560. Limite entre lista e grade conta uma coluna a menos | Regra anterior |
 | 7 | Amostras abertas e em páginas ao lado da correlação. Sozinhas, fechadas | Sempre fechadas |
 | 7 | Soma das metas é região viva no fim do card | Rodapé preso (D4), que depende de `lib/core` **Fechado em 15b.4: rodapé preso durante a edição.** |
-| 7 | "Cancelar" e "Salvar notas" ficaram no cabeçalho | Rodapé (RI-18), que pede `MODIFIED` |
+| 7 | "Cancelar" e "Salvar notas" ficaram no cabeçalho | Rodapé (RI-18), que pede `MODIFIED` **Fechado na onda 16: rodapé preso durante a edição (`onda-16-g.md`).** |
 | 7 | Um título para falha de leitura e de gravação das notas | Dois títulos, com o estado separando |
 | 8 | Altura mínima das velas é 460 também com RSI ou MACD. Era 540 | 540 com indicadores. M-05 não distingue **R-09: 540 com indicadores.** |
 | 8 | "Brasil no exterior" passa de quatro colunas para quantas couberem. Há mais consultas | Manter quatro |
@@ -210,12 +210,12 @@ O arquivo vem do achado quando ele cita. Onde está "busca", o achado não cita 
 | PE-13 | 6 | Aberta. O estado não guarda a hora da leitura **Fechada em 15b.8.** |
 | D6, lista fechada de Origem e Situação | 6 | Aberta. O contrato declara texto livre |
 | D9, mês preso no Extrato | 6 | Aberta. A recomendação é não prender agora |
-| V-01 no núcleo | 6 | Em parte. Os cartões dizem "A receber". Gráficos e grade de `lib/core` dizem "Anunciado" e "Previsto" |
+| V-01 no núcleo | 6 | Em parte. Os cartões dizem "A receber". Gráficos e grade de `lib/core` dizem "Anunciado" e "Previsto" **Fechado em 16-f.** |
 | 7.5 | 7 | Metade. O nome mudou. A frase da Correlação depende de `lib/core` (RI-12) **Fechada em 15b.3.** |
 | 7.6 | 7 | Metade. Falta o rodapé preso para a soma das metas (RI-27, D4) **Fechada em 15b.4.** |
-| RI-18 | 7 | Aberta. Depende de `MODIFIED` e do rodapé preso **O rodapé já existe. As ações continuam no cabeçalho, e a especificação descreve isso. Ver `onda-16-b.md`.** |
+| RI-18 | 7 | Aberta. Depende de `MODIFIED` e do rodapé preso **Fechado na onda 16: ações no rodapé e `MODIFIED` escrito. Ver `onda-16-g.md`.** |
 | D7, "Metas salvas" | 7 | Aberta. O texto vem de `portfolio_commands.dart` **Fechada em 15b.11.** |
-| ME-09 | 8 | Em parte. A coluna cresceu. Preço longo em 1440 ainda sai menor |
+| ME-09 | 8 | Em parte. A coluna cresceu. Preço longo em 1440 ainda sai menor **Fechado na onda 16: ver `onda-16-g.md`.** |
 | ME-11 | 8 | Aberta. 460 e 380 seguem escritos na tela |
 | ME-17 | 8 | Em parte. Datas em `CntFormat`. Volume e índice não |
 | ME-20 | 8 | Aberta. Não corrigido nem investigado |
@@ -265,7 +265,7 @@ Vistos no código e não corrigidos.
 | 12 | "✓" escrito no rótulo dos informes | Imposto |
 | 12 | Linha de registro em 2560: nome e valor em pontas opostas | Imposto |
 | 13 | Data a mais de 1.500 px do título em 2560 | `cnt_journey_timeline.dart` |
-| 14 | "neste dispositivo" numa peça, "neste aparelho" no resto da conta | `account_preference_status.dart` **Corrigido em 15b.18. O texto continua em Arquivos.** |
+| 14 | "neste dispositivo" numa peça, "neste aparelho" no resto da conta | `account_preference_status.dart` **Corrigido em 15b.18, e em Arquivos na 16-f.** |
 | 6 | `LedgerDateRange` sem uso pela tela | Catálogo e um teste ainda usam |
 | 15 | Papel `command` de `CntTextStyles` ficou sem uso | `lib/core/theme` **Em uso desde 15b.6.** |
 

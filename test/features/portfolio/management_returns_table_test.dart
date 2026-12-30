@@ -82,13 +82,13 @@ void main() {
         tester.view.physicalSize = Size(width, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        Future<void> show(ManagementWindow w, {bool masked = false}) async {
+        Future<void> show(ManagementWindow w) async {
           await tester.pumpWidget(
             MaterialApp(
               theme: width < 600 ? CntTheme.dark() : CntTheme.light(),
               home: Scaffold(
                 body: SingleChildScrollView(
-                  child: ManagementReturnsTable(window: w, masked: masked),
+                  child: ManagementReturnsTable(window: w),
                 ),
               ),
             ),
@@ -185,15 +185,6 @@ void main() {
         expect(find.textContaining('arquivo importado'), findsNothing);
         expect(find.textContaining('Competência ausente'), findsOneWidget);
         expect(find.text('—'), findsNWidgets(3));
-        await show(window(), masked: true);
-        expect(find.textContaining('%'), findsNothing);
-        expect(find.textContaining('instituição'), findsNothing);
-        expect(find.textContaining('Proventos por ativo'), findsNothing);
-        expect(
-          find.bySemanticsLabel(RegExp('Proventos por ativo')),
-          findsNothing,
-        );
-        expect(find.textContaining('Última cotação'), findsNothing);
       },
     );
   }

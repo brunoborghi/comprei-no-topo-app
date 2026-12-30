@@ -80,7 +80,7 @@ final chartNewAStories = <CatalogStory>[
   CatalogStory(
     'CntDriftChart',
     StoryFamily.charts,
-    'Distância de cada classe até a meta, da maior para a menor.\n'
+    'Desvio da meta em cada classe, do maior para o menor.\n'
         'Acima e abaixo não são ganho nem perda. A faixa é a margem aceita.',
     (_) => [
       ('Normal', _card(const CntDriftChart(items: _drift))),
@@ -203,11 +203,11 @@ final chartNewAStories = <CatalogStory>[
   CatalogStory(
     'CntMonthStrip',
     StoryFamily.charts,
-    'Em que meses algo acontece: cheio quando houve, hachura no previsto.\n'
+    'Em que meses algo acontece: cheio quando houve, hachura no que falta receber.\n'
         'Dentro de uma linha, só as células, com a frase no tooltip.',
     (context) => [
       (
-        'Pagos e previstos',
+        'Pagos e a receber',
         _card(const CntMonthStrip(paid: {3, 6, 9}, expected: {12})),
       ),
       (

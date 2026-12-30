@@ -352,7 +352,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 | Anatomia | Ponto ou ícone opcional (12) e rótulo em `caption` de peso 600. Altura 20, preenchimento 6, raio `tag` |
 | Tons | `neutral`, `brand`, `positive`, `negative`, `warning`, `info` |
 | Variantes | `soft` (fundo `*Soft`, texto na cor), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
-| Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "Previsto", "Vencida"). A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
+| Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "A receber", "Vencida"). A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
 | Substitui | `CntStatusText` (escolhe cor por palavra em português, `cnt_primitives.dart:548`, sem nenhum uso), `QuoteStatusText`, o selo de curva (`security_raiox_pane_layout.dart:221`), o selo "n destaques" (`explore_page_comparison_cards.dart:137`), "Usar" (`quick_composer_sheet_standard.dart:389`), "Sem diferença" (`tax_ledger.dart:379`), a situação no extrato (`statement_widgets.dart:445`), "Salvo" (`risk_cerrado_page_notes.dart:104`) |
 
 Mapa de estados do domínio para tom:
@@ -360,7 +360,7 @@ Mapa de estados do domínio para tom:
 | Estado | Tom | Variante |
 |---|---|---|
 | Confirmado, Recebido, Em dia, Conferido, Salvo | `positive` | `dot` |
-| Previsto, Estimado, Anunciado | `info` | `outline` |
+| A receber, Estimado | `info` | `outline` |
 | Pendente, A conferir, Parcial, Desatualizado | `warning` | `soft` |
 | Vencida, Falhou, Divergente | `negative` | `soft` |
 | Mercado fechado, Sem dado, Fora da carteira | `neutral` | `dot` |
@@ -409,6 +409,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 |---|---|
 | Anatomia | Rótulo (`labelStrong`) e apoio (`caption`), preço em `kpiSm` com `CntRollingNumber`, `CntDelta` na variante `text`, `CntSparkline` opcional de 56 por 20, `CntFreshness` quando o dado não é do momento |
 | Variantes | `tile` (card `inset`, largura mínima de 168), `row` (linha de lista), `chip` (código e variação, altura 32) |
+| Preço longo | Em `row`, o preço mede o que precisa, em `kpiSm`, e o nome cede o espaço com reticências. Só encolhe se não deixar 64 px para o código. Em `tile`, encolhe para caber no card |
 | Estados | Carregando (esqueleto no preço), sem dado ("Indisponível" em `textTertiary`), anterior (preço normal, `CntBadge` "Anterior" no lugar da variação), escolhido (`primarySoft`) |
 
 ### CntPeriodReturns — Novo (onda 10)

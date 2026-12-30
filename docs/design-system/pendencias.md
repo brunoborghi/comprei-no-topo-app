@@ -31,7 +31,7 @@ As primeiras seções trazem o que a mudança `ds-cume` deixou aberto em 28/12/2
 | Proventos | Um quadro de 40 a 46 ms por passada, quando um bloco entra na tela pela primeira vez |
 | Lista de Meus ativos por classe | Fechado (onda 3): "% da carteira" é uma coluna própria |
 | Resultados em 10 anos | Fechado (15b.2): os seis quadros usam uma casa |
-| Carteira do Mercado | Em parte: a coluna cresceu, de 320 a 392. Em 1440, um preço longo ainda sai menor que os vizinhos (ME-09) |
+| Carteira do Mercado | Fechado (ME-09): a coluna vai de 320 a 392, e o preço longo sai do tamanho dos vizinhos. O nome cede o espaço (`achados/onda-16-g.md`) |
 | Título do Mercado | Fechado no código (onda 8): o título usa o nome, e não o símbolo da fonte. Falta conferir com a API real |
 | Raio-X de ação dos EUA | Fechado no cabeçalho (4.5). `PortfolioAssetEntity.pricingLabel` ainda termina sempre em "BRL" |
 | Proventos com valores ocultos | Fechado (onda 6): "Proventos de stocks" fica na tela, com os valores mascarados |
@@ -97,7 +97,7 @@ As primeiras seções trazem o que a mudança `ds-cume` deixou aberto em 28/12/2
 - Cards dentro do painel ficam mais escuros que ele, no escuro. Visto na conferência e mantido.
 - `CntChartItems` e `ChartCellBoard` seguem separados: uma é lista, a outra é grade.
 - O cartão principal da tela não tem o realce de topo que a assinatura previa.
-- Prazos, datas da Independência e notas do extrato continuam cobertos com valores ocultos. As pendências da carteira passaram a mostrar a estrutura; só o histórico de rentabilidade delas some.
+- Prazos, datas da Independência e notas do extrato continuam cobertos com valores ocultos. As pendências da carteira passaram a mostrar a estrutura e, desde a onda 16, o histórico de rentabilidade, que só traz percentuais, datas e contagens.
 - Textos novos de ajuda para EV/EBITDA, valor de mercado e rendimento do FFO.
 - A origem dos fundamentos é dita por bloco, e não por indicador. O requisito da mudança foi ajustado a isso.
 
@@ -159,13 +159,11 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 10 | `CntFlowGrid` | Par sem igualar a altura | Sobra espaço sob o card mais baixo |
 | 12 | `CntPageScaffold` | `aside` antes de `body` ao empilhar | O Panorama faz a regra na tela |
 | 13 | `CntCorrelationMatrix` | Largura da grade como função pública | Risco e metas repete a conta |
-| 14 | `CntDriftChart` | "Desvio" no título padrão e na coluna da tabela (V-02) | A tela passa o título. A coluna diz "Diferença" |
-| 15 | Gráficos, selos e grade de proventos | "A receber" no lugar de "Previsto" e "Anunciado" (V-01) | Os cartões dizem "A receber", e os gráficos, não |
 | 16 | `CntInvestorFlowChart` | Os mesmos nomes e casas dos totais, e cores públicas (ME-31) | Gráfico e totais divergem |
 | 17 | `CntSectionCard.subtitle` | Limite de leitura | O Panorama usa `MarketSourceLine` |
 | 18 | `CntDialog` | Cabeçalho e ações presos, e largura que muda (AT-34) | O registro e a moldura de Arquivos usam `Dialog` |
 | 19 | `CntNumberField` | Ação dentro do campo (AT-35) | "Usar preço atual" fica abaixo |
-| 20 | `CntQuoteTile.row` | Preço sem redução (ME-09) | O preço longo encolhe |
+| 20 | `CntQuoteTile.row` | Preço sem redução (ME-09) | **Fechado na onda 16** (`achados/onda-16-g.md`) |
 | 21 | `CntChartTheme` | Alturas das velas: 380, 460 e 540 (ME-11) | Escritas na tela |
 | 22 | `CntPagedList` | Grupos (D9) | O mês do Extrato não fica preso |
 | 23 | `CntFilterBar` | Constante do limite de 460 da busca | O Extrato repete o número |
@@ -183,11 +181,10 @@ O número é o da seção 1 de [achados](../../openspec/changes/cume-todas-as-te
 | 39 | `CntAllocationBar` | Esqueleto do modo `compact` | Meus ativos desenha o próprio |
 | — | `CntFormat.brlCompact` | Duas casas | `exploreMarketCap` cobre a falta no Explorar |
 
-Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b. O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
+Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b. O 14 ("Desvio", V-02) e o 15 ("A receber", V-01) foram fechados na onda 16 ([16-f](../../openspec/changes/cume-todas-as-telas/achados/onda-16-f.md)). O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
 
 Fora do núcleo, também abertos:
 
-- Texto: "Já anunciados" e "Total anunciado a receber" na Visão geral, "Anunciado a receber" na Independência (V-01). "neste dispositivo" em Arquivos.
 - `tool/charts/tv_chart_check.cjs` sem os casos de roda, Ctrl com a roda, Esc e mudança de largura.
 - `lib/app/position_chart.dart` não passa `name` nem `onEscape` às velas do Raio-X.
 - Espaços escritos à mão em `lib/shared/portfolio/portfolio_filters.dart` (VG-28).
@@ -208,7 +205,7 @@ Estão no app e valem até resposta em contrário. A lista completa, com a alter
 | Raio-X | "Queda máxima" com a ressalva mensal. Uma só nova tentativa por falha do perfil. Falha de rede aparece como falha, e não como "Análise indisponível". Uma casa nos seis quadros de resultados |
 | Registro e Produtos | Campo vazio cobrado só ao enviar. Pares de campos desfeitos, menos quantidade e preço, curva e taxa. Ação no fim do formulário. Sem aviso próprio de conexão. Salvar com a lista sem ler não é bloqueado |
 | Proventos e Extrato | Lado a lado a partir de 960 e, no Extrato, de 1200. "Frequência e média" aberta ao lado da grade. Rosca com a lista da tela. Valor unitário com as mesmas casas em todas as linhas. `CntDelta` só no valor principal |
-| Risco e metas | Par da Correlação com as amostras em 1440 e 1920, três blocos em 2560. Amostras abertas ao lado da Correlação. Soma das metas no rodapé só durante a edição; sem edição, no fim do card. Ações das notas no cabeçalho do card. Um título para as duas falhas das notas |
+| Risco e metas | Par da Correlação com as amostras em 1440 e 1920, três blocos em 2560. Amostras abertas ao lado da Correlação. Soma das metas no rodapé só durante a edição; sem edição, no fim do card. Ações das notas no rodapé durante a edição (fechado na onda 16, RI-18). Com metas e notas em edição, as duas ações no rodapé, a da aba aberta primeiro. Um título para as duas falhas das notas |
 | Mercado | "Brasil no exterior" com quantas colunas couberem, o que aumenta as consultas. Tela cheia sem acionar a do navegador |
 | Panorama | Divisão por seção. Títulos do Focus fora de `CntSectionCard`. Tabela do Tesouro com páginas |
 | Explorar | Larguras mínimas 299, 216, 269 e 520. Tabela com texto grande quando a área comporta. Liquidez com uma casa. Valor de mercado com a unidade automática |
@@ -242,7 +239,7 @@ Vistos na leitura do código, a maioria sem teste que os reproduza.
 | Imposto de Renda | O "✓" dos informes faz parte do rótulo |
 | Travessia | Em 2560, a data do marco fica a mais de 1.500 px do título |
 | Independência | A página soma o saldo dos ativos no `build` quando a carteira não traz o resumo |
-| Pendências | Com valores ocultos, o histórico de rentabilidade some inteiro, embora traga percentuais |
+| Pendências | **Fechado na onda 16.** O histórico de rentabilidade continua à vista com valores ocultos (`achados/onda-16-g.md`) |
 
 Lacunas do inventário ainda abertas nas telas: AT-17, AT-25 a AT-28 e AT-33 no Raio-X, ME-17 e ME-28 no Mercado e no Panorama, TM-05 e TM-24 na Travessia e na moldura, e EX-49, EX-51, EX-58 e EX-59 no Imposto.
 

@@ -259,7 +259,7 @@ void main() {
     expect(board().cells, hasLength(5));
     expect(board().describe(1), '2023, R\$\u00A00,00 por ação');
     expect(board().describe(2), '2024, sem dado');
-    expect(board().describe(4), contains('previsto por ação'));
+    expect(board().describe(4), contains('a receber por ação'));
     expect(find.text('9,0%'), findsOneWidget);
     await privacy.setMasked(true);
     await tester.pump();
@@ -267,7 +267,7 @@ void main() {
     await tester.tap(find.byTooltip('Ver dados do gráfico'));
     await tester.pump();
     expect(text(CntFormat.missing), findsNWidgets(3));
-    expect(text('Previsto'), findsOneWidget);
+    expect(text('A receber'), findsOneWidget);
 
     await show(tester, const CntDividendLadder(years: [], yieldPct: null));
     expect(text('Menos de dois anos de proventos.'), findsOneWidget);

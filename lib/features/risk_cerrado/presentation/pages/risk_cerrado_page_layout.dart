@@ -83,12 +83,40 @@ extension _Layout on _RiskCerradoViewState {
             ),
           )
         : null;
+    final notesEditing =
+        context.select(
+          (RiskCerradoBloc bloc) => bloc.state.dirty || bloc.state.saving,
+        ) &&
+        summary != null &&
+        !empty;
+    // O rodapé aparece na aba em edição. Com as duas edições abertas, ele traz as
+    // ações das duas, e a da aba vem primeiro.
+    Widget? actions(Widget? goalsFooter) {
+      final edits = [
+        if (goals != null && goalsFooter != null)
+          (tab: _Tab.targets, actions: goalsFooter),
+        if (notesEditing)
+          (
+            tab: _Tab.notes,
+            actions: _NotesActions(
+              enabled: !failed && !loading,
+              showFailure: _tab != _Tab.notes,
+            ),
+          ),
+      ];
+      final own = edits.where((edit) => edit.tab == _tab).firstOrNull;
+      if (own == null) return null;
+      return edits.length == 1
+          ? own.actions
+          : _BothEdits(edits: [own, ...edits.where((edit) => edit != own)]);
+    }
+
     return ValueListenableBuilder(
       valueListenable: _goalsFooter,
       builder: (context, footer, _) => CntPageScaffold(
         notice: PortfolioReadNotice(failed: failed),
         controller: _scroll,
-        footer: targets && goals != null ? footer : null,
+        footer: actions(footer),
         tabs: CntUnderlineTabs<_Tab>.labels(
           expand: false,
           selected: _tab,

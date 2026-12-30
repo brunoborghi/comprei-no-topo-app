@@ -86,9 +86,7 @@ class OperationalTriad extends StatelessWidget {
           : credit != null
           ? '${credit.ticker} · ${CntFormat.brl(credit.netTotalBrl)} · ${CntFormat.dateBr(credit.date)}${partial ? ' · Dados parciais' : ''}'
           : announced
-          ? (partial
-                ? 'Total anunciado · dados parciais'
-                : 'Total anunciado a receber')
+          ? (partial ? 'Total a receber · dados parciais' : 'Total a receber')
           : hasAverage
           ? 'Média de 12 meses'
           : known
