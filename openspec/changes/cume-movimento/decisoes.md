@@ -19,6 +19,10 @@ Respondidas pelo responsável em 30/12/2026, por questionário.
 | P-13 | Linha da Tabela de Meus ativos com o respiro vertical (Q-05) | 36 px. A especificação passa a dizer 36 |
 | P-14 | Passo de 2 px da seta do link de ação no hover (Q-06) | Fica. A medida de 12 px vale com a seta parada |
 | P-15 | Crescimento dos alvos e das páginas com o respiro vertical | Mantido como medido na onda 1 |
+| P-16 | Os quatro esmaecimentos que a onda 4 deixou lineares (opacidade de `dropIn`, divisor do painel, fundo do realce de `CntRollingNumber` e onda de `CntEndDot`) | Curva que o tema já publica, com teste de cada um |
+| P-17 | O que sobra do Material no calendário com movimento reduzido (era Q-07) | Aceitar os dois movimentos fixos de 200 ms e registrar a exceção em `padroes.md`. Um calendário próprio vira proposta separada |
+| P-18 | Tooltip de `CntIconButton` | Usar `CntTooltip` no lugar do tooltip do Material |
+| P-19 | Voltar arrastando da borda, no iPhone, com movimento reduzido | Conferir com teste. Se a página solta no meio desliza, corrigir em `CntPageRoute`, sem desligar o gesto |
 | P-20 | Entrada do mapa de posições (era Q-3.1) | Revelar da esquerda para a direita, uma vez, em `deliberate`, com o recorte que o app já usa. Crescer mudaria a área, que é o dado |
 | P-21 | A cascata deixou o quadro que monta a Independência 4,5 ms mais lento na mediana (223,6 para 228,1), num quadro que varia até 86 ms entre rodadas da mesma versão | A entrada fica. O limite de 2 ms no p95 vale para o rolar e para os quadros depois da montagem |
 | P-22 | A rosca refaz a entrada ao sair de uma lista preguiçosa e voltar? | Confirmar com teste e proteger como os outros gráficos |
@@ -36,4 +40,6 @@ Caso que não se encaixe em nenhum dos três vira pergunta, e não escolha do ex
 
 O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
 
-- **Q-07 (onda 2). O que sobra do Material no calendário com movimento reduzido.** A altura do diálogo ao trocar entre calendário e digitação e a seta do título, ao abrir a lista de anos, levam 200 ms fixos. **Recomendação:** aceitar e registrar em `padroes.md`. O caminho para zerar é um calendário próprio, que é trabalho de outro tamanho.
+- **Q-08 (onda 5). Os esmaecimentos que seguem lineares fora dos quatro de P-16.** São seis: a troca de tela do palco (`enterRising`, em `cnt_entrance.dart`), o conteúdo da aba da Travessia (`journey_content.dart`), o ponto de hoje da Linha (`cnt_journey_chart.dart`), os rótulos do fim da linha (`cnt_chart_frame.dart`), a máscara de valores (`cnt_mask.dart`) e a seta do hover (`cnt_table.dart`). **Recomendação:** `enter` nos seis, com teste, como em P-16.
+- **Q-09 (onda 5). O tooltip dos botões internos do calendário.** As setas de mês e o botão de digitação são do Material e usam o tooltip dele: 150 ms na entrada e 75 na saída, sem ler a preferência do app. P-17 aceitou só os dois movimentos de 200 ms. **Recomendação:** aceitar junto e resolver no calendário próprio, se ele vier.
+- **Q-10 (onda 5). O salto da barra lateral aos 200 px.** Visto no Chrome: ao recolher, os ícones pulam cerca de 65 px para a direita e 17 px para baixo num quadro só, e depois voltam deslizando para a esquerda. Ao abrir, o caminho inverso. **Recomendação:** durante o movimento, manter os ícones na margem esquerda, em vez de centrados na largura do momento, e deixar o botão de recolher no lugar dele até o fim.

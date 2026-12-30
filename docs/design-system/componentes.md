@@ -87,7 +87,7 @@ Hoje não há widget de botão. As telas chamam `FilledButton`, `OutlinedButton`
 | Anatomia | Ícone centralizado num quadrado de raio `control` |
 | Tamanhos | `sm` 32 com ícone 16, `md` 40 com ícone 18, `lg` 44 com ícone 20. Alvo sempre 44 |
 | Variantes | `ghost` (padrão), `outlined`, `filled` (fundo `elevated`), `selected` (fundo `primarySoft`, ícone `primary`) |
-| Extras | `badge` opcional (ver `CntCount`), `tooltip` obrigatório |
+| Extras | `badge` opcional (ver `CntCount`), `tooltip` obrigatório, por `CntTooltip` |
 | Substitui | `IconButton` (49 chamadas), `_HeaderControlButton` (`app_shell_actions.dart:177`, raio 12 fora da escala), `_ContributeButton` (`risk_cerrado_page_holdings.dart:264`), `_PositionLaunchButton` (`asset_perspectives.dart:1034`), `CntTermHelpButton` |
 
 ### CntActionLink — Refino
@@ -775,7 +775,7 @@ Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`.
 
 ### CntTooltip e CntPopover — Novo
 
-`CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado. Esmaece e cresce de 0,96 a partir do gatilho em `base`, sai em `fast`.
+`CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado, mas não quando o foco volta ao gatilho depois de um clique. Esmaece e cresce de 0,96 a partir do gatilho em `base`, sai em `fast`.
 
 `CntPopover`: camada `raised`, raio `panel`, conteúdo livre, ancorado a um gatilho, com seta opcional. Fecha com clique fora, com Esc e quando o foco sai dele. Não é uma rota: sobre o gráfico do TradingView na Web, a tela avisa o iframe por `onOpenChanged`. Usado por `CntTermHelp`, pelo seletor de colunas e pelo menu de comparação de índices.
 
@@ -785,7 +785,7 @@ Ver `CntDateRange`. `showCntCalendar` continua sendo a função.
 
 ### CntPageRoute — Novo
 
-A rota de toda página empilhada, como o Raio-X no celular. Entra e sai com a transição da plataforma. Com movimento reduzido, no app ou no sistema, troca na hora. Não use `MaterialPageRoute`: ele não lê a preferência do app, e `material_check.cjs` recusa.
+A rota de toda página empilhada, como o Raio-X no celular. Entra e sai com a transição da plataforma. Com movimento reduzido, no app ou no sistema, troca na hora, também quando a pessoa solta a página no meio do gesto de voltar do iPhone. Não use `MaterialPageRoute`: ele não lê a preferência do app, e `material_check.cjs` recusa.
 
 ## H. Marca
 

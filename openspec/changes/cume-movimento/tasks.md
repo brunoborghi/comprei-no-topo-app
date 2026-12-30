@@ -52,9 +52,13 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 ## Onda 5. Cobertura e fechamento
 
-- [ ] 5.1 Testes das situações sem cobertura: menu, popover, painel lateral, folha, diálogo, aviso flutuante, rosca e página empilhada, com duração, saída mais rápida que a entrada onde a tabela pede, e movimento reduzido (auditoria 6).
-- [ ] 5.2 `padroes.md` 5.1: exceções da Travessia escritas (dois laços, conteúdo da aba que sobe, alfinetes em sequência), com a referência à mudança que as aprovou (P-04).
-- [ ] 5.3 `tokens.md` e o comentário de `cnt_tokens.dart`: diálogo em `base`.
-- [ ] 5.4 Conferência no Chrome com o build de produção: os três pontos de design 7, e o realce com sangria: não cortado pelo card nem sobre o vizinho. Achados registrados.
-- [ ] 5.5 `pendencias.md` atualizado. `auditoria.md` com o estado final das 18 situações.
+- [x] 5.1 Testes das situações sem cobertura: menu, popover, painel lateral, folha, diálogo, aviso flutuante, rosca e página empilhada, com duração, saída mais rápida que a entrada onde a tabela pede, e movimento reduzido (auditoria 6).
+- [x] 5.2 `padroes.md` 5.1: exceções da Travessia escritas (dois laços, conteúdo da aba que sobe, alfinetes em sequência), com a referência à mudança que as aprovou (P-04).
+- [x] 5.3 `tokens.md` e o comentário de `cnt_tokens.dart`: diálogo em `base`.
+- [x] 5.4 Conferência no Chrome com o build de produção: os três pontos de design 7, e o realce com sangria: não cortado pelo card nem sobre o vizinho. Achados registrados.
+- [x] 5.5 `pendencias.md` atualizado. `auditoria.md` com o estado final das 18 situações.
 - [ ] 5.6 Conferência do responsável e arquivamento.
+- [x] 5.7 Curva do tema nos quatro esmaecimentos lineares: opacidade de `dropIn`, divisor do cabeçalho do painel, fundo do realce de `CntRollingNumber` e onda de `CntEndDot`, com teste de cada um (P-16).
+- [x] 5.8 `CntIconButton` com `CntTooltip` no lugar do tooltip do Material, com o mesmo texto para leitor de tela (P-18).
+- [x] 5.9 Volta por arrasto da borda no iPhone com movimento reduzido: conferida com teste e corrigida em `CntPageRoute`, com o gesto mantido (P-19).
+- [x] 5.10 Quadros da Visão geral e da Independência na Web em 2560, `main` contra a base anterior à mudança, com poucos processos ao lado. Só registro ([onda-5](achados/onda-5.md)).
