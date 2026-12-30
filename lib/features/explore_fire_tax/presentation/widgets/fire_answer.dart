@@ -1,11 +1,13 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/opening_line.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,21 +76,20 @@ class FireAnswer {
         : 'Patrimônio alvo $needed · $start · ${CntFormat.month(_arrival(now, years))}';
   }
 
-  /// A resposta curta, com o ano à parte para ganhar destaque.
-  (String, String?) get verdict {
-    final years = this.years;
-    if (years == null) {
-      return ('Meta não alcançada em $horizonYears anos', null);
-    }
-    if (years <= 0) return ('Meta alcançada', null);
-    return ('Prazo estimado:', '${_arrival(now, years).year}');
-  }
+  /// A frase que abre a tela.
+  CntReadout get lead => independenceLead(
+    years: years,
+    horizonYears: horizonYears,
+    now: now,
+    hasContribution: contributionBrl > 0,
+  );
 
   /// A resposta em poucas palavras, para um rótulo que já diz do que se trata.
-  String get brief {
-    final (lead, year) = verdict;
-    return year ?? lead;
-  }
+  String get brief => switch (years) {
+    null => 'Meta não alcançada em $horizonYears anos',
+    <= 0 => 'Meta alcançada',
+    final years => '${_arrival(now, years).year}',
+  };
 
   /// What can change the outcome, only when the target is out of reach.
   String? get advice => years != null
@@ -118,50 +119,26 @@ class FireAnswerPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: CntSpace.x3,
           children: [
-            CntBone(.6, CntSpace.x12),
+            CntBone(.6, CntSpace.x8),
             CntBone(.8, CntSpace.x5),
             CntBone(1, CntSize.progress),
           ],
         ),
       );
     }
-    final scaler = CntTextStyles.displayScaler(context);
     final masked = context.select((PrivacyCubit p) => p.state);
     final progress = CntFormat.percent(
       answer.progressPct,
       decimals: 1,
       showPlusSign: false,
     );
-    // Oculta, a frase é sempre a mesma: nem alcançar a meta ela conta.
-    final (lead, year) = masked ? ('Prazo estimado:', null) : answer.verdict;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
-        Semantics(
-          liveRegion: true,
-          header: true,
-          child: MaskReveal(
-            masked: masked,
-            child: Text.rich(
-              TextSpan(
-                text: lead,
-                children: [
-                  if (masked)
-                    maskedSpan(
-                      ' •••',
-                      t.hero.copyWith(color: context.cnt.textSecondary),
-                    )
-                  else if (year != null)
-                    TextSpan(text: ' $year', style: t.hero),
-                ],
-              ),
-              semanticsLabel: masked ? '$lead $maskedValueLabel' : null,
-              style: t.display,
-              textScaler: scaler,
-            ),
-          ),
-        ),
+        // Oculta, a frase sai inteira: nem alcançar a meta ela conta. A linha
+        // dela fica, para nada mudar de lugar.
+        if (masked) const BlankLead() else SpokenLead(answer.lead),
         CntReadingWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

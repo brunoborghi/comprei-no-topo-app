@@ -5,6 +5,7 @@ typedef _Chart = (TaxData, List<CntWaterfallStep>);
 
 class _TaxBalancePanel extends StatefulWidget {
   const _TaxBalancePanel({
+    super.key,
     required this.report,
     required this.month,
     required this.edit,

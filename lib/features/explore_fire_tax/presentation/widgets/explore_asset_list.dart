@@ -49,6 +49,13 @@ enum MarketColumn {
         : (ascending ? order : -order);
   }
 
+  /// O nome no meio de uma frase.
+  String get inSentence => switch (this) {
+    ticker => 'código',
+    price => 'preço',
+    _ => label,
+  };
+
   /// O sentido de quando a coluna passa a ordenar.
   bool get startsAscending => this == ticker || this == pvp;
 

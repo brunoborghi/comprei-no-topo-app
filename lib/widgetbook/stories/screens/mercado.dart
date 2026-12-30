@@ -33,6 +33,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 const mercadoScreens = <ScreenStory>[
   ScreenStory('Mercado', [
     ScreenState('Pronto', _ready),
+    ScreenState('Fora da carteira', _outside),
     ScreenState('Carregando', _loading),
     ScreenState('Carteira vazia', _empty),
     ScreenState('Falha', _failed),
@@ -43,6 +44,8 @@ const mercadoScreens = <ScreenStory>[
 ];
 
 Widget _ready(BuildContext _) => const MercadoStory(MercadoState.ready);
+Widget _outside(BuildContext _) =>
+    const MercadoStory(MercadoState.ready, symbol: 'PETR4');
 Widget _loading(BuildContext _) => const MercadoStory(MercadoState.loading);
 Widget _empty(BuildContext _) => const MercadoStory(MercadoState.empty);
 Widget _failed(BuildContext _) => const MercadoStory(MercadoState.failed);
@@ -54,9 +57,12 @@ enum MercadoState { ready, loading, empty, failed, stale, offline }
 /// A página do Mercado com cotações inventadas. Os blocos vêm do registro do
 /// app, e por isso a história troca as consultas dele ao abrir.
 class MercadoStory extends StatefulWidget {
-  const MercadoStory(this.state, {super.key});
+  const MercadoStory(this.state, {super.key, this.symbol});
 
   final MercadoState state;
+
+  /// O ativo aberto. Nulo, o de maior peso da carteira.
+  final String? symbol;
 
   @override
   State<MercadoStory> createState() => _MercadoStoryState();
@@ -100,7 +106,7 @@ class _MercadoStoryState extends State<MercadoStory> {
         openDetails: (_, {required ticker, position, price}) async {},
         briefing: ({required headlines, required focusIndicators}) =>
             const SizedBox.shrink(),
-        child: const LiveMarketPage(),
+        child: LiveMarketPage(initialSymbol: widget.symbol),
       ),
     ),
   );

@@ -1,5 +1,10 @@
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 
 import '../bloc/ledger_bloc.dart';
 
@@ -17,6 +22,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import '../../domain/entities/ledger.dart';
 import '../../domain/services/dividend_ledger_service.dart';
 
+import '../models/dividends_opening.dart';
 import 'ledger_panel.dart';
 import '../widgets/payment_reconciliation_card.dart';
 import '../widgets/stock_income_card.dart';
@@ -138,6 +144,7 @@ class DividendsLedgerPage extends StatelessWidget {
           initialMonth: initialMonth,
           initialSearch: initialSearch,
           openLedger: openLedger,
+          openReceivables: openReceivables,
           nextStep: nextStep,
         ),
       ),
@@ -152,6 +159,7 @@ class _DividendsLedgerView extends StatefulWidget {
     this.initialMonth,
     this.initialSearch,
     required this.openLedger,
+    required this.openReceivables,
     this.initialTicker,
     required this.showMap,
     this.nextStep,
@@ -159,7 +167,7 @@ class _DividendsLedgerView extends StatefulWidget {
   final Widget? nextStep;
   final String? initialTicker;
   final bool showMap;
-  final bool openLedger;
+  final bool openLedger, openReceivables;
 
   final String? initialMonth;
   final String? initialSearch;
@@ -179,6 +187,57 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   final _scroll = ScrollController();
   void _top() {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  final _classesKey = GlobalKey(), _receivablesKey = GlobalKey();
+
+  /// O endereço pediu a seção A receber, e o extrato ainda não a mostrou.
+  late bool _receivablesPending = widget.openReceivables;
+
+  /// O filtro em que a seção A receber foi pedida: nele, ela vem aberta.
+  String? _receivablesFilter;
+
+  /// Quantas vezes ela foi pedida: recolhida, o caminho a abre de novo.
+  int _receivablesAsked = 0;
+
+  /// Rola até [section]. A lista só monta o que está perto da tela: o que está
+  /// longe é alcançado uma tela por vez.
+  Future<void> _reveal(GlobalKey section) async {
+    final frames = WidgetsBinding.instance;
+    await frames.endOfFrame;
+    while (mounted && section.currentContext == null) {
+      if (!_scroll.hasClients) return;
+      final at = _scroll.position;
+      if (at.pixels >= at.maxScrollExtent) return;
+      at.jumpTo(math.min(at.pixels + at.viewportDimension, at.maxScrollExtent));
+      await frames.endOfFrame;
+    }
+    final target = section.currentContext;
+    if (target == null || !target.mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      duration: CntMotion.of(target).base,
+      curve: CntMotion.standard,
+    );
+  }
+
+  /// Tira o pedido do endereço, sem entrada no histórico: assim o mesmo caminho
+  /// vale de novo, e voltar ao Extrato pelo menu não rola a tela.
+  void _clearReceivablesAddress() {
+    final router = GoRouter.maybeOf(context);
+    if (router == null || !widget.openReceivables) return;
+    final uri = router.state.uri;
+    if (uri.path != AppDestination.extrato.path) return;
+    final rest = {...uri.queryParameters}..remove('tab');
+    Router.neglect(
+      context,
+      () => router.go(
+        Uri(
+          path: uri.path,
+          queryParameters: rest.isEmpty ? null : rest,
+        ).toString(),
+      ),
+    );
   }
 
   final TextEditingController _searchCtrl = TextEditingController();
@@ -341,6 +400,16 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   @override
   void didUpdateWidget(covariant _DividendsLedgerView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.openReceivables && !oldWidget.openReceivables) {
+      _receivablesPending = true;
+      // Um filtro deixado na tela poderia esconder a seção.
+      if (widget.initialSearch == null) {
+        _searchCtrl.clear();
+        context.read<DividendsLedgerBloc>()
+          ..add(const DividendGroupChanged(null))
+          ..add(const DividendSearchChanged(''));
+      }
+    }
     if (widget.openLedger != oldWidget.openLedger ||
         widget.initialMonth != oldWidget.initialMonth ||
         widget.initialTicker != oldWidget.initialTicker ||
