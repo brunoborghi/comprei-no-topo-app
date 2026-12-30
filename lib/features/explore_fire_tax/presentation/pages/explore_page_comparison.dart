@@ -40,7 +40,7 @@ class _ComparisonTab extends StatelessWidget {
       for (final s in state.allCatalogItems)
         if (!comparison.compareTickers.contains(s.ticker)) s,
     ];
-    return Column(
+    final sections = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
@@ -83,6 +83,16 @@ class _ComparisonTab extends StatelessWidget {
                   ),
           ),
         ],
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpeningLine(
+          waiting ? CntReadout.none : metrics.lead,
+          loading: waiting && comparison.compareTickers.length > 1,
+        ),
+        sections,
       ],
     );
   }

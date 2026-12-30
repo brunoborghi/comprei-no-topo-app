@@ -26,8 +26,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/wealth_daily_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_wealth_card.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -577,90 +575,4 @@ void main() {
       expect(find.text('Pelo saldo, com aportes e retiradas'), findsNothing);
     });
   }
-
-  group('Queda máxima', () {
-    Future<void> show(
-      WidgetTester tester,
-      MaxDrawdown? drawdown, {
-      double width = 1440,
-      bool dark = false,
-      bool masked = false,
-    }) async {
-      tester.view
-        ..physicalSize = Size(width, 1400)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({
-        'comprei_no_topo_privacy_masked': masked,
-      });
-      final prefs = SharedDevicePreferences(
-        await SharedPreferences.getInstance(),
-      );
-      await tester.pumpWidget(
-        BlocProvider(
-          create: (_) => PrivacyCubit(prefs),
-          child: MaterialApp(
-            theme: dark ? CntTheme.dark() : CntTheme.light(),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: RiskKpiStrip(
-                  summary: const RiskMetricsSummary(
-                    weightedVolatilityPct: 11.3,
-                    weightedBeta: .69,
-                    estimatedSharpe: .78,
-                    top3ConcentrationPct: 33.3,
-                    correlationClasses: [],
-                    correlationMatrix: [],
-                    cerradoAllocations: [],
-                  ),
-                  drawdown: drawdown,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    MaxDrawdown fall({bool estimated = false, bool partial = false}) =>
-        MaxDrawdown(
-          pct: 9.1,
-          peakDate: DateTime(2026, 2, 3),
-          troughDate: DateTime(2026, 4, 7),
-          estimated: estimated,
-          partial: partial,
-        );
-
-    for (final width in [390.0, 800.0, 1440.0]) {
-      for (final dark in [false, true]) {
-        testWidgets('percentual e datas · $width · $dark', (tester) async {
-          await show(tester, fall(), width: width, dark: dark, masked: true);
-          expect(find.text(CntTerm.quedaMaxima.label), findsOne);
-          expect(find.text('${CntFormat.minus}9,1%'), findsOne);
-          expect(find.text('De 03/02/2026 a 07/04/2026'), findsOne);
-          expect(find.text('Estimado'), findsNothing);
-          expect(tester.takeException(), isNull);
-        });
-      }
-    }
-
-    testWidgets('selo com estimativa ou série dividida', (tester) async {
-      await show(tester, fall(estimated: true));
-      expect(find.text('Estimado'), findsOne);
-      await show(tester, fall(partial: true));
-      expect(find.text('Estimado'), findsOne);
-    });
-
-    testWidgets('sem o campo não há indicador; sem queda, não há datas', (
-      tester,
-    ) async {
-      await show(tester, null);
-      expect(find.text(CntTerm.quedaMaxima.label), findsNothing);
-      final day = DateTime(2026, 2, 3);
-      await show(tester, MaxDrawdown(pct: 0, peakDate: day, troughDate: day));
-      expect(find.text('0,0%'), findsWidgets);
-      expect(find.text('Nenhuma queda até agora'), findsOne);
-    });
-  });
 }

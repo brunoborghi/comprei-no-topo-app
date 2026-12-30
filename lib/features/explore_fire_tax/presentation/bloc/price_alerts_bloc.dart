@@ -79,6 +79,10 @@ final class PriceAlertsState extends Equatable {
 
   int get triggeredCount => evaluated.where((e) => e.isTriggered).length;
 
+  /// Os ligados que ainda esperam o preço. Os disparados contam à parte.
+  int get watchingCount =>
+      evaluated.where((e) => e.alert.active && !e.isTriggered).length;
+
   @override
   List<Object?> get props => [
     ownerId,
