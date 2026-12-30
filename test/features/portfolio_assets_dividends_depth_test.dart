@@ -644,7 +644,9 @@ void main() {
             }
             final content = ledger
                 ? find.textContaining(
-                    statement ? 'Todos os períodos' : 'Recebido em',
+                    statement
+                        ? 'Seu extrato ainda não tem movimentações'
+                        : 'Recebido em',
                   )
                 : find.text('ITUB4');
             expect(content, findsWidgets);
@@ -1430,15 +1432,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/extrato');
     expect(
-      find.textContaining('47 movimentações · Todos os períodos'),
+      find.textContaining('47 movimentações: 45 compras e 2 proventos.'),
       findsOneWidget,
     );
     router.go('/extrato?month=2023-05&ticker=HGLG11');
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 movimentação · mai/2023'), findsOneWidget);
+    expect(find.textContaining('1 movimentação neste filtro.'), findsOneWidget);
     router.go('/extrato?month=2026-07&q=WEGE3');
     await tester.pumpAndSettle();
-    expect(find.textContaining('45 movimentações · jul/2026'), findsOneWidget);
+    expect(find.textContaining('45 movimentações neste filtro.'), findsOneWidget);
     expect(find.text('Proventos · WEGE3'), findsNothing);
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
@@ -1446,7 +1448,7 @@ void main() {
     router.go('/extrato?q=WEGE3');
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('45 movimentações · Todos os períodos'),
+      find.textContaining('45 movimentações neste filtro.'),
       findsOneWidget,
     );
     expect(
@@ -1456,7 +1458,7 @@ void main() {
     router.go('/extrato');
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('47 movimentações · Todos os períodos'),
+      find.textContaining('47 movimentações: 45 compras e 2 proventos.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -1516,14 +1518,14 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsOneWidget);
             expect(
-              find.textContaining('1 movimentação · mai/2023'),
+              find.textContaining('1 movimentação neste filtro.'),
               findsOneWidget,
             );
             await tester.tap(find.byTooltip('Remover filtro de pagador'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsNothing);
             expect(
-              find.textContaining('1 movimentação · mai/2023'),
+              find.textContaining('1 movimentação neste filtro.'),
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);
@@ -1573,7 +1575,7 @@ void main() {
         addTearDown(tester.view.reset);
         await pumpLedger(tester, dark: dark, month: '2023-05');
         expect(
-          find.textContaining('1 movimentação · mai/2023'),
+          find.textContaining('1 movimentação neste filtro.'),
           findsOneWidget,
         );
         expect(find.text('ITUB4'), findsNothing);
