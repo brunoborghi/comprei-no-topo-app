@@ -43,8 +43,6 @@ const _exceptions = <String, String>{
       'código do índice',
   'lib/features/market_news/presentation/widgets/tradingview/':
       'código do índice',
-  'lib/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart':
-      'nome do serviço citado como fonte',
   'lib/core/contracts/api_health.dart': 'identificador do contrato',
   'lib/core/network/api_health_service.dart': 'identificador do contrato',
   'lib/widgetbook/': 'catálogo interno',

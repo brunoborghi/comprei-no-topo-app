@@ -26,3 +26,8 @@
 | Tesouro e Calendário | Uma coluna |
 
 A tabela do Tesouro passou a ter páginas, com `CntPagedList` (ME-32).
+
+## Testes compartilhados que mudaram
+
+- `test/core/copy/displayed_copy_test.dart`: saiu a exceção de `dados_de_mercado_widgets.dart`. Com a V-08, o arquivo não exibe mais nome técnico, e o teste recusa exceção sem uso.
+- `test/features/layout/news_selic_raiox_drawer_test.dart`: o caso do Panorama agora espera manchetes e resumo lado a lado em 1200, e empilhados em 1100.
