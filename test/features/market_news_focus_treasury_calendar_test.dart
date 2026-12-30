@@ -318,7 +318,10 @@ void main() {
               title: 'Reunião do Copom',
               category: 'Copom',
             );
-            final skeleton = find.byKey(const Key('cnt-list-skeleton'));
+            // O da lista. O da frase de abertura também carrega.
+            final skeleton = find.byWidgetPredicate(
+              (w) => w is Column && w.key == const Key('cnt-list-skeleton'),
+            );
             final content = find.text(
               calendar ? 'Reunião do Copom' : 'Manchete preservada',
             );
