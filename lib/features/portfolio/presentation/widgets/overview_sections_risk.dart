@@ -51,6 +51,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
         onTap: () => context.go(AppDestination.risco.path),
       ),
       child: CntStatStrip(
+        maxItemWidth: CntStatStrip.itemMax,
         children: [
           metric(
             CntTerm.diversificacao,

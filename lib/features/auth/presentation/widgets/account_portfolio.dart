@@ -209,19 +209,26 @@ class _SyncReadings extends StatelessWidget {
                 CntFormat.dateTimeBr(auth.lastPreferenceSync),
               ),
             if (state._belongsTo(auth.session.profile.ownerId)) ...[
-              line('Livro', data.revision?.toString() ?? 'Sem versão'),
               line(
-                'Projeção',
-                data.projectionRevision?.toString() ?? 'Pendente',
+                'Movimentações',
+                data.revision == null
+                    ? 'Ainda não sincronizado'
+                    : 'Versão ${data.revision}',
+              ),
+              line(
+                'Posições',
+                data.projectionRevision == null
+                    ? 'Ainda não sincronizado'
+                    : 'Versão ${data.projectionRevision}',
               ),
               if (data.lastProjectionAt != null)
                 line(
-                  'Projeção atualizada',
+                  'Posições atualizadas',
                   CntFormat.dateTimeBr(data.lastProjectionAt),
                 ),
               line(
                 'Metas',
-                'Revisão ${data.targetRevision}${state.savingTargets
+                'Versão ${data.targetRevision}${state.savingTargets
                     ? " · salvando"
                     : state.targetsError != null
                     ? " · falha"

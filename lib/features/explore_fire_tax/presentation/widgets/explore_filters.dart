@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
@@ -18,6 +22,46 @@ extension ExploreCriteria on ExploreState {
       maxPvp < 50 ||
       maxPl < 50;
   String get criteriaKey => '$selectedClass|$minDy|$maxPvp|$maxPl|$minRoe';
+}
+
+/// Os quatro limites em uma, duas ou quatro colunas. Três deixariam um sozinho.
+class _FilterGrid extends StatelessWidget {
+  const _FilterGrid({required this.children});
+  final List<Widget> children;
+
+  static const _gap = CntSpace.x8;
+
+  /// A coluna quando o painel de [CntFilterBar] passa a duas, em 670.
+  static const _itemMin = (670 - CntSpace.x5 * 2 - _gap) / 2;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final fit = CntFlowGrid.columnsFor(
+        box.maxWidth,
+        minItemWidth: scaler.scale(_itemMin),
+        gap: _gap,
+      );
+      final columns = fit >= 4 ? 4 : math.min(fit, 2);
+      final widest =
+          scaler.scale(CntStatStrip.itemMax) * columns + _gap * (columns - 1);
+      return Align(
+        alignment: Alignment.topLeft,
+        heightFactor: 1,
+        child: SizedBox(
+          width: columns == 1 ? box.maxWidth : math.min(box.maxWidth, widest),
+          child: CntFlowGrid(
+            minItemWidth: _itemMin,
+            maxColumns: columns,
+            gap: _gap,
+            rowGap: CntSpace.x4,
+            children: children,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class ExploreFilters extends StatelessWidget {
@@ -78,7 +122,7 @@ class ExploreFilters extends StatelessWidget {
     BuildContext context,
     ExploreState state,
     ValueChanged<ExploreState> edit,
-    bool wide,
+    bool _,
   ) {
     final matches = count?.call(state);
     final metrics = <Widget>[
@@ -155,20 +199,7 @@ class ExploreFilters extends StatelessWidget {
           ],
         ),
         const SizedBox(height: CntSpace.x5),
-        for (var i = 0; i < metrics.length; i += wide ? 2 : 1) ...[
-          if (i > 0) const SizedBox(height: CntSpace.x4),
-          if (wide)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CntSpace.x8,
-              children: [
-                Expanded(child: metrics[i]),
-                Expanded(child: metrics[i + 1]),
-              ],
-            )
-          else
-            metrics[i],
-        ],
+        _FilterGrid(children: metrics),
         if (matches != null) ...[
           const SizedBox(height: CntSpace.x4),
           Semantics(

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+
 import 'tax_data.dart';
 import 'tax_draft.dart';
 
@@ -122,34 +124,51 @@ class TaxBookDraft {
     final ticker = text(r, 'ticker').toUpperCase(),
         date = text(r, 'date'),
         reference = text(r, 'reference');
-    final qty = int.tryParse(text(r, 'quantity'));
+    Never fail(String field, String fix) => throw TaxFieldError(
+      'Revise o direito $index. Use a data de execução, uma referência única e os valores da nota.',
+      r,
+      field,
+      fix,
+    );
+    if (!RegExp(r'^[A-Z0-9]{4}[12]F?$').hasMatch(ticker)) {
+      fail('ticker', 'Use o código do direito, como ABCD1.');
+    }
+    if (reference.isEmpty || reference.length > 80) {
+      fail('reference', 'Informe uma referência de até 80 caracteres.');
+    }
     final day = DateTime.tryParse(date);
-    final zero = r['kind'] == 'grant' || r['kind'] == 'expire';
-    final gross = zero ? 0 : TaxDraft.number(text(r, 'gross')),
-        fees = zero ? 0 : TaxDraft.number(text(r, 'fees'));
-    if (!RegExp(r'^[A-Z0-9]{4}[12]F?$').hasMatch(ticker) ||
-        reference.isEmpty ||
-        reference.length > 80 ||
-        day == null ||
+    if (day == null ||
         day.toIso8601String().split('T').first != date ||
         day.year < 2025 ||
         day.year > 2026 ||
-        date.compareTo(asOf) > 0 && day.year == year ||
-        qty == null ||
-        qty <= 0 ||
-        qty > 100000000 ||
-        gross == null ||
-        fees == null ||
-        (!zero && gross <= 0) ||
-        (zero &&
-            [
-              text(r, 'gross'),
-              text(r, 'fees'),
-            ].any((s) => s.isNotEmpty && TaxDraft.number(s) != 0))) {
-      throw FormatException(
-        'Revise o direito $index. Use a data de execução, uma referência única e os valores da nota.',
+        date.compareTo(asOf) > 0 && day.year == year) {
+      fail(
+        'date',
+        'Informe a data da execução, em 2025 ou 2026, até a data do relatório.',
       );
     }
+    final qty = int.tryParse(text(r, 'quantity'));
+    if (qty == null || qty <= 0 || qty > 100000000) {
+      fail('quantity', 'Informe um número inteiro maior que zero.');
+    }
+    final zero = r['kind'] == 'grant' || r['kind'] == 'expire';
+    num amount(String key) {
+      final value = TaxDraft.read(r, key);
+      if (zero) {
+        if (value != null && value != 0) {
+          fail(key, 'Este movimento não tem valor em reais.');
+        }
+        return 0;
+      }
+      if (value == null) {
+        fail(key, 'Informe o valor da nota. Use zero se foi confirmado.');
+      }
+      return value;
+    }
+
+    final gross = amount('gross');
+    if (!zero && gross <= 0) fail('gross', 'Informe um valor maior que zero.');
+    final fees = amount('fees');
     return {
       'reference': reference,
       'date': date,
@@ -162,20 +181,29 @@ class TaxBookDraft {
   }
 
   TaxData encode() {
-    if ((TaxDraft.number(text(receipts[1] ?? {}, 'openingSmall')) ?? 0) >= 10) {
-      throw const FormatException(
+    final january = receipts[1] ?? {};
+    if ((TaxDraft.read(january, 'openingSmall') ?? 0) >= 10) {
+      throw TaxFieldError(
         'Apenas valores inferiores a R\$ 10 podem passar ao mês seguinte.',
+        january,
+        'openingSmall',
+        'Use um valor menor que R\$ 10.',
       );
     }
     final edited = <TaxData>[];
     for (final e in executions.entries) {
-      final fees = TaxDraft.number(text(e.value, 'fees'));
+      final fees = TaxDraft.read(e.value, 'fees');
       final broker = text(e.value, 'broker'), order = text(e.value, 'order');
       if (fees == null && broker.isEmpty && order.isEmpty) continue;
       if (broker.isEmpty != order.isEmpty ||
           order.isNotEmpty && (int.tryParse(order) ?? 0) <= 0) {
-        throw const FormatException(
+        throw TaxFieldError(
           'Informe a corretora e a ordem da execução em conjunto.',
+          e.value,
+          broker.isEmpty ? 'broker' : 'order',
+          broker.isEmpty
+              ? 'Informe a corretora desta ordem.'
+              : 'Informe a ordem da execução, a partir de 1.',
         );
       }
       edited.add({
@@ -191,7 +219,7 @@ class TaxBookDraft {
       'openings': [
         ...others,
         for (final key in modes.keys)
-          if (TaxDraft.number(openings[key] ?? '') case final num n)
+          if (TaxDraft.read(openings, key) case final num n)
             {'year': year, 'mode': key, 'loss': n},
       ],
       'executions': edited,
@@ -202,11 +230,40 @@ class TaxBookDraft {
             {
               'year': year,
               'month': e.key,
-              for (final k in amounts.keys)
-                k: TaxDraft.number(text(e.value, k)),
+              for (final k in amounts.keys) k: TaxDraft.read(e.value, k),
             },
       ],
       'rights': [for (final (i, r) in rights.indexed) right(r, i + 1)],
     };
+  }
+}
+
+/// Hora em HH:mm, com segundos quando a nota traz. A máscara põe os dois-pontos.
+class TaxTimeFormatter extends TextInputFormatter {
+  const TaxTimeFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String digits(String text) => text.replaceAll(RegExp(r'\D'), '');
+    String mask(String all) {
+      final kept = all.length > 6 ? all.substring(0, 6) : all;
+      return [
+        for (var i = 0; i < kept.length; i += 2)
+          kept.substring(i, i + 2 > kept.length ? kept.length : i + 2),
+      ].join(':');
+    }
+
+    final text = mask(digits(newValue.text));
+    final before = newValue.selection.isValid
+        ? newValue.text.substring(0, newValue.selection.end)
+        : newValue.text;
+    final cursor = mask(digits(before)).length;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: cursor),
+    );
   }
 }

@@ -640,9 +640,7 @@ void main() {
             expect(skeleton, findsWidgets);
             await emitState(PortfolioLoadStatus.ready, data: true);
             if (!ledger) {
-              expect(find.byType(AssetPositionRow), findsNothing);
-              await tester.tap(find.text(AssetClass.acoesBr.label).last);
-              await tester.pumpAndSettle();
+              expect(find.byType(AssetPositionRow), findsWidgets);
             }
             final content = ledger
                 ? find.textContaining(
@@ -672,7 +670,7 @@ void main() {
     }
   }
 
-  testWidgets('Classes fechadas, busca temporária e Raio-X em largura útil', (
+  testWidgets('Classes abertas, busca temporária e Raio-X em largura útil', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -721,40 +719,28 @@ void main() {
       findsNothing,
     );
 
-    expect(find.text('ITUB4'), findsNothing);
-    expect(find.text('HGLG11'), findsNothing);
-    expect(find.text('Cotação · Pregão'), findsNothing);
-    final positions = find.ancestor(
-      of: find.byType(TextField),
-      matching: find.byType(AssetSurface),
+    // Todas abertas, sob uma só linha de nomes de coluna.
+    expect(find.text('ITUB4'), findsOneWidget);
+    expect(find.text('HGLG11'), findsOneWidget);
+    expect(find.text('Cotação · Pregão'), findsOneWidget);
+    expect(find.text('% da carteira'), findsOneWidget);
+    Finder classRow(String label) => find.descendant(
+      of: find.byType(AssetClassRow),
+      matching: find.text(label),
     );
-    expect(positions, findsOneWidget);
-    for (final label in ['% da carteira', 'Ações BR', 'FIIs']) {
-      expect(
-        find.descendant(of: positions, matching: find.text(label)),
-        findsOneWidget,
-      );
+    for (final label in ['Ações BR', 'FIIs']) {
+      expect(classRow(label), findsOneWidget);
     }
+    // O topo não tem card: o valor é da página.
     expect(
-      find.descendant(of: positions, matching: find.byType(AssetSurface)),
+      find.descendant(
+        of: find.byType(MarketSnapshotHeader),
+        matching: find.byType(AssetSurface),
+      ),
       findsNothing,
     );
-    final cards = find.descendant(
-      of: find.byType(MarketSnapshotHeader),
-      matching: find.byType(AssetSurface),
-    );
-    expect(cards, findsNWidgets(3));
-    expect(
-      tester.getRect(cards.at(0)).right,
-      lessThan(tester.getRect(cards.at(1)).left),
-    );
-    expect(
-      tester.getSize(cards.at(0)).height,
-      tester.getSize(cards.at(2)).height,
-    );
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
+    await tester.tap(classRow('FIIs'));
     await tester.pumpAndSettle();
-    expect(find.text('Cotação · Pregão'), findsOneWidget);
     expect(find.text('ITUB4'), findsOneWidget);
     expect(find.text('HGLG11'), findsNothing);
 
@@ -766,10 +752,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ITUB4'), findsOneWidget);
     expect(find.text('HGLG11'), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
+    await tester.tap(classRow('Ações BR'));
     await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label).last);
+    await tester.tap(classRow('Ações BR'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
@@ -838,8 +824,6 @@ void main() {
     );
     expect(find.text('Saldo da seleção'), findsNothing);
     expect(find.byTooltip('Ordenar posições'), findsOneWidget);
-    await tester.tap(find.text('Ações BR').last);
-    await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow).evaluate().length, lessThan(38));
     await tester.scrollUntilVisible(
       find.descendant(
@@ -852,13 +836,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Filtros').hitTestable(), findsNothing);
     expect(find.text('AC473').hitTestable(), findsOneWidget);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AssetClassRow),
-        matching: find.text('FIIs'),
-      ),
-    );
-    await tester.pumpAndSettle();
+    // Fechar e abrir no fim da tela traz a primeira posição à vista.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AssetClassRow),
+          matching: find.text('FIIs'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
     expect(find.text('HGLG11').hitTestable(), findsOneWidget);
     Finder inRow(Finder matching) => find.descendant(
       of: find.ancestor(
@@ -958,9 +945,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(AssetPositionRow), findsNothing);
-      await tester.tap(find.text(AssetClass.acoesBr.label).last);
-      await tester.pumpAndSettle();
+      await tester.pump();
       final syncing = find.byType(CntRefreshMark);
       if (scale == 2) {
         await tester.scrollUntilVisible(
@@ -1450,10 +1435,10 @@ void main() {
     );
     router.go('/extrato?month=2023-05&ticker=HGLG11');
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 movimentação · Mai/2023'), findsOneWidget);
+    expect(find.textContaining('1 movimentação · mai/2023'), findsOneWidget);
     router.go('/extrato?month=2026-07&q=WEGE3');
     await tester.pumpAndSettle();
-    expect(find.textContaining('45 movimentações · Jul/2026'), findsOneWidget);
+    expect(find.textContaining('45 movimentações · jul/2026'), findsOneWidget);
     expect(find.text('Proventos · WEGE3'), findsNothing);
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
@@ -1497,7 +1482,7 @@ void main() {
               await tester.tap(find.text('2023').first);
             }
             await tester.pumpAndSettle();
-            expect(find.textContaining('N/D indica cobertura'), findsOneWidget);
+            expect(find.textContaining('ou com cobertura incompleta'), findsOneWidget);
             final privacy = BlocProvider.of<PrivacyCubit>(
               tester.element(find.text('Mapa anual')),
             );
@@ -1507,7 +1492,7 @@ void main() {
             expect(grid().masked, isTrue);
             expect(find.text('Escala geral'), findsNothing);
             expect(
-              find.textContaining('Modo privacidade ativo.'),
+              find.textContaining('Valores ocultos.'),
               findsOneWidget,
             );
             await privacy.setMasked(false);
@@ -1526,19 +1511,19 @@ void main() {
                       .center,
             );
             await tester.pumpAndSettle();
-            expect(find.text('HGLG11 · Mai/2023'), findsOneWidget);
+            expect(find.text('HGLG11 · mai/2023'), findsOneWidget);
             await tester.tap(find.text('Conferir no extrato'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsOneWidget);
             expect(
-              find.textContaining('1 movimentação · Mai/2023'),
+              find.textContaining('1 movimentação · mai/2023'),
               findsOneWidget,
             );
             await tester.tap(find.byTooltip('Remover filtro de pagador'));
             await tester.pumpAndSettle();
             expect(find.text('Proventos · HGLG11'), findsNothing);
             expect(
-              find.textContaining('1 movimentação · Mai/2023'),
+              find.textContaining('1 movimentação · mai/2023'),
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);
@@ -1561,15 +1546,20 @@ void main() {
         final average = tester.getTopLeft(
           find.textContaining('Média mensal').first,
         );
-        // O recebido é o número principal; o anunciado abre a faixa abaixo.
-        expect(pending.dy, greaterThan(received.dy));
+        // O recebido é o número principal. A faixa fica abaixo dele ou, em
+        // área larga, ao lado.
+        if (width >= 1200) {
+          expect(pending.dx, greaterThan(received.dx));
+        } else {
+          expect(pending.dy, greaterThan(received.dy));
+        }
         if (width >= 680) expect(average.dy, pending.dy);
         expect(
           pending.dy < average.dy ||
               (pending.dy == average.dy && pending.dx < average.dx),
           isTrue,
         );
-        expect(find.text('Nada anunciado'), findsOneWidget);
+        expect(find.text('Nenhum pagamento a receber'), findsOneWidget);
         // No estimate exists. An empty series would read as zero income.
         expect(find.text('Estimado'), findsNothing);
         expect(tester.takeException(), isNull);
@@ -1583,7 +1573,7 @@ void main() {
         addTearDown(tester.view.reset);
         await pumpLedger(tester, dark: dark, month: '2023-05');
         expect(
-          find.textContaining('1 movimentação · Mai/2023'),
+          find.textContaining('1 movimentação · mai/2023'),
           findsOneWidget,
         );
         expect(find.text('ITUB4'), findsNothing);

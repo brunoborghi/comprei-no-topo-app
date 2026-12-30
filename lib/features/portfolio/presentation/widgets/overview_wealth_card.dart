@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
@@ -75,7 +76,6 @@ class OverviewWealthCard extends StatefulWidget {
     required this.onHorizon,
     required this.history,
     required this.summit,
-    required this.height,
     required this.isMasked,
     this.celebrate = false,
     this.loading = false,
@@ -93,7 +93,6 @@ class OverviewWealthCard extends StatefulWidget {
   /// Todos os meses, com o topo de toda a história.
   final List<WealthPoint> history;
   final CntHighWater? summit;
-  final double height;
   final bool isMasked, celebrate, loading, estimated, unpriced;
 
   @override
@@ -167,6 +166,7 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
     final bloc = widget.bloc;
     return CntSectionCard(
       title: 'Evolução do patrimônio',
+      minInlineWidth: CntChartTheme.wideWidth,
       action: OverviewHorizonTabs(
         selected: _horizon,
         items: _offered ? OverviewHorizon.values : OverviewHorizon.monthly,
@@ -179,7 +179,10 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
           if (metrics.isNotEmpty && !widget.loading)
             OverviewLensOnly(
               lens: CntLens.business,
-              child: CntStatStrip(children: metrics),
+              child: CntStatStrip(
+                maxItemWidth: CntStatStrip.itemMax,
+                children: metrics,
+              ),
             ),
           if (bloc == null)
             _chart(context, const WealthDailyState())
@@ -246,7 +249,6 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
             key: ValueKey(widget.ownerId),
             data: months,
             isMasked: widget.isMasked,
-            height: widget.height,
             showContributions: true,
             loading: widget.loading,
             celebrate: widget.celebrate,
@@ -257,7 +259,6 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
             key: ValueKey(widget.ownerId),
             data: daily.points,
             isMasked: widget.isMasked,
-            height: widget.height,
             showContributions: true,
             pins: daily.pins,
             readout: daily.readout,

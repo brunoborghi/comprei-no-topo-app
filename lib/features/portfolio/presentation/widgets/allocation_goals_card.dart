@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -11,6 +12,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -46,8 +48,15 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
   Map<AssetClass, double>? _draftTargets;
   Map<AssetClass, double>? _syncedServerTargets;
 
-  /// Classe em destaque, na barra e na lista.
-  AssetClass? _selected;
+  /// Classe em destaque, na barra e na lista. Mudar só refaz as duas: o editor e
+  /// o cálculo ficam de fora.
+  final _selected = ValueNotifier<AssetClass?>(null);
+
+  @override
+  void dispose() {
+    _selected.dispose();
+    super.dispose();
+  }
 
   void _ensureDraftSynced(Map<AssetClass, double> serverTargets) {
     if (_draftTargets == null ||
@@ -116,7 +125,6 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       (PortfolioBloc b) => (
         savingTargets: b.state.savingTargets,
         targetsError: b.state.targetsError,
-        feedbackMessage: b.state.feedbackMessage,
         readFailed: b.state.readFailed,
         readInProgress: b.state.readInProgress,
       ),
@@ -134,21 +142,23 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       contributionBrl: isSumValid ? _contribution ?? 0 : 0,
     );
 
-    final allocation = CntAllocationBar.withTarget(
-      parts: [
-        for (final item in breakdown)
-          CntAllocationPart(
-            label: item.assetClass.label,
-            value: item.currentBrl,
-            target: item.targetPct,
-          ),
-      ],
-      selected: _selected?.label,
-      onSelected: (label) => setState(() {
-        _selected = AssetClass.values
+    final parts = [
+      for (final item in breakdown)
+        CntAllocationPart(
+          label: item.assetClass.label,
+          value: item.currentBrl,
+          target: item.targetPct,
+        ),
+    ];
+    final allocation = ValueListenableBuilder(
+      valueListenable: _selected,
+      builder: (_, selected, _) => CntAllocationBar.withTarget(
+        parts: parts,
+        selected: selected?.label,
+        onSelected: (label) => _selected.value = AssetClass.values
             .where((cls) => cls.label == label)
-            .firstOrNull;
-      }),
+            .firstOrNull,
+      ),
     );
     // É dinheiro: com valores ocultos, o campo só diz que existe.
     final contribution = masked
@@ -175,10 +185,24 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       runSpacing: CntSpace.x2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('Soma das metas', style: t.label),
-        CntBadge(
-          isSumValid ? '100%' : gap,
-          tone: isSumValid ? CntTone.positive : CntTone.warning,
+        // Anuncia o que falta para 100% a cada ajuste.
+        Semantics(
+          container: true,
+          liveRegion: true,
+          label: 'Soma das metas: ${isSumValid ? '100%' : gap}',
+          excludeSemantics: true,
+          child: Wrap(
+            spacing: CntSpace.x3,
+            runSpacing: CntSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Soma das metas', style: t.label),
+              CntBadge(
+                isSumValid ? '100%' : gap,
+                tone: isSumValid ? CntTone.positive : CntTone.warning,
+              ),
+            ],
+          ),
         ),
         if (!isSumValid)
           CntButton.ghost(
@@ -239,65 +263,110 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
           ),
           child: LayoutBuilder(
             builder: (context, box) {
-              final width =
-                  box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-              final wide = width >= 860;
+              final scaler = MediaQuery.textScalerOf(context);
+              final width = box.maxWidth / scaler.scale(1);
+              // A barra e a legenda param na coluna lateral: o valor de cada
+              // classe fica junto do nome.
+              const side = CntPageScaffold.asideMax;
+              const table = 860.0;
+              final beside = width >= side + CntSpace.x8 + table;
+              final wide = beside || width >= table;
+              final paired = !beside && width >= side + CntSpace.x8 + 240;
+              Widget capped(double max, Widget child) => Align(
+                alignment: Alignment.topLeft,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: max),
+                  child: child,
+                ),
+              );
+              final overview = Flex(
+                direction: paired ? Axis.horizontal : Axis.vertical,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: paired
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.stretch,
+                spacing: paired ? CntSpace.x8 : CntSpace.x5,
+                children: [
+                  SizedBox(
+                    width: paired ? scaler.scale(side) : null,
+                    child: capped(scaler.scale(side), allocation),
+                  ),
+                  Flexible(
+                    flex: paired ? 1 : 0,
+                    child: capped(
+                      width < 520 ? double.infinity : scaler.scale(240),
+                      contribution,
+                    ),
+                  ),
+                ],
+              );
+              final goals = Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (wide)
+                    CntTableHeader(
+                      child: _goalColumns(
+                        name: const Text('Classe'),
+                        current: const Text('Atual'),
+                        target: const Text('Meta de 0 a 100%'),
+                        gap: Text(CntTerm.desvioDaMeta.shortLabel),
+                        contribution: const Text('Aporte sugerido'),
+                      ),
+                    ),
+                  for (final (i, item) in breakdown.indexed)
+                    MouseRegion(
+                      key: ValueKey('linha-${item.assetClass.name}'),
+                      onEnter: (_) => _selected.value = item.assetClass,
+                      onExit: (_) => _selected.value = null,
+                      child: ValueListenableBuilder(
+                        valueListenable: _selected,
+                        builder: (_, selected, row) => CntDataRow(
+                          divider: i < breakdown.length - 1,
+                          selected: selected == item.assetClass,
+                          child: row!,
+                        ),
+                        child: _GoalRow(
+                          key: ValueKey(item.assetClass),
+                          item: item,
+                          wide: wide,
+                          onChanged: (value) => setState(() {
+                            _draftTargets = {
+                              ...?_draftTargets,
+                              item.assetClass: value,
+                            };
+                          }),
+                        ),
+                      ),
+                    ),
+                ],
+              );
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: CntSpace.x5,
                 children: [
                   if (portfolio.targetsError case final error? when isDirty)
                     CntNotice(type: CntNoticeType.error, message: error),
-                  if (!isDirty &&
-                      portfolio.feedbackMessage == 'Metas de alocação salvas.')
-                    CntNotice(
-                      type: CntNoticeType.success,
-                      message: portfolio.feedbackMessage!,
-                    ),
-                  allocation,
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: width < 520 ? double.infinity : 240,
-                      ),
-                      child: contribution,
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  // A mesma árvore nas duas formas: o número em digitação não se
+                  // perde ao mudar a largura.
+                  Flex(
+                    direction: beside ? Axis.horizontal : Axis.vertical,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: beside
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.stretch,
+                    spacing: beside ? CntSpace.x8 : CntSpace.x5,
                     children: [
-                      if (wide)
-                        CntTableHeader(
-                          child: _goalColumns(
-                            name: const Text('Classe'),
-                            current: const Text('Atual'),
-                            target: const Text('Meta de 0 a 100%'),
-                            gap: const Text('Desvio'),
-                            contribution: const Text('Aporte sugerido'),
-                          ),
-                        ),
-                      for (final (i, item) in breakdown.indexed)
-                        MouseRegion(
-                          onEnter: (_) =>
-                              setState(() => _selected = item.assetClass),
-                          onExit: (_) => setState(() => _selected = null),
-                          child: CntDataRow(
-                            divider: i < breakdown.length - 1,
-                            selected: _selected == item.assetClass,
-                            child: _GoalRow(
-                              key: ValueKey(item.assetClass),
-                              item: item,
-                              wide: wide,
-                              onChanged: (value) => setState(() {
-                                _draftTargets = {
-                                  ...?_draftTargets,
-                                  item.assetClass: value,
-                                };
-                              }),
-                            ),
-                          ),
-                        ),
+                      SizedBox(
+                        width: beside ? scaler.scale(side) : null,
+                        child: overview,
+                      ),
+                      Flexible(
+                        flex: beside ? 1 : 0,
+                        fit: beside ? FlexFit.tight : FlexFit.loose,
+                        child: goals,
+                      ),
                     ],
                   ),
                 ],
@@ -350,7 +419,11 @@ class AllocationGaps extends StatelessWidget {
         title: 'Todas as classes estão na meta.',
       );
     }
-    final chart = CntDriftChart(items: items, limit: limit);
+    final chart = CntDriftChart(
+      title: '${CntTerm.desvioDaMeta.label} por classe',
+      items: items,
+      limit: limit,
+    );
     if (onOpen == null) return chart;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -359,7 +432,7 @@ class AllocationGaps extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Diferença da meta',
+                CntTerm.desvioDaMeta.label,
                 style: context.cntText.sectionTitle,
               ),
             ),
@@ -479,7 +552,7 @@ class _GoalRow extends StatelessWidget {
           runSpacing: CntSpace.x1,
           children: [
             pair('Atual', current),
-            pair('Desvio', gap),
+            pair(CntTerm.desvioDaMeta.shortLabel, gap),
             if (item.suggestedBuyBrl > 0)
               pair('Aporte sugerido', contribution)
             else

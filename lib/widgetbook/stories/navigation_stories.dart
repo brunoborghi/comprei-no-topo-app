@@ -177,6 +177,16 @@ final navigationStories = <CatalogStory>[
           ),
         ),
       (
+        'Por cursor, sem total',
+        storyNatural(
+          const CntPager.cursor(
+            page: 2,
+            onPrevious: storyNoop,
+            onNext: storyNoop,
+          ),
+        ),
+      ),
+      (
         'Compacto, para painel e celular',
         storyNatural(
           const CntPager.compact(

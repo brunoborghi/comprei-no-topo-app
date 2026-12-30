@@ -37,11 +37,8 @@ class JourneyHabitsTab extends StatelessWidget {
   final VoidCallback? onEndShown;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: CntSpace.x4,
-    children: [
+  Widget build(BuildContext context) => JourneyHabitsLayout(
+    main: [
       if (view.contributedMonths == 0)
         const CntEmptyState(
           kind: CntEmptyKind.unavailable,
@@ -49,11 +46,69 @@ class JourneyHabitsTab extends StatelessWidget {
         )
       else
         _Constancy(view, onEndShown: onEndShown),
-      if (view.closings case final closings?) ...[
+      if (view.closings case final closings?)
         _Closing(closings, onClose: onClose),
-        _Streaks(closings),
-      ],
     ],
+    side: switch (view.closings) {
+      final closings? => _Streaks(closings),
+      null => null,
+    },
+  );
+}
+
+/// Os cards da aba. Em área larga, [side] vira coluna lateral. Senão, vem
+/// depois. A árvore é a mesma nos dois arranjos: redimensionar não repete a
+/// entrada dos anéis.
+class JourneyHabitsLayout extends StatelessWidget {
+  const JourneyHabitsLayout({super.key, required this.main, this.side});
+
+  final List<Widget> main;
+  final Widget? side;
+
+  static const _gap = CntSpace.x4;
+
+  /// Os anéis e a constância lado a lado, sem a margem do card.
+  static const _constancy =
+      CntYearRings.ringsMinWidth + CntSpace.x10 + CntPageScaffold.asideMin;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final room = _room(context, box);
+      final least = _constancy + context.cntDensity.cardPadding * 2 + _gap;
+      final beside = side != null && room >= least + CntPageScaffold.asideMin;
+      return Flex(
+        direction: beside ? Axis.horizontal : Axis.vertical,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: beside
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.stretch,
+        spacing: _gap,
+        children: [
+          Flexible(
+            flex: beside ? 1 : 0,
+            fit: beside ? FlexFit.tight : FlexFit.loose,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _gap,
+              children: main,
+            ),
+          ),
+          if (side case final side?)
+            SizedBox(
+              width: beside
+                  ? (room - least).clamp(
+                          CntPageScaffold.asideMin,
+                          CntPageScaffold.asideMax,
+                        ) *
+                        (box.maxWidth / room)
+                  : null,
+              child: side,
+            ),
+        ],
+      );
+    },
   );
 }
 
@@ -97,11 +152,7 @@ class _ConstancyState extends State<_Constancy> {
     return CntCardSurface(
       child: LayoutBuilder(
         builder: (context, box) {
-          final beside =
-              _room(context, box) >=
-              CntYearRings.ringsMinWidth +
-                  CntSpace.x10 +
-                  CntPageScaffold.asideMin;
+          final beside = _room(context, box) >= JourneyHabitsLayout._constancy;
           final list =
               (!beside && box.maxWidth < CntYearRings.ringsMinWidth) ||
               MediaQuery.textScalerOf(context).scale(1) >=
@@ -172,7 +223,10 @@ class _ConstancyState extends State<_Constancy> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: CntSpace.x2,
             children: [
-              Text('Constância', style: t.label),
+              Semantics(
+                header: true,
+                child: Text('Constância', style: t.label),
+              ),
               Text(
                 switch (streak) {
                   0 => 'Nenhuma sequência em andamento',
@@ -244,7 +298,10 @@ class _Closing extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: CntSpace.x1,
         children: [
-          Text('Fechamento mensal', style: t.label),
+          Semantics(
+            header: true,
+            child: Text('Fechamento mensal', style: t.label),
+          ),
           Text(
             month == null
                 ? 'O primeiro abre quando este mês acabar'
@@ -377,7 +434,7 @@ class _Streak extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: CntSpace.x2,
           children: [
-            Text(label, style: t.label),
+            Semantics(header: true, child: Text(label, style: t.label)),
             Text(
               '$count',
               textScaler: CntTextStyles.displayScaler(context),

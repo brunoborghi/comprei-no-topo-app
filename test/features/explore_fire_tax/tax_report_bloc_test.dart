@@ -296,4 +296,88 @@ void main() {
       slow.complete(taxPayload());
     },
   );
+
+  /// Um bloc com 2025 aberto. A leitura seguinte espera [next].
+  Future<(TaxReportBloc, List<TaxReportState>)> reading(
+    Completer<TaxData> next, {
+    void Function(RequestOptions)? onSend,
+  }) async {
+    var first = true;
+    final bloc = taxBloc((request) async {
+      onSend?.call(request);
+      if (!first) return next.future;
+      first = false;
+      return taxPayload();
+    });
+    addTearDown(bloc.close);
+    await requestTax(bloc, initial);
+    final seen = <TaxReportState>[];
+    final sub = bloc.stream.listen(seen.add);
+    addTearDown(sub.cancel);
+    return (bloc, seen);
+  }
+
+  test('Consulta do mesmo ano mantém o relatório até a resposta', () async {
+    final next = Completer<TaxData>();
+    final (bloc, seen) = await reading(next);
+    final before = bloc.state.report!;
+    bloc.add(const TaxReportRequested(revision: 7));
+    await Future<void>.delayed(Duration.zero);
+    expect(seen.single.refreshing, isTrue);
+    expect(seen.single.report, same(before));
+    next.complete(taxPayload());
+    final after = await bloc.stream.first;
+    expect(after.refreshing, isFalse);
+    expect(after.report, isNot(same(before)));
+  });
+
+  test('Trocar de ano não mostra o relatório anterior', () async {
+    final next = Completer<TaxData>();
+    final (bloc, seen) = await reading(next);
+    bloc.add(const TaxReportRequested(year: 2024));
+    await Future<void>.delayed(Duration.zero);
+    expect(seen.single.report, isNull);
+    expect(seen.single.refreshing, isFalse);
+    expect(seen.single.selectedYear, 2024);
+    next.complete(taxPayload(2024));
+  });
+
+  test('Durante a atualização, a base anterior não aceita comando', () async {
+    final next = Completer<TaxData>();
+    final sent = <String>[];
+    final (bloc, _) = await reading(
+      next,
+      onSend: (request) => sent.add(request.method),
+    );
+    final before = bloc.state.report!;
+    bloc.add(const TaxReportRequested(revision: 7));
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.isCurrent(before), isFalse);
+    expect((await bloc.save(before, {})).isErr, isTrue);
+    expect((await bloc.simulate(before, scenario)).isErr, isTrue);
+    bloc.add(TaxReconciliationRequested(before, document));
+    await Future<void>.delayed(Duration.zero);
+    next.complete(taxPayload());
+    expect((await bloc.stream.first).report, isNotNull);
+    expect(sent, ['GET', 'GET']);
+  });
+
+  test('Falha na atualização do mesmo ano não mantém dado antigo', () async {
+    var first = true;
+    final bloc = taxBloc((request) async {
+      if (!first) throw denied(request, 503);
+      first = false;
+      return taxPayload();
+    });
+    addTearDown(bloc.close);
+    await requestTax(bloc, initial);
+    final failed = await requestTax(
+      bloc,
+      const TaxReportRequested(revision: 7),
+    );
+    expect(failed.failed, isTrue);
+    expect(failed.report, isNull);
+    expect(failed.selectedYear, 2025);
+    expect(failed.years, [2025, 2024]);
+  });
 }

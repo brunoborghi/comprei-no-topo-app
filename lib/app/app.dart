@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
+import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
@@ -23,6 +24,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -47,6 +49,7 @@ class CompreiNoTopoApp extends StatefulWidget {
 
 class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
   late final GoRouter _router;
+  late final ConnectionSignal _connection;
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
@@ -54,6 +57,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
   void initState() {
     super.initState();
     _router = AppRouter.createRouter();
+    // Antes da primeira consulta, para que a falha dela já conte.
+    _connection = getIt<ConnectionSignal>();
     getIt<AuthBloc>().add(const AuthStarted());
     getIt<ApiHealthCubit>().checkHealth();
   }
@@ -276,21 +281,24 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                         disableAnimations: reduceMotion,
                         highContrast: highContrast,
                       ),
-                      child: AuthLoginGate(
-                        child: BlocSelector<AuthBloc, AuthState, String?>(
-                          selector: (state) => state.isAuthenticated
-                              ? state.session.profile.ownerId
-                              : null,
-                          builder: (_, owner) => AssetLogoScope(
-                            logos: owner == null ? null : getIt<AssetLogos>(),
-                            sessionKey: owner,
-                            child: AppPortfolioEntry(
-                              child: AppMarketActions(
-                                child: CntVoice(
-                                  playful: a11y.playfulTone,
-                                  child: CntReadings(
-                                    shown: a11y.chartReadings,
-                                    child: themed,
+                      child: ConnectionScope(
+                        signal: _connection,
+                        child: AuthLoginGate(
+                          child: BlocSelector<AuthBloc, AuthState, String?>(
+                            selector: (state) => state.isAuthenticated
+                                ? state.session.profile.ownerId
+                                : null,
+                            builder: (_, owner) => AssetLogoScope(
+                              logos: owner == null ? null : getIt<AssetLogos>(),
+                              sessionKey: owner,
+                              child: AppPortfolioEntry(
+                                child: AppMarketActions(
+                                  child: CntVoice(
+                                    playful: a11y.playfulTone,
+                                    child: CntReadings(
+                                      shown: a11y.chartReadings,
+                                      child: themed,
+                                    ),
                                   ),
                                 ),
                               ),

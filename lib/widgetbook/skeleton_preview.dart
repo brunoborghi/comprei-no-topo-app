@@ -16,6 +16,8 @@ class SkeletonPreview extends StatefulWidget {
 }
 
 class _SkeletonPreviewState extends State<SkeletonPreview> {
+  static const _chartHeight = 256.0;
+
   String mode = 'Carregando';
   bool paused = false;
   @override
@@ -98,7 +100,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                       ? 'Evolução do patrimônio'
                       : 'Evolução mensal de proventos',
                   child: SizedBox(
-                    height: 256,
+                    height: _chartHeight,
                     child: !loaded
                         ? CntAreaSkeleton.custom(
                             area: area,
@@ -110,7 +112,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                         ? const CntSummitChart(
                             data: catalogWealth,
                             isMasked: false,
-                            height: 256,
+                            height: _chartHeight,
                           )
                         : CntStackedDividendsChart(
                             data: [
@@ -137,7 +139,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                                 ),
                             ],
                             isMasked: false,
-                            height: 256,
+                            height: _chartHeight,
                           ),
                   ),
                 )
@@ -200,7 +202,9 @@ class _SampleRow extends StatelessWidget {
       bool secondary = false,
       bool end = false,
     }) => SizedBox(
-      height: (secondary ? 18 : 22) * scale,
+      height:
+          (secondary ? CntAreaSkeleton.smallLine : CntAreaSkeleton.line) *
+          scale,
       child: Align(
         alignment: end ? Alignment.centerRight : Alignment.centerLeft,
         child: Text(

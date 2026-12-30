@@ -289,6 +289,18 @@ final actionStories = <CatalogStory>[
         ('Largo', bar),
         ('Celular', StoryPhone(bar)),
         (
+          'Espera longa, com o que está acontecendo',
+          const CntActionBar(
+            busyMessage: 'Consultando cotações…',
+            secondary: CntButton.quiet(label: 'Cancelar', onPressed: storyNoop),
+            primary: CntButton(
+              label: 'Salvar',
+              loading: true,
+              onPressed: storyNoop,
+            ),
+          ),
+        ),
+        (
           'Rodapé com divisor, gravação desabilitada',
           const CntActionBar(
             footer: true,

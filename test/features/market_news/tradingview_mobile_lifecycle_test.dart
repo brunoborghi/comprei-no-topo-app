@@ -75,6 +75,10 @@ class _Controller extends PlatformWebViewController {
     JavaScriptMessage(message: '{"type":"marker","data":$data}'),
   );
 
+  void wheel(String data) => channel.onMessageReceived(
+    JavaScriptMessage(message: '{"type":"wheel","data":$data}'),
+  );
+
   void hover() => channel.onMessageReceived(
     const JavaScriptMessage(message: '{"type":"hover","data":null}'),
   );
@@ -209,6 +213,54 @@ void main() {
     controller.scripts.clear();
     scale.resetScale();
     expect(controller.scripts, isEmpty);
+  });
+
+  testWidgets('a roda sobre as velas rola o painel, e no fim dele a página', (
+    tester,
+  ) async {
+    final outer = ScrollController(), inner = ScrollController();
+    addTearDown(outer.dispose);
+    addTearDown(inner.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: ListView(
+          controller: outer,
+          children: [
+            SizedBox(
+              height: 400,
+              child: SingleChildScrollView(
+                controller: inner,
+                child: SizedBox(
+                  height: 500,
+                  child: CntTradingViewChart(
+                    bars: _bars,
+                    chartStyle: CntTvChartStyle.candlestick,
+                    indicators: const CntTvIndicatorFlags(),
+                    isIntraday: false,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      ),
+    );
+    final controller = platform.controller..registered.complete();
+    await tester.pump();
+    controller.ready();
+    controller.wheel('{"dy":60}');
+    expect((inner.offset, outer.offset), (60, 0));
+    controller.wheel('{"dy":60}');
+    expect((inner.offset, outer.offset), (100, 0));
+    controller.wheel('{"dy":60}');
+    expect((inner.offset, outer.offset), (100, 60));
+    controller.wheel('{"dy":"x"}');
+    controller.wheel('null');
+    expect((inner.offset, outer.offset), (100, 60));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a etiqueta abre sobre o marcador e o quadro solta o ponteiro', (

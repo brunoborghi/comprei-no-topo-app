@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
@@ -15,6 +17,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -43,6 +46,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,7 +70,18 @@ class AssetsPage extends StatefulWidget {
 }
 
 class _AssetsPageState extends State<AssetsPage> {
-  final _mobileScroll = ScrollController(keepScrollOffset: false);
+  /// Largura em que os filtros e as abas cabem na mesma linha.
+  static const _toolbarRow = 900.0;
+
+  /// Lugar da primeira posição, ao abrir uma classe no fim da tela.
+  static const _firstPosition = 88.0;
+
+  /// O mínimo da Tabela, em parte da altura e em linhas dela: os filtros, os
+  /// nomes, o total, os atalhos e algumas posições. Se o topo pedir mais que o
+  /// resto, a página rola.
+  static const _benchShare = .6, _benchLines = 12;
+
+  final _scroll = ScrollController(keepScrollOffset: false);
   final TextEditingController _searchCtrl = TextEditingController();
   final AssetClassSummaryService _classSummaryService =
       const AssetClassSummaryService();
@@ -75,25 +90,25 @@ class _AssetsPageState extends State<AssetsPage> {
   bool _descending = true;
   final _expanded = <String>{};
   void _showFirstResult() {
-    if (_mobileScroll.hasClients && _mobileScroll.offset > 0) {
-      _mobileScroll.jumpTo(0);
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.jumpTo(0);
     }
   }
 
   // At the foot of the page the newly opened content can otherwise sit
   // entirely below the navigation bar. Keep the tapped row in view.
   void _revealExpanded(BuildContext row, {bool group = false}) {
-    if (!_mobileScroll.hasClients) return;
+    if (!_scroll.hasClients) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !row.mounted || !_mobileScroll.hasClients) return;
+      if (!mounted || !row.mounted || !_scroll.hasClients) return;
       final box = row.findRenderObject();
       if (box == null || !box.attached) return;
       final viewport = RenderAbstractViewport.of(box);
       final top = viewport.getOffsetToReveal(box, 0).offset;
       final bottom = viewport.getOffsetToReveal(box, 1).offset;
-      final position = _mobileScroll.position;
+      final position = _scroll.position;
       // Leave space for the first position when opening a class.
-      final target = (bottom + (group ? 88 : 0)).clamp(
+      final target = (bottom + (group ? _firstPosition : 0)).clamp(
         0.0,
         position.maxScrollExtent,
       );
@@ -117,8 +132,9 @@ class _AssetsPageState extends State<AssetsPage> {
     _descending = _order == next ? !_descending : next != PositionOrder.ticker;
     _order = next;
   });
-  // Searches reveal matches without changing which groups the user opened.
-  final _expandedClasses = <AssetClass>{};
+  // Every class starts open. Searches reveal matches without changing which
+  // groups the user closed.
+  final _closedClasses = <AssetClass>{};
   final _collapsedMatches = <AssetClass>{};
   AssetClass? _classFilter;
   bool _onlyDiscounted = false;
@@ -172,7 +188,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
   @override
   void dispose() {
-    _mobileScroll.dispose();
+    _scroll.dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -261,7 +277,7 @@ class _AssetsPageState extends State<AssetsPage> {
                   .toList(),
             );
 
-            final masterPane = _buildPositions(
+            return _buildPositions(
               context,
               mobile: mobile,
               filtered: filtered,
@@ -271,16 +287,6 @@ class _AssetsPageState extends State<AssetsPage> {
               hydratingTickers: state.hydratingTickers,
               walletEmpty: allAssets.isEmpty,
               readState: state,
-            );
-
-            return Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: CntPageScaffold.marginFor(
-                  MediaQuery.sizeOf(context).width,
-                ),
-                vertical: mobile ? 0 : CntSpace.x6,
-              ),
-              child: masterPane,
             );
           },
         );
@@ -300,10 +306,15 @@ class _AssetsPageState extends State<AssetsPage> {
     required PortfolioView readState,
   }) {
     final c = context.cnt;
+    final margin = CntPageScaffold.marginFor(MediaQuery.sizeOf(context).width);
+    final side = EdgeInsets.symmetric(horizontal: margin);
     final loading = walletEmpty && readState.pending && !readState.unavailable;
     if (walletEmpty && !loading) {
       if (readState.unavailable) {
-        return const SingleChildScrollView(child: PortfolioReadFailure());
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(margin),
+          child: const PortfolioReadFailure(),
+        );
       }
       if (readState.snapshot.transactions.isNotEmpty ||
           readState.snapshot.consolidatedHistory.isNotEmpty) {
@@ -405,9 +416,10 @@ class _AssetsPageState extends State<AssetsPage> {
     ));
     return LayoutBuilder(
       builder: (context, box) {
+        // The card keeps its border inside the area.
+        final area = box.maxWidth - margin * 2 - CntStroke.hairline * 2;
         final columnsVisible =
-            !mobile &&
-            MarketColumns.fits(box.maxWidth - CntSpace.x4 * 2, scale);
+            !mobile && MarketColumns.fits(area - CntSpace.x4 * 2, scale);
         final columns = !loading && filtered.isNotEmpty && columnsVisible
             ? CntTableHeader(
                 inset: CntSpace.x4,
@@ -433,7 +445,7 @@ class _AssetsPageState extends State<AssetsPage> {
                 selected: _order,
                 onSelected: _sort,
               );
-        final toolbar = !mobile && box.maxWidth >= 900 * scale
+        final toolbar = !mobile && area >= _toolbarRow * scale
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -478,7 +490,6 @@ class _AssetsPageState extends State<AssetsPage> {
               asset: asset,
               insights: insights,
               selectedAsset: selectedAsset,
-              isMasked: isMasked,
               hydratingTickers: hydratingTickers,
             );
 
@@ -492,29 +503,17 @@ class _AssetsPageState extends State<AssetsPage> {
         } else if (grouped) {
           for (final group in classGroups) {
             final key = group.assetClass;
-            final collapsed = showMatches
-                ? _collapsedMatches.contains(key)
-                : !_expandedClasses.contains(key);
+            final closed = showMatches ? _collapsedMatches : _closedClasses;
+            final collapsed = closed.contains(key);
             rows.add(
-              (context) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!mobile && group == classGroups.first)
-                    const AssetClassRow.labels(),
-                  _classHeader(
-                    group: group,
-                    readState: readState,
-                    expanded: !collapsed,
-                    onToggle: () => setState(() {
-                      final classes = showMatches
-                          ? _collapsedMatches
-                          : _expandedClasses;
-                      if (!classes.add(key)) classes.remove(key);
-                      if (collapsed) _revealExpanded(context, group: true);
-                    }),
-                  ),
-                  if (!collapsed && columns != null) columns,
-                ],
+              (context) => _classHeader(
+                group: group,
+                readState: readState,
+                expanded: !collapsed,
+                onToggle: () => setState(() {
+                  if (!closed.add(key)) closed.remove(key);
+                  if (collapsed) _revealExpanded(context, group: true);
+                }),
               ),
             );
             if (!collapsed) {
@@ -530,143 +529,157 @@ class _AssetsPageState extends State<AssetsPage> {
         }
         Widget item(BuildContext context, int i) => Builder(builder: rows[i]);
         Widget separator(BuildContext context, int i) => const CntDivider();
-        final stale = !walletEmpty && readState.unavailable;
-        final summary = MarketSnapshotHeader(
-          data: loading ? null : insights,
-          classes: classGroups,
-          count: filtered.length,
-          all: readState.snapshot.assets.length,
-          onOpen: _openRaioX,
-          quotedAt: quotedAt,
-          summit: loading ? null : walletSummit(readState),
-        );
-        if (mobile) {
+        final gap = mobile ? CntSpace.x4 : context.cntDensity.sectionGap;
+        final readAt = readState.lastQuotesUpdatedAt?.toLocal();
+        final all = readState.snapshot.assets.length;
+        final top = <Widget>[
+          CntNoticeSliver(
+            padding: side.copyWith(top: gap),
+            child: CntOfflineNotice(
+              onRetry: () => context.read<PortfolioRefresh>().retry(readState),
+            ),
+          ),
+          if (!walletEmpty && readState.unavailable)
+            SliverPadding(
+              padding: side.copyWith(top: gap),
+              sliver: SliverToBoxAdapter(
+                child: PortfolioReadFailure(
+                  stale: true,
+                  staleSince: readAt == null
+                      ? null
+                      : DateFormat("dd/MM 'às' HH:mm").format(readAt),
+                ),
+              ),
+            ),
+          SliverPadding(
+            padding: side.copyWith(top: gap),
+            sliver: SliverToBoxAdapter(
+              child: bench
+                  ? MarketSnapshotHeader.line(
+                      data: loading ? null : insights,
+                      count: filtered.length,
+                      all: all,
+                      quotedAt: quotedAt,
+                    )
+                  : MarketSnapshotHeader(
+                      data: loading ? null : insights,
+                      classes: classGroups,
+                      count: filtered.length,
+                      all: all,
+                      onOpen: _openRaioX,
+                      quotedAt: quotedAt,
+                      summit: loading ? null : walletSummit(readState),
+                    ),
+            ),
+          ),
+        ];
+        if (bench) {
+          final opened = _panel;
+          final table = AssetsBench(
+            assets: filtered,
+            insights: insights,
+            quotes: readState.liveQuotes,
+            report: readState.snapshot.returnReport,
+            masked: isMasked,
+            hydrating: hydratingTickers,
+            loading: loading,
+            filters: filters,
+            searchFocus: _searchFocus,
+            onClearFilter: showMatches ? clearFilter : null,
+            empty: noResults(context),
+            onOpen: _openRaioX,
+            // A posição de agora, e não a do momento em que abriu. Um ativo só
+            // consultado não está na carteira.
+            panel: opened == null
+                ? null
+                : readState.snapshot.assets
+                          .where((asset) => asset.id == opened.id)
+                          .firstOrNull ??
+                      (opened.ownerId == 'explore' ? opened : null),
+            onClosePanel: () => setState(() => _panel = null),
+          );
+          // The table takes what is left of the window. When that is too
+          // little, it keeps a useful height and the page scrolls.
           return CustomScrollView(
-            controller: _mobileScroll,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            key: const ValueKey('bench'),
+            controller: _scroll,
             slivers: [
-              if (stale)
-                const SliverToBoxAdapter(
-                  child: PortfolioReadFailure(stale: true),
-                ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: CntSpace.x4),
-                  child: summary,
-                ),
+              ...top,
+              SliverLayoutBuilder(
+                builder: (_, sliver) {
+                  final height = sliver.viewportMainAxisExtent;
+                  final left = height - sliver.precedingScrollExtent;
+                  return SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: math.max(
+                        math.max(
+                          height * _benchShare,
+                          CntSize.benchRow * _benchLines * scale,
+                        ),
+                        left,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(margin, gap, margin, gap),
+                        child: table,
+                      ),
+                    ),
+                  );
+                },
               ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: CntSpace.x3),
-                  child: toolbar,
-                ),
+            ],
+          );
+        }
+
+        final list = SliverList.separated(
+          key: listKey,
+          itemCount: rows.length,
+          itemBuilder: item,
+          separatorBuilder: separator,
+        );
+        return CustomScrollView(
+          controller: _scroll,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            ...top,
+            if (mobile)
+              SliverPadding(
+                padding: side.copyWith(top: CntSpace.x3),
+                sliver: SliverToBoxAdapter(child: toolbar),
               ),
-              DecoratedSliver(
+            SliverPadding(
+              padding: side.copyWith(
+                top: mobile ? CntSpace.x3 : gap,
+                bottom: gap,
+              ),
+              sliver: DecoratedSliver(
                 decoration: CntCardSurface.decoration(c),
                 sliver: SliverPadding(
                   padding: const EdgeInsets.symmetric(
                     vertical: CntSpace.x1,
                     horizontal: CntStroke.hairline,
                   ),
-                  sliver: SliverList.separated(
-                    key: listKey,
-                    itemCount: rows.length,
-                    itemBuilder: item,
-                    separatorBuilder: separator,
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: CntSpace.x4)),
-            ],
-          );
-        }
-
-        final top = <Widget>[
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: box.maxHeight * .40),
-            child: SingleChildScrollView(primary: false, child: summary),
-          ),
-          const SizedBox(height: CntSpace.x4),
-          if (stale)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: box.maxHeight * .24),
-              child: const SingleChildScrollView(
-                child: PortfolioReadFailure(stale: true),
-              ),
-            ),
-        ];
-        if (bench) {
-          final opened = _panel;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...top,
-              Expanded(
-                child: AssetsBench(
-                  assets: filtered,
-                  insights: insights,
-                  quotes: readState.liveQuotes,
-                  report: readState.snapshot.returnReport,
-                  masked: isMasked,
-                  hydrating: hydratingTickers,
-                  loading: loading,
-                  filters: filters,
-                  searchFocus: _searchFocus,
-                  onClearFilter: showMatches ? clearFilter : null,
-                  empty: noResults(context),
-                  onOpen: _openRaioX,
-                  // A posição de agora, e não a do momento em que abriu. Um
-                  // ativo só consultado não está na carteira.
-                  panel: opened == null
-                      ? null
-                      : readState.snapshot.assets
-                                .where((asset) => asset.id == opened.id)
-                                .firstOrNull ??
-                            (opened.ownerId == 'explore' ? opened : null),
-                  onClosePanel: () => setState(() => _panel = null),
-                ),
-              ),
-            ],
-          );
-        }
-
-        final positions = ListView.separated(
-          key: listKey,
-          primary: false,
-          shrinkWrap: grouped,
-          padding: EdgeInsets.zero,
-          itemCount: rows.length,
-          itemBuilder: item,
-          separatorBuilder: separator,
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...top,
-            Flexible(
-              child: LayoutBuilder(
-                builder: (context, area) => AssetSurface(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: area.maxHeight * .64,
+                  sliver: mobile
+                      ? list
+                      : SliverMainAxisGroup(
+                          slivers: [
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: CntSpace.x4,
+                                vertical: CntSpace.x3,
+                              ),
+                              sliver: SliverToBoxAdapter(child: toolbar),
+                            ),
+                            // The names stay while the list goes under them.
+                            if (columns != null)
+                              PinnedHeaderSliver(
+                                child: ColoredBox(
+                                  color: c.card,
+                                  child: columns,
+                                ),
+                              ),
+                            list,
+                          ],
                         ),
-                        child: SingleChildScrollView(
-                          primary: false,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: CntSpace.x4,
-                            vertical: CntSpace.x3,
-                          ),
-                          child: toolbar,
-                        ),
-                      ),
-                      if (!grouped && columns != null) columns,
-                      Flexible(child: positions),
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -716,7 +729,6 @@ class _AssetsPageState extends State<AssetsPage> {
     required PortfolioAssetEntity? asset,
     required PositionInsights insights,
     required PortfolioAssetEntity? selectedAsset,
-    required bool isMasked,
     required Set<String> hydratingTickers,
   }) => AssetPositionRow(
     key: asset == null ? null : ValueKey(asset.id),
@@ -734,7 +746,6 @@ class _AssetsPageState extends State<AssetsPage> {
     byClass: _viewMode == _AssetsViewMode.byClass,
     asset: asset,
     selectedAsset: selectedAsset,
-    isMasked: isMasked,
     hydratingTickers: hydratingTickers,
     onOpen: _openRaioX,
   );
@@ -746,7 +757,6 @@ class AssetPositionRow extends StatelessWidget {
     required this.byClass,
     this.asset,
     this.selectedAsset,
-    this.isMasked = false,
     this.hydratingTickers = const {},
     this.onOpen,
     this.insights,
@@ -757,10 +767,19 @@ class AssetPositionRow extends StatelessWidget {
   /// Lugar do saldo no esqueleto da linha.
   static const _balanceBone = 86.0;
 
+  /// Janela em que o peso perde o complemento.
+  static const _shortWindow = 360.0;
+
+  /// Largura em que os resultados cabem ao lado do nome.
+  static const _roomy = 480.0;
+
+  /// Abaixo dela, o saldo vai para a própria linha.
+  static const _inlineBalance = 250.0;
+
   final PositionInsights? insights;
   final bool expanded;
   final VoidCallback? onExpand;
-  final bool byClass, isMasked;
+  final bool byClass;
   final PortfolioAssetEntity? asset, selectedAsset;
   final Set<String> hydratingTickers;
   final ValueChanged<PortfolioAssetEntity>? onOpen;
@@ -842,7 +861,7 @@ class AssetPositionRow extends StatelessWidget {
                   children: [
                     CntAssetCell(
                       ticker: asset.ticker,
-                      name: '${weight ?? "—"} · ${_assetSubtitle(asset)}',
+                      name: _assetSubtitle(asset),
                       brandCode: asset.brandCode,
                       accentColor: accent,
                     ),
@@ -867,8 +886,6 @@ class AssetPositionRow extends StatelessWidget {
                   ],
                 ),
                 data: data,
-                masked: isMasked,
-                byClass: byClass,
               )
             : Row(
                 children: [
@@ -913,7 +930,6 @@ class AssetPositionRow extends StatelessWidget {
                   ? PositionDetails(
                       asset: asset,
                       data: data,
-                      masked: isMasked,
                       launch: table ? null : launch,
                       onOpen: open,
                     )
@@ -937,7 +953,7 @@ class AssetPositionRow extends StatelessWidget {
     final name = asset.name.trim();
     final short =
         MediaQuery.sizeOf(context).width <
-        MediaQuery.textScalerOf(context).scale(360);
+        MediaQuery.textScalerOf(context).scale(_shortWindow);
     final subtitle = [
       if (!byClass) asset.assetClass.label,
       if (weight != null)
@@ -959,13 +975,13 @@ class AssetPositionRow extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final roomy =
-              box.maxWidth >= MediaQuery.textScalerOf(context).scale(480);
+              box.maxWidth >= MediaQuery.textScalerOf(context).scale(_roomy);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x1,
             children: [
               CntRecord(
-                minInlineWidth: 250,
+                minInlineWidth: _inlineBalance,
                 leading: CntAssetLogo(
                   ticker: asset.ticker,
                   brandCode: asset.brandCode,
@@ -989,7 +1005,7 @@ class AssetPositionRow extends StatelessWidget {
                     if (roomy && !asset.lacksValuation)
                       PositionSparkline(
                         asset: asset,
-                        width: 44,
+                        width: positionTrendWidth,
                         hideMissing: true,
                       ),
                     Flexible(

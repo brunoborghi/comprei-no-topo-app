@@ -17,8 +17,17 @@ class _Dashboard extends StatelessWidget {
   final int month;
   final ValueChanged<int> choose;
 
-  static const _columns = [6, 4, 3];
+  static const _columns = [12, 6, 4, 3];
   static const _minTile = 136.0;
+
+  /// Só divisores de doze, para a última linha não ficar pela metade.
+  static int columnsFor(BuildContext context, double width) {
+    final least = MediaQuery.textScalerOf(context).scale(_minTile);
+    return _columns.firstWhere(
+      (n) => width >= n * least + (n - 1) * CntSpace.x2,
+      orElse: () => 2,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,14 +46,14 @@ class _Dashboard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: CntSpace.x3,
           children: [
-            Text(
-              [
+            _MoneyText(
+              (money) => [
                 selected == null
                     ? 'Vendas em bolsa no ano'
                     : _months[month - 1],
                 count == 0
                     ? 'nenhuma venda'
-                    : '${_money(value)} em ${CntFormat.plural(count, 'venda', 'vendas')}',
+                    : '${money(value)} em ${CntFormat.plural(count, 'venda', 'vendas')}',
               ].join(' · '),
               style: t.bodyStrong,
             ),
@@ -58,11 +67,7 @@ class _Dashboard extends StatelessWidget {
         ),
         LayoutBuilder(
           builder: (context, box) {
-            final least = MediaQuery.textScalerOf(context).scale(_minTile);
-            final columns = _columns.firstWhere(
-              (n) => box.maxWidth >= n * least + (n - 1) * CntSpace.x2,
-              orElse: () => 2,
-            );
+            final columns = columnsFor(context, box.maxWidth);
             return Column(
               spacing: CntSpace.x2,
               children: [
@@ -107,6 +112,7 @@ class _MonthTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.cntText, c = context.cnt;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final period = this.period;
     final count = period?['sales'] as int? ?? 0;
     final amount = period?['recordedBrl'] as num?;
@@ -122,7 +128,7 @@ class _MonthTile extends StatelessWidget {
             'ainda sem dados'
           else ...[
             if (count > 0)
-              '${CntFormat.plural(count, 'venda', 'vendas')}, ${_money(amount)}',
+              '${CntFormat.plural(count, 'venda', 'vendas')}, ${masked && amount != null ? maskedValueLabel : _money(amount)}',
             status.label,
           ],
         ].join(', '),
@@ -190,15 +196,17 @@ class _ReviewProgress extends StatelessWidget {
           style: context.cntText.label,
         ),
       if (issues > 0)
-        CntNotice(
-          type: CntNoticeType.warning,
-          size: CntNoticeSize.sm,
-          message:
-              '${CntFormat.plural(issues, 'item precisa', 'itens precisam')} de ajuste.',
-          action: CntButton.ghost(
-            label: 'Resolver pendências',
-            size: CntControlSize.sm,
-            onPressed: onIssues,
+        CntReadingWidth(
+          child: CntNotice(
+            type: CntNoticeType.warning,
+            size: CntNoticeSize.sm,
+            message:
+                '${CntFormat.plural(issues, 'item precisa', 'itens precisam')} de ajuste.',
+            action: CntButton.ghost(
+              label: 'Resolver pendências',
+              size: CntControlSize.sm,
+              onPressed: onIssues,
+            ),
           ),
         ),
     ],
@@ -217,9 +225,16 @@ class _TaxLoading extends StatelessWidget {
         title: _stepTitles[0],
         state: CntStepState.pending,
         child: LayoutBuilder(
-          builder: (_, box) => box.maxWidth < CntBreakpoint.tablet.min
-              ? CntShapedSkeleton.grid(columns: 2, rows: 6, height: 600)
-              : CntShapedSkeleton.grid(columns: 6, rows: 2, height: 200),
+          builder: (context, box) {
+            // A mesma conta dos meses, para nada mudar de lugar ao carregar.
+            final columns = _Dashboard.columnsFor(context, box.maxWidth);
+            final rows = 12 ~/ columns;
+            return CntShapedSkeleton.grid(
+              columns: columns,
+              rows: rows,
+              height: rows * 100,
+            );
+          },
         ),
       ),
       CntStepHeading(
@@ -257,7 +272,10 @@ class _Resources extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: CntSpace.x3,
     children: [
-      if (notice != null) CntNotice(type: CntNoticeType.info, message: notice!),
+      if (notice != null)
+        CntReadingWidth(
+          child: CntNotice(type: CntNoticeType.info, message: notice!),
+        ),
       Wrap(
         spacing: CntSpace.x2,
         children: [

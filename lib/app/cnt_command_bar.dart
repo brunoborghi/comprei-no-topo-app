@@ -5,7 +5,11 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -62,30 +66,18 @@ class CntCommandBar extends StatefulWidget {
       final calendar = transfer == _CommandTransfer.calendar;
       await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
-          builder: (ctx) => Scaffold(
-            backgroundColor: ctx.cnt.canvas,
-            appBar: AppBar(
-              title: Text(
-                calendar ? AppDestination.noticias.label : 'Explorar ativos',
-              ),
-              leading: CntIconButton(
-                tooltip: 'Voltar à origem',
-                icon: LucideIcons.arrowLeft,
-                onPressed: () => Navigator.of(ctx).pop(),
-              ),
-            ),
-            body: SafeArea(
-              child: CntWebRefresh(
-                child: calendar
-                    ? const NewsFocusPage(
-                        initialSection: PanoramaSection.calendario,
-                      )
-                    : ExplorePage(
-                        initialTab: 'buscador',
-                        initialTicker: (transfer as _MarketLookup).query,
-                      ),
-              ),
-            ),
+          builder: (_) => _LayerPage(
+            title: calendar
+                ? AppDestination.noticias.label
+                : AppDestination.explorar.label,
+            child: calendar
+                ? const NewsFocusPage(
+                    initialSection: PanoramaSection.calendario,
+                  )
+                : ExplorePage(
+                    initialTab: 'buscador',
+                    initialTicker: (transfer as _MarketLookup).query,
+                  ),
           ),
         ),
       );
@@ -100,12 +92,63 @@ class CntCommandBar extends StatefulWidget {
   State<CntCommandBar> createState() => _CntCommandBarState();
 }
 
+/// Página aberta por cima da moldura, com o nome e a volta à origem.
+class _LayerPage extends StatelessWidget {
+  const _LayerPage({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: context.cnt.canvas,
+    body: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: CntPageScaffold.marginFor(
+                MediaQuery.sizeOf(context).width,
+              ),
+              vertical: CntSpace.x1_5,
+            ),
+            child: Row(
+              spacing: CntSpace.x2,
+              children: [
+                CntIconButton(
+                  tooltip: 'Voltar à origem',
+                  icon: LucideIcons.arrowLeft,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    namesRoute: true,
+                    child: Text(title, style: context.cntText.pageTitle),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const CntDivider(),
+          Expanded(child: CntWebRefresh(child: child)),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Nomes antigos dos comandos, que a busca ainda aceita.
 final _formerNames = {
+  CntIcons.hideValues: _privacyNames,
+  CntIcons.showValues: _privacyNames,
   LucideIcons.table2: 'Bancada',
   LucideIcons.chartCandlestick: 'Lente Preço',
   LucideIcons.building2: 'Lente Negócio',
 };
+
+final _privacyNames =
+    'Ocultar ou mostrar valores ${CntTerm.ocultarValores.technical}';
 
 String _searchKey(String value) => value
     .trim()
@@ -224,12 +267,14 @@ class _CntCommandBarState extends State<CntCommandBar> {
         .take(6)
         .toList(growable: false);
 
+    // No catálogo a barra abre sem este cubit.
+    final masked = context.read<PrivacyCubit?>()?.state ?? false;
     final quickActions =
         <({IconData icon, String title, String subtitle, VoidCallback onTap})>[
               (
                 icon: LucideIcons.plus,
                 title: 'Registrar movimentação',
-                subtitle: 'Lançar compra, venda, aporte ou provento',
+                subtitle: 'Registrar compra, venda, aporte ou provento',
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.record);
                 },
@@ -258,9 +303,13 @@ class _CntCommandBarState extends State<CntCommandBar> {
                 },
               ),
               (
-                icon: LucideIcons.eyeOff,
-                title: 'Ocultar ou mostrar valores',
-                subtitle: 'Esconde saldos e resultados na tela',
+                icon: masked ? CntIcons.showValues : CntIcons.hideValues,
+                title: masked
+                    ? 'Mostrar valores'
+                    : CntTerm.ocultarValores.label,
+                subtitle: masked
+                    ? 'Dinheiro e quantidades voltam à tela'
+                    : 'Cobre dinheiro e quantidades na tela',
                 onTap: () {
                   context.read<PrivacyCubit>().toggle();
                   Navigator.of(context).pop();
@@ -405,7 +454,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
           group: _Group.market,
           leading: icon(LucideIcons.search),
           title: 'Buscar $marketQuery no mercado',
-          subtitle: 'Explorar ativos · consultar catálogo',
+          subtitle: '${AppDestination.explorar.label} · consultar catálogo',
           onTap: () => Navigator.of(context).pop(_MarketLookup(marketQuery)),
         ),
     ];
@@ -430,15 +479,13 @@ class _CntCommandBarState extends State<CntCommandBar> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(edge, 0, CntSpace.x2, 0),
-          child: _field(
-            context,
-            full: full,
-            count: commands.length,
-            choose: choose,
+          padding: const EdgeInsets.symmetric(
+            horizontal: CntSpace.x3,
+            vertical: CntSpace.x2,
           ),
+          child: _field(full: full, count: commands.length, choose: choose),
         ),
-        Divider(height: 1, color: c.borderFaint),
+        const CntDivider(),
         Expanded(
           child: ListView.builder(
             controller: _scroll,
@@ -490,7 +537,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
           ),
         ),
         if (hints) ...[
-          Divider(height: 1, color: c.borderFaint),
+          const CntDivider(),
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: edge,
@@ -549,87 +596,59 @@ class _CntCommandBarState extends State<CntCommandBar> {
   }
 
   static const _maxHeight = 560.0;
-  static const _fieldHeight = 52.0;
 
-  Widget _field(
-    BuildContext context, {
+  Widget _field({
     required bool full,
     required int count,
     required VoidCallback choose,
   }) {
-    final c = context.cnt;
-    final t = context.cntText;
     void close() => Navigator.of(context).pop();
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _fieldHeight),
-      child: Row(
-        children: [
-          Icon(CntIcons.search, size: CntSize.iconLg, color: c.textSecondary),
-          const SizedBox(width: CntSpace.x3),
-          Expanded(
-            child: Focus(
-              canRequestFocus: false,
-              onKeyEvent: (_, event) => _onKey(event, count, choose),
-              child: TextField(
-                controller: _queryCtrl,
-                autofocus: true,
-                focusNode: _input,
-                onChanged: _queryChanged,
-                onEditingComplete: () {},
-                onSubmitted: (_) => choose(),
-                style: t.command,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  filled: false,
-                  isDense: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: CntSpace.x3,
-                  ),
-                  hintText: 'Ativo, seção ou ação',
-                  hintMaxLines: 1,
-                  hintStyle: t.command.copyWith(color: c.textSecondary),
+    return Row(
+      spacing: CntSpace.x2,
+      children: [
+        Expanded(
+          child: Focus(
+            canRequestFocus: false,
+            onKeyEvent: (_, event) => _onKey(event, count, choose),
+            child: CntSearchField(
+              hint: 'Ativo, seção ou ação',
+              controller: _queryCtrl,
+              focusNode: _input,
+              autofocus: true,
+              keepFocus: true,
+              onChanged: (value) {
+                _queryChanged(value);
+                // O botão de limpar devolve o cursor ao campo.
+                if (value.isEmpty) _input.requestFocus();
+              },
+              onSubmitted: (_) => choose(),
+            ),
+          ),
+        ),
+        if (full)
+          CntIconButton(
+            icon: CntIcons.close,
+            tooltip: 'Fechar busca',
+            onPressed: close,
+          )
+        else
+          CntTooltip(
+            message: 'Fechar busca',
+            excludeFromSemantics: true,
+            child: Semantics(
+              button: true,
+              label: 'Fechar busca',
+              child: CntTapTarget(
+                onTap: close,
+                builder: (_, states) => CntFocusRing(
+                  focused: states.contains(WidgetState.focused),
+                  borderRadius: CntRadius.tags,
+                  child: const ExcludeSemantics(child: CntKbd('Esc')),
                 ),
               ),
             ),
           ),
-          if (_queryCtrl.text.isNotEmpty)
-            CntIconButton(
-              icon: LucideIcons.circleX,
-              tooltip: 'Limpar busca',
-              onPressed: () {
-                _queryCtrl.clear();
-                _queryChanged('');
-                _input.requestFocus();
-              },
-            ),
-          if (full)
-            CntIconButton(
-              icon: CntIcons.close,
-              tooltip: 'Fechar busca',
-              onPressed: close,
-            )
-          else
-            CntTooltip(
-              message: 'Fechar busca',
-              excludeFromSemantics: true,
-              child: Semantics(
-                button: true,
-                label: 'Fechar busca',
-                child: CntTapTarget(
-                  onTap: close,
-                  builder: (_, states) => CntFocusRing(
-                    focused: states.contains(WidgetState.focused),
-                    borderRadius: CntRadius.tags,
-                    child: const ExcludeSemantics(child: CntKbd('Esc')),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 

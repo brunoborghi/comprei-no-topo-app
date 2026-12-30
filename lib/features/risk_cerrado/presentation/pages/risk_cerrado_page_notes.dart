@@ -59,34 +59,13 @@ class _CerradoNotesState extends State<_CerradoNotes> {
 
     return CntSectionCard(
       title: 'Diagrama do Cerrado',
-      subtitle: switch (state.notesStatus) {
-        CerradoNotesStatus.unavailable =>
-          'Notas sem confirmação. Recarregue antes de salvar.',
-        CerradoNotesStatus.loading => 'Consultando notas da conta…',
-        CerradoNotesStatus.legacy =>
-          'Notas locais encontradas. Confirme a importação para enviá-las.',
-        CerradoNotesStatus.confirmed when dirty =>
-          'Revise a prévia. As notas só serão alteradas após a confirmação.',
-        CerradoNotesStatus.confirmed => 'Notas de 1 a 10 definem os pesos ideais. As metas por classe são independentes.',
-        CerradoNotesStatus.local => 'Notas de 1 a 10 definem pesos proporcionais por ativo. A prévia não altera as metas por classe.',
-      },
+      subtitle:
+          'Notas de 1 a 10 definem os pesos ideais, e não as metas por classe.',
       action: Wrap(
         spacing: CntSpace.x2,
         runSpacing: CntSpace.x2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (state.notesStatus == CerradoNotesStatus.unavailable)
-            CntButton.ghost(
-              label: 'Recarregar notas',
-              onPressed: () => bloc.add(const CerradoReloadRequested()),
-            ),
-          if (state.notesStatus == CerradoNotesStatus.legacy)
-            CntButton.ghost(
-              label: 'Importar notas locais',
-              onPressed: state.canImport && widget.enabled
-                  ? () => bloc.add(const CerradoSaveRequested.importLocal())
-                  : null,
-            ),
           if (rows.any((row) => row.score != 5))
             CntButton.ghost(
               label: 'Redefinir notas para 5',
@@ -99,8 +78,10 @@ class _CerradoNotesState extends State<_CerradoNotes> {
             ),
           if (dirty || state.saving)
             CntButton(
-              label: state.saving ? 'Salvando…' : 'Salvar notas',
-              icon: state.saving ? LucideIcons.clock : LucideIcons.check,
+              label: 'Salvar notas',
+              icon: LucideIcons.check,
+              loading: state.saving,
+              loadingLabel: 'Salvando…',
               onPressed: state.canSave && widget.enabled
                   ? () => bloc.add(const CerradoSaveRequested())
                   : null,
@@ -146,7 +127,41 @@ class _CerradoNotesState extends State<_CerradoNotes> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x4,
             children: [
-              if (state.failure case final failure?)
+              ?switch (state.notesStatus) {
+                CerradoNotesStatus.unavailable => CntReadingWidth(
+                  child: CntLoadFailure(
+                    subject: 'as notas da conta',
+                    title: 'Não foi possível confirmar as notas da conta',
+                    cause: [
+                      ?state.failure?.message,
+                      'A prévia continua disponível.',
+                    ].join(' '),
+                    size: CntStateSize.inline,
+                    onRetry: () => bloc.add(const CerradoReloadRequested()),
+                  ),
+                ),
+                CerradoNotesStatus.loading => CntRefreshMark(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'Consultando notas da conta…',
+                      style: t.caption,
+                    ),
+                  ),
+                ),
+                CerradoNotesStatus.legacy => CntBanner(
+                  type: CntNoticeType.info,
+                  message: 'Há notas guardadas neste aparelho. Importe para enviá-las à conta',
+                  actionLabel: 'Importar notas locais',
+                  onAction: state.canImport && widget.enabled
+                      ? () => bloc.add(const CerradoSaveRequested.importLocal())
+                      : null,
+                ),
+                CerradoNotesStatus.confirmed ||
+                CerradoNotesStatus.local => null,
+              },
+              if (state.failure case final failure?
+                  when state.notesStatus != CerradoNotesStatus.unavailable)
                 CntNotice(type: CntNoticeType.error, message: failure.message),
               if (width < 520) ...[
                 contribution,
@@ -154,7 +169,6 @@ class _CerradoNotesState extends State<_CerradoNotes> {
               ] else
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   spacing: CntSpace.x4,
                   children: [
                     Flexible(
@@ -172,9 +186,11 @@ class _CerradoNotesState extends State<_CerradoNotes> {
                       ),
                   ],
                 ),
-              Text(
-                'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista.',
-                style: t.label,
+              CntReadingWidth(
+                child: Text(
+                  'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista. As notas só mudam depois de salvar.',
+                  style: t.label,
+                ),
               ),
               if (state.empty)
                 const CntEmptyState(
@@ -201,7 +217,7 @@ class _CerradoNotesState extends State<_CerradoNotes> {
                             asset: const Text('Ativo'),
                             note: const Text('Nota de 1 a 10'),
                             weight: const Text('Peso atual e ideal'),
-                            gap: const Text('Desvio'),
+                            gap: Text(CntTerm.desvioDaMeta.shortLabel),
                             contribution: const Text('Aporte sugerido'),
                           ),
                         )

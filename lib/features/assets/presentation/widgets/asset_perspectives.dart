@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
@@ -24,7 +25,6 @@ import '../position_reference.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,9 +53,6 @@ class AssetSurface extends StatelessWidget {
   );
 }
 
-String _gap(double v) =>
-    '${v >= .005 ? '+' : ''}${CntFormat.decimal(v.abs() < .005 ? 0 : v)} p.p.';
-
 /// The day shared by the list, with the time of the last reading.
 String? quotesLabel(PositionInsights data, DateTime? readAt) {
   final read = readAt?.toLocal();
@@ -66,7 +63,7 @@ String? quotesLabel(PositionInsights data, DateTime? readAt) {
   if (day == null) return null;
   String two(int n) => n.toString().padLeft(2, '0');
   final time = read != null && readDay == day
-      ? ' às ${two(read.hour)}h${two(read.minute)}'
+      ? ' às ${two(read.hour)}:${two(read.minute)}'
       : '';
   return 'Cotações de ${CntFormat.dateBr(day)}$time';
 }
@@ -98,6 +95,7 @@ class PositionResult extends StatelessWidget {
 }
 
 /// What the positions add up to, how they divide and how the last session went.
+/// The balance is the value of the page, outside any card. The rest supports it.
 class MarketSnapshotHeader extends StatelessWidget {
   const MarketSnapshotHeader({
     super.key,
@@ -108,7 +106,28 @@ class MarketSnapshotHeader extends StatelessWidget {
     required this.onOpen,
     this.quotedAt,
     this.summit,
-  });
+  }) : line = false;
+
+  /// Above the dense table: the balance and its notes in one line.
+  const MarketSnapshotHeader.line({
+    super.key,
+    required this.data,
+    required this.count,
+    required this.all,
+    this.quotedAt,
+  }) : line = true,
+       classes = const [],
+       onOpen = null,
+       summit = null;
+
+  /// Below this, the list is what matters: no session.
+  static const _sessionMin = 620.0;
+
+  /// Room for the two bars, and for a balance in the main role: below it, the
+  /// distance from the summit goes under the balance, which stays in full.
+  static const _blockMin = 480.0, _figureMin = 340.0;
+
+  final bool line;
   final String? quotedAt;
 
   /// The highest balance of the whole wallet. Shown while nothing is filtered.
@@ -118,67 +137,169 @@ class MarketSnapshotHeader extends StatelessWidget {
   final PositionInsights? data;
   final List<AssetClassGroupSummary> classes;
   final int count, all;
-  final ValueChanged<PortfolioAssetEntity> onOpen;
+  final ValueChanged<PortfolioAssetEntity>? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText, d = data;
     final total = CntFormat.plural(all, 'ativo', 'ativos');
-    final holding = CntMetric(
-      label: count == all ? 'Saldo em ativos' : 'Saldo filtrado',
-      loadingArea: SkeletonArea.assets,
-      value: d == null ? null : CntAmount(d.visibleBalance, rolling: true),
-      caption: d == null
-          ? null
-          : Wrap(
-              spacing: CntSpace.x3,
-              runSpacing: CntSpace.x1,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  [
-                    count == all ? total : '$count de $total',
-                    if (d.unpriced > 0)
-                      '${d.unpriced} sem preço, fora do saldo'
-                    else if (d.partial)
-                      'Parcial',
-                  ].join(' · '),
-                ),
-                if (quotedAt != null) CntFreshness.delayed(quotedAt!),
-              ],
-            ),
-    );
-    final whole = d != null && count == all && d.unpriced == 0;
-    final balance = whole
-        ? CntStatStrip(
-            minItemWidth: 150,
-            children: [holding, CntSummitMetric(summit)],
-          )
-        : holding;
+    final label = count == all ? 'Saldo em ativos' : 'Saldo filtrado';
+    final notes = d == null
+        ? null
+        : Wrap(
+            spacing: CntSpace.x3,
+            runSpacing: CntSpace.x1,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                [
+                  count == all ? total : '$count de $total',
+                  if (d.unpriced > 0)
+                    '${d.unpriced} sem preço, fora do saldo'
+                  else if (d.partial)
+                    'Parcial',
+                ].join(' · '),
+              ),
+              if (quotedAt != null) CntFreshness.delayed(quotedAt!),
+            ],
+          );
     final guide = CntIconButton(
       tooltip: 'Como começar sua carteira',
       icon: LucideIcons.info,
       onPressed: () => CntEmptyPortfolioState.showGuide(context),
     );
-    final allocation = CntAllocationBar(
-      compact: true,
-      loading: d == null,
-      parts: [
-        for (final group in classes)
-          if (group.hasValue)
-            CntAllocationPart(
-              label: group.assetClass.label,
-              value: group.totalBalanceBrl,
+    if (line) {
+      return Row(
+        spacing: CntSpace.x4,
+        children: [
+          Flexible(child: Text(label, style: t.label)),
+          CntAmount(
+            d?.visibleBalance,
+            size: CntAmountSize.hero,
+            loading: d == null,
+            rolling: true,
+          ),
+          if (notes != null)
+            Flexible(
+              flex: 3,
+              child: DefaultTextStyle(
+                style: CntMetric.captionStyle(context),
+                child: notes,
+              ),
             ),
+          if (d != null) guide,
+        ],
+      );
+    }
+    final balance = CntMetric.hero(
+      label: label,
+      loadingArea: SkeletonArea.assets,
+      value: d == null ? null : CntAmount(d.visibleBalance, rolling: true),
+      caption: notes,
+    );
+    // Without a price, the balance of today is not comparable to the summit.
+    final whole = d == null || count == all && d.unpriced == 0;
+
+    Widget block(String title, Widget child) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        Text(title, style: t.label),
+        child,
       ],
     );
-    if (d == null) return balance;
+    final allocation = d == null
+        ? const _BarSkeleton('Carregando alocação', CntSpace.x3)
+        : CntAllocationBar(
+            compact: true,
+            parts: [
+              for (final group in classes)
+                if (group.hasValue)
+                  CntAllocationPart(
+                    label: group.assetClass.label,
+                    value: group.totalBalanceBrl,
+                  ),
+            ],
+          );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final phone =
+            box.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
+            _sessionMin;
+        final gap = phone ? CntSpace.x4 : CntSpace.x6;
+        return CntFlowGrid(
+          minItemWidth: _blockMin,
+          maxColumns: 2,
+          rowGap: gap,
+          children: [
+            CntFlowGrid(
+              minItemWidth: _figureMin,
+              maxColumns: 2,
+              rowGap: gap,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.textScalerOf(context)
+                              .scale(CntStatStrip.itemMax),
+                        ),
+                        child: balance,
+                      ),
+                    ),
+                    if (!phone && d != null) guide,
+                  ],
+                ),
+                if (whole) CntSummitMetric(summit, loading: d == null),
+              ],
+            ),
+            if (phone)
+              allocation
+            else
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CntSpace.x4,
+                children: [
+                  block('Alocação por classe', allocation),
+                  if (d == null)
+                    block(
+                      'Último pregão',
+                      const Padding(
+                        // The two movers, once they are known.
+                        padding: EdgeInsets.only(bottom: CntSize.touch),
+                        child: _BarSkeleton('Carregando pregão', CntSpace.x2),
+                      ),
+                    )
+                  else if (d.observed == 0)
+                    Text(
+                      'Sem variação de pregão disponível',
+                      style: t.caption.copyWith(color: c.textSecondary),
+                    )
+                  else
+                    block(
+                      'Último pregão · '
+                      '${CntFormat.plural(d.observed, "ativo", "ativos")}',
+                      _session(context, d),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
 
+  Widget _session(BuildContext context, PositionInsights d) {
+    final c = context.cnt, t = context.cntText;
     Widget mover(String title, PortfolioAssetEntity asset) => CntPressable(
-      onTap: () => onOpen(asset),
+      onTap: () => onOpen?.call(asset),
       borderRadius: CntRadius.controls,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: CntSize.controlSm),
+        constraints: const BoxConstraints(minHeight: CntSize.touch),
         child: Wrap(
           spacing: CntSpace.x2,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -190,35 +311,27 @@ class MarketSnapshotHeader extends StatelessWidget {
         ),
       ),
     );
-    final session = Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CntSpace.x3,
       children: [
-        Text(
-          d.observed == 0
-              ? 'Sem variação de pregão disponível'
-              : 'Último pregão · ${CntFormat.plural(d.observed, "ativo", "ativos")}',
-          style: t.label,
+        // Market moves are public.
+        CntSplitBar(
+          private: false,
+          parts: [
+            for (final (label, value, color) in [
+              ('Em alta', d.rising, c.positive),
+              ('Estáveis', d.unchanged, c.borderStrong),
+              ('Em queda', d.falling, c.negative),
+            ])
+              CntSplitPart(
+                label: label,
+                value: value.toDouble(),
+                color: color,
+                text: '$value',
+              ),
+          ],
         ),
-        if (d.observed > 0)
-          // Market moves are public.
-          CntSplitBar(
-            private: false,
-            parts: [
-              for (final (label, value, color) in [
-                ('Em alta', d.rising, c.positive),
-                ('Estáveis', d.unchanged, c.borderStrong),
-                ('Em queda', d.falling, c.negative),
-              ])
-                CntSplitPart(
-                  label: label,
-                  value: value.toDouble(),
-                  color: color,
-                  text: '$value',
-                ),
-            ],
-          ),
         if (d.leader != null || d.laggard != null)
           Wrap(
             spacing: CntSpace.x4,
@@ -229,72 +342,48 @@ class MarketSnapshotHeader extends StatelessWidget {
           ),
       ],
     );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        // On a phone the list is what matters: no cards and no session.
-        if (width < 620) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x2,
-            children: [balance, allocation],
-          );
-        }
-        Widget card(Widget child) => AssetSurface(
-          padding: const EdgeInsets.all(CntSpace.x4),
-          child: Align(alignment: Alignment.topLeft, child: child),
-        );
-        final balanceCard = card(
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: balance),
-              guide,
-            ],
-          ),
-        );
-        final divided = card(
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x1,
-            children: [
-              Text('Alocação por classe', style: t.label),
-              allocation,
-            ],
-          ),
-        );
-        if (width >= 1040) {
-          return CntEqualHeightRow(
-            gap: CntSpace.x4,
-            children: [balanceCard, divided, card(session)],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CntSpace.x4,
-          children: [
-            CntEqualHeightRow(
-              gap: CntSpace.x4,
-              children: [balanceCard, card(session)],
-            ),
-            divided,
-          ],
-        );
-      },
-    );
   }
 }
 
-String _allocation(AllocationGap? target, double? goal) => target == null
-    ? (goal == null
-          ? 'Sem meta'
-          : 'Meta ${CntFormat.percent(goal)} · Peso indisponível')
-    : '${CntFormat.percent(target.actual)} · Meta ${CntFormat.percent(target.goal)} · ${_gap(target.gap)}';
+/// A bar and its legend, in the space they will take.
+class _BarSkeleton extends StatelessWidget {
+  const _BarSkeleton(this.label, this.height);
+  final String label;
+  final double height;
 
-String _price(double value, String currency) => currency.toUpperCase() == 'USD'
-    ? AppFormatters.usd(value)
-    : AppFormatters.brl(value);
+  @override
+  Widget build(BuildContext context) => CntAreaSkeleton.custom(
+    label: label,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x2,
+      children: [CntBone(1, height), const CntBone(.6, CntSpace.x4)],
+    ),
+  );
+}
+
+/// The weight against its goal, with the distance between them.
+Widget _allocation(AllocationGap? target, double? goal, {String note = ''}) {
+  if (target == null) {
+    return Text(
+      '${goal == null ? 'Sem meta' : 'Meta ${CntFormat.percent(goal)} · Peso indisponível'}$note',
+    );
+  }
+  return Wrap(
+    alignment: WrapAlignment.end,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: CntSpace.x2,
+    children: [
+      Text(
+        '${CntFormat.percent(target.actual)} · '
+        'Meta ${CntFormat.percent(target.goal)}',
+      ),
+      CntDelta.points(target.gap, decimals: 2, neutral: true),
+      if (note.isNotEmpty) Text(note),
+    ],
+  );
+}
 
 CntCurrency _currency(String code) =>
     code.toUpperCase() == 'USD' ? CntCurrency.usd : CntCurrency.brl;
@@ -340,7 +429,6 @@ class PositionDetails extends StatelessWidget {
     super.key,
     required this.asset,
     required this.data,
-    required this.masked,
     this.launch,
     this.onOpen,
   });
@@ -348,7 +436,6 @@ class PositionDetails extends StatelessWidget {
   final VoidCallback? onOpen;
   final PortfolioAssetEntity asset;
   final PositionInsights data;
-  final bool masked;
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
@@ -360,52 +447,53 @@ class PositionDetails extends StatelessWidget {
         ? data.individual[asset.id]
         : data.classes[asset.assetClass];
     final compact = launch != null;
-    String own(double? value) => masked ? 'R\$ •••••' : _money(value);
-    final fields = [
-      // The compact line has it when known; its absence is told here.
-      if (compact && asset.observedReturn == null)
-        (
-          CntTerm.rentabilidade.label,
-          asset.profitabilityBlocker == null
-              ? 'Indisponível'
-              : returnReasonLabel(asset.profitabilityBlocker!),
-        ),
-      // On a phone the line shortens the balance.
-      if (compact && !asset.lacksValuation) ('Saldo', own(asset.referenceBrl)),
-      if (asset.listed &&
-          !asset.lacksValuation &&
-          asset.currentPrice.isFinite &&
-          asset.currentPrice > 0)
-        (
-          'Preço usado no saldo',
-          _price(asset.currentPrice, asset.currency.code),
-        ),
-      if (quote != null)
-        (
-          'Cotação · ${CntFormat.dateTimeBr(quote.updatedAt.toLocal())}',
-          _price(quote.price, quote.currency),
-        ),
-      ('Custo', own(asset.displayCost)),
-      ('Resultado em aberto', own(asset.comparableGain)),
-      ('Proventos acumulados', own(asset.totalDividendsBrl)),
-      (
-        asset.targetPct > 0
-            ? 'Meta do ativo'
-            : 'Classe · ${asset.assetClass.label}',
-        '${_allocation(target, goal)}${data.incompleteWeights ? " · Parcial" : ""}',
-      ),
-    ];
+    // A quote is public. What the investor paid or holds is not.
+    Widget price(double value, String currency) =>
+        CntAmount(value, currency: _currency(currency), masked: false);
     final rows = [
-      for (final (label, value) in fields)
-        CntKeyValue(
-          label: label,
-          value: Text(
-            value,
-            semanticsLabel: value.contains('•') ? 'Valor oculto' : null,
+      for (final (label, value) in [
+        // The compact line has it when known; its absence is told here.
+        if (compact && asset.observedReturn == null)
+          (
+            CntTerm.rentabilidade.label,
+            Text(
+              asset.profitabilityBlocker == null
+                  ? 'Indisponível'
+                  : returnReasonLabel(asset.profitabilityBlocker!),
+            ),
+          ),
+        // On a phone the line shortens the balance.
+        if (compact && !asset.lacksValuation)
+          ('Saldo', CntAmount(asset.referenceBrl)),
+        if (asset.listed &&
+            !asset.lacksValuation &&
+            asset.currentPrice.isFinite &&
+            asset.currentPrice > 0)
+          (
+            'Preço usado no saldo',
+            price(asset.currentPrice, asset.currency.code),
+          ),
+        if (quote != null)
+          (
+            'Cotação · ${CntFormat.dateTimeBr(quote.updatedAt.toLocal())}',
+            price(quote.price, quote.currency),
+          ),
+        ('Custo', CntAmount(asset.displayCost)),
+        ('Resultado em aberto', CntAmount(asset.comparableGain)),
+        ('Proventos acumulados', CntAmount(asset.totalDividendsBrl)),
+        (
+          asset.targetPct > 0
+              ? 'Meta do ativo'
+              : 'Classe · ${asset.assetClass.label}',
+          _allocation(
+            target,
+            goal,
+            note: data.incompleteWeights ? ' · Parcial' : '',
           ),
         ),
+      ])
+        CntKeyValue(label: label, value: value),
     ];
-    final split = (rows.length / 2).ceil();
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? CntSpace.x3 : CntSpace.x4,
@@ -423,21 +511,7 @@ class PositionDetails extends StatelessWidget {
                   .replaceFirst(RegExp(r' · BRL$'), ''),
               style: t.caption.copyWith(color: c.textSecondary),
             ),
-          if (compact)
-            CntKeyValueList(children: rows)
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CntSpace.x8,
-              children: [
-                Expanded(
-                  child: CntKeyValueList(children: rows.take(split).toList()),
-                ),
-                Expanded(
-                  child: CntKeyValueList(children: rows.skip(split).toList()),
-                ),
-              ],
-            ),
+          if (compact) CntKeyValueList(children: rows) else _columns(rows),
           Wrap(
             spacing: CntSpace.x2,
             children: [
@@ -460,9 +534,34 @@ class PositionDetails extends StatelessWidget {
       ),
     );
   }
-}
 
-String _money(double? v) => v == null ? '—' : AppFormatters.brl(v);
+  /// As many lists as fit, so that a wide area does not part a label from its
+  /// value. The limit of each one is the same of the metrics.
+  Widget _columns(List<CntKeyValue> rows) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = CntFlowGrid.columnsFor(
+        box.maxWidth,
+        minItemWidth: MediaQuery.textScalerOf(context)
+            .scale(CntStatStrip.itemMax),
+        gap: CntSpace.x8,
+        maxColumns: rows.length,
+      );
+      final each = (rows.length / columns).ceil();
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CntSpace.x8,
+        children: [
+          for (var i = 0; i < rows.length; i += each)
+            Expanded(
+              child: CntKeyValueList(
+                children: rows.skip(i).take(each).toList(),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
 
 /// The balance, or the cost of a position without a price.
 class PositionBalance extends StatelessWidget {
@@ -483,7 +582,7 @@ class PositionBalance extends StatelessWidget {
         Text('Sem preço', style: t.bodyStrong),
         if (reference != null)
           CntMaskedValue(
-            'Custo ${AppFormatters.brl(reference)}',
+            'Custo ${CntFormat.brl(reference)}',
             placeholder: 'Custo •••••',
             maxLines: null,
             style: t.caption,
@@ -493,120 +592,204 @@ class PositionBalance extends StatelessWidget {
   }
 }
 
-/// Header and data rows use the same layout, including the space for actions.
+/// One grid for the header, the classes and the positions, including the space
+/// for actions.
 class MarketColumns extends StatelessWidget {
   const MarketColumns.header({
     super.key,
-    required this.order,
+    required PositionOrder this.order,
     required this.descending,
-    required this.onSort,
+    required ValueChanged<PositionOrder> this.onSort,
     required this.byClass,
   }) : asset = null,
+       group = null,
        data = null,
        heading = null,
        actions = null,
-       syncing = false,
-       masked = false;
+       classReturn = null,
+       syncing = false;
   const MarketColumns.row({
     super.key,
-    required this.asset,
-    required this.heading,
+    required PortfolioAssetEntity this.asset,
+    required Widget this.heading,
     required this.actions,
-    required this.data,
-    required this.masked,
-    required this.byClass,
+    required PositionInsights this.data,
     this.syncing = false,
   }) : order = null,
+       group = null,
+       classReturn = null,
+       byClass = false,
        descending = false,
        onSort = null;
+
+  /// A class has a weight, two results and a balance. Session, cost and open
+  /// result are of each position: their columns stay empty.
+  const MarketColumns.group({
+    super.key,
+    required AssetClassGroupSummary this.group,
+    required Widget this.heading,
+    required this.classReturn,
+  }) : order = null,
+       asset = null,
+       data = null,
+       actions = null,
+       syncing = false,
+       byClass = true,
+       descending = false,
+       onSort = null;
+
   final PortfolioAssetEntity? asset;
+  final AssetClassGroupSummary? group;
   final Widget? heading, actions;
   final PositionInsights? data;
-  final bool masked, byClass, syncing;
+  final double? classReturn;
+  final bool byClass, syncing;
   final PositionOrder? order;
   final bool descending;
   final ValueChanged<PositionOrder>? onSort;
-  static bool fits(double width, double scale) => width >= 930 * scale;
+
+  /// Width of each column, before the text scale.
+  static const _share = 96.0,
+      _session = 155.0,
+      _cost = 156.0,
+      _result = 158.0,
+      _variation = 114.0,
+      _profitability = 138.0,
+      _balance = 210.0;
+
+  /// From here the table fits; then it gains cost and result; then every column
+  /// takes a part of what is left.
+  static const _tableMin = 930.0 + _share,
+      _fullMin = 1260.0 + _share,
+      _spaciousMin = 1530.0 + _share;
+
+  /// Six columns share what is left, and the name takes two parts. The weight
+  /// stays beside the bar of the class.
+  static const _parts = 8;
+
+  static bool fits(double width, double scale) => width >= _tableMin * scale;
+
+  Widget _title(PositionOrder field) {
+    final text = switch (field) {
+      PositionOrder.ticker => 'Ativo',
+      PositionOrder.session => 'Cotação · Pregão',
+      _ => field.label,
+    };
+    return CntTooltip(
+      message:
+          (switch (field) {
+            PositionOrder.session =>
+              'Ordenar pela variação sobre o fechamento anterior',
+            PositionOrder.variation =>
+              'Diferença entre o valor atual e o que você pagou',
+            PositionOrder.profitability => 'Rentabilidade acumulada da posição',
+            PositionOrder.result => 'Resultado em aberto sobre o custo',
+            _ => 'Ordenar por ${text.toLowerCase()}',
+          }) +
+          (byClass ? ' · Dentro de cada classe' : ''),
+      child: CntSortHeading(
+        label: text,
+        active: order == field,
+        ascending: !descending,
+        right: field != PositionOrder.ticker,
+        onPressed: () => onSort!(field),
+      ),
+    );
+  }
+
+  Widget _asset(
+    BuildContext context,
+    PositionOrder field,
+    PortfolioAssetEntity a,
+  ) => switch (field) {
+    PositionOrder.ticker => heading!,
+    PositionOrder.session => _quote(context, a, data!, syncing: syncing),
+    PositionOrder.cost => CntAmount(a.displayCost, size: CntAmountSize.body),
+    PositionOrder.result => CntAmount(
+      a.comparableGain,
+      size: CntAmountSize.body,
+      signed: true,
+      tone: true,
+    ),
+    PositionOrder.variation => CntDelta(a.observedVariation),
+    PositionOrder.profitability => CntDelta(a.observedReturn),
+    PositionOrder.balance => Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      spacing: CntSpace.x2,
+      children: [
+        if (!a.lacksValuation)
+          PositionSparkline(asset: a, width: positionTrendWidth),
+        Flexible(child: PositionBalance(a)),
+      ],
+    ),
+  };
+
+  Widget _group(
+    BuildContext context,
+    PositionOrder field,
+    AssetClassGroupSummary group,
+  ) => switch (field) {
+    PositionOrder.ticker => heading!,
+    PositionOrder.variation => CntDelta(group.profitPct),
+    PositionOrder.profitability => CntDelta(classReturn),
+    PositionOrder.balance => ClassBalance(group),
+    _ => const SizedBox.shrink(),
+  };
+
+  Widget _weight(BuildContext context) {
+    final a = asset, g = group;
+    if (a == null && g == null) {
+      return Text('% da carteira', style: CntTableHeader.style(context));
+    }
+    final known = g?.hasValue ?? !a!.lacksValuation;
+    final share = known
+        ? CntFormat.percent(g?.portfolioWeightPct ?? a!.weightPct, decimals: 1)
+        : CntFormat.missing;
+    return Text(
+      share,
+      semanticsLabel: known ? '$share da carteira' : 'sem dado',
+      style: context.cntText.labelStrong.copyWith(
+        fontFeatures: CntTheme.tabular,
+        color: known ? null : context.cnt.textTertiary,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final a = asset;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    Widget title(PositionOrder field) {
-      final active = order == field;
-      final atStart = field == PositionOrder.ticker;
-      final text = field == PositionOrder.session
-          ? 'Cotação · Pregão'
-          : field.label;
-      return CntTooltip(
-        message:
-            (switch (field) {
-              PositionOrder.session =>
-                'Ordenar pela variação sobre o fechamento anterior',
-              PositionOrder.variation =>
-                'Diferença entre o valor atual e o que você pagou',
-              PositionOrder.profitability =>
-                'Rentabilidade acumulada da posição',
-              PositionOrder.result => 'Resultado em aberto sobre o custo',
-              _ => 'Ordenar por ${field.label.toLowerCase()}',
-            }) +
-            (byClass ? ' · Dentro de cada classe' : ''),
-        child: CntSortHeading(
-          label: text,
-          active: active,
-          ascending: !descending,
-          right: !atStart,
-          onPressed: () => onSort!(field),
-        ),
-      );
-    }
-
-    Widget amount(double? value, {bool signed = false}) => CntAmount(
-      value,
-      size: CntAmountSize.body,
-      signed: signed,
-      tone: signed,
-    );
-    Widget value(PositionOrder field) {
-      if (a == null) return title(field);
-      return switch (field) {
-        PositionOrder.ticker => heading!,
-        PositionOrder.session => _quote(context, a, data!, syncing: syncing),
-        PositionOrder.cost => amount(a.displayCost),
-        PositionOrder.result => amount(a.comparableGain, signed: true),
-        PositionOrder.variation => CntDelta(a.observedVariation),
-        PositionOrder.profitability => CntDelta(a.observedReturn),
-        PositionOrder.balance => Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          spacing: CntSpace.x2,
-          children: [
-            if (!a.lacksValuation) PositionSparkline(asset: a, width: 44),
-            Flexible(child: PositionBalance(a)),
-          ],
-        ),
-      };
-    }
+    final a = asset, g = group;
+    Widget value(PositionOrder field) => a != null
+        ? _asset(context, field, a)
+        : g != null
+        ? _group(context, field, g)
+        : _title(field);
 
     return LayoutBuilder(
       builder: (context, box) {
-        final full = box.maxWidth >= 1260 * scale;
-        final spacious = box.maxWidth >= 1530 * scale;
-        final extra = spacious ? (box.maxWidth - 1530 * scale) / 8 : 0.0;
-        Widget cell(PositionOrder field, double width) => SizedBox(
-          width: width * scale + extra,
+        final full = box.maxWidth >= _fullMin * scale;
+        final rest = box.maxWidth - _spaciousMin * scale;
+        final extra = rest > 0 ? rest / _parts : 0.0;
+        Widget cell(Widget child, double width) => SizedBox(
+          width: width,
           child: Padding(
             padding: const EdgeInsets.only(left: CntSpace.x2),
-            child: Align(alignment: Alignment.centerRight, child: value(field)),
+            child: Align(alignment: Alignment.centerRight, child: child),
           ),
         );
         return Row(
           children: [
             Expanded(child: value(PositionOrder.ticker)),
-            cell(PositionOrder.session, 155),
-            if (full) cell(PositionOrder.cost, 156),
-            if (full) cell(PositionOrder.result, 158),
-            cell(PositionOrder.variation, 114),
-            cell(PositionOrder.profitability, 138),
-            cell(PositionOrder.balance, 210),
+            cell(_weight(context), _share * scale),
+            for (final (field, width) in [
+              (PositionOrder.session, _session),
+              if (full) (PositionOrder.cost, _cost),
+              if (full) (PositionOrder.result, _result),
+              (PositionOrder.variation, _variation),
+              (PositionOrder.profitability, _profitability),
+              (PositionOrder.balance, _balance),
+            ])
+              cell(value(field), width * scale + extra),
             const SizedBox(width: CntSpace.x2),
             SizedBox(width: CntSize.touch * 2, child: actions),
           ],
@@ -614,4 +797,18 @@ class MarketColumns extends StatelessWidget {
       },
     );
   }
+}
+
+/// Width of the recent closes beside a balance.
+const positionTrendWidth = 44.0;
+
+/// The balance of a class, or why it has none.
+class ClassBalance extends StatelessWidget {
+  const ClassBalance(this.group, {super.key});
+  final AssetClassGroupSummary group;
+
+  @override
+  Widget build(BuildContext context) => group.hasValue
+      ? CntAmount(group.totalBalanceBrl, size: CntAmountSize.body)
+      : Text('Sem preço', style: context.cntText.bodyStrong);
 }

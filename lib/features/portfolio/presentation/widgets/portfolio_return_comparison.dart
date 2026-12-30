@@ -1,6 +1,6 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -19,7 +19,7 @@ class PortfolioReturnComparison extends StatelessWidget {
     super.key,
     required this.snapshot,
     required this.limit,
-    required this.height,
+    this.height,
     required this.indices,
     required this.toggle,
     required this.load,
@@ -31,7 +31,9 @@ class PortfolioReturnComparison extends StatelessWidget {
 
   final PortfolioSnapshot snapshot;
   final int? limit;
-  final double height;
+
+  /// Sem ela, vale a da largura da área.
+  final double? height;
   final Set<BenchmarkSeriesKey> indices;
   final ValueChanged<BenchmarkSeriesKey> toggle;
   final Future<BenchmarkHistory> Function()? load;
@@ -161,7 +163,10 @@ class PortfolioReturnComparison extends StatelessWidget {
                   dash: b.dash,
                   selected: selected.contains(b),
                   value: points.isNotEmpty && b.extract(points.last).isFinite
-                      ? AppFormatters.percent(b.extract(points.last))
+                      ? CntFormat.percent(
+                          b.extract(points.last),
+                          showPlusSign: true,
+                        )
                       : null,
                   onTap: () => pick(b),
                 ),

@@ -59,7 +59,7 @@ extension _Toolbar on _LiveMarketViewState {
             ),
           ),
         );
-    return ScrollConfiguration(
+    final controls = ScrollConfiguration(
       // O mouse não tem roda lateral: arrastar vale para ele também.
       behavior: ScrollConfiguration.of(context).copyWith(
         dragDevices: PointerDeviceKind.values.toSet(),
@@ -122,18 +122,21 @@ extension _Toolbar on _LiveMarketViewState {
                   ? _chartController.resetScale
                   : null,
             ),
-            CntIconButton(
-              icon: _isFullscreen
-                  ? LucideIcons.minimize2
-                  : LucideIcons.maximize2,
-              tooltip: _isFullscreen ? 'Sair da tela cheia' : 'Tela cheia',
-              size: CntControlSize.sm,
-              onPressed: () =>
-                  _updateView(() => _isFullscreen = !_isFullscreen),
-            ),
           ],
         ),
       ),
+    );
+    return Row(
+      children: [
+        Flexible(child: controls),
+        // Fora da rolagem: na tela cheia, é a saída.
+        CntIconButton(
+          icon: _isFullscreen ? LucideIcons.minimize2 : LucideIcons.maximize2,
+          tooltip: _isFullscreen ? 'Sair da tela cheia' : 'Tela cheia',
+          size: CntControlSize.sm,
+          onPressed: () => _setFullscreen(!_isFullscreen),
+        ),
+      ],
     );
   }
 }

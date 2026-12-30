@@ -37,6 +37,9 @@ part 'quick_composer_sheet_layout.dart';
 part 'quick_composer_sheet_standard.dart';
 part 'quick_composer_sheet_custom.dart';
 
+/// Acima disso o formulário rola dentro do diálogo.
+const _dialogMaxHeight = 780.0;
+
 /// Registro de compra, venda, provento ou aporte, em bolsa e cripto ou em
 /// previdência e outros produtos sem código.
 class QuickComposerSheet extends StatefulWidget {
@@ -56,6 +59,7 @@ class QuickComposerSheet extends StatefulWidget {
     String? initialTicker,
     AssetClass? initialAssetClass,
     TransactionType? initialTxType,
+    bool useRootNavigator = true,
   }) async {
     final portfolio = context.read<PortfolioFeed>();
     final owner = portfolio.state.ownerId;
@@ -72,6 +76,7 @@ class QuickComposerSheet extends StatefulWidget {
     final position = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min
         ? await showCntAdaptivePanel<PortfolioAssetEntity>(
             context: context,
+            useRootNavigator: useRootNavigator,
             closeLabel: 'Cancelar',
             builder: (context) => DecoratedBox(
               decoration: CntElevation.floating.decoration(
@@ -86,9 +91,10 @@ class QuickComposerSheet extends StatefulWidget {
           )
         : await showCntDialog<PortfolioAssetEntity>(
             context: context,
+            useRootNavigator: useRootNavigator,
             builder: (_) => Dialog(
               insetPadding: const EdgeInsets.all(CntSpace.x6),
-              constraints: const BoxConstraints(maxHeight: 780),
+              constraints: const BoxConstraints(maxHeight: _dialogMaxHeight),
               child: CntGround(CntGroundTone.surface, child: content),
             ),
           );
@@ -107,8 +113,13 @@ class QuickComposerSheet extends StatefulWidget {
 }
 
 class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
+  /// Toda mudança também libera os campos que deixaram de ter erro.
   void _updateView(VoidCallback update) {
-    if (mounted) setState(update);
+    if (!mounted) return;
+    setState(() {
+      update();
+      _wrong.removeWhere((field) => _validate(field) == null);
+    });
   }
 
   @override
@@ -129,7 +140,10 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   bool get _reviewing => _review != null;
   bool _lostContext = false;
   String? _formError;
-  bool _showErrors = false;
+
+  /// Campos com o erro à vista. Entram ao sair do campo e ao enviar, e saem
+  /// quando o valor passa a valer.
+  final _wrong = <TextEditingController>{};
   late final _fields = {
     _tickerCtrl: OrderField.ticker,
     _qtyCtrl: OrderField.quantity,
@@ -142,6 +156,9 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   late final _fieldFocus = {
     for (final field in _fields.keys) field: FocusNode(),
   };
+
+  /// Envolve o campo de data, que não recebe um nó de fora.
+  final _dateFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
 
   /// Ativo escolhido na busca, trazido de outra tela ou aceito como digitado.
   bool _chosen = false;
@@ -254,6 +271,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     for (final node in _fieldFocus.values) {
       node.dispose();
     }
+    _dateFocus.dispose();
     _tickerCtrl.dispose();
     _nameCtrl.dispose();
     _qtyCtrl.dispose();
@@ -346,7 +364,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     if (_tickerCtrl.text == _seenTicker) return;
     _seenTicker = _tickerCtrl.text;
     if (_isCustomMode) {
-      if (_showErrors) _updateView(() {});
+      _revalidate('');
       return;
     }
     _updateView(() {
@@ -396,7 +414,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   }
 
   void _clearAmounts() {
-    _showErrors = false;
+    _wrong.clear();
     _qtyCtrl.clear();
     _unitPriceCtrl.clear();
     _totalCtrl.clear();
@@ -425,33 +443,34 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     return total == null ? 'A informar' : CntFormat.brl(total);
   }
 
+  /// Com ponto de milhar e todas as casas que a pessoa informou.
+  static String _localized(String raw) {
+    final value = OrderAmounts.number(raw);
+    if (value == null) return '';
+    final parts = OrderAmounts.plain(value).split('.');
+    final whole = parts.first.replaceAllMapped(
+      RegExp(r'\d(?=(\d{3})+$)'),
+      (match) => '${match[0]}.',
+    );
+    return parts.last == '0' || parts.length == 1
+        ? whole
+        : '$whole,${parts.last}';
+  }
+
   Widget _summary() {
     final order = _review ?? _order();
     final usd = order.currency == CurrencyCode.usd;
     final fees = order.fees;
-    String localized(String raw) {
-      final value = OrderAmounts.number(raw);
-      if (value == null) return '';
-      final parts = OrderAmounts.plain(value).split('.');
-      final whole = parts.first.replaceAllMapped(
-        RegExp(r'\d(?=(\d{3})+$)'),
-        (match) => '${match[0]}.',
-      );
-      return parts.last == '0' || parts.length == 1
-          ? whole
-          : '$whole,${parts.last}';
-    }
-
-    final price = localized(order.priceText);
+    final price = _localized(order.priceText);
     return ComposerSummary(
       rows: {
         order.custom ? 'Produto' : 'Ativo': order.symbol,
         'Data': order.date.isEmpty ? '' : CntFormat.dateBr(order.date),
         if (!order.custom) ...{
-          'Quantidade': localized(order.quantityText),
+          'Quantidade': _localized(order.quantityText),
           'Preço por unidade': price.isEmpty
               ? ''
-              : '${usd ? 'US\$' : 'R\$'} $price',
+              : '${(usd ? CntCurrency.usd : CntCurrency.brl).symbol}\u00A0$price',
         },
         'Taxas': fees == null ? '' : CntFormat.brl(fees),
       },

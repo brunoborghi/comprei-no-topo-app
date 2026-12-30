@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum CntPageStatus { ready, loading, empty, error, masked }
@@ -11,10 +12,13 @@ enum CntPageStatus { ready, loading, empty, error, masked }
 class CntPageScaffold extends StatefulWidget {
   const CntPageScaffold({
     super.key,
+    this.fill = false,
+    this.notice,
     this.lead = const [],
     required this.body,
     this.slivers = const [],
     this.aside = const [],
+    this.after = const [],
     this.tabs,
     this.controls,
     this.status = CntPageStatus.ready,
@@ -25,6 +29,15 @@ class CntPageScaffold extends StatefulWidget {
     this.controller,
   });
 
+  /// O conteúdo vai de margem a margem, em qualquer largura. Falso, para em
+  /// [CntSize.contentMax]: vale só até todas as telas refluírem, quando este
+  /// passa a ser o único comportamento.
+  final bool fill;
+
+  /// Um `CntOfflineNotice`, acima de tudo que não é aba. Vazio, não ocupa
+  /// espaço, e ao entrar ou sair não move o que está à vista.
+  final Widget? notice;
+
   /// Aviso, valor principal e indicadores, sem card e na largura toda.
   final List<Widget> lead;
   final List<Widget> body;
@@ -34,6 +47,10 @@ class CntPageScaffold extends StatefulWidget {
 
   /// Coluna lateral a partir de 1200 px. Antes disso, vem depois de [body].
   final List<Widget> aside;
+
+  /// Seções na largura toda, depois do par [body] e [aside]. Um bloco largo aqui
+  /// não deixa faixa vazia abaixo da coluna lateral.
+  final List<Widget> after;
 
   /// Abas da página, presas ao topo.
   final Widget? tabs;
@@ -89,7 +106,8 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     };
     return LayoutBuilder(
       builder: (context, box) {
-        final width = math.min(box.maxWidth - margin * 2, CntSize.contentMax);
+        final room = box.maxWidth - margin * 2;
+        final width = widget.fill ? room : math.min(room, CntSize.contentMax);
         final side = EdgeInsets.only(
           left: margin,
           right: box.maxWidth - margin - width,
@@ -104,6 +122,11 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
               slivers: [
                 if (widget.tabs != null || widget.controls != null)
                   PinnedHeaderSliver(child: _header(context, side, window)),
+                if (widget.notice case final notice?)
+                  CntNoticeSliver(
+                    padding: side.copyWith(top: gap),
+                    child: notice,
+                  ),
                 if (state != null)
                   SliverLayoutBuilder(
                     builder: (_, sliver) => SliverPadding(
@@ -129,7 +152,11 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                     sliver: _sections(
                       gap,
                       width,
-                      wide: window >= CntBreakpoint.desktop.min,
+                      wide:
+                          window >= CntBreakpoint.desktop.min &&
+                          // Com texto grande a coluna lateral não cabe em 392.
+                          (!widget.fill ||
+                              MediaQuery.textScalerOf(context).scale(1) <= 1.3),
                     ),
                   ),
                   for (final sliver in widget.slivers)
@@ -184,9 +211,9 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
   }
 
   Widget _sections(double gap, double width, {required bool wide}) {
-    final CntPageScaffold(:lead, :body, :aside) = widget;
+    final CntPageScaffold(:lead, :body, :aside, :after) = widget;
     if (aside.isEmpty) {
-      final sections = [...lead, ...body];
+      final sections = [...lead, ...body, ...after];
       return SliverList.separated(
         itemCount: sections.length,
         itemBuilder: (_, i) => sections[i],
@@ -224,6 +251,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
             SizedBox(width: wide ? sideWidth : null, child: column(aside)),
           ],
         ),
+        ...after,
       ]),
     );
   }

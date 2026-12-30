@@ -116,7 +116,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Arquivo importado'), findsOneWidget);
     expect(find.textContaining('Sem PTAX'), findsOneWidget);
+    // Ocultos, a estrutura fica e nenhum dinheiro aparece.
     await tester.pumpWidget(card(true));
-    expect(find.textContaining('XYZ'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('XYZ'), findsWidgets);
+    expect(find.textContaining('•••••', findRichText: true), findsWidgets);
+    expect(
+      find.textContaining(RegExp(r'\d,\d{2}'), findRichText: true),
+      findsNothing,
+    );
   });
 }

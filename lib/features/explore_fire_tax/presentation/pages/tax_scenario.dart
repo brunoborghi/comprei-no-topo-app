@@ -6,9 +6,11 @@ class _Scenario extends StatefulWidget {
     required this.last,
     required this.initial,
     required this.simulate,
+    required this.form,
   });
   final int year, last, initial;
   final Future<TaxIllustration> Function(TaxScenario) simulate;
+  final _PanelForm form;
   @override
   State<_Scenario> createState() => _ScenarioState();
 }
@@ -18,8 +20,16 @@ class _ScenarioState extends State<_Scenario> {
   String category = 'stock';
   TaxIllustration? result;
   String? error;
-  bool busy = false;
+  List<_Rejection> rejections = const [];
+  bool get busy => widget.form.busy.value;
   final values = <String, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.form.onSubmit = run;
+  }
+
   static const labels = {
     'sales': 'Vendas brutas do mês',
     'cost': 'Custo vendido, com despesas de compra',
@@ -30,26 +40,44 @@ class _ScenarioState extends State<_Scenario> {
     setState(() {
       error = null;
       result = null;
+      rejections = const [];
     });
   }
 
-  Future<void> run() async {
-    setState(() {
-      busy = true;
-      result = null;
-      error = null;
-    });
-    try {
-      final inputs = {
-        for (final k in labels.keys) k: TaxDraft.number(values[k] ?? ''),
-      };
-      if (inputs.containsValue(null) ||
-          inputs['sales'] == 0 ||
-          inputs['cost'] == 0) {
-        throw const FormatException(
-          'Preencha os quatro valores. Vendas e custo devem ser positivos. Use zero apenas se confirmado.',
-        );
+  /// Os quatro valores, ou nulo com cada campo recusado marcado.
+  Map<String, num>? read() {
+    final inputs = <String, num>{};
+    final found = <_Rejection>[];
+    void reject(TaxFieldError error) =>
+        found.add(_Rejection(error, focus: found.isEmpty));
+    for (final key in labels.keys) {
+      try {
+        final value = TaxDraft.read(values, key);
+        final positive = key == 'sales' || key == 'cost';
+        if (value == null || positive && value == 0) {
+          final fix = positive
+              ? 'Informe um valor maior que zero.'
+              : 'Informe o valor. Use zero apenas se confirmado.';
+          reject(TaxFieldError(fix, values, key, fix));
+        } else {
+          inputs[key] = value;
+        }
+      } on TaxFieldError catch (e) {
+        reject(e);
       }
+    }
+    if (found.isEmpty) return inputs;
+    setState(() => rejections = found);
+    return null;
+  }
+
+  Future<void> run() async {
+    if (busy || !mounted) return;
+    reset();
+    final inputs = read();
+    if (inputs == null) return;
+    setState(() => widget.form.busy.value = true);
+    try {
       final response = await widget.simulate(
         TaxScenario(
           category: category,
@@ -72,7 +100,8 @@ class _ScenarioState extends State<_Scenario> {
         );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      widget.form.busy.value = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -134,21 +163,23 @@ class _ScenarioState extends State<_Scenario> {
             label: f.value,
             prefix: r'R$',
             hint: '0,00',
-            decimal: true,
+            kind: _TaxFieldKind.amount,
             enabled: !busy,
+            rejection: rejections
+                .where((r) => r.at(values, f.key) != null)
+                .firstOrNull,
             onChanged: (v) {
               values[f.key] = v;
-              reset();
+              setState(() {
+                error = null;
+                result = null;
+                rejections = [
+                  for (final r in rejections)
+                    if (r.at(values, f.key) == null) r,
+                ];
+              });
             },
           ),
-        const SizedBox(height: CntSpace.x4),
-        CntButton(
-          label: 'Calcular cenário',
-          loadingLabel: 'Calculando…',
-          loading: busy,
-          icon: LucideIcons.calculator,
-          onPressed: run,
-        ),
         if (error != null) ...[
           const SizedBox(height: CntSpace.x3),
           CntNotice(type: CntNoticeType.error, message: error!),

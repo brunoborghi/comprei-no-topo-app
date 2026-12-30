@@ -156,7 +156,7 @@ void main() {
         expect(find.text('Explorar ativos'), findsOneWidget);
         expect(find.text('Risco e metas'), findsOneWidget);
         expect(find.text('Panorama de mercado'), findsWidgets);
-        expect(find.text('Simulador FIRE'), findsOneWidget);
+        expect(find.text('Independência financeira'), findsOneWidget);
         expect(find.text('Imposto de Renda'), findsOneWidget);
         expect(find.text('Registrar movimentação'), findsOneWidget);
       },
@@ -238,7 +238,7 @@ void main() {
         expect(find.text('Carteira'), findsOneWidget);
         expect(find.text('Mercado e notícias'), findsOneWidget);
         expect(find.text('Planejamento'), findsOneWidget);
-        expect(find.text('Simulador FIRE'), findsOneWidget);
+        expect(find.text('Independência financeira'), findsOneWidget);
         expect(find.text('Imposto de Renda'), findsOneWidget);
         expect(find.text('Registrar'), findsOneWidget);
       },

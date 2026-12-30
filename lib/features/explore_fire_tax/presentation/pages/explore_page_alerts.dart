@@ -1,5 +1,8 @@
 part of 'explore_page.dart';
 
+/// O campo quando os três dividiam uma linha de 840.
+const _fieldMin = (840 - CntSpace.x4 * 2) / 3;
+
 extension _Alerts on _ExploreViewState {
   bool get _invalidPrice => (_alertPrice ?? 0) <= 0;
 
@@ -44,92 +47,132 @@ extension _Alerts on _ExploreViewState {
       ),
     );
     if (confirmed == true && mounted && bloc.state.ownerId == alert.ownerId) {
+      _deletingAlert = alert.id;
       bloc.add(PriceAlertDeleted(alert.id));
     }
   }
+
+  void _reloadAlerts() {
+    final alerts = context.read<PriceAlertsBloc>();
+    alerts.add(
+      PriceAlertsSubscriptionRequested(
+        ownerId: alerts.state.ownerId,
+        isAuthenticated: alerts.state.isAuthenticated,
+      ),
+    );
+  }
+
+  /// O estado traz um erro só. O que a tela acabou de pedir diz de onde ele veio.
+  void _traceAlertError(PriceAlertsState next) => _updateView(() {
+    if (next.errorMessage == null) {
+      _saveFailed = _deleteFailed = false;
+      if (!next.alerts.any((alert) => alert.id == _deletingAlert)) {
+        _deletingAlert = null;
+      }
+    } else if (_deletingAlert != null) {
+      _deleteFailed = true;
+      _deletingAlert = null;
+    }
+  });
 
   Widget _alertForm(ExploreState catalog, PriceAlertsState alerts) {
     void refresh() {
       if (_showAlertErrors) _updateView(() {});
     }
 
-    final fields = [
-      _CatalogField(
-        label: 'Ativo',
-        hint: 'Código ou nome, como ITUB4',
-        pool: catalog.allCatalogItems,
-        controller: _alertTickerCtrl,
-        focusNode: _alertTickerFocus,
-        enabled: !alerts.saving,
-        error: _showAlertErrors && _invalidTicker
-            ? 'Informe um código sem espaços.'
-            : null,
-        onSelected: (_) {
-          refresh();
-          _alertPriceFocus.requestFocus();
-        },
-        onSubmitted: (_) => _alertPriceFocus.requestFocus(),
-        emptyAction: 'Usar o código digitado',
-        onEmptyAction: (_) => _alertPriceFocus.requestFocus(),
-      ),
-      CntSelectField<AlertRuleType>(
-        label: 'Avisar quando',
-        value: _alertRuleType,
-        enabled: !alerts.saving,
-        options: const {
-          AlertRuleType.belowPrice: 'Preço cair para ou abaixo de',
-          AlertRuleType.abovePrice: 'Preço subir para ou acima de',
-        },
-        onChanged: (rule) => _updateView(() => _alertRuleType = rule),
-      ),
-      CntNumberField(
-        label: 'Preço-alvo',
-        hint: '30,00',
-        value: _alertPrice,
-        focusNode: _alertPriceFocus,
-        enabled: !alerts.saving,
-        error: _showAlertErrors && _invalidPrice
-            ? 'Informe um preço maior que zero, como 30,50.'
-            : null,
-        onChanged: (price) {
-          _alertPrice = price;
-          refresh();
-        },
-        onSubmitted: () => _saveAlert(alerts),
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        final wide =
-            box.maxWidth >= MediaQuery.textScalerOf(context).scale(840);
-        final submit = CntButton(
-          label: 'Criar alerta',
-          loading: alerts.saving,
-          loadingLabel: 'Salvando…',
-          icon: LucideIcons.bellPlus,
-          expand: !wide,
-          onPressed: () => _saveAlert(alerts),
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (wide)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: CntSpace.x4,
-                children: [for (final field in fields) Expanded(child: field)],
-              )
-            else
-              for (final field in fields) ...[
-                field,
-                const SizedBox(height: CntSpace.x1),
-              ],
-            wide
-                ? Align(alignment: Alignment.centerRight, child: submit)
-                : submit,
-          ],
-        );
+    final ticker = _CatalogField(
+      label: 'Ativo',
+      hint: 'Código ou nome, como ITUB4',
+      pool: catalog.allCatalogItems,
+      controller: _alertTickerCtrl,
+      focusNode: _alertTickerFocus,
+      enabled: !alerts.saving,
+      error: _showAlertErrors && _invalidTicker
+          ? 'Informe um código sem espaços.'
+          : null,
+      onSelected: (_) {
+        refresh();
+        _alertPriceFocus.requestFocus();
       },
+      onSubmitted: (_) => _alertPriceFocus.requestFocus(),
+      emptyAction: 'Usar o código digitado',
+      onEmptyAction: (_) => _alertPriceFocus.requestFocus(),
+    );
+    final condition = CntSelectField<AlertRuleType>(
+      label: 'Avisar quando',
+      value: _alertRuleType,
+      enabled: !alerts.saving,
+      options: const {
+        AlertRuleType.belowPrice: 'Preço cair para ou abaixo de',
+        AlertRuleType.abovePrice: 'Preço subir para ou acima de',
+      },
+      onChanged: (rule) => _updateView(() => _alertRuleType = rule),
+    );
+    final price = CntNumberField(
+      label: 'Preço-alvo',
+      hint: '30,00',
+      value: _alertPrice,
+      focusNode: _alertPriceFocus,
+      enabled: !alerts.saving,
+      error: _showAlertErrors && _invalidPrice
+          ? 'Informe um preço maior que zero, como 30,50.'
+          : null,
+      onChanged: (value) {
+        _alertPrice = value;
+        refresh();
+      },
+      onSubmitted: () => _saveAlert(alerts),
+    );
+    return CntReadingWidth(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Só a condição e o preço formam um par.
+          final paired =
+              CntFlowGrid.columnsFor(
+                box.maxWidth,
+                minItemWidth: MediaQuery.textScalerOf(context).scale(_fieldMin),
+                gap: CntSpace.x4,
+              ) >=
+              2;
+          final submit = CntButton(
+            label: 'Criar alerta',
+            loading: alerts.saving,
+            loadingLabel: 'Salvando…',
+            icon: LucideIcons.bellPlus,
+            expand: !paired,
+            onPressed: () => _saveAlert(alerts),
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x1,
+            children: [
+              ticker,
+              if (paired)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x4,
+                  children: [
+                    Expanded(child: condition),
+                    Expanded(child: price),
+                  ],
+                )
+              else ...[
+                condition,
+                price,
+              ],
+              if (_saveFailed && alerts.errorMessage != null)
+                CntNotice(
+                  type: CntNoticeType.error,
+                  title: 'O alerta não foi salvo',
+                  message: alerts.errorMessage!,
+                ),
+              paired
+                  ? Align(alignment: Alignment.centerRight, child: submit)
+                  : submit,
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -139,6 +182,8 @@ extension _Alerts on _ExploreViewState {
     PriceAlertsState alerts,
   ) {
     final waiting = alerts.loading && alerts.alerts.isEmpty;
+    final error = alerts.errorMessage;
+    final loadError = _saveFailed || _deleteFailed ? null : error;
     final securities = ExploreListings.unique(catalog.allCatalogItems);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,26 +194,17 @@ extension _Alerts on _ExploreViewState {
           subtitle: 'O alerta avisa e não executa operações.',
           child: _alertForm(catalog, alerts),
         ),
-        // Serve também à falha de salvar e de excluir, com o texto de cada uma.
-        if (alerts.errorMessage case final error?)
-          CntNotice(
-            type: CntNoticeType.error,
-            message: error,
-            action: CntButton.ghost(
-              label: 'Recarregar alertas',
-              size: CntControlSize.sm,
-              onPressed: () => context.read<PriceAlertsBloc>().add(
-                PriceAlertsSubscriptionRequested(
-                  ownerId: alerts.ownerId,
-                  isAuthenticated: alerts.isAuthenticated,
-                ),
-              ),
-            ),
+        if (loadError != null)
+          CntLoadFailure(
+            subject: 'os alertas',
+            // O erro pode ter vindo de uma visita anterior: vale o texto dele.
+            title: loadError.replaceFirst(RegExp(r'\.$'), ''),
+            stale: alerts.alerts.isNotEmpty,
+            retrying: alerts.loading,
+            onRetry: _reloadAlerts,
           ),
         if (alerts.loading && alerts.alerts.isNotEmpty) const CntRefreshMark(),
-        if (alerts.loading ||
-            alerts.errorMessage == null ||
-            alerts.alerts.isNotEmpty)
+        if (alerts.loading || loadError == null || alerts.alerts.isNotEmpty)
           CntSectionCard(
             title: 'Seus alertas',
             count: waiting || alerts.evaluated.isEmpty
@@ -184,34 +220,39 @@ extension _Alerts on _ExploreViewState {
             child: CntPending(
               loading: waiting,
               label: 'Carregando alertas',
-              placeholder: Column(
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    CntDataRow(child: _WaitingAlert()),
-                ],
+              placeholder: const _AlertGrid(
+                children: [_WaitingAlert(), _WaitingAlert(), _WaitingAlert()],
               ),
               child: alerts.evaluated.isEmpty
                   ? const CntEmptyState(
-                      kind: CntEmptyKind.unavailable,
                       title: 'Nenhum alerta criado',
                       message:
                           'Crie um alerta acima para acompanhar uma cotação.',
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: CntSpace.x3,
                       children: [
-                        for (final (i, item) in alerts.evaluated.indexed)
-                          CntDataRow(
-                            key: ValueKey(item.alert.id),
-                            divider: i < alerts.evaluated.length - 1,
-                            child: _AlertRow(
-                              item: item,
-                              security:
-                                  securities[item.alert.ticker.toUpperCase()],
-                              onOpen: () => _openTickerChart(item.alert.ticker),
-                              onDelete: () => _deleteAlert(item.alert),
-                            ),
+                        if (_deleteFailed && error != null)
+                          CntNotice(
+                            type: CntNoticeType.error,
+                            title: 'O alerta não foi excluído',
+                            message: error,
                           ),
+                        _AlertGrid(
+                          children: [
+                            for (final item in alerts.evaluated)
+                              _AlertRow(
+                                key: ValueKey(item.alert.id),
+                                item: item,
+                                security:
+                                    securities[item.alert.ticker.toUpperCase()],
+                                onOpen: () =>
+                                    _openTickerChart(item.alert.ticker),
+                                onDelete: () => _deleteAlert(item.alert),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
             ),
@@ -219,6 +260,40 @@ extension _Alerts on _ExploreViewState {
       ],
     );
   }
+}
+
+/// Alertas em uma ou duas colunas, sem divisor na última linha.
+class _AlertGrid extends StatelessWidget {
+  const _AlertGrid({required this.children});
+  final List<Widget> children;
+
+  /// A mesma largura em que os cartões do comparador já ficavam em dupla.
+  static const _itemMin = 520.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = CntFlowGrid.columnsFor(
+        box.maxWidth,
+        minItemWidth: MediaQuery.textScalerOf(context).scale(_itemMin),
+        maxColumns: 2,
+      );
+      final last = (children.length - 1) ~/ columns;
+      return CntFlowGrid(
+        minItemWidth: _itemMin,
+        maxColumns: 2,
+        rowGap: 0,
+        children: [
+          for (final (i, child) in children.indexed)
+            CntDataRow(
+              key: child.key,
+              divider: i ~/ columns < last,
+              child: child,
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _WaitingAlert extends StatelessWidget {
@@ -244,6 +319,7 @@ class _WaitingAlert extends StatelessWidget {
 
 class _AlertRow extends StatelessWidget {
   const _AlertRow({
+    super.key,
     required this.item,
     required this.security,
     required this.onOpen,
@@ -264,8 +340,8 @@ class _AlertRow extends StatelessWidget {
     String text(double value) => multiple
         ? CntFormat.multiple(value)
         : dollar
-        ? AppFormatters.usd(value)
-        : AppFormatters.brl(value);
+        ? CntFormat.usd(value)
+        : CntFormat.brl(value);
     final current = item.currentMetricValue;
     final low = security?.low52, high = security?.high52;
     return Column(

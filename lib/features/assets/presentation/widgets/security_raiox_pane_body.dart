@@ -10,6 +10,7 @@ class _RaioXData {
     required this.report,
     required this.masked,
     required this.marketOnly,
+    required this.onRetry,
   });
 
   final PortfolioAssetEntity asset;
@@ -21,7 +22,13 @@ class _RaioXData {
   final ReturnReport? report;
   final bool masked, marketOnly;
 
+  /// Pede o perfil de novo.
+  final VoidCallback onRetry;
+
   bool get pending => profile.loading;
+
+  /// O perfil não veio por falha. Sem falha e sem perfil, a fonte não tem o dado.
+  bool get failed => profile.failure != null && market == null;
   DynamicAssetProfileEntity? get market => profile.profile;
 
   /// O cabeçalho já mostra a faixa quando o perfil a traz.
@@ -42,9 +49,16 @@ enum _RaioXTab {
 /// A parte da tela que muda com a visão. O cabeçalho e a posição ficam fora: a
 /// troca não os reconstrói nem mexe na rolagem.
 class _RaioXBody extends StatefulWidget {
-  const _RaioXBody(this.data, {required this.onDesiredYield});
+  const _RaioXBody(
+    this.data, {
+    required this.createStatements,
+    required this.benchmark,
+    required this.onDesiredYield,
+  });
 
   final _RaioXData data;
+  final CvmFinancialsBloc Function() createStatements;
+  final LoadBenchmarkHistory? Function() benchmark;
   final ValueChanged<int> onDesiredYield;
 
   @override
@@ -54,11 +68,9 @@ class _RaioXBody extends StatefulWidget {
 class _RaioXBodyState extends State<_RaioXBody> {
   /// Vivem com a tela: a volta a uma aba não busca tudo de novo.
   CvmFinancialsBloc? _statements;
-  late final _benchmark = BenchmarkMonthsCubit(
-    ScreenFactory.loadBenchmarkHistory(),
-  );
+  late final _benchmark = BenchmarkMonthsCubit(widget.benchmark());
 
-  CvmFinancialsBloc _cvm() => _statements ??= ScreenFactory.cvmFinancialsBloc();
+  CvmFinancialsBloc _cvm() => _statements ??= widget.createStatements();
 
   @override
   void dispose() {

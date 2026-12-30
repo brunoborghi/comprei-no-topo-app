@@ -73,7 +73,12 @@ class CntDateField extends StatefulWidget {
     this.helperText,
     this.enabled = true,
     this.optional = false,
+    this.onValidityChanged,
   });
+
+  /// O texto deixou de ser uma data que vale, ou voltou a ser. Vazio vale. Quem
+  /// usa impede de aplicar enquanto for falso.
+  final ValueChanged<bool>? onValidityChanged;
 
   final String label;
   final DateTime? value;
@@ -95,6 +100,30 @@ class CntDateField extends StatefulWidget {
 class _CntDateFieldState extends State<CntDateField> {
   late final _text = TextEditingController(text: _format(widget.value));
   String? _error;
+  bool _valid = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(_checkValidity);
+  }
+
+  void _checkValidity() {
+    final valid = _problem == null;
+    if (valid == _valid) return;
+    _valid = valid;
+    final report = widget.onValidityChanged;
+    if (report == null) return;
+    // O texto também muda quando [CntDateField.value] chega de fora, no meio da
+    // montagem.
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      return report(valid);
+    }
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onValidityChanged?.call(_valid);
+    });
+  }
 
   static String _format(DateTime? date) =>
       date == null ? '' : CntFormat.dateBr(date);
@@ -192,7 +221,7 @@ class _CntDateFieldState extends State<CntDateField> {
 typedef CntDateSpan = ({DateTime? from, DateTime? to});
 
 /// Atalhos de período e as duas datas, lado a lado a partir de 324 px.
-class CntDateRange extends StatelessWidget {
+class CntDateRange extends StatefulWidget {
   const CntDateRange({
     super.key,
     required this.value,
@@ -200,7 +229,14 @@ class CntDateRange extends StatelessWidget {
     required this.firstDate,
     required this.lastDate,
     this.today,
+    this.onValidityChanged,
   });
+
+  /// Falso enquanto um dos campos tem uma data que não vale ou o fim vem antes do
+  /// início. A data inválida chega em [onChanged] como nula, que quer dizer sem
+  /// limite: sem isto, ela seria aplicada em silêncio. O motivo aparece abaixo do
+  /// campo.
+  final ValueChanged<bool>? onValidityChanged;
 
   final CntDateSpan value;
   final ValueChanged<CntDateSpan> onChanged;
@@ -213,13 +249,59 @@ class CntDateRange extends StatelessWidget {
   static bool isValid(CntDateSpan span) =>
       span.from == null || span.to == null || !span.to!.isBefore(span.from!);
 
+  @override
+  State<CntDateRange> createState() => _CntDateRangeState();
+}
+
+class _CntDateRangeState extends State<CntDateRange> {
+  bool _fromValid = true, _toValid = true, _reported = true;
+
+  /// Um atalho apaga o que estava escrito errado nos campos.
+  int _epoch = 0;
+
+  void _report() {
+    final valid = _fromValid && _toValid && CntDateRange.isValid(widget.value);
+    if (valid == _reported) return;
+    _reported = valid;
+    widget.onValidityChanged?.call(valid);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _reportLater();
+  }
+
+  @override
+  void didUpdateWidget(CntDateRange old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _reportLater();
+  }
+
+  void _reportLater() => SchedulerBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _report();
+  });
+
+  void _preset(CntDateSpan span) {
+    setState(() {
+      _epoch++;
+      _fromValid = _toValid = true;
+    });
+    widget.onChanged(span);
+    _reportLater();
+  }
+
   CntDateSpan _span(DateTime from, DateTime to) => (
-    from: from.isBefore(firstDate) ? DateUtils.dateOnly(firstDate) : from,
-    to: to.isAfter(lastDate) ? DateUtils.dateOnly(lastDate) : to,
+    from: from.isBefore(widget.firstDate)
+        ? DateUtils.dateOnly(widget.firstDate)
+        : from,
+    to: to.isAfter(widget.lastDate) ? DateUtils.dateOnly(widget.lastDate) : to,
   );
 
   @override
   Widget build(BuildContext context) {
+    final CntDateRange(:value, :onChanged, :firstDate, :lastDate, :today) =
+        widget;
     final now = today ?? DateTime.now();
     final presets = <String, CntDateSpan>{
       'Este mês': _span(
@@ -246,12 +328,17 @@ class CntDateRange extends StatelessWidget {
                 .firstOrNull
                 ?.key,
             items: [for (final name in presets.keys) (id: name, label: name)],
-            onChanged: (name) => onChanged(presets[name]!),
+            onChanged: (name) => _preset(presets[name]!),
           ),
           CntFieldPair(
             minFieldWidth: 156,
             first: CntDateField(
+              key: ValueKey(('de', _epoch)),
               label: 'De',
+              onValidityChanged: (valid) {
+                _fromValid = valid;
+                _report();
+              },
               value: value.from,
               firstDate: firstDate,
               lastDate: lastDate,
@@ -259,11 +346,16 @@ class CntDateRange extends StatelessWidget {
               onCleared: () => onChanged((from: null, to: value.to)),
             ),
             second: CntDateField(
+              key: ValueKey(('até', _epoch)),
               label: 'Até',
+              onValidityChanged: (valid) {
+                _toValid = valid;
+                _report();
+              },
               value: value.to,
               firstDate: firstDate,
               lastDate: lastDate,
-              errorText: isValid(value)
+              errorText: CntDateRange.isValid(value)
                   ? null
                   : 'Escolha uma data igual ou posterior à inicial.',
               onChanged: (date) => onChanged((from: value.from, to: date)),

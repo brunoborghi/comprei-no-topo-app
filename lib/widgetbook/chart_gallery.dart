@@ -355,6 +355,7 @@ class ChartGallery extends StatefulWidget {
 }
 
 class _ChartGalleryState extends State<ChartGallery> {
+  static const _nameWidth = 132.0;
   static const months = [
     'Jan',
     'Fev',
@@ -570,7 +571,10 @@ class _ChartGalleryState extends State<ChartGallery> {
                       spacing: 20,
                       runSpacing: 12,
                       children: [
-                        SizedBox(width: 132, child: Text(name, style: t.body)),
+                        SizedBox(
+                          width: _nameWidth,
+                          child: Text(name, style: t.body),
+                        ),
                         CntSparkline(
                           values: points,
                           size: CntSparklineSize.card,

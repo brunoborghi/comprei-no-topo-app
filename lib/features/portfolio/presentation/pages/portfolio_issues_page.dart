@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -7,10 +6,14 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +24,9 @@ import '../bloc/portfolio_state.dart';
 import '../widgets/management_returns_table.dart';
 import '../widgets/portfolio_issue_details.dart';
 
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart'
+    show PortfolioRefresh;
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 
 class IssuesLoading extends StatelessWidget {
@@ -49,19 +55,7 @@ class PortfolioIssuesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
-    if (masked) {
-      return const CntPageScaffold(
-        status: CntPageStatus.masked,
-        masked: CntEmptyState(
-          kind: CntEmptyKind.masked,
-          size: CntStateSize.page,
-          title: 'Pendências ocultas',
-          message: 'Para consultar sua carteira, desative o modo de privacidade pelo ícone de olho no topo da tela.',
-        ),
-        body: [],
-      );
-    }
+    final masked = context.select<PrivacyCubit, bool>((p) => p.state);
     return BlocBuilder<PortfolioBloc, PortfolioState>(
       buildWhen: (a, b) =>
           a.snapshot != b.snapshot ||
@@ -79,13 +73,24 @@ class PortfolioIssuesPage extends StatelessWidget {
         final uncertain =
             state.transactionStatus == PortfolioTransactionStatus.uncertain;
         if (empty && state.pending && !uncertain) {
-          return const CntPageScaffold(body: [IssuesLoading()]);
+          return const CntPageScaffold(
+            fill: true,
+            notice: CntOfflineNotice(),
+            status: CntPageStatus.loading,
+            loading: Align(
+              alignment: Alignment.topCenter,
+              child: IssuesLoading(),
+            ),
+            body: [],
+          );
         }
         return IssuesView(
           key: ValueKey(state.ownerId),
           data: data,
           failed: state.unavailable,
           uncertain: uncertain,
+          readAt: state.lastQuotesUpdatedAt,
+          masked: masked,
         );
       },
     );
@@ -98,9 +103,18 @@ class IssuesView extends StatelessWidget {
     required this.data,
     this.failed = false,
     this.uncertain = false,
+    this.readAt,
+    this.masked = false,
   });
   final PortfolioSnapshot data;
-  final bool failed, uncertain;
+
+  /// De quando são os dados que continuam na tela depois de uma falha.
+  final DateTime? readAt;
+  final bool failed, uncertain, masked;
+
+  void _retry(BuildContext context) => context.read<PortfolioRefresh>().retry(
+    context.read<PortfolioFeed>().state,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +125,20 @@ class IssuesView extends StatelessWidget {
         data.assets.isEmpty &&
         daily == null &&
         groups.isEmpty;
+    final notice = CntOfflineNotice(onRetry: () => _retry(context));
+    if (failed && empty) {
+      return CntPageScaffold(
+        fill: true,
+        notice: notice,
+        status: CntPageStatus.error,
+        error: CntLoadFailure(
+          subject: 'a carteira',
+          size: CntStateSize.page,
+          onRetry: () => _retry(context),
+        ),
+        body: const [],
+      );
+    }
     // Use the same first actionable issue as the overview link.
     final review = groups.keys.where((k) => !k.automatic).toList();
     final automatic = IssueKind.values
@@ -185,21 +213,33 @@ class IssuesView extends StatelessWidget {
     final beside =
         main != null &&
         updates != null &&
-        MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min;
+        MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final read = readAt?.toLocal();
     return CntPageScaffold(
-      lead: [if (failed) PortfolioReadFailure(stale: !empty)],
-      body: [
-        ?main,
-        if (!beside) ?updates,
+      fill: true,
+      notice: notice,
+      lead: [
+        if (failed)
+          PortfolioReadFailure(
+            stale: true,
+            staleSince: read == null
+                ? null
+                : DateFormat("dd/MM 'às' HH:mm").format(read),
+          ),
+      ],
+      body: [?main, if (!beside) ?updates],
+      aside: beside ? [updates] : const [],
+      after: [
         if (daily != null && daily.months.isNotEmpty)
           CntSectionCard(
             title: 'Histórico de rentabilidade',
             collapsible: true,
             initiallyExpanded: false,
-            child: ManagementReturnsTable(window: daily, masked: false),
+            // O histórico tem o próprio estado para valores ocultos.
+            child: ManagementReturnsTable(window: daily, masked: masked),
           ),
       ],
-      aside: beside ? [updates] : const [],
     );
   }
 }
@@ -241,7 +281,12 @@ Widget _review(
       const SizedBox(height: CntSpace.x2),
       Semantics(header: true, child: Text(kind.title, style: t.sectionTitle)),
       const SizedBox(height: CntSpace.x1),
-      Text(kind.effect, style: t.body.copyWith(color: c.textSecondary)),
+      CntReadingWidth(
+        child: Text(
+          kind.effect,
+          style: t.body.copyWith(color: c.textSecondary),
+        ),
+      ),
       const SizedBox(height: CntSpace.x3),
       CntDisclosure(
         title: 'Conferência',
@@ -259,7 +304,7 @@ Widget _review(
                     : 'Depois',
                 state: CntStepState.pending,
                 last: i == steps.length - 1,
-                child: Text(step, style: t.body),
+                child: CntReadingWidth(child: Text(step, style: t.body)),
               ),
           ],
         ),
@@ -290,10 +335,12 @@ Widget _update(BuildContext context, IssueKind kind, List<IssueDetail> items) {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
-        Text(kind.effect, style: t.body),
-        Text(
-          kind.step,
-          style: t.label.copyWith(color: context.cnt.textSecondary),
+        CntReadingWidth(child: Text(kind.effect, style: t.body)),
+        CntReadingWidth(
+          child: Text(
+            kind.step,
+            style: t.label.copyWith(color: context.cnt.textSecondary),
+          ),
         ),
         if (!single)
           IssueDetails(kind: kind, items: items)

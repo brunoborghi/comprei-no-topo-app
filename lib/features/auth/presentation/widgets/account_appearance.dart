@@ -87,7 +87,17 @@ class _Appearance extends StatelessWidget {
             style: context.cntText.caption,
           ),
         if (context.read<LensCubit?>() != null)
-          group('Visão das análises', const CntLensSwitch(expand: true)),
+          group(
+            'Visão das análises',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x2,
+              children: [
+                const CntLensSwitch(expand: true),
+                Text('Só neste aparelho.', style: context.cntText.caption),
+              ],
+            ),
+          ),
         const CntDivider(),
         Column(
           children: [
@@ -121,7 +131,7 @@ class _Appearance extends StatelessWidget {
             ),
             CntPreferenceSwitch(
               icon: CntIcons.hideValues,
-              title: 'Modo de privacidade',
+              title: CntTerm.ocultarValores.label,
               subtitle: 'Oculta seus dados pessoais e saldos.',
               value: masked,
               onChanged: privacy.setMasked,
@@ -129,14 +139,15 @@ class _Appearance extends StatelessWidget {
             CntPreferenceSwitch(
               icon: LucideIcons.captions,
               title: 'Mostrar leitura dos gráficos',
-              subtitle: 'O resumo de cada gráfico em uma frase.',
+              subtitle:
+                  'O resumo de cada gráfico em uma frase. Só neste aparelho.',
               value: prefs.chartReadings,
               onChanged: a11y.setChartReadings,
             ),
             CntPreferenceSwitch(
               icon: LucideIcons.smile,
               title: 'Tom descontraído',
-              subtitle: 'Humor em poucos textos, como o do novo topo.',
+              subtitle: 'Humor em poucos textos, como o do novo topo. Só neste aparelho.',
               value: prefs.playfulTone,
               onChanged: a11y.setPlayfulTone,
             ),

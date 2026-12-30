@@ -586,7 +586,17 @@ class CntSectionCard extends StatelessWidget {
     this.collapsible = false,
     this.initiallyExpanded = true,
     this.rememberAs,
-  }) : assert(!collapsible || title != null);
+    this.tone = CntCardTone.standard,
+    this.minInlineWidth,
+  }) : assert(!collapsible || title != null),
+       assert(!embedded || tone == CntCardTone.standard);
+
+  /// Destaque ou recuo da superfície. Um só destaque por grupo.
+  final CntCardTone tone;
+
+  /// Largura do card em que o título e a ação ainda cabem na mesma linha. Abaixo
+  /// dela a ação desce. Cresce com o tamanho do texto. Sem valor, o limite é 840.
+  final double? minInlineWidth;
 
   /// Só o cabeçalho e o conteúdo, sobre uma superfície que já existe.
   final bool embedded;
@@ -638,6 +648,7 @@ class CntSectionCard extends StatelessWidget {
     Widget surface(Widget content) => embedded
         ? content
         : CntCardSurface(
+            tone: tone,
             padding:
                 padding ??
                 EdgeInsets.all(width < 640 ? CntSpace.x4 : density.cardPadding),
@@ -679,11 +690,14 @@ class CntSectionCard extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final scaler = MediaQuery.textScalerOf(context);
         final stackHeader =
-            (width < 768 ||
-                constraints.maxWidth < 840 ||
-                MediaQuery.textScalerOf(context).scale(14) > 18) &&
-            action != null;
+            action != null &&
+            (minInlineWidth == null
+                ? width < 768 ||
+                      constraints.maxWidth < 840 ||
+                      scaler.scale(14) > 18
+                : constraints.maxWidth < scaler.scale(minInlineWidth!));
 
         return surface(
           Column(

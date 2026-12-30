@@ -3,7 +3,6 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -15,9 +14,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
@@ -59,18 +60,28 @@ enum _ExploreSubTab { buscador, fiis, comparador, alertas }
 /// Explorar ativos: busca e filtros, fundos imobiliários, comparador e alertas
 /// de preço, com as abas presas ao topo.
 class ExplorePage extends StatelessWidget {
-  const ExplorePage({super.key, this.initialTab, this.initialTicker});
+  const ExplorePage({
+    super.key,
+    this.initialTab,
+    this.initialTicker,
+    this.createCatalog = ScreenFactory.exploreCatalogBloc,
+    this.createComparison = ScreenFactory.exploreComparisonBloc,
+  });
 
   final String? initialTab;
   final String? initialTicker;
+
+  /// O catálogo de componentes passa os seus, sem rede.
+  final ExploreCatalogBloc Function() createCatalog;
+  final ExploreComparisonBloc Function() createComparison;
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => ScreenFactory.exploreCatalogBloc()),
+        BlocProvider(create: (_) => createCatalog()),
         BlocProvider(
-          create: (context) => ScreenFactory.exploreComparisonBloc()
+          create: (context) => createComparison()
             ..add(
               ComparisonCatalogChanged(
                 context.read<ExploreCatalogBloc>().state.allCatalogItems,
@@ -123,6 +134,10 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
   final _alertTickerFocus = FocusNode();
   final _alertPriceFocus = FocusNode();
   bool _showAlertErrors = false;
+
+  /// De onde veio o erro dos alertas. Nenhum dos dois é falha de carga.
+  bool _saveFailed = false, _deleteFailed = false;
+  String? _deletingAlert;
 
   bool get _invalidTicker {
     final value = _alertTickerCtrl.text.trim();
@@ -195,7 +210,8 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           createdAt: now,
           updatedAt: now,
         );
-    final desktop = MediaQuery.sizeOf(context).width >= 768;
+    final desktop =
+        MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
     final pane = Builder(
       builder: (inner) => inner.read<AssetDestinations>().details(
         asset: asset,
@@ -336,6 +352,19 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     _switchTab(_ExploreSubTab.buscador);
   }
 
+  /// Repete a consulta da aba aberta.
+  void _retry() {
+    final catalog = context.read<ExploreCatalogBloc>();
+    switch (_tab) {
+      case _ExploreSubTab.buscador || _ExploreSubTab.comparador:
+        catalog.add(const CatalogRequested());
+      case _ExploreSubTab.fiis:
+        catalog.add(const FundsRequested());
+      case _ExploreSubTab.alertas:
+        _reloadAlerts();
+    }
+  }
+
   Widget _page(BuildContext context, ExploreState state) =>
       BlocBuilder<ExploreComparisonBloc, ComparisonState>(
         builder: (context, comparison) {
@@ -348,6 +377,8 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
               Expanded(
                 child: CntPageScaffold(
                   controller: _scroll,
+                  fill: true,
+                  notice: CntOfflineNotice(onRetry: _retry),
                   tabs: _ExploreTabs(
                     selected: _tab,
                     onChanged: _switchTab,
@@ -425,8 +456,17 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
               cntSnackBar('Alerta salvo.', type: CntNoticeType.success),
             );
           }
-          setState(() => _pendingAlert = null);
+          setState(() {
+            _saveFailed = next.savedId != _pendingAlert;
+            _pendingAlert = null;
+          });
         },
-        child: BlocBuilder<ExploreCatalogBloc, ExploreState>(builder: _page),
+        child: BlocListener<PriceAlertsBloc, PriceAlertsState>(
+          listenWhen: (prev, next) =>
+              prev.errorMessage != next.errorMessage ||
+              prev.alerts != next.alerts,
+          listener: (_, next) => _traceAlertError(next),
+          child: BlocBuilder<ExploreCatalogBloc, ExploreState>(builder: _page),
+        ),
       );
 }

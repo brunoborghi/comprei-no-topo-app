@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/models/journey
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_tab.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_index.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -184,7 +185,6 @@ void main() {
     await show(tester, at: JourneyTab.retrospective.path);
     expect(find.byType(CntStoryStage), findsOneWidget);
     expect(find.text('Topos superados'), findsNothing);
-    expect(find.text('topo superado'), findsNothing);
     final page = tester.state(find.byType(JourneyContent));
     for (final tab in [
       JourneyTab.line,
@@ -211,7 +211,13 @@ void main() {
       );
     }
     expect(find.text('Topo superado em 14 meses'), findsOneWidget);
-    expect(find.text('topo superado'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(JourneyHeader),
+        matching: find.text('Topos superados'),
+      ),
+      findsOneWidget,
+    );
     await open(tester, JourneyTab.tops);
     expect(find.text('1 superado.'), findsOneWidget);
     expect(market.requests, hasLength(1));

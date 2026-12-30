@@ -7,11 +7,17 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_issue_details.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _Portfolio extends Mock implements PortfolioBloc {}
 
 final snapshot = PortfolioSnapshot(
   returnReport: decodeReturnReport({
@@ -309,7 +315,7 @@ void main() {
     expect(find.textContaining('FUND10'), findsOneWidget);
   });
 
-  testWidgets('Privacidade não monta a carteira nem expõe detalhes', (
+  testWidgets('Privacidade mantém a estrutura e não expõe valores', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -318,18 +324,45 @@ void main() {
     final prefs = SharedDevicePreferences(
       await SharedPreferences.getInstance(),
     );
+    tester.view
+      ..physicalSize = const Size(1440, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final portfolio = _Portfolio();
+    when(() => portfolio.state).thenReturn(
+      PortfolioState(
+        isAuthenticated: true,
+        status: PortfolioLoadStatus.ready,
+        snapshot: snapshot,
+      ),
+    );
+    when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
     await tester.pumpWidget(
-      MaterialApp(
-        theme: CntTheme.dark(),
-        home: Scaffold(
-          body: BlocProvider(
-            create: (_) => PrivacyCubit(prefs),
-            child: const PortfolioIssuesPage(),
-          ),
+      MultiBlocProvider(
+        providers: [
+          AppPortfolioScope.value(value: portfolio),
+          BlocProvider(create: (_) => PrivacyCubit(prefs)),
+        ],
+        child: MaterialApp(
+          theme: CntTheme.dark(),
+          home: const Scaffold(body: PortfolioIssuesPage()),
         ),
       ),
     );
-    expect(find.textContaining('ocultas'), findsOneWidget);
-    expect(find.byType(IssuesView), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byType(IssuesView), findsOneWidget);
+    expect(find.text('A conferir'), findsOneWidget);
+    expect(find.textContaining('TEST3'), findsOneWidget);
+    // O histórico, aberto, continua sem valores.
+    final history = find.text('Histórico de rentabilidade');
+    await tester.ensureVisible(history);
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+    expect(find.text('Metodologia'), findsNothing);
+    expect(
+      find.textContaining(RegExp(r'R\$\s*[−+]?\d'), findRichText: true),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

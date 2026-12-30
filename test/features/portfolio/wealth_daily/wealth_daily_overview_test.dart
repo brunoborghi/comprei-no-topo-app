@@ -557,8 +557,15 @@ void main() {
     testWidgets('indicadores na visão ${lens.name}, e fora sem os campos', (
       tester,
     ) async {
+      // Ao lado do valor principal, a faixa pode usar o rótulo curto.
+      final highest = find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            (w.data == CntTerm.maiorPatrimonio.label ||
+                w.data == CntTerm.maiorPatrimonio.shortLabel),
+      );
       await open(tester, lens: lens, snapshot: _snapshot(indicators: true));
-      expect(find.text(CntTerm.maiorPatrimonio.label), findsOne);
+      expect(highest, findsOne);
       expect(find.text(CntTerm.distanciaDoPico.label), findsOne);
       expect(find.textContaining('Em 31/10/2026'), findsOne);
       expect(find.text('Pelo saldo, com aportes e retiradas'), findsOne);
@@ -566,7 +573,7 @@ void main() {
       await getIt.reset();
       await tester.pumpWidget(const SizedBox());
       await open(tester, lens: lens);
-      expect(find.text(CntTerm.maiorPatrimonio.label), findsNothing);
+      expect(highest, findsNothing);
       expect(find.text(CntTerm.distanciaDoPico.label), findsNothing);
     });
   }

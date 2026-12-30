@@ -147,4 +147,8 @@ class JourneySources {
   /// há o que mostrar nela.
   JourneyTab get initial =>
       line == null ? JourneyTab.retrospective : JourneyTab.line;
+
+  /// A aba que vale para o endereço: [tab], se aparece, ou [initial].
+  JourneyTab resolve(JourneyTab? tab) =>
+      tab != null && has(tab) ? tab : initial;
 }

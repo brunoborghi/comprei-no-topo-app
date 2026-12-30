@@ -182,7 +182,7 @@ void main() {
   );
 
   testWidgets(
-    'recalcula o total por classe, separa anúncios e permite limpar o filtro',
+    'recalcula o total por classe, separa o que falta receber e permite limpar o filtro',
     (tester) async {
       await render(tester);
       await tap(tester, 'Todas as classes');
@@ -193,7 +193,7 @@ void main() {
         find.textContaining('${AppFormatters.brl(60)} recebidos'),
         findsOneWidget,
       );
-      await tap(tester, 'Anunciado');
+      await tap(tester, 'A receber');
       await tap(tester, 'Ver todas as classes');
       expect(find.text('2 meses'), findsOneWidget);
       expect(find.text('04/06/2026'), findsOneWidget);

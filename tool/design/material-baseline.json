@@ -1,15 +1,45 @@
 {
-  "FilledButton": {},
-  "OutlinedButton": {},
-  "TextButton": {},
-  "IconButton": {},
-  "TextField": {},
-  "TextFormField": {},
+  "FilledButton": {
+    "lib/widgetbook/analysis_preview.dart": 1,
+    "lib/widgetbook/component_library.dart": 7
+  },
+  "OutlinedButton": {
+    "lib/widgetbook/catalog_fixtures.dart": 1,
+    "lib/widgetbook/component_library.dart": 3,
+    "lib/widgetbook/foundations.dart": 1,
+    "lib/widgetbook/portfolio_journey_preview.dart": 1
+  },
+  "TextButton": {
+    "lib/widgetbook/catalog_fixtures.dart": 1,
+    "lib/widgetbook/component_library.dart": 6,
+    "lib/widgetbook/portfolio_filter_preview.dart": 1,
+    "lib/widgetbook/skeleton_preview.dart": 1
+  },
+  "IconButton": {
+    "lib/widgetbook/chart_gallery.dart": 1,
+    "lib/widgetbook/component_library.dart": 2,
+    "lib/widgetbook/skeleton_preview.dart": 1
+  },
+  "TextField": {
+    "lib/widgetbook/component_library.dart": 3
+  },
+  "TextFormField": {
+    "lib/widgetbook/stories/input_stories.dart": 1
+  },
   "PopupMenuButton": {},
   "ExpansionTile": {},
-  "LinearProgressIndicator": {},
-  "Divider": {},
-  "showDialog": {},
+  "LinearProgressIndicator": {
+    "lib/widgetbook/chart_gallery.dart": 1
+  },
+  "Divider": {
+    "lib/widgetbook/analysis_preview.dart": 1,
+    "lib/widgetbook/component_library.dart": 1,
+    "lib/widgetbook/portfolio_filter_preview.dart": 1,
+    "lib/widgetbook/skeleton_preview.dart": 1
+  },
+  "showDialog": {
+    "lib/widgetbook/component_library.dart": 1
+  },
   "showModalBottomSheet": {},
   "Tooltip": {},
   "ListTile": {}

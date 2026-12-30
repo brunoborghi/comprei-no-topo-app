@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -5,10 +7,13 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,13 +37,21 @@ class JourneyTopsTab extends StatefulWidget {
 
   static const _gap = CntSpace.x4, _frameMin = 300.0;
 
-  /// 1 coluna no celular, 2 no tablet, 3 ou 4 no computador.
-  static int columnsFor(double window, double width) =>
-      window < CntBreakpoint.tablet.min
-      ? 1
-      : window < CntBreakpoint.desktop.min
-      ? 2
-      : ((width + _gap) ~/ (_frameMin + _gap)).clamp(3, 4);
+  /// Até aqui, a coluna vazia fica: uma ou duas peças não se esticam na área.
+  static const _spare = 4;
+
+  /// Colunas da grade do sistema para a área. Acima de quatro, só as que alguma
+  /// das duas coleções preenche: [longest] é a maior delas.
+  static int columnsFor(
+    double width, {
+    required int longest,
+    double scale = 1,
+  }) => CntFlowGrid.columnsFor(
+    width,
+    minItemWidth: _frameMin * scale,
+    gap: _gap,
+    maxColumns: math.max(_spare, longest),
+  );
 
   @override
   State<JourneyTopsTab> createState() => _JourneyTopsTabState();
@@ -83,7 +96,11 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
             ),
             SliverPadding(
               padding: EdgeInsets.only(bottom: gap),
-              sliver: _grid(items, from),
+              sliver: _grid(
+                items,
+                from,
+                math.max(crossing.length, overcome.length),
+              ),
             ),
           ],
         if (crossing.isNotEmpty ||
@@ -95,11 +112,13 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (crossing.isNotEmpty || overcome.isNotEmpty)
-                  Text(
-                    'A linha tracejada é o preço pago e o alfinete marca o dia '
-                    'da compra. A área abaixo dela é o vale atravessado. Só '
-                    'entram compras feitas perto da máxima.',
-                    style: t.label,
+                  CntReadingWidth(
+                    child: Text(
+                      'A linha tracejada é o preço pago e o alfinete marca o '
+                      'dia da compra. A área abaixo dela é o vale atravessado. '
+                      'Só entram compras feitas perto da máxima.',
+                      style: t.label,
+                    ),
                   ),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -121,10 +140,10 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
     );
   }
 
-  Widget _grid(List<JourneyCrossingView> items, int from) {
+  Widget _grid(List<JourneyCrossingView> items, int from, int longest) {
     final voice = CntVoice.of(context);
     final masked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
-    final window = MediaQuery.sizeOf(context).width;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     Widget frame(int i) {
       final item = items[i], order = from + i;
       final span = crossingSpan(item.days);
@@ -152,23 +171,19 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
     return SliverLayoutBuilder(
       builder: (_, sliver) {
         final columns = JourneyTopsTab.columnsFor(
-          window,
           sliver.crossAxisExtent,
+          longest: longest,
+          scale: scale,
         );
         return SliverList.separated(
           itemCount: (items.length / columns).ceil(),
           separatorBuilder: (_, _) => const SizedBox(height: CntSpace.x4),
-          itemBuilder: (_, row) => IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: JourneyTopsTab._gap,
-              children: [
-                for (var i = row * columns; i < (row + 1) * columns; i++)
-                  Expanded(
-                    child: i < items.length ? frame(i) : const SizedBox(),
-                  ),
-              ],
-            ),
+          itemBuilder: (_, row) => CntEqualHeightRow(
+            gap: JourneyTopsTab._gap,
+            children: [
+              for (var i = row * columns; i < (row + 1) * columns; i++)
+                i < items.length ? frame(i) : const SizedBox.shrink(),
+            ],
           ),
         );
       },
@@ -176,58 +191,32 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
   }
 }
 
-/// A frase em cartaz e os dois números ao lado, ou abaixo no celular.
+/// A frase em cartaz e os dois números ao lado, ou abaixo em área estreita.
 class _Lead extends StatelessWidget {
   const _Lead(this.view);
   final JourneyTopsView view;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.cntText, scaler = CntTextStyles.displayScaler(context);
-    Widget stat(String value, String label) => MergeSemantics(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: CntSpace.x1,
-        children: [
-          Text(value, textScaler: scaler, style: t.figure),
-          Text(label, style: t.label),
-        ],
+  Widget build(BuildContext context) => JourneyLead(
+    titleMax: CntSize.readingMax,
+    title: Semantics(
+      header: true,
+      child: Text(
+        CntVoice.of(context).topsLead(
+          overcome: view.overcome.length,
+          crossing: view.crossing.length,
+        ),
+        textScaler: CntTextStyles.displayScaler(context),
+        style: context.cntText.posterSm,
       ),
-    );
-    final days = view.longestDays;
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      spacing: CntSpace.x10,
-      runSpacing: CntSpace.x5,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: CntSize.readingMax),
-          child: Semantics(
-            header: true,
-            child: Text(
-              CntVoice.of(context).topsLead(
-                overcome: view.overcome.length,
-                crossing: view.crossing.length,
-              ),
-              textScaler: scaler,
-              style: t.posterSm,
-            ),
-          ),
-        ),
-        Wrap(
-          spacing: CntSpace.x8,
-          runSpacing: CntSpace.x3,
-          children: [
-            if (days != null) stat(crossingSpan(days), 'Maior travessia'),
-            if (view.notEvaluated > 0)
-              stat('${view.notEvaluated}', 'Compras não avaliadas'),
-          ],
-        ),
-      ],
-    );
-  }
+    ),
+    stats: [
+      if (view.longestDays case final days?)
+        ('Maior travessia', crossingSpan(days)),
+      if (view.notEvaluated > 0)
+        ('Compras não avaliadas', '${view.notEvaluated}'),
+    ],
+  );
 }
 
 /// O rodapé, com o motivo num balão.

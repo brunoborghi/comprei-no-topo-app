@@ -111,18 +111,13 @@ extension _Standard on _QuickComposerSheetState {
         else
           _search(context, held),
         if (movement == _Movement.other)
-          CntFieldPair(
-            minFieldWidth: 150,
-            first: CntSelectField<TransactionType>(
-              label: 'Tipo',
-              value: _txType,
-              options: {for (final type in _otherTypes) type: type.label},
-              onChanged: _setType,
-            ),
-            second: assetClass,
-          )
-        else
-          assetClass,
+          CntSelectField<TransactionType>(
+            label: 'Tipo',
+            value: _txType,
+            options: {for (final type in _otherTypes) type: type.label},
+            onChanged: _setType,
+          ),
+        assetClass,
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x2,
@@ -190,7 +185,7 @@ extension _Standard on _QuickComposerSheetState {
         ),
         _amount(
           _totalCtrl,
-          label: 'Total da operação (BRL)',
+          label: 'Total da operação',
           hint: 'Ex.: 1.250,50',
           helper: usd ? 'Informe o total em reais da nota da corretora.' : null,
           onChanged: () => _revalidate(''),
@@ -257,7 +252,7 @@ extension _Standard on _QuickComposerSheetState {
             label: 'Ativo',
             hint: 'Ex.: ITUB4, HGLG11, NVDA',
             helper: 'Código da B3, dos EUA ou cripto.',
-            error: _showErrors ? _validate(_tickerCtrl) : null,
+            error: _errorOf(_tickerCtrl),
             controller: _tickerCtrl,
             focusNode: _fieldFocus[_tickerCtrl],
             status: mine.isNotEmpty || market.isNotEmpty || query.isEmpty

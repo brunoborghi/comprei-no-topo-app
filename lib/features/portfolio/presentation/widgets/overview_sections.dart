@@ -18,6 +18,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_treemap.dart';
@@ -27,7 +28,6 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -197,13 +197,11 @@ class ExecutiveKpiStrip extends StatelessWidget {
               spacing: CntSpace.x1,
               children: [
                 CntMaskedValue(
-                  '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)} por mês ·',
+                  '${CntFormat.brl(summary.projectedAnnualDividendsBrl / 12)} por mês ·',
                   placeholder: 'R\$ ••••• por mês ·',
                   maxLines: null,
                 ),
-                Text(
-                  'DY ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)}',
-                ),
+                Text('DY ${CntFormat.percent(summary.weightedDy12mPct)}'),
               ],
             ),
     );
@@ -230,7 +228,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         ? null
         : totalProfitabilityPct == null
         ? const CntAmount(null)
-        : Text(AppFormatters.percent(totalProfitabilityPct!)),
+        : Text(CntFormat.percent(totalProfitabilityPct!, showPlusSign: true)),
     change: summary == null || monthlyReturn == null || monthLabel == null
         ? null
         : CntDelta(monthlyReturn, period: 'em $monthLabel'),
@@ -253,7 +251,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
       : CntMetric(
           loadingArea: SkeletonArea.overview,
           term: CntTerm.rentabilidade,
-          value: Text(AppFormatters.percent(monthlyReturn!)),
+          value: Text(CntFormat.percent(monthlyReturn!, showPlusSign: true)),
           caption: Text(['Em $monthLabel', ?qualityLabel].join(' · ')),
         );
 
@@ -328,46 +326,74 @@ class ExecutiveKpiStrip extends StatelessWidget {
               ],
             ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: context.cntDensity.sectionGap,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) =>
-              box.maxWidth >= MediaQuery.textScalerOf(context).scale(600)
-              ? Row(
+    // Só a faixa acompanha a visão. O valor principal é o mesmo nas duas.
+    final strip = Builder(
+      builder: (context) => CntStatStrip(
+        maxItemWidth: CntStatStrip.itemMax,
+        children: switch (overviewLens(context)) {
+          CntLens.price => [
+            returnMetric,
+            _volatilityMetric,
+            if (peak.isEmpty) _summitMetric else ...peak,
+          ],
+          CntLens.business => [
+            investedMetric,
+            resultMetric,
+            incomeMetric,
+            yieldOnCostMetric,
+          ],
+        },
+      ),
+    );
+    const lens = CntLensSwitch();
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // O valor na largura da coluna lateral e quatro indicadores ao lado.
+        final value = scaler.scale(CntPageScaffold.asideMin);
+        if (box.maxWidth >= value + CntSpace.x12 + scaler.scale(_stripWidth)) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x12,
+            children: [
+              SizedBox(
+                width: value,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: CntSpace.x4,
-                  children: [
-                    Expanded(child: hero),
-                    const CntLensSwitch(),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: CntSpace.x4,
-                  children: [hero, const CntLensSwitch()],
+                  children: [hero, lens],
                 ),
-        ),
-        // Só a faixa acompanha a visão. O valor principal é o mesmo nas duas.
-        Builder(
-          builder: (context) => CntStatStrip(
-            children: switch (overviewLens(context)) {
-              CntLens.price => [
-                returnMetric,
-                _volatilityMetric,
-                if (peak.isEmpty) _summitMetric else ...peak,
-              ],
-              CntLens.business => [
-                investedMetric,
-                resultMetric,
-                incomeMetric,
-                yieldOnCostMetric,
-              ],
-            },
-          ),
-        ),
-      ],
+              ),
+              Expanded(child: strip),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: context.cntDensity.sectionGap,
+          children: [
+            if (box.maxWidth >= scaler.scale(600))
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x4,
+                children: [
+                  Expanded(child: hero),
+                  lens,
+                ],
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x4,
+                children: [hero, lens],
+              ),
+            strip,
+          ],
+        );
+      },
     );
   }
+
+  /// Quatro indicadores no mínimo de [CntStatStrip].
+  static const _stripWidth = 4 * 160.0;
 }

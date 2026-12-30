@@ -3,6 +3,13 @@ part of 'live_market_page.dart';
 /// Lugar da cotação enquanto carrega.
 const _quoteBone = 212.0;
 
+/// Preço na unidade do ativo: pontos, dólares ou reais.
+String _amount(String symbol, double value, {required bool usd}) =>
+    BrazilReference.bySymbol[symbol]?.format(value) ??
+    (usd
+        ? CntFormat.usd(value)
+        : CntLiveMarketHelpers.formatBenchmarkPrice(symbol, value));
+
 extension _Quote on _LiveMarketViewState {
   Widget _buildSearch(BuildContext context) =>
       BlocBuilder<MarketSearchBloc, MarketSearchState>(
@@ -130,10 +137,7 @@ extension _Quote on _LiveMarketViewState {
     final fetchedAt = useLive ? liveQuote?.updatedAt : series?.fetchedAt;
     final exchange = series?.exchange.trim() ?? '';
     String amount(double value, {required bool usd}) =>
-        BrazilReference.bySymbol[state.symbol]?.format(value) ??
-        (usd
-            ? AppFormatters.usd(value)
-            : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, value));
+        _amount(state.symbol, value, usd: usd);
     // The header keeps one time. Everything else about the origin is here.
     void openOptions() => _openChartOptions(context, state, [
       if (source != null && source.isNotEmpty && source != 'undefined')
@@ -159,17 +163,19 @@ extension _Quote on _LiveMarketViewState {
         (price == null &&
             (isLoading || state.status == LiveMarketStatus.initial));
 
-    final identity = CntAssetCell(
-      // O nome de uma referência não é código: com um espaço, a marca não
-      // procura logotipo.
-      ticker: switch (reference?.name) {
-        null => state.displayTicker,
-        final name when name.contains(' ') => name,
-        final name => '$name · Brasil',
-      },
+    final title = liveMarketTitle(state, series: series);
+    Widget identity = CntAssetCell(
+      ticker: reference == null || title.contains(' ')
+          ? title
+          : '$title · Brasil',
       name: exchange,
       size: CntAssetCellSize.lg,
     );
+    // O nome de um índice não é código, e procurar o logotipo dele traria o de
+    // outro ativo. Sem o escopo, a marca fica com as iniciais.
+    if (title != state.displayTicker) {
+      identity = AssetLogoScope(logos: null, sessionKey: null, child: identity);
+    }
     final quote = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -264,6 +270,24 @@ extension _Quote on _LiveMarketViewState {
           )
         : null;
 
+    if (isMobile && _isFullscreen) {
+      // Só o ativo e o preço: a altura é das velas.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x2,
+        children: [
+          identity,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x1,
+            children: [quote, _countdown(context)],
+          ),
+          ?stale,
+        ],
+      );
+    }
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

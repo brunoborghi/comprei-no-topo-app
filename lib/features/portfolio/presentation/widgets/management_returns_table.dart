@@ -4,10 +4,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
@@ -119,10 +119,12 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
         if (w.daily && w.rdbSource == 'investidor10')
           const Padding(
             padding: EdgeInsets.symmetric(vertical: CntSpace.x2),
-            child: CntNotice(
-              type: CntNoticeType.warning,
-              title: 'Conferência com a instituição pendente',
-              message: 'As aplicações e os resgates dos RDBs vieram do arquivo importado. O saldo pode ser o valor informado ou uma estimativa pelo CDI.',
+            child: CntReadingWidth(
+              child: CntNotice(
+                type: CntNoticeType.warning,
+                title: 'Conferência com a instituição pendente',
+                message: 'As aplicações e os resgates dos RDBs vieram do arquivo importado. O saldo pode ser o valor informado ou uma estimativa pelo CDI.',
+              ),
             ),
           ),
         LayoutBuilder(
@@ -187,7 +189,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
                       final title = annual ? key : _period(key);
                       String format(double? v) => v == null || !v.isFinite
                           ? '—'
-                          : AppFormatters.percent(v);
+                          : CntFormat.percent(v, showPlusSign: true);
                       final cells = [
                         title,
                         format(pct),
