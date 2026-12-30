@@ -51,8 +51,33 @@ const expanded = new Set([
   'GET /api/v1/market/fundamentals/{ticker}', 'GET /api/v1/portfolio/fundamentals',
   'GET /api/v1/portfolio/benchmarks', 'GET /api/v1/portfolio/income-evidence',
   'GET /api/v1/portfolio', 'POST /api/v1/admin/market/sync-fundamentals',
-  'DELETE /api/v1/portfolio/transactions/{id}'
+  'DELETE /api/v1/portfolio/transactions/{id}',
+  'GET /api/v1/admin/system/status', 'GET /api/v1/intelligence/financials/{ticker}'
 ]);
+// Leituras de fundamentos (mudança brapi-fundamentos, onda 0). Sem dado, todas respondem 404 com o motivo.
+const ticker = ['ticker','path',true], period = ['period','query',false];
+const readings = {
+  'GET /api/v1/market/financials/{ticker}':['AllowlistedInvestor',{200:'CvmFinancialsPayload',400:null,404:'ReadingUnavailable'},[ticker,period]],
+  'GET /api/v1/market/fii/{ticker}':['AllowlistedInvestor',{200:'FiiReading',400:null,404:'ReadingUnavailable'},[ticker]],
+  'GET /api/v1/market/screener':['AllowlistedInvestor',{200:'ScreenerReading',400:'ScreenerRefusal',404:'ReadingUnavailable'},
+    ['market','search','sector','sortBy','sortOrder','page','limit'].map(n=>[n,'query',false])],
+  'GET /api/v1/portfolio/exposure':['AllowlistedInvestor',{200:'ExposureReading',404:'ReadingUnavailable',409:null,503:null},[]],
+  'GET /api/v1/admin/market/fundamentals/compare':['AdminInvestor',{200:'FundamentalsComparison',404:'ReadingUnavailable'},[]]
+};
+function verifyReadings(runtime,next){
+  const params = op => (op.parameters || []).map(p=>[p.name,p.in,p.required===true]);
+  const shapes = op => Object.fromEntries(Object.entries(op.responses).map(([status,r])=>
+    [status,r.content?.['application/json'].schema.$ref.split('/').pop() ?? null]));
+  for(const [route,[policy,responses,asked]] of Object.entries(readings)){
+    assert.equal(runtime.routes[route],policy,route);
+    assert.deepEqual(shapes(next[route]),responses,route);
+    assert.deepEqual(params(next[route]),asked,route);
+  }
+  // O endereço antigo das demonstrações responde igual ao novo.
+  const older=next['GET /api/v1/intelligence/financials/{ticker}'], newer=next['GET /api/v1/market/financials/{ticker}'];
+  assert.deepEqual([older.parameters,older.responses],[newer.parameters,newer.responses]);
+  assert.equal(shapes(next['GET /api/v1/admin/system/status'])[200],'SystemStatusResponse');
+}
 // Extrato de previdência (API #78). O app consome pela tela do extrato, na mudança previdencia-renda-fixa-e-sinais-twr.
 const statements = {
   'POST /api/v1/portfolio/statements/preview':{200:'StatementPreview',400:null},
@@ -88,8 +113,9 @@ function verifyRuntime(runtime,published,ref){
   const summary = 'GET /api/v1/portfolio/summary', positions = 'GET /api/v1/portfolio/positions';
   const wealth = 'GET /api/v1/portfolio/wealth-daily'; // change patrimonio-diario
   const edit = 'PUT /api/v1/portfolio/transactions/{id}'; // change edicao-de-lancamentos
-  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,wealth,edit,...Object.keys(statements)].sort(),
-    'operações publicadas, cadastro E05, leituras E06, extrato de previdência e edição de lançamento');
+  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions,wealth,edit,...Object.keys(statements),...Object.keys(readings)].sort(),
+    'operações publicadas, cadastro E05, leituras E06, extrato de previdência, edição de lançamento e fundamentos');
+  verifyReadings(runtime,next);
   verifyStatements(runtime,next);
   verifyEdit(runtime,next[edit],edit);
   for(const [route,shape,status] of [[summary,'PortfolioSummaryView',['200','409','503']],
@@ -140,6 +166,8 @@ function verifyRuntime(runtime,published,ref){
       assert.equal(candidate.responses[200].content['application/json'].schema.$ref,'#/components/schemas/PortfolioSnapshot');
       delete candidate.parameters;
     }
+    if(key==='GET /api/v1/intelligence/financials/{ticker}')
+      candidate.parameters=candidate.parameters.filter(p=>p.name!=='period');
     if(expanded.has(key)){
       assert.ok(candidate.responses[200].content['application/json'].schema,key);
       for(const [status,response] of Object.entries(prior.responses)){
