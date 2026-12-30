@@ -10,6 +10,7 @@ class _Ledger extends StatefulWidget {
     required this.onReview,
     required this.clearMonth,
     required this.export,
+    required this.masked,
     required this.modern,
   });
   final List<TaxData> rows;
@@ -17,8 +18,11 @@ class _Ledger extends StatefulWidget {
   final int month;
   final Set<TaxData> reviewed;
   final ValueChanged<TaxData> onReview;
-  final VoidCallback clearMonth, export;
-  final bool modern;
+  final VoidCallback clearMonth;
+
+  /// Nulo com valores ocultos ou consulta em andamento.
+  final VoidCallback? export;
+  final bool modern, masked;
   @override
   State<_Ledger> createState() => _LedgerState();
 }
@@ -64,7 +68,8 @@ class _LedgerState extends State<_Ledger> {
     return search.isEmpty ||
         [
           row['title'],
-          row['detail'],
+          // O detalhe traz valores: oculto, também não responde à busca.
+          if (!widget.masked) row['detail'],
           origin['payer'],
           origin['mode'],
         ].join(' ').toLowerCase().contains(search);
@@ -116,9 +121,10 @@ class _LedgerState extends State<_Ledger> {
         spacing: CntSpace.x3,
         children: [
           if (widget.rows.isEmpty) ...[
-            CntNotice(
-              type: CntNoticeType.info,
-              message: widget.section['empty'] as String,
+            CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              size: CntStateSize.inline,
+              title: widget.section['empty'] as String,
             ),
             if (widget.modern && title == 'Renda variável')
               Text(
@@ -175,7 +181,7 @@ class _LedgerState extends State<_Ledger> {
                   ),
                   if (widget.month != 0)
                     CntButton.quiet(
-                      label: 'Tirar filtro de ${_months[widget.month - 1]}',
+                      label: 'Tirar filtro de ${_shortMonth(widget.month)}',
                       icon: CntIcons.close,
                       size: CntControlSize.sm,
                       onPressed: widget.clearMonth,
@@ -208,14 +214,17 @@ class _LedgerState extends State<_Ledger> {
                   reviewed: widget.reviewed.contains(row),
                   review: () => widget.onReview(row),
                   modern: widget.modern,
+                  masked: widget.masked,
                 ),
               ),
             ),
           ],
           if (title == 'Pendências' && list.isNotEmpty)
-            Text(
-              'A marca de conferido é pessoal. Para corrigir uma divergência, ajuste o informe e confira novamente.',
-              style: t.label,
+            CntReadingWidth(
+              child: Text(
+                'A marca de conferido é pessoal. Para corrigir uma divergência, ajuste o informe e confira novamente.',
+                style: t.label,
+              ),
             ),
         ],
       ),
@@ -245,9 +254,10 @@ class _TaxRow extends StatelessWidget {
     required this.reviewed,
     required this.review,
     required this.modern,
+    required this.masked,
   });
   final TaxData row;
-  final bool reviewed, modern;
+  final bool reviewed, modern, masked;
   final VoidCallback review;
   Future<void> copy(BuildContext context) async {
     if (context.read<PrivacyCubit>().state) return;
@@ -285,7 +295,7 @@ class _TaxRow extends StatelessWidget {
       if (origin['date'] case String d)
         _date(d)
       else if (origin['month'] case int m)
-        _months[m - 1],
+        _shortMonth(m),
       if (origin['mode'] case String mode)
         switch (mode) {
           'common' => 'Comum',
@@ -295,7 +305,7 @@ class _TaxRow extends StatelessWidget {
         },
       if (sales.isNotEmpty)
         '${sales.length} ${sales.length == 1 ? "venda" : "vendas"}',
-    ].whereType<String>().where((s) => s.isNotEmpty).join('  ·  ');
+    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
     final badge = switch (row['status']) {
       'matched' => CntBadge.status(CntStatus.checked, label: 'Sem diferença'),
       'incomplete' => CntBadge.status(CntStatus.toCheck),
@@ -327,8 +337,8 @@ class _TaxRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (sales.isNotEmpty)
-                        Text(
-                          _money(origin['recordedBrl']),
+                        _MoneyText(
+                          (money) => money(origin['recordedBrl']),
                           style: t.bodyStrong,
                         ),
                       ?badge,
@@ -339,12 +349,13 @@ class _TaxRow extends StatelessWidget {
               spacing: CntSpace.x1,
               children: [
                 if (ticker.isNotEmpty) Text(title, style: t.labelStrong),
-                Text(row['detail'] as String, style: t.body),
-                for (final sale in sales)
-                  Text(
-                    '${_date(sale["date"] as String)}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
-                    style: t.bodyStrong,
+                CntReadingWidth(
+                  child: Text(
+                    masked ? 'Detalhes ocultos' : row['detail'] as String,
+                    style: t.body,
                   ),
+                ),
+                if (sales.isNotEmpty) CntReadingWidth(child: _Sales(sales)),
                 Wrap(
                   spacing: CntSpace.x2,
                   children: [
@@ -359,7 +370,7 @@ class _TaxRow extends StatelessWidget {
                       label: 'Copiar referência',
                       icon: CntIcons.copy,
                       size: CntControlSize.sm,
-                      onPressed: () => copy(context),
+                      onPressed: masked ? null : () => copy(context),
                     ),
                   ],
                 ),
@@ -367,6 +378,58 @@ class _TaxRow extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// As vendas de um registro, em colunas.
+class _Sales extends StatelessWidget {
+  const _Sales(this.sales);
+  final List<TaxData> sales;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    Widget row(Widget sale, Widget value, Widget fees) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x3,
+      children: [
+        Expanded(child: sale),
+        for (final cell in [value, fees])
+          Expanded(
+            child: Align(alignment: Alignment.topRight, child: cell),
+          ),
+      ],
+    );
+    Widget amount(Object? value) => switch (_amount(value)) {
+      final CntAmount amount => amount.sized(CntAmountSize.body),
+      final other => other,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row(
+          Text('Venda', style: t.caption),
+          Text('Valor', style: t.caption),
+          Text('Despesas', style: t.caption),
+        ),
+        for (final sale in sales) ...[
+          const CntDivider(gap: CntSpace.x4),
+          MergeSemantics(
+            child: row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_date(sale['date'] as String), style: t.bodyStrong),
+                  Text('${sale['status']}', style: t.caption),
+                ],
+              ),
+              amount(sale['recordedBrl']),
+              amount(sale['feesBrl']),
+            ),
+          ),
+        ],
       ],
     );
   }

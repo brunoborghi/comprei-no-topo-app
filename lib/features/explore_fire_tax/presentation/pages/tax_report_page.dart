@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,11 +16,14 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -66,11 +70,24 @@ part 'tax_settings.dart';
 part 'tax_ledger.dart';
 part 'tax_forms.dart';
 part 'tax_scenario.dart';
+part 'tax_panels.dart';
 
-/// Ano do relatório, a data dos dados e a troca de ano.
+/// Ano do relatório, a data dos dados e a troca de ano. Sem [data], a consulta
+/// de [year] está em andamento ou falhou, e [years] mantém a escolha à vista.
 class TaxPeriodCard extends StatelessWidget {
-  const TaxPeriodCard({super.key, this.data, this.onChanged});
+  const TaxPeriodCard({
+    super.key,
+    this.data,
+    this.year,
+    this.years = const [],
+    this.failed = false,
+    this.refreshing = false,
+    this.onChanged,
+  });
   final TaxData? data;
+  final int? year;
+  final List<int> years;
+  final bool failed, refreshing;
   final ValueChanged<int>? onChanged;
 
   /// Os demais anos ficam num menu.
@@ -80,6 +97,10 @@ class TaxPeriodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final report = data;
     final t = context.cntText;
+    final chosen = report?['year'] as int? ?? year;
+    final options = report == null
+        ? years
+        : (report['years'] as List<Object?>).cast<int>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
@@ -99,10 +120,11 @@ class TaxPeriodCard extends StatelessWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    report == null
+                    report == null && !failed || chosen == null
                         ? 'Consultando o imposto…'
-                        : "Imposto de ${report['year']}",
-                    style: t.pageTitle,
+                        : 'Imposto de $chosen',
+                    // O título da página é o da moldura.
+                    style: t.sectionTitle,
                   ),
                 ),
                 if (report != null)
@@ -123,7 +145,7 @@ class TaxPeriodCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (report == null)
+            if (options.isEmpty)
               const CntAreaSkeleton.custom(
                 label: 'Carregando os anos',
                 child: SizedBox(
@@ -132,24 +154,25 @@ class TaxPeriodCard extends StatelessWidget {
                 ),
               )
             else
-              _years(context, report),
+              _years(context, options, chosen ?? options.first),
           ],
         ),
+        if (refreshing) const CntRefreshMark(label: 'Atualizando o imposto'),
         if (report != null &&
             report['calendar'] == null &&
             report['notice'] != null)
-          CntNotice(
-            type: CntNoticeType.info,
-            message: report['notice'] as String,
+          CntReadingWidth(
+            child: CntNotice(
+              type: CntNoticeType.info,
+              message: report['notice'] as String,
+            ),
           ),
       ],
     );
   }
 
-  Widget _years(BuildContext context, TaxData report) {
-    final years = (report['years'] as List<Object?>).cast<int>().toList()
-      ..sort((a, b) => b.compareTo(a));
-    final year = report['year'] as int;
+  Widget _years(BuildContext context, List<int> options, int year) {
+    final years = [...options]..sort((a, b) => b.compareTo(a));
     // Com o texto ampliado, o segmentado não cabe no celular.
     final roomy =
         MediaQuery.sizeOf(context).width >=
@@ -189,14 +212,18 @@ class TaxPeriodCard extends StatelessWidget {
 }
 
 class TaxReportPage extends StatelessWidget {
-  const TaxReportPage({super.key});
+  const TaxReportPage({super.key, this.create});
+
+  /// De onde vem a consulta. O catálogo passa a sua; o app usa a injeção.
+  final TaxReportBloc Function()? create;
+
   @override
   Widget build(BuildContext context) =>
       BlocSelector<PortfolioFeed, PortfolioView, String>(
         selector: (state) => state.ownerId,
         builder: (context, owner) => BlocProvider<TaxReportBloc>(
           key: ValueKey(owner),
-          create: (_) => ScreenFactory.taxReportBloc()
+          create: (_) => (create ?? ScreenFactory.taxReportBloc)()
             ..add(
               TaxReportRequested(
                 revision: context.read<PortfolioFeed>().state.snapshot.revision,
@@ -237,8 +264,32 @@ String _yearLabel(TaxData report) =>
 String _sectionLabel(String title) =>
     title == 'Apuração' ? 'Cálculo do mês' : title;
 String _date(String day) => day.split('-').reversed.join('/');
-String _money(Object? value) =>
-    value is num ? AppFormatters.brl(value.toDouble()) : 'A conferir';
+const _hiddenMoney = 'R\$ •••••';
+String _money(Object? value, {bool masked = false}) => value is! num
+    ? 'A conferir'
+    : masked
+    ? _hiddenMoney
+    : AppFormatters.brl(value.toDouble());
+
+/// Frase com dinheiro no meio. Com valores ocultos, só o dinheiro some.
+class _MoneyText extends StatelessWidget {
+  const _MoneyText(this.write, {this.style});
+  final String Function(String Function(Object? value) money) write;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) {
+    final masked = context.select((PrivacyCubit c) => c.state);
+    final text = write((value) => _money(value, masked: masked));
+    return Text(
+      text,
+      style: style,
+      semanticsLabel: masked
+          ? text.replaceAll(_hiddenMoney, maskedValueLabel)
+          : null,
+    );
+  }
+}
+
 List<TaxData> _list(Object? data) =>
     (data as List? ?? const []).cast<TaxData>();
 TaxData _origin(TaxData row) => row['origin'] as TaxData? ?? const {};
@@ -277,6 +328,9 @@ const _months = [
   'Nov',
   'Dez',
 ];
+
+/// O mês no meio de uma frase.
+String _shortMonth(int month) => _months[month - 1].toLowerCase();
 
 class _ReportState extends State<_Report> {
   TaxDraft? draft;
@@ -347,43 +401,55 @@ class _ReportState extends State<_Report> {
     final bloc = context.read<TaxReportBloc>();
     final privacy = context.read<PrivacyCubit>();
     final json = report['reconciliationTemplate'] as String;
+    final working = draft ?? TaxDraft(report);
+    final form = _PanelForm();
+    Widget gate(
+      Widget Function(BuildContext, bool) builder, {
+      Widget? closed,
+    }) => _PanelGate(
+      bloc: bloc,
+      privacy: privacy,
+      isValid: () => mounted,
+      report: report,
+      builder: builder,
+      closed: closed,
+    );
     showCntRightDrawer<void>(
       context: context,
       title: 'Conferir informes',
       size: CntPanelSize.lg,
       subtitle: _yearLabel(report),
-      body: BlocBuilder<PrivacyCubit, bool>(
-        bloc: privacy,
-        builder: (context, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
-          bloc: bloc,
-          builder: (ctx, state) {
-            if (hidden || !current(report)) {
-              return const Text(
-                'Consulta indisponível. Feche o painel e volte ao relatório.',
-              );
+      body: gate(
+        (ctx, _) => _Documents(
+          draft: working,
+          report: report,
+          form: form,
+          onDraft: (value) {
+            if (current(report)) draft = value;
+          },
+          download: (value) => save(
+            report,
+            'IRPF-${report["year"]}.json',
+            utf8.encode(value ?? json),
+            'application/json',
+          ),
+          submit: (bytes) {
+            if (!current(report) || ModalRoute.of(ctx)?.isCurrent != true) {
+              return;
             }
-            return _Documents(
-              initial: draft,
-              report: report,
-              onDraft: (value) {
-                if (current(report)) draft = value;
-              },
-              download: (value) => save(
-                report,
-                'IRPF-${report["year"]}.json',
-                utf8.encode(value ?? json),
-                'application/json',
-              ),
-              submit: (bytes) {
-                if (!current(report) || ModalRoute.of(ctx)?.isCurrent != true) {
-                  return;
-                }
-                Navigator.of(ctx).pop();
-                bloc.add(TaxReconciliationRequested(bloc.state.report!, bytes));
-              },
-            );
+            Navigator.of(ctx).pop();
+            bloc.add(TaxReconciliationRequested(bloc.state.report!, bytes));
           },
         ),
+      ),
+      footer: gate(
+        (_, waiting) => _DocumentsActions(
+          form: form,
+          waiting: waiting,
+          fillable: working.folders.isNotEmpty,
+          started: () => working.included > 0,
+        ),
+        closed: const _PanelClose(),
       ),
     );
   }
@@ -391,65 +457,70 @@ class _ReportState extends State<_Report> {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<TaxReportBloc>();
-    final current = context.select(
-      (TaxReportBloc b) => (
-        report: b.state.report,
-        failed: b.state.failed,
-        failure: b.state.failure,
-      ),
-    );
+    final current = context.select((TaxReportBloc b) => b.state);
     final masked = context.select((PrivacyCubit c) => c.state);
     final data = current.report?.fields;
     final revision = context.read<PortfolioFeed>().state.snapshot.revision;
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
     return CntPageScaffold(
-      status: current.failed ? CntPageStatus.error : CntPageStatus.ready,
-      error: CntLoadFailure(
-        subject: 'o imposto',
-        cause: current.failure?.message,
-        size: CntStateSize.page,
-        onRetry: refresh,
-      ),
+      fill: true,
+      notice: CntOfflineNotice(onRetry: refresh),
       lead: [
         if (context.findAncestorWidgetOfExactType<AppShell>() == null)
           const CntPortfolioBackLinks(),
-        TaxPeriodCard(
-          data: data,
-          onChanged: (year) {
-            draft = null;
-            refresh(year);
-          },
-        ),
+        // Na falha da primeira consulta ainda não há ano para escolher.
+        if (!current.failed || current.years.isNotEmpty)
+          TaxPeriodCard(
+            data: data,
+            year: current.selectedYear,
+            years: current.years,
+            failed: current.failed,
+            refreshing: current.refreshing,
+            onChanged: (year) {
+              draft = null;
+              refresh(year);
+            },
+          ),
       ],
       // Um só item: a lista descarta o que sai da tela, e a conferência em
       // andamento não pode sair.
       body: [
-        CntPending(
-          loading: data == null,
-          label: 'Carregando o imposto',
-          placeholder: const _TaxLoading(),
-          child: data == null
-              ? const SizedBox.shrink()
-              : _Workspace(
-                  key: ObjectKey(data),
-                  basis: current.report!,
-                  masked: masked,
-                  onDocuments: data['reconciliationTemplate'] is String
-                      ? () => documents(data)
-                      : null,
-                  onReset: refresh,
-                  generating: generating,
-                  exported: identical(exported, data),
-                  onPdf: () => pdf(data),
-                  onCsv: (index, csv) => save(
-                    data,
-                    'IRPF-${data["year"]}-$index.csv',
-                    utf8.encode(csv),
-                    'text/csv',
+        // A falha fica no corpo para não levar junto a escolha do ano.
+        if (current.failed)
+          CntLoadFailure(
+            subject: 'o imposto',
+            cause: current.failure?.message,
+            size: CntStateSize.page,
+            onRetry: refresh,
+          )
+        else
+          CntPending(
+            loading: data == null,
+            label: 'Carregando o imposto',
+            placeholder: const _TaxLoading(),
+            child: data == null
+                ? const SizedBox.shrink()
+                : _Workspace(
+                    key: ObjectKey(data),
+                    basis: current.report!,
+                    masked: masked,
+                    refreshing: current.refreshing,
+                    onDocuments: data['reconciliationTemplate'] is String
+                        ? () => documents(data)
+                        : null,
+                    onReset: refresh,
+                    generating: generating,
+                    exported: identical(exported, data),
+                    onPdf: () => pdf(data),
+                    onCsv: (index, csv) => save(
+                      data,
+                      'IRPF-${data["year"]}-$index.csv',
+                      utf8.encode(csv),
+                      'text/csv',
+                    ),
                   ),
-                ),
-        ),
+          ),
       ],
     );
   }
@@ -460,6 +531,7 @@ class _Workspace extends StatefulWidget {
     super.key,
     required this.basis,
     required this.masked,
+    required this.refreshing,
     required this.onDocuments,
     required this.generating,
     required this.exported,
@@ -469,7 +541,10 @@ class _Workspace extends StatefulWidget {
   });
   final TaxReport basis;
   TaxData get report => basis.fields;
-  final bool masked, generating, exported;
+  final bool masked, refreshing, generating, exported;
+
+  /// Editar, copiar e gerar arquivo pedem os valores à vista e a consulta em dia.
+  bool get locked => masked || refreshing;
   final VoidCallback? onDocuments;
   final VoidCallback onReset, onPdf;
   final void Function(int, String) onCsv;
@@ -495,36 +570,42 @@ class _WorkspaceState extends State<_Workspace> {
     final privacy = context.read<PrivacyCubit>();
     final report = widget.report;
     final unsaved = ValueNotifier(false);
+    final book = TaxBookDraft(report);
+    final form = _PanelForm();
     showCntRightDrawer<void>(
       context: context,
       size: CntPanelSize.lg,
       unsaved: unsaved,
       title: 'Ajustes fiscais',
-      subtitle: 'Bolsa brasileira  ·  ${report["year"]}',
-      body: BlocBuilder<PrivacyCubit, bool>(
-        bloc: privacy,
-        builder: (_, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
-          bloc: bloc,
-          builder: (_, state) =>
-              hidden || !mounted || !identical(state.report?.fields, report)
-              ? const Text('Consulta indisponível.')
-              : _TaxSettings(
-                  unsaved: unsaved,
-                  report: report,
-                  start: start,
-                  month: month == 0 && start == 3
-                      ? _list(report['assessment']['periods']).last['month']
-                            as int
-                      : month,
-                  save: (changes) async {
-                    if (privacy.state || !mounted) return;
-                    final result = await bloc.save(widget.basis, changes);
-                    if (result.failureOrNull case final error?) {
-                      throw FormatException(error.message);
-                    }
-                  },
-                ),
+      subtitle: 'Bolsa brasileira · ${report["year"]}',
+      body: gate(
+        (_, _) => _TaxSettings(
+          unsaved: unsaved,
+          report: report,
+          book: book,
+          form: form,
+          start: start,
+          month: month == 0 && start == 3
+              ? _list(report['assessment']['periods']).last['month'] as int
+              : month,
+          save: (changes) async {
+            if (privacy.state || !mounted) return;
+            final result = await bloc.save(widget.basis, changes);
+            if (result.failureOrNull case final error?) {
+              throw FormatException(error.message);
+            }
+          },
         ),
+      ),
+      footer: gate(
+        (_, waiting) => _PanelActions(
+          form: form,
+          waiting: waiting,
+          label: 'Salvar e recalcular',
+          loadingLabel: 'Salvando…',
+          busyMessage: 'Recalculando os meses do ano…',
+        ),
+        closed: const _PanelClose(),
       ),
     );
   }
@@ -543,58 +624,64 @@ class _WorkspaceState extends State<_Workspace> {
     }
   });
 
-  /// Painel de apoio, que some se o relatório mudar ou os valores forem ocultos.
-  void openPanel(
-    String title,
-    String subtitle,
-    Widget Function() body, {
-    CntPanelSize size = CntPanelSize.sm,
-  }) {
-    final bloc = context.read<TaxReportBloc>();
-    final privacy = context.read<PrivacyCubit>();
+  /// Conteúdo de um painel desta consulta.
+  Widget gate(
+    Widget Function(BuildContext context, bool waiting) builder, {
+    Widget? closed,
+  }) => _PanelGate(
+    bloc: context.read<TaxReportBloc>(),
+    privacy: context.read<PrivacyCubit>(),
+    isValid: () => mounted,
+    report: widget.report,
+    builder: builder,
+    closed: closed,
+  );
+
+  void copyTexts() {
     final report = widget.report;
     showCntRightDrawer<void>(
       context: context,
-      title: title,
-      subtitle: subtitle,
-      size: size,
-      body: BlocProvider<PrivacyCubit>.value(
-        value: privacy,
-        child: BlocBuilder<PrivacyCubit, bool>(
-          builder: (_, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
-            bloc: bloc,
-            builder: (_, state) =>
-                hidden || !mounted || !identical(state.report?.fields, report)
-                ? const Text('Consulta indisponível.')
-                : body(),
-          ),
-        ),
-      ),
+      title: 'Textos para a declaração',
+      subtitle: _yearLabel(report),
+      body: gate((_, _) => _TaxCopyDrawer(report)),
     );
   }
 
-  void copyTexts() => openPanel(
-    'Textos para a declaração',
-    _yearLabel(widget.report),
-    () => _TaxCopyDrawer(widget.report),
-  );
-
   void simulate() {
     final bloc = context.read<TaxReportBloc>();
-    openPanel(
-      'Simulação mensal',
-      'Não altera a carteira · ${widget.report["year"]}',
-      () => _Scenario(
-        year: widget.report['year'] as int,
-        last: periods.length,
-        initial: month == 0 ? periods.length : month,
-        simulate: (scenario) async {
-          final result = await bloc.simulate(widget.basis, scenario);
-          if (result.failureOrNull case final error?) {
-            throw FormatException(error.message);
-          }
-          return result.dataOrNull!;
-        },
+    final basis = widget.basis;
+    final initial = month == 0 ? periods.length : month;
+    final form = _PanelForm();
+    showCntRightDrawer<void>(
+      context: context,
+      title: 'Simulação mensal',
+      subtitle: 'Não altera a carteira · ${basis.year}',
+      body: gate(
+        (_, _) => _Scenario(
+          year: basis.year,
+          last: periods.length,
+          initial: initial,
+          form: form,
+          simulate: (scenario) async {
+            final result = await bloc.simulate(basis, scenario);
+            if (result.failureOrNull case final error?) {
+              throw FormatException(error.message);
+            }
+            return result.dataOrNull!;
+          },
+        ),
+      ),
+      footer: gate(
+        (_, waiting) => _PanelActions(
+          form: form,
+          waiting: waiting,
+          label: 'Calcular cenário',
+          loadingLabel: 'Calculando…',
+          busyMessage: 'Calculando o cenário…',
+          cancelLabel: 'Fechar',
+          icon: LucideIcons.calculator,
+        ),
+        closed: const _PanelClose(),
       ),
     );
   }
@@ -618,7 +705,7 @@ class _WorkspaceState extends State<_Workspace> {
           _TaxBalancePanel(
             report: report,
             month: month,
-            edit: adjust,
+            edit: widget.locked ? null : adjust,
             selectMonth: chooseMonth,
           ),
         if (year == 2025 || year == 2026)
@@ -627,7 +714,7 @@ class _WorkspaceState extends State<_Workspace> {
             child: CntButton.secondary(
               label: 'Simular um mês',
               icon: LucideIcons.calculator,
-              onPressed: simulate,
+              onPressed: widget.locked ? null : simulate,
             ),
           ),
       ],
@@ -643,13 +730,13 @@ class _WorkspaceState extends State<_Workspace> {
           label: 'Conferir informes',
           icon: LucideIcons.files,
           kind: current ? CntButtonKind.primary : CntButtonKind.secondary,
-          onPressed: widget.onDocuments,
+          onPressed: widget.locked ? null : widget.onDocuments,
         ),
       if (reconciled)
         CntButton.ghost(
           label: 'Voltar à carteira',
           icon: LucideIcons.undo2,
-          onPressed: widget.onReset,
+          onPressed: widget.refreshing ? null : widget.onReset,
         ),
     ];
     return Column(
@@ -697,7 +784,8 @@ class _WorkspaceState extends State<_Workspace> {
           }),
           clearMonth: () => chooseMonth(0),
           modern: periods.isNotEmpty,
-          export: export,
+          masked: widget.masked,
+          export: widget.locked ? null : export,
         ),
       ],
     );
@@ -721,15 +809,6 @@ class _WorkspaceState extends State<_Workspace> {
         title: 'Sem seções disponíveis para este ano',
       );
     }
-    if (widget.masked) {
-      return CntEmptyState(
-        kind: CntEmptyKind.masked,
-        title: 'Dados ocultos',
-        message:
-            'Mostre os valores para consultar os registros e gerar arquivos.',
-        onAction: () => context.read<PrivacyCubit>().setMasked(false),
-      );
-    }
     final modern = periods.isNotEmpty;
     final issues = reconciled && _list(sections[pending]['rows']).isNotEmpty;
     final done = [
@@ -747,12 +826,29 @@ class _WorkspaceState extends State<_Workspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.masked)
+          Padding(
+            padding: const EdgeInsets.only(bottom: CntSpace.x6),
+            child: CntReadingWidth(
+              child: CntNotice(
+                type: CntNoticeType.info,
+                title: 'Valores ocultos',
+                message: 'Mostre os valores para editar, copiar textos e gerar arquivos.',
+                action: CntButton.ghost(
+                  label: 'Mostrar valores',
+                  size: CntControlSize.sm,
+                  onPressed: () =>
+                      context.read<PrivacyCubit>().setMasked(false),
+                ),
+              ),
+            ),
+          ),
         if (modern)
           CntStepHeading(
             number: 1,
             title: _stepTitles[0],
             state: state(0),
-            summary: 'Vendas e cálculo por mês. Desdobramentos e outros eventos ficam separados.',
+            summary: 'Vendas e cálculo por mês, com desdobramentos e outros eventos à parte',
             child: months(context),
           ),
         CntStepHeading(
@@ -774,8 +870,8 @@ class _WorkspaceState extends State<_Workspace> {
             report: widget.report,
             current: active == at + 1,
             generating: widget.generating,
-            generate: total == 0 ? null : widget.onPdf,
-            copyTexts: copyTexts,
+            generate: total == 0 || widget.locked ? null : widget.onPdf,
+            copyTexts: widget.locked ? null : copyTexts,
           ),
         ),
         SizedBox(height: context.cntDensity.sectionGap),

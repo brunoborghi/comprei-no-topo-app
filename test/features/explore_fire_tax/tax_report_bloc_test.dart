@@ -378,5 +378,6 @@ void main() {
     expect(failed.failed, isTrue);
     expect(failed.report, isNull);
     expect(failed.selectedYear, 2025);
+    expect(failed.years, [2025, 2024]);
   });
 }

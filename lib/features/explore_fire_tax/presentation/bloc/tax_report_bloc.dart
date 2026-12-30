@@ -40,17 +40,23 @@ final class TaxReportState extends Equatable {
     this.report,
     this.failure,
     this.refreshing = false,
+    this._years = const [],
   });
   final int? selectedYear;
 
   /// Há uma consulta do mesmo ano em andamento. [report] é o anterior: serve
   /// para ler, e não como base de comando ou de arquivo.
   final bool refreshing;
+
+  final List<int> _years;
+
+  /// Os anos que se pode consultar, pela última resposta. Continuam na falha.
+  List<int> get years => report?.years ?? _years;
   final TaxReport? report;
   final Failure? failure;
   bool get failed => failure != null;
   @override
-  List<Object?> get props => [selectedYear, report, failure, refreshing];
+  List<Object?> get props => [selectedYear, report, failure, refreshing, years];
 }
 
 // Dialogs await only their own command. An invalidated command cannot confirm
@@ -118,6 +124,7 @@ final class TaxReportBloc extends Bloc<TaxReportEvent, TaxReportState> {
       selectedYear: year,
       report: report,
       refreshing: report != null,
+      years: state.years,
     );
   }
 
@@ -154,6 +161,7 @@ final class TaxReportBloc extends Bloc<TaxReportEvent, TaxReportState> {
         selectedYear: report?.year ?? year,
         report: report,
         failure: result.failureOrNull,
+        years: state.years,
       ),
     );
   }

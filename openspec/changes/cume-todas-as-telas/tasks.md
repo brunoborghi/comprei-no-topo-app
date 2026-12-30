@@ -179,13 +179,13 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** conferir `tax_assessment_test.dart`, `tax_report_bloc_test.dart`, `tax_copy_test.dart`, `tax_supplement_test.dart`, `tax_workspace_test.dart`. Nasce `cume_imposto_test.dart`.
 - **Cuidado:** as três etapas são Categoria A. Nenhum cálculo nem decisão fiscal muda.
 
-- [ ] 12.1 A falha mantém o seletor do ano (EX-39).
-- [ ] 12.2 Uma consulta do mesmo ano mantém o relatório na tela (EX-40). Commit próprio, com teste de bloc. É o comportamento que a especificação já pede: nenhuma regra muda.
-- [ ] 12.3 Painéis com ações no rodapé, erro abaixo do campo e foco no primeiro inválido (EX-43, EX-44).
-- [ ] 12.4 `fill: true`. Meses, modalidades e cascatas em colunas com `CntFlowGrid`.
-- [ ] 12.5 Valores ocultos mostram a estrutura (EX-41). **Depende de G-04.**
-- [ ] 12.6 Título. **Depende de V-06.** O campo de hora segue D9 do inventário.
-- [ ] 12.7 História e `cume_imposto_test.dart` ativo.
+- [x] 12.1 A falha mantém o seletor do ano (EX-39).
+- [x] 12.2 Uma consulta do mesmo ano mantém o relatório na tela (EX-40). Commit próprio, com teste de bloc. É o comportamento que a especificação já pede: nenhuma regra muda.
+- [x] 12.3 Painéis com ações no rodapé, erro abaixo do campo e foco no primeiro inválido (EX-43, EX-44).
+- [x] 12.4 `fill: true`. Meses, modalidades e cascatas em colunas com `CntFlowGrid`.
+- [x] 12.5 Valores ocultos mostram a estrutura (EX-41). **Depende de G-04.**
+- [x] 12.6 Título. **Depende de V-06.** O campo de hora segue D9 do inventário.
+- [x] 12.7 História e `cume_imposto_test.dart` ativo.
 
 ## Onda 13. Travessia
 

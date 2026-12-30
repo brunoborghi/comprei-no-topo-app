@@ -299,9 +299,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Bens e Direitos'), findsNothing);
-    expect(find.textContaining('Dados ocultos'), findsOneWidget);
-    expect(find.text('CDB A'), findsNothing);
+    expect(find.text('Bens e Direitos'), findsOneWidget);
+    expect(find.text('Valores ocultos'), findsOneWidget);
+    expect(find.text('Conferir informe'), findsNothing);
     expect(find.text('Baixar modelo JSON'), findsNothing);
     expect(find.text('Conferir JSON preenchido'), findsNothing);
     expect(find.textContaining(AppFormatters.brl(100)), findsNothing);
