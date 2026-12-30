@@ -117,6 +117,15 @@ class AssetsBench extends StatefulWidget {
   /// Largura da janela a partir da qual o Raio-X abre ao lado.
   static const panelMinWidth = 1440.0;
 
+  /// Largura em que o filtro e os controles cabem na mesma linha.
+  static const _toolbarRow = 800.0;
+
+  /// Parte da altura da janela que os filtros abertos podem ocupar.
+  static const _filtersShare = .4;
+
+  /// Largura do balão de colunas, com duas caixas por linha.
+  static const _pickerMax = 400.0;
+
   static bool panelFits(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= panelMinWidth;
 
@@ -550,7 +559,7 @@ class _AssetsBenchState extends State<AssetsBench> {
           onPressed: toggle,
         );
       },
-      maxWidth: 400,
+      maxWidth: AssetsBench._pickerMax,
       onOpenChanged: _balloonChanged,
       content: (_) => _ColumnPicker(lens),
     );
@@ -561,7 +570,8 @@ class _AssetsBenchState extends State<AssetsBench> {
     );
     return LayoutBuilder(
       builder: (context, box) =>
-          box.maxWidth < MediaQuery.textScalerOf(context).scale(800)
+          box.maxWidth <
+              MediaQuery.textScalerOf(context).scale(AssetsBench._toolbarRow)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: CntSpace.x2,
@@ -718,7 +728,9 @@ class _AssetsBenchState extends State<AssetsBench> {
             flex: 0,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .4,
+                maxHeight:
+                    MediaQuery.sizeOf(context).height *
+                    AssetsBench._filtersShare,
               ),
               child: SingleChildScrollView(
                 primary: false,
@@ -915,7 +927,7 @@ class _ColumnPicker extends StatelessWidget {
         ),
         for (final group in BenchGroup.values) ...[
           const SizedBox(height: CntSpace.x3),
-          Text(group.label.toUpperCase(), style: context.cntText.overline),
+          Text(group.label, style: context.cntText.overline),
           LayoutBuilder(
             builder: (context, box) => Wrap(
               children: [
