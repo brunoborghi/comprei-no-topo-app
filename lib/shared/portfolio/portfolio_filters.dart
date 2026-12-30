@@ -65,7 +65,7 @@ class PortfolioCriteria {
   Map<String, PortfolioCriteria> get tags => {
     if (assetClass != null) assetClass!.label: select(),
     if (group != null) group!.label: select(),
-    ?category: select(),
+    if (category case final key?) PortfolioFilters.categoryLabel(key): select(),
     if (month != null) 'Mês: $month': withMonth(null),
     for (final flag in flags) flag.label: toggle(flag),
   };
@@ -90,6 +90,12 @@ class PortfolioFilters extends StatelessWidget {
   final void Function(PortfolioCriteria, String) onApply;
   final bool initiallyOpen;
   static const categories = ['Balanços', 'Copom', 'Fed', 'Datas-Com'];
+
+  /// O tipo de evento como se escreve na tela. A chave continua a da API.
+  static String categoryLabel(String category) => switch (category) {
+    'Datas-Com' => 'Data-com',
+    _ => category,
+  };
 
   @override
   Widget build(BuildContext context) => CntFilterBar<PortfolioCriteria>(
@@ -184,7 +190,11 @@ class PortfolioFilters extends StatelessWidget {
         group('Tipo de evento', [
           choice('Todos', draft.category == null, draft.select()),
           for (final cat in categories)
-            choice(cat, draft.category == cat, draft.select(category: cat)),
+            choice(
+              categoryLabel(cat),
+              draft.category == cat,
+              draft.select(category: cat),
+            ),
         ]),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

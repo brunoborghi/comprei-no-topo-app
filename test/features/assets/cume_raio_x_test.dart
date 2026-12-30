@@ -222,6 +222,14 @@ void main() {
     expect(lefts(), hasLength(1));
     await show(tester, const RaioXPreview(kind: RaioXPreviewKind.bond), _wide);
     expect(lefts(), hasLength(2));
+    // Duas de 320 caberiam aqui, mas não duas de 392.
+    await show(tester, const RaioXPreview(kind: RaioXPreviewKind.bond), (
+      width: 768 + CntSize.sidebarRail,
+      scale: 1,
+      dark: true,
+      masked: false,
+    ));
+    expect(lefts(), hasLength(1));
   });
 
   testWidgets('sem conexão, o aviso abre o Raio-X', (tester) async {

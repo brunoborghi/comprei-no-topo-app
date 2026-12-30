@@ -7,7 +7,7 @@ typedef AllocationGap = ({double actual, double goal, double gap});
 typedef Asset = PortfolioAssetEntity;
 
 enum PositionOrder {
-  ticker('Ativo e peso'),
+  ticker('Ativo'),
   session('Pregão'),
   cost('Custo'),
   result('Resultado'),

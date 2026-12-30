@@ -168,14 +168,21 @@ extension _Chart on _LiveMarketViewState {
         : null,
   );
 
-  /// Menor altura das velas. Acima de 768 px elas crescem até o fim da janela.
-  static const _minHeight = 460.0, _mobileHeight = 380.0;
+  /// Menor altura das velas. Acima de 768 px elas crescem até o fim da janela, e
+  /// RSI e MACD, que abrem painéis abaixo delas, pedem mais.
+  static const _minHeight = 460.0,
+      _panelsMinHeight = 540.0,
+      _mobileHeight = 380.0;
 
   Widget _buildTradingViewCanvas(BuildContext context, LiveMarketState state) {
     final c = context.cnt;
     final bloc = context.read<LiveMarketBloc>();
     final series = _visibleSeries(state);
-    final least = _isMobile(context) ? _mobileHeight : _minHeight;
+    final least = _isMobile(context)
+        ? _mobileHeight
+        : state.indicators.rsi || state.indicators.macd
+        ? _panelsMinHeight
+        : _minHeight;
     // Nada do Flutter sobre o quadro recebe o ponteiro na Web.
     final covered =
         _searchOpen ||

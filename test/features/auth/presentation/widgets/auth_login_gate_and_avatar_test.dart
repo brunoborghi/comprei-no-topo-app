@@ -469,28 +469,13 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('movimento reduzido mostra a saudação pronta e parada', (
-      tester,
-    ) async {
+    testWidgets('movimento reduzido pula a saudação', (tester) async {
       await pumpGate(tester, guest, reduceMotion: true);
       states.add(signedIn());
       await tester.pump();
       await tester.pump();
       expect(find.text('Workspace'), findsOneWidget);
-      final title = find.textContaining(', Marina.');
-      final place = tester.getRect(title);
-      expect(tester.binding.transientCallbackCount, 0);
-      for (final fade in tester.widgetList<Opacity>(
-        find.ancestor(of: title, matching: find.byType(Opacity)),
-      )) {
-        expect(fade.opacity, 1);
-      }
-      await tester.pump(const Duration(milliseconds: 800));
-      expect(tester.getRect(title), place);
-
-      // Fecha sozinha, no tempo em que a saudação animada começa a abrir.
-      await tester.pump(const Duration(milliseconds: 800));
-      expect(title, findsNothing);
+      expect(find.text('Abrindo sua carteira.'), findsNothing);
       expect(tester.binding.transientCallbackCount, 0);
     });
 
@@ -511,43 +496,35 @@ void main() {
     bool focused(WidgetTester tester, String name) =>
         Focus.of(tester.element(find.text(name))).hasPrimaryFocus;
 
-    for (final reduceMotion in [false, true]) {
-      for (final key in [
-        LogicalKeyboardKey.escape,
-        LogicalKeyboardKey.enter,
-        LogicalKeyboardKey.space,
-      ]) {
-        testWidgets(
-          '${key.debugName} pula a saudação e leva o foco à primeira ação'
-          '${reduceMotion ? ', com movimento reduzido' : ''}',
-          (tester) async {
-            final taps = <String>[];
-            await pumpGate(
-              tester,
-              guest,
-              reduceMotion: reduceMotion,
-              workspace: page(taps),
-            );
-            await tester.pump(const Duration(milliseconds: 2900));
-            states.add(signedIn());
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 300));
-            expect(find.text('Abrindo sua carteira.'), findsOneWidget);
+    for (final key in [
+      LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+    ]) {
+      testWidgets(
+        '${key.debugName} pula a saudação e leva o foco à primeira ação',
+        (tester) async {
+          final taps = <String>[];
+          await pumpGate(tester, guest, workspace: page(taps));
+          await tester.pump(const Duration(milliseconds: 2900));
+          states.add(signedIn());
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.text('Abrindo sua carteira.'), findsOneWidget);
 
-            await tester.sendKeyEvent(key);
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 1200));
-            await tester.pump();
-            expect(find.text('Abrindo sua carteira.'), findsNothing);
-            expect(focused(tester, 'Primeira'), isTrue);
-            expect(taps, isEmpty);
+          await tester.sendKeyEvent(key);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 1200));
+          await tester.pump();
+          expect(find.text('Abrindo sua carteira.'), findsNothing);
+          expect(focused(tester, 'Primeira'), isTrue);
+          expect(taps, isEmpty);
 
-            // A tecla volta a valer para a tela.
-            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-            expect(taps, ['Primeira']);
-          },
-        );
-      }
+          // A tecla volta a valer para a tela.
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          expect(taps, ['Primeira']);
+        },
+      );
     }
 
     testWidgets('outra tecla não pula a saudação', (tester) async {
