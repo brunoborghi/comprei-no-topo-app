@@ -18,6 +18,8 @@ A frase de abertura da página.
 - Largura máxima de leitura: a que a nota da Travessia já usa. Sem animação própria.
 - Aparece sempre. Não lê `CntReadings`.
 - Com `CntReadout` vazio, não ocupa espaço.
+- A quebra não separa um valor da unidade nem uma data, e não deixa uma palavra sozinha na última linha (T-26).
+- `CntLeadLine.waiting()` guarda a altura de uma linha enquanto a tela carrega (T-24).
 - A página a coloca como **primeiro item de `CntPageScaffold.lead`**. `cnt_page_scaffold.dart` não é editado.
 
 ### 2.2 `CntPathList` (`lib/core/widgets/cnt_path_list.dart`)
@@ -53,28 +55,29 @@ Regras comuns:
 - Descreve e nunca aconselha. Não comemora dinheiro nem resultado.
 - Com valores ocultos, sai da frase só o que é dinheiro ou quantidade de cotas. Percentual, data, contagem de ativos e de movimentações ficam.
 - Uma frase, no máximo duas orações. Termina com ponto.
-- Enquanto a tela carrega, o esqueleto reserva uma linha. Em falha e em carteira vazia, vale o estado que a tela já tem, sem frase.
+- Enquanto a tela carrega, o esqueleto reserva uma linha em toda tela em que a frase é esperada (T-24). O Extrato mostra "Carregando extrato". Em falha e em carteira vazia, vale o estado que a tela já tem, sem frase.
 
-A coluna "Dado" diz de onde vem. Os textos foram aprovados pelo responsável (T-05); mudar um deles vira pergunta.
+A coluna "Dado" diz de onde vem. Os textos foram aprovados pelo responsável (T-05, com as mudanças de T-07 a T-26); mudar um deles vira pergunta.
 
 | Tela | Frase | Reserva | Dado |
 |---|---|---|---|
 | Visão geral | A de `highWaterReadout`: "2,7% abaixo do topo de R$ 440,6 mil, há 61 dias." ou "No topo desde 12 de dezembro." | Sem série: sem frase | `CntSummitChart.highWater` da série do patrimônio |
 | Pendências | "2 itens a conferir e 1 em atualização automática." | "Nada a conferir." | Contagens da página |
 | Meus ativos | "Ações BR é a maior classe, com 43,5% da carteira." | Uma classe só: "Toda a carteira está em Ações BR." | Alocação por classe do resumo |
-| Raio-X, ativo na carteira | "7,9% abaixo do topo, há 91 dias." Havendo compra em travessia, uma segunda frase, a de `CntVoiceCopy.crossingFor` para a mais antiga: "Em travessia há 3 meses." | Sem série da posição: sem frase | `position_summit.dart`, `purchase_crossings.dart` |
+| Raio-X, ativo na carteira | "Sua posição está 7,9% abaixo do topo, há 91 dias." ou "Sua posição está no topo desde 30 de novembro." Havendo compra em travessia, uma segunda frase, a de `CntVoiceCopy.crossingFor` para a mais antiga: "Em travessia há 3 meses." No topo, só esta segunda (T-20) | Sem série da posição: sem frase | `position_summit.dart`, `purchase_crossings.dart` |
 | Raio-X, ativo fora da carteira | Sem frase | | |
-| Proventos | "Renda em todos os meses de 2026, 23,5% acima de 2025." Com meses sem pagamento: "Renda em 9 de 12 meses de 2026, …" | Sem ano anterior comparável: só a primeira oração. Sem renda: `CntVoiceCopy.noIncomeYet` | Série mensal do ano e a comparação anual que a tela já mostra |
-| Extrato | "102 movimentações: 8 compras, 91 proventos e 1 aporte." A parte que é zero não aparece | Com filtro ativo: "12 movimentações neste filtro." | Totais do resumo do extrato |
+| Proventos | "Renda em todos os meses de 2026, 23,5% acima de 2025." Com meses sem pagamento: "Renda em 9 de 12 meses de 2026, …" Com um ou dois meses contados: "Renda em 1 mês de 2027, …" | Sem ano anterior comparável: só a primeira oração. Ano sem renda de quem já recebeu: "Nenhum provento em 2027 até agora." ou, no ano que acabou, "Nenhum provento em 2024." Quem nunca recebeu: `CntVoiceCopy.noIncomeYet` | Série mensal do ano e a comparação anual que a tela já mostra |
+| Extrato | "102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber." A parte que é zero não aparece | Com filtro ativo: "12 movimentações neste filtro." | Totais do resumo do extrato |
 | Risco e metas | "Concentração moderada: três posições somam 67% da carteira." O adjetivo é a leitura em palavras de `CntTerm.diversificacao` | Menos de três posições: "Toda a carteira está em N posições." | HHI e peso das três maiores |
-| Mercado | "VALE3 está 4,2% abaixo da máxima de 52 semanas." Se o ativo está na carteira: "…, e é 12,8% da sua carteira." | Sem a faixa de 52 semanas no estado da tela: só a parte da carteira; sem as duas: sem frase | As posições. A máxima não está em `LiveQuoteEntity`: só o perfil do ativo a traz, e o Mercado não o lê (Q-07) |
-| Panorama, Notícias | A manchete do "Resumo do dia" que o painel já mostra, com a marca "Gerado por IA" | Sem resumo: "4 notícias, 2 sobre ativos da sua carteira." | Resumo existente e lista |
+| Mercado | "VALE3 é 12,8% da sua carteira." | Ativo fora da carteira ou índice: sem frase | As posições. A máxima de 52 semanas entra com a mudança da Brapi (T-12): "VALE3 está 4,2% abaixo da máxima de 52 semanas, e é 12,8% da sua carteira." |
+| Panorama, Notícias | A manchete do "Resumo do dia" que o painel já mostra, com a marca "Gerado por IA" e ponto final. O painel não a repete (T-14) | Sem resumo: "4 notícias, 2 sobre ativos da sua carteira." | Resumo existente e lista |
 | Panorama, Boletim Focus | "O Focus projeta Selic de 14,00% e IPCA de 4,30% para 2026." | Sem frase | Projeções do boletim |
 | Panorama, demais abas | Sem frase | | |
-| Explorar, Buscar e Fundos | "9 ativos encontrados, ordenados por DY." (hoje é a linha de contagem) | "Nenhum ativo neste filtro." | Lista carregada |
-| Explorar, Comparador | "PETR4 tem o maior DY entre os 4 comparados." | Vazio: o estado vazio atual | Ativos comparados |
-| Explorar, Alertas | "1 alerta ativo, nenhum disparado." | Vazio: o estado vazio atual | Lista de alertas |
-| Independência | A de `cnt_readouts.dart`: "Você chega lá em 2040, aos 51 anos." (T-06) | A reserva que a função já tem | Simulação |
+| Explorar, Buscar | "9 ativos encontrados, ordenados por DY." | "Nenhum ativo neste filtro." | Lista carregada |
+| Explorar, Fundos | Com filtro: "3 de 40 fundos, ordenados por DY." Sem filtro: "40 fundos, ordenados por DY." | Total desconhecido: "3 fundos carregados, ordenados por DY." Sem resultado: "Nenhum fundo neste filtro." | Lista carregada |
+| Explorar, Comparador | "PETR4 tem o maior DY entre os 4 comparados." Faltando o DY de algum: "PETR4 tem o maior DY entre os 3 com DY." Menos de dois com DY, ou empate: sem frase | Vazio: o estado vazio atual | Ativos comparados |
+| Explorar, Alertas | "5 alertas, 1 disparado." A contagem é de todos os alertas | Vazio: o estado vazio atual | Lista de alertas |
+| Independência | A de `cnt_readouts.dart`: "Você chega lá em 2040." (T-06). A idade não entra: o app não a guarda. Com valores ocultos, sem frase (T-21) | A reserva que a função já tem | Simulação |
 | Imposto de Renda | "Em 2025, 1 mês com DARF a pagar e 1 a conferir." | "Em 2025, nenhum mês com DARF a pagar." | Situação dos meses |
 
 A única frase que vem de IA é a de Notícias, que já existe na tela e já traz a marca. Nenhuma outra usa IA.
@@ -83,11 +86,11 @@ A única frase que vem de IA é a de Notícias, que já existe na tela e já tra
 
 Do alto para baixo: **aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo.** É a ordem que `CntPageScaffold` já dá a `notice`, `tabs`, `lead` e `controls`. O que precisa mudar:
 
-- **Mercado:** a busca de ativo sai de cima da faixa de índices e vai para `controls`.
+- **Mercado:** a busca de ativo sai de cima da faixa de índices e fica depois dela e do caminho.
 - **Extrato:** a linha "102 movimentações · Todos os períodos" vira a frase. O período continua visível no filtro.
 - **Explorar:** a linha "9 ativos encontrados" vira a frase.
 - **Risco e metas, Pendências, Panorama:** ganham `lead`, que hoje não têm.
-- **Independência:** "Prazo estimado: 2040" dá lugar a `CntLeadLine`; a linha de premissas abaixo continua.
+- **Independência:** "Prazo estimado" sai da tela, em qualquer largura, e dá lugar a `CntLeadLine`; a linha de premissas abaixo continua.
 - **Visão geral, Meus ativos, Proventos:** a frase entra acima do bloco do número, que não muda (T-02). O patrimônio não se repete em destaque: a frase da Visão geral cita a distância e o valor do topo, não o saldo.
 - **Travessia:** não muda. O título em cartaz é a abertura dela.
 
@@ -97,21 +100,23 @@ Em 390 px a frase ocupa até três linhas e nada mais muda de ordem.
 
 Até três, nesta prioridade, e só os que têm dado. Tela sem nenhum não mostra o bloco. Texto só com percentual, data e código.
 
+O bloco fica logo depois dos indicadores, na largura de leitura (`CntReadingWidth`), em todas as telas (T-25). Ele entra e sai com os dados: o que vem depois dele tem chave, para não perder o estado.
+
 | Tela | Caminho | Destino |
 |---|---|---|
 | Visão geral | Não ganha o bloco: os cartões laterais já são os caminhos dela | |
 | Meus ativos | "N compras em travessia" | Travessia, aba Topos |
 | | "ITSA4 é 34% da carteira" (a maior posição, a partir de 25%) | Raio-X do ativo |
 | Raio-X | A linha "Em travessia há N meses" de `purchase_crossings.dart` vira link | Travessia, aba Topos |
-| Proventos | O cartão "Próximo degrau" que já existe continua sendo o caminho para a Renda. Acrescenta "Próximo pagamento em 05/01/2027" | Extrato, seção A receber |
+| Proventos | O cartão "Próximo degrau" que já existe continua sendo o caminho para a Renda. A data do próximo pagamento não vira caminho: o indicador A receber já a mostra (T-15) | |
 | | "FIIs pagam 58% da renda" (a classe que mais paga, a partir de 50%) | O bloco Proventos por classe, na mesma tela |
-| Extrato | "N pagamentos a receber" | A seção A receber, na mesma tela |
+| Extrato | Nenhum: a seção A receber já está na tela (T-16) | |
 | Risco e metas | "Ações BR está 9 p.p. acima da meta" (o maior desvio, a partir de 5 p.p.) | Aba Metas |
 | | "N compras em travessia" | Travessia, aba Topos |
 | | "ITSA4 é 34% da carteira" (a partir de 25%) | Raio-X do ativo |
 | Mercado | "VALE3 está na sua carteira" | Raio-X do ativo |
 | Independência | "Faltam 20% para o próximo degrau" | Travessia, aba Renda |
-| Imposto de Renda | "Dezembro tem DARF a pagar" | O mês, na mesma tela |
+| Imposto de Renda | "Dezembro tem DARF a pagar" | O mês, na mesma tela. Some quando ele já está à vista (T-23) |
 
 Os limites (25%, 50%, 5 p.p.) são desta mudança. Se a tela já tem um limite para o mesmo sinal, vale o da tela, e o executor registra.
 
@@ -123,6 +128,7 @@ Um cartão novo, logo depois da frase, antes de "Concentração":
 
 - Título: `CntTerm.quedaMaxima`. Subtítulo: o período analisado, como hoje.
 - Frase do cartão, em `title`: "A maior queda foi de 9,1%, de fevereiro a abril de 2026." Com queda zero: "Nenhuma queda no período analisado."
+- Um número só: o gráfico não traz percentual próprio (T-18).
 - Desenho: a linha do patrimônio no período, o alfinete no topo de onde a queda partiu, o nível tracejado e o vão hachurado, com `CntSummitChart` ou `CntCrossingFrame`. O executor escolhe o que já recebe esses dados prontos e registra. Nenhum pintor novo.
 - Dados: `snapshot.maxDrawdown` (`peakDate`, `troughDate`, `pct`) e a série do patrimônio que a Visão geral usa. Os dois vêm do mesmo estado da carteira que `risk_cerrado_page_layout.dart` já lê. Sem a série, o cartão mostra só a frase e as datas.
 - O indicador "Queda máxima" sai do cartão "Volatilidade", para o número não aparecer duas vezes. O requisito `Volatilidade ao lado da concentração` continua valendo com os dois indicadores restantes.
@@ -137,7 +143,7 @@ Em `lib/core/copy/cnt_terms.dart`, e nas telas por referência ao termo, nunca p
 |---|---|---|
 | Distância do topo | Rótulo "Distância do topo", forma curta "Do topo" | `CntTerm.distanciaDoPico` passa a ter o rótulo que as telas já escrevem. Meus ativos, Raio-X e Tabela usam o termo. Na frase, sempre "X% abaixo do topo" |
 | Queda máxima | Fica | A ajuda do termo passa a dizer que a queda é medida a partir de um topo |
-| Patrimônio | Depende de Q-02 | Tarefa 1.9 verifica as quatro contas antes de renomear |
+| Patrimônio | "Patrimônio" (`CntTerm.patrimonio`), a soma do saldo dos ativos | Substitui "Patrimônio total", "Saldo em ativos" e "Saldo da carteira". Variações: "parcial" (falta preço), "filtrado" (com filtro) e "simulado" (modo manual). Na Travessia, o último ponto mensal é "Patrimônio no último fechamento" (T-07) |
 | Renda média | "Média mensal", com o recorte no complemento ("últimos 12 meses", "em 2026") | Travessia troca "Renda mensal média" por "Média mensal"; o recorte já está no rótulo |
 | Independência | "Independência financeira" | "Progresso FIRE" na Visão geral vira "Independência financeira". FIRE continua na busca e na ajuda |
 
