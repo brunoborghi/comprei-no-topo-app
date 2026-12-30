@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
-import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -14,7 +13,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
@@ -36,13 +34,6 @@ import '../../support/raiox_fixture.dart';
 class _Portfolio extends Mock implements PortfolioBloc {}
 
 class _Analyst extends Mock implements AiAnalystBloc {}
-
-class _Offline implements ConnectionSignal {
-  @override
-  bool get offline => true;
-  @override
-  Stream<bool> get changes => const Stream.empty();
-}
 
 const CumeCase _phone = (width: 390, scale: 1, dark: true, masked: false);
 const CumeCase _wide = (width: 1920, scale: 1, dark: true, masked: false);
@@ -127,6 +118,11 @@ void main() {
       expect((price.value, price.loading), (null, false));
       expect(find.textContaining('Não foi possível'), findsNothing);
       expect(find.text('Análise indisponível'), findsOneWidget);
+      // O que falta sai com o nome por extenso, sem sigla.
+      expect(
+        find.textContaining('lucro por ação, patrimônio por ação'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('ação dos EUA: a linha ao lado do preço diz dólar', (
@@ -229,10 +225,7 @@ void main() {
   });
 
   testWidgets('sem conexão, o aviso abre o Raio-X', (tester) async {
-    await show(
-      tester,
-      ConnectionScope(signal: _Offline(), child: const RaioXPreview()),
-    );
+    await show(tester, const RaioXPreview(offline: true));
     expect(find.text('Você está sem conexão'), findsOneWidget);
   });
 

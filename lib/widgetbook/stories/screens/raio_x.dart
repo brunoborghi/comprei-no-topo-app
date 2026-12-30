@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
@@ -12,6 +13,7 @@ import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
@@ -43,7 +45,8 @@ const raioXScreens = <ScreenStory>[
     ScreenState('Técnica', _price),
     ScreenState('Carregando', _loading),
     ScreenState('Falha', _failed),
-    ScreenState('Falha, com o preço da carteira', _outdated),
+    ScreenState('Dado antigo, depois da falha', _outdated),
+    ScreenState('Sem conexão', _offline),
     ScreenState('Sem dado na fonte', _empty),
     ScreenState('Consulta de mercado sem gráfico', _market),
     ScreenState('Ação dos EUA', _abroad),
@@ -71,6 +74,8 @@ Widget _outdated(BuildContext _) => const RaioXPreview(
   key: ValueKey('falha-com-preco'),
   answer: RaioXAnswer.failed,
 );
+Widget _offline(BuildContext _) =>
+    const RaioXPreview(key: ValueKey('sem-conexao'), offline: true);
 Widget _empty(BuildContext _) => const RaioXPreview(
   key: ValueKey('sem-dado'),
   kind: RaioXPreviewKind.unpriced,
@@ -111,11 +116,13 @@ class RaioXPreview extends StatefulWidget {
     this.kind = RaioXPreviewKind.stock,
     this.answer = RaioXAnswer.ready,
     this.lens = CntLens.business,
+    this.offline = false,
   });
 
   final RaioXPreviewKind kind;
   final RaioXAnswer answer;
   final CntLens lens;
+  final bool offline;
 
   @override
   State<RaioXPreview> createState() => _RaioXPreviewState();
@@ -149,7 +156,7 @@ class _RaioXPreviewState extends State<RaioXPreview> {
       onAlert: () {},
       onChart: () {},
     );
-    return AppPortfolioScope.value(
+    final body = AppPortfolioScope.value(
       value: _portfolio,
       child: Provider<AssetAnalysisBuilder>.value(
         value: _analysis,
@@ -173,7 +180,20 @@ class _RaioXPreviewState extends State<RaioXPreview> {
         ),
       ),
     );
+    return widget.offline
+        ? ConnectionScope(signal: const _Offline(), child: body)
+        : body;
   }
+}
+
+class _Offline implements ConnectionSignal {
+  const _Offline();
+
+  @override
+  bool get offline => true;
+
+  @override
+  Stream<bool> get changes => const Stream.empty();
 }
 
 /// A IA fica no servidor. O catálogo mostra só o lugar dela.

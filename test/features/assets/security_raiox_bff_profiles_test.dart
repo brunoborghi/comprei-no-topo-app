@@ -632,9 +632,12 @@ void main() {
       expect(find.textContaining('9,2'), findsNothing);
       expect(find.textContaining('1,38'), findsNothing);
       expect(find.textContaining('1.38'), findsNothing);
-      // Os blocos ficam no lugar, e cada um diz o que falta.
-      expect(find.textContaining('Análise indisponível'), findsOneWidget);
-      expect(find.text('—'), findsWidgets);
+      // Os blocos ficam no lugar, e cada um diz que falhou. O que falta na
+      // fonte só se sabe quando ela responde.
+      for (final subject in ['os indicadores', 'o preço-teto']) {
+        expect(find.text('Não foi possível carregar $subject'), findsOneWidget);
+      }
+      expect(find.textContaining('Análise indisponível'), findsNothing);
       expect(find.textContaining('8,5x'), findsNothing);
       expect(
         find.textContaining('Sem histórico de resultados'),
@@ -642,7 +645,7 @@ void main() {
       );
       expect(
         find.textContaining('lucro por ação, patrimônio por ação'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.textContaining(RegExp('LPA|VPA|DPA')), findsNothing);
     });

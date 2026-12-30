@@ -13,6 +13,7 @@ O travessão, os termos com ajuda e a moeda da ação dos EUA estão prontos. Fa
 - **AT-18 e AT-22** entraram junto de 4.1 e 4.3: o aviso de falha subiu para baixo do cabeçalho, e a lista de proventos segue a regra das movimentações.
 - **AT-29.** O risco do ativo usa `CntTerm.quedaMaximaMensal`, porque a conta é mensal.
 - **Uma nova tentativa por falha do perfil.** Os blocos que dependem dele dizem que falharam. O botão fica no preço ou no aviso do cabeçalho.
+- **Teste que também mudou.** `security_raiox_bff_profiles_test.dart`, caso "BBAS3 sem perfil", esperava "Análise indisponível" depois de uma falha de rede. O requisito "Estados distintos no Raio-X" pede falha em cada bloco de fundamentos. O caso de dado ausente passou para `cume_raio_x_test.dart`.
 
 ## Lacunas do Raio-X fora das tarefas 4.x
 
