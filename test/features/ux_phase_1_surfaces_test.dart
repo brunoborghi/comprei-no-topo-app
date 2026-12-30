@@ -250,10 +250,7 @@ void main() {
       expect(find.text(priceError), findsNothing);
       expect(find.textContaining('Informe um total maior'), findsNothing);
       expect(
-        tester
-            .widget<TextField>(field('Total da operação (BRL)'))
-            .controller!
-            .text,
+        tester.widget<TextField>(field('Total da operação')).controller!.text,
         '71,00',
       );
       await review();
@@ -454,10 +451,7 @@ void main() {
       await tester.enterText(field('Quantidade'), '2');
       await tester.enterText(field('Preço unitário'), '25');
       expect(
-        tester
-            .widget<TextField>(field('Total da operação (BRL)'))
-            .controller!
-            .text,
+        tester.widget<TextField>(field('Total da operação')).controller!.text,
         isEmpty,
       );
       verifyNever(() => bloc.discardDraft(any()));
@@ -486,7 +480,7 @@ void main() {
       await tester.enterText(field('Quantidade'), '4');
       await tester.enterText(field('Preço unitário'), '25');
       await tester.pumpAndSettle();
-      final total = field('Total da operação (BRL)');
+      final total = field('Total da operação');
       expect(tester.widget<TextField>(total).controller!.text, isEmpty);
       expect(find.textContaining('Informe o total em reais'), findsOneWidget);
       await tester.enterText(total, '500,00');
