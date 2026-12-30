@@ -34,6 +34,14 @@ Risco e metas MUST ocupar a largura inteira da área útil. A matriz de correla�
 - **WHEN** a pessoa passa o ponteiro sobre uma linha de meta durante a edição
 - **THEN** só o realce da linha muda, e o campo em edição mantém o foco e o texto
 
+### Requirement: Volatilidade ao lado da concentração
+Quando o card de volatilidade fica ao lado do card de concentração, `Volatilidade` MUST ficar em cima de `Retorno ajustado ao risco`, no mesmo card, em vez de os dois dividirem uma faixa só com a metade de baixo vazia.
+
+#### Scenario: Volatilidade em 2560
+- **WHEN** a aba Risco é exibida numa janela de 2560 px
+- **THEN** `Retorno ajustado ao risco` aparece embaixo de `Volatilidade`, separado por um divisor, como em 1440
+- **AND** o card termina na mesma altura do card de concentração
+
 ### Requirement: Desvio da meta com um nome só
 A distância entre o peso atual e o peso da meta MUST se chamar `Desvio da meta` nos títulos e na leitura falada, e `Desvio` na coluna da tabela de dados do gráfico. `Diferença` e `Distância` MUST NOT dar nome a essa medida nesses lugares.
 
