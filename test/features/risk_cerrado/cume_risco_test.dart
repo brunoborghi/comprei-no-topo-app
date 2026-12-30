@@ -97,6 +97,34 @@ void main() {
       expect(find.text('Classe ou ativo'), findsOneWidget);
     });
 
+    for (final (width, dark) in [(2560.0, true), (2560.0, false)]) {
+      testWidgets(
+        '$width: a linha acompanha o card que cresce depois · escuro=$dark',
+        (tester) async {
+          await showCume(tester, const CatalogRiskPage(), (
+            width: width,
+            scale: 1,
+            dark: dark,
+            masked: false,
+          ), height: 4000);
+          // Em etapas: os cards passam pela espera antes de ter o conteúdo.
+          for (var step = 0; step < 4; step++) {
+            await tester.pump(const Duration(milliseconds: 600));
+            expect(tester.takeException(), isNull, reason: 'Etapa $step');
+          }
+          final correlation = _card(tester, 'Correlação entre classes');
+          expect(
+            tester.getRect(find.byType(CntCorrelationMatrix)).bottom,
+            lessThan(correlation.bottom),
+          );
+          expect(
+            _card(tester, 'Desvio da meta').bottom,
+            closeTo(correlation.bottom, .5),
+          );
+        },
+      );
+    }
+
     for (final width in [1440.0, 1920.0]) {
       testWidgets('$width: a correlação divide a linha com as amostras', (
         tester,
