@@ -36,7 +36,6 @@ extension _Layout on _RiskCerradoViewState {
     final empty = portfolio.empty && !loading && !failed;
     if (summary == null && failed) {
       return const CntPageScaffold(
-        fill: true,
         status: CntPageStatus.error,
         error: PortfolioReadFailure(),
         body: [],
@@ -87,7 +86,6 @@ extension _Layout on _RiskCerradoViewState {
     return ValueListenableBuilder(
       valueListenable: _goalsFooter,
       builder: (context, footer, _) => CntPageScaffold(
-        fill: true,
         notice: PortfolioReadNotice(failed: failed),
         controller: _scroll,
         footer: targets && goals != null ? footer : null,

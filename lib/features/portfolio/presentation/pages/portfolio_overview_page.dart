@@ -191,7 +191,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
             if (state.readFailed ||
                 state.status == PortfolioLoadStatus.failure) {
               return CntPageScaffold(
-                fill: true,
                 status: CntPageStatus.error,
                 error: CntLoadFailure(
                   subject: 'a carteira',
@@ -213,7 +212,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   state.snapshot.consolidatedHistory.isNotEmpty;
               if (!closed) ClassColorsNote.claim();
               return CntPageScaffold(
-                fill: true,
                 notice: CntOfflineNotice(onRetry: refresh),
                 status: CntPageStatus.empty,
                 empty: Center(
@@ -406,7 +404,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   keys: _blockKeys,
                 );
                 return CntPageScaffold(
-                  fill: true,
                   notice: PortfolioReadNotice(failed: state.readFailed),
                   lead: [
                     if (issues.isNotEmpty) OverviewReviewBanner(issues: issues),

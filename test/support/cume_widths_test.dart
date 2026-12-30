@@ -11,7 +11,6 @@ void main() {
   testCume(
     'Página de exemplo',
     build: (_) => CntPageScaffold(
-      fill: true,
       body: [
         CntSectionCard(
           title: 'Leitura',
@@ -38,11 +37,15 @@ void main() {
     }
 
     final card = CntSectionCard(title: 'Leitura', child: Text(prose));
-    expect(await problems(CntPageScaffold(body: [card])), [
+    final capped = Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: 1680, child: CntPageScaffold(body: [card])),
+    );
+    expect(await problems(capped), [
       contains('o conteúdo para em'),
       contains('prosa com mais de 680'),
     ]);
-    expect(await problems(CntPageScaffold(fill: true, body: [card])), [
+    expect(await problems(CntPageScaffold(body: [card])), [
       contains('prosa com mais de 680'),
     ]);
     expect(await problems(ListView(children: [card])), [

@@ -7,12 +7,12 @@ import 'package:material_ui/material_ui.dart';
 
 enum CntPageStatus { ready, loading, empty, error, masked }
 
-/// Margens, largura e ritmo de uma tela, com uma só rolagem. As telas passam as
-/// seções e não escrevem espaço entre elas.
+/// Margens e ritmo de uma tela, com uma só rolagem. O conteúdo vai de margem a
+/// margem, em qualquer largura. As telas passam as seções e não escrevem espaço
+/// entre elas.
 class CntPageScaffold extends StatefulWidget {
   const CntPageScaffold({
     super.key,
-    this.fill = false,
     this.notice,
     this.lead = const [],
     required this.body,
@@ -29,11 +29,6 @@ class CntPageScaffold extends StatefulWidget {
     this.masked,
     this.controller,
   });
-
-  /// O conteúdo vai de margem a margem, em qualquer largura. Falso, para em
-  /// [CntSize.contentMax]: vale só até todas as telas refluírem, quando este
-  /// passa a ser o único comportamento.
-  final bool fill;
 
   /// Um `CntOfflineNotice`, acima de tudo que não é aba. Vazio, não ocupa
   /// espaço, e ao entrar ou sair não move o que está à vista.
@@ -115,12 +110,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     };
     return LayoutBuilder(
       builder: (context, box) {
-        final room = box.maxWidth - margin * 2;
-        final width = widget.fill ? room : math.min(room, CntSize.contentMax);
-        final side = EdgeInsets.only(
-          left: margin,
-          right: box.maxWidth - margin - width,
-        );
+        final side = EdgeInsets.symmetric(horizontal: margin);
         final page = side.copyWith(top: gap, bottom: gap);
         final scroll = NotificationListener<ScrollMetricsNotification>(
           onNotification: (n) => _track(n.metrics, n.depth),
@@ -160,12 +150,11 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                     padding: page,
                     sliver: _sections(
                       gap,
-                      width,
+                      box.maxWidth - side.horizontal,
                       wide:
                           window >= CntBreakpoint.desktop.min &&
                           // Com texto grande a coluna lateral não cabe em 392.
-                          (!widget.fill ||
-                              MediaQuery.textScalerOf(context).scale(1) <= 1.3),
+                          MediaQuery.textScalerOf(context).scale(1) <= 1.3,
                     ),
                   ),
                   for (final sliver in widget.slivers)

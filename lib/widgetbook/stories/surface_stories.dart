@@ -328,18 +328,16 @@ final surfaceStories = <CatalogStory>[
   CatalogStory(
     'CntPageScaffold',
     StoryFamily.surface,
-    'Margens, largura máxima, ritmo e uma só rolagem por tela.\n'
+    'Margens, largura total, ritmo e uma só rolagem por tela.\n'
         'Valor principal, corpo e coluna lateral a partir de 1200 px.',
     (_) {
       Widget page({
         CntPageStatus status = CntPageStatus.ready,
-        bool fill = false,
         List<Widget> after = const [],
         Widget? notice,
         Widget? footer,
       }) => CntPageScaffold(
         status: status,
-        fill: fill,
         after: after,
         notice: notice,
         footer: footer,
@@ -380,7 +378,6 @@ final surfaceStories = <CatalogStory>[
             StoryStage(
               size: size,
               child: page(
-                fill: true,
                 footer: const CntActionBar(
                   leading: Text('Soma das metas'),
                   secondary: CntButton.quiet(
@@ -408,14 +405,13 @@ final surfaceStories = <CatalogStory>[
         ]) ...[
           (
             '$label px, de margem a margem',
-            StoryStage(size: size, child: page(fill: true)),
+            StoryStage(size: size, child: page()),
           ),
           (
             '$label px, com seção na largura toda depois da coluna lateral',
             StoryStage(
               size: size,
               child: page(
-                fill: true,
                 after: const [
                   CntSectionCard(title: 'Movimentações', child: _text),
                 ],
@@ -428,10 +424,7 @@ final surfaceStories = <CatalogStory>[
               size: size,
               child: ConnectionScope(
                 signal: const FixedConnection(offline: true),
-                child: page(
-                  fill: true,
-                  notice: const CntOfflineNotice(onRetry: storyNoop),
-                ),
+                child: page(notice: const CntOfflineNotice(onRetry: storyNoop)),
               ),
             ),
           ),

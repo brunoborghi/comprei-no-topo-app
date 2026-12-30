@@ -464,7 +464,6 @@ class _ReportState extends State<_Report> {
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
     return CntPageScaffold(
-      fill: true,
       notice: CntOfflineNotice(onRetry: refresh),
       lead: [
         if (context.findAncestorWidgetOfExactType<AppShell>() == null)

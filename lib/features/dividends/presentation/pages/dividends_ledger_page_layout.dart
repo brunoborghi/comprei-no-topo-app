@@ -49,7 +49,6 @@ extension _Layout on _DividendsLedgerViewState {
               final unavailable = portfolioState.unavailable && !refreshing;
               if ((source == null || noData) && unavailable) {
                 return CntPageScaffold(
-                  fill: true,
                   tabs: statement ? null : _pageTabs(),
                   controls: statement ? null : _pageYear(),
                   status: CntPageStatus.error,
@@ -108,7 +107,6 @@ extension _Layout on _DividendsLedgerViewState {
                   ? const CntRefreshMark(label: 'Atualizando proventos')
                   : null;
               return CntPageScaffold(
-                fill: true,
                 notice: PortfolioReadNotice(failed: unavailable),
                 controller: _scroll,
                 tabs: statement

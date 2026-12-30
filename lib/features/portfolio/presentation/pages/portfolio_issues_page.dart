@@ -73,7 +73,6 @@ class PortfolioIssuesPage extends StatelessWidget {
             state.transactionStatus == PortfolioTransactionStatus.uncertain;
         if (empty && state.pending && !uncertain) {
           return const CntPageScaffold(
-            fill: true,
             notice: CntOfflineNotice(),
             status: CntPageStatus.loading,
             loading: Align(
@@ -122,7 +121,6 @@ class IssuesView extends StatelessWidget {
         groups.isEmpty;
     if (failed && empty) {
       return CntPageScaffold(
-        fill: true,
         status: CntPageStatus.error,
         error: CntLoadFailure(
           subject: 'a carteira',
@@ -212,7 +210,6 @@ class IssuesView extends StatelessWidget {
         MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return CntPageScaffold(
-      fill: true,
       notice: PortfolioReadNotice(failed: failed),
       body: [?main, if (!beside) ?updates],
       aside: beside ? [updates] : const [],
