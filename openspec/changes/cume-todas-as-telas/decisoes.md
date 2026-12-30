@@ -111,5 +111,9 @@ As ondas 1 a 15 entraram na `main` pelo PR 110 em 30/12/2026. As perguntas abaix
 | R-13 | Projeção da Independência com valores ocultos | Usa `CntFireProjectionChart` com `isMasked`, com a escala partindo do zero. O desenho próprio da tela sai |
 | R-14 | Frase de leitura da Correlação com célula em foco | Quadro flutuante ao lado da célula, como a onda 15b fez |
 | R-15 | Escala da projeção com valores ocultos | Não parte do zero. Do zero, a altura da curva e a porcentagem alcançada, que segue visível, permitiam estimar o ano da chegada. Corrige R-13 nesse ponto |
+| R-16 | Quadros da Visão geral em 2560, cerca do dobro do trabalho | Investigar agora, antes de fechar a onda 16 |
+| R-17 | Textos que ainda contrariam decisões | Corrigir antes de arquivar: "A receber" em tudo (V-01), "Desvio" no gráfico (V-02) e "neste aparelho" em Arquivos |
+| R-18 | Comportamentos que não cumprem decisão | Corrigir antes de arquivar: preço longo na lista do Mercado (ME-09), histórico de rentabilidade visível em Pendências com valores ocultos, ações das notas no rodapé preso (RI-18) |
+| R-19 | Sobras de espaço em 2560 vistas nas capturas | Tratar agora, antes de arquivar, com uma pergunta por decisão |
 
 O que `achados/README.md` lista e não está aqui continua sem resposta e não muda.
