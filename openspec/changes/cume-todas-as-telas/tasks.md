@@ -40,14 +40,14 @@ Nenhuma tela muda. Todo parâmetro novo tem padrão que mantém o comportamento 
 - **Testes:** mudam `overview_lens_test.dart` (com pares, dois blocos têm o mesmo topo: a ordem passa a ser medida pela leitura), `overview_priorities_test.dart`, `portfolio_issues_test.dart`, `management_returns_table_test.dart`, `wealth_daily_overview_test.dart`, `market_overview_test.dart`. Nasce `cume_visao_geral_test.dart`.
 - **Antes de começar:** esperar `patrimonio-diario` (tarefas 2.2 e 2.5 a 2.7) e `pendencias-da-carteira` (2.7 a 2.9) entrarem na `main`, como decidido em 29/12/2026.
 
-- [ ] 2.1 `fill: true` nas duas páginas. Blocos que hoje ficam ao lado da coluna lateral e passam dela vão para `after` (VG-01, VG-02).
-- [ ] 2.2 Valor principal fora de card e indicadores na mesma dobra, com `maxItemWidth` (VG, G-02).
-- [ ] 2.3 Blocos em pares com `CntFlowGrid`, na ordem de cada visão. **Depende de M-12.**
-- [ ] 2.4 Painel de mercado da coluna lateral empilha com texto ampliado (VG-09). Altura de gráfico e do mapa pela área, e não pela janela (VG-12, VG-13).
-- [ ] 2.5 Pendências: falha na área da página, hora do dado antigo, texto em `CntReadingWidth` (VG-15, VG-16).
-- [ ] 2.6 Pendências e o aviso da Visão geral com valores ocultos mostram a estrutura. **Depende de G-04.** Muda o teste "Privacidade não monta a carteira nem expõe detalhes".
-- [ ] 2.7 "Novo topo" passa o valor a `CntMoment` (DS-45). Demais lacunas VG de vocabulário, token e acessibilidade.
-- [ ] 2.8 História da tela nos sete estados e `cume_visao_geral_test.dart` ativo, com o caso de redimensionar de 1440 para 2560 mantendo período e sem repetir a entrada do gráfico.
+- [x] 2.1 `fill: true` nas duas páginas. Blocos que hoje ficam ao lado da coluna lateral e passam dela vão para `after` (VG-01, VG-02).
+- [x] 2.2 Valor principal fora de card e indicadores na mesma dobra, com `maxItemWidth` (VG, G-02).
+- [x] 2.3 Blocos em pares com `CntFlowGrid`, na ordem de cada visão. **Depende de M-12.**
+- [x] 2.4 Painel de mercado da coluna lateral empilha com texto ampliado (VG-09). Altura de gráfico e do mapa pela área, e não pela janela (VG-12, VG-13).
+- [x] 2.5 Pendências: falha na área da página, hora do dado antigo, texto em `CntReadingWidth` (VG-15, VG-16).
+- [x] 2.6 Pendências e o aviso da Visão geral com valores ocultos mostram a estrutura. **Depende de G-04.** Muda o teste "Privacidade não monta a carteira nem expõe detalhes".
+- [x] 2.7 "Novo topo" passa o valor a `CntMoment` (DS-45). Demais lacunas VG de vocabulário, token e acessibilidade.
+- [x] 2.8 História da tela nos sete estados e `cume_visao_geral_test.dart` ativo, com o caso de redimensionar de 1440 para 2560 mantendo período e sem repetir a entrada do gráfico.
 
 ## Onda 3. Meus ativos e Tabela
 
