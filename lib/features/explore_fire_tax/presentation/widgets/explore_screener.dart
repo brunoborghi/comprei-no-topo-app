@@ -77,17 +77,9 @@ class _ExploreScreenerState extends State<ExploreScreener> {
       sortedBy: _sort.inSentence,
       hasMore: widget.hasMore,
     );
-    return CntSearchRegion(
+    final region = CntSearchRegion(
       query: widget.query,
       children: [
-        OpeningLine(
-          // Sem busca nem filtro, a lista vazia já diz o que houve.
-          waiting || widget.failed || items.isEmpty && widget.onClear == null
-              ? CntReadout.none
-              : lead(items.length),
-          loading: waiting,
-          tallest: lead(999),
-        ),
         widget.toolbar,
         const SizedBox(height: CntSpace.x4),
         CntCardSurface(
@@ -130,6 +122,21 @@ class _ExploreScreenerState extends State<ExploreScreener> {
             ),
           ),
         ],
+      ],
+    );
+    // Fora da região: ela guarda a altura da busca até o fim da tela.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpeningLine(
+          // Sem busca nem filtro, a lista vazia já diz o que houve.
+          waiting || widget.failed || items.isEmpty && widget.onClear == null
+              ? CntReadout.none
+              : lead(items.length),
+          loading: waiting,
+          tallest: lead(999),
+        ),
+        region,
       ],
     );
   }
