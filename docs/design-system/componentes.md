@@ -22,7 +22,7 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | Card clicável (`CntCardSurface`, `CntLinkCard`, `CntQuoteTile`) | Cor ou borda, e escala 0,985 |
 | Linha de lista: linha clicável fora de `CntDataRow` e de `CntDataGrid` (`CntLinkCard` com `flat`, posição e classe em Meus ativos, pendência, resultado da busca) | Cor e escala 0,985 |
 | Linha de tabela densa (`CntDataRow`, `CntDataGrid`, a Tabela) | Só cor |
-| O resto: botão, página, trilha, ajuda, origem do dado, controle de série, marca, conta, ano | Só cor |
+| O resto: botão, página, trilha, ajuda, origem do dado, controle de série, marca, conta, ano, item de menu, opção de combobox, faixa de aviso no celular | Só cor |
 
 `CntPressable` não encolhe por padrão. Card e linha de lista pedem `pressedScale: CntPressable.pressScale`.
 
@@ -30,14 +30,15 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 
 | Medida | Mínimo |
 |---|---|
-| Do conteúdo à borda do realce, à esquerda e à direita | `x2` (8) |
+| Do conteúdo à borda do realce, dos quatro lados | `x2` (8) |
 | Da seta ao texto vizinho | `x2` (8) |
 | Da seta à borda do realce | `x3` (12) |
 | Setas numa linha | Uma |
 
 - **Sangria.** O alvo sem preenchimento próprio usa `bleed` em `CntPressable`: o véu, a pressão e o anel de foco passam da caixa do alvo. O layout, a área de toque e o alinhamento do texto não mudam. Linha, sanfona e card plano usam `x3`. Indicador e texto solto usam `x2`.
 - **Limite.** A sangria para na borda do card e no recorte da rolagem. Onde o espaço é menor que ela, ocupa o que houver. Uma faixa que rola precisa de preenchimento próprio nas pontas.
-- **Na vertical** o realce tem a altura do alvo, que vem de `CntSize` ou da densidade, e não encobre o texto vizinho.
+- **Na vertical** o realce tem a altura do alvo e não encobre o vizinho. O alvo baixo cresce: `x2` acima e abaixo da linha do texto, com a altura de `CntSize` ou da densidade como mínimo. Não há sangria vertical sobre a linha vizinha.
+- **O que se mede.** Do limite do realce à caixa da fonte, ou ao desenho do ícone. A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda.
 - **Seta do hover.** `CntDataRow` reserva o lugar da seta (`CntDataRow.arrowWidth`), e só a opacidade muda. O cabeçalho das colunas usa `arrow: true` para acompanhar. A linha com seta ou sinal próprio usa `arrow: false`.
 
 `test/widgetbook/respiro_test.dart` mede a regra com o ponteiro em cada alvo das histórias. Exceções, na mesma lista do teste:
@@ -69,7 +70,7 @@ Hoje não há widget de botão. As telas chamam `FilledButton`, `OutlinedButton`
 |---|---|
 | Anatomia | Ícone opcional à esquerda (16), rótulo, ícone opcional à direita. Raio `control` |
 | Variantes | `primary` (cheio violeta), `secondary` (contorno `borderControl` sobre transparente), `ghost` (sem fundo, texto `primary`), `quiet` (sem fundo, texto `textSecondary`), `danger` (cheio `dangerButtonBg`), `dangerGhost` (texto `negative`) |
-| Tamanhos | `sm` 32, `md` 40, `lg` 48 de altura. Preenchimento horizontal 12, 16 e 20. Texto `labelStrong` em `sm`, `bodyStrong` em `md` e `lg`. No celular, o padrão é `lg` para a ação principal da tela |
+| Tamanhos | `sm` 34 (35 no celular), `md` 40, `lg` 48 de altura. Em `sm`, a linha do texto com `x2` acima e abaixo. Preenchimento horizontal 12, 16 e 20. Texto `labelStrong` em `sm`, `bodyStrong` em `md` e `lg`. No celular, o padrão é `lg` para a ação principal da tela |
 | Largura | Natural, ou `expand: true` para ocupar a linha |
 | Estados | Hover: `primaryButtonHover` no cheio, véu `hover` nos demais. Pressionado: `primaryButtonPressed` ou véu `pressed`. Foco: anel. Desabilitado: 0,4. **Carregando**: o ícone dá lugar ao `CntSpinner` de 14, o rótulo pode mudar ("Salvando…"), a largura é a maior entre os dois rótulos e o botão não aceita toque |
 | Detalhe | O `primary` tem um realce interno de 1 px no topo em branco 14%, só no escuro. Nenhum botão tem sombra |
@@ -198,13 +199,13 @@ Hoje só existem como tema do Material, e o chip múltiplo imita uma caixa.
 
 Escolha única entre poucas opções curtas, quando a escolha é um valor e não uma visão. Difere do `CntSegmentedTabs`, que troca a visão. Substitui o seletor de rendimento desejado de Bazin (`security_raiox_pane_valuation.dart:49`, raio 6), o seletor de tipo de curva (`security_raiox_pane_valuation_editor.dart:101`), os cenários de estresse e os retornos pré-definidos do simulador (`fire_simulator_page.dart:1134`).
 
-Chip de altura 32, raio `control`, borda `borderSubtle`. Escolhido: `primarySoft`, texto `primary`, sem borda colorida. Grupo com papel de grupo de opções e setas.
+Chip de altura 34 (35 no celular), raio `control`, borda `borderSubtle`. Escolhido: `primarySoft`, texto `primary`, sem borda colorida. Grupo com papel de grupo de opções e setas.
 
 ### CntFilterChip — Refino
 
 | | |
 |---|---|
-| Altura | 32 visual, 44 de toque |
+| Altura | 34 visual (35 no celular), 44 de toque |
 | Variantes | Simples, múltiplo (tique à esquerda no lugar do ícone de caixa), com ponto de cor (classe), removível (X à direita, que é um alvo próprio), com contagem |
 | Estados | Selecionado: `primarySoft` e texto `primary`, sem borda. Ganha `enabled` |
 | Regra | Chips aplicados ficam numa faixa com "Limpar filtros" (`CntButton.quiet`) no fim |
@@ -277,7 +278,7 @@ Altura de 64. Ícone de 22 e rótulo `caption`. Ativo: traço de 2 px por 16 aci
 | Camada | `floating`, raio `overlay`, largura `dialogWide`, a 12% do topo da janela. No celular, tela cheia |
 | Campo | `CntSearchField.command`: sem borda, altura 52, papel `command` (17), lupa à esquerda. `CntKbd` "Esc" à direita |
 | Grupos | Rótulo em `overline`. Ações rápidas, Minha carteira, Ir para, Mercado |
-| Linha | Altura 44. Ícone 18 num quadrado de 32 com fundo `elevated` e raio `control`, ou `CntAssetLogo`. Título `bodyStrong`, apoio `caption`. À direita, atalho em `CntKbd` ou seta de retorno na linha ativa |
+| Linha | Altura mínima 44, com `x2` acima e abaixo (54 com apoio). Ícone 18 num quadrado de 32 com fundo `elevated` e raio `control`, ou `CntAssetLogo`. Título `bodyStrong`, apoio `caption`. À direita, atalho em `CntKbd` ou seta de retorno na linha ativa |
 | Linha ativa | `primarySoft`, sem borda |
 | Vazio | "Nada encontrado para X" e a ação "Buscar X no mercado" |
 | Rodapé | Dicas em `CntKbd`: ↑↓ navegar, ↵ abrir, Esc fechar. Só no computador |
@@ -439,7 +440,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 | | |
 |---|---|
 | Anatomia | Rótulo (`labelStrong`) e apoio (`caption`), preço em `kpiSm` com `CntRollingNumber`, `CntDelta` na variante `text`, `CntSparkline` opcional de 56 por 20, `CntFreshness` quando o dado não é do momento |
-| Variantes | `tile` (card `inset`, largura mínima de 168), `row` (linha de lista), `chip` (código e variação, altura 32) |
+| Variantes | `tile` (card `inset`, largura mínima de 168), `row` (linha de lista), `chip` (código e variação, altura 36, ou 37 no celular) |
 | Preço longo | Em `row`, o preço mede o que precisa, em `kpiSm`, e o nome cede o espaço com reticências. Só encolhe se não deixar 64 px para o código. Em `tile`, encolhe para caber no card |
 | Estados | Carregando (esqueleto no preço), sem dado ("Indisponível" em `textTertiary`), anterior (preço normal, `CntBadge` "Anterior" no lugar da variação), escolhido (`primarySoft`) |
 
@@ -518,7 +519,7 @@ A Tabela de Meus ativos, "bancada" no código. A tarefa 10.1 recusou o pacote de
 
 | | |
 |---|---|
-| Técnica | `ListView.builder` com altura fixa de linha (`itemExtent` 32), cabeçalho e rodapé fora da lista. Colunas de largura calculada uma vez por mudança de largura da área, não por linha |
+| Técnica | `ListView.builder` com altura fixa de linha (`CntDataGrid.rowExtent`: o texto ou o logo, com `x2` acima e abaixo; 36 no texto padrão), cabeçalho e rodapé fora da lista. Colunas de largura calculada uma vez por mudança de largura da área, não por linha |
 | Colunas | As que cabem, na ordem da visão. As demais ficam no seletor de colunas, com o aviso "Mais 3 colunas" no cabeçalho, que recebe foco e abre o seletor. Nunca rolagem horizontal |
 | Cabeçalho | 32 px, com o grupo ("Preço", "Posição", "Fundamentos") em `overline` acima, sem maiúsculas forçadas. `CntSortHeading` na coluna |
 | Célula | `label` 13 tabular, à direita. Ativo à esquerda, com logo de 20 |

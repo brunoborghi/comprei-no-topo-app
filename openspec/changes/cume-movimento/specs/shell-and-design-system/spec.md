@@ -87,12 +87,17 @@ Toda animação em laço fora de esqueleto e indicador de espera, e todo conteú
 - **THEN** encontra o halo da escada da renda e o ponto de hoje da Linha como exceções, com a referência à mudança da Travessia
 
 ### Requirement: Respiro do realce e das setas
-O realce de hover, pressão e foco de um alvo MUST ficar a pelo menos 8 px do conteúdo interno, sem deslocar o conteúdo. Uma seta MUST ficar a pelo menos 8 px do texto vizinho e 12 px da borda do realce. Uma linha MUST NOT mostrar duas setas.
+O realce de hover, pressão, foco e seleção de um alvo MUST ficar a pelo menos 8 px do conteúdo interno, dos quatro lados. Dos lados, o realce cresce para fora sem deslocar o conteúdo. Na vertical, o alvo MUST ter altura para isso, e o realce MUST NOT cobrir o alvo vizinho. Uma seta MUST ficar a pelo menos 8 px do texto vizinho e 12 px da borda do realce. Uma linha MUST NOT mostrar duas setas.
 
 #### Scenario: Hover numa linha de tabela
 - **WHEN** o ponteiro entra numa linha clicável de uma tabela
 - **THEN** o realce passa pelo menos 8 px além do texto de cada lado
 - **AND** o texto continua alinhado ao título do card
+
+#### Scenario: Respiro acima e abaixo
+- **WHEN** o ponteiro entra num alvo baixo, como uma aba, um chip ou uma linha
+- **THEN** o realce passa pelo menos 8 px acima e abaixo do texto
+- **AND** o realce não cobre o alvo vizinho
 
 #### Scenario: Seta do hover
 - **WHEN** o ponteiro entra numa linha clicável sem seta própria

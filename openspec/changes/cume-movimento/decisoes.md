@@ -12,6 +12,9 @@ Respondidas pelo responsável em 30/12/2026, por questionário.
 | P-06 | Seta que a linha de tabela desenha no hover | Lugar reservado, e não é desenhada quando a linha já tem seta própria |
 | P-07 | Regra de respiro | Aprovada: 8 px (`x2`) no mínimo entre o realce e o conteúdo, 8 px entre seta e texto, 12 px (`x3`) entre seta e borda, com teste que mede. Os sete casos de 4 a 6 px sobem para 8 |
 | P-08 | Onde entram respiro e setas | Na onda 1 desta mudança |
+| P-09 | O lugar reservado da seta tira 22 px de toda linha clicável (era Q-01) | Manter como está: em toda linha e em toda largura, inclusive nas manchetes e no toque. A página um pouco mais alta é aceita |
+| P-10 | Os 8 px valem acima e abaixo? (era Q-02) | Também na vertical, em hover, pressão, foco e seleção. O alvo baixo ganha altura, e listas e tabelas ficam mais altas. O realce não cobre a linha vizinha |
+| P-11 | Faixa de aviso do celular, item de menu e opção de combobox (eram Q-03 e Q-04) | Nenhum encolhe |
 
 ## Como aplicar P-01
 
@@ -27,7 +30,6 @@ O que aparecer durante a execução entra aqui, com a recomendação de quem ach
 
 | # | Onda | Pergunta | O que está no código | Recomendação |
 |---|---|---|---|---|
-| Q-01 | 1 | O lugar reservado da seta tira 22 px de toda linha clicável. As manchetes da Visão geral quebram antes, e a página cresce 86 px em 1440, 29 em 2560 e 72 em 390. No toque a seta nunca aparece. Fica assim? | Reservado em toda largura, como P-06 | Manter no ponteiro. Tirar a seta das manchetes, em que o texto vale mais que o sinal |
-| Q-02 | 1 | Os 8 px de respiro valem também acima e abaixo? P-07 não diz | Só dos lados. Na vertical, a altura do alvo, sem encobrir o vizinho | Manter. A altura vem de `CntSize` e da densidade; 8 px a mais entrariam na linha vizinha |
-| Q-03 | 1 | A faixa de aviso clicável do celular (`CntBanner`) não é card nem linha. Encolhe? | Encolhe, como antes | Não encolher: P-01 deixa a escala só para card e linha de lista |
-| Q-04 | 1 | Item de menu e opção do `CntCombobox` são linhas de lista? | Não encolhem, como antes | Manter. São controles, e a camada já se move ao abrir |
+| P-12 | 1 | Quatro mudanças aparecem sem o ponteiro: ajuda de 24 para 32 de largura; "Maior alta" e "Maior queda" no meio da altura do alvo; recuo de 12 na tabela de dados do gráfico; 4 px nas pontas da legenda que rola. Aceita? | As quatro no lugar. O responsável pediu para ver as imagens antes de responder | Aceitar. Sem elas o realce cola no texto ou é cortado pela rolagem |
+| Q-05 | 1 | A especificação viva da Tabela diz "linhas de 32 px" (`shell-and-design-system`, Meus ativos). Com P-10 a linha tem 36. O texto muda? | 36: o logo de 20 com 8 acima e abaixo. O requisito não foi reescrito | Trocar 32 por 36 no requisito, nesta mudança. Cabem cerca de 11% menos linhas |
+| Q-06 | 1 | A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda. P-07 pede 12. Vale parada ou também no fim do passo? | O passo de 2 px é anterior a esta mudança e ficou. O teste de medida desconta 2 px só nesse componente | Aceitar. A seta parada está a 12, e o passo é o sinal do link |
