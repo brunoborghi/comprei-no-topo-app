@@ -136,7 +136,6 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
       expect(
         find.textContaining(RegExp(r'R\$ ?[0-9]'), findRichText: true),
