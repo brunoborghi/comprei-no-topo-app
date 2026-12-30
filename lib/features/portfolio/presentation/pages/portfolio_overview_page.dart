@@ -21,6 +21,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 
 import 'package:intl/intl.dart' show DateFormat;
@@ -108,6 +109,12 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     super.dispose();
   }
 
+  /// Uma chave por bloco: ele muda de lugar com a visão e com a largura sem
+  /// perder o período escolhido nem consultar de novo.
+  final _blockKeys = {
+    for (final block in OverviewBlock.values) block: GlobalKey(),
+  };
+
   void _choose(OverviewHorizon horizon) {
     setState(() => _horizon = horizon);
     ScreenFactory.devicePreferences()?.setWealthPeriod(horizon.name);
@@ -131,11 +138,17 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     _summits.add(event);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // O valor completa o título. O que vem depois dele é o apoio.
+      final copy = CntVoice.of(context).newSummit;
+      final end = copy.indexOf('.');
+      final rest = end < 0 ? '' : copy.substring(end + 1).trim();
       showCntMoment(
         context,
         preferences: preferences,
         event: event,
-        title: CntVoice.of(context).newSummit,
+        title: end < 0 ? copy : copy.substring(0, end),
+        message: rest.isEmpty ? null : rest,
+        amount: summit!.top,
       );
     });
     return true;
@@ -177,6 +190,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
             if (state.readFailed ||
                 state.status == PortfolioLoadStatus.failure) {
               return CntPageScaffold(
+                fill: true,
+                notice: CntOfflineNotice(onRetry: refresh),
                 status: CntPageStatus.error,
                 error: CntLoadFailure(
                   subject: 'a carteira',
@@ -190,13 +205,22 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 state.snapshot.assets.isEmpty &&
                 !state.readInProgress &&
                 state.status == PortfolioLoadStatus.ready) {
-              if (state.snapshot.transactions.isNotEmpty ||
-                  state.snapshot.consolidatedHistory.isNotEmpty) {
-                return const CntClosedPortfolioState();
-              }
-              ClassColorsNote.claim();
-              return CntEmptyPortfolioState.start(
-                title: CntVoice.of(context).emptyPortfolio,
+              final closed =
+                  state.snapshot.transactions.isNotEmpty ||
+                  state.snapshot.consolidatedHistory.isNotEmpty;
+              if (!closed) ClassColorsNote.claim();
+              return CntPageScaffold(
+                fill: true,
+                notice: CntOfflineNotice(onRetry: refresh),
+                status: CntPageStatus.empty,
+                empty: Center(
+                  child: closed
+                      ? const CntClosedPortfolioState()
+                      : CntEmptyPortfolioState.start(
+                          title: CntVoice.of(context).emptyPortfolio,
+                        ),
+                ),
+                body: const [],
               );
             }
           }
@@ -219,10 +243,12 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final isTablet = width >= CntBreakpoint.medium.min;
                 // The scaffold opens the side column from this width on. Large
                 // text needs the whole page.
+                final enlarged =
+                    MediaQuery.textScalerOf(context).scale(1) > 1.3;
                 final beside =
                     MediaQuery.sizeOf(context).width >=
                         CntBreakpoint.desktop.min &&
-                    MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+                    !enlarged;
                 final primarySeries = state.snapshot.managementReturns.primary;
                 final month = primarySeries?.months.lastOrNull;
                 final report = state.snapshot.returnReport;
@@ -243,11 +269,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final known = WealthPoint.highWater(history);
                 final summit = summary == null || unpriced > 0 ? null : known;
                 final celebrate = _reachedSummit(state.ownerId, summit);
-                final height = beside
-                    ? 320.0
-                    : isTablet
-                    ? 280.0
-                    : 210.0;
                 final chart = OverviewWealthCard(
                   bloc: state.isAuthenticated ? _wealth : null,
                   snapshot: state.snapshot,
@@ -256,7 +277,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   onHorizon: _choose,
                   history: history,
                   summit: known,
-                  height: height,
                   isMasked: isMasked,
                   celebrate: celebrate,
                   loading: summary == null,
@@ -290,14 +310,15 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   child: widget.marketPanel(
                     state: state,
                     pendingPortfolio: summary == null,
-                    isWide: isDesktop && !beside,
+                    // Com texto ampliado, as duas colunas ficariam estreitas.
+                    isWide: isDesktop && !beside && !enlarged,
                   ),
                 );
                 final readAt = state.lastQuotesUpdatedAt?.toLocal();
                 final quotedAt = readAt == null
                     ? null
                     : DateFormat("dd/MM 'às' HH:mm").format(readAt);
-                final issues = isMasked || summary == null || state.readFailed
+                final issues = summary == null || state.readFailed
                     ? const <String>[]
                     : OverviewReviewBanner.of(state);
                 final strip = ExecutiveKpiStrip(
@@ -333,53 +354,57 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       ? null
                       : CntFormat.monthKey(month.month),
                 );
-                final blocks = OverviewLensBlocks(
-                  blocks: {
-                    OverviewBlock.returns: OverviewReturnsCard(
-                      key: ValueKey(state.ownerId),
-                      snapshot: state.snapshot,
-                      loading: summary == null,
-                      height: height,
-                      load: loadHistory == null
-                          ? null
-                          : () => loadHistory(state.ownerId),
-                      accumulated: strip.returnMetric,
-                      month: strip.monthMetric,
-                    ),
-                    OverviewBlock.monthlyReturns: OverviewMonthlyReturnsCard(
-                      months: data.months,
-                      loading: summary == null,
-                    ),
-                    OverviewBlock.riskReturn: OverviewRiskReturnCard(
-                      data: data.risk,
-                      loading: summary == null,
-                    ),
-                    OverviewBlock.contribution: OverviewContributionCard(
-                      parts: data.contribution,
-                      loading: summary == null,
-                      invested: strip.investedMetric,
-                      result: strip.resultMetric,
-                    ),
-                    OverviewBlock.allocation: OverviewAllocation(
-                      summary: summary,
-                      targets: state.snapshot.classTargets,
-                      partial: unpriced > 0,
-                    ),
-                    OverviewBlock.monthlyIncome: OverviewMonthlyIncomeCard(
-                      income: income,
-                      loading: summary == null,
-                    ),
-                    OverviewBlock.income: OverviewIncomeCard(
-                      income: income,
-                      loading: summary == null,
-                      projected: strip.incomeMetric,
-                      yieldOnCost: strip.yieldOnCostMetric,
-                    ),
-                    OverviewBlock.positions: positions,
-                    OverviewBlock.health: health,
-                  },
+                final cards = <OverviewBlock, Widget>{
+                  OverviewBlock.returns: OverviewReturnsCard(
+                    key: ValueKey(state.ownerId),
+                    snapshot: state.snapshot,
+                    loading: summary == null,
+                    load: loadHistory == null
+                        ? null
+                        : () => loadHistory(state.ownerId),
+                    accumulated: strip.returnMetric,
+                    month: strip.monthMetric,
+                  ),
+                  OverviewBlock.monthlyReturns: OverviewMonthlyReturnsCard(
+                    months: data.months,
+                    loading: summary == null,
+                  ),
+                  OverviewBlock.riskReturn: OverviewRiskReturnCard(
+                    data: data.risk,
+                    loading: summary == null,
+                  ),
+                  OverviewBlock.contribution: OverviewContributionCard(
+                    parts: data.contribution,
+                    loading: summary == null,
+                    invested: strip.investedMetric,
+                    result: strip.resultMetric,
+                  ),
+                  OverviewBlock.allocation: OverviewAllocation(
+                    summary: summary,
+                    targets: state.snapshot.classTargets,
+                    partial: unpriced > 0,
+                  ),
+                  OverviewBlock.monthlyIncome: OverviewMonthlyIncomeCard(
+                    income: income,
+                    loading: summary == null,
+                  ),
+                  OverviewBlock.income: OverviewIncomeCard(
+                    income: income,
+                    loading: summary == null,
+                    projected: strip.incomeMetric,
+                    yieldOnCost: strip.yieldOnCostMetric,
+                  ),
+                  OverviewBlock.positions: positions,
+                  OverviewBlock.health: health,
+                };
+                Widget blocks(OverviewPart part) => OverviewLensBlocks(
+                  part: part,
+                  blocks: cards,
+                  keys: _blockKeys,
                 );
                 return CntPageScaffold(
+                  fill: true,
+                  notice: CntOfflineNotice(onRetry: refresh),
                   lead: [
                     if (state.readFailed)
                       CntLoadFailure(
@@ -411,10 +436,18 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         onClose: () => setState(() => _colorsNote = false),
                       ),
                   ],
-                  body: [chart, if (!beside) priorities, blocks],
+                  // Ao lado da coluna lateral fica também o primeiro bloco, que
+                  // completa a altura dela. Os demais usam a largura toda.
+                  body: [
+                    chart,
+                    if (!beside) priorities,
+                    blocks(OverviewPart.first),
+                    if (!beside) blocks(OverviewPart.rest),
+                  ],
                   // Never empty: it keeps every section mounted, so scrolling
                   // back does not load the benchmark history again.
                   aside: [if (beside) priorities, market],
+                  after: [if (beside) blocks(OverviewPart.rest)],
                 );
               },
             ),

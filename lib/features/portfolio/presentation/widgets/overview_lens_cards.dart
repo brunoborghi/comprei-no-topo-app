@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -83,7 +84,6 @@ class OverviewReturnsCard extends StatefulWidget {
   const OverviewReturnsCard({
     super.key,
     required this.snapshot,
-    required this.height,
     required this.load,
     required this.accumulated,
     this.month,
@@ -91,7 +91,6 @@ class OverviewReturnsCard extends StatefulWidget {
   });
 
   final PortfolioSnapshot snapshot;
-  final double height;
   final Future<BenchmarkHistory> Function()? load;
 
   /// O acumulado, que na visão Técnica já está na faixa do topo.
@@ -115,6 +114,7 @@ class _OverviewReturnsCardState extends State<OverviewReturnsCard> {
   @override
   Widget build(BuildContext context) => CntSectionCard(
     title: 'Rentabilidade contra índices',
+    minInlineWidth: CntChartTheme.wideWidth,
     action: OverviewHorizonTabs(
       selected: _horizon,
       onChanged: (h) => setState(() => _horizon = h),
@@ -127,13 +127,11 @@ class _OverviewReturnsCardState extends State<OverviewReturnsCard> {
           CntBenchmarkReturnChart(
             data: const [],
             activeBenchmarks: const {},
-            height: widget.height,
             loading: true,
           ),
         ] else
           PortfolioReturnComparison(
             snapshot: widget.snapshot,
-            height: widget.height,
             limit: _horizon.points,
             load: widget.load,
             lead: (said) => _lead(
@@ -248,7 +246,10 @@ class OverviewContributionCard extends StatelessWidget {
       children: [
         OverviewLensOnly(
           lens: CntLens.price,
-          child: CntStatStrip(children: [invested, result]),
+          child: CntStatStrip(
+            maxItemWidth: CntStatStrip.itemMax,
+            children: [invested, result],
+          ),
         ),
         CntContribution(parts: parts, loading: loading),
       ],
@@ -286,10 +287,10 @@ class OverviewAllocation extends StatelessWidget {
           ),
     ];
     final cards = [
-      if (parts.isNotEmpty)
+      if (summary == null || parts.isNotEmpty)
         CntSectionCard(
           title: 'Alocação por classe',
-          child: CntAllocationBar(parts: parts),
+          child: CntAllocationBar(parts: parts, loading: summary == null),
         ),
       CntSectionCard(
         title: 'Metas por classe',
@@ -425,6 +426,7 @@ class OverviewIncomeCard extends StatelessWidget {
       title: 'Renda passiva',
       action: _toIncome(context),
       child: CntStatStrip(
+        maxItemWidth: CntStatStrip.itemMax,
         children: [
           money(
             'Recebido em 12 meses',

@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
@@ -18,8 +19,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Section 4: Mercado hoje e Boletim Focus (5 cols) + Últimas notícias (7 cols)
-/// (1:1 with `MarketIndicesAndNewsRow` in `OverviewWidgets.tsx`).
+/// "Mercado hoje", com o Boletim Focus, e "Últimas notícias". Lado a lado, em 5
+/// e 7 partes, só quando a própria área permite.
 class MarketIndicesAndNewsRow extends StatefulWidget {
   const MarketIndicesAndNewsRow({
     super.key,
@@ -34,7 +35,10 @@ class MarketIndicesAndNewsRow extends StatefulWidget {
   });
 
   final Map<String, LiveQuoteEntity> liveQuotes;
-  final bool isWide, pendingPortfolio, quotesPending;
+
+  /// A tela aceita os dois lado a lado. Numa área estreita, empilham assim mesmo.
+  final bool isWide;
+  final bool pendingPortfolio, quotesPending;
   final List<NewsItemEntity>? news;
   final LiveMarketRepository? repository;
   final Iterable<String> portfolioTickers;
@@ -112,23 +116,21 @@ class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
           ? () => _loadNews(retry: true)
           : null,
     );
-    final isWide = widget.isWide;
-
-    if (isWide) {
-      return CntEqualHeightRow(
-        gap: CntSpace.x8,
-        flexes: const [5, 7],
-        children: [indicesCard, newsCard],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        indicesCard,
-        SizedBox(height: context.cntDensity.sectionGap),
-        newsCard,
-      ],
+    // Abaixo disto, um dos dois ficaria mais estreito que a coluna lateral.
+    final least = MediaQuery.textScalerOf(context)
+        .scale(CntPageScaffold.asideMin * 12 / 5 + CntSpace.x8);
+    return LayoutBuilder(
+      builder: (context, box) => widget.isWide && box.maxWidth >= least
+          ? CntEqualHeightRow(
+              gap: CntSpace.x8,
+              flexes: const [5, 7],
+              children: [indicesCard, newsCard],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: context.cntDensity.sectionGap,
+              children: [indicesCard, newsCard],
+            ),
     );
   }
 }
@@ -169,7 +171,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
       ),
     );
     final tiles = [
-      tile('IBOVESPA', '^BVSP', liveQuotes['^BVSP'], CntFormat.points),
+      tile('Ibovespa', '^BVSP', liveQuotes['^BVSP'], CntFormat.points),
       tile('Dólar', 'USDBRL=X', liveQuotes['USDBRL=X'], CntFormat.brl),
       tile('S&P 500', '^GSPC', liveQuotes['^GSPC'], CntFormat.points),
       tile(
@@ -185,7 +187,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
 
     return CntSectionCard(
       embedded: true,
-      title: 'Mercado hoje e Boletim Focus',
+      title: 'Mercado hoje',
       action: CntActionLink(
         label: 'Gráficos',
         onTap: () => context.go(AppDestination.mercado.path),
