@@ -30,7 +30,7 @@ Esta onda mexe em `portfolio_enums.dart`, usado em todo o app. Ela roda sozinha:
 - [x] 1F.4 Cor e traço da classe no tema (`lib/core/theme`), junto das demais classes, com contraste AA nos dois temas e distinta de `FIIs` e `ETFs`. Regenerar `design-tokens.json` com `flutter test tool/design/publish_tokens.dart`; nunca editar à mão.
 - [x] 1F.5 Imposto: nenhuma regra no app. A apuração vem da API (onda 1T de `comprei-no-topo-api`). Conferir que as telas de imposto exibem uma linha de `Fundos Listados` com ganho isento e uma marcada a conferir sem quebrar, com teste de widget sobre resposta de exemplo.
 - [x] 1F.6 Posições já gravadas não são migradas. Um ativo da carteira gravado como `FIIs` continua `FIIs` até o titular editar a classe no Raio-X. Teste: a leitura de um documento antigo não muda de classe.
-- [ ] 1F.7 Aceite comum. Conferir no app publicado, com um FI-Infra de teste: aparece em Explorar no filtro Fundos Listados, com preço, e o registro aceita a classe.
+- [x] 1F.7 Aceite comum. Conferir no app publicado, com um FI-Infra de teste: aparece em Explorar no filtro Fundos Listados, com preço, e o registro aceita a classe. Conferido em 30/12/2026 com um FI-Infra: filtro com preço, registro com a classe já escolhida e compra de teste que manteve a classe após recarregar (apagada em seguida). A gravação descartou proventos recentes até "Recalcular carteira"; a correção é da API.
 
 ## 1G. Onda 1G · Imposto dos Fundos Listados na tela (um PR, depois da onda 1T da API)
 
