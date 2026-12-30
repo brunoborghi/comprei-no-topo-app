@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,7 +137,7 @@ void main() {
           tester.getSemantics(find.byType(CntAmount)).label,
           'valor oculto',
         );
-        expect(find.byType(Tooltip), findsNothing);
+        expect(find.byType(CntTooltip), findsNothing);
         widths.add(tester.getSize(find.byType(RichText)).width);
       }
       expect(widths, hasLength(1));
@@ -201,7 +202,7 @@ void main() {
     await tester.pumpWidget(app(const CntAmount(1234567890.12), width: 130));
     expect(shown(tester), 'R\$\u20091,2\u00A0bi');
     expect(
-      tester.widget<Tooltip>(find.byType(Tooltip)).message,
+      tester.widget<CntTooltip>(find.byType(CntTooltip)).message,
       'R\$\u20091.234.567.890,12',
     );
     expect(tester.takeException(), isNull);

@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:flutter/services.dart';
@@ -91,14 +92,24 @@ class CntCombobox<T> extends StatefulWidget {
   State<CntCombobox<T>> createState() => _CntComboboxState<T>();
 }
 
-class _CntComboboxState<T> extends State<CntCombobox<T>> {
+class _CntComboboxState<T> extends State<CntCombobox<T>>
+    with SingleTickerProviderStateMixin {
   final _portal = OverlayPortalController();
   final _active = GlobalKey();
   TextEditingController? _ownText;
   FocusNode? _ownNode;
   late FocusNode _node;
+  late final AnimationController _motion;
+  late final CurvedAnimation _curved;
   bool _dismissed = false;
   int _at = -1;
+
+  /// A lista aberta, sem contar a saída.
+  bool _listed = false;
+
+  /// O que a lista mostrava ao fechar. A escolha troca as sugestões, e o texto
+  /// não pode mudar enquanto ela some.
+  List<Widget> _shown = const [];
 
   TextEditingController get _text =>
       widget.controller ?? (_ownText ??= TextEditingController());
@@ -136,6 +147,12 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
   @override
   void initState() {
     super.initState();
+    _motion = AnimationController(vsync: this);
+    _curved = CurvedAnimation(
+      parent: _motion,
+      curve: CntMotion.enter,
+      reverseCurve: CntMotion.exit.flipped,
+    );
     _node = widget.focusNode ?? (_ownNode ??= FocusNode());
     _node.addListener(_onFocus);
   }
@@ -159,13 +176,27 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
     _node.removeListener(_onFocus);
     _ownNode?.dispose();
     _ownText?.dispose();
+    _curved.dispose();
+    _motion.dispose();
     super.dispose();
   }
 
   void _sync() {
-    if (!mounted || _portal.isShowing == _open) return;
-    _open ? _portal.show() : _portal.hide();
-    widget.onOpenChanged?.call(_portal.isShowing);
+    if (!mounted || _listed == _open) return;
+    _listed = _open;
+    if (_listed) {
+      final CntMotion(:base, :fast) = CntMotion.of(context);
+      _portal.show();
+      _motion
+        ..duration = base
+        ..reverseDuration = fast
+        ..forward();
+    } else {
+      _motion.reverse().then((_) {
+        if (mounted && !_listed) _portal.hide();
+      });
+    }
+    widget.onOpenChanged?.call(_listed);
   }
 
   void _update(VoidCallback change) {
@@ -273,6 +304,8 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
 
   Widget _buildList(BuildContext context, OverlayChildLayoutInfo info) {
     final c = context.cnt;
+    final open = _open;
+    if (open) _shown = _rows(context);
     final media = MediaQuery.of(context);
     final rect = MatrixUtils.transformRect(
       info.childPaintTransform,
@@ -305,19 +338,32 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
                 maxWidth: rect.width,
                 maxHeight: math.max(CntSize.touch, height),
               ),
-              child: DecoratedBox(
-                decoration: CntElevation.raised.decoration(c, CntRadius.panels),
-                child: ClipRSuperellipse(
-                  borderRadius: CntRadius.panels,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: ExcludeFocus(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(CntSpace.x1),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: _rows(context),
+              child: IgnorePointer(
+                ignoring: !open,
+                child: ExcludeSemantics(
+                  excluding: !open,
+                  child: cntGrow(
+                    _curved,
+                    up ? Alignment.bottomLeft : Alignment.topLeft,
+                    DecoratedBox(
+                      decoration: CntElevation.raised.decoration(
+                        c,
+                        CntRadius.panels,
+                      ),
+                      child: ClipRSuperellipse(
+                        borderRadius: CntRadius.panels,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ExcludeFocus(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(CntSpace.x1),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: _shown,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -90,8 +90,8 @@ class _OpenTooltipState extends State<_OpenTooltip> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       void visit(Element element) {
-        element is StatefulElement && element.state is TooltipState
-            ? (element.state as TooltipState).ensureTooltipVisible()
+        element is StatefulElement && element.state is RawTooltipState
+            ? (element.state as RawTooltipState).ensureTooltipVisible()
             : element.visitChildren(visit);
       }
 

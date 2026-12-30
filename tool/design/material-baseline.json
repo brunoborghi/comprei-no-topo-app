@@ -42,5 +42,12 @@
   },
   "showModalBottomSheet": {},
   "Tooltip": {},
-  "ListTile": {}
+  "ListTile": {},
+  "MaterialPageRoute": {
+    "lib/widgetbook/journey_prototype.dart": 1,
+    "lib/widgetbook/portfolio_journey_preview.dart": 1,
+    "lib/widgetbook/stories/screens/entrada.dart": 1,
+    "lib/widgetbook/stories/screens/registro.dart": 1,
+    "lib/widgetbook/stories/story.dart": 1
+  }
 }

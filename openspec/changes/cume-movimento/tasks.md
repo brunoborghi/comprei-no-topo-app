@@ -24,13 +24,13 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 
 ## Onda 2. Camadas e rotas
 
-- [ ] 2.1 Rota empilhada do sistema, com duração zero no movimento reduzido. Os seis `MaterialPageRoute` passam a usá-la, e `material_check.cjs` recusa novos (auditoria 4).
-- [ ] 2.2 `CntTooltip` com o movimento de menu e popover (auditoria 2, linha 5).
-- [ ] 2.3 Lista do `CntCombobox` com o mesmo movimento.
-- [ ] 2.4 Calendário aberto por `showCntDialog`; passagem de mês imediata com movimento reduzido (auditoria 2, linha 8).
-- [ ] 2.5 Importar/Exportar troca o conteúdo direto, mantendo o estado de cada aba. Registrar em `flutter-overrides.md` (P-04).
-- [ ] 2.6 Volta da folha solta no meio por `CntMotion.of`. Véu do painel com a curva `enter` (auditoria 2, linhas 6 e 7).
-- [ ] 2.7 Testes de cada item, com duração e com movimento reduzido.
+- [x] 2.1 Rota empilhada do sistema, com duração zero no movimento reduzido. Os seis `MaterialPageRoute` passam a usá-la, e `material_check.cjs` recusa novos (auditoria 4).
+- [x] 2.2 `CntTooltip` com o movimento de menu e popover (auditoria 2, linha 5).
+- [x] 2.3 Lista do `CntCombobox` com o mesmo movimento.
+- [x] 2.4 Calendário aberto por `showCntDialog`; passagem de mês imediata com movimento reduzido (auditoria 2, linha 8).
+- [x] 2.5 Importar/Exportar troca o conteúdo direto, mantendo o estado de cada aba. Registrar em `flutter-overrides.md` (P-04).
+- [x] 2.6 Volta da folha solta no meio por `CntMotion.of`. Véu do painel com a curva `enter` (auditoria 2, linhas 6 e 7).
+- [x] 2.7 Testes de cada item, com duração e com movimento reduzido.
 
 ## Onda 3. Gráficos
 

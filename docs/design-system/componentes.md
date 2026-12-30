@@ -157,6 +157,7 @@ Campo de busca com lista de sugestões ancorada, em camada `raised`. Não existe
 | Linha de sugestão | `CntAssetCell` à esquerda, bolsa e classe em `caption`, preço e variação à direita quando houver |
 | Estados da lista | Buscando (três linhas de esqueleto), sem resultado ("Nada encontrado para X" e a ação "Buscar no mercado"), falha (texto e "Tentar de novo") |
 | Teclado | Setas percorrem, Enter escolhe, Esc fecha e mantém o texto. `aria-activedescendant` equivalente por `Semantics` |
+| Movimento | O de menu e popover: esmaece e cresce de 0,96 a partir do campo em `base`, sai em `fast`. Ao sair, mantém o que mostrava, e `onOpenChanged` já avisou |
 | Implementação | `OverlayPortal`, sem pacote novo. Largura igual à do campo, altura máxima de 360. `onOpenChanged` avisa que a lista abriu, para o gráfico soltar o ponteiro na Web, e `onSubmitted` recebe o código digitado |
 
 ### CntSelectField e CntDropdown — Refino
@@ -171,7 +172,7 @@ Poço igual ao do `CntTextField`, com seta de 16. A lista abre em camada `raised
 |---|---|
 | `CntDateField` | Campo com máscara `dd/mm/aaaa`, ícone de calendário que abre `showCntCalendar`. Aceita digitação e colagem |
 | `CntDateRange` | Atalhos em `CntSegmentedTabs` (Este mês, Mês anterior, Ano, Tudo) e dois `CntDateField` "De" e "Até". Lado a lado a partir de 324 px. Erro quando o fim é anterior ao início. `onValidityChanged` avisa quando uma das datas não vale: não aplique o período enquanto for falso |
-| Calendário | Camada `floating`, raio `overlay`. Dia escolhido em `primaryButtonBg`, hoje com contorno `primary`, intervalo em `primarySoft`. Título do mês em `sectionTitle` |
+| Calendário | Camada `floating`, raio `overlay`. Dia escolhido em `primaryButtonBg`, hoje com contorno `primary`, intervalo em `primarySoft`. Título do mês em `sectionTitle`. Abre por `showCntDialog`, com o movimento dele. Com movimento reduzido, a passagem de mês e a cor dos botões são imediatas |
 
 ### CntSliderField — Novo
 
@@ -724,7 +725,7 @@ A importação concluída é a exceção: aparece dentro da tela de conclusão, 
 | Cabeçalho | Título em `pageTitle`, subtítulo em `caption`, fechar (`CntIconButton`). Preso ao topo, com divisor que só aparece quando o conteúdo rola |
 | Corpo | Preenchimento 24, ou 16 na folha. Rolagem própria |
 | Rodapé | `CntActionBar` presa embaixo, com divisor |
-| Movimento | Entra da direita em `slow` com `enter`. O véu esmaece junto. Sai em `base` com `exit` |
+| Movimento | Entra da direita em `slow` com `enter`. O véu esmaece junto, também com `enter`. Sai em `base` com `exit` |
 | Foco | Preso dentro do painel. Volta para quem abriu ao fechar. Esc, o véu e o fechar perguntam antes quando há alteração não salva, informada em `unsaved` |
 | Celular | Folha inferior, ver abaixo |
 | Empilhamento | No máximo dois níveis. O segundo painel cobre o primeiro, sem outro véu, e tem "Voltar" no lugar de fechar |
@@ -743,17 +744,21 @@ Não existe `showCntDialog`: nove lugares chamam `showDialog` direto, com raios 
 
 ### Folha inferior — Refino
 
-Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`. Altura pelo conteúdo, até 90% da tela. Arrastar para baixo fecha. Com o teclado aberto, a ação principal fica presa acima dele. A folha "Mais" e a do registro (hoje com raio 24 e 18 escritos à mão) passam a usar `showCntSheet`. Detalhe e formulário usam `showCntRightDrawer`, que já vira folha abaixo de 768.
+Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`. Altura pelo conteúdo, até 90% da tela. Arrastar para baixo fecha. Solta antes da metade, volta em `slow` com `enter`, na proporção do que falta. Com o teclado aberto, a ação principal fica presa acima dele. A folha "Mais" e a do registro (hoje com raio 24 e 18 escritos à mão) passam a usar `showCntSheet`. Detalhe e formulário usam `showCntRightDrawer`, que já vira folha abaixo de 768.
 
 ### CntTooltip e CntPopover — Novo
 
-`CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado.
+`CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado. Esmaece e cresce de 0,96 a partir do gatilho em `base`, sai em `fast`.
 
 `CntPopover`: camada `raised`, raio `panel`, conteúdo livre, ancorado a um gatilho, com seta opcional. Fecha com clique fora, com Esc e quando o foco sai dele. Não é uma rota: sobre o gráfico do TradingView na Web, a tela avisa o iframe por `onOpenChanged`. Usado por `CntTermHelp`, pelo seletor de colunas e pelo menu de comparação de índices.
 
 ### Calendário — Refino
 
 Ver `CntDateRange`. `showCntCalendar` continua sendo a função.
+
+### CntPageRoute — Novo
+
+A rota de toda página empilhada, como o Raio-X no celular. Entra e sai com a transição da plataforma. Com movimento reduzido, no app ou no sistema, troca na hora. Não use `MaterialPageRoute`: ele não lê a preferência do app, e `material_check.cjs` recusa.
 
 ## H. Marca
 
