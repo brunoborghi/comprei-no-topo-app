@@ -20,3 +20,4 @@
 ## Limites do catálogo
 
 - As histórias usam a página real com uma leitura que não muda. Abrir o Raio-X ou o Registro a partir delas depende de provedores que o catálogo não tem.
+- `widgetbook/main.dart` ainda monta uma composição antiga chamada "Meus ativos", com dados de exemplo e sem a página. Por isso a história desta onda se chama "Meus ativos, tela". Quando a composição antiga sair, o nome pode ficar curto.

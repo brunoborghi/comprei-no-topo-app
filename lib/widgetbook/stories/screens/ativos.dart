@@ -19,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Meus ativos e Tabela.
 const ativosScreens = <ScreenStory>[
-  ScreenStory('Meus ativos', [
+  ScreenStory('Meus ativos, tela', [
     ScreenState('Pronto', _ready),
     ScreenState('Valores ocultos', _ready, masked: true),
     ScreenState('Carregando', _loading),
