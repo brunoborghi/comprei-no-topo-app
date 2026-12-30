@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
@@ -66,20 +67,45 @@ class MarketAssetLead extends StatelessWidget {
 
 /// O caminho do ativo selecionado para o Raio-X, se ele está na carteira.
 class MarketAssetPath extends StatelessWidget {
-  const MarketAssetPath(this.ticker, {super.key});
+  /// O bloco de caminhos, com o intervalo até o seguinte.
+  const MarketAssetPath(this.ticker, {super.key}) : _inline = false;
+
+  /// Só o link, ao lado da busca, para o gráfico não perder altura.
+  const MarketAssetPath.inline(this.ticker, {super.key}) : _inline = true;
 
   final String? ticker;
+  final bool _inline;
+
+  /// Se a janela comporta o link na linha da busca. Texto grande pede mais.
+  static bool fitsBesideSearch(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >=
+      MediaQuery.textScalerOf(context)
+          .scale(CntBreakpoint.desktop.min)
+          .clamp(CntBreakpoint.desktop.min, double.infinity);
 
   @override
   Widget build(BuildContext context) =>
       BlocSelector<PortfolioFeed, PortfolioView, CntPath?>(
         selector: (view) => ownedAssetPath(_owned(view, ticker)?.ticker),
-        builder: (context, path) =>
-            _spaced(context, switch (CntPathList.optional(context, [?path])) {
-              final paths? => CntReadingWidth(child: paths),
-              null => null,
-            }),
+        builder: (context, path) => _inline
+            ? _link(context, path)
+            : _spaced(context, switch (CntPathList.optional(context, [?path])) {
+                final paths? => CntReadingWidth(child: paths),
+                null => null,
+              }),
       );
+
+  Widget _link(BuildContext context, CntPath? path) {
+    final onTap = path == null
+        ? null
+        : CntPathOpener.actionOf(context, path.target);
+    return path == null || onTap == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(start: CntSpace.x4),
+            child: CntActionLink(label: path.text, onTap: onTap),
+          );
+  }
 }
 
 Widget _spaced(BuildContext context, Widget? child) => child == null

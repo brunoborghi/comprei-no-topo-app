@@ -90,9 +90,10 @@ Uma página MAY mostrar até três caminhos, calculados pelos dados dela, cada u
 - **THEN** os textos são os mesmos, porque só usam percentual, data e código
 
 ### Requirement: Lugar dos caminhos
-Em toda página que os tem, os caminhos MUST ficar logo depois dos indicadores, na largura de leitura. A entrada ou a saída do bloco MUST NOT desfazer o estado do que vem depois dele. Um caminho cujo destino já está à vista MUST NOT aparecer.
+Em toda página que os tem, os caminhos MUST ficar logo depois dos indicadores, na largura de leitura. A exceção é o Mercado em janela a partir de 1200 px, em que o caminho fica ao lado da busca. A entrada ou a saída do bloco MUST NOT desfazer o estado do que vem depois dele. Um caminho cujo destino já está à vista MUST NOT aparecer.
 
 #### Scenario: Risco e metas e Mercado
+- **GIVEN** uma janela de 390 px
 - **WHEN** Risco e metas e o Mercado mostram caminhos
 - **THEN** o bloco aparece logo depois dos indicadores nas duas páginas
 

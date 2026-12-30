@@ -187,8 +187,8 @@ void main() {
 
   test('Extrato', () {
     reads(
-      statementLead(total: 102, purchases: 8, income: 91, contributions: 1),
-      '102 movimentações: 8 compras, 91 proventos e 1 aporte.',
+      statementLead(total: 100, purchases: 8, income: 91, contributions: 1),
+      '100 movimentações: 8 compras, 91 proventos e 1 aporte.',
     );
     reads(
       statementLead(
@@ -204,14 +204,30 @@ void main() {
     reads(
       statementLead(
         total: 1240,
-        purchases: 1,
+        purchases: 1234,
         sales: 2,
         income: 1,
         contributions: 2,
         withdrawals: 1,
       ),
-      '1.240 movimentações: 1 compra, 2 vendas, 1 provento, 2 aportes e 1 '
+      '1.240 movimentações: 1.234 compras, 2 vendas, 1 provento, 2 aportes e 1 '
       'retirada.',
+    );
+    // Os outros tipos fecham a soma, no fim.
+    reads(
+      statementLead(
+        total: 105,
+        purchases: 8,
+        income: 91,
+        contributions: 1,
+        upcoming: 2,
+      ),
+      '105 movimentações: 8 compras, 91 proventos, 1 aporte, 2 a receber e 3 '
+      'outras.',
+    );
+    reads(
+      statementLead(total: 9, purchases: 8),
+      '9 movimentações: 8 compras e 1 outra.',
     );
     reads(statementLead(total: 1, sales: 1), '1 movimentação: 1 venda.');
     reads(statementLead(total: 3), '3 movimentações.');

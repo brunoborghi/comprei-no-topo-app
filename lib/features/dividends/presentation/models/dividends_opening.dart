@@ -60,9 +60,12 @@ List<CntPath> incomePaths(
       ];
 
 /// A frase que abre o Extrato. Os proventos são os recebidos, como no resumo, e o
-/// que falta receber vem à parte.
+/// que falta receber vem à parte. Cada movimentação conta uma vez só: uma de renda
+/// com tipo desconhecido chega como compra, e já está nos proventos.
 CntReadout statementOpening(StatementTotals totals, {required bool filtered}) {
-  int count(TransactionType type) => totals.counts[type] ?? 0;
+  int count(TransactionType type) => totals.settled
+      .where((tx) => tx.type == type && tx.group != TransactionGroup.renda)
+      .length;
   return statementLead(
     total: totals.settled.length + totals.upcoming.length,
     purchases: count(TransactionType.compra),
