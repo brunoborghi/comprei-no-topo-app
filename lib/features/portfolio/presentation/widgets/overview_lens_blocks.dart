@@ -141,7 +141,9 @@ class _Reordered extends StatelessWidget {
       OverviewPart.first => order.sublist(0, 1),
       OverviewPart.rest => order.sublist(1),
     });
-    Widget card(OverviewBlock block) => KeyedSubtree(
+    // Cada bloco na sua camada: o realce sob o ponteiro repinta só ele, e não a
+    // página toda, ainda mais com a rolagem passando debaixo do ponteiro.
+    Widget card(OverviewBlock block) => RepaintBoundary(
       key: keys[block],
       child: KeyedSubtree(key: ValueKey(block), child: blocks[block]!),
     );
