@@ -542,7 +542,9 @@ class _AssetsPageState extends State<AssetsPage> {
         Widget separator(BuildContext context, int i) => const CntDivider();
         final gap = mobile ? CntSpace.x4 : context.cntDensity.sectionGap;
         final all = readState.snapshot.assets.length;
-        final lead = CntLeadLine.optional(opening.lead);
+        final lead = loading
+            ? CntLeadLine.waiting()
+            : CntLeadLine.optional(opening.lead);
         final paths = walletEmpty
             ? null
             : CntPathList.optional(context, [

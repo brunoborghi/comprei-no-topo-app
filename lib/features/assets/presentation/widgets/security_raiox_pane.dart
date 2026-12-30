@@ -70,6 +70,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_cur
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
