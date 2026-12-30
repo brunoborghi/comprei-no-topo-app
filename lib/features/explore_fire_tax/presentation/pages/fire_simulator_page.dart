@@ -15,7 +15,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
@@ -44,6 +43,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -88,9 +88,6 @@ class FireSimulatorPage extends StatelessWidget {
     final failed =
         state.readFailed || state.status == PortfolioLoadStatus.failure;
     final empty = state.summary == null && state.snapshot.assets.isEmpty;
-    void retry() => context.read<PortfolioRefresh>().retry(
-      context.read<PortfolioFeed>().state,
-    );
     if (empty && failed) {
       return _FireFrame(
         child: CntLoadFailure(
@@ -99,7 +96,9 @@ class FireSimulatorPage extends StatelessWidget {
           cause: ConnectionScope.offlineOf(context)
               ? 'Você está sem conexão.'
               : null,
-          onRetry: retry,
+          onRetry: () => context.read<PortfolioRefresh>().retry(
+            context.read<PortfolioFeed>().state,
+          ),
         ),
       );
     }
@@ -132,19 +131,17 @@ class FireSimulatorPage extends StatelessWidget {
             balance >= state.snapshot.fire.effectiveGoal.capital,
         refreshing: busy && !failed,
         failed: failed,
-        onRetry: retry,
       ),
     );
   }
 }
 
-/// A rolagem da tela, com as margens do sistema. Com [onRetry], o aviso de
-/// conexão entra no topo.
+/// A rolagem da tela, com as margens do sistema. [notice] entra no topo.
 class _FireFrame extends StatelessWidget {
-  const _FireFrame({required this.child, this.onRetry});
+  const _FireFrame({required this.child, this.notice});
 
   final Widget child;
-  final VoidCallback? onRetry;
+  final Widget? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -152,14 +149,10 @@ class _FireFrame extends StatelessWidget {
     final gap = context.cntDensity.sectionGap;
     return CustomScrollView(
       slivers: [
-        if (onRetry != null)
+        if (notice case final notice?)
           CntNoticeSliver(
             padding: EdgeInsets.fromLTRB(margin, gap, margin, 0),
-            child: CntOfflineNotice(
-              stillValid:
-                  'A simulação continua, com a última carteira carregada.',
-              onRetry: onRetry,
-            ),
+            child: notice,
           ),
         SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: margin, vertical: gap),
@@ -180,7 +173,6 @@ class _FireSimulatorView extends StatefulWidget {
     required this.reached,
     required this.refreshing,
     required this.failed,
-    required this.onRetry,
   });
 
   final PortfolioSnapshot snapshot;
@@ -195,7 +187,6 @@ class _FireSimulatorView extends StatefulWidget {
 
   /// A última leitura falhou, e o que se vê é a carteira de antes.
   final bool failed;
-  final VoidCallback onRetry;
 
   @override
   State<_FireSimulatorView> createState() => _FireSimulatorViewState();
@@ -376,7 +367,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             context.findAncestorWidgetOfExactType<AppShell>() != null;
 
         return _FireFrame(
-          onRetry: widget.onRetry,
+          notice: PortfolioReadNotice(failed: widget.failed),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -394,14 +385,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 const SizedBox(height: CntSpace.x6),
               ],
               if (widget.refreshing) const CntRefreshMark(),
-              if (widget.failed) ...[
-                CntLoadFailure(
-                  subject: 'a carteira',
-                  stale: true,
-                  onRetry: widget.onRetry,
-                ),
-                const SizedBox(height: CntSpace.x6),
-              ],
               FireAnswerPanel(loading ? null : outcome.answer),
               const SizedBox(height: CntSpace.x4),
               Wrap(

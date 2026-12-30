@@ -26,6 +26,8 @@ const independenciaScreens = <ScreenStory>[
     ScreenState('Falha', _failure),
     ScreenState('Dado antigo', _stale),
     ScreenState('Sem conexão', _offline),
+    ScreenState('Dado antigo sem conexão', _staleOffline),
+    ScreenState('Falha sem conexão', _failureOffline),
     ScreenState('Valores ocultos', _ready, masked: true),
   ]),
 ];
@@ -41,6 +43,13 @@ Widget _failure(BuildContext context) =>
 Widget _stale(BuildContext context) =>
     const _FireStory(status: PortfolioLoadStatus.failure);
 Widget _offline(BuildContext context) => const _FireStory(offline: true);
+Widget _staleOffline(BuildContext context) =>
+    const _FireStory(status: PortfolioLoadStatus.failure, offline: true);
+Widget _failureOffline(BuildContext context) => const _FireStory(
+  status: PortfolioLoadStatus.failure,
+  empty: true,
+  offline: true,
+);
 
 class _FireStory extends StatefulWidget {
   const _FireStory({
@@ -60,6 +69,8 @@ class _FireStoryState extends State<_FireStory> {
   late final _wallet = _Wallet(
     PortfolioState(
       status: widget.status,
+      lastQuotesUpdatedAt: DateTime(2026, 12, 28, 14, 2),
+      lastReadAt: DateTime(2026, 12, 28, 13, 40),
       snapshot: widget.empty
           ? const PortfolioSnapshot()
           : PortfolioSnapshot(
