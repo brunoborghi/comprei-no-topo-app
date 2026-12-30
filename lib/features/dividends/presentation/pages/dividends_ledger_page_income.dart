@@ -54,6 +54,7 @@ class _DividendMetrics extends StatelessWidget {
       caption: Text(comparison),
     );
     final strip = CntStatStrip(
+      maxItemWidth: CntStatStrip.itemMax,
       children: [
         CntMetric(
           loadingArea: SkeletonArea.ledger,
@@ -66,10 +67,9 @@ class _DividendMetrics extends StatelessWidget {
                     if (next != null)
                       'Próximo em ${next.startsWith('$year-') ? CntFormat.dateBr(next).substring(0, 5) : CntFormat.dateBr(next)}'
                     else if (summary.announcedYearBrl == 0)
-                      'Nada anunciado'
-                    else
-                      'Já anunciado',
-                    if (summary.announcedYearBrl != 0) 'fora do recebido',
+                      'Nenhum pagamento a receber',
+                    if (summary.announcedYearBrl != 0)
+                      next == null ? 'Fora do recebido' : 'fora do recebido',
                   ].join(' · '),
                 ),
         ),
@@ -100,12 +100,27 @@ class _DividendMetrics extends StatelessWidget {
         ),
       ],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: context.cntDensity.sectionGap,
-      children: [hero, strip],
+    final least = MediaQuery.textScalerOf(context).scale(_inlineWidth);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < least
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: context.cntDensity.sectionGap,
+              children: [hero, strip],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: CntSpace.x12,
+              children: [
+                Expanded(child: hero),
+                Expanded(flex: 2, child: strip),
+              ],
+            ),
     );
   }
+
+  /// Área em que o valor e a faixa cabem lado a lado, em 4 + 8.
+  static const _inlineWidth = 960.0;
 }
 
 class _MonthlyIncomeChart extends StatelessWidget {
@@ -152,7 +167,7 @@ class _MonthlyIncomeChart extends StatelessWidget {
 }
 
 extension _Income on _DividendsLedgerViewState {
-  Widget _yearAndClasses(
+  Widget _annualCard(
     BuildContext context, {
     required DividendsSummaryEntity? summary,
     required List<MonthlyDividendBarPoint> monthlyBars,
@@ -170,7 +185,7 @@ extension _Income on _DividendsLedgerViewState {
             partial: y == _today.year,
           ),
     ];
-    final yoyCard = CntSectionCard(
+    return CntSectionCard(
       loadingPlaceholder: summary == null
           ? const CntShapedSkeleton.columns(
               height: _MonthlyIncomeChart._chartSkeleton,
@@ -179,9 +194,7 @@ extension _Income on _DividendsLedgerViewState {
       title: _yoyMode == _YoyChartMode.anual
           ? 'Proventos anuais'
           : 'Comparativo mensal · $_year',
-      subtitle: _yoyMode == _YoyChartMode.anual
-          ? 'Recebido · $_compareYear e $_year'
-          : 'Recebido · $_compareYear e $_year',
+      subtitle: 'Recebido · $_compareYear e $_year',
       action: Wrap(
         spacing: CntSpace.x2,
         runSpacing: CntSpace.x2,
@@ -209,21 +222,6 @@ extension _Income on _DividendsLedgerViewState {
               currentLabel: '$_year',
               data: monthlyBars,
               isMasked: isMasked,
-            ),
-    );
-    final classes = _buildClassIncomeCard(context, summary);
-    return LayoutBuilder(
-      builder: (context, box) =>
-          box.maxWidth >= MediaQuery.textScalerOf(context).scale(1040)
-          ? CntEqualHeightRow(
-              gap: CntSpace.x6,
-              flexes: const [8, 4],
-              children: [yoyCard, classes],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: context.cntDensity.sectionGap,
-              children: [yoyCard, classes],
             ),
     );
   }

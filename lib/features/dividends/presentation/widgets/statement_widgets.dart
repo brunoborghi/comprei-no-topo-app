@@ -1,5 +1,7 @@
 import '../../domain/services/dividend_ledger_service.dart';
 
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -26,10 +28,50 @@ import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// O que ainda não foi pago tem um nome só, como quer que tenha sido gravado.
 String statementStatus(String status) {
   final trimmed = status.trim();
-  return trimmed.toLowerCase() == 'a receber' ? 'A receber' : trimmed;
+  return switch (trimmed.toLowerCase()) {
+    'a receber' || 'previsto' || 'anunciado' => 'A receber',
+    _ => trimmed,
+  };
 }
+
+/// Mesmo limite que `CntFilterBar` dá ao campo de busca.
+Widget statementSearchBox(BuildContext context, Widget field) => ConstrainedBox(
+  constraints: BoxConstraints(
+    maxWidth: MediaQuery.textScalerOf(context).scale(460),
+  ),
+  child: field,
+);
+
+/// Até seis casas, sem os zeros do fim.
+Widget statementQuantity(double value, {TextStyle? style}) => CntMaskedValue(
+  CntFormat.decimal(
+    value,
+    decimals: 6,
+  ).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r',$'), ''),
+  placeholder: '•••••',
+  style: style,
+);
+
+/// Casas que o valor unitário usa, de duas a seis.
+int _unitDecimals(double value) => CntFormat.decimal(
+  value,
+  decimals: 6,
+).split(',').last.replaceFirst(RegExp(r'0{1,4}$'), '').length;
+
+/// [decimals] alinha uma coluna. Sem ele, valem as casas do próprio valor.
+CntAmount statementUnitPrice(
+  PortfolioTransactionEntity tx, {
+  int? decimals,
+  CntAmountSize? size,
+}) => CntAmount(
+  tx.unitPrice,
+  currency: tx.currency == CurrencyCode.usd ? CntCurrency.usd : CntCurrency.brl,
+  decimals: decimals ?? _unitDecimals(tx.unitPrice ?? 0),
+  size: size,
+);
 
 String statementCount(int count, String singular, String plural) =>
     '${CntFormat.decimal(count.toDouble(), decimals: 0)} ${count == 1 ? singular : plural}';
@@ -84,9 +126,9 @@ class StatementSummary extends StatelessWidget {
       // The list groups the forecasts. They only lead when nothing else exists.
       if (forecasts > 0 && (payerOnly || settled.isEmpty))
         metric(
-          'Proventos previstos',
+          'Proventos a receber',
           expected,
-          statementCount(forecasts, 'previsão', 'previsões'),
+          statementCount(forecasts, 'pagamento', 'pagamentos'),
         ),
       for (final type in [TransactionType.compra, TransactionType.venda])
         if (loading || (!payerOnly && (counts[type] ?? 0) > 0))
@@ -96,7 +138,11 @@ class StatementSummary extends StatelessWidget {
             count(type, 'operação', 'operações'),
           ),
     ];
-    return CntStatStrip(minItemWidth: 150, children: metrics);
+    return CntStatStrip(
+      minItemWidth: 150,
+      maxItemWidth: CntStatStrip.itemMax,
+      children: metrics,
+    );
   }
 }
 
@@ -124,11 +170,14 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
     widget.onSearch(widget.controller.text.trim());
   }
 
+  /// Larguras do texto curto e das duas linhas, sem e com grupo de nome longo.
+  static const _short = 520.0, _stacked = 275.0, _stackedLong = 410.0;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-      final compact = width < 520;
+      final compact = width < _short;
       final field = CntSearchField(
         controller: widget.controller,
         hint: compact
@@ -159,8 +208,8 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
           widget.onGroup(group);
         },
       );
-      if (width < 275 ||
-          (width < 410 && (widget.group?.label.length ?? 0) > 6)) {
+      if (width < _stacked ||
+          (width < _stackedLong && (widget.group?.label.length ?? 0) > 6)) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x2,
@@ -170,7 +219,7 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
       return Row(
         spacing: CntSpace.x2,
         children: [
-          Expanded(child: field),
+          Flexible(child: statementSearchBox(context, field)),
           groups,
         ],
       );
@@ -178,7 +227,7 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
   );
 }
 
-/// Anunciados, recolhidos acima do que já aconteceu.
+/// O que falta receber, recolhido perto do que já aconteceu.
 class StatementForecasts extends StatelessWidget {
   const StatementForecasts({
     super.key,
@@ -195,7 +244,7 @@ class StatementForecasts extends StatelessWidget {
   Widget build(BuildContext context) => CntSectionCard(
     child: CntDisclosure(
       heading: true,
-      title: 'Previstos',
+      title: 'A receber',
       subtitle: statementCount(summary.forecasts, 'pagamento', 'pagamentos'),
       summary: CntAmount(summary.expected, size: CntAmountSize.body),
       // Sem mais nada na tela, recolhido pareceria uma página vazia.
@@ -239,6 +288,15 @@ class _StatementListState extends State<StatementList> {
   _Order _order = _Order.date;
   late bool _ascending = widget.soonestFirst;
   late Map<String, StatementTotals> _months = _byMonth();
+  late int _decimals = _columnDecimals();
+
+  /// Área da tabela e a das colunas de quantidade, valor unitário e observação.
+  static const _table = 800.0, _full = 1280.0;
+
+  int _columnDecimals() => widget.items.fold(
+    2,
+    (most, tx) => math.max(most, _unitDecimals(tx.unitPrice ?? 0)),
+  );
 
   static String _month(PortfolioTransactionEntity tx) =>
       tx.date.length < 7 ? tx.date : tx.date.substring(0, 7);
@@ -259,7 +317,10 @@ class _StatementListState extends State<StatementList> {
   @override
   void didUpdateWidget(StatementList old) {
     super.didUpdateWidget(old);
-    if (!identical(old.items, widget.items)) _months = _byMonth();
+    if (!identical(old.items, widget.items)) {
+      _months = _byMonth();
+      _decimals = _columnDecimals();
+    }
   }
 
   @override
@@ -297,7 +358,7 @@ class _StatementListState extends State<StatementList> {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final wide = width >= 800;
+        final wide = width >= _table, full = width >= _full;
         final date = heading(_Order.date, 'Data');
         final amount = heading(_Order.amount, 'Valor');
         final header = CntTableHeader(
@@ -309,6 +370,13 @@ class _StatementListState extends State<StatementList> {
                   const Text('Grupo'),
                   const Text('Situação'),
                   amount,
+                  extra: full
+                      ? (
+                          note: const Text('Observação'),
+                          quantity: const Text('Quantidade'),
+                          unit: const Text('Valor unitário'),
+                        )
+                      : null,
                 )
               : Row(
                   children: [
@@ -333,7 +401,11 @@ class _StatementListState extends State<StatementList> {
                 final row = CntDataRow(
                   onTap: () => widget.onOpen(tx),
                   divider: index < items.length - 1,
-                  child: StatementRecord(tx: tx, wide: wide),
+                  child: StatementRecord(
+                    tx: tx,
+                    wide: wide,
+                    unitDecimals: full ? _decimals : null,
+                  ),
                 );
                 final starts =
                     order == _Order.date &&
@@ -450,6 +522,8 @@ Widget? statementTotal(StatementTotals totals) {
         );
 }
 
+typedef _Extra = ({Widget note, Widget quantity, Widget unit});
+
 Widget _columns(
   Widget date,
   Widget asset,
@@ -457,6 +531,7 @@ Widget _columns(
   Widget group,
   Widget status,
   Widget amount, {
+  _Extra? extra,
   Widget? trailing,
 }) => Row(
   spacing: CntSpace.x3,
@@ -466,6 +541,14 @@ Widget _columns(
     Expanded(flex: 23, child: type),
     Expanded(flex: 17, child: group),
     Expanded(flex: 15, child: status),
+    if (extra != null) ...[
+      Expanded(flex: 24, child: extra.note),
+      for (final cell in [extra.quantity, extra.unit])
+        Expanded(
+          flex: 17,
+          child: Align(alignment: Alignment.centerRight, child: cell),
+        ),
+    ],
     Expanded(
       flex: 19,
       child: Align(alignment: Alignment.centerRight, child: amount),
@@ -488,7 +571,15 @@ CntBadge _statusBadge(String status) => switch (status.toLowerCase()) {
 };
 
 class StatementRecord extends StatelessWidget {
-  const StatementRecord({super.key, required this.tx, this.wide = false});
+  const StatementRecord({
+    super.key,
+    required this.tx,
+    this.wide = false,
+    this.unitDecimals,
+  });
+
+  /// Com ele, a linha larga ganha observação, quantidade e valor unitário.
+  final int? unitDecimals;
 
   final PortfolioTransactionEntity tx;
   final bool wide;
@@ -531,6 +622,9 @@ class StatementRecord extends StatelessWidget {
     );
     final color = c.assetClassColor(tx.assetClass.label);
     if (wide) {
+      final decimals = unitDecimals;
+      final none = Text(CntFormat.missing, style: caption);
+      final quantity = tx.quantity ?? 0;
       return _columns(
         Text(date, style: t.body),
         ticker.isEmpty
@@ -544,11 +638,30 @@ class StatementRecord extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: CntSpace.x1,
-          children: [type, if (showNote) observation],
+          children: [type, if (showNote && decimals == null) observation],
         ),
         Text(tx.group.label, style: t.label),
         Align(alignment: Alignment.centerLeft, child: badge),
         amount,
+        extra: decimals == null
+            ? null
+            : (
+                note: masked && note.isNotEmpty
+                    ? CntMaskedValue(note, placeholder: '•••••', style: caption)
+                    : showNote
+                    ? observation
+                    : none,
+                quantity: quantity == 0
+                    ? none
+                    : statementQuantity(quantity, style: t.body),
+                unit: (tx.unitPrice ?? 0) == 0
+                    ? none
+                    : statementUnitPrice(
+                        tx,
+                        decimals: decimals,
+                        size: CntAmountSize.body,
+                      ),
+              ),
         trailing: CntIcon(
           LucideIcons.chevronRight,
           size: CntIconSize.sm,
