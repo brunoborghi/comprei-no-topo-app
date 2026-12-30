@@ -69,7 +69,7 @@ void main() {
       expect(find.text(AppFormatters.brl(0)), findsNothing);
       expect(find.textContaining('27,50'), findsNothing);
       expect(find.text('Saldo negativo'), findsNothing);
-      expect(find.text('Previsto'), findsOneWidget);
+      expect(find.text('A receber'), findsOneWidget);
       expect(find.text('Recebido'), findsWidgets);
       expect(find.text('Sem registros neste mês'), findsOneWidget);
       expect(find.textContaining('•••••'), findsNWidgets(4));
