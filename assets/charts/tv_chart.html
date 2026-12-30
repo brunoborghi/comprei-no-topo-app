@@ -674,7 +674,7 @@
           height: host.clientHeight || window.innerHeight || 360,
           // Espaço para o ponto de chegada. Só na criação: aplicada depois, a
           // opção rolaria o gráfico para o fim.
-          timeScale: { ...options.timeScale, secondsVisible: false, ...(themed ? { rightOffsetPixels: 12 } : {}) },
+          timeScale: { ...options.timeScale, secondsVisible: false, lockVisibleTimeRangeOnResize: true, ...(themed ? { rightOffsetPixels: 12 } : {}) },
         });
 
         chart.subscribeCrosshairMove((param) => {

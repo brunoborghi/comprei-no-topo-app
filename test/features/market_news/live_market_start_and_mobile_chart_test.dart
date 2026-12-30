@@ -484,19 +484,33 @@ void main() {
       );
       expect(find.text('Brasil no exterior'), findsOneWidget);
       expect(find.text('MSCI Brazil'), findsOneWidget);
-      await tester.tap(find.text('Dow Jones Titans 20'));
+      // O bloco fica abaixo do gráfico, e a escolha volta para ele.
+      final reference = find.text('Dow Jones Titans 20');
+      await tester.ensureVisible(reference);
+      await tester.pumpAndSettle();
+      await tester.tap(reference);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(bloc.state.symbol, '^BR20');
       expect(bloc.state.timeframe, CntTvTimeframe.d5);
-      await tester.tap(find.byTooltip('Filtrar referências internacionais'));
+      await tester.pumpAndSettle();
+      final filter = find.byTooltip('Filtrar referências internacionais');
+      expect(
+        tester.getRect(find.byKey(const Key('live-market-candlestick'))).top,
+        greaterThan(0),
+      );
+      await tester.ensureVisible(filter);
+      await tester.pumpAndSettle();
+      await tester.tap(filter);
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('Setores ·'));
       await tester.pumpAndSettle();
       expect(find.text('Financeiro'), findsOneWidget);
+      expect(find.text('Consumo básico'), findsOneWidget);
+      expect(find.text('Energia'), findsNothing);
       await tester.tap(find.byTooltip('Próxima página'));
       await tester.pump();
-      expect(find.text('Consumo cíclico'), findsOneWidget);
+      expect(find.text('Energia'), findsOneWidget);
       expect(bloc.state.symbol, '^BR20');
       expect(tester.takeException(), isNull);
     },

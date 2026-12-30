@@ -176,6 +176,12 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         final inline = !widget.isMobile && box.maxWidth >= scaler.scale(580);
         final scroll =
             widget.isMobile || box.maxWidth < tiles.length * scaler.scale(184);
+        // Em área larga a telha para no limite, e a sobra fica à direita.
+        final gaps = CntSpace.x2 * (tiles.length - 1);
+        final share = math.min(
+          scaler.scale(CntStatStrip.itemMax),
+          (box.maxWidth - gaps) / tiles.length,
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -214,20 +220,11 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                 ),
               )
             else
-              // Em área larga a telha para no limite, e a sobra fica à direita.
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: CntSpace.x2,
                 children: [
-                  for (final tile in tiles)
-                    SizedBox(
-                      width: math.min(
-                        scaler.scale(CntStatStrip.itemMax),
-                        (box.maxWidth - CntSpace.x2 * (tiles.length - 1)) /
-                            tiles.length,
-                      ),
-                      child: tile,
-                    ),
+                  for (final tile in tiles) SizedBox(width: share, child: tile),
                 ],
               ),
           ],
