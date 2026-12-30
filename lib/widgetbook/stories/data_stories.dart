@@ -17,6 +17,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -1229,7 +1230,7 @@ final dataStories = <CatalogStory>[
         (
           'Linha com preço longo: o nome cede o espaço',
           const SizedBox(
-            width: 320,
+            width: CntPageScaffold.asideMin,
             child: Column(
               children: [
                 CntQuoteTile.row(
