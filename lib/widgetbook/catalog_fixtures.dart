@@ -291,7 +291,7 @@ class _CatalogSectionBody extends StatelessWidget {
       ),
       CatalogSection.fire => const CntEmptyPortfolioState(
         title: 'Sem patrimônio para projetar o FIRE',
-        message: 'Importe a carteira ou registre a primeira posição para calcular o progresso FIRE.',
+        message: 'Importe a carteira ou registre a primeira posição para calcular a independência financeira.',
       ),
       CatalogSection.ir => const CntSectionCard(
         title: 'Renda variável',

@@ -1,7 +1,7 @@
 # Capability: Visão Geral Executiva da Carteira
 
 ## Purpose
-Fornece o painel executivo completo (`visao-geral`) consolidando patrimônio, rentabilidade, dividend yield, score fundamentalista, saúde de risco, maiores altas e baixas do dia, resumo de mercado, progresso FIRE, próximos proventos e alertas disparados.
+Fornece o painel executivo completo (`visao-geral`) consolidando patrimônio, rentabilidade, dividend yield, score fundamentalista, saúde de risco, maiores altas e baixas do dia, resumo de mercado, Independência financeira, próximos proventos e alertas disparados.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ The Overview screen MUST display a summary band with market terms as labels:
 The Overview screen MUST display wealth evolution (with non-overlapping mobile X-axis labels), allocation vs class targets (distinguishing `Na meta` vs `Acima da meta`), daily movers & top positions, portfolio health (Volatility, Sharpe, Beta unified with `Risco e Metas`), market pulse & news (`pt_BR`), and FIRE progress unified with `Simulador FIRE` and `Proventos`.
 
 #### Scenario: Consistência de Beta e Meta FIRE com demais telas
-- GIVEN the user views `Saúde e Risco da Carteira` and `Progresso FIRE` on the Overview screen
+- GIVEN the user views `Saúde e Risco da Carteira` and `Independência financeira` on the Overview screen
 - WHEN the user navigates to `Risco e Metas` or `Simulador FIRE` without changing portfolio data or preferences
 - THEN the portfolio Beta vs IBOV and the FIRE target income/patrimony/progress MUST match identically across all screens.
 
@@ -122,16 +122,16 @@ Se a Visão Geral não tiver posição, a tela MUST oferecer importar, lançar o
 - **AND** não fica preso na mensagem de carregamento
 
 ### Requirement: Pulso e alocação em pt_BR
-Percentuais da alocação e do progresso FIRE na Visão Geral MUST usar vírgula decimal. A classe de produtos customizados MUST aparecer como `Outros Ativos`. Manchete do pulso MUST usar título em português quando a fonte ou o payload trouxer esse título. A UI MUST NOT inventar tradução.
+Percentuais da alocação e da Independência financeira na Visão Geral MUST usar vírgula decimal. A classe de produtos customizados MUST aparecer como `Outros Ativos`. Manchete do pulso MUST usar título em português quando a fonte ou o payload trouxer esse título. A UI MUST NOT inventar tradução.
 
 #### Scenario: Alocação com vírgula e nome vigente
-- **GIVEN** a Visão Geral com alocação e progresso FIRE
+- **GIVEN** a Visão Geral com alocação e Independência financeira
 - **WHEN** os percentuais e o nome da classe customizada renderizam
 - **THEN** o percentual usa vírgula, como `35,5%`
 - **AND** a classe aparece como `Outros Ativos`
 
 ### Requirement: Distância do topo
-O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da série e a distância entre esse nível e o valor atual, e MUST ter uma frase que descreve essa distância no rótulo de acessibilidade. A frase MUST aparecer na tela só com a preferência "Mostrar leitura dos gráficos". O cálculo MUST usar a mesma série do gráfico, sem rota nova.
+O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da série e a distância entre esse nível e o valor atual, e MUST ter uma frase que descreve essa distância no rótulo de acessibilidade. Junto do gráfico, a frase MUST aparecer na tela só com a preferência "Mostrar leitura dos gráficos". A mesma frase MUST abrir a Visão geral, como frase de abertura da página, seja qual for a preferência. O cálculo MUST usar a mesma série do gráfico, sem rota nova.
 
 #### Scenario: Carteira abaixo do topo
 - **GIVEN** uma série em que o último valor é menor que o maior valor
@@ -150,6 +150,16 @@ O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da 
 - **WHEN** o modo de privacidade está ativo
 - **THEN** o nível e a hachura permanecem
 - **AND** a frase não mostra valores em reais
+
+#### Scenario: Frase na abertura com a leitura desligada
+- **GIVEN** a preferência "Mostrar leitura dos gráficos" desligada
+- **WHEN** a Visão geral é exibida com uma série abaixo do topo
+- **THEN** a frase da distância aparece acima do patrimônio
+- **AND** não aparece de novo junto do gráfico
+
+#### Scenario: Série sem topo a medir
+- **WHEN** a série tem menos de três valores ou é plana
+- **THEN** a Visão geral não mostra frase de abertura
 
 ### Requirement: Visão geral ordenada pela lente
 A Visão geral MUST ordenar seus blocos pela visão escolhida, Técnica ou Fundamentos, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período. "Renda passiva" e "Risco" MUST ser vizinhos nas duas visões e MUST dividir a linha só quando os dois cabem inteiros, com os nomes completos dos indicadores e a ação na linha do título. Senão, MUST ficar um embaixo do outro.
@@ -340,3 +350,23 @@ A tela de Pendências MUST mostrar a falha ocupando a área da página, com a a�
 #### Scenario: Janela de 2560
 - **WHEN** a tela é exibida numa janela de 2560 px
 - **THEN** o texto de cada pendência não passa de 680 px de largura
+
+### Requirement: Distância do topo dita uma vez
+Quando a frase de abertura da Visão geral informa a distância do topo, a nota do último ponto do gráfico MUST NOT repetir o percentual. A nota dos demais pontos continua com ele.
+
+#### Scenario: Último ponto do gráfico
+- **GIVEN** a frase de abertura com a distância do topo
+- **WHEN** a pessoa vê a nota do último ponto
+- **THEN** ela diz só quanto o patrimônio está acima ou abaixo do investido
+
+### Requirement: Frase de abertura de Pendências
+Pendências MUST abrir com uma frase que conta os itens a conferir e os que se atualizam sozinhos.
+
+#### Scenario: Itens a conferir
+- **GIVEN** 2 itens a conferir e 1 em atualização automática
+- **WHEN** Pendências é exibida
+- **THEN** a frase informa os dois números
+
+#### Scenario: Nada a conferir
+- **WHEN** não há item a conferir
+- **THEN** a frase informa que não há nada a conferir

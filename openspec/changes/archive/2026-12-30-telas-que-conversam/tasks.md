@@ -84,4 +84,4 @@ Oito ondas. A 1 roda sozinha. Da 2 à 7 rodam em paralelo, cada uma num ramo e n
 - [x] 8.6 `docs/design-system/pendencias.md` com o que ficou em aberto, e o registro para a mudança da Brapi das frases de Mercado, Panorama e Explorar.
 - [x] 8.8 Aplicar as respostas de Q-02 a Q-21 (T-07 a T-26 em decisoes.md), com testes, documentação e requisitos.
 - [x] 8.9 Aplicar as respostas de Q-22 a Q-25 (T-27 a T-30): soma do Extrato e caminho do Mercado ao lado da busca, com testes. T-29 e T-30 não mudam código.
-- [ ] 8.7 Aplicar os requisitos às especificações e arquivar.
+- [x] 8.7 Aplicar os requisitos às especificações e arquivar. As tarefas 6.2 e 6.3 seguem abertas, transferidas para a mudança da Brapi.
