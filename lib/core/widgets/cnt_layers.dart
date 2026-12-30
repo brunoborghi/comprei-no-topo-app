@@ -543,6 +543,7 @@ class _PanelFrameState extends State<_PanelFrame> {
                 builder: (context, under, divider) => AnimatedOpacity(
                   opacity: under ? 1 : 0,
                   duration: CntMotion.of(context).instant,
+                  curve: under ? CntMotion.enter : CntMotion.exit,
                   child: divider,
                 ),
                 child: const CntDivider(),

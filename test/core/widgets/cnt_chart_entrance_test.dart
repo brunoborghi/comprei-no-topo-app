@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_allocation_donut_chart.dart';
@@ -127,6 +129,29 @@ final _cases = <String, _Case>{
   'CntTreemap': (chart: _treemap, width: 600, opened: _revealed),
 };
 
+/// Parte da rosca já aberta: o recorte, no círculo. Infinita quando está
+/// inteira.
+double _swept(WidgetTester tester) {
+  final clip = find
+      .descendant(
+        of: find.byType(CntAllocationDonutChart),
+        matching: find.byType(ClipPath),
+      )
+      .first;
+  final size = tester.getSize(clip);
+  final path = tester.widget<ClipPath>(clip).clipper!.getClip(size);
+  const turns = 360;
+  final center = size.center(Offset.zero);
+  final inside = [
+    for (var i = 0; i < turns; i++)
+      if (path.contains(
+        center + Offset.fromDirection((i + .5) * math.pi / 180, 10),
+      ))
+        i,
+  ].length;
+  return inside == turns ? double.infinity : inside / turns;
+}
+
 void main() {
   late PrivacyCubit privacy;
   setUp(() async => privacy = await testPrivacy());
@@ -184,6 +209,34 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
   }
+
+  testWidgets('a rosca abre uma vez, em deliberate, com a curva enter', (
+    tester,
+  ) async {
+    final total = CntMotion.regular.deliberate;
+    await show(tester, _donut(0));
+    await tester.pump();
+    expect(_swept(tester), 0);
+    await tester.pump(total ~/ 2);
+    expect(
+      _swept(tester),
+      moreOrLessEquals(CntMotion.enter.transform(.5), epsilon: .01),
+    );
+    await tester.pump(total ~/ 2);
+    expect(_swept(tester), double.infinity);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(tester.hasRunningAnimations, isFalse);
+    await show(tester, _donut(5));
+    await tester.pump();
+    expect(_swept(tester), double.infinity);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a rosca nasce pronta com movimento reduzido', (tester) async {
+    await show(tester, _donut(0), still: true);
+    expect(_swept(tester), double.infinity);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 
   testWidgets('os números do desvio estão na tela desde o primeiro quadro', (
     tester,
