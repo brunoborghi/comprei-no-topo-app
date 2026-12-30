@@ -743,9 +743,16 @@ Em nenhum outro lugar. Card, menu, título e navegação não levam alfinete.
 | Regras | Estática. Nunca atrás de número ou tabela. Fora da árvore de leitura. Um recorte por região |
 | Desempenho | Pintada uma vez, dentro de `RepaintBoundary`. Provado em [prova/prova.png](../../openspec/changes/archive/2026-12-28-ds-cume/prova/prova.png) |
 
-### CntPinChart — Mantido
+### CntPinChart — A história do nome
 
-A ilustração completa e animada da tela de entrada e das boas-vindas. Não muda de desenho nem de ritmo. Passa a ler `CntStroke`, `CntMotion` e as funções de `cnt_pin_marks.dart`, para a ilustração e os gráficos reais nunca divergirem.
+A ilustração completa e animada da tela de entrada e das boas-vindas. O ritmo não muda. O desenho fala a língua dos gráficos do app e do logotipo: a linha, o alfinete na compra, o topo antigo tracejado com o rótulo "TOPO" e o vale hachurado até a linha voltar a passar por ele. Lê `CntStroke`, `CntMotion`, `paintHatchLines` e as funções de `cnt_pin_marks.dart`, para a ilustração e os gráficos reais nunca divergirem.
+
+| | |
+|---|---|
+| Momentos | A história tem cinco momentos, em `CntPinStory.moments`: Euforia, Topo, Arrependimento, Paciência e Novo topo. Com `moments`, as réguas ficam onde um termina e o outro começa, o momento sob o cursor acende e o cursor diz a frase dele. Quem chama dá nome a eles sob a ilustração |
+| Cursor | `scrub` é a posição do cursor, de 0 a 1 da série. A tela de entrada usa o mesmo cursor na ilustração e na faixa dos momentos |
+| Fim | A área sob a linha se apaga antes do último ponto: depois dele não há linha |
+| Regras | Sem eixo, sem código, sem número. Não representa a posição de ninguém. Uma revelação só, sem laço; pronta no primeiro quadro com movimento reduzido |
 
 ### CntBrandMark — Logotipo Travessia
 

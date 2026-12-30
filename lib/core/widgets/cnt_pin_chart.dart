@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -9,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// The story behind the name, told once: the price climbs, the purchase is
 /// pinned at the very top, it falls, and with time it passes the old top.
+/// It is drawn with the marks of the app's own charts: the dashed level of the
+/// old top, labelled, and the hatched valley under it.
 ///
 /// It is an illustration for the graphite brand panel. It carries no axis, ticker
 /// or figure, and never stands for anyone's real position.
@@ -19,8 +22,12 @@ class CntPinChart extends StatefulWidget {
     this.revealDuration,
     this.pinLabel = 'Você comprou aqui',
     this.interactive = true,
-    this.endInset = 28,
+    this.endInset = defaultEndInset,
+    this.moments = false,
+    this.scrub,
   });
+
+  static const defaultEndInset = 28.0;
 
   /// Timeline owned by the caller. Without it the chart draws itself.
   final Animation<double>? reveal;
@@ -35,12 +42,20 @@ class CntPinChart extends StatefulWidget {
   /// Room kept after the last point, so its mark is not cut by the edge.
   final double endInset;
 
+  /// Rule the time by the five moments of the story, light the one under the
+  /// cursor and say its line. The caller names them under the chart.
+  final bool moments;
+
+  /// Where the cursor is, from 0 to 1 of the series. Give one to follow the
+  /// cursor from outside, or to move it.
+  final ValueNotifier<double?>? scrub;
+
   static const description =
       'Ilustração: o preço sobe, a compra é marcada no topo, o preço cai e '
       'depois supera o topo anterior.';
 
   /// Where the line ends inside a chart of [size].
-  static Offset endPoint(Size size, {double endInset = 28}) =>
+  static Offset endPoint(Size size, {double endInset = defaultEndInset}) =>
       CntPinStory.place(CntPinStory.points.last, size, endInset);
 
   @override
@@ -53,7 +68,14 @@ class _CntPinChartState extends State<CntPinChart>
     vsync: this,
     duration: widget.revealDuration ?? CntMotion.regular.story,
   );
-  final ValueNotifier<double?> _scrub = ValueNotifier<double?>(null);
+  final ValueNotifier<double?> _ownScrub = ValueNotifier<double?>(null);
+
+  ValueNotifier<double?> get _scrub => widget.scrub ?? _ownScrub;
+
+  void _point(Offset local) {
+    final width = (context.size?.width ?? 0) - widget.endInset;
+    if (width > 0) _scrub.value = (local.dx / width).clamp(0.0, 1.0);
+  }
 
   @override
   void didChangeDependencies() {
@@ -69,7 +91,7 @@ class _CntPinChartState extends State<CntPinChart>
   @override
   void dispose() {
     _own.dispose();
-    _scrub.dispose();
+    _ownScrub.dispose();
     super.dispose();
   }
 
@@ -77,10 +99,8 @@ class _CntPinChartState extends State<CntPinChart>
   Widget build(BuildContext context) {
     final c = context.cnt.graphite;
     // O desenho tem a mesma medida em toda largura, e o texto também.
-    final label = CntTheme.textStylesFor(
-      context.cnt,
-      isMobile: false,
-    ).caption.copyWith(color: c.chromeText, height: 1);
+    final styles = CntTheme.textStylesFor(context.cnt, isMobile: false);
+    final label = styles.caption.copyWith(color: c.chromeText, height: 1);
     final chart = RepaintBoundary(
       child: CustomPaint(
         size: Size.infinite,
@@ -89,7 +109,9 @@ class _CntPinChartState extends State<CntPinChart>
           scrub: _scrub,
           endInset: widget.endInset,
           pinLabel: widget.pinLabel,
+          moments: widget.moments,
           labelStyle: label,
+          levelStyle: styles.overline.copyWith(color: c.chromeMuted, height: 1),
           textScaler: MediaQuery.textScalerOf(context),
           line: c.highContrast ? c.chromeText : CntColors.dark.primary,
           // The brand panel is graphite in both themes, so the dark-theme loss
@@ -107,12 +129,12 @@ class _CntPinChartState extends State<CntPinChart>
       child: !widget.interactive
           ? IgnorePointer(child: chart)
           : MouseRegion(
-              onHover: (event) => _scrub.value = event.localPosition.dx,
+              onHover: (event) => _point(event.localPosition),
               onExit: (_) => _scrub.value = null,
               child: Listener(
                 behavior: HitTestBehavior.opaque,
-                onPointerDown: (event) => _scrub.value = event.localPosition.dx,
-                onPointerMove: (event) => _scrub.value = event.localPosition.dx,
+                onPointerDown: (event) => _point(event.localPosition),
+                onPointerMove: (event) => _point(event.localPosition),
                 child: chart,
               ),
             ),
@@ -126,7 +148,9 @@ class _PinChartPainter extends CustomPainter {
     required this.scrub,
     required this.endInset,
     required this.pinLabel,
+    required this.moments,
     required this.labelStyle,
+    required this.levelStyle,
     required this.textScaler,
     required this.line,
     required this.pin,
@@ -139,7 +163,8 @@ class _PinChartPainter extends CustomPainter {
   final ValueListenable<double?> scrub;
   final double endInset;
   final String pinLabel;
-  final TextStyle labelStyle;
+  final bool moments;
+  final TextStyle labelStyle, levelStyle;
   final TextScaler textScaler;
   final Color line, pin, guide, tagFill, tagBorder;
 
@@ -197,17 +222,31 @@ class _PinChartPainter extends CustomPainter {
     final peak = at(CntPinStory.peak);
     final drawn = CntPinStory.drawn(v);
 
-    // Time, without dates: a few quiet vertical rules.
+    final story = size.width - endInset;
+    final pointer = v < 1 ? null : scrub.value;
+    final ruled = Offset(0, CntPinStory.padTop - 8);
+
+    // Time, without dates: a few quiet vertical rules. With the moments they
+    // stand where one ends and the next begins.
     final rule = Paint()
       ..color = fadedInk(guide, CntPinMarks.rule * _span(v, 0, .2))
       ..strokeWidth = CntStroke.hairline;
-    for (var i = 1; i <= 5; i++) {
-      final x = (size.width - endInset) * i / 6;
-      canvas.drawLine(
-        Offset(x, CntPinStory.padTop - 8),
-        Offset(x, size.height),
-        rule,
+    if (moments && pointer != null) {
+      final now = CntPinStory.momentAt(pointer);
+      final last = now == CntPinStory.moments.length - 1;
+      canvas.drawRect(
+        Rect.fromLTRB(
+          CntPinStory.moments[now].from * story,
+          ruled.dy,
+          last ? size.width : CntPinStory.momentEnd(now) * story,
+          size.height,
+        ),
+        Paint()..color = fadedInk(guide, CntPinMarks.rule),
       );
+    }
+    for (var i = 1; i <= (moments ? CntPinStory.moments.length - 1 : 5); i++) {
+      final x = story * (moments ? CntPinStory.moments[i].from : i / 6);
+      canvas.drawLine(Offset(x, ruled.dy), Offset(x, size.height), rule);
     }
 
     final points = CntPinStory.points;
@@ -225,6 +264,11 @@ class _PinChartPainter extends CustomPainter {
     }
 
     if (drawn > 0) {
+      // Past the last point there is no line: the area fades out before it
+      // instead of ending in a wall.
+      final end = at(points.last).dx, fade = endInset * 3;
+      final soft = head.dx > end - fade;
+      if (soft) canvas.saveLayer(Offset.zero & size, Paint());
       canvas.drawPath(
         Path.from(path)
           ..lineTo(head.dx, size.height)
@@ -237,11 +281,63 @@ class _PinChartPainter extends CustomPainter {
             [fadedInk(line, CntOpacity.areaTop), fadedInk(line, 0)],
           ),
       );
+      if (soft) {
+        canvas
+          ..drawRect(
+            Rect.fromLTRB(end - fade, 0, size.width, size.height),
+            Paint()
+              ..blendMode = BlendMode.dstIn
+              ..shader = ui.Gradient.linear(
+                Offset(end - fade, 0),
+                Offset(end, 0),
+                [guide, fadedInk(guide, 0)],
+              ),
+          )
+          ..restore();
+      }
+    }
+
+    // The valley under the old top, hatched as far as the line has gone.
+    if (drawn > CntPinStory.peakX) {
+      final until = math.min(drawn, CntPinStory.recross);
+      final valley = Path()..moveTo(peak.dx, peak.dy);
+      for (var i = CntPinStory.peakIndex + 1; points[i].dx < until; i++) {
+        final p = at(points[i]);
+        valley.lineTo(p.dx, p.dy);
+      }
+      final end = at(Offset(until, CntPinStory.valueAt(until)));
+      paintHatchLines(
+        canvas,
+        valley
+          ..lineTo(end.dx, end.dy)
+          ..lineTo(end.dx, peak.dy)
+          ..close(),
+        fadedInk(pin, CntOpacity.hatch),
+      );
     }
 
     // The level of the old top, so the eye sees the line pass it later.
     final marked = _span(v, CntPinStory.climbEnd, CntPinStory.climbEnd + .08);
     if (marked > 0) {
+      final name = TextPainter(
+        text: TextSpan(
+          text: 'TOPO',
+          style: levelStyle.copyWith(
+            color: fadedInk(
+              levelStyle.color!,
+              _span(v, CntPinStory.climbEnd + .08, CntPinStory.fallStart),
+            ),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      // Under the level and past the valley, where nothing else is drawn.
+      if (story - name.width > at(Offset(CntPinStory.recross, 0)).dx) {
+        name.paint(canvas, Offset(story - name.width, peak.dy + 7));
+      }
+      name.dispose();
       paintTopLevel(
         canvas,
         peak.translate(10, 0),
@@ -280,12 +376,11 @@ class _PinChartPainter extends CustomPainter {
       paintEndDot(canvas, end, line);
     }
 
-    final pointer = scrub.value;
-    if (pointer == null || v < 1) return;
-    final x = (pointer / (size.width - endInset)).clamp(0.0, 1.0);
+    if (pointer == null) return;
+    final x = pointer.clamp(0.0, 1.0);
     final mark = at(Offset(x, CntPinStory.valueAt(x)));
     canvas.drawLine(
-      Offset(mark.dx, CntPinStory.padTop - 8),
+      Offset(mark.dx, ruled.dy),
       Offset(mark.dx, size.height),
       Paint()
         ..color = fadedInk(guide, .22)
@@ -293,7 +388,10 @@ class _PinChartPainter extends CustomPainter {
     );
     canvas.drawCircle(mark, 6.5, Paint()..color = fadedInk(line, .28));
     canvas.drawCircle(mark, 3.5, Paint()..color = guide);
-    _tag(canvas, size, CntPinStory.moment(x), mark, centered: true);
+    final said = moments
+        ? CntPinStory.moments[CntPinStory.momentAt(x)].line
+        : CntPinStory.moment(x);
+    if (said != null) _tag(canvas, size, said, mark, centered: true);
   }
 
   @override
@@ -302,7 +400,9 @@ class _PinChartPainter extends CustomPainter {
       scrub != old.scrub ||
       endInset != old.endInset ||
       pinLabel != old.pinLabel ||
+      moments != old.moments ||
       labelStyle != old.labelStyle ||
+      levelStyle != old.levelStyle ||
       textScaler != old.textScaler ||
       line != old.line ||
       pin != old.pin ||

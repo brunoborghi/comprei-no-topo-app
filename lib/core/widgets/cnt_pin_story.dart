@@ -17,7 +17,8 @@ abstract final class CntPinStory {
   static final List<Offset> points = [
     for (var i = 0; i <= 140; i++) Offset(i / 140, _value(i / 140)),
   ];
-  static final Offset peak = points[(peakX * 140).round()];
+  static final int peakIndex = (peakX * 140).round();
+  static final Offset peak = points[peakIndex];
 
   static double _value(double x) {
     final double base;
@@ -74,11 +75,53 @@ abstract final class CntPinStory {
     )!;
   }
 
-  static String moment(double x) => switch (x) {
-    < .26 => 'Euforia',
-    < .40 => 'Topo',
-    < .62 => 'Arrependimento',
-    < .86 => 'Paciência',
-    _ => 'Novo topo',
-  };
+  /// Os cinco momentos da história: onde cada um começa na série, o nome e a
+  /// frase do cursor. O topo não tem frase: o alfinete já fala por ele.
+  static const moments = <({double from, String name, String? line})>[
+    (from: 0, name: 'Euforia', line: 'Todo mundo está comprando'),
+    (from: .26, name: 'Topo', line: null),
+    (from: .40, name: 'Arrependimento', line: 'Dá vontade de vender tudo'),
+    (from: .62, name: 'Paciência', line: 'Quem ficou seguiu aportando'),
+    (from: .86, name: 'Novo topo', line: 'O topo antigo ficou para trás'),
+  ];
+
+  /// O momento em [x] da série.
+  static int momentAt(double x) {
+    for (var i = moments.length - 1; i > 0; i--) {
+      if (x >= moments[i].from) return i;
+    }
+    return 0;
+  }
+
+  /// Onde o momento [index] termina na série.
+  static double momentEnd(int index) =>
+      index + 1 < moments.length ? moments[index + 1].from : 1;
+
+  static String moment(double x) => moments[momentAt(x)].name;
+
+  /// Em que ponto da revelação a linha chega a [x] da série.
+  static double reached(double x) {
+    var from = 0.0, to = 1.0;
+    for (var i = 0; i < 24; i++) {
+      final mid = (from + to) / 2;
+      if (drawn(mid) < x) {
+        from = mid;
+      } else {
+        to = mid;
+      }
+    }
+    return to;
+  }
+
+  /// Onde a linha volta a passar pelo topo antigo: o fim do vale.
+  static final double recross = () {
+    final from = (troughX * (points.length - 1)).round();
+    for (var i = from; i < points.length; i++) {
+      if (points[i].dy < peak.dy) continue;
+      final before = points[i - 1];
+      final t = (peak.dy - before.dy) / (points[i].dy - before.dy);
+      return ui.lerpDouble(before.dx, points[i].dx, t)!;
+    }
+    return 1.0;
+  }();
 }

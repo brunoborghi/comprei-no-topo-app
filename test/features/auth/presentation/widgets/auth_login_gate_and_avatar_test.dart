@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,7 +140,7 @@ void main() {
       },
     );
 
-    testWidgets('renders Fintech Showcase login in desktop split layout', (
+    testWidgets('renders Fintech Showcase login as one scene on desktop', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -269,13 +270,74 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 2900));
       expect(tester.binding.transientCallbackCount, 0);
-      for (final feature in [
+      // Cada momento da história diz o que o app faz naquela hora.
+      for (final text in [
+        'Euforia',
         'Mercado ao vivo',
-        'Diagrama do Cerrado',
-        'Proventos e IA',
+        'Topo',
+        'Meus ativos',
+        'Arrependimento',
+        'Risco e metas',
+        'Paciência',
+        'Proventos',
+        'Novo topo',
+        'Travessia',
       ]) {
-        expect(find.text(feature), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
       }
+    });
+
+    testWidgets('passar por um momento destaca o momento e apaga os outros', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final state = AuthState(
+        status: AuthStatus.guest,
+        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+      );
+      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          BlocProvider<AuthBloc>.value(
+            value: authBloc,
+            child: const AuthLoginGate(child: Text('Workspace')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      double shown(String text) => tester
+          .widgetList<Opacity>(
+            find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
+          )
+          .map((opacity) => opacity.opacity)
+          .reduce((a, b) => a * b);
+      expect(shown('Proventos'), 1);
+      expect(shown('Mercado ao vivo'), 1);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Proventos')));
+      await tester.pump();
+      expect(shown('Proventos'), 1);
+      expect(shown('Mercado ao vivo'), CntOpacity.dimmed);
+
+      // No gráfico o cursor é o mesmo: o momento sob ele continua aceso.
+      final chart = tester.getRect(find.byType(CntPinChart));
+      await mouse.moveTo(chart.centerLeft + const Offset(40, 0));
+      await tester.pump();
+      expect(shown('Mercado ao vivo'), 1);
+      expect(shown('Proventos'), CntOpacity.dimmed);
+
+      await mouse.moveTo(const Offset(700, 20));
+      await tester.pump();
+      expect(shown('Proventos'), 1);
+      expect(shown('Mercado ao vivo'), 1);
     });
 
     testWidgets('movimento reduzido mostra o login pronto, sem animar', (

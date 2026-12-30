@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
 import 'package:flutter/rendering.dart';
@@ -95,11 +96,25 @@ void main() {
         expect(action.top, greaterThan(chart.bottom));
         return;
       }
-      // M-11: a coluna de acesso para em 560 e o resto é da marca.
-      expect(chart.right, width - 560);
+      // A história vai de ponta a ponta, e o acesso fica acima dela, à
+      // direita, na margem da página.
+      expect(chart.right, width);
+      expect(action.bottom, lessThan(chart.top));
       final card = tester.getRect(find.byType(CntCardSurface));
       expect(card.width, 400);
-      expect(card.center.dx, closeTo(width - 280, 1));
+      expect(card.right, width - CntSpace.x12);
+      // Os cinco momentos ficam sob a ilustração, na largura de cada um.
+      final strip = tester.getRect(find.text('Novo topo'));
+      expect(strip.top, greaterThanOrEqualTo(chart.bottom));
+      expect(
+        strip.left,
+        closeTo(
+          CntPinStory.moments.last.from *
+                  (width - CntPinChart.defaultEndInset) +
+              CntSpace.x3,
+          1,
+        ),
+      );
     });
   }
 }
