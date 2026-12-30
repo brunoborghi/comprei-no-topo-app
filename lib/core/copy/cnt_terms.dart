@@ -28,7 +28,7 @@ enum CntTerm {
     help: 'O maior saldo que a carteira já teve no fechamento de um dia. Aportes e retiradas contam.',
   ),
   distanciaDoPico(
-    label: 'Do topo',
+    label: 'Distância do topo',
     shortLabel: 'Do topo',
     technical: 'Distância do maior patrimônio',
     help: 'Quanto o saldo de hoje está abaixo do maior que a carteira já teve. É medido pelo saldo, e não pela rentabilidade: um aporte aproxima do topo e uma retirada afasta.',
@@ -91,7 +91,7 @@ enum CntTerm {
     label: 'Queda máxima',
     shortLabel: 'Queda máxima',
     technical: 'Drawdown máximo',
-    help: 'A maior perda entre um ponto alto e o ponto mais baixo que veio depois, pela rentabilidade de cada dia. Aportes e retiradas não contam como alta nem como queda.',
+    help: 'A maior perda desde um topo até o ponto mais baixo que veio depois, pela rentabilidade de cada dia. Aportes e retiradas não contam como alta nem como queda.',
   ),
   quedaMaximaMensal(
     label: 'Queda máxima',
@@ -251,6 +251,18 @@ enum CntTerm {
     technical: 'Cotas para comprar mais uma por mês, número mágico',
     help: 'Quantas cotas geram proventos suficientes para comprar outra todo mês, ao preço e ao rendimento atuais. Nada é reinvestido automaticamente.',
     calculation: '1.200 ÷ dividend yield, em porcento, arredondado para cima. Com 12% ao ano, são 100 cotas.',
+  ),
+  mediaMensal(
+    label: 'Média mensal',
+    shortLabel: 'Média mensal',
+    technical: 'Renda mensal média',
+    help: 'Quanto você recebeu de proventos por mês, em média. O período da conta aparece junto do valor.',
+  ),
+  independenciaFinanceira(
+    label: 'Independência financeira',
+    shortLabel: 'Independência',
+    technical: 'FIRE',
+    help: 'Quando a carteira paga a renda mensal que você definiu como meta. O progresso compara o patrimônio de hoje com o necessário para isso.',
   );
 
   const CntTerm({

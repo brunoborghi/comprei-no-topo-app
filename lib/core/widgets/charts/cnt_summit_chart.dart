@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -324,7 +325,7 @@ class CntSummitMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CntMetric(
-    label: 'Distância do topo',
+    label: CntTerm.distanciaDoPico.label,
     loadingArea: loadingArea,
     value: loading
         ? null
