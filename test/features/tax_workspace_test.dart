@@ -369,7 +369,7 @@ void main() {
       await tap(find.text('Continuar editando'));
       await tap(find.text('Salvar e recalcular'));
       expect(find.text('Ajustes salvos e cálculo atualizado.'), findsOneWidget);
-      await tap(find.text('Revisar Jan'));
+      await tap(find.text('Revisar jan'));
       expect(find.text('Ver ano inteiro'), findsOneWidget);
       await tap(find.text('Simular um mês'));
       for (final (i, value) in ['200', '100', '0', '0'].indexed) {
@@ -399,8 +399,21 @@ void main() {
       await privacy.setMasked(true);
       await tester.pumpAndSettle();
       expect(find.text('Conferir dados'), findsNothing);
-      expect(find.text('Gerar PDF'), findsNothing);
-      expect(find.text('Copiar textos'), findsNothing);
+      expect(find.text('Mostrar valores'), findsNWidgets(2));
+      // A estrutura fica, e o que edita, copia ou gera arquivo não responde.
+      for (final label in ['Gerar PDF', 'Copiar textos', 'Ajustes fiscais']) {
+        expect(
+          tester
+              .widget<CntButton>(find.widgetWithText(CntButton, label))
+              .onPressed,
+          isNull,
+          reason: label,
+        );
+      }
+      expect(
+        find.textContaining(RegExp(r'R\$[  ]?\d'), findRichText: true),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     });
   }

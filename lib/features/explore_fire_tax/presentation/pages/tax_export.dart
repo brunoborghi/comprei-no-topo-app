@@ -16,7 +16,9 @@ class _ExportGuide extends StatelessWidget {
 
   /// Nulo quando não há registros para resumir.
   final VoidCallback? generate;
-  final VoidCallback copyTexts;
+
+  /// Nulo com valores ocultos ou consulta em andamento.
+  final VoidCallback? copyTexts;
 
   @override
   Widget build(BuildContext context) {
@@ -34,54 +36,66 @@ class _ExportGuide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x4,
         children: [
-          CntReadingWidth(
-            child: Text(
-              'O PDF reúne os valores do ano por ficha da declaração, os textos para copiar, o cálculo de cada mês e o que falta conferir. Tudo vem do extrato e dos ajustes fiscais da carteira.',
-              style: t.body,
-            ),
+          CntFlowGrid(
+            // Cada lado para na largura de leitura. Só dividem a linha quando
+            // cabem os dois.
+            minItemWidth: CntSize.readingMax,
+            rowGap: CntSpace.x4,
+            children: [
+              CntReadingWidth(
+                child: Text(
+                  'O PDF reúne os valores do ano por ficha da declaração, os textos para copiar, o cálculo de cada mês e o que falta conferir. Tudo vem do extrato e dos ajustes fiscais da carteira.',
+                  style: t.body,
+                ),
+              ),
+              if (periods.isNotEmpty)
+                CntReadingWidth(
+                  child: CntKeyValueList(
+                    children: [
+                      CntKeyValue(
+                        label: 'Bens e direitos',
+                        value: Text(
+                          '${CntFormat.plural(holdings.length, 'ativo', 'ativos')} com histórico em bolsa',
+                        ),
+                      ),
+                      CntKeyValue(
+                        label: 'Meses calculados',
+                        value: Text('${periods.length}'),
+                      ),
+                      if (months.isNotEmpty)
+                        CntKeyValue(
+                          label: 'Meses com alertas',
+                          value: Text(
+                            months
+                                .map((p) => _shortMonth(p['month'] as int))
+                                .join(' · '),
+                          ),
+                        ),
+                      if (pending.isNotEmpty)
+                        CntKeyValue(
+                          label: 'Meses sem fechamento',
+                          value: Text('${pending.length}'),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
           ),
           if (periods.isEmpty)
-            const CntNotice(
-              type: CntNoticeType.info,
-              size: CntNoticeSize.sm,
-              message: 'Este ano tem apenas a conferência de registros. O cálculo do imposto está disponível em 2025 e 2026.',
-            )
-          else
-            CntReadingWidth(
-              child: CntKeyValueList(
-                children: [
-                  CntKeyValue(
-                    label: 'Bens e direitos',
-                    value: Text(
-                      '${CntFormat.plural(holdings.length, 'ativo', 'ativos')} com histórico em bolsa',
-                    ),
-                  ),
-                  CntKeyValue(
-                    label: 'Meses calculados',
-                    value: Text('${periods.length}'),
-                  ),
-                  if (months.isNotEmpty)
-                    CntKeyValue(
-                      label: 'Meses com alertas',
-                      value: Text(
-                        months
-                            .map((p) => _months[(p['month'] as int) - 1])
-                            .join(' · '),
-                      ),
-                    ),
-                  if (pending.isNotEmpty)
-                    CntKeyValue(
-                      label: 'Meses sem fechamento',
-                      value: Text('${pending.length}'),
-                    ),
-                ],
+            const CntReadingWidth(
+              child: CntNotice(
+                type: CntNoticeType.info,
+                size: CntNoticeSize.sm,
+                message: 'Este ano tem apenas a conferência de registros. O cálculo do imposto está disponível em 2025 e 2026.',
               ),
             ),
           if (initial)
-            const CntNotice(
-              type: CntNoticeType.warning,
-              size: CntNoticeSize.sm,
-              message: 'Confirme os prejuízos iniciais na última declaração. O cálculo usa zero onde não há saldo informado.',
+            const CntReadingWidth(
+              child: CntNotice(
+                type: CntNoticeType.warning,
+                size: CntNoticeSize.sm,
+                message: 'Confirme os prejuízos iniciais na última declaração. O cálculo usa zero onde não há saldo informado.',
+              ),
             ),
           CntReadingWidth(
             child: Text(

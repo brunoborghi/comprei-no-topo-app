@@ -5,6 +5,16 @@ import 'tax_data.dart';
 
 typedef _Key = (String, String, String);
 
+/// A regra que falhou e onde se corrige. A mensagem é a do formulário inteiro e
+/// [fix] é a do campo.
+class TaxFieldError extends FormatException {
+  const TaxFieldError(super.message, this.record, this.field, this.fix);
+
+  /// O registro do rascunho que guarda [field].
+  final Object record;
+  final String field, fix;
+}
+
 /// User-entered documentary values are transient. Never prefill a fiscal value
 /// from a portfolio quote or assume a blank field means zero.
 class TaxDraft {
@@ -67,15 +77,38 @@ class TaxDraft {
     return num.parse(value.replaceAll('.', '').replaceAll(',', '.'));
   }
 
+  static const amountFix =
+      'Use só números, com vírgula e até duas casas, como 1.234,56.';
+  static const unitsFix =
+      'Use só números, com vírgula e até oito casas, como 10,5.';
+
+  /// [number] do que está em [field], com o campo no erro.
+  static num? read(
+    Map<String, Object?> record,
+    String field, {
+    bool units = false,
+  }) {
+    try {
+      return number(record[field]?.toString() ?? '', units: units);
+    } on FormatException catch (e) {
+      throw TaxFieldError(
+        e.message,
+        record,
+        field,
+        units ? unitsFix : amountFix,
+      );
+    }
+  }
+
+  static bool isUnits(String field) => field.toLowerCase().endsWith('units');
+  static bool isAmount(String field) => field.endsWith('Brl');
+
   static TaxData _values(TaxData record) {
     return {
       for (final e in record.entries)
         if (!e.key.startsWith('_'))
-          e.key: e.key.endsWith('Brl') || e.key.toLowerCase().endsWith('units')
-              ? number(
-                  e.value?.toString() ?? '',
-                  units: e.key.toLowerCase().endsWith('units'),
-                )
+          e.key: isAmount(e.key) || isUnits(e.key)
+              ? read(record, e.key, units: isUnits(e.key))
               : e.value is String
               ? (e.value as String).trim()
               : e.value,
@@ -84,12 +117,20 @@ class TaxDraft {
 
   Uint8List encode() {
     if (!resident) {
-      throw const FormatException(
+      throw TaxFieldError(
+        'Confirme a residência fiscal no Brasil para usar este formulário.',
+        this,
+        'resident',
         'Confirme a residência fiscal no Brasil para usar este formulário.',
       );
     }
     if (included == 0) {
-      throw const FormatException('Inclua pelo menos um informe.');
+      throw TaxFieldError(
+        'Inclua pelo menos um informe.',
+        this,
+        'included',
+        'Inclua pelo menos um informe.',
+      );
     }
     final statements = <TaxData>[],
         entries = <TaxData>[],
@@ -99,16 +140,22 @@ class TaxDraft {
       final record = _values(folder.statement);
       final id = record['id'] as String? ?? '';
       if (id.isEmpty || !ids.add(id)) {
-        throw FormatException(
+        throw TaxFieldError(
           '${folder.name} · Identifique cada informe com um código único.',
+          folder.statement,
+          'id',
+          'Use um código que não se repita em outro informe.',
         );
       }
       statements.add(record);
       for (final entry in folder.entries.where((e) => e['_included'] == true)) {
         final time = entry['_time']?.toString().trim() ?? '';
         if (!RegExp(r'^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$').hasMatch(time)) {
-          throw FormatException(
+          throw TaxFieldError(
             '${folder.ticker} · Informe a hora de ${entry["day"]} em HH:mm.',
+            entry,
+            '_time',
+            'Informe a hora em HH:mm, como 14:30.',
           );
         }
         entries.add({
@@ -118,10 +165,16 @@ class TaxDraft {
         });
       }
       for (final credit in folder.credits) {
-        if ((credit['document'] ?? '').toString().trim().isEmpty ||
-            credit['mode'] == null) {
-          throw FormatException(
+        final unnamed = (credit['document'] ?? '').toString().trim().isEmpty;
+        if (unnamed || credit['mode'] == null) {
+          throw TaxFieldError(
             '${folder.ticker} · Preencha a referência e a modalidade do controle mensal.',
+            credit,
+            // Na ordem da tela.
+            credit['mode'] == null ? 'mode' : 'document',
+            credit['mode'] == null
+                ? 'Escolha a modalidade.'
+                : 'Informe o comprovante ou o documento.',
           );
         }
         adjustments.add({..._values(credit), 'statement': id});
