@@ -6404,7 +6404,8 @@
     "FundamentalsSyncResponse": {
       "required": [
         "total",
-        "missing"
+        "missing",
+        "disabled"
       ],
       "type": "object",
       "properties": {
@@ -6423,6 +6424,12 @@
             "string"
           ],
           "format": "int32"
+        },
+        "disabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -7920,6 +7927,47 @@
               "string"
             ],
             "format": "int32"
+          }
+        },
+        "estimatedMonths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ManagementInstrumentMonth"
+          }
+        }
+      }
+    },
+    "ManagementInstrumentMonth": {
+      "required": [
+        "month",
+        "returnPct",
+        "quality",
+        "reason",
+        "estimates"
+      ],
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string"
+        },
+        "returnPct": {
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+          "type": [
+            "number",
+            "string"
+          ],
+          "format": "double"
+        },
+        "quality": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "estimates": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       }
@@ -10915,6 +10963,15 @@
             "null",
             "string"
           ]
+        },
+        "estimatedN": {
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": [
+            "null",
+            "integer",
+            "string"
+          ],
+          "format": "int32"
         },
         "neutralEstimate": {
           "type": [

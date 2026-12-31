@@ -131,9 +131,11 @@ MonthlyResults? monthlyResults(
 }
 
 /// "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026."
+/// [note] é a ressalva da conta, como "Inclui 5 meses estimados".
 CntReadout returnsTableReadout(
-  Iterable<({int year, int month, double? pct})> months,
-) {
+  Iterable<({int year, int month, double? pct})> months, {
+  String? note,
+}) {
   final results = monthlyResults(months);
   if (results == null) return const CntReadout.notice('Ainda sem mês fechado.');
   final gains = results.gains;
@@ -142,7 +144,8 @@ CntReadout returnsTableReadout(
       '${gains > 1 ? 'positivos' : 'positivo'}';
   return CntReadout(
     '$lead. Pior mês: ${results.worst}, em '
-    '${_monthName(results.worstMonth)} de ${results.worstYear}.',
+    '${_monthName(results.worstMonth)} de ${results.worstYear}.'
+    '${note == null ? '' : ' $note.'}',
     strong: lead,
   );
 }

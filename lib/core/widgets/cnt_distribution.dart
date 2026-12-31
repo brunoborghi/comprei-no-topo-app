@@ -87,7 +87,7 @@ class CntDistribution extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x4,
           children: [
-            if (half != null) CntStatStrip(children: [_middle(half)]),
+            if (half != null) CntStatStrip(children: [_middle(half, closed)]),
             ?CntReadoutText.optional(context, readout),
             _board(context, box.maxWidth, closed, readout),
           ],
@@ -96,7 +96,11 @@ class CntDistribution extends StatelessWidget {
     ),
   );
 
-  static CntMetric _middle(({String low, String high}) half) {
+  static CntMetric _middle(
+    ({String low, String high}) half,
+    List<CntMonthReturn> closed,
+  ) {
+    final note = estimatedNote(estimatedCount(closed));
     final (:low, :high) = half;
     final text = low == high ? low : '$low a $high';
     return CntMetric(
@@ -105,6 +109,7 @@ class CntDistribution extends StatelessWidget {
         text,
         semanticsLabel: text.replaceAll(CntFormat.minus, 'menos '),
       ),
+      caption: note == null ? null : Text(note),
     );
   }
 

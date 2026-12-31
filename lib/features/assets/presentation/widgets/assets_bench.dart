@@ -506,10 +506,21 @@ class _AssetsBenchState extends State<AssetsBench> {
         cell: (_, row) => text(below, row),
         spoken: (row) => said(below, row),
       ),
-      BenchColumn.volatility => rate(
+      BenchColumn.volatility => build(
         width: 96,
-        decimals: 1,
         help: CntTerm.oscilacao.help,
+        cell: (_, row) => text(
+          (value) =>
+              '${row.estimatedVolatility ? 'est. ' : ''}'
+              '${_percent(value, decimals: 1)}',
+          row,
+        ),
+        spoken: (row) => said(
+          (value) =>
+              '${_percent(value, decimals: 1)}'
+              '${row.estimatedVolatility ? ', estimada' : ''}',
+          row,
+        ),
       ),
       BenchColumn.yield => rate(bar: true, help: CntTerm.rendimento12m.help),
       BenchColumn.priceEarnings => multiple(CntTerm.precoLucro, 64, 1),

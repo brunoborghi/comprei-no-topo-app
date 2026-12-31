@@ -164,6 +164,86 @@ void main() {
       expect(positionMonths(null, 'ITUB4'), isEmpty);
     });
 
+    test('o confirmado vale; sem ele, o estimado com o motivo; sem os dois, '
+        'nada', () {
+      ReturnPoint point(String month, double? pct) => ReturnPoint(
+        returnPct: pct,
+        gap: pct == null ? 'income_coverage' : null,
+        input: ReturnInput(month: month, cdiPct: 1),
+      );
+      EstimatedMonth estimate(String month, double pct) => EstimatedMonth(
+        month: month,
+        returnPct: pct,
+        reason: 'income_coverage',
+      );
+      final report = ReturnReport(
+        through: '2026-07-10',
+        management: const ManagementReport.empty(),
+        legacy: false,
+        instruments: [
+          ReturnSeries(
+            key: 'ITUB4',
+            points: [
+              point('2026-04', 2),
+              point('2026-05', null),
+              point('2026-06', null),
+              point('2026-07', null),
+            ],
+          ),
+        ],
+        instrumentReturns: [
+          InstrumentReturn(
+            key: 'ITUB4',
+            estimatedMonths: [
+              // A série confirmada tem abril: a estimativa não o troca.
+              estimate('2026-04', 9),
+              estimate('2026-05', -3),
+              estimate('2026-07', 1),
+            ],
+          ),
+          InstrumentReturn(
+            key: 'VALE3',
+            estimatedMonths: [estimate('2026-06', 5)],
+          ),
+        ],
+      );
+      final months = positionMonths(report, 'itub4');
+      expect([for (final m in months) m.pct], [2, -3, null, 1]);
+      expect(
+        [for (final m in months) m.estimate],
+        [
+          null,
+          'Proventos pendentes de revisão',
+          null,
+          'Proventos pendentes de revisão',
+        ],
+      );
+      expect([for (final m in months) m.cdiPct], everyElement(1));
+      expect(months.last.open, isTrue);
+      // O mês em andamento não entra na conta.
+      expect(estimatedCount(months), 1);
+      final other = positionMonths(report, 'VALE3').single;
+      expect((other.month, other.pct, other.estimated), (6, 5, true));
+    });
+
+    test('janela e pior queda contam os estimados que usam', () {
+      final months = [
+        month(1, 10),
+        const CntMonthReturn(
+          year: 2025,
+          month: 2,
+          pct: -5,
+          cdiPct: 1,
+          estimate: 'x',
+        ),
+        month(3, 2),
+      ];
+      final windows = positionWindows(months);
+      expect([for (final w in windows) w.estimated], [0, 1, 0, 0, 0]);
+      expect(windows[1].pct, closeTo(6.59, 1e-9));
+      expect(returnHighWater(months).estimated, 1);
+    });
+
     test('janelas em meses fechados, com o CDI e a bolsa dos mesmos', () {
       final windows = positionWindows(
         [month(1, 10), month(2, 10), month(3, -5), month(4, 50, open: true)],
@@ -195,7 +275,7 @@ void main() {
     });
 
     test('a pior queda é do retorno, na sequência sem lacuna', () {
-      final (:water, :months) = returnHighWater([
+      final (:water, :months, :estimated) = returnHighWater([
         month(1, -90),
         month(2, null),
         month(3, 10),
@@ -204,6 +284,7 @@ void main() {
         month(6, -50, open: true),
       ]);
       expect(months, 3);
+      expect(estimated, 0);
       expect(water!.worst, closeTo(20, 1e-9));
       expect(returnHighWater([month(1, 1)]).water, isNull);
     });

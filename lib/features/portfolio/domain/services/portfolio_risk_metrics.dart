@@ -35,6 +35,7 @@ final class PortfolioRiskMetrics {
     return '$source$sample';
   }
 
+  /// O selo vem com o valor. Sem ele, vale só o que falta.
   static String sampleCaption(RiskMetric? metric) {
     final n = metric?.n ?? 0;
     return switch (metric?.reason) {
@@ -42,9 +43,18 @@ final class PortfolioRiskMetrics {
       'constant_series' ||
       'constant_excess' => 'Resultado sem variação no período',
       _ when metric?.value == null => 'Precisa de 12 meses. Há $n',
-      _ => '$n meses em comum',
+      _ => '${metric?.estimate == null ? '' : 'Estimado · '}$n meses em comum',
     };
   }
+
+  /// "5 de 14 meses estimados". Nulo quando a API não diz quantos.
+  static String? estimatedMonths(RiskMetric? metric) =>
+      switch (metric?.estimatedN) {
+        final count? when count > 0 =>
+          '$count de ${metric?.n ?? count} meses '
+              '${count == 1 ? 'estimado' : 'estimados'}',
+        _ => null,
+      };
 
   /// Same bands wherever the diversification is shown.
   static String diversification(double hhi) => hhi <= 0

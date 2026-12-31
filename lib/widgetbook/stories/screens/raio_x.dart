@@ -46,6 +46,7 @@ const raioXScreens = <ScreenStory>[
   ScreenStory('Raio-X', [
     ScreenState('Fundamentos', _business),
     ScreenState('Técnica', _price),
+    ScreenState('Técnica, com meses estimados', _estimated),
     ScreenState('Fundo imobiliário', _fund),
     ScreenState('Indicador divergente e retido', _checked),
     ScreenState('Falha só nos indicadores', _unmeasured),
@@ -67,6 +68,11 @@ Widget _business(BuildContext _) =>
     const RaioXPreview(key: ValueKey('fundamentos'));
 Widget _price(BuildContext _) =>
     const RaioXPreview(key: ValueKey('tecnica'), lens: CntLens.price);
+Widget _estimated(BuildContext _) => const RaioXPreview(
+  key: ValueKey('estimados'),
+  lens: CntLens.price,
+  estimated: true,
+);
 Widget _fund(BuildContext _) =>
     const RaioXPreview(key: ValueKey('fundo'), kind: RaioXPreviewKind.fund);
 Widget _checked(BuildContext _) =>
@@ -153,6 +159,7 @@ class RaioXPreview extends StatefulWidget {
     this.checked = false,
     this.lens = CntLens.business,
     this.offline = false,
+    this.estimated = false,
   });
 
   final RaioXPreviewKind kind;
@@ -166,13 +173,16 @@ class RaioXPreview extends StatefulWidget {
   final CntLens lens;
   final bool offline;
 
+  /// Um em cada três meses tem só o retorno estimado, e o risco os usa.
+  final bool estimated;
+
   @override
   State<RaioXPreview> createState() => _RaioXPreviewState();
 }
 
 class _RaioXPreviewState extends State<RaioXPreview> {
   late final _asset = _assetOf(widget.kind);
-  late final _portfolio = _Portfolio(_asset);
+  late final _portfolio = _Portfolio(_asset, estimated: widget.estimated);
   late final _lens = LensCubit(_Lens(widget.lens));
 
   @override
@@ -262,7 +272,8 @@ class _Lens implements DevicePreferences {
 }
 
 class _Portfolio extends Cubit<PortfolioState> implements PortfolioBloc {
-  _Portfolio(PortfolioAssetEntity asset) : super(_stateOf(asset));
+  _Portfolio(PortfolioAssetEntity asset, {bool estimated = false})
+    : super(_stateOf(asset, estimated: estimated));
 
   @override
   Object? noSuchMethod(Invocation invocation) => null;
@@ -559,7 +570,7 @@ PortfolioTransactionEntity _tx(
   updatedAt: at,
 );
 
-PortfolioState _stateOf(PortfolioAssetEntity asset) {
+PortfolioState _stateOf(PortfolioAssetEntity asset, {bool estimated = false}) {
   final ticker = asset.ticker;
   final listed = asset.effectiveDisplayProfile.hasDividends;
   final owned = listed && asset.quantity > 0;
@@ -579,14 +590,27 @@ PortfolioState _stateOf(PortfolioAssetEntity asset) {
       for (final months in const [12, 9, 6, 2])
         _tx(ticker, _back(months, 20), TransactionType.dividendo, 400, .32),
   ];
+  final estimates = <EstimatedMonth>[];
   ReturnPoint month(int back) {
     final start = _back(back, 1);
     final end = DateTime.utc(start.year, start.month + 1, 0);
     final at = end.isAfter(_today) ? _today : end;
     final held = buys.where((tx) => !tx.parsedDate!.isAfter(at));
     final from = _quote(ticker, start), to = _quote(ticker, at);
+    final pct = (to / from - 1) * 100, known = !estimated || back % 3 != 0;
+    if (!known) {
+      estimates.add(
+        EstimatedMonth(
+          month: _day(start).substring(0, 7),
+          returnPct: pct,
+          reason: 'income_coverage',
+          estimates: const ['known_payments_only'],
+        ),
+      );
+    }
     return ReturnPoint(
-      returnPct: (to / from - 1) * 100,
+      returnPct: known ? pct : null,
+      gap: known ? null : 'income_coverage',
       input: ReturnInput(
         month: _day(start).substring(0, 7),
         balance: held.fold(0.0, (sum, tx) => sum + tx.quantity!) * to,
@@ -595,6 +619,16 @@ PortfolioState _stateOf(PortfolioAssetEntity asset) {
       ),
     );
   }
+
+  final points = [for (var back = 17; back >= 0; back--) month(back)];
+  RiskMetric risk(double value) => estimated
+      ? RiskMetric(
+          value: value,
+          n: 16,
+          estimate: 'estimated_months',
+          estimatedN: 5,
+        )
+      : RiskMetric(value: value, n: 16);
 
   return PortfolioState(
     ownerId: 'catalog',
@@ -609,11 +643,11 @@ PortfolioState _stateOf(PortfolioAssetEntity asset) {
           : ReturnReport(
               through: _day(_today),
               instruments: [
-                ReturnSeries(
-                  scope: 'instrument',
-                  key: ticker,
-                  points: [for (var back = 17; back >= 0; back--) month(back)],
-                ),
+                ReturnSeries(scope: 'instrument', key: ticker, points: points),
+              ],
+              instrumentReturns: [
+                if (estimated)
+                  InstrumentReturn(key: ticker, estimatedMonths: estimates),
               ],
               management: const ManagementReport.empty(),
               legacy: false,
@@ -622,9 +656,9 @@ PortfolioState _stateOf(PortfolioAssetEntity asset) {
                   RiskRow(
                     scope: 'instrument',
                     key: ticker,
-                    volatility: const RiskMetric(value: 22.4, n: 16),
-                    beta: const RiskMetric(value: .82, n: 16),
-                    sharpe: const RiskMetric(value: .6, n: 16),
+                    volatility: risk(22.4),
+                    beta: risk(.82),
+                    sharpe: risk(.6),
                   ),
                 ],
               ),

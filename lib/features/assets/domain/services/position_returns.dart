@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
@@ -5,23 +6,43 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_hi
 
 /// Os retornos mensais de uma posição, do relatório do servidor. Vazia quando
 /// ele não acompanha o ativo. O mês em que o relatório para no meio é o em
-/// andamento.
+/// andamento. O mês sem retorno confirmado usa o estimado pelo servidor, com o
+/// motivo; sem os dois, fica sem dado.
 List<CntMonthReturn> positionMonths(ReturnReport? report, String ticker) {
   final key = ticker.trim().toUpperCase();
   final series = report?.instruments
       .where((series) => series.key?.trim().toUpperCase() == key)
       .firstOrNull;
-  return [
+  final estimates = {
+    for (final summary
+        in report?.instrumentReturns ?? const <InstrumentReturn>[])
+      if (summary.key == key)
+        for (final month in summary.estimatedMonths) month.month: month,
+  };
+  CntMonthReturn? read(String month, [ReturnPoint? point]) {
+    final date = WealthHistory.closing(month, report!.through);
+    if (date == null) return null;
+    final confirmed = point?.returnPct;
+    final estimate = confirmed == null ? estimates[month] : null;
+    return CntMonthReturn(
+      year: date.year,
+      month: date.month,
+      pct: confirmed ?? estimate?.returnPct,
+      cdiPct: point?.input.cdiPct,
+      open: date.day < DateTime(date.year, date.month + 1, 0).day,
+      estimate: estimate == null
+          ? null
+          : returnReasonLabel(estimate.reason ?? ''),
+    );
+  }
+
+  final points = {
     for (final point in series?.points ?? const <ReturnPoint>[])
-      if (point.input.month case final month?)
-        if (WealthHistory.closing(month, report!.through) case final date?)
-          CntMonthReturn(
-            year: date.year,
-            month: date.month,
-            pct: point.returnPct,
-            cdiPct: point.input.cdiPct,
-            open: date.day < DateTime(date.year, date.month + 1, 0).day,
-          ),
+      ?point.input.month: point,
+  };
+  return [
+    for (final month in {...points.keys, ...estimates.keys})
+      ?read(month, points[month]),
   ]..sort((a, b) => _order(a).compareTo(_order(b)));
 }
 
@@ -29,11 +50,13 @@ int _order(CntMonthReturn month) => month.year * 12 + month.month;
 
 /// Uma janela de meses fechados. [months] nulo é desde a primeira compra.
 /// Percentuais nulos quando a janela não está completa, e [gap] diz por quê.
+/// [estimated] conta os meses estimados que entram nela.
 typedef PositionWindow = ({
   int? months,
   double? pct,
   double? cdiPct,
   double? ibovPct,
+  int estimated,
   WindowGap? gap,
 });
 
@@ -72,6 +95,7 @@ List<PositionWindow> positionWindows(
       pct: null,
       cdiPct: null,
       ibovPct: null,
+      estimated: 0,
       gap: (kind: kind, months: missing),
     );
     if (from < first) {
@@ -92,6 +116,7 @@ List<PositionWindow> positionWindows(
           (m) => ibov['${m!.year}-${m.month.toString().padLeft(2, '0')}'],
         ),
       ),
+      estimated: estimatedCount(span),
       gap: null,
     );
   }
@@ -106,16 +131,18 @@ List<PositionWindow> positionWindows(
 
 /// O retorno acumulado contra o topo dele. Diferente do saldo, não sobe com
 /// aporte nem cai com venda. Vale a sequência de meses fechados que chega até o
-/// último, sem lacuna.
-({CntHighWater? water, int months}) returnHighWater(
+/// último, sem lacuna. [estimated] conta os meses estimados dela.
+({CntHighWater? water, int months, int estimated}) returnHighWater(
   List<CntMonthReturn> months,
 ) {
   final run = <double>[];
+  var estimated = 0;
   int? next;
   for (final month in months.reversed) {
     if (month.open) continue;
     if (!month.known || (next != null && _order(month) != next - 1)) break;
     run.add(month.pct!);
+    if (month.estimated) estimated++;
     next = _order(month);
   }
   final index = [100.0];
@@ -125,6 +152,7 @@ List<PositionWindow> positionWindows(
   return (
     water: CntHighWater.of(index.length, (i) => index[i]),
     months: run.length,
+    estimated: estimated,
   );
 }
 

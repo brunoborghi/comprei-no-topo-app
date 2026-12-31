@@ -88,6 +88,9 @@ enum BenchColumn {
   }
 }
 
+/// [estimated] diz que a volatilidade usa meses estimados.
+typedef BenchReading = ({double? below, double? volatility, bool estimated});
+
 /// O que o relatório do servidor diz de cada ativo, lido uma vez por relatório.
 class BenchReport {
   BenchReport(this.source, Iterable<Asset> assets)
@@ -96,18 +99,15 @@ class BenchReport {
       };
 
   final ReturnReport? source;
-  final Map<String, ({double? below, double? volatility})> _byTicker;
+  final Map<String, BenchReading> _byTicker;
 
-  static ({double? below, double? volatility}) _read(
-    ReturnReport? report,
-    String ticker,
-  ) {
+  static BenchReading _read(ReturnReport? report, String ticker) {
     final points = WealthHistory.position(report, ticker);
+    final volatility = positionRisk(report?.risk, ticker)?.volatility;
     return (
       below: CntHighWater.of(points.length, (i) => points[i].wealth)?.distance,
-      volatility: PortfolioRiskMetrics.read(
-        positionRisk(report?.risk, ticker)?.volatility,
-      ),
+      volatility: PortfolioRiskMetrics.read(volatility),
+      estimated: volatility?.estimate != null,
     );
   }
 
@@ -139,7 +139,8 @@ class BenchRow {
 
   /// Os últimos fechamentos. O contrato traz até cinco.
   final List<double> history;
-  final ({double? below, double? volatility})? _report;
+  final BenchReading? _report;
+  bool get estimatedVolatility => _report?.estimated ?? false;
 
   static double? _finite(double? value) =>
       value?.isFinite == true ? value : null;

@@ -1,13 +1,22 @@
 import 'package:equatable/equatable.dart';
 
 final class RiskMetric extends Equatable {
-  const RiskMetric({this.n, this.value, this.reason, this.estimate});
+  const RiskMetric({
+    this.n,
+    this.value,
+    this.reason,
+    this.estimate,
+    this.estimatedN,
+  });
   final int? n;
+
+  /// Quantos dos [n] meses são estimados. Nulo quando a API não informa.
+  final int? estimatedN;
   final double? value;
   final String? reason, estimate;
 
   @override
-  List<Object?> get props => [n, value, reason, estimate];
+  List<Object?> get props => [n, value, reason, estimate, estimatedN];
 }
 
 final class RiskRow extends Equatable {

@@ -107,6 +107,16 @@ void main() {
       expect(find.text('Classe ou ativo'), findsOneWidget);
     });
 
+    testWidgets('a amostra com meses estimados diz quantos', (tester) async {
+      await _show(tester, 1440);
+      // As classes vêm primeiro; o ativo está na página seguinte.
+      await tester.ensureVisible(find.byTooltip('Próxima página').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Próxima página').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('14 meses · 5 estimados'), findsOneWidget);
+    });
+
     for (final (width, dark) in [(2560.0, true), (2560.0, false)]) {
       testWidgets(
         '$width: a linha acompanha o card que cresce depois · escuro=$dark',

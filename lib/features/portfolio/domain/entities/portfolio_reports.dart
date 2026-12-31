@@ -114,6 +114,28 @@ final class ReturnSeries extends Equatable {
   List<Object?> get props => [scope, key, points, windows];
 }
 
+/// The rate of one month with the known payments, as declared by the API. It fills
+/// only a month without a confirmed rate.
+final class EstimatedMonth extends Equatable {
+  EstimatedMonth({
+    required this.month,
+    required this.returnPct,
+    this.reason,
+    Iterable<String> estimates = const [],
+  }) : estimates = List.unmodifiable(estimates);
+
+  /// "AAAA-MM".
+  final String month;
+  final double returnPct;
+
+  /// Why the confirmed series has no rate, and what this one assumes.
+  final String? reason;
+  final List<String> estimates;
+
+  @override
+  List<Object?> get props => [month, returnPct, reason, estimates];
+}
+
 /// Management cumulative return of one held instrument, as declared by the API.
 /// A blocker leaves [linkedPct] empty; the app never recomputes it.
 final class InstrumentReturn extends Equatable {
@@ -126,12 +148,17 @@ final class InstrumentReturn extends Equatable {
     Map<String, int> estimates = const {},
     this.blocker,
     this.blockerMonth,
-  }) : estimates = Map<String, int>.unmodifiable(estimates);
+    Iterable<EstimatedMonth> estimatedMonths = const [],
+  }) : estimates = Map<String, int>.unmodifiable(estimates),
+       estimatedMonths = List.unmodifiable(estimatedMonths);
   final String key;
   final double? linkedPct;
   final String? linkedQuality, from, blocker, blockerMonth;
   final int months;
   final Map<String, int> estimates;
+
+  /// Months the confirmed series leaves without a rate. Empty in older reports.
+  final List<EstimatedMonth> estimatedMonths;
 
   @override
   List<Object?> get props => [
@@ -143,6 +170,7 @@ final class InstrumentReturn extends Equatable {
     estimates,
     blocker,
     blockerMonth,
+    estimatedMonths,
   ];
 }
 

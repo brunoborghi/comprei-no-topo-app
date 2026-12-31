@@ -2,6 +2,90 @@ import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_rep
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'meses estimados do ativo: lê, descarta o malformado e tolera a falta',
+    () {
+      Map<String, Object?> month(Object? month, Object? pct) => {
+        'month': month,
+        'returnPct': pct,
+        'quality': 'estimated',
+        'reason': 'income_coverage',
+        'estimates': ['known_payments_only', 3],
+      };
+      final report = decodeReturnReport(
+        {
+          'revision': 'r1',
+          'through': '2026-12-22',
+          'managementScope': {
+            'instruments': [
+              {
+                'key': 'abc3',
+                'estimatedMonths': [
+                  month('2026-10', 12.5),
+                  month('2026-11', 0),
+                  month('2026-13', 1),
+                  month(null, 1),
+                  month('2026-12', null),
+                  'x',
+                ],
+              },
+              {'key': 'XYZ3'},
+              {'key': 'DEF3', 'estimatedMonths': null},
+            ],
+          },
+        },
+        risk: {
+          'revision': 'r1',
+          'rows': [
+            {
+              'scope': 'instrument',
+              'key': 'ABC3',
+              'volatility': {
+                'value': 18.4,
+                'n': 14,
+                'reason': null,
+                'estimate': 'estimated_months',
+                'neutralEstimate': 'estimated_months',
+                'estimatedN': 5,
+              },
+              'sharpe': {
+                'value': null,
+                'n': 11,
+                'reason': 'insufficient_overlap',
+                'estimate': 'estimated_months',
+                'estimatedN': 5,
+              },
+              'beta': {'value': 1.1, 'n': 12},
+            },
+          ],
+        },
+      )!;
+      final [abc, xyz, def] = report.instrumentReturns.toList();
+      expect(
+        [for (final m in abc.estimatedMonths) (m.month, m.returnPct, m.reason)],
+        [
+          ('2026-10', 12.5, 'income_coverage'),
+          ('2026-11', 0, 'income_coverage'),
+        ],
+      );
+      expect(abc.estimatedMonths.first.estimates, ['known_payments_only']);
+      expect(() => abc.estimatedMonths.clear(), throwsUnsupportedError);
+      expect(xyz.estimatedMonths, isEmpty);
+      expect(def.estimatedMonths, isEmpty);
+
+      final row = report.risk!.rows.single;
+      expect(
+        (row.volatility!.estimate, row.volatility!.estimatedN),
+        ('estimated_months', 5),
+      );
+      expect(
+        (row.sharpe!.value, row.sharpe!.n, row.sharpe!.estimatedN),
+        (null, 11, 5),
+      );
+      expect((row.beta!.estimate, row.beta!.estimatedN), (null, null));
+    },
+  );
+
   test('seletor e séries rejeitam cortes cruzados sem trocar o método', () {
     final adjustments = {'ABC': 1.5};
     final daily = {

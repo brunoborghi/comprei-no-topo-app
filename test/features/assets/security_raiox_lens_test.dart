@@ -26,6 +26,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/securit
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -390,6 +391,53 @@ void main() {
     expect(find.text('Checklist fundamentalista'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^Nota \d')), findsOneWidget);
     expect(find.text('Análise fundamentalista com IA'), findsOneWidget);
+  });
+
+  testWidgets('meses estimados preenchem a grade e o risco, com a marca', (
+    tester,
+  ) async {
+    await lens.setLens(CntLens.price);
+    await privacy.setMasked(true);
+    for (final width in [390.0, 1024.0, 1440.0]) {
+      await show(
+        tester,
+        raioxAsset(raioxStock),
+        width: width,
+        snapshot: raioxSnapshot(
+          estimated: {1, 4, 5},
+          metric: const RiskMetric(
+            value: 18.4,
+            n: 14,
+            estimate: 'estimated_months',
+            estimatedN: 5,
+          ),
+          sharpe: const RiskMetric(
+            n: 11,
+            reason: 'insufficient_overlap',
+            estimate: 'estimated_months',
+            estimatedN: 5,
+          ),
+        ),
+      );
+      final months = tester
+          .widget<CntReturnsTable>(find.byType(CntReturnsTable))
+          .months;
+      expect(months.where((m) => m.estimated), hasLength(3));
+      expect(months.every((m) => m.known), isTrue);
+      expect(find.text('18,4%'), findsOneWidget);
+      expect(find.text('Estimado · 14 meses em comum'), findsOneWidget);
+      // O que falta continua sem selo.
+      expect(find.text('Precisa de 12 meses. Há 11'), findsOneWidget);
+      expect(find.textContaining('Estimado · do retorno'), findsOneWidget);
+      // A janela de um mês, "Pior mês" fora dela, e as demais.
+      expect(find.textContaining('Inclui 1 mês estimado'), findsWidgets);
+      expect(find.textContaining('Inclui 3 meses estimados'), findsWidgets);
+    }
+    await tester.ensureVisible(find.text('18,4%'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('18,4%'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 de 14 meses estimados'), findsOneWidget);
   });
 
   testWidgets('Preço sem relatório não inventa retorno nem risco', (

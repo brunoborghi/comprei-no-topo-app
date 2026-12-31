@@ -521,7 +521,15 @@ PortfolioSnapshot _snapshotWith({
           RiskRow(
             scope: 'instrument',
             key: position.$1,
-            volatility: _metric(6 + i * 2.7),
+            // O terceiro completa a amostra com meses estimados.
+            volatility: i == 2
+                ? const RiskMetric(
+                    value: 11.4,
+                    n: 14,
+                    estimate: 'estimated_months',
+                    estimatedN: 5,
+                  )
+                : _metric(6 + i * 2.7),
             sharpe: _metric(.9 - i * .15),
             // Nem toda série tem os doze meses.
             beta: i.isEven ? _metric(.3 + i * .1) : const RiskMetric(n: 7),

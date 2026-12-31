@@ -23,7 +23,11 @@ class _RiskObservations extends StatelessWidget {
           : CntFormat.decimal(value.toDouble(), decimals: 2);
     }
 
-    String months(RiskMetric? m) => CntFormat.plural(m?.n ?? 0, 'mês', 'meses');
+    String months(RiskMetric? m) => [
+      CntFormat.plural(m?.n ?? 0, 'mês', 'meses'),
+      if (m?.estimatedN case final count? when count > 0)
+        CntFormat.plural(count, 'estimado', 'estimados'),
+    ].join(' · ');
     String metric(RiskMetric? m, {bool percent = false}) =>
         '${number(m, percent: percent)} · ${months(m)}';
 
