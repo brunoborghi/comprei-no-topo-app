@@ -26,6 +26,29 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Prova do widget (openspec/changes/widget-android, Onda 0). -->
+        <meta-data
+            android:name="widget.apiBaseUrl"
+            android:value="${widgetApiBaseUrl}" />
+        <receiver
+            android:name=".widget.ProofWidget"
+            android:enabled="@bool/widget_supported"
+            android:exported="false"
+            android:label="@string/widget_proof_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_proof_info" />
+        </receiver>
+        <activity
+            android:name=".widget.ProofActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_proof_name"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.DayNight" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
