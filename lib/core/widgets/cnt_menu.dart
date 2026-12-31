@@ -410,7 +410,7 @@ class _MenuPanelState<T> extends State<_MenuPanel<T>> {
 }
 
 /// Celular e tablet, também no navegador deles.
-bool _touch(BuildContext context) => switch (Theme.of(context).platform) {
+bool cntTouch(BuildContext context) => switch (Theme.of(context).platform) {
   TargetPlatform.android || TargetPlatform.iOS => true,
   _ => false,
 };
@@ -436,7 +436,7 @@ class _MenuRow<T> extends StatelessWidget {
     final ink = item.destructive ? c.negative : c.textPrimary;
     final row = Container(
       constraints: BoxConstraints(
-        minHeight: _touch(context) ? CntSize.touch : CntSize.controlMd,
+        minHeight: cntTouch(context) ? CntSize.touch : CntSize.controlMd,
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: CntSpace.x3,
