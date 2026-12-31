@@ -27,6 +27,7 @@ final _forbidden = <String, RegExp>{
 
 /// Where a listed term is data, a proper name or belongs to a later wave.
 const _exceptions = <String, String>{
+  'lib/core/contracts/market/market_kind.dart': 'código do índice',
   'lib/core/copy/cnt_terms.dart': 'nomes técnicos exibidos na ajuda',
   'lib/core/navigation/app_destination.dart': 'termos aceitos pela busca',
   'lib/features/admin/': 'tela técnica, só para administradores',

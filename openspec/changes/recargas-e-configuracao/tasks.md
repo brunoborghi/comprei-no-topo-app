@@ -8,13 +8,13 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 Não muda comportamento: `RemoteSettings.defaults` tem os valores de hoje.
 
-- [ ] 0.1 D0.1: `openapi.yaml` e `firestore-contract.json`; captura e SHA-256.
-- [ ] 0.2 Testes e código de D0.2: `RemoteSettings` (padrão por chave, valor inválido, chave desconhecida), `MarketKind.of`, `MarketSessions` e a regra de reserva.
-- [ ] 0.3 Testes e código de `settings_api.dart` e `SettingsCubit`: leitura após a entrada, a cada 300 s, na volta do segundo plano, no `nextChangeAt`, `304`, falha e troca de conta.
-- [ ] 0.4 Registro na DI e provimento em `lib/app/app.dart`.
-- [ ] 0.5 D0.3: faixa padrão de fonte única.
-- [ ] 0.6 D0.4: entidades, repositório, datasource e casos de uso da administração, com testes de `409` e `422`.
-- [ ] 0.7 Aceite comum.
+- [x] 0.1 D0.1: `openapi.yaml` e `firestore-contract.json`; captura e SHA-256.
+- [x] 0.2 Testes e código de D0.2: `RemoteSettings` (padrão por chave, valor inválido, chave desconhecida), `MarketKind.of`, `MarketSessions` e a regra de reserva.
+- [x] 0.3 Testes e código de `settings_api.dart` e `SettingsCubit`: leitura após a entrada, a cada 300 s, na volta do segundo plano, no `nextChangeAt`, `304`, falha e troca de conta.
+- [x] 0.4 Registro na DI e provimento em `lib/app/app.dart`.
+- [x] 0.5 D0.3: faixa padrão de fonte única.
+- [x] 0.6 D0.4: entidades, repositório, datasource e casos de uso da administração, com testes de `409` e `422`.
+- [x] 0.7 Aceite comum.
 
 ## 1. Onda 1 · Quatro PRs em paralelo (depois da Onda 0)
 

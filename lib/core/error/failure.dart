@@ -70,7 +70,44 @@ final class PermissionFailure extends Failure {
 }
 
 final class ConflictFailure extends Failure {
-  const ConflictFailure({required super.message, super.code});
+  const ConflictFailure({required super.message, super.code, this.revision});
+
+  /// A revisão atual do servidor, quando ele a informa.
+  final int? revision;
+
+  @override
+  List<Object?> get props => [message, code, revision];
+}
+
+/// Um valor que o servidor recusou, com os limites aceitos.
+final class RefusedField extends Equatable {
+  const RefusedField({
+    required this.key,
+    required this.code,
+    this.min,
+    this.max,
+  });
+
+  final String key;
+  final String code;
+  final double? min, max;
+
+  @override
+  List<Object?> get props => [key, code, min, max];
+}
+
+/// O envio foi recusado por inteiro, com o motivo de cada campo.
+final class RefusedFailure extends Failure {
+  const RefusedFailure({
+    required super.message,
+    required this.fields,
+    super.code,
+  });
+
+  final List<RefusedField> fields;
+
+  @override
+  List<Object?> get props => [message, code, fields];
 }
 
 final class FileFailure extends Failure {

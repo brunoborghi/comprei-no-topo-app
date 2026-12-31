@@ -251,3 +251,43 @@ test('BRAPI: consumo, trocas de código e leituras de fundamentos seguem a captu
     assert.throws(()=>verifyRuntime(changed,published));
   }
 });
+
+test('configuração: as oito rotas seguem a captura campo a campo e o banco fica fechado ao app',()=>{
+  const {verifyRuntime,operations}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  const [spec,store]=current();
+  const names=['ClientSettingsResponse','MarketSessionsView','MarketSession','AdminSettingsResponse','SettingItem','SaveSettingsRequest',
+    'SettingsConflictResponse','SettingsRefusedResponse','SettingError','SettingsHistoryResponse','SettingsRevisionItem','SettingChangeItem',
+    'BrapiUsageResponse','BrapiUsageDay','BrapiUsageByUse','AiUsageResponse','AiUsageDay','AiUsageEntry','AccessListsResponse','AccessEntry','SaveAccessRequest'];
+  const shape=s=>{
+    if(s.$ref) return s.$ref;
+    if(s.oneOf) return s.oneOf.map(shape).sort();
+    const types=[].concat(s.type || []), numeric=types.some(t=>t==='integer' || t==='number');
+    return [types.filter(t=>!(numeric && t==='string')).sort(),s.items && shape(s.items)];
+  };
+  for(const name of names){
+    const app=spec.components.schemas[name], api=runtime.schemas[name];
+    assert.deepEqual(app.required,api.required,name);
+    assert.deepEqual(Object.keys(app.properties),Object.keys(api.properties),name);
+    for(const key of Object.keys(api.properties)) assert.deepEqual(shape(app.properties[key]),shape(api.properties[key]),name+'.'+key);
+  }
+  const ops=operations(spec.paths), routes=Object.keys(ops).filter(k=>/ \/api\/v1\/(config|admin\/(config|usage|access))/.test(k));
+  assert.equal(routes.length,8);
+  for(const route of routes){
+    assert.equal(ops[route]['x-policy'],route.includes('/admin/')?'AdminInvestor':'AllowlistedInvestor',route);
+    for(const status of Object.keys(operations(runtime.paths)[route].responses)) assert.ok(ops[route].responses[status],route+' '+status);
+  }
+  for(const name of ['systemConfig','systemConfigRevisions','systemAccess']) assert.equal(store.collections[name].sdkAccess,'denied');
+  for(const mutate of [
+    x=>{x.routes['GET /api/v1/admin/config']='AllowlistedInvestor';},
+    x=>{x.routes['PUT /api/v1/admin/access']='no-policy';},
+    x=>{delete x.paths['/api/v1/admin/config'].put.responses['409'].content;},
+    x=>{delete x.paths['/api/v1/admin/config'].put.responses['422'];},
+    x=>{delete x.paths['/api/v1/config'].get.responses['304'];},
+    x=>{x.paths['/api/v1/admin/usage/brapi'].get.parameters[0].required=true;}
+  ]){
+    const changed=structuredClone(runtime);
+    mutate(changed);
+    assert.throws(()=>verifyRuntime(changed,published));
+  }
+});

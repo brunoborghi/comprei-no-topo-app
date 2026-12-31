@@ -216,10 +216,10 @@ void main() {
         await prefs.setStringList(key, [' ']);
         expect(
           (await store.read()).dataOrNull!,
-          MacroStripPreferences.defaultSymbols,
+          MacroStripPreferences.defaults,
         );
         await store.write([]);
-        expect(prefs.getStringList(key), MacroStripPreferences.defaultSymbols);
+        expect(prefs.getStringList(key), MacroStripPreferences.defaults);
       },
     );
 

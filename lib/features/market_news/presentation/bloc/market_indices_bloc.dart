@@ -155,7 +155,7 @@ final class LiveMarketMacroStripChanged extends MarketIndicesEvent {
 
 final class MarketIndicesState extends Equatable {
   const MarketIndicesState({
-    this.macroStripSymbols = MacroStripPreferences.defaultSymbols,
+    this.macroStripSymbols = MacroStripPreferences.defaults,
     this.indexQuotes = const {},
     this.indicesLoading = false,
     this.indicesFailed = false,
@@ -180,10 +180,7 @@ class MarketIndicesBloc extends Bloc<MarketIndicesEvent, MarketIndicesState> {
       final version = _version;
       final saved = await _prefs.read();
       if (isClosed || emit.isDone || version != _version) return;
-      await _load(
-        saved.dataOrNull ?? MacroStripPreferences.defaultSymbols,
-        emit,
-      );
+      await _load(saved.dataOrNull ?? MacroStripPreferences.defaults, emit);
     });
     on<LiveMarketIndicesRequested>(
       (event, emit) => _load(state.macroStripSymbols, emit),

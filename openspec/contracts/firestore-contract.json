@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -18,7 +18,7 @@
   },
   "securityInvariants": {
     "ownerIsolation": "Every document under /users/{userId}/** MUST include ownerId == FirebaseAuth.instance.currentUser!.uid.",
-    "sharedWriteRestriction": "Global collections under /system/** and /market/** are read-only for clients (allow write: if false) and writable ONLY by the .NET 10 API after verifying AdminInvestor RBAC policy.",
+    "sharedWriteRestriction": "Collections under /system/** are denied to clients for reads and writes. Collections under /market/** are read-only for clients (allow write: if false). Both are writable ONLY by the .NET 10 API after verifying AdminInvestor RBAC policy.",
     "boundedReads": {
       "assets": 150,
       "transactions": 250,
@@ -538,11 +538,40 @@
     },
     "systemConfig": {
       "path": "/system/config",
+      "sdkAccess": "denied",
       "scope": "shared",
-      "notes": "Global system flags and metadata (read-only for authenticated users, writable ONLY by .NET 10 API AdminInvestor).",
+      "notes": "Configuração da plataforma. Só a API lê e escreve; o app usa GET /api/v1/config e as rotas de administração. values tem só as chaves alteradas do catálogo fechado da API. stamps guarda o autor e a data de cada chave. O campo antigo maintenanceMode é lido como flags.maintenance e sai na primeira gravação.",
       "fields": {
-        "schemaVersion": { "dart": "String", "required": true, "maxLength": 24 },
-        "maintenanceMode": { "dart": "bool", "required": true },
+        "schemaVersion": { "dart": "String", "required": true, "enum": ["2"] },
+        "revision": { "dart": "int", "required": true, "min": 0 },
+        "values": { "dart": "Map<String, Object>", "required": true },
+        "stamps": { "dart": "Map<String, Map<String, Object?>>", "required": true },
+        "updatedBy": { "dart": "String?", "required": false, "maxLength": 160 },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
+    "systemConfigRevisions": {
+      "path": "/system/config/revisions/{revision}",
+      "sdkAccess": "denied",
+      "scope": "shared",
+      "notes": "Histórico da configuração, gravado na mesma transação de system/config. Ficam as 200 revisões mais recentes. Cada item de changes tem key, before e after; nulo é a chave sem valor da plataforma.",
+      "fields": {
+        "revision": { "dart": "int", "required": true, "min": 1 },
+        "changes": { "dart": "List<Map<String, Object?>>", "required": true },
+        "updatedBy": { "dart": "String?", "required": false, "maxLength": 160 },
+        "updatedAt": { "dart": "DateTime?", "firestore": "Timestamp", "required": false }
+      }
+    },
+    "systemAccess": {
+      "path": "/system/access",
+      "sdkAccess": "denied",
+      "scope": "shared",
+      "implementation": "Reservado. A API passa a gravar na onda 1E de recargas-e-configuracao.",
+      "notes": "E-mails liberados e administradores acrescentados pela plataforma, em minúsculas. As listas do deploy não ficam aqui.",
+      "fields": {
+        "revision": { "dart": "int", "required": true, "min": 0 },
+        "allowed": { "dart": "List<String>", "required": true, "maxItems": 50 },
+        "admins": { "dart": "List<String>", "required": true, "maxItems": 50 },
         "updatedBy": { "dart": "String?", "required": false, "maxLength": 160 },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
@@ -682,6 +711,30 @@
         "sent": { "dart": "int", "required": true, "min": 0 },
         "quotes": { "dart": "int", "required": true, "min": 0 }
       }
+    },
+    "marketBrapiUsageDays": {
+      "path": "/market/shared/usage/brapi/days/{day}",
+      "physicalPath": null,
+      "scopeEvidence": "Reservado. A API passa a gravar na onda 1B de recargas-e-configuracao.",
+      "scope": "shared",
+      "notes": "Requisições à BRAPI por dia UTC (yyyy-MM-dd), guardadas por 90 dias. sent e refused são contagens por classe: quote, history, events, profile e detail. Sem dados do investidor. Não acessar pelo SDK.",
+      "fields": {
+        "sent": { "dart": "Map<String, int>", "required": true },
+        "refused": { "dart": "Map<String, int>", "required": true },
+        "total": { "dart": "int", "required": true, "min": 0 },
+        "budget": { "dart": "int", "required": true, "min": 0 },
+        "pausedMinutes": { "dart": "int", "required": true, "min": 0 },
+        "monthRemaining": { "dart": "int?", "required": false, "min": 0 },
+        "monthLimit": { "dart": "int?", "required": false, "min": 0 }
+      }
+    },
+    "marketAiUsageDays": {
+      "path": "/market/shared/usage/ai/days/{day}",
+      "physicalPath": null,
+      "scopeEvidence": "Reservado. A API passa a gravar na onda 1D de recargas-e-configuracao, que fixa os campos.",
+      "scope": "shared",
+      "notes": "Uso da IA por dia UTC (yyyy-MM-dd), guardado por 90 dias. Por rota e modelo: calls, fallbacks, failures, promptTokens e outputTokens. Nenhum texto de entrada ou saída é guardado. Não acessar pelo SDK.",
+      "fields": {}
     }
   }
 }

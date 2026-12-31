@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_follow_up.dart';
 import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
@@ -223,4 +224,26 @@ abstract final class ScreenFactory {
       getIt.isRegistered<UnregisterPushDevice>()
       ? getIt<UnregisterPushDevice>()
       : null;
+
+  /// Da administração, em recargas-e-configuracao. Nulas pelo mesmo motivo.
+  static LoadAdminSettings? loadAdminSettings() =>
+      getIt.isRegistered<LoadAdminSettings>()
+      ? getIt<LoadAdminSettings>()
+      : null;
+  static SaveAdminSettings? saveAdminSettings() =>
+      getIt.isRegistered<SaveAdminSettings>()
+      ? getIt<SaveAdminSettings>()
+      : null;
+  static LoadSettingsHistory? loadSettingsHistory() =>
+      getIt.isRegistered<LoadSettingsHistory>()
+      ? getIt<LoadSettingsHistory>()
+      : null;
+  static LoadBrapiUsage? loadBrapiUsage() =>
+      getIt.isRegistered<LoadBrapiUsage>() ? getIt<LoadBrapiUsage>() : null;
+  static LoadAiUsage? loadAiUsage() =>
+      getIt.isRegistered<LoadAiUsage>() ? getIt<LoadAiUsage>() : null;
+  static LoadAccessLists? loadAccessLists() =>
+      getIt.isRegistered<LoadAccessLists>() ? getIt<LoadAccessLists>() : null;
+  static SaveAccessLists? saveAccessLists() =>
+      getIt.isRegistered<SaveAccessLists>() ? getIt<SaveAccessLists>() : null;
 }

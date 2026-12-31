@@ -14,10 +14,12 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
+import 'package:comprei_no_topo_app/app/settings_sync.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
@@ -88,6 +90,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         AppPortfolioScope.value(value: getIt<PortfolioBloc>()),
         BlocProvider<ApiHealthCubit>.value(value: getIt<ApiHealthCubit>()),
+        BlocProvider<SettingsCubit>.value(value: getIt<SettingsCubit>()),
         BlocProvider<PriceAlertsBloc>.value(value: getIt<PriceAlertsBloc>()),
       ],
       child: MultiBlocListener(
@@ -244,79 +247,82 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             },
           ),
         ],
-        child: AppHomeWidgetSync(
-          onOpenOverview: () => _router.go(AppDestination.visaoGeral.path),
-          child: BlocBuilder<ThemeCubit, ThemeMode>(
-            builder: (context, themeMode) {
-              return BlocBuilder<A11yCubit, A11yState>(
-                builder: (context, a11y) {
-                  return MaterialApp.router(
-                    title: 'Comprei no Topo',
-                    locale: const Locale('pt', 'BR'),
-                    supportedLocales: const [Locale('pt', 'BR')],
-                    localizationsDelegates:
-                        GlobalMaterialLocalizations.delegates,
-                    debugShowCheckedModeBanner: false,
-                    scaffoldMessengerKey: _scaffoldMessengerKey,
-                    theme: CntTheme.light(highContrast: a11y.highContrast),
-                    darkTheme: CntTheme.dark(highContrast: a11y.highContrast),
-                    themeMode: themeMode,
-                    routerConfig: _router,
-                    builder: (context, child) {
-                      final media = MediaQuery.of(context);
-                      final highContrast =
-                          media.highContrast || a11y.highContrast;
-                      final reduceMotion =
-                          media.disableAnimations || a11y.reduceMotion;
-                      final scale = effectiveTextScale(
-                        systemScale: media.textScaler.scale(1),
-                        userTextScale: a11y.textScale,
-                      );
-                      final baseTheme =
-                          themeMode == ThemeMode.light ||
-                              (themeMode == ThemeMode.system &&
-                                  media.platformBrightness == Brightness.light)
-                          ? CntTheme.light(highContrast: highContrast)
-                          : CntTheme.dark(highContrast: highContrast);
-                      final themed = Theme(
-                        data: CntTheme.withDensity(
-                          baseTheme,
-                          viewportWidth: media.size.width,
-                          compact:
-                              a11y.density == AppDensityPreference.compacta,
-                          motion: reduceMotion
-                              ? CntMotion.reduced
-                              : CntMotion.regular,
-                        ),
-                        child: child ?? const SizedBox.shrink(),
-                      );
-                      return MediaQuery(
-                        data: media.copyWith(
-                          textScaler: TextScaler.linear(scale),
-                          disableAnimations: reduceMotion,
-                          highContrast: highContrast,
-                        ),
-                        child: ConnectionScope(
-                          signal: _connection,
-                          child: AuthLoginGate(
-                            child: BlocSelector<AuthBloc, AuthState, String?>(
-                              selector: (state) => state.isAuthenticated
-                                  ? state.session.profile.ownerId
-                                  : null,
-                              builder: (_, owner) => AssetLogoScope(
-                                logos: owner == null
-                                    ? null
-                                    : getIt<AssetLogos>(),
-                                sessionKey: owner,
-                                child: AppPortfolioEntry(
-                                  child: AppMarketActions(
-                                    child: CntPathOpener(
-                                      onOpen: _openPath,
-                                      child: CntVoice(
-                                        playful: a11y.playfulTone,
-                                        child: CntReadings(
-                                          shown: a11y.chartReadings,
-                                          child: themed,
+        child: AppSettingsSync(
+          child: AppHomeWidgetSync(
+            onOpenOverview: () => _router.go(AppDestination.visaoGeral.path),
+            child: BlocBuilder<ThemeCubit, ThemeMode>(
+              builder: (context, themeMode) {
+                return BlocBuilder<A11yCubit, A11yState>(
+                  builder: (context, a11y) {
+                    return MaterialApp.router(
+                      title: 'Comprei no Topo',
+                      locale: const Locale('pt', 'BR'),
+                      supportedLocales: const [Locale('pt', 'BR')],
+                      localizationsDelegates:
+                          GlobalMaterialLocalizations.delegates,
+                      debugShowCheckedModeBanner: false,
+                      scaffoldMessengerKey: _scaffoldMessengerKey,
+                      theme: CntTheme.light(highContrast: a11y.highContrast),
+                      darkTheme: CntTheme.dark(highContrast: a11y.highContrast),
+                      themeMode: themeMode,
+                      routerConfig: _router,
+                      builder: (context, child) {
+                        final media = MediaQuery.of(context);
+                        final highContrast =
+                            media.highContrast || a11y.highContrast;
+                        final reduceMotion =
+                            media.disableAnimations || a11y.reduceMotion;
+                        final scale = effectiveTextScale(
+                          systemScale: media.textScaler.scale(1),
+                          userTextScale: a11y.textScale,
+                        );
+                        final baseTheme =
+                            themeMode == ThemeMode.light ||
+                                (themeMode == ThemeMode.system &&
+                                    media.platformBrightness ==
+                                        Brightness.light)
+                            ? CntTheme.light(highContrast: highContrast)
+                            : CntTheme.dark(highContrast: highContrast);
+                        final themed = Theme(
+                          data: CntTheme.withDensity(
+                            baseTheme,
+                            viewportWidth: media.size.width,
+                            compact:
+                                a11y.density == AppDensityPreference.compacta,
+                            motion: reduceMotion
+                                ? CntMotion.reduced
+                                : CntMotion.regular,
+                          ),
+                          child: child ?? const SizedBox.shrink(),
+                        );
+                        return MediaQuery(
+                          data: media.copyWith(
+                            textScaler: TextScaler.linear(scale),
+                            disableAnimations: reduceMotion,
+                            highContrast: highContrast,
+                          ),
+                          child: ConnectionScope(
+                            signal: _connection,
+                            child: AuthLoginGate(
+                              child: BlocSelector<AuthBloc, AuthState, String?>(
+                                selector: (state) => state.isAuthenticated
+                                    ? state.session.profile.ownerId
+                                    : null,
+                                builder: (_, owner) => AssetLogoScope(
+                                  logos: owner == null
+                                      ? null
+                                      : getIt<AssetLogos>(),
+                                  sessionKey: owner,
+                                  child: AppPortfolioEntry(
+                                    child: AppMarketActions(
+                                      child: CntPathOpener(
+                                        onOpen: _openPath,
+                                        child: CntVoice(
+                                          playful: a11y.playfulTone,
+                                          child: CntReadings(
+                                            shown: a11y.chartReadings,
+                                            child: themed,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -325,13 +331,13 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              );
-            },
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),

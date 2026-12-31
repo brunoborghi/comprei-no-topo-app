@@ -5,6 +5,8 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
+import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_repository.dart';
+import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
@@ -312,4 +314,33 @@ abstract class RegisterModule {
   UnregisterPushDevice provideUnregisterPushDevice(
     PushDeviceRepository repository,
   ) => UnregisterPushDevice(repository);
+
+  // Administração da mudança recargas-e-configuracao.
+  @lazySingleton
+  LoadAdminSettings provideLoadAdminSettings(AdminRepository repository) =>
+      LoadAdminSettings(repository);
+
+  @lazySingleton
+  SaveAdminSettings provideSaveAdminSettings(AdminRepository repository) =>
+      SaveAdminSettings(repository);
+
+  @lazySingleton
+  LoadSettingsHistory provideLoadSettingsHistory(AdminRepository repository) =>
+      LoadSettingsHistory(repository);
+
+  @lazySingleton
+  LoadBrapiUsage provideLoadBrapiUsage(AdminRepository repository) =>
+      LoadBrapiUsage(repository);
+
+  @lazySingleton
+  LoadAiUsage provideLoadAiUsage(AdminRepository repository) =>
+      LoadAiUsage(repository);
+
+  @lazySingleton
+  LoadAccessLists provideLoadAccessLists(AdminRepository repository) =>
+      LoadAccessLists(repository);
+
+  @lazySingleton
+  SaveAccessLists provideSaveAccessLists(AdminRepository repository) =>
+      SaveAccessLists(repository);
 }

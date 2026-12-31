@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
@@ -132,7 +133,7 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
 
   /// Quantidade de telhas a partir da qual elas ocupam a linha toda. É a da
   /// faixa padrão, e exceção ao limite por indicador (`padroes.md` 1.5).
-  static final _fillFrom = MacroStripPreviewDefaults.symbols.length;
+  static final _fillFrom = MacroStripPreferences.defaults.length;
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +355,7 @@ class LiveMarketMacroStripPreviewState
     return Column(
       children: [
         _MacroStripBody(
-          symbols: MacroStripPreviewDefaults.symbols,
+          symbols: MacroStripPreferences.defaults,
           loading: widget.loading,
           quotes: quotes,
           selectedSymbol: '^BVSP',
@@ -365,9 +366,4 @@ class LiveMarketMacroStripPreviewState
       ],
     );
   }
-}
-
-final class MacroStripPreviewDefaults {
-  const MacroStripPreviewDefaults._();
-  static const symbols = ['^BVSP', '^GSPC', 'USDBRL=X', 'IFIX.SA', 'BTC-USD'];
 }
