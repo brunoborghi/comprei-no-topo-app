@@ -667,7 +667,10 @@ paths:
   /api/market/treasury:
     get:
       operationId: getMarketTreasury
-      summary: Taxas de compra e Preços Unitários (PU) oficiais do Tesouro Direto via Tesouro Transparente Gov.BR ou Dump
+      summary: Taxas de compra e Preços Unitários (PU) do Tesouro Direto
+      description: |
+        Ordem das fontes: Tesouro Transparente, o último valor de até 2 dias e BRAPI.
+        Sem nenhuma, `bonds` vem vazio, `source` é `unavailable` e `reason` diz o motivo. A API não devolve títulos ilustrativos.
       responses:
         '200':
           description: Lista de títulos públicos ofertados (Selic, IPCA+, Prefixado, RendA+, Educa+)
@@ -676,9 +679,10 @@ paths:
               schema:
                 type: object
                 properties:
-                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference, mixed, unavailable, tesouro_transparente] }
+                  source: { type: string, enum: [tesouro_transparente, brapi, unavailable] }
+                  reason: { type: string, enum: [source_unavailable, source_disabled], description: 'Só com bonds vazio. source_unavailable: nenhuma fonte respondeu. source_disabled: a coleta está desligada' }
                   updatedAt: { type: string, format: date-time }
-                  bonds: { type: array, items: { type: object, properties: { priceKind: { type: string }, maturityDate: { type: string }, provenance: { $ref: '#/components/schemas/MarketObservation' } } } }
+                  bonds: { type: array, items: { type: object, properties: { priceKind: { type: string }, maturityDate: { type: string }, provenance: { $ref: '#/components/schemas/MarketObservation', description: 'source é tesouro_transparente ou brapi' } } } }
 
   /api/market/investor-flow:
     get:
@@ -1184,6 +1188,8 @@ paths:
       operationId: getPortfolioBenchmarks
       tags: [Carteira]
       summary: Retornos percentuais mensais de índices em moeda local
+      description: |
+        Dez índices, nesta ordem: `^BVSP`, `IFIX`, `^GSPC`, `^IXIC`, `^DJI`, `^FTSE`, `^N225`, `^GDAXI`, `IDIV` e `SMLL`.
       responses:
         '200':
           description: Meses fechados. Séries sem dados retornam um mapa vazio.
@@ -1200,11 +1206,11 @@ paths:
                       required: [symbol, name, currency, returnsPct]
                       properties:
                         symbol: { type: string, example: '^BVSP' }
-                        name: { type: string, example: Ibovespa }
+                        name: { type: string, example: Ibovespa, description: 'IDIV em IDIV e Small Caps em SMLL' }
                         currency: { type: string, example: BRL }
                         returnsPct:
                           type: object
-                          description: Variação mensal em percentual por chave AAAA-MM
+                          description: Variação mensal em percentual por chave AAAA-MM. Vazio quando não há dado, nunca zero.
                           additionalProperties: { type: number }
         '401':
           $ref: '#/components/responses/ErrorResponse'
@@ -2050,6 +2056,27 @@ paths:
         '410':
           description: Operação desativada. Resposta sem corpo.
 
+  /api/v1/admin/market/closes/compare:
+    get:
+      operationId: adminCompareClosesV1
+      summary: Diferença entre o fechamento mensal da BRAPI e o do COTAHIST
+      description: |
+        Somente leitura, sem cache. Compara o preço bruto dos meses de origem `b3.raw` e lista só as diferenças acima de `thresholdPct`.
+        Enquanto nada foi coletado, recebe `404` com `reason = not_available`. Sem cliente no app.
+      tags: [Administração]
+      x-policy: AdminInvestor
+      responses:
+        '200':
+          description: Diferenças por ativo e mês
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClosesComparison' }
+        '401': { description: Sessão necessária }
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
   /api/v1/admin/market/fundamentals/compare:
     get:
       operationId: adminCompareFundamentalsV1
@@ -2573,6 +2600,43 @@ components:
       required: [indicators]
       properties:
         indicators: { type: array, items: { $ref: '#/components/schemas/IndicatorComparison' } }
+        identity:
+          description: De onde veio o emissor de cada ação em carteira. Nulo quando nada foi conferido.
+          oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/IssuerOrigins' }]
+    IssuerOrigins:
+      type: object
+      required: [pinned, official, brapi, page, missing, divergent]
+      properties:
+        pinned: { type: integer, description: 'Ações com emissor fixado na API' }
+        official: { type: integer, description: 'Emissor da coleta oficial' }
+        brapi: { type: integer }
+        page: { type: integer, description: 'Emissor lido de página' }
+        missing: { type: integer }
+        divergent: { type: array, items: { type: string }, description: 'Tickers em que as origens discordam' }
+    ClosesComparison:
+      type: object
+      required: [thresholdPct, tickers]
+      properties:
+        thresholdPct: { type: number, x-unit: percent, example: 0.5 }
+        tickers: { type: array, items: { $ref: '#/components/schemas/ComparedCloses' } }
+    ComparedCloses:
+      type: object
+      required: [ticker, since, months, from, through, differences]
+      properties:
+        ticker: { type: string }
+        since: { type: string, format: date-time, description: 'Quando a comparação começou' }
+        months: { type: integer, description: 'Meses comparados' }
+        from: { type: [string, 'null'], description: 'Primeiro mês comparado, AAAA-MM' }
+        through: { type: [string, 'null'], description: 'Último mês comparado, AAAA-MM' }
+        differences: { type: array, items: { $ref: '#/components/schemas/CloseDifference' } }
+    CloseDifference:
+      type: object
+      required: [month, cotahist, brapi, diffPct]
+      properties:
+        month: { type: string, description: 'AAAA-MM' }
+        cotahist: { type: number, x-unit: BRL, description: 'Preço bruto por cota' }
+        brapi: { type: number, x-unit: BRL, description: 'Preço bruto por cota' }
+        diffPct: { type: number, x-unit: percent, description: 'BRAPI sobre COTAHIST' }
     AlertsEvaluation:
       type: object
       required: [evaluated, fired, pushed, failed]
@@ -3520,6 +3584,7 @@ components:
           type: string
         source:
           type: string
+          description: brapi, a origem do cálculo próprio (como CVM+B3) ou as duas, brapi primeiro (como brapi+CVM+B3).
         collectedAt:
           type: string
           format: date-time
@@ -3569,8 +3634,16 @@ components:
             $ref: '#/components/schemas/Indicator'
         issues:
           type: array
+          description: Lacunas da linha. Inclui dividend_yield_unavailable e, em Ações BR, ev_ebitda_unavailable, quando nenhuma fonte tem o indicador.
           items:
             type: string
+        checks:
+          type:
+            - 'null'
+            - object
+          description: Conferência entre fontes por indicador. selected é a fonte do valor mostrado, ou withheld quando o valor foi retido.
+          additionalProperties:
+            $ref: '#/components/schemas/IndicatorCheck'
         method:
           type: string
     Indicator:
@@ -4260,6 +4333,22 @@ components:
           $ref: '#/components/schemas/DividendSourceProbeResult'
         cache:
           $ref: '#/components/schemas/CorporateEventsCacheDocument'
+        divergences:
+          type: [array, 'null']
+          description: Diferenças entre o histórico guardado e a BRAPI na última coleta. Nulo quando nada foi comparado.
+          items: { $ref: '#/components/schemas/DividendDivergence' }
+    DividendDivergence:
+      type: object
+      required: [exDate, kind, reason, storedSource, stored, brapi, storedPayment, brapiPayment]
+      properties:
+        exDate: { type: string, format: date }
+        kind: { type: string, example: jcp }
+        reason: { type: string, enum: [amount, payment, only_stored, only_brapi] }
+        storedSource: { type: [string, 'null'], example: b3 }
+        stored: { type: [number, 'null'], x-unit: BRL, description: 'Valor por cota guardado' }
+        brapi: { type: [number, 'null'], x-unit: BRL, description: 'Valor por cota da BRAPI' }
+        storedPayment: { type: [string, 'null'], format: date }
+        brapiPayment: { type: [string, 'null'], format: date }
 
     MarketClock:
       type: object
@@ -5213,6 +5302,10 @@ components:
                   estimated: { type: integer }
                   exclusionReasons: { type: object, additionalProperties: { type: integer } }
         fire: { $ref: '#/components/schemas/FireReference' }
+        sourceNotices:
+          type: [array, 'null']
+          description: Ativos cujo histórico guardado difere do publicado pela fonte. Omitido sem aviso. Calculado na leitura, nunca gravado nem exportado, e não altera nenhum valor da carteira.
+          items: { $ref: '#/components/schemas/SourceNotice' }
         consolidatedSummary:
           type: [object, 'null']
           properties:
@@ -5237,6 +5330,14 @@ components:
             monthlyProfitability: { type: array, items: { type: object } }
             monthlyHistory: { type: array, items: { type: object } }
             updatedAt: { type: string, format: date-time }
+    SourceNotice:
+      type: object
+      required: [ticker, reason, count, lastExDate]
+      properties:
+        ticker: { type: string }
+        reason: { type: string, enum: [source_divergence] }
+        count: { type: integer, minimum: 1, description: 'Proventos divergentes' }
+        lastExDate: { type: string, format: date, description: 'Data-ex do mais recente' }
     UpdateAssetValuationRequest:
       type: object
       properties:

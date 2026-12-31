@@ -63,6 +63,8 @@ const readings = {
     ['market','search','sector','sortBy','sortOrder','page','limit'].map(n=>[n,'query',false])],
   'GET /api/v1/portfolio/exposure':['AllowlistedInvestor',{200:'ExposureReading',404:'ReadingUnavailable',409:null,503:null},[]],
   'GET /api/v1/admin/market/fundamentals/compare':['AdminInvestor',{200:'FundamentalsComparison',404:'ReadingUnavailable'},[]],
+  // Mudança brapi-fonte-principal, onda 2.
+  'GET /api/v1/admin/market/closes/compare':['AdminInvestor',{200:'ClosesComparison',404:'ReadingUnavailable'},[]],
   // Mudança brapi-acompanhamento, onda 0.
   'GET /api/v1/market/ownership/{ticker}':['AllowlistedInvestor',{200:'OwnershipReading',400:null,404:'ReadingUnavailable'},[ticker]],
   'GET /api/v1/market/options/{ticker}':['AllowlistedInvestor',{200:'OptionsReading',400:null,404:'ReadingUnavailable'},[ticker]],
