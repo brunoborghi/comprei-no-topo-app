@@ -37,6 +37,7 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 | Gráfico TradingView (Mercado ao Vivo) | **TradingView `lightweight-charts` v5.4.0 local** em `assets/charts/` via `webview_flutter` (Android/iOS) + `HtmlElementView` `srcdoc` (`package:web` na Web) |
 | Importação / Exportação & Links | `file_picker`, `excel_community`, CSV local, `share_plus`, `url_launcher`, `web` |
 | Tipografia & Ícones | Fontes embarcadas em `assets/fonts`, com estilos em cache em `CntTextStyles`: **`Bricolage Grotesque`** (display, a partir de `16px`; arquivo recortado de 239 KB, eixos `wght` 400–800, `wdth` 96–100, `opsz` 12–96) e **`IBM Plex Sans` + `FontFeature.tabularFigures()`** em todo o restante. `IBM Plex Mono` APENAS no badge `⌘K` e no eixo interno do TradingView. Sem `google_fonts` e sem busca de fonte em execução + `lucide_icons_flutter` |
+| Widget da tela inicial (Android) | Kotlin em `android/app/src/main/kotlin/.../widget/`: `WorkManager`, sessão nativa do Firebase e `Canvas`. Ponte em `lib/app/home_widget_sync.dart`. Cores e medidas geradas por `node tool/design/widget_tokens.cjs --update` |
 | Internacionalização / Moeda | `intl` (`pt_BR`, `R$ #,##0.00`, `fontFeatures: [FontFeature.tabularFigures()]`) |
 | Testes | `flutter_test`, `bloc_test`, `mocktail`. Contrato visual, paleta e literais: `design_tokens_publication_test.dart`, `palette_check_test.dart` e `tool/design/literals_check.cjs` |
 

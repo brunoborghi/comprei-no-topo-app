@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -30,6 +31,17 @@ val hasReleaseSigning = !releaseStoreFilePath.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
+// O widget roda sem Dart: recebe a mesma API_BASE_URL do --dart-define. O valor
+// padrão é o de EnvConfig.
+val widgetApiBaseUrl = (project.findProperty("dart-defines") as String?)
+    ?.split(",")
+    ?.map { String(Base64.getDecoder().decode(it)) }
+    ?.firstOrNull { it.startsWith("API_BASE_URL=") }
+    ?.substringAfter("=")
+    ?.trim()
+    ?.ifEmpty { null }
+    ?: "https://comprei-no-topo-api-dotnet10-213953763714.us-west2.run.app"
+
 android {
     namespace = "com.compreinotopo.comprei_no_topo_app"
     compileSdk = flutter.compileSdkVersion
@@ -46,6 +58,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["widgetApiBaseUrl"] = widgetApiBaseUrl
+    }
+
+    testOptions {
+        unitTests {
+            // O módulo inteiro de recursos: o teste confere o widget como o aparelho o monta.
+            isIncludeAndroidResources = true
+        }
     }
 
     signingConfigs {
@@ -79,4 +99,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("androidx.work:work-runtime:2.11.2")
+    // A mesma versão que o firebase_core do pubspec.lock declara (FirebaseSDKVersion).
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-auth")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
 }
