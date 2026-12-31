@@ -221,6 +221,46 @@ void main() {
     }
   });
 
+  testWidgets('o rótulo do topo não encosta no halo da compra', (tester) async {
+    for (final scale in [1.0, 1.5]) {
+      await _pump(
+        tester,
+        MediaQuery.withClampedTextScaling(
+          minScaleFactor: scale,
+          maxScaleFactor: scale,
+          child: CntSummitChart(
+            isMasked: false,
+            data: _points([374500, 388400, 396400, 377100, 361300]),
+            pins: [
+              CntSummitPin(
+                2,
+                nearTop: true,
+                spoken: 'Maior patrimônio',
+                label: (_) => const Text('Maior patrimônio'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final pins = find.byWidgetPredicate(
+        (w) => w is CustomPaint && '${w.painter.runtimeType}' == '_Pins',
+      );
+      final halo = _painted(tester, pins)
+          .where((call) => call.invocation.memberName == #drawCircle)
+          .map((call) => call.invocation.positionalArguments)
+          .firstWhere((args) => args[1] == CntSize.pinHalo / 2);
+      final top =
+          tester.getTopLeft(pins).dy +
+          (halo.first as Offset).dy -
+          CntSize.pinHalo / 2;
+      final label = tester.getRect(
+        find.textContaining('TOPO', findRichText: true),
+      );
+      expect(top - label.bottom, greaterThanOrEqualTo(CntSpace.x1 - .01));
+    }
+  });
+
   testWidgets('a compacta tem 120 de altura e nenhum cursor', (tester) async {
     await _pump(
       tester,
