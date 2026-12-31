@@ -4,6 +4,7 @@ extension _Toolbar on _LiveMarketViewState {
   Widget _countdown(BuildContext context) {
     final live = context.read<LiveMarketBloc>().state;
     final series = _visibleSeries(live);
+    final market = _marketOf(live);
     final traded = DateTime.tryParse('${series?.clock['tradedAt']}');
     final condition = liveRefreshCondition(
       paused: _isAutoRefreshPaused || _modalOverlayOpen,
@@ -25,7 +26,8 @@ extension _Toolbar on _LiveMarketViewState {
           timeframe: live.timeframe,
         ),
       ),
-      intervalSeconds: _refreshIntervalSec,
+      market: market,
+      intervalSeconds: _refreshSeconds(market),
       isPaused: _isAutoRefreshPaused || _modalOverlayOpen,
       onTogglePause: () =>
           _updateView(() => _isAutoRefreshPaused = !_isAutoRefreshPaused),

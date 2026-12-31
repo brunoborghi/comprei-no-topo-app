@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -436,6 +437,7 @@ class CntIsolatedLiveCountdown extends StatefulWidget {
     required this.isPaused,
     required this.onTogglePause,
     required this.onRefreshTick,
+    this.market,
     this.condition = LiveRefreshCondition.unconfirmed,
     this.reference,
     this.onRetry,
@@ -446,7 +448,10 @@ class CntIsolatedLiveCountdown extends StatefulWidget {
   /// Last valid response when stale, last trade when closed.
   final DateTime? reference;
   final VoidCallback? onRetry;
-  final int intervalSeconds; // 15 or 30
+  final int intervalSeconds;
+
+  /// Fechado, a atualização espera a abertura.
+  final MarketKind? market;
   final bool isPaused;
   final VoidCallback onTogglePause;
   final VoidCallback onRefreshTick;
@@ -462,10 +467,22 @@ class _CntIsolatedLiveCountdownState
   Duration get refreshInterval => Duration(seconds: widget.intervalSeconds);
 
   @override
+  MarketKind? get market => widget.market;
+
+  @override
   bool get refreshPaused => widget.isPaused;
 
   @override
   void requestRefresh() => widget.onRefreshTick();
+
+  /// O ritmo em vigor. Com o pregão fechado, o rótulo não promete uma
+  /// atualização que não vem.
+  Duration get _pace {
+    final market = widget.market;
+    return market == null || sessions.of(market).open
+        ? refreshInterval
+        : platform.settings.closedRefresh;
+  }
 
   String _day(DateTime d) =>
       '${'${d.day}'.padLeft(2, '0')}/${'${d.month}'.padLeft(2, '0')}';
@@ -484,7 +501,10 @@ class _CntIsolatedLiveCountdownState
       case LiveRefreshCondition.loading:
         return 'Carregando preço';
       default:
-        return 'Atualiza a cada ${widget.intervalSeconds} s';
+        final pace = _pace;
+        return pace == Duration.zero
+            ? 'Fechado'
+            : 'Atualiza a cada ${pace.inSeconds} s';
     }
   }
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
@@ -24,13 +25,11 @@ class BrazilMarketStrip extends StatefulWidget {
     required this.createReference,
     required this.onSelect,
     required this.paused,
-    required this.seconds,
   });
   final String selected;
   final MarketReferenceBloc Function() createReference;
   final ValueChanged<String> onSelect;
   final bool paused;
-  final int seconds;
   @override
   State<BrazilMarketStrip> createState() => _BrazilMarketStripState();
 }
@@ -138,7 +137,11 @@ class _ReferenceTile extends StatefulWidget {
 
 class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
   @override
-  Duration get refreshInterval => Duration(seconds: widget.strip.seconds);
+  Duration get refreshInterval => platform.settings.cardsRefresh;
+
+  /// São referências para quem investe na B3: param com ela.
+  @override
+  MarketKind get market => MarketKind.b3;
 
   @override
   bool get refreshPaused => widget.strip.paused;

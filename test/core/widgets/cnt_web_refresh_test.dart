@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:comprei_no_topo_app/core/contracts/screen_reload.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -224,4 +227,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 2);
   });
+
+  testWidgets('sem ação própria, puxar relê a carteira e avisa a tela', (
+    tester,
+  ) async {
+    final reload = _Reload();
+    var screen = 0;
+    void listen() => screen++;
+    ScreenRefresh.instance.addListener(listen);
+    addTearDown(() => ScreenRefresh.instance.removeListener(listen));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepositoryProvider<ScreenReload>.value(
+        value: reload,
+        child: MaterialApp(
+          theme: CntTheme.dark(),
+          home: const Scaffold(
+            body: CntWebRefresh(
+              web: true,
+              child: SingleChildScrollView(
+                primary: false,
+                child: Text('Lista curta'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await pull(tester);
+    await tester.pumpAndSettle();
+    // `reloadPage` lança fora do navegador: aqui ele não pode ser chamado.
+    expect(tester.takeException(), isNull);
+    expect((reload.calls, screen), (1, 1));
+    expect(find.text('Lista curta'), findsOneWidget);
+  });
+}
+
+class _Reload implements ScreenReload {
+  int calls = 0;
+  @override
+  Future<void> reload() async => calls++;
 }

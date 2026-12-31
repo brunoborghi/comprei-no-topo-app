@@ -126,6 +126,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
   final Dio _dio;
   late final _reads = MarketReads(_dio);
 
+  /// A API aceita até 105 cotações por pedido.
+  static const _quoteBatch = 100;
+
   @override
   Future<MarketQuotesRemoteResponse> fetchQuotes(
     List<String> tickers, {
@@ -137,14 +140,14 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
         .toSet()
         .toList(growable: false);
 
-    if (cleaned.length > 35) {
+    if (cleaned.length > _quoteBatch) {
       final generation = _reads.generation;
       final quotes = <String, LiveQuoteModel>{};
       DateTime? fetched;
-      for (var i = 0; i < cleaned.length; i += 35) {
+      for (var i = 0; i < cleaned.length; i += _quoteBatch) {
         _reads.checkSession(generation, '/api/market/quotes');
         final batch = await fetchQuotes(
-          cleaned.skip(i).take(35).toList(),
+          cleaned.skip(i).take(_quoteBatch).toList(),
           cancelToken: cancelToken,
         );
         quotes.addAll(batch.quotes);
