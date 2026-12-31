@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/administracao.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/avisos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
@@ -50,4 +51,5 @@ const screenStories = <ScreenStory>[
   ...entradaScreens,
   ...molduraScreens,
   ...plataformaScreens,
+  ...administracaoScreens,
 ];

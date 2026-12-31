@@ -6,7 +6,7 @@ O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contr
 
 A captura atual classifica 114 rotas e é a da API `afac825`, com SHA-256 `3b3466c89c1bd15b14d725a2f334c95c908c273f15ca44c74fb7dfb03e9b9657`.
 
-Oito rotas são da mudança `recargas-e-configuracao`: a configuração do cliente (`GET /api/v1/config`, em `settings_api.dart`) e as sete da administração (`/api/v1/admin/config`, `/config/history`, `/usage/brapi`, `/usage/ai` e `/access`, em `admin_api.dart`). As da administração ainda não têm tela. `If-None-Match`, a `ETag`, o `304` e os códigos aceitos em `409` e `422` vêm do código da API e estão só no `openapi.yaml`.
+Oito rotas são da mudança `recargas-e-configuracao`: a configuração do cliente (`GET /api/v1/config`, em `settings_api.dart`) e as sete da administração (`/api/v1/admin/config`, `/config/history`, `/usage/brapi`, `/usage/ai` e `/access`, em `admin_api.dart`). As da administração alimentam as abas de `/admin`. `If-None-Match`, a `ETag`, o `304` e os códigos aceitos em `409` e `422` vêm do código da API e estão só no `openapi.yaml`.
 
 `GET /api/v1/portfolio/widget` é da mudança `widget-android`. O cliente dela é Kotlin (`WidgetRefresh.kt`), porque o widget lê a API com o app fechado; o inventário de clientes cobre as duas linguagens. `If-None-Match`, a `ETag`, os `401` e `403` e os valores aceitos em `state`, `kind` e `id` vêm do código da API e estão só no `openapi.yaml`.
 
