@@ -1,8 +1,10 @@
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/quote_markets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,13 +21,8 @@ final class PortfolioQuotes {
   final MarketQuotesRepository _marketQuotesRepository;
   final PortfolioValuationService _valuationService;
 
-  static const List<String> _benchmarkTickers = [
-    '^BVSP',
-    'USDBRL=X',
-    '^GSPC',
-    'IFIX.SA',
-  ];
-  static const int _quoteChunkSize = 25;
+  /// A API aceita até 105 por pedido.
+  static const int _quoteChunkSize = 100;
   static const List<String> _nonListedPrefixes = [
     'RDB-',
     'PREV-',
@@ -112,13 +109,30 @@ final class PortfolioQuotes {
     if (_refreshingEpoch == epoch || session.isClosed()) return;
     _refreshingEpoch = epoch;
     try {
-      await _refresh(epoch, emit);
+      await _refresh(event, epoch, emit);
     } finally {
       if (_refreshingEpoch == epoch) _refreshingEpoch = null;
     }
   }
 
-  Future<void> _refresh(int epoch, Emitter<PortfolioState> emit) async {
+  Future<void> _refresh(
+    PortfolioLiveQuotesRequested event,
+    int epoch,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final markets = event.markets;
+    final requestTickers = <String>{
+      for (final asset in session.state.snapshot.assets)
+        if (!asset.isCustomCurveAsset &&
+            isListedQuoteAsset(asset.assetClass, asset.ticker) &&
+            (markets?.contains(QuoteMarkets.ofAsset(asset)) ?? true))
+          asset.ticker.trim().toUpperCase(),
+      for (final symbol in [...QuoteMarkets.benchmarks, ...event.symbols])
+        if (markets?.contains(MarketKind.of(symbol)) ?? true)
+          symbol.trim().toUpperCase(),
+    };
+    if (requestTickers.isEmpty) return;
+
     emit(
       session.state.copyWith(
         status: session.state.summary != null
@@ -128,39 +142,27 @@ final class PortfolioQuotes {
       ),
     );
 
-    final listedTickers = session.state.snapshot.assets
-        .where(
-          (a) =>
-              !a.isCustomCurveAsset &&
-              isListedQuoteAsset(a.assetClass, a.ticker),
-        )
-        .map((a) => a.ticker.trim().toUpperCase())
-        .toSet()
-        .toList(growable: false);
-
-    final requestTickers = <String>{
-      ...listedTickers,
-      ..._benchmarkTickers,
-    }.toList(growable: false);
-
-    // A full pulse replaces the previous batch, including omitted symbols.
-    final mergedQuotes = <String, LiveQuoteEntity>{};
-    var totalLiveCount = 0;
+    // A read replaces what it asked for, including omitted symbols. The quotes
+    // of the markets left out stay as they were.
+    final mergedQuotes = <String, LiveQuoteEntity>{
+      if (markets != null)
+        for (final entry in session.state.liveQuotes.entries)
+          if (!requestTickers.contains(entry.key)) entry.key: entry.value,
+    };
     DateTime? latestFetchedAt;
     var anySuccess = false;
 
     for (var i = 0; i < requestTickers.length; i += _quoteChunkSize) {
-      final end = (i + _quoteChunkSize).clamp(0, requestTickers.length);
-      final chunk = requestTickers.sublist(i, end);
+      final chunk = requestTickers
+          .skip(i)
+          .take(_quoteChunkSize)
+          .toList(growable: false);
       final result = await _marketQuotesRepository.fetchQuotes(chunk);
       if (epoch != session.epoch || session.isClosed() || emit.isDone) return;
       result.fold(
         onSuccess: (batch) {
           anySuccess = true;
           mergedQuotes.addAll(batch.quotes);
-          totalLiveCount += batch.quotes.values
-              .where((q) => q.clock['operational'] == true)
-              .length;
           latestFetchedAt = batch.fetchedAt;
         },
         onFailure: (_) {},
@@ -181,7 +183,9 @@ final class PortfolioQuotes {
         snapshot: enriched,
         summary: _valuationService.computeSummary(enriched),
         liveQuotes: mergedQuotes,
-        isLiveMarketConnected: totalLiveCount > 0,
+        isLiveMarketConnected: mergedQuotes.values.any(
+          (quote) => quote.clock['operational'] == true,
+        ),
         lastQuotesUpdatedAt: latestFetchedAt,
         quotesSettled: true,
         clearError: anySuccess,

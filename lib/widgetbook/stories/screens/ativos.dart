@@ -355,5 +355,5 @@ final class _NoRefresh implements PortfolioRefresh {
   void reloadAfterImport(PortfolioView origin) {}
 
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
 }

@@ -272,7 +272,7 @@ final class _NoRefresh implements PortfolioRefresh {
   @override
   void reloadAfterImport(PortfolioView origin) {}
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
 }
 
 /// Nenhum evento novo: os pagamentos já estão na carteira de exemplo.

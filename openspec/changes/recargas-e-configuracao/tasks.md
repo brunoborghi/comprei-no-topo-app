@@ -20,11 +20,11 @@ Não muda comportamento: `RemoteSettings.defaults` tem os valores de hoje.
 
 ### 1A · Recarga por mercado
 
-- [ ] 1A.1 Testes de D1A.1 e D1A.2 com `fakeAsync`: aberto, fechado, abertura, carteira mista.
-- [ ] 1A.2 Testes de D1A.3 a D1A.5: um pedido, faixa reaproveitando a carteira, índice sem resposta.
-- [ ] 1A.3 Testes de D1A.6 a D1A.9: seletor por classe, cartões, rótulo de `^BVSP`, puxar na Web.
-- [ ] 1A.4 Código. Trocar os padrões de `b3Refresh`, `usRefresh`, `continuousRefresh`, `cardsRefresh` e `closedRefresh`, passando a ler as chaves `refresh.*`.
-- [ ] 1A.5 Widgetbook: cartão de índice sem dado. Aceite comum.
+- [x] 1A.1 Testes de D1A.1 e D1A.2 com `fakeAsync`: aberto, fechado, abertura, carteira mista.
+- [x] 1A.2 Testes de D1A.3 a D1A.5: um pedido, faixa reaproveitando a carteira, índice sem resposta.
+- [x] 1A.3 Testes de D1A.6 a D1A.9: seletor por classe, cartões, rótulo de `^BVSP`, puxar na Web.
+- [x] 1A.4 Código. Trocar os padrões de `b3Refresh`, `usRefresh`, `continuousRefresh`, `cardsRefresh` e `closedRefresh`, passando a ler as chaves `refresh.*`.
+- [x] 1A.5 Widgetbook: cartão de índice sem dado, que a história de `CntQuoteTile` já mostra. Aceite comum.
 
 ### 1B · Guarda de leitura e cargas por aba
 

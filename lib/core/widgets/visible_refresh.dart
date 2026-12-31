@@ -1,9 +1,15 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_refresh.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_sessions.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart'
     show ShellOverlayScope;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The shell retains offstage branches. A mounted widget can also be covered
 /// by a route or belong to a background browser tab.
@@ -51,55 +57,123 @@ abstract class VisibleScreenState<T extends StatefulWidget> extends State<T>
   }
 }
 
-/// Only the countdown needs a local tick every second. Keeping a deadline
+/// O pedido de atualizar a tela à vista, como puxar a página na Web. As telas
+/// visíveis relêem o que mostram, sem guarda.
+final class ScreenRefresh extends ChangeNotifier {
+  ScreenRefresh._();
+  static final instance = ScreenRefresh._();
+
+  void request() => notifyListeners();
+}
+
+/// Only the countdown needs a local tick every second. Keeping the last read
 /// across visibility changes coalesces all missed intervals into one update.
 abstract class VisibleRefreshState<T extends StatefulWidget>
     extends VisibleScreenState<T> {
+  /// O mercado do dado à vista. Nulo é um dado que não depende de pregão.
+  MarketKind? get market => null;
+
+  /// Com o mercado aberto.
   Duration get refreshInterval;
+
+  /// Os mercados à vista. Só uma tela com vários deles precisa trocar.
+  Map<MarketKind, Duration> get refreshIntervals => {
+    // Cripto não fecha.
+    market ?? MarketKind.crypto: refreshInterval,
+  };
   bool get refreshPaused => false;
   bool get loadOnFirstAppearance => false;
   void requestRefresh();
 
+  @protected
+  void refreshMarkets(Set<MarketKind> due) => requestRefresh();
+
+  @protected
+  void screenRefreshRequested() => requestRefresh();
+
+  /// Sem o cubit, os padrões com todos os mercados abertos: nada informou que
+  /// algum fechou.
+  @protected
+  SettingsState get platform => _platform ?? _alwaysOpen;
+  SettingsState? _platform;
+  static const _open = MarketSession(open: true);
+  static const _alwaysOpen = SettingsState(
+    settings: RemoteSettings.defaults,
+    sessions: MarketSessions(b3: _open, us: _open, fx: _open, crypto: _open),
+  );
+
+  /// Os pregões agora. Uma virada que já passou não espera a próxima leitura
+  /// da configuração.
+  @protected
+  MarketSessions get sessions => platform.sessions.renewed(
+    clock.now(),
+    b3: platform.settings.b3Hours,
+    us: platform.settings.usHours,
+  );
+
+  final _reads = MarketRefreshClock();
   Timer? _timer;
-  Duration? _interval;
-  DateTime? _due;
+  bool _appeared = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ScreenRefresh.instance.addListener(_refreshScreen);
+  }
+
+  @override
+  void didChangeDependencies() {
+    final known = _platform;
+    _platform = context.watch<SettingsCubit?>()?.state;
+    super.didChangeDependencies();
+    if (known != null && known != _platform) _schedule();
+  }
 
   @override
   void didUpdateWidget(covariant T oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_interval != refreshInterval || refreshPaused || _timer == null) {
-      _schedule();
-    }
+    _schedule();
   }
 
   @override
   void visibilityChanged() => _schedule();
 
+  void _refreshScreen() {
+    if (!screenVisible) return;
+    // A contagem recomeça desta leitura.
+    _reads.clear();
+    screenRefreshRequested();
+    _schedule();
+  }
+
   void _schedule() {
     _timer?.cancel();
     _timer = null;
     if (refreshPaused) {
-      _due = null;
+      _reads.clear();
       return;
     }
     if (!screenVisible) return;
     final now = clock.now();
-    final interval = refreshInterval;
-    assert(interval > Duration.zero);
-    if (_interval != interval || _due == null) {
-      final initial = _interval == null && loadOnFirstAppearance;
-      _interval = interval;
-      _due = initial ? now : now.add(interval);
-    }
-    if (!_due!.isAfter(now)) {
-      _due = now.add(interval);
+    final (:due, :next) = _reads.plan(
+      intervals: refreshIntervals,
+      closed: platform.settings.closedRefresh,
+      sessions: sessions,
+      now: now,
+    );
+    // A primeira leitura acontece com o mercado aberto ou fechado.
+    if (!_appeared && loadOnFirstAppearance) {
       requestRefresh();
+    } else if (due.isNotEmpty) {
+      refreshMarkets(due);
     }
-    _timer = Timer(_due!.difference(now), _schedule);
+    _appeared = true;
+    if (next != null) _timer = Timer(next.difference(now), _schedule);
   }
 
   @override
   void dispose() {
+    ScreenRefresh.instance.removeListener(_refreshScreen);
     _timer?.cancel();
     super.dispose();
   }

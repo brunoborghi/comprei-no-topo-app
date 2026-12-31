@@ -404,9 +404,9 @@ void main() {
     ) async {
       await open(tester, MercadoState.ready, at(390), height: 844);
       await enter(tester);
-      expect(find.text('Atualiza a cada 15 s'), findsOneWidget);
+      expect(find.text('Atualiza a cada 60 s'), findsOneWidget);
       final before = bloc(tester).state.series;
-      await tester.pump(const Duration(seconds: 16));
+      await tester.pump(const Duration(seconds: 61));
       await tester.pump();
       expect(bloc(tester).state.series, isNot(same(before)));
     });
