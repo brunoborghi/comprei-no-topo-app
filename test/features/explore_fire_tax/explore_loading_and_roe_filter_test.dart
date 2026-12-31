@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
@@ -19,15 +20,19 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/screener_stub.dart';
 
 class _Alerts extends Fake implements LiveMarketRepository {
   final pending = <Completer<Result<PriceAlertEntity>>>[];
@@ -106,104 +111,7 @@ void main() {
     );
   }
 
-  test(
-    'Radar carrega sob demanda, atravessa vazio e chega à página 26',
-    () async {
-      final repo = _MockQuotesRepo();
-      final calls = <int>[];
-      when(
-        () => repo.fetchCatalog(
-          read: any(named: 'read'),
-          market: any(named: 'market'),
-          limit: any(named: 'limit'),
-          page: any(named: 'page'),
-          cursor: any(named: 'cursor'),
-        ),
-      ).thenAnswer((call) async {
-        if (call.namedArguments[#market] != 'fiis') return Success(pageOf([]));
-        final p = call.namedArguments[#page] as int;
-        expect(call.namedArguments[#cursor], p == 1 ? null : 'c$p');
-        calls.add(p);
-        return Success(
-          MarketCatalogPageEntity(
-            items: [
-              if (p == 1 || p == 26) item('ABCD11'),
-              if (p == 26) item('LAST11'),
-            ],
-            totalCount: p == 26 ? 2 : 0,
-            status: p == 26 ? 'end' : 'continue',
-            nextCursor: p == 26 ? null : 'c${p + 1}',
-            sectors: const [],
-            brapiTokenConfigured: true,
-            fetchedAt: now,
-          ),
-        );
-      });
-      final catalog = ExploreCatalogBloc(
-        QueryExploreCatalog(repo),
-        LoadExploreProfiles(repo),
-      );
-      catalog.add(const FundsRequested());
-      await pumpEventQueue();
-      expect(calls, [1]);
-      for (var p = 2; p <= 26; p++) {
-        catalog.add(const FundsRequested(append: true));
-        await pumpEventQueue();
-      }
-      expect(calls, List.generate(26, (i) => i + 1));
-      expect(catalog.state.fiiStatus, 'end');
-      expect(catalog.state.fiiItems.map((i) => i.ticker), ['ABCD11', 'LAST11']);
-      await catalog.close();
-    },
-  );
-
-  test(
-    'Radar descarta busca antiga, distingue falha e retoma sem posição pessoal',
-    () async {
-      final repo = _MockQuotesRepo();
-      final old = Completer<Result<MarketCatalogPageEntity>>();
-      when(
-        () => repo.fetchCatalog(
-          read: any(named: 'read'),
-          market: any(named: 'market'),
-          page: any(named: 'page'),
-          limit: any(named: 'limit'),
-          search: any(named: 'search'),
-          cursor: any(named: 'cursor'),
-        ),
-      ).thenAnswer((call) async {
-        if (call.namedArguments[#market] != 'fiis') {
-          return Success(pageOf([item('PETR4')]));
-        }
-        final search = call.namedArguments[#search];
-        if (search == 'old') return old.future;
-        if (search == 'fail') return const Err(NetworkFailure());
-        return Success(pageOf([item('LAST11')]));
-      });
-      final catalog = ExploreCatalogBloc(
-        QueryExploreCatalog(repo),
-        LoadExploreProfiles(repo),
-      );
-      catalog.add(const FundsRequested(search: 'old'));
-      await pumpEventQueue();
-      catalog.add(const FundsRequested(search: 'new'));
-      await pumpEventQueue();
-      old.complete(Success(pageOf([item('OLD11')])));
-      await pumpEventQueue();
-      expect(catalog.state.fiiItems.single.ticker, 'LAST11');
-      catalog.add(const FundsRequested(search: 'fail'));
-      await pumpEventQueue();
-      expect(catalog.state.failedFiis, isTrue);
-      expect(catalog.state.fiiItems, isEmpty);
-      catalog.add(const FundsRequested(search: ''));
-      await pumpEventQueue();
-      expect(catalog.state.failedFiis, isFalse);
-      expect(catalog.state.fiiItems.single.ticker, 'LAST11');
-      await catalog.close();
-    },
-  );
-
-  test('Radar percorre as 12 páginas mesmo com lacunas e repetições', () async {
+  test('Todas as classes carregam sob demanda e chegam à página 26', () async {
     final repo = _MockQuotesRepo();
     final calls = <int>[];
     when(
@@ -212,18 +120,21 @@ void main() {
         market: any(named: 'market'),
         limit: any(named: 'limit'),
         page: any(named: 'page'),
+        cursor: any(named: 'cursor'),
       ),
     ).thenAnswer((call) async {
-      if (call.namedArguments[#market] != 'fiis') return Success(pageOf([]));
-      final page = call.namedArguments[#page] as int;
-      calls.add(page);
+      final p = call.namedArguments[#page] as int;
+      expect(call.namedArguments[#cursor], p == 1 ? null : 'c$p');
+      calls.add(p);
       return Success(
         MarketCatalogPageEntity(
           items: [
-            if (page == 1 || page == 11) item('ABCD11'),
-            if (page == 12) item('LAST11'),
+            if (p == 1 || p == 26) item('ABCD11'),
+            if (p == 26) item('LAST11'),
           ],
-          totalCount: 703,
+          totalCount: p == 26 ? 2 : 0,
+          status: p == 26 ? 'end' : 'continue',
+          nextCursor: p == 26 ? null : 'c${p + 1}',
           sectors: const [],
           brapiTokenConfigured: true,
           fetchedAt: now,
@@ -232,12 +143,24 @@ void main() {
     });
     final catalog = ExploreCatalogBloc(
       QueryExploreCatalog(repo),
+      SearchScreener(screenerOver(repo)),
       LoadExploreProfiles(repo),
     );
-    catalog.add(const FundsRequested());
+    catalog.add(
+      const CatalogRequested(criteria: ExploreCriteria(assetClass: null)),
+    );
     await pumpEventQueue();
-    expect(calls, List.generate(12, (i) => i + 1));
-    expect(catalog.state.fiiItems.map((i) => i.ticker), ['ABCD11', 'LAST11']);
+    expect(calls, [1]);
+    for (var p = 2; p <= 26; p++) {
+      catalog.add(const CatalogRequested(append: true));
+      await pumpEventQueue();
+    }
+    expect(calls, List.generate(26, (i) => i + 1));
+    expect(catalog.state.search.hasMore, isFalse);
+    expect(catalog.state.search.items.map((i) => i.ticker), [
+      'ABCD11',
+      'LAST11',
+    ]);
     await catalog.close();
   });
 
@@ -278,8 +201,10 @@ void main() {
           );
       final catalog = ExploreCatalogBloc(
         QueryExploreCatalog(repo),
+        SearchScreener(screenerOver(repo)),
         LoadExploreProfiles(repo),
       );
+      catalog.add(const PoolRequested());
       await pumpEventQueue();
       final comparison =
           ExploreComparisonBloc(
@@ -307,6 +232,7 @@ void main() {
     String? tab,
     String? ticker,
     PriceAlertsBloc? liveAlerts,
+    ScreenerStub? screener,
   }) async {
     if (getIt.isRegistered<ExploreCatalogBloc>()) {
       await getIt.unregister<ExploreCatalogBloc>();
@@ -325,6 +251,7 @@ void main() {
     getIt.registerFactory<ExploreCatalogBloc>(
       () => ExploreCatalogBloc(
         QueryExploreCatalog(repo),
+        SearchScreener(screener ?? screenerOver(repo)),
         LoadExploreProfiles(repo),
       ),
     );
@@ -448,7 +375,7 @@ void main() {
     final catalog = tester
         .element(find.text('AAAA3').first)
         .read<ExploreCatalogBloc>();
-    expect(catalog.state.query, 'zzzz');
+    expect(catalog.state.search.criteria.query, 'zzzz');
     expect(tester.takeException(), isNull);
   });
 
@@ -510,40 +437,32 @@ void main() {
     verify(() => alerts.add(const PriceAlertDeleted('VALE3'))).called(1);
   });
 
-  testWidgets('Filtro digitado vale ao aplicar e a contagem acompanha', (
+  testWidgets('Filtro digitado vale ao aplicar e vai na consulta', (
     tester,
   ) async {
-    final repo = _MockQuotesRepo();
-    when(
-      () => repo.fetchCatalog(
-        read: any(named: 'read'),
-        market: any(named: 'market'),
-        limit: any(named: 'limit'),
-        page: any(named: 'page'),
-      ),
-    ).thenAnswer((_) async => Success(pageOf([item('LOWW3'), item('HIGH3')])));
-    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
-        .thenAnswer((call) async {
-          final ticker = call.positionalArguments.first as String;
-          return Success(profile(ticker, ticker == 'HIGH3' ? 22 : 8));
-        });
-    await pumpExplore(tester, repo);
+    final api = ScreenerStub(screenerPage);
+    await pumpExplore(tester, _MockQuotesRepo(), screener: api);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Filtros'));
     await tester.pumpAndSettle();
-    expect(find.text('2 ativos carregados atendem'), findsOneWidget);
-    // ROE mínimo é o último dos quatro.
-    await tester.enterText(find.byType(TextField).last, '15');
+    final roe = find.descendant(
+      of: find.widgetWithText(CntSliderField, 'ROE mínimo'),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(roe, '15');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('1 ativo carregado atende'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, '5');
+    // O rascunho não consulta.
+    expect(api.asked, hasLength(1));
+    await tester.enterText(roe, '5');
+    await tester.ensureVisible(find.text('Aplicar filtros'));
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pumpAndSettle();
-    final catalog = tester
-        .element(find.text('HIGH3').first)
-        .read<ExploreCatalogBloc>();
-    expect(catalog.state.minRoe, 5);
+    expect(api.asked, hasLength(2));
+    expect(api.asked.last.ranges, const {
+      ScreenerKey.roePct: (min: 5.0, max: null),
+    });
+    expect(find.text('ROE ≥ 5,0%'), findsOneWidget);
   });
 
   testWidgets(
@@ -762,27 +681,17 @@ void main() {
   testWidgets('ROE mínimo usa slider editorial e corta o screener', (
     tester,
   ) async {
-    final repo = _MockQuotesRepo();
-    when(
-      () => repo.fetchCatalog(
-        read: any(named: 'read'),
-        market: any(named: 'market'),
-        search: any(named: 'search'),
-        sector: any(named: 'sector'),
-        limit: any(named: 'limit'),
-        page: any(named: 'page'),
+    final api = ScreenerStub(
+      (query) => screenerPage(
+        query,
+        items: [
+          if (query.ranges.isEmpty) screenerRow('LOWW3'),
+          screenerRow('HIGH3', metrics: const {ScreenerKey.roePct: 22}),
+        ],
       ),
-    ).thenAnswer((_) async => Success(pageOf([item('LOWW3'), item('HIGH3')])));
-    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
-        .thenAnswer((invocation) async {
-          final ticker = invocation.positionalArguments.first as String;
-          return Success(profile(ticker, ticker == 'HIGH3' ? 22 : 8));
-        });
-
-    await pumpExplore(tester, repo);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-
+    );
+    await pumpExplore(tester, _MockQuotesRepo(), screener: api);
+    await tester.pumpAndSettle();
     expect(find.text('LOWW3'), findsWidgets);
     expect(find.text('HIGH3'), findsWidgets);
 
@@ -795,71 +704,68 @@ void main() {
     final catalog = tester
         .element(find.byType(CntSlider).first)
         .read<ExploreCatalogBloc>();
-    catalog.add(const CatalogRequested(minRoe: 15));
-    await tester.pump();
-
+    catalog.add(
+      CatalogRequested(
+        criteria: catalog.state.search.criteria.withLimit(
+          ScreenerKey.roePct,
+          15,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('HIGH3'), findsWidgets);
     expect(find.text('LOWW3'), findsNothing);
-    expect(catalog.state.minRoe, 15);
   });
 
-  test(
-    'Perfil distingue ROE zero de ausência e preserva dados só na mesma busca',
-    () async {
-      final repo = _MockQuotesRepo();
-      var fail = false;
-      when(
-        () => repo.fetchCatalog(
-          read: any(named: 'read'),
-          market: any(named: 'market'),
-          search: any(named: 'search'),
-          sector: any(named: 'sector'),
-          limit: any(named: 'limit'),
-          page: any(named: 'page'),
-        ),
-      ).thenAnswer((_) async {
-        if (fail) return const Err(ServerFailure(message: 'indisponível'));
-        return Success(pageOf([item('TEST3')]));
-      });
-      when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
-          .thenAnswer((_) async => Success(profile('TEST3', 0)));
-      final catalog = ExploreCatalogBloc(
-        QueryExploreCatalog(repo),
-        LoadExploreProfiles(repo),
-      );
-      addTearDown(catalog.close);
-      await catalog.stream.firstWhere((state) => !state.isLoading);
-      expect(
-        catalog.state.filteredItems.single.metric(ScreenerMetric.roe),
-        isNull,
-      );
-      catalog.add(VisibleProfilesRequested(catalog.state.filteredItems));
+  test('Perfil distingue ROE zero de ausência e traz a faixa do ano', () async {
+    final repo = _MockQuotesRepo();
+    when(
+      () => repo.fetchCatalog(
+        read: any(named: 'read'),
+        market: any(named: 'market'),
+        search: any(named: 'search'),
+        sector: any(named: 'sector'),
+        limit: any(named: 'limit'),
+        page: any(named: 'page'),
+      ),
+    ).thenAnswer((_) async => Success(pageOf([item('TEST3'), item('FORA3')])));
+    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+        .thenAnswer((_) async => Success(profile('TEST3', 0)));
+    final catalog = ExploreCatalogBloc(
+      QueryExploreCatalog(repo),
+      SearchScreener(screenerOver(repo)),
+      LoadExploreProfiles(repo),
+    );
+    addTearDown(catalog.close);
+    catalog.add(const PoolRequested());
+    await pumpEventQueue();
+    expect(
+      catalog.state.allCatalogItems.first.metric(ScreenerMetric.roe),
+      isNull,
+    );
+    for (var i = 0; i < 2; i++) {
+      catalog.add(ProfilesRequested(const ['test3']));
       await pumpEventQueue();
-      final hydrated = catalog.state.filteredItems.single;
-      expect(
-        [
-          hydrated.change,
-          hydrated.low52,
-          hydrated.high52,
-          hydrated.lpa,
-          hydrated.vpa,
-          hydrated.marketCapBi,
-        ],
-        [-1.2, 12, 26, 2.5, 16.67, 80],
-      );
-      expect(catalog.state.filteredItems.single.metric(ScreenerMetric.roe), 0);
-      expect(
-        catalog.state.filteredItems.single.metric(ScreenerMetric.dy),
-        isNull,
-      );
-      fail = true;
-      catalog.add(const CatalogRequested());
-      await pumpEventQueue();
-      expect(catalog.state.errorMessage, isNotNull);
-      expect(catalog.state.filteredItems.single.metric(ScreenerMetric.roe), 0);
-      catalog.add(const CatalogRequested(query: 'OUTR3'));
-      await pumpEventQueue();
-      expect(catalog.state.filteredItems, isEmpty);
-    },
-  );
+    }
+    // Só o pedido, e uma vez.
+    verify(() => repo.fetchAssetProfile('TEST3', read: any(named: 'read')))
+        .called(1);
+    verifyNever(
+      () => repo.fetchAssetProfile('FORA3', read: any(named: 'read')),
+    );
+    final hydrated = catalog.state.allCatalogItems.first;
+    expect(
+      [
+        hydrated.change,
+        hydrated.low52,
+        hydrated.high52,
+        hydrated.lpa,
+        hydrated.vpa,
+        hydrated.marketCapBi,
+      ],
+      [-1.2, 12, 26, 2.5, 16.67, 80],
+    );
+    expect(hydrated.metric(ScreenerMetric.roe), 0);
+    expect(hydrated.metric(ScreenerMetric.dy), isNull);
+  });
 }

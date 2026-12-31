@@ -1,11 +1,8 @@
-import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
@@ -13,144 +10,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_columns.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-typedef Security = ScreenerSecurityEntity;
-
-enum MarketColumn {
-  ticker('Ativo', null),
-  price('Preço', ScreenerMetric.price),
-  pl('P/L', ScreenerMetric.pl, CntTerm.precoLucro),
-  pvp('P/VP', ScreenerMetric.pvp, CntTerm.precoPatrimonio),
-  dy('DY', ScreenerMetric.dy, CntTerm.rendimento12m),
-  roe('ROE', ScreenerMetric.roe, CntTerm.retornoPatrimonio);
-
-  const MarketColumn(this.label, this.metric, [this.term]);
-
-  /// Explains the short name used in the table.
-  final CntTerm? term;
-  final String label;
-  final ScreenerMetric? metric;
-
-  int compare(Security a, Security b, bool ascending) {
-    final key = metric;
-    if (key == null) return (ascending ? 1 : -1) * a.ticker.compareTo(b.ticker);
-    final x = a.metric(key), y = b.metric(key);
-    if (x == null || y == null) {
-      if (x == null && y == null) return a.ticker.compareTo(b.ticker);
-      return x == null ? 1 : -1;
-    }
-    final order = x.compareTo(y);
-    return order == 0
-        ? a.ticker.compareTo(b.ticker)
-        : (ascending ? order : -order);
-  }
-
-  /// O nome no meio de uma frase.
-  String get inSentence => switch (this) {
-    ticker => 'código',
-    price => 'preço',
-    _ => label,
-  };
-
-  /// O sentido de quando a coluna passa a ordenar.
-  bool get startsAscending => this == ticker || this == pvp;
-
-  Widget cell(Security asset, {bool mobile = false}) => ExploreValue(
-    label: label,
-    value: asset.metric(metric!),
-    showLabel: mobile && this != price,
-    unit: switch (this) {
-      price =>
-        asset.assetClass == AssetClass.stocksEua
-            ? CntMarketUnit.usd
-            : CntMarketUnit.brl,
-      pl || pvp => CntMarketUnit.multiple,
-      _ => CntMarketUnit.percent,
-    },
-    decimals: this == pvp || this == dy ? 2 : 1,
-  );
-}
-
-/// Um dado de mercado. Sem valor, o travessão. [CntMarketValue] ainda escreve
-/// "N/D": quando ele mudar, este sai.
-class ExploreValue extends StatelessWidget {
-  const ExploreValue({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.unit,
-    this.decimals = 2,
-    this.showLabel = false,
-  });
-
-  final String label;
-  final double? value;
-  final CntMarketUnit unit;
-  final int decimals;
-  final bool showLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    if (value?.isFinite ?? false) {
-      return CntMarketValue(
-        label: label,
-        value: value,
-        unit: unit,
-        decimals: decimals,
-        showLabel: showLabel,
-      );
-    }
-    final t = context.cntText;
-    return Semantics(
-      label: '$label, indisponível',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: showLabel
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
-        spacing: CntSpace.x0_5,
-        children: [
-          if (showLabel) Text(label, style: t.caption),
-          CntTooltip(
-            message: 'Indicador indisponível',
-            excludeFromSemantics: true,
-            child: Text(
-              CntFormat.missing,
-              style: t.body.copyWith(color: context.cnt.textSecondary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Coluna de número da lista. Sem [sort], ela não ordena.
-class ExploreColumn {
-  const ExploreColumn({
-    required this.label,
-    required this.cell,
-    this.flex = 3,
-    this.term,
-    this.sort,
-  });
-
-  ExploreColumn.market(MarketColumn column, {this.flex = 3})
-    : label = column.label,
-      term = column.term,
-      sort = column,
-      cell = column.cell;
-
-  final String label;
-  final int flex;
-  final CntTerm? term;
-  final MarketColumn? sort;
-  final Widget Function(Security asset, {bool mobile}) cell;
-}
+export 'explore_columns.dart';
 
 enum ExploreAction {
   details('Abrir Raio-X', LucideIcons.scanSearch),
@@ -265,7 +129,7 @@ class ExploreAssetIdentity extends StatelessWidget {
   }
 }
 
-/// Ativos do catálogo: tabela a partir de [tableMinWidth] e registros abaixo
+/// Ativos de um mercado: tabela a partir de [_tableMinWidth] e registros abaixo
 /// disso, com a mesma ordenação e as mesmas ações.
 class ExploreAssetList extends StatelessWidget {
   const ExploreAssetList({
@@ -279,31 +143,44 @@ class ExploreAssetList extends StatelessWidget {
     required this.compared,
     required this.onCompare,
     required this.actionsFor,
-    required this.loadingLabel,
-    this.tableMinWidth = 840,
-    this.metricMinWidth = 67,
+    required this.note,
+    this.pinned = const {},
+    this.pageSize,
     this.loading = false,
-    this.aboutFor,
     this.onOpen,
     this.onVisible,
   });
 
   final List<Security> items;
 
-  /// Depois da coluna do ativo. No celular, a primeira vai à direita do nome.
-  final List<ExploreColumn> columns;
+  /// Da mais à menos usada. A tabela mostra as que cabem, e a ordenação oferece
+  /// todas. No celular, a primeira vai à direita do nome.
+  final List<MarketColumn> columns;
+
+  /// As que filtram: têm a vez antes das demais.
+  final Set<MarketColumn> pinned;
   final MarketColumn sort;
   final bool ascending;
   final ValueChanged<MarketColumn> onSort;
-  final String filterKey, loadingLabel;
+  final String filterKey, note;
+
+  /// Nulo, a lista se divide em páginas aqui.
+  final int? pageSize;
   final List<String> compared;
   final ValueChanged<Security> onCompare;
   final Map<ExploreAction, VoidCallback> Function(Security asset) actionsFor;
-  final double tableMinWidth, metricMinWidth;
   final bool loading;
-  final String Function(Security asset)? aboutFor;
   final ValueChanged<Security>? onOpen;
   final ValueChanged<List<Security>>? onVisible;
+
+  static const _tableMinWidth = 840.0;
+
+  /// O mínimo de cada parte da linha, na conta de [MarketColumn.share].
+  static const _shareWidth = 30.4;
+
+  /// No registro do celular, com o preço à direita do nome.
+  static const _recordColumns = 7;
+  static const _metricMinWidth = 67.0;
 
   static const _actionsWidth = 188.0;
   static const _identityFlex = 5;
@@ -312,7 +189,12 @@ class ExploreAssetList extends StatelessWidget {
 
   /// As colunas dividem a linha na mesma proporção em qualquer largura, para o
   /// nome não se afastar do primeiro número.
-  Widget _line(BuildContext context, {Security? asset, bool waiting = false}) {
+  Widget _line(
+    BuildContext context,
+    List<MarketColumn> columns, {
+    Security? asset,
+    bool waiting = false,
+  }) {
     return Row(
       children: [
         Expanded(
@@ -320,12 +202,12 @@ class ExploreAssetList extends StatelessWidget {
           child: waiting
               ? const Padding(padding: _inset, child: _WaitingIdentity())
               : asset == null
-              ? _heading(context, null)
+              ? _heading(context, MarketColumn.ticker)
               : Padding(padding: _inset, child: _identity(asset)),
         ),
         for (final column in columns)
           Expanded(
-            flex: column.flex,
+            flex: column.share(sort),
             child: waiting
                 ? const Padding(
                     padding: _inset,
@@ -352,44 +234,20 @@ class ExploreAssetList extends StatelessWidget {
     );
   }
 
-  Widget _heading(BuildContext context, ExploreColumn? column) {
-    final key = column == null ? MarketColumn.ticker : column.sort;
-    final label = column?.label ?? MarketColumn.ticker.label;
-    if (key == null) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (column!.term case final term?)
-            CntTermHelpButton(term, beside: false),
-          Flexible(
-            child: Padding(
-              padding: _inset,
-              child: Text(
-                label,
-                textAlign: TextAlign.end,
-                style: CntTableHeader.style(context),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return CntSortHeading(
-      inset: _inset.left,
-      label: label,
-      term: column?.term,
-      active: key == sort,
-      ascending: ascending,
-      right: column != null,
-      onPressed: () => onSort(key),
-    );
-  }
+  Widget _heading(BuildContext context, MarketColumn column) => CntSortHeading(
+    inset: _inset.left,
+    label: column.label,
+    term: column.term,
+    active: column == sort,
+    ascending: ascending,
+    right: column != MarketColumn.ticker,
+    onPressed: () => onSort(column),
+  );
 
   Widget _identity(Security asset, {bool asRow = false}) =>
       ExploreAssetIdentity(
         asset,
         asRow: asRow,
-        about: aboutFor?.call(asset),
         onOpen: onOpen == null ? null : () => onOpen!(asset),
       );
 
@@ -404,7 +262,7 @@ class ExploreAssetList extends StatelessWidget {
     );
   }
 
-  Widget _record(Security asset) => Column(
+  Widget _record(Security asset, List<MarketColumn> columns) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: CntSpace.x2,
     children: [
@@ -413,7 +271,7 @@ class ExploreAssetList extends StatelessWidget {
         trailing: columns.first.cell(asset),
       ),
       CntMetricGrid(
-        minWidth: metricMinWidth,
+        minWidth: _metricMinWidth,
         children: [
           for (final column in columns.skip(1))
             column.cell(asset, mobile: true),
@@ -428,13 +286,40 @@ class ExploreAssetList extends StatelessWidget {
     builder: (context, box) {
       final scaler = MediaQuery.textScalerOf(context);
       final wide =
-          box.maxWidth >= tableMinWidth && scaler.scale(14) <= 16 ||
-          box.maxWidth >= scaler.scale(tableMinWidth);
+          box.maxWidth >= _tableMinWidth && scaler.scale(14) <= 16 ||
+          box.maxWidth >= scaler.scale(_tableMinWidth);
+      final kept = {...pinned, sort};
+      final useful = [
+        for (final column in columns)
+          // O que a fonte não informa para nenhum destes não ocupa lugar.
+          if (items.isEmpty ||
+              column == columns.first ||
+              kept.contains(column) ||
+              items.any((s) => column.read(s) != null))
+            column,
+      ];
+      final shown = wide
+          ? MarketColumn.fitting(
+              useful,
+              room:
+                  (box.maxWidth - scaler.scale(_actionsWidth) - CntSpace.x3) /
+                      _shareWidth -
+                  _identityFlex,
+              sort: sort,
+              filtered: pinned,
+            )
+          : MarketColumn.forRecord(
+              useful,
+              most: _recordColumns,
+              sort: sort,
+              filtered: pinned,
+            );
       final terms = [for (final column in columns) ?column.term];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!wide)
+          // Na tabela, o cabeçalho ordena. O menu alcança as que não couberam.
+          if (!wide || shown.length < columns.length)
             Wrap(
               spacing: CntSpace.x2,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -445,7 +330,8 @@ class ExploreAssetList extends StatelessWidget {
                   selected: sort,
                   options: {
                     MarketColumn.ticker: MarketColumn.ticker.label,
-                    for (final column in columns) ?column.sort: column.label,
+                    for (final column in columns)
+                      column: column.term?.label ?? column.label,
                   },
                   onSelected: (key) {
                     if (key != sort) onSort(key);
@@ -458,53 +344,54 @@ class ExploreAssetList extends StatelessWidget {
                   icon: ascending ? LucideIcons.arrowUp : LucideIcons.arrowDown,
                   onPressed: () => onSort(sort),
                 ),
-                CntIconButton(
-                  tooltip: 'Entenda os indicadores',
-                  icon: LucideIcons.circleQuestionMark,
-                  onPressed: () =>
-                      showCntTermsHelp(context, 'Indicadores', terms),
-                ),
+                if (terms.isNotEmpty)
+                  CntIconButton(
+                    tooltip: 'Entenda os indicadores',
+                    icon: LucideIcons.circleQuestionMark,
+                    onPressed: () =>
+                        showCntTermsHelp(context, 'Indicadores', terms),
+                  ),
               ],
             ),
           CntPending(
             loading: loading && items.isEmpty,
-            label: loadingLabel,
+            label: 'Buscando ativos',
             area: SkeletonArea.explore,
             placeholder: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (wide) CntTableHeader(child: _line(context)),
+                if (wide) CntTableHeader(child: _line(context, shown)),
                 for (var i = 0; i < (wide ? 6 : 3); i++)
                   CntDataRow(
                     inset: wide ? 0 : CntSpace.x2,
                     child: wide
-                        ? _line(context, waiting: true)
-                        : _WaitingRecord(columns.length - 1),
+                        ? _line(context, shown, waiting: true)
+                        : _WaitingRecord(shown.length - 1),
                   ),
               ],
             ),
             child: CntPagedList<Security>(
               items: items,
-              filterKey: '$filterKey|$sort|$ascending',
+              filterKey: filterKey,
+              pageSize: pageSize,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               onVisibleItems: onVisible,
-              header: wide ? CntTableHeader(child: _line(context)) : null,
+              header: wide
+                  ? CntTableHeader(child: _line(context, shown))
+                  : null,
               itemBuilder: (context, asset, _) => CntDataRow(
                 key: ValueKey(asset.ticker),
                 selected: compared.contains(asset.ticker),
                 inset: wide ? 0 : CntSpace.x2,
-                child: wide ? _line(context, asset: asset) : _record(asset),
+                child: wide
+                    ? _line(context, shown, asset: asset)
+                    : _record(asset, shown),
               ),
             ),
           ),
           const SizedBox(height: CntSpace.x2),
-          CntReadingWidth(
-            child: Text(
-              'Travessão: indicador indisponível. A ordenação considera só os ativos já carregados.',
-              style: context.cntText.caption,
-            ),
-          ),
+          CntReadingWidth(child: Text(note, style: context.cntText.caption)),
         ],
       );
     },

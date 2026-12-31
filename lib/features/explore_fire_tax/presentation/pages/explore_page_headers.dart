@@ -23,16 +23,7 @@ class _ExploreTabs extends StatelessWidget {
     return CntUnderlineTabs<_ExploreSubTab>(
       expand: false,
       selected: selected,
-      onChanged: (t) {
-        onChanged(t);
-        final state = context.read<ExploreCatalogBloc>().state;
-        if (t == _ExploreSubTab.fiis &&
-            state.fiiItems.isEmpty &&
-            state.fiiStatus.isEmpty &&
-            !state.loadingFiis) {
-          context.read<ExploreCatalogBloc>().add(FundsRequested());
-        }
-      },
+      onChanged: onChanged,
       items: [
         (
           id: _ExploreSubTab.buscador,

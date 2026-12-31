@@ -4,11 +4,13 @@ import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
@@ -16,13 +18,17 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,7 +42,11 @@ const explorarScreens = <ScreenStory>[
     ScreenState('Filtro sem resultado', _searchNone),
     ScreenState('Falha', _searchFailed),
     ScreenState('Dado antigo', _searchStale),
-    ScreenState('Lista parcial', _searchPartial),
+    ScreenState('FIIs', _searchFiis),
+    ScreenState('Fundos Listados', _searchListed),
+    ScreenState('Todas as classes', _searchAll),
+    ScreenState('Todas, lista parcial', _searchPartial),
+    ScreenState('Todas, lista vencida', _searchExpired),
     ScreenState('Sem conexão', _searchOffline),
     ScreenState('Valores ocultos', _search, masked: true),
   ]),
@@ -46,8 +56,6 @@ const explorarScreens = <ScreenStory>[
     ScreenState('Vazio', _fundsEmpty),
     ScreenState('Falha', _fundsFailed),
     ScreenState('Dado antigo', _fundsStale),
-    ScreenState('Lista vencida', _fundsExpired),
-    ScreenState('Lista parcial', _fundsPartial),
     ScreenState('Sem conexão', _fundsOffline),
   ]),
   ScreenStory('Explorar: Comparador', [
@@ -73,16 +81,35 @@ const explorarScreens = <ScreenStory>[
 /// O que a fonte fictícia responde.
 enum _Feed { ready, loading, empty, failed, stale, expired, partial, offline }
 
+const _everything = ExploreCriteria(assetClass: null);
 const _pair = ['PETR4', 'WEGE3', 'NUBR3'];
 
 Widget _search(BuildContext _) => _story('buscador', _Feed.ready);
 Widget _searchLoading(BuildContext _) => _story('buscador', _Feed.loading);
 Widget _searchEmpty(BuildContext _) => _story('buscador', _Feed.empty);
-Widget _searchNone(BuildContext _) =>
-    _story('buscador', _Feed.ready, ticker: 'XYZW9');
+Widget _searchNone(BuildContext _) => _story(
+  'buscador',
+  _Feed.ready,
+  search: const ExploreCriteria(query: 'XYZW9'),
+);
+Widget _searchFiis(BuildContext _) => _story(
+  'buscador',
+  _Feed.ready,
+  search: const ExploreCriteria(assetClass: AssetClass.fiis),
+);
+Widget _searchListed(BuildContext _) => _story(
+  'buscador',
+  _Feed.ready,
+  search: const ExploreCriteria(assetClass: AssetClass.fundosListados),
+);
+Widget _searchAll(BuildContext _) =>
+    _story('buscador', _Feed.ready, search: _everything);
 Widget _searchFailed(BuildContext _) => _story('buscador', _Feed.failed);
 Widget _searchStale(BuildContext _) => _story('buscador', _Feed.stale);
-Widget _searchPartial(BuildContext _) => _story('buscador', _Feed.partial);
+Widget _searchPartial(BuildContext _) =>
+    _story('buscador', _Feed.partial, search: _everything);
+Widget _searchExpired(BuildContext _) =>
+    _story('buscador', _Feed.expired, search: _everything);
 Widget _searchOffline(BuildContext _) => _story('buscador', _Feed.offline);
 
 Widget _funds(BuildContext _) => _story('fiis', _Feed.ready);
@@ -90,8 +117,6 @@ Widget _fundsLoading(BuildContext _) => _story('fiis', _Feed.loading);
 Widget _fundsEmpty(BuildContext _) => _story('fiis', _Feed.empty);
 Widget _fundsFailed(BuildContext _) => _story('fiis', _Feed.failed);
 Widget _fundsStale(BuildContext _) => _story('fiis', _Feed.stale);
-Widget _fundsExpired(BuildContext _) => _story('fiis', _Feed.expired);
-Widget _fundsPartial(BuildContext _) => _story('fiis', _Feed.partial);
 Widget _fundsOffline(BuildContext _) => _story('fiis', _Feed.offline);
 
 Widget _comparison(BuildContext _) =>
@@ -123,10 +148,10 @@ Widget _story(
   String tab,
   _Feed feed, {
   List<String> compared = const [],
-  String? ticker,
+  ExploreCriteria? search,
 }) => _ExploreStory(
-  key: ValueKey((tab, feed, compared.length, ticker)),
-  ticker: ticker,
+  key: ValueKey((tab, feed, compared.length, search)),
+  search: search,
   tab: tab,
   feed: feed,
   compared: compared,
@@ -138,13 +163,13 @@ class _ExploreStory extends StatefulWidget {
     required this.tab,
     required this.feed,
     required this.compared,
-    this.ticker,
+    this.search,
   });
 
   final String tab;
 
-  /// O que já chega digitado na busca.
-  final String? ticker;
+  /// A busca com que a história abre. Nula, a da tela.
+  final ExploreCriteria? search;
   final _Feed feed;
   final List<String> compared;
 
@@ -154,6 +179,7 @@ class _ExploreStory extends StatefulWidget {
 
 class _ExploreStoryState extends State<_ExploreStory> {
   late final _quotes = _Quotes(widget.feed);
+  late final _screener = _Screener(_quotes);
   final _portfolio = _Portfolio();
 
   @override
@@ -165,22 +191,30 @@ class _ExploreStoryState extends State<_ExploreStory> {
   ExploreCatalogBloc _catalog() {
     final bloc = ExploreCatalogBloc(
       QueryExploreCatalog(_quotes),
+      SearchScreener(_screener),
       LoadExploreProfiles(_quotes),
     );
+    if (widget.search case final search?) {
+      bloc.add(CatalogRequested(criteria: search));
+    }
     // O dado antigo é uma segunda consulta que falha depois da primeira.
     if (widget.feed case _Feed.stale || _Feed.expired) {
       final funds = widget.tab == 'fiis';
       unawaited(
         bloc.stream
             .firstWhere(
-              (s) => funds ? s.fiiItems.isNotEmpty : s.filteredItems.isNotEmpty,
+              (s) =>
+                  (funds ? s.funds : s.search).items.isNotEmpty ||
+                  !funds && s.allCatalogItems.isNotEmpty,
               orElse: () => bloc.state,
             )
             .then((_) {
               if (bloc.isClosed) return;
               _quotes.broken = true;
               bloc.add(
-                funds ? const FundsRequested() : const CatalogRequested(),
+                widget.tab == 'comparador'
+                    ? const PoolRequested(reload: true)
+                    : CatalogRequested(funds: funds),
               );
             }),
       );
@@ -233,7 +267,6 @@ class _ExploreStoryState extends State<_ExploreStory> {
           backgroundColor: context.cnt.canvas,
           body: ExplorePage(
             initialTab: widget.tab,
-            initialTicker: widget.ticker,
             createCatalog: _catalog,
             createComparison: () => ExploreComparisonBloc(
               CompareSecurities(LoadExploreProfiles(_quotes), const _Reports()),
@@ -372,6 +405,30 @@ const _securities = <_Security>[
     dy: 8.4,
     roe: null,
   ),
+  (
+    ticker: 'KDIF11',
+    name: 'Kinea Infra',
+    kind: 'Fundos Listados',
+    sector: 'FI-Infra',
+    price: 126.4,
+    change: .18,
+    pl: null,
+    pvp: 1.01,
+    dy: 11.2,
+    roe: null,
+  ),
+  (
+    ticker: 'SNAG11',
+    name: 'Suno Agro',
+    kind: 'Fundos Listados',
+    sector: 'Fiagro',
+    price: 9.8,
+    change: -.3,
+    pl: null,
+    pvp: .96,
+    dy: 13.6,
+    roe: null,
+  ),
 ];
 
 final _today = DateTime.utc(2026, 12, 28);
@@ -478,6 +535,61 @@ class _Quotes implements MarketQuotesRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// O buscador, com as mesmas falhas do catálogo.
+class _Screener extends SampleScreener {
+  _Screener(this.quotes) : super(_listings);
+  final _Quotes quotes;
+
+  static final _listings = [
+    for (final s in _securities)
+      ScreenerListing(
+        symbol: s.ticker,
+        name: s.name,
+        assetClass: s.kind,
+        sector: s.sector,
+        price: s.price,
+        changePct: s.change,
+        metrics: {
+          ScreenerKey.pl: ?s.pl,
+          ScreenerKey.pvp: ?s.pvp,
+          ScreenerKey.dividendYieldPct: ?s.dy,
+          ScreenerKey.roePct: ?s.roe,
+          if (s.kind == 'Ações BR') ...{
+            ScreenerKey.marketCapBn: s.price * 6.4,
+            ScreenerKey.netMarginPct: ?(s.roe == null ? null : s.roe! * .8),
+            ScreenerKey.evEbitda: ?(s.pl == null ? null : s.pl! * .7),
+            // Banco não tem EBITDA.
+            if (s.sector != 'Bancos') ScreenerKey.netDebtToEbitda: s.price / 40,
+            ScreenerKey.revenueGrowthPct: s.price / 5 - 3,
+          } else ...{
+            ScreenerKey.lastDividend: s.price * .008,
+            ScreenerKey.dailyTradedValueMn: s.price / 12,
+            ScreenerKey.equityBn: s.price / 30,
+            ScreenerKey.totalInvestors: s.price * 2100,
+          },
+        },
+      ),
+  ];
+
+  @override
+  Future<Result<Reading<ScreenerPage>>> searchScreener(
+    ScreenerQuery query, {
+    MarketRead? read,
+  }) async {
+    if (quotes.feed == _Feed.loading) return Completer<Never>().future;
+    if (quotes.broken || quotes.feed == _Feed.failed) {
+      return const Err(NetworkFailure());
+    }
+    return Success(
+      ReadingReady(
+        quotes.feed == _Feed.empty
+            ? const SampleScreener([]).page(query)
+            : page(query),
+      ),
+    );
+  }
 }
 
 /// Sem balanços: o comparador usa só os dados do catálogo.

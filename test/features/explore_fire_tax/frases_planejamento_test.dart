@@ -62,16 +62,29 @@ void main() {
     }
 
     for (final (tab, state, text) in [
-      ('Buscar ativos', 'Pronto', '9 ativos encontrados, ordenados por DY.'),
+      (
+        'Buscar ativos',
+        'Pronto',
+        '5 ativos encontrados, ordenados por valor de mercado.',
+      ),
+      (
+        'Buscar ativos',
+        'Fundos Listados',
+        '2 ativos encontrados, ordenados por liquidez diária.',
+      ),
+      (
+        'Buscar ativos',
+        'Todas as classes',
+        '11 ativos encontrados, ordenados por código.',
+      ),
       ('Buscar ativos', 'Filtro sem resultado', 'Nenhum ativo neste filtro.'),
       ('Buscar ativos', 'Vazio', null),
       ('Buscar ativos', 'Carregando', null),
       ('Buscar ativos', 'Falha', null),
-      ('Fundos imobiliários', 'Pronto', '3 fundos, ordenados por DY.'),
       (
         'Fundos imobiliários',
-        'Lista parcial',
-        '3 fundos carregados, ordenados por DY.',
+        'Pronto',
+        '3 fundos, ordenados por liquidez diária.',
       ),
       ('Fundos imobiliários', 'Vazio', null),
       ('Fundos imobiliários', 'Falha', null),
@@ -119,7 +132,7 @@ void main() {
       expect(node.flagsCollection.isLiveRegion, isTrue);
       await tester.tap(find.text('Preço'));
       await tester.pump(const Duration(seconds: 1));
-      expect(lead(tester), '9 ativos encontrados, ordenados por preço.');
+      expect(lead(tester), '5 ativos encontrados, ordenados por preço.');
       handle.dispose();
     });
 

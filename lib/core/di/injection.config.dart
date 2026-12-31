@@ -105,8 +105,6 @@ import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_divi
     as _i512;
 import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart'
     as _i104;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart'
-    as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
     as _i211;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart'
@@ -280,9 +278,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i211.FireProjectionService>(
       () => registerModule.provideFireProjectionService(),
-    );
-    gh.lazySingleton<_i976.ExploreCatalogService>(
-      () => registerModule.provideExploreCatalogService(),
     );
     gh.lazySingleton<_i633.ImportPresetRegistry>(
       () => registerModule.provideImportPresetRegistry(),
@@ -641,14 +636,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i609.JourneySettingsRepository>(),
       ),
     );
+    gh.lazySingleton<_i749.PlanStatementRepository>(
+      () => _i97.PlanStatementRepositoryImpl(gh<_i1052.PlanStatementApi>()),
+    );
     gh.factory<_i817.ExploreCatalogBloc>(
       () => _i817.ExploreCatalogBloc(
         gh<_i93.QueryExploreCatalog>(),
+        gh<_i967.SearchScreener>(),
         gh<_i187.LoadExploreProfiles>(),
       ),
-    );
-    gh.lazySingleton<_i749.PlanStatementRepository>(
-      () => _i97.PlanStatementRepositoryImpl(gh<_i1052.PlanStatementApi>()),
     );
     gh.lazySingleton<_i281.CompareSecurities>(
       () => registerModule.provideComparison(

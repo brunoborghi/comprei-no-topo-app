@@ -18,6 +18,9 @@ const exempt = {
   'lib/core/network/dio_client.dart': {
     duration: 'espera entre tentativas da rede, em `delayMs`; não é movimento de tela',
   },
+  'lib/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart': {
+    duration: 'espera antes de consultar o buscador da API; não é movimento de tela',
+  },
   'lib/features/explore_fire_tax/presentation/pages/tax_document.dart': {
     edgeInsets: 'PDF em papel A4, medido em pontos',
     fontSize: 'PDF em papel A4, medido em pontos',

@@ -5,6 +5,7 @@ import '../../widgetbook/main.dart' show CatalogApp;
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
@@ -73,13 +74,12 @@ void main() {
         tester,
       ) async {
         await show(tester, width, dark, PilotMode.loaded);
-        expect(find.text('—'), findsNWidgets(4));
+        // DELT3 não tem indicador.
+        expect(find.text('—'), findsNWidgets(5));
         expect(find.text('0,00%'), findsOneWidget);
         expect(find.text('−3,8%'), findsOneWidget);
-        expect(
-          find.text('Ordenar por'),
-          width < 700 ? findsOneWidget : findsNothing,
-        );
+        // Na tabela, o menu alcança as colunas que não couberam.
+        expect(find.text('Ordenar por'), findsOneWidget);
         expect(
           tester.getTopLeft(find.text('ALFA3')).dy,
           lessThan(tester.getTopLeft(find.text('BRAV4')).dy),
@@ -123,62 +123,58 @@ void main() {
         }
 
         expect(
-          findLead('47 ativos encontrados, ordenados por DY.'),
-          findsOneWidget,
-        );
-        await tap('FIIs');
-        expect(
-          findLead('47 ativos encontrados, ordenados por DY.'),
+          findLead('19 ativos encontrados, ordenados por DY.'),
           findsOneWidget,
         );
         await tap('Cancelar');
-        expect(
-          findLead('47 ativos encontrados, ordenados por DY.'),
-          findsOneWidget,
-        );
-        await tap('Filtros');
+        // A classe consulta na hora, sem passar pelo painel, e volta à ordem
+        // de costume do mercado.
         await tap('FIIs');
-        await tap('Aplicar filtros');
         expect(
-          findLead('14 ativos encontrados, ordenados por DY.'),
+          findLead('14 ativos encontrados, ordenados por liquidez diária.'),
           findsOneWidget,
         );
+        // A história abre o painel em cada mercado.
+        await tap('Cancelar');
         await checkRapidClear(
           tester,
-          findLead('14 ativos encontrados, ordenados por DY.'),
+          findLead('14 ativos encontrados, ordenados por liquidez diária.'),
           findLead('Nenhum ativo neste filtro.'),
         );
         await tester.enterText(find.byType(TextField), 'SIM103');
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
         expect(
-          findLead('1 ativo encontrado, ordenado por DY.'),
+          findLead('1 ativo encontrado, ordenado por liquidez diária.'),
           findsOneWidget,
         );
         await tester.tap(find.byTooltip('Limpar busca'));
         await tester.pumpAndSettle();
         expect(
-          findLead('14 ativos encontrados, ordenados por DY.'),
+          findLead('14 ativos encontrados, ordenados por liquidez diária.'),
           findsOneWidget,
         );
-        await tap('FIIs');
+        await tap('Ações BR');
         expect(
-          findLead('47 ativos encontrados, ordenados por DY.'),
+          findLead('19 ativos encontrados, ordenados por valor de mercado.'),
           findsOneWidget,
         );
+        await tap('Cancelar');
         if (width > 700) {
-          await tap('Preço');
-          final button = find.widgetWithText(CntPressable, 'Preço');
+          await tap('Variação');
+          final button = find.widgetWithText(CntPressable, 'Variação');
           final rect = tester.getRect(button);
           final label = tester.getRect(
-            find.descendant(of: button, matching: find.text('Preço')),
+            find.descendant(of: button, matching: find.text('Variação')),
           );
           expect(rect.right - label.right, greaterThanOrEqualTo(7.9));
           final adjacent = tester.getRect(
-            find.widgetWithText(CntPressable, 'P/L'),
+            find.widgetWithText(CntPressable, 'Val. mercado'),
           );
           expect(rect.height, greaterThanOrEqualTo(36));
-          final help = tester.getRect(find.byTooltip('Entenda P/L'));
+          final help = tester.getRect(
+            find.byTooltip('Entenda Valor de mercado'),
+          );
           expect(help.left, greaterThanOrEqualTo(rect.right - 0.1));
           expect(help.right, lessThanOrEqualTo(adjacent.left + 0.1));
           await tester.tapAt(Offset(rect.left + 2, rect.center.dy));
@@ -237,9 +233,9 @@ void main() {
           price: 20,
           pl: 0,
           pvp: 0,
-          dyPct: dy,
+          dyPct: 0,
           roePct: 0,
-          unavailable: missing ? {ScreenerMetric.dy} : {},
+          indicators: {if (!missing) ScreenerKey.dividendYieldPct: dy},
         );
     for (final asc in [false, true]) {
       final items = [
