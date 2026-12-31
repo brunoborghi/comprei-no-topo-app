@@ -67,6 +67,22 @@ void main() {
     expect(list.sectors, ['Energia', 'Bancos']);
   });
 
+  testWidgets('60 linhas do buscador não pedem perfil, e só atualizar é novo', (
+    tester,
+  ) async {
+    api.answer = (query) => screenerPage(query, total: 60);
+    final bloc = open(tester)
+      ..add(const CatalogRequested(criteria: _acoes, pageSize: 60));
+    await tester.pump();
+    expect(bloc.state.search.items, hasLength(60));
+    bloc.add(const CatalogRequested());
+    await tester.pump();
+    expect(api.reads.map((read) => read!.fresh), [false, true]);
+    verifyNever(
+      () => quotes.fetchAssetProfile(any(), read: any(named: 'read')),
+    );
+  });
+
   testWidgets('cada filtro vira parâmetro da consulta, na página 1', (
     tester,
   ) async {

@@ -28,12 +28,12 @@ Não muda comportamento: `RemoteSettings.defaults` tem os valores de hoje.
 
 ### 1B · Guarda de leitura e cargas por aba
 
-- [ ] 1B.1 Testes de D1B.1 a D1B.4: guarda, prazo por leitura, pedido em voo com dois leitores, `fresh`, troca de conta.
-- [ ] 1B.2 Testes de D1B.5: Panorama por aba.
-- [ ] 1B.3 D1B.6: medir as páginas de notícias e agenda e registrar em `validacao.md`; aplicar a carga sob demanda se passar de 2.
-- [ ] 1B.4 Testes de D1B.7: Explorar pelo buscador, com `profile` só para o que faltar.
-- [ ] 1B.5 Código. Trocar os padrões dos seis `keep*`, passando a ler `clientCache.*`.
-- [ ] 1B.6 Aceite comum.
+- [x] 1B.1 Testes de D1B.1 a D1B.4: guarda, prazo por leitura, pedido em voo com dois leitores, `fresh`, troca de conta.
+- [x] 1B.2 Testes de D1B.5: Panorama por aba.
+- [x] 1B.3 D1B.6: medir as páginas de notícias e agenda e registrar em `validacao.md`; aplicar a carga sob demanda se passar de 2.
+- [x] 1B.4 Testes de D1B.7: Explorar pelo buscador, com `profile` só para o que faltar.
+- [x] 1B.5 Código. Trocar os padrões dos seis `keep*`, passando a ler `clientCache.*`.
+- [x] 1B.6 Aceite comum.
 
 ### 1C · Administração
 

@@ -15,17 +15,31 @@ sealed class NewsFocusEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+/// Os ativos da carteira. Recarrega só as seções já abertas, e abre [sections].
 final class NewsFocusLoaded extends NewsFocusEvent {
-  const NewsFocusLoaded({required this.portfolioTickers});
+  const NewsFocusLoaded({
+    required this.portfolioTickers,
+    this.sections = const {...NewsSection.values},
+  });
 
   final List<String> portfolioTickers;
+  final Set<NewsSection> sections;
 
   @override
-  List<Object?> get props => [portfolioTickers];
+  List<Object?> get props => [portfolioTickers, sections];
 }
 
 enum NewsSection { feed, focus, calendar }
 
+/// A aba da seção apareceu. Só a primeira vez faz o pedido.
+final class NewsSectionOpened extends NewsFocusEvent {
+  const NewsSectionOpened(this.section);
+  final NewsSection section;
+  @override
+  List<Object?> get props => [section];
+}
+
+/// Atualizar ou tentar de novo.
 final class NewsSectionRequested extends NewsFocusEvent {
   const NewsSectionRequested(this.section);
   final NewsSection section;
@@ -169,13 +183,21 @@ final class NewsFocusState extends Equatable {
 class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
   NewsFocusBloc(this._repository) : super(const NewsFocusState()) {
     on<NewsFocusLoaded>(_load);
-    on<NewsSectionRequested>((event, emit) => _request(event.section, emit));
+    on<NewsSectionRequested>((event, emit) {
+      _opened.add(event.section);
+      return _request(event.section, emit, fresh: true);
+    });
+    on<NewsSectionOpened>((event, emit) async {
+      if (_opened.add(event.section)) await _request(event.section, emit);
+    });
     on<NewsTickerRequested>((event, emit) async {
       final ticker = _symbol(event.ticker);
       if (ticker.isEmpty || ticker == _ticker) return;
       _ticker = ticker;
       // Antes da primeira carga, o ativo só fica anotado para ela.
-      if (_started && !_owns(ticker)) await _request(NewsSection.feed, emit);
+      if (_opened.contains(NewsSection.feed) && !_owns(ticker)) {
+        await _request(NewsSection.feed, emit);
+      }
     });
     on<NewsFeedFiltered>((event, emit) async {
       // A lista do filtro anterior não responde ao novo.
@@ -197,6 +219,7 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
   final _reads = {
     for (final section in NewsSection.values) section: LatestMarketRead(),
   };
+  final _opened = <NewsSection>{};
   bool _started = false;
   String? _ticker;
 
@@ -287,20 +310,29 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         ),
       );
     }
+    final opening = event.sections.difference(_opened);
+    _opened.addAll(event.sections);
     // Focus is independent of the investor's holdings.
     await Future.wait([
-      if (first) _request(NewsSection.focus, emit),
-      _request(NewsSection.calendar, emit),
-      _request(NewsSection.feed, emit),
+      for (final section in const [
+        NewsSection.focus,
+        NewsSection.calendar,
+        NewsSection.feed,
+      ])
+        if (section == NewsSection.focus
+            ? opening.contains(section)
+            : _opened.contains(section))
+          _request(section, emit),
     ]);
   }
 
   Future<void> _request(
     NewsSection section,
-    Emitter<NewsFocusState> emit,
-  ) async {
+    Emitter<NewsFocusState> emit, {
+    bool fresh = false,
+  }) async {
     if (isClosed) return;
-    final read = _reads[section]!.start();
+    final read = _reads[section]!.start(fresh: fresh);
     final tickers = state.portfolioTickers;
     bool active() => !isClosed && !emit.isDone && !read.cancelled;
     switch (section) {

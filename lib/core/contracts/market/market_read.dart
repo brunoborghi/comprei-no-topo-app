@@ -5,9 +5,9 @@ typedef MarketRead = CancellationSignal;
 /// Only the most recent read for this particular consumer can publish.
 final class LatestMarketRead {
   MarketRead? _active;
-  MarketRead start() {
+  MarketRead start({bool fresh = false}) {
     cancel();
-    return _active = MarketRead();
+    return _active = MarketRead(fresh: fresh);
   }
 
   void cancel() {

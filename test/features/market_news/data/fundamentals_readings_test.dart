@@ -403,6 +403,7 @@ void main() {
     await pumpEventQueue();
     read.cancel();
     expect((await pending).isErr, isTrue);
+    await pumpEventQueue();
     expect(adapter.cancelled, isTrue);
   });
 

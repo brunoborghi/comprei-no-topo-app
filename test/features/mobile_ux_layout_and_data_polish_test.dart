@@ -30,6 +30,7 @@ void main() {
             any(),
             queryParameters: any(named: 'queryParameters'),
             options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
           ),
         ).thenThrow(
           DioException(

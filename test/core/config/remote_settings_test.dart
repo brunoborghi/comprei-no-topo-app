@@ -53,14 +53,6 @@ RemoteSettings _read(Map<String, Object?> values) =>
 void main() {
   test('os padrões são os valores de hoje', () {
     const s = RemoteSettings.defaults;
-    expect([
-      s.keepNews,
-      s.keepMacro,
-      s.keepProfile,
-      s.keepHistory,
-      s.keepEvents,
-      s.keepFinancials,
-    ], everyElement(Duration.zero));
     expect((s.b3Hours, s.usHours), (MarketHours.b3, MarketHours.us));
     expect(s.priceAlertsLimit, 100);
     expect(

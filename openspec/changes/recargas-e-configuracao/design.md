@@ -103,6 +103,18 @@ Dono: `market_news/data/datasources/market_reads.dart`, `market_remote_datasourc
 - **D1B.7 Explorar.** As linhas visíveis sem fundamentos são preenchidas primeiro por `GET /api/market/screener`, uma chamada por página. Só as que continuarem sem dado pedem `profile`, 4 em paralelo, com a guarda de D1B.2.
 - Padrões que mudam: os seis `keep*`.
 
+Como ficou:
+
+- A guarda é uma por cliente HTTP, comum aos repositórios. O prazo é conferido a cada leitura com `SettingsApi.settingsOf`. A troca de conta é notada na leitura seguinte, que começa vazia; a resposta atrasada da conta anterior não entra.
+- `fresh` vai no sinal de cancelamento da leitura (`CancellationSignal.fresh`, ligado por `LatestMarketRead.start(fresh: true)`) e chega à guarda como `FreshReadToken`. É falso por padrão. Só o ligam o toque em atualizar, puxar a página na Web e a recarga do gráfico aberto, que pede de novo o ativo e o período à vista. Sem isso, o gráfico diário repetiria a resposta por até 1 hora.
+- Resposta `200` em que a fonte falhou não é guardada: cobertura `unavailable`, catálogo `expired` ou `interrupted` e série sem velas.
+- `catalog`, `profile`, `events` e o balanço sem período mantêm a nova tentativa automática que já tinham.
+- A aba Notícias também pede o Focus, porque o resumo do dia usa as projeções. "Economia" pede Focus e taxas, que são a mesma rota; "Tesouro e B3" pede Tesouro e fluxo.
+- Puxar a página na Web (D1A.9): o Panorama ouve `ScreenRefresh` e relê, com `fresh`, tudo o que a aba à vista mostra.
+- D1B.6: a página de notícias passou de 50 para 100, o máximo da API, e é a mesma para todos os leitores. Com a medição de `validacao.md`, o laço ficou.
+- D1B.7: as listas do Explorar já vinham do buscador e não pedem `profile`. Entrou só o teste. O perfil continua no comparador e nos alertas.
+- Fora da lista "Dono", com aval: `cancellation_signal.dart`, `market_read.dart`, `market_transport.dart`, `live_market_bloc.dart` e `explore_comparison_bloc.dart`.
+
 Testes: Visão geral e Panorama abertos em sequência fazem 1 `news`; Raio-X do mesmo ativo aberto duas vezes em 5 minutos faz 1 `profile` e 1 `candles` diário; Proventos e Extrato fazem os lotes de `events` uma vez; `fresh` refaz; troca de conta esvazia; Panorama aberto em Notícias não pede `treasury`; 60 linhas no Explorar com o buscador respondendo fazem 0 `profile`.
 
 ### Onda 1C · Administração
@@ -161,7 +173,8 @@ Como ficou:
 - Com `aiEnabled` falso, a importação de arquivos continua, sem a leitura pela IA.
 - A referência gravada na curva manda na da configuração. Sem nenhuma das duas, vale o padrão do código. A API guarda só o tipo e a taxa da curva.
 - `desiredDyPct` é o ponto de partida do Raio-X e entra entre as opções. No Comparador, ele e `grahamFactor` valem direto.
-- Falta ligar, nos arquivos da 1B: `priceAlertsLimit` em `live_market_repository_impl.dart`; `newsEnabled` e `aiEnabled` em `news_focus_page.dart`, para tirar o "Atualizar", a contagem e a coluna de apoio vazia.
+- Ligado depois, nos arquivos da 1B: `priceAlertsLimit` em `live_market_repository_impl.dart`; `newsEnabled` e `aiEnabled` em `news_focus_page.dart`. Com notícias desligadas, a aba não consulta a rota e perde o "Atualizar", a contagem e a frase; com a IA desligada, a lista ocupa a largura toda e a aba não pede o Focus.
+- O limite de alertas é lido ao assinar a lista, o que acontece na entrada, antes da configuração. Um valor diferente do padrão só vale quando a lista é recarregada. Assinar de novo na chegada da configuração exige `lib/app/app.dart`.
 
 ## Onda 2 · Fecho (sozinha)
 

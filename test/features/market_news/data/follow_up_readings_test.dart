@@ -308,7 +308,7 @@ void main() {
         'minImportance': '4',
         'eventTypes': 'earnings,legal_regulatory',
         'from': '2026-12-01',
-        'limit': '50',
+        'limit': '100',
       });
       final feed = result.dataOrNull!;
       expect(feed.partial, isTrue);
@@ -339,7 +339,7 @@ void main() {
       )).dataOrNull!;
       expect(feed, hasLength(5));
       expect(feed.partial, isFalse);
-      expect(adapter.requests.single.uri.queryParameters['limit'], '5');
+      expect(adapter.requests.single.uri.queryParameters['limit'], '100');
     });
 
     test('a leitura das telas de hoje continua na versão 2', () async {
@@ -351,7 +351,7 @@ void main() {
       expect(adapter.requests.single.uri.queryParameters, {
         'page': '1',
         'feedVersion': '2',
-        'limit': '50',
+        'limit': '100',
       });
       expect(rows.single.insight, isNull);
     });

@@ -239,9 +239,14 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     Emitter<LiveMarketState> emit,
   ) async {
     if (isClosed) return;
-    final read = _reads.start();
     final targetSymbol = event.symbol.trim().toUpperCase();
     final targetTf = event.timeframe ?? state.timeframe;
+    // A recarga periódica e o botão pedem o ativo e o período à vista.
+    final reloading =
+        state.series != null &&
+        targetSymbol == state.symbol &&
+        event.timeframe == state.timeframe;
+    final read = _reads.start(fresh: reloading);
 
     emit(
       state.copyWith(

@@ -103,7 +103,7 @@ void main() {
   });
 
   test(
-    'compartilha cotações equivalentes e velas só enquanto estão em trânsito',
+    'compartilha cotações só em trânsito; a vela diária fica na guarda',
     () async {
       final calls = [
         remote.fetchQuotes([' PETR4', 'ITUB4', 'PETR4']),
@@ -121,8 +121,9 @@ void main() {
         isTrue,
       );
       await market.fetchCandles(symbol: 'ITUB4');
+      expect(requests, hasLength(3));
       await remote.fetchQuotes(['ITUB4', 'PETR4']);
-      expect(requests, hasLength(5));
+      expect(requests, hasLength(4));
     },
   );
 
@@ -269,12 +270,13 @@ void main() {
       };
       news.add(const NewsSectionRequested(NewsSection.calendar));
       await pumpEventQueue();
-      expect(requests.length, 6);
-      expect(requests.last.path, endsWith('/calendar'));
-      expect(tokens['calendar']!.isCancelled, isTrue);
+      // Quem atualiza entra no pedido que já está em voo.
+      expect(requests.length, 5);
+      expect(tokens['calendar']!.isCancelled, isFalse);
       expect(tokens['news']!.isCancelled, isFalse);
       await news.close();
-      expect(requests.last.cancelToken!.isCancelled, isTrue);
+      await pumpEventQueue();
+      expect(tokens['calendar']!.isCancelled, isTrue);
       expect(tokens['news']!.isCancelled, isTrue);
       expect(tokens['macro']!.isCancelled, isFalse);
       expect(tokens['treasury']!.isCancelled, isFalse);
@@ -287,7 +289,7 @@ void main() {
       expect(requests.every((r) => r.cancelToken!.isCancelled), isTrue);
       release.complete();
       await pumpEventQueue();
-      expect(requests.length, 7);
+      expect(requests.length, 6);
     },
   );
   test('E07 · sair do resumo não cancela o Focus ainda visível e não retém a leitura', () async {
