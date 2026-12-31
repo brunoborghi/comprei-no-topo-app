@@ -1,10 +1,14 @@
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/copy/platform_copy.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -14,8 +18,11 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mar
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_split.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,10 +41,13 @@ void main() {
   late MarketSeriesBloc series;
   late _Live live;
   late _Series data;
+  late CatalogRemoteSettings settings;
 
   setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
   setUp(() {
     asked = [];
+    settings = CatalogRemoteSettings(RemoteSettings.defaults);
+    addTearDown(settings.close);
     void note(String name, Invocation call) =>
         asked.add((name, (call.namedArguments[#read] as MarketRead).fresh));
     live = _Live();
@@ -84,9 +94,7 @@ void main() {
     series = MarketSeriesBloc(data);
   });
 
-  testWidgets('cada aba pede só o que mostra, na primeira vez que abre', (
-    tester,
-  ) async {
+  Future<void> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -105,32 +113,43 @@ void main() {
       ..registerFactory<MarketSeriesBloc>(() => MarketSeriesBloc(data))
       ..registerFactory<AiAnalystBloc>(() => analyst);
     await tester.pumpWidget(
-      AppPortfolioScope.value(
-        value: portfolio,
-        child: MaterialApp(
-          theme: CntTheme.light(),
-          home: const Scaffold(body: AppMarketActions(child: NewsFocusPage())),
+      BlocProvider<SettingsCubit>.value(
+        value: settings,
+        child: AppPortfolioScope.value(
+          value: portfolio,
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: const Scaffold(
+              body: AppMarketActions(child: NewsFocusPage()),
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  testWidgets('cada aba pede só o que mostra, na primeira vez que abre', (
+    tester,
+  ) async {
+    await open(tester);
     await tester.pump(const Duration(seconds: 1));
     // O resumo do dia, em Notícias, usa as projeções do Focus.
     expect(asked, unorderedEquals([('news', false), ('focus', false)]));
 
-    Future<void> open(String tab) async {
+    Future<void> select(String tab) async {
       asked.clear();
       await tester.tap(find.text(tab).first);
       await tester.pump(const Duration(seconds: 1));
     }
 
-    await open('Tesouro e B3');
+    await select('Tesouro e B3');
     expect(asked, unorderedEquals([('treasury', false), ('flow', false)]));
-    await open('Economia');
+    await select('Economia');
     expect(asked, [('macro', false)]);
-    await open('Calendário');
+    await select('Calendário');
     expect(asked, [('calendar', false)]);
     for (final tab in ['Notícias', 'Tesouro e B3', 'Economia', 'Calendário']) {
-      await open(tab);
+      await select(tab);
       expect(asked, isEmpty, reason: tab);
     }
     // Puxar a página relê só a aba à vista, sem a guarda.
@@ -142,7 +161,7 @@ void main() {
 
     await pull();
     expect(asked, [('calendar', true)]);
-    await open('Tesouro e B3');
+    await select('Tesouro e B3');
     await pull();
     expect(asked, unorderedEquals([('treasury', true), ('flow', true)]));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -153,6 +172,55 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump(const Duration(seconds: 1));
     expect(asked, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('notícias desligadas: sem pedido, contagem nem Atualizar', (
+    tester,
+  ) async {
+    settings.show(const RemoteSettings(newsEnabled: false));
+    await open(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, [('focus', false)]);
+    expect(find.text(PlatformCopy.newsOff), findsOneWidget);
+    expect(find.text('Atualizar'), findsNothing);
+    expect(find.textContaining('Resultados:'), findsNothing);
+    expect(find.byType(CntLeadLine), findsNothing);
+    asked.clear();
+    ScreenRefresh.instance.request();
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, [('focus', true)]);
+
+    // O calendário não é notícia.
+    await tester.tap(find.text('Calendário').first);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Atualizar'), findsOneWidget);
+    await tester.tap(find.text('Notícias').first);
+    await tester.pump(const Duration(seconds: 1));
+
+    asked.clear();
+    settings.show(RemoteSettings.defaults);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, [('news', false)]);
+    expect(find.text('Atualizar'), findsOneWidget);
+    expect(find.textContaining('Resultados:'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('IA desligada: a lista ocupa a largura e o Focus não é pedido', (
+    tester,
+  ) async {
+    settings.show(const RemoteSettings(aiEnabled: false));
+    await open(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, [('news', false)]);
+    expect(find.byType(PanoramaSplit), findsNothing);
+    expect(find.text('Resumo do dia'), findsNothing);
+    settings.show(RemoteSettings.defaults);
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, [('news', false), ('focus', false)]);
+    expect(find.byType(PanoramaSplit), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

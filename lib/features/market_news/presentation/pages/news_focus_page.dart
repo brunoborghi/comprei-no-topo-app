@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
@@ -148,6 +152,26 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
   @override
   void visibilityChanged() {}
 
+  RemoteSettings? _platform;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final before = _platform, now = _platform = context.settings;
+    if (before == null) return;
+    // Religada pelo administrador, a aba pede o que ainda falta.
+    if (now.newsEnabled != before.newsEnabled ||
+        now.aiEnabled != before.aiEnabled) {
+      _ask(_tab);
+    }
+    // Sem a IA, o resumo sai da tela, e a manchete dele sai da frase.
+    if (before.aiEnabled && !now.aiEnabled) {
+      scheduleMicrotask(() {
+        if (mounted) _briefingHeadline.value = null;
+      });
+    }
+  }
+
   /// Puxar a página relê tudo o que a aba mostra, sem a guarda.
   void _refreshTab() {
     if (screenVisible) _ask(_tab, again: true);
@@ -192,9 +216,10 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
     );
     switch (tab) {
       case _NewsMainTab.noticias:
-        news(NewsSection.feed);
+        final platform = context.settingsNow;
+        if (platform.newsEnabled) news(NewsSection.feed);
         // O resumo do dia, nesta aba, usa as projeções.
-        news(NewsSection.focus);
+        if (platform.aiEnabled) news(NewsSection.focus);
       case _NewsMainTab.economia:
         news(NewsSection.focus);
         series(MarketSection.macro);
@@ -241,7 +266,9 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
     final series = context.read<MarketSeriesBloc>();
     switch (_section) {
       case PanoramaSection.noticias:
-        news.add(const NewsSectionRequested(NewsSection.feed));
+        if (context.settingsNow.newsEnabled) {
+          news.add(const NewsSectionRequested(NewsSection.feed));
+        }
       case PanoramaSection.focus:
         news.add(const NewsSectionRequested(NewsSection.focus));
       case PanoramaSection.calendario:
@@ -265,6 +292,9 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
         final events = _matchingEvents(state, _calQuery);
         final feed =
             _tab == _NewsMainTab.noticias || _tab == _NewsMainTab.calendario;
+        final platform = context.settings;
+        final newsOff = _tab == _NewsMainTab.noticias && !platform.newsEnabled;
+        final newsTab = _buildNewsTab(context, state, news);
         return CntPageScaffold(
           notice: CntOfflineNotice(onRetry: () => _reload(context)),
           tabs: CntUnderlineTabs<_NewsMainTab>.labels(
@@ -283,7 +313,7 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
               (id: _NewsMainTab.calendario, label: 'Calendário'),
             ],
           ),
-          controls: feed
+          controls: feed && !newsOff
               ? _feedStatus(context, state, news.length, events.length)
               : null,
           // Uma seção só: em lista, a página das notícias e o resumo gerado se
@@ -293,27 +323,42 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Sem notícias, não há o que contar: fica só a manchete da IA.
                 if (feed)
-                  PanoramaLead(_section, briefingHeadline: _briefingHeadline),
+                  ValueListenableBuilder(
+                    valueListenable: _briefingHeadline,
+                    builder: (_, headline, lead) => newsOff && headline == null
+                        ? const SizedBox.shrink()
+                        : lead!,
+                    child: PanoramaLead(
+                      _section,
+                      briefingHeadline: _briefingHeadline,
+                    ),
+                  ),
                 Visibility(
                   key: const ValueKey('noticias'),
                   visible: _tab == _NewsMainTab.noticias,
                   maintainState: true,
-                  child: PanoramaSplit(
-                    main: _buildNewsTab(context, state, news),
-                    support: NotificationListener<BriefingHeadlineChanged>(
-                      onNotification: (briefing) {
-                        _briefingHeadline.value = briefing.headline;
-                        return true;
-                      },
-                      child: MarketActions.of(context).briefing(
-                        headlines: state.allNews
-                            .map((n) => n.title)
-                            .toList(growable: false),
-                        focusIndicators: state.focusIndicators,
-                      ),
-                    ),
-                  ),
+                  child: !platform.aiEnabled
+                      ? newsTab
+                      : PanoramaSplit(
+                          main: newsTab,
+                          support:
+                              NotificationListener<BriefingHeadlineChanged>(
+                                onNotification: (briefing) {
+                                  _briefingHeadline.value = briefing.headline;
+                                  return true;
+                                },
+                                child: MarketActions.of(context).briefing(
+                                  headlines: [
+                                    if (platform.newsEnabled)
+                                      for (final item in state.allNews)
+                                        item.title,
+                                  ],
+                                  focusIndicators: state.focusIndicators,
+                                ),
+                              ),
+                        ),
                 ),
                 if (!feed) ...[
                   Align(

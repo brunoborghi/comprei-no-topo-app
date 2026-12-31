@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
+import 'package:comprei_no_topo_app/core/network/settings_api.dart';
 import 'package:comprei_no_topo_app/core/network/json_values.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_reads.dart';
@@ -26,7 +27,6 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
   LiveMarketRepositoryImpl(this._dio, this._firestore, this._prefs);
 
   static const String _alertsLocalKey = 'comprei_no_topo_price_alerts_v1';
-  static const int _alertsLimit = 100;
 
   /// O máximo que a API aceita. Uma página do mesmo tamanho para todos deixa a
   /// Visão geral e o Panorama dividirem a mesma resposta.
@@ -360,7 +360,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
         .doc(ownerId)
         .collection('priceAlerts')
         .where('ownerId', isEqualTo: ownerId)
-        .limit(_alertsLimit)
+        .limit(SettingsApi.settingsOf(_dio).priceAlertsLimit)
         .snapshots()
         .map(
           (snap) => snap.docs

@@ -173,7 +173,8 @@ Como ficou:
 - Com `aiEnabled` falso, a importação de arquivos continua, sem a leitura pela IA.
 - A referência gravada na curva manda na da configuração. Sem nenhuma das duas, vale o padrão do código. A API guarda só o tipo e a taxa da curva.
 - `desiredDyPct` é o ponto de partida do Raio-X e entra entre as opções. No Comparador, ele e `grahamFactor` valem direto.
-- Falta ligar, nos arquivos da 1B: `priceAlertsLimit` em `live_market_repository_impl.dart`; `newsEnabled` e `aiEnabled` em `news_focus_page.dart`, para tirar o "Atualizar", a contagem e a coluna de apoio vazia.
+- Ligado depois, nos arquivos da 1B: `priceAlertsLimit` em `live_market_repository_impl.dart`; `newsEnabled` e `aiEnabled` em `news_focus_page.dart`. Com notícias desligadas, a aba não consulta a rota e perde o "Atualizar", a contagem e a frase; com a IA desligada, a lista ocupa a largura toda e a aba não pede o Focus.
+- O limite de alertas é lido ao assinar a lista, o que acontece na entrada, antes da configuração. Um valor diferente do padrão só vale quando a lista é recarregada. Assinar de novo na chegada da configuração exige `lib/app/app.dart`.
 
 ## Onda 2 · Fecho (sozinha)
 
