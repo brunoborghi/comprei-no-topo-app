@@ -354,7 +354,7 @@ class _ChainState extends State<_Chain> {
 }
 
 /// A rolagem corta o que passa da linha, então o recuo do realce fica dentro.
-const _inset = CntSpace.x2;
+const _inset = CntSpace.x3;
 
 Widget _cells(Widget first, List<Widget> numbers) => Row(
   spacing: CntSpace.x3,
@@ -388,7 +388,6 @@ class _SeriesRow extends StatelessWidget {
     final contracts = _number(series.openInterest, 0);
     return CntDataRow(
       inset: _inset,
-      bleed: 0,
       selected: marked,
       expanded: expanded,
       onTap: onTap,
