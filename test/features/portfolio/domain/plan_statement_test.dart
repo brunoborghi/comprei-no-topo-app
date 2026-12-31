@@ -104,7 +104,7 @@ void main() {
       'total_mismatch', 'quote_mismatch', 'yield_mismatch',
       'balance_mismatch', 'units_mismatch', 'legacy_rows',
       'legacy_unsupported', 'migration_mismatch', 'recorded_conflict',
-      'quote_conflict', 'other_assets_changed',
+      'quote_conflict', 'other_assets_changed', 'stale_rows',
     ];
     final titles = {
       for (final code in known) PlanStatementCopy.issue(code)!.title,

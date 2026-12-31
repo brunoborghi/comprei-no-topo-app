@@ -33,7 +33,7 @@ Future<void> showTransactionDetail(
   PortfolioTransactionEntity tx,
 ) => showCntRightDrawer<void>(
   context: context,
-  title: tx.type.label,
+  title: tx.label,
   subtitle: _subtitle(tx),
   body: _TransactionFacts(tx),
   footer: TransactionActions(transactionId: tx.id),
@@ -235,7 +235,7 @@ class _TransactionActionsState extends State<TransactionActions>
     final confirmed = await showCntDialog<bool>(
       context: context,
       builder: (_) => CntActionDialog(
-        title: 'Excluir ${tx.type.label.toLowerCase()}?',
+        title: 'Excluir ${tx.label.toLowerCase()}?',
         icon: CntIcons.delete,
         destructive: true,
         action: 'Excluir',

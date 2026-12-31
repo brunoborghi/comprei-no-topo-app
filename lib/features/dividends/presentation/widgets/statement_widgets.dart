@@ -603,7 +603,7 @@ class StatementRecord extends StatelessWidget {
         !masked &&
         note.isNotEmpty &&
         ![
-          tx.type.label,
+          tx.label,
           tx.group.label,
           ticker,
           status,
@@ -617,7 +617,7 @@ class StatementRecord extends StatelessWidget {
     final badge = status.isEmpty
         ? Text(CntFormat.missing, style: caption)
         : _statusBadge(status);
-    final type = CntBadge(tx.type.label);
+    final type = CntBadge(tx.label);
     final observation = CntTooltip(
       message: note,
       child: Text(
