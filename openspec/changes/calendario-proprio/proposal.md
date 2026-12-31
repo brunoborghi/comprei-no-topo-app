@@ -13,7 +13,7 @@ As três exceções estão escritas em [padroes.md](../../../docs/design-system/
 ## O que muda
 
 - `showCntCalendar` mantém a assinatura e o resultado (um dia, ou nada ao cancelar) e passa a abrir um calendário desenhado com os componentes do sistema: `CntIconButton`, `CntButton`, `CntTooltip`, `CntTextField`, `CntMotion`, `CntSpace`, `CntRadius` e as cores por papel.
-- O calendário cobre o que o do Material cobre hoje: grade do mês, passagem de mês por botão, por gesto e por teclado, escolha de ano, digitação da data em `DD/MM/AAAA`, limites de primeiro e último dia, dia de hoje marcado, dia escolhido marcado, e os textos em português que já existem.
+- O calendário cobre o que o do Material cobre hoje: grade do mês, passagem de mês por botão, por gesto e por teclado, escolha de ano, limites de primeiro e último dia, dia de hoje marcado, dia escolhido marcado, e os textos em português que já existem.
 - Todo movimento vem de `CntMotion.of(context)`: nada com movimento reduzido.
 - A exceção do calendário sai de `padroes.md`, e `material_check.cjs` passa a recusar `DatePickerDialog`, `showDatePicker`, `CalendarDatePicker` e `showDateRangePicker` em `lib`.
 - `_CalendarMotion`, `_StillMonths` e `_StillMonthsPhysics` saem.
@@ -33,4 +33,4 @@ As três exceções estão escritas em [padroes.md](../../../docs/design-system/
 
 ## Antes de executar
 
-As medidas e os textos que o tema não define estão em [decisoes.md](decisoes.md) como perguntas ao responsável. Nenhuma tarefa de tela começa sem as respostas.
+As medidas e as escolhas que o tema não define foram respondidas pelo responsável e estão em [decisoes.md](decisoes.md).

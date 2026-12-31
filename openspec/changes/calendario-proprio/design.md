@@ -2,19 +2,19 @@
 
 ## 1. Contrato que não muda
 
-`showCntCalendar({context, initialDate, firstDate, lastDate, helpText, confirmText, useRootNavigator, initialEntryMode})` devolve `Future<DateTime?>`: o dia escolhido, sem hora, ou `null` ao cancelar. O dia inicial fora dos limites abre no limite mais próximo, sem alterar o valor do formulário. `initialEntryMode` é um tipo do Material: a tarefa 1.2 decide, com Q-02, se o parâmetro sai ou ganha um tipo próprio, e ajusta quem chama.
+`showCntCalendar({context, initialDate, firstDate, lastDate, helpText, confirmText, useRootNavigator, initialEntryMode})` devolve `Future<DateTime?>`: o dia escolhido, sem hora, ou `null` ao cancelar. O dia inicial fora dos limites abre no limite mais próximo, sem alterar o valor do formulário. `initialEntryMode` sai (C-03), e quem o passa é ajustado.
 
 ## 2. Partes
 
 - **Moldura:** `showCntDialog`, como hoje. Título (`helpText`), a data escolhida por extenso, o corpo e as ações Cancelar e `confirmText`, com `CntButton`.
 - **Cabeçalho do mês:** mês e ano, botão que abre a escolha de ano, e duas setas (`CntIconButton`, com `CntTooltip`).
-- **Grade:** sete colunas, cabeçalho dos dias da semana, dias do mês. Estados do dia: normal, hoje, escolhido, fora do limite (desativado), em foco, sob o ponteiro e pressionado. O realce segue a regra de respiro de `componentes.md`; a célula é um alvo próprio, com o tamanho de Q-01.
-- **Escolha de ano:** conforme Q-03, limitada a `firstDate` e `lastDate`.
-- **Digitação:** conforme Q-02.
+- **Grade:** sete colunas, cabeçalho dos dias da semana, dias do mês. Estados do dia: normal, hoje, escolhido, fora do limite (desativado), em foco, sob o ponteiro e pressionado. O realce segue a regra de respiro de `componentes.md`; a célula é um alvo próprio, com o tamanho de C-02.
+- **Escolha de ano:** lista de anos (C-04), limitada a `firstDate` e `lastDate`.
+- **Digitação:** não há (C-03). O campo aceita a data digitada.
 
 ## 3. Movimento
 
-Tudo por `CntMotion.of(context)`. Abertura e fechamento são os do diálogo. Passagem de mês conforme Q-04. Troca entre grade e escolha de ano: troca direta, como o conteúdo de aba ("Conteúdo de aba troca direto"). Nenhuma duração escrita à mão.
+Tudo por `CntMotion.of(context)`. Abertura e fechamento são os do diálogo. Na passagem de mês a grade desliza de lado em `base` (C-05). Troca entre grade e escolha de ano: troca direta, como o conteúdo de aba ("Conteúdo de aba troca direto"). Nenhuma duração escrita à mão.
 
 ## 4. Teclado e leitor de tela
 
