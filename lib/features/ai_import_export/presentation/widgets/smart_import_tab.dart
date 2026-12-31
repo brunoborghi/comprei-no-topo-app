@@ -188,6 +188,18 @@ class _SmartImportTabState extends State<_SmartImportTab>
           ),
         ],
       ),
+      SmartImportAiFailed() when !context.settings.aiEnabled => Column(
+        children: [
+          CntEmptyState(
+            kind: CntEmptyKind.unavailable,
+            title: PlatformCopy.aiOff,
+            message: 'O app ainda pode ler as colunas neste aparelho.',
+            actionLabel: 'Importar sem IA',
+            onAction: _readLocally,
+          ),
+          cancel,
+        ],
+      ),
       SmartImportAiFailed(:final errorMessage) => Column(
         children: [
           CntLoadFailure(
@@ -201,14 +213,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
             ),
             secondary: CntButton(
               label: 'Importar sem IA',
-              onPressed: () => _bloc.add(
-                SmartImportFallbackLocalRequested(
-                  existingSnapshot: context
-                      .read<PortfolioFeed>()
-                      .state
-                      .snapshot,
-                ),
-              ),
+              onPressed: _readLocally,
             ),
           ),
           cancel,
@@ -223,7 +228,14 @@ class _SmartImportTabState extends State<_SmartImportTab>
     };
   }
 
+  void _readLocally() => _bloc.add(
+    SmartImportFallbackLocalRequested(
+      existingSnapshot: context.read<PortfolioFeed>().state.snapshot,
+    ),
+  );
+
   Widget _choose({required bool selecting, required Widget cancel}) {
+    final pause = context.importPause;
     final quiet = context.cntText.body.copyWith(
       color: context.cnt.textSecondary,
     );
@@ -235,12 +247,13 @@ class _SmartImportTabState extends State<_SmartImportTab>
           'Você revisa as movimentações antes de confirmar. Nada é gravado ao escolher o arquivo.',
           style: quiet,
         ),
+        if (pause != null) CntNotice(type: CntNoticeType.info, message: pause),
         CntFileDrop(
           formats: 'CSV, XLSX ou JSON',
           status: _dropError == null
               ? const CntFileIdle()
               : CntFileFailed(_dropError!),
-          onPick: _pick,
+          onPick: pause == null ? _pick : null,
           onDrop: _pick,
         ),
         if (selecting)
@@ -258,11 +271,13 @@ class _SmartImportTabState extends State<_SmartImportTab>
           ),
         CntReadingWidth(
           child: Text(
-            'Backups do app e extratos reconhecidos são lidos neste aparelho. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do aparelho.',
+            context.settings.aiEnabled
+                ? 'Backups do app e extratos reconhecidos são lidos neste aparelho. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do aparelho.'
+                : 'Os arquivos são lidos neste aparelho. Os valores não saem dele.',
             style: context.cntText.caption,
           ),
         ),
-        if (!TransferExamples.enabled)
+        if (!TransferExamples.enabled && pause == null)
           CntLinkCard(
             key: const Key('open_plan_statement'),
             icon: LucideIcons.fileText,
@@ -411,6 +426,7 @@ class _ImportReviewState extends State<_ImportReview> {
         transactionStatus: b.state.transactionStatus,
       ),
     );
+    final pause = context.importPause;
     final blocked =
         portfolio.readInProgress ||
         portfolio.readFailed ||
@@ -509,7 +525,13 @@ class _ImportReviewState extends State<_ImportReview> {
                           ? 'Escolha importar ou ignorar em 1 linha.'
                           : 'Escolha importar ou ignorar em ${state.unresolved} linhas.',
                     ),
-                  if (blocked)
+                  if (pause != null)
+                    CntNotice(
+                      type: CntNoticeType.info,
+                      size: CntNoticeSize.sm,
+                      message: pause,
+                    )
+                  else if (blocked)
                     const CntNotice(
                       type: CntNoticeType.warning,
                       size: CntNoticeSize.sm,
@@ -527,6 +549,7 @@ class _ImportReviewState extends State<_ImportReview> {
                       onPressed:
                           widget.sample ||
                               blocked ||
+                              pause != null ||
                               state.unresolved > 0 ||
                               (state.actionableCount == 0 &&
                                   state.checkpoint == null)

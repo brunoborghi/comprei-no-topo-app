@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -48,6 +49,7 @@ class AiMarketBriefingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.settings.aiEnabled) return const SizedBox.shrink();
     final portfolio = context.select(
       (PortfolioFeed b) => (
         ownerId: b.state.ownerId,

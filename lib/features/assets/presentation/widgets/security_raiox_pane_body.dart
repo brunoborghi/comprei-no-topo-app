@@ -100,7 +100,7 @@ class _RaioXBody extends StatefulWidget {
   final _RaioXData data;
   final CvmFinancialsBloc Function() createStatements;
   final LoadBenchmarkHistory? Function() benchmark;
-  final ValueChanged<int> onDesiredYield;
+  final ValueChanged<double> onDesiredYield;
 
   @override
   State<_RaioXBody> createState() => _RaioXBodyState();
@@ -135,6 +135,7 @@ class _RaioXBodyState extends State<_RaioXBody> {
       statements: _cvm,
       onDesiredYield: widget.onDesiredYield,
     );
+    final fundamentals = context.settings.fundamentalsEnabled;
     final news = profile.hasLiveChart ? securityNewsSlot(asset.ticker) : null;
     return BlocProvider.value(
       value: _benchmark,
@@ -144,9 +145,9 @@ class _RaioXBodyState extends State<_RaioXBody> {
         key: ValueKey(asset.ticker),
         lens: lens ?? CntLens.business,
         child: fiiInsightScope(
-          ticker: profile.isFii ? asset.ticker : null,
+          ticker: fundamentals && profile.isFii ? asset.ticker : null,
           child: ownershipScope(
-            ticker: _isB3Stock(asset) ? asset.ticker : null,
+            ticker: fundamentals && _isB3Stock(asset) ? asset.ticker : null,
             child: optionsScope(
               ticker: _mayHaveOptions(asset) ? asset.ticker : null,
               child: news == null
@@ -177,7 +178,7 @@ class _RaioXTabs extends StatefulWidget {
   /// Nula em renda fixa, Tesouro e cripto: uma ordem só.
   final CntLens? lens;
   final CvmFinancialsBloc Function() statements;
-  final ValueChanged<int> onDesiredYield;
+  final ValueChanged<double> onDesiredYield;
 
   @override
   State<_RaioXTabs> createState() => _RaioXTabsState();
@@ -192,8 +193,10 @@ class _RaioXTabsState extends State<_RaioXTabs> {
     if (old.lens != widget.lens) _picked = null;
   }
 
-  List<_RaioXTab> get _tabs => [
+  List<_RaioXTab> _tabs({required bool fundamentals}) => [
     ...switch (widget.lens) {
+      CntLens.price ||
+      CntLens.business when !fundamentals => const [_RaioXTab.price],
       CntLens.price => const [_RaioXTab.price, _RaioXTab.business],
       CntLens.business => const [_RaioXTab.business, _RaioXTab.price],
       null => const <_RaioXTab>[],
@@ -205,7 +208,8 @@ class _RaioXTabsState extends State<_RaioXTabs> {
 
   @override
   Widget build(BuildContext context) {
-    final data = widget.data, tabs = _tabs;
+    final data = widget.data;
+    final tabs = _tabs(fundamentals: context.settings.fundamentalsEnabled);
     final tab = tabs.contains(_picked) ? _picked! : tabs.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

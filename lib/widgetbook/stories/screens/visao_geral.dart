@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
@@ -19,6 +20,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +38,7 @@ const visaoGeralScreens = <ScreenStory>[
     ScreenState('Sem conexão', _overviewOffline),
     ScreenState('Dado antigo sem conexão', _overviewStaleOffline),
     ScreenState('Falha sem conexão', _overviewFailedOffline),
+    ScreenState('Recursos desligados', _overviewReduced),
   ]),
   ScreenStory('Pendências, tela', [
     ScreenState('Pronta', _issues),
@@ -60,6 +63,10 @@ Widget _overviewStaleOffline(BuildContext _) =>
     const _Screen(_Case.staleOffline);
 Widget _overviewFailedOffline(BuildContext _) =>
     const _Screen(_Case.failedOffline);
+Widget _overviewReduced(BuildContext _) => const WithSettings(
+  RemoteSettings(riskEnabled: false, fireEnabled: false, newsEnabled: false),
+  child: _Screen(_Case.ready),
+);
 Widget _issues(BuildContext _) => const _Screen(_Case.ready, issues: true);
 Widget _issuesLoading(BuildContext _) =>
     const _Screen(_Case.loading, issues: true);

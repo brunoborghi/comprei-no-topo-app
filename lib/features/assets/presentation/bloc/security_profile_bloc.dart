@@ -1,4 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -23,12 +24,12 @@ final class PositionUpdated extends SecurityProfileEvent {
 
 final class DesiredYieldChanged extends SecurityProfileEvent {
   const DesiredYieldChanged(this.percent);
-  final int percent;
+  final double percent;
 }
 
 typedef SecurityProfileState = ({
   PortfolioAssetEntity asset,
-  int desiredDyPct,
+  double desiredDyPct,
   DynamicAssetProfileEntity? profile,
   bool loading,
   Failure? failure,
@@ -38,15 +39,27 @@ typedef SecurityProfileState = ({
 /// A pending profile may finish after a quote, a new target or a ticker change.
 final class SecurityProfileBloc
     extends Bloc<SecurityProfileEvent, SecurityProfileState> {
-  SecurityProfileBloc(PortfolioAssetEntity asset, this._compute, this._load)
-    : super((
-        asset: asset,
-        desiredDyPct: 6,
-        profile: null,
-        loading: _load != null,
-        failure: null,
-        assessment: _compute.assess(asset, null, 6),
-      )) {
+  /// [desiredDyPct] é só o começo: a escolha da pessoa vale depois.
+  SecurityProfileBloc(
+    PortfolioAssetEntity asset,
+    this._compute,
+    this._load, {
+    double desiredDyPct = PlatformDefaults.desiredDyPct,
+    double grahamFactor = PlatformDefaults.grahamFactor,
+  }) : _grahamFactor = grahamFactor,
+       super((
+         asset: asset,
+         desiredDyPct: desiredDyPct,
+         profile: null,
+         loading: _load != null,
+         failure: null,
+         assessment: _compute.assess(
+           asset,
+           null,
+           desiredDyPct,
+           grahamFactor: grahamFactor,
+         ),
+       )) {
     on<ProfileRequested>(_request, transformer: restartable());
     on<PositionUpdated>((event, emit) {
       if (event.asset.ticker == state.asset.ticker) {
@@ -76,11 +89,12 @@ final class SecurityProfileBloc
   }
   final ComputeValuationUseCase _compute;
   final LoadSecurityProfile? _load;
+  final double _grahamFactor;
 
   SecurityProfileState _resolve(
     PortfolioAssetEntity asset,
     DynamicAssetProfileEntity? profile,
-    int target, {
+    double target, {
     bool loading = false,
     Failure? failure,
   }) => (
@@ -89,7 +103,12 @@ final class SecurityProfileBloc
     profile: profile,
     loading: loading,
     failure: failure,
-    assessment: _compute.assess(asset, profile, target),
+    assessment: _compute.assess(
+      asset,
+      profile,
+      target,
+      grahamFactor: _grahamFactor,
+    ),
   );
 
   Future<void> _request(

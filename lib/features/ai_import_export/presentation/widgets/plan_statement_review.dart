@@ -395,18 +395,21 @@ class _Footer extends StatelessWidget {
     final book = context.select((PortfolioFeed feed) => _book(feed.state));
     final exporting = context.select<FileExportBloc, bool>((b) => b.state.busy);
     final bloc = context.read<PlanStatementBloc>();
+    final pause = context.importPause;
     final Widget primary;
     if (state.unconfirmed) {
       // O envio anterior ocupa a carteira até se confirmar: não depende dela.
       primary = CntButton(
         label: 'Repetir envio',
         icon: CntIcons.refresh,
-        onPressed: () => bloc.add(const PlanImportConfirmed()),
+        onPressed: pause == null
+            ? () => bloc.add(const PlanImportConfirmed())
+            : null,
       );
     } else if (preview.canMigrate && !state.migrating) {
       primary = CntButton(
         label: 'Ver prévia da migração',
-        onPressed: book.ready
+        onPressed: book.ready && pause == null
             ? () => bloc.add(
                 PlanPreviewRequested(
                   revision: context
@@ -422,7 +425,8 @@ class _Footer extends StatelessWidget {
     } else {
       primary = CntButton(
         label: state.migrating ? 'Migrar para cotas' : 'Gravar extrato',
-        onPressed: preview.canImport && book.ready && !exporting
+        onPressed:
+            preview.canImport && book.ready && !exporting && pause == null
             ? () => _confirm(context)
             : null,
       );
@@ -431,7 +435,13 @@ class _Footer extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
-        if (state.failure case final failure?)
+        if (pause != null)
+          CntNotice(
+            type: CntNoticeType.info,
+            size: CntNoticeSize.sm,
+            message: pause,
+          )
+        else if (state.failure case final failure?)
           CntNotice(
             type: CntNoticeType.warning,
             size: CntNoticeSize.sm,

@@ -157,6 +157,8 @@ void main() {
           yieldCurve: const YieldCurveConfig(
             curveType: YieldCurveType.pctCdi,
             rateValue: 100,
+            cdiReferencePct: 11.25,
+            ipcaReferencePct: 4.5,
           ),
           grossProfitBrl: 1106.61,
           grossProfitPct: 1.21,
@@ -527,6 +529,8 @@ void main() {
         yieldCurve: const YieldCurveConfig(
           curveType: YieldCurveType.pctCdi,
           rateValue: 100,
+          cdiReferencePct: 11.25,
+          ipcaReferencePct: 4.5,
         ),
         createdAt: now,
         updatedAt: now,

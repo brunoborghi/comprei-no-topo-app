@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -303,6 +304,14 @@ enum AppDestination {
   /// Former names and technical terms that must still find this screen.
   final List<String> searchTerms;
 
+  /// Falso quando o administrador desligou a tela: ela sai do menu, da folha
+  /// Mais, da busca e dos caminhos.
+  bool enabledIn(RemoteSettings settings) => switch (this) {
+    risco => settings.riskEnabled,
+    fire => settings.fireEnabled,
+    _ => true,
+  };
+
   /// Os indicadores que a tela mostra.
   final List<CntTerm> terms;
 
@@ -343,15 +352,24 @@ enum AppDestination {
     AppDestination.ir,
   ];
 
-  static List<AppDestination> mobileOverflowFor({required bool isAdmin}) => [
-    ...mobileOverflow,
+  static List<AppDestination> mobileOverflowFor({
+    required bool isAdmin,
+    RemoteSettings settings = RemoteSettings.defaults,
+  }) => [
+    ...mobileOverflow.where((d) => d.enabledIn(settings)),
     if (isAdmin) AppDestination.administracao,
   ];
 
   static List<AppDestination> byGroup(
     AppNavGroup group, {
     bool includeAdmin = false,
+    RemoteSettings settings = RemoteSettings.defaults,
   }) => values
-      .where((d) => d.group == group && (includeAdmin || !d.adminOnly))
+      .where(
+        (d) =>
+            d.group == group &&
+            (includeAdmin || !d.adminOnly) &&
+            d.enabledIn(settings),
+      )
       .toList(growable: false);
 }

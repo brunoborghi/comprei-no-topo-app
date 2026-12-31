@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_sessions.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart';
@@ -72,7 +73,6 @@ void main() {
     ], everyElement(Duration.zero));
     expect((s.b3Hours, s.usHours), (MarketHours.b3, MarketHours.us));
     expect(s.priceAlertsLimit, 100);
-    expect((s.cdiFallbackPct, s.ipcaFallbackPct), (11.25, 4.5));
     expect(
       (
         s.fireMonthlyIncome,
@@ -112,7 +112,10 @@ void main() {
 
   test('nenhuma chave da API vale antes da onda dona', () {
     expect(
-      RemoteSettings.read(_changed, revision: 7),
+      RemoteSettings.read({
+        for (final MapEntry(:key, :value) in _changed.entries)
+          if (!PlatformDefaults.adopted.contains(key)) key: value,
+      }, revision: 7),
       const RemoteSettings(revision: 7),
     );
   });

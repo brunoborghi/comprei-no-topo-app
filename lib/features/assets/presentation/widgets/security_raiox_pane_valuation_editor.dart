@@ -7,7 +7,7 @@ Future<void> _openValuationEditor(
   final origin = context.read<PortfolioFeed>().state;
   final products = context.read<PortfolioProducts>();
   final treasury = asset.effectiveDisplayProfile.isTreasury;
-  final draft = _ValuationDraft(asset);
+  final draft = _ValuationDraft(asset, context.settingsNow);
   await showCntRightDrawer<void>(
     context: context,
     title: treasury ? 'Informar saldo' : 'Configurar curva',
@@ -16,28 +16,47 @@ Future<void> _openValuationEditor(
     unsaved: draft.changed,
     body: _ValuationEditor(draft: draft, treasury: treasury),
     footer: Builder(
-      builder: (context) => CntActionBar(
-        secondary: CntButton.quiet(
-          label: 'Cancelar',
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        primary: CntButton(
-          label: 'Salvar e recalcular',
-          onPressed: () {
-            final rate = draft.rate, balance = draft.balance;
-            products.updateValuation(
-              origin,
-              ticker: asset.ticker,
-              manualBalanceBrl: balance,
-              clearManualBalance: balance == null,
-              yieldCurve: rate != null && !treasury
-                  ? YieldCurveConfig(curveType: draft.curve, rateValue: rate)
-                  : null,
-            );
-            Navigator.of(context).pop();
-          },
-        ),
-      ),
+      builder: (context) {
+        final pause = context.entryPause;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x3,
+          children: [
+            if (pause != null)
+              CntNotice(type: CntNoticeType.info, message: pause),
+            CntActionBar(
+              secondary: CntButton.quiet(
+                label: 'Cancelar',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              primary: CntButton(
+                label: 'Salvar e recalcular',
+                onPressed: pause != null
+                    ? null
+                    : () {
+                        final rate = draft.rate, balance = draft.balance;
+                        products.updateValuation(
+                          origin,
+                          ticker: asset.ticker,
+                          manualBalanceBrl: balance,
+                          clearManualBalance: balance == null,
+                          yieldCurve: rate != null && !treasury
+                              ? YieldCurveConfig(
+                                  curveType: draft.curve,
+                                  rateValue: rate,
+                                  cdiReferencePct: draft.cdi,
+                                  ipcaReferencePct: draft.ipca,
+                                )
+                              : null,
+                        );
+                        Navigator.of(context).pop();
+                      },
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
   draft.changed.dispose();
@@ -45,13 +64,17 @@ Future<void> _openValuationEditor(
 
 /// O que está sendo preenchido, à vista do corpo e do rodapé do painel.
 class _ValuationDraft {
-  _ValuationDraft(PortfolioAssetEntity asset)
-    : curve = asset.yieldCurve?.curveType ?? YieldCurveType.pctCdi,
+  _ValuationDraft(PortfolioAssetEntity asset, RemoteSettings settings)
+    : cdi = asset.yieldCurve?.cdiReferencePct ?? settings.cdiFallbackPct,
+      ipca = asset.yieldCurve?.ipcaReferencePct ?? settings.ipcaFallbackPct,
+      curve = asset.yieldCurve?.curveType ?? YieldCurveType.pctCdi,
       rate = asset.yieldCurve?.rateValue,
       balance = asset.manualBalanceBrl {
     _saved = _values;
   }
 
+  /// As referências da curva: as do ativo ou, sem curva, as da plataforma.
+  final double cdi, ipca;
   YieldCurveType curve;
   double? rate, balance;
   late final Object _saved;

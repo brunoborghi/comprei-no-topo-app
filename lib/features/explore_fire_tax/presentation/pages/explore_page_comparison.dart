@@ -35,6 +35,7 @@ class _ComparisonTab extends StatelessWidget {
     final metrics = _ComparisonMetrics.from(
       comparison,
       showMissing: showMissing,
+      settings: context.settings,
     );
     final pool = [
       for (final s in state.allCatalogItems)

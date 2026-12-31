@@ -5,7 +5,7 @@ class _PriceCeiling extends StatelessWidget {
   const _PriceCeiling(this.data, {required this.onDesiredYield});
 
   final _RaioXData data;
-  final ValueChanged<int> onDesiredYield;
+  final ValueChanged<double> onDesiredYield;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +36,16 @@ class _PriceCeiling extends StatelessWidget {
     String money(double value) => currency == CntCurrency.usd
         ? CntFormat.usd(value)
         : CntFormat.brl(value);
+    // O da plataforma entra entre as opções, na ordem.
+    final yields = {
+      6.0,
+      7.0,
+      8.0,
+      10.0,
+      context.settings.desiredDyPct,
+      data.profile.desiredDyPct,
+    }.toList()..sort();
+    final factor = valuation?.grahamFactor ?? context.settings.grahamFactor;
     final bazin = _MethodCard(
       title: 'Preço-teto (Bazin)',
       explanation: avgDps5y == null
@@ -46,9 +56,12 @@ class _PriceCeiling extends StatelessWidget {
         spacing: CntSpace.x1,
         children: [
           Text('DY desejado', style: context.cntText.label),
-          CntChoiceChips<int>(
+          CntChoiceChips<double>(
             label: 'DY desejado',
-            options: const {6: '6%', 7: '7%', 8: '8%', 10: '10%'},
+            options: {
+              for (final yield in yields)
+                yield: '${CntFormat.quantity(yield)}%',
+            },
             value: data.profile.desiredDyPct,
             onChanged: onDesiredYield,
           ),
@@ -67,7 +80,7 @@ class _PriceCeiling extends StatelessWidget {
           ? 'Valor patrimonial (P/VP de 1,00)'
           : 'Valor justo (Graham)',
       explanation: !isFii
-          ? 'Raiz de 22,5 × LPA × VPA'
+          ? 'Raiz de ${CntFormat.quantity(factor)} × LPA × VPA'
           : pvp == null
           ? 'Patrimônio do fundo ÷ cotas'
           : 'Patrimônio do fundo ÷ cotas · P/VP ${CntFormat.decimal(pvp)}',

@@ -248,6 +248,7 @@ extension _Custom on _QuickComposerSheetState {
   void _submit({bool reviewOnly = false}) {
     final feed = context.read<PortfolioFeed>();
     if (_pending ||
+        context.settingsNow.pauseTransactions ||
         feed.state.ownerId != _originOwner ||
         feed.state.transactionStatus == PortfolioTransactionStatus.pending ||
         feed.state.transactionStatus == PortfolioTransactionStatus.uncertain ||

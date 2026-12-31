@@ -89,7 +89,11 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
     final t = context.cntText;
     final groups = [
       for (final group in AppNavGroup.values)
-        AppDestination.byGroup(group, includeAdmin: widget.isAdmin),
+        AppDestination.byGroup(
+          group,
+          includeAdmin: widget.isAdmin,
+          settings: context.settings,
+        ),
     ]..removeWhere((items) => items.isEmpty);
     final toggle = CntIconButton(
       icon: rail ? LucideIcons.panelLeftOpen : LucideIcons.panelLeftClose,
@@ -129,7 +133,10 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
             ),
             child: CntSlidingMark(
               axis: Axis.vertical,
-              selected: _keys[widget.activeDestination],
+              // A tela em uso pode ter saído do menu.
+              selected: groups.any((g) => g.contains(widget.activeDestination))
+                  ? _keys[widget.activeDestination]
+                  : null,
               paint: (canvas, mark, _) =>
                   _paintMark(canvas, mark, c.chromeActiveBar),
               child: Column(

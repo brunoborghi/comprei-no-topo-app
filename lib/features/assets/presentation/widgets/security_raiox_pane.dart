@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -10,6 +11,7 @@ import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
@@ -144,13 +146,27 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   @override
   void initState() {
     super.initState();
+    final settings = context.settingsNow;
     // Isolated previews have no network binding.
     _bloc = SecurityProfileBloc(
       widget.asset,
       widget.valuation() ??
           const ComputeValuationUseCase(SecurityValuationService()),
       widget.profile(),
+      desiredDyPct: settings.desiredDyPct,
+      grahamFactor: settings.grahamFactor,
     );
+  }
+
+  /// Desligados na plataforma, os fundamentos nem são pedidos.
+  bool? _fundamentals;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = context.settings.fundamentalsEnabled;
+    if (enabled == _fundamentals) return;
+    _fundamentals = enabled;
     _loadIndicators();
   }
 
@@ -158,7 +174,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final asset = widget.asset;
     unawaited(
       _indicators.load(
-        asset.effectiveDisplayProfile.hasMultiples ? asset.ticker : null,
+        _fundamentals! && asset.effectiveDisplayProfile.hasMultiples
+            ? asset.ticker
+            : null,
       ),
     );
   }

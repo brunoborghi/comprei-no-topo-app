@@ -30,6 +30,7 @@ class _RevertCard extends StatelessWidget {
 
   Widget _available(BuildContext context, PlanRevertAvailable state) {
     final book = context.select((PortfolioFeed feed) => _book(feed.state));
+    final pause = context.importPause;
     return _RevertFrame(
       children: [
         CntReadingWidth(
@@ -40,7 +41,13 @@ class _RevertCard extends StatelessWidget {
             ),
           ),
         ),
-        if (state.failure case final failure?)
+        if (pause != null)
+          CntNotice(
+            type: CntNoticeType.info,
+            size: CntNoticeSize.sm,
+            message: pause,
+          )
+        else if (state.failure case final failure?)
           CntNotice(
             type: CntNoticeType.warning,
             size: CntNoticeSize.sm,
@@ -57,7 +64,7 @@ class _RevertCard extends StatelessWidget {
                   : 'Desfazer ${migration.ticker}',
               icon: LucideIcons.history,
               // Uma reversão sem resposta se repete sem depender da carteira.
-              onPressed: state.unconfirmed || book.ready
+              onPressed: pause == null && (state.unconfirmed || book.ready)
                   ? () => state.unconfirmed
                         ? _send(context, migration)
                         : _confirm(context, migration)

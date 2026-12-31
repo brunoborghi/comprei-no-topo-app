@@ -49,7 +49,7 @@ class OperationalTriad extends StatelessWidget {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
 
     final summary = this.summary;
-    final goal = fire.effectiveGoal;
+    final goal = fire.goalOr(FireGoal.initial(context.settings));
     final progress = summary == null
         ? null
         : goal.progress(summary.totalBalanceBrl);
@@ -161,7 +161,11 @@ class OperationalTriad extends StatelessWidget {
       onTap: () => context.go(AppDestination.explorar.path),
     );
 
-    final cards = [next, independence, alerts];
+    final cards = [
+      next,
+      if (context.settings.fireEnabled) independence,
+      alerts,
+    ];
     if (isWide) {
       return CntEqualHeightRow(gap: CntSpace.x4, children: cards);
     }

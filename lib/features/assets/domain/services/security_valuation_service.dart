@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:equatable/equatable.dart';
 
 final class SecurityValuationResult extends Equatable {
@@ -10,6 +11,7 @@ final class SecurityValuationResult extends Equatable {
     this.bazinPrice,
     this.bazinMarginPct,
     required this.desiredDyPct,
+    required this.grahamFactor,
   });
 
   final double currentPrice;
@@ -19,6 +21,9 @@ final class SecurityValuationResult extends Equatable {
   final double? bazinMarginPct;
   final double desiredDyPct;
 
+  /// O multiplicador da conta de Graham.
+  final double grahamFactor;
+
   @override
   List<Object?> get props => [
         currentPrice,
@@ -27,6 +32,7 @@ final class SecurityValuationResult extends Equatable {
         bazinPrice,
         bazinMarginPct,
         desiredDyPct,
+        grahamFactor,
       ];
 }
 
@@ -40,12 +46,13 @@ final class SecurityValuationService {
     double? lpa,
     double? vpa,
     double? avgDps5y,
-    double desiredDyPct = 6.0,
+    double desiredDyPct = PlatformDefaults.desiredDyPct,
+    double grahamFactor = PlatformDefaults.grahamFactor,
   }) {
     double? grahamPrice;
     double? grahamMarginPct;
     if (lpa != null && vpa != null && lpa > 0 && vpa > 0) {
-      grahamPrice = math.sqrt(22.5 * lpa * vpa);
+      grahamPrice = math.sqrt(grahamFactor * lpa * vpa);
       if (currentPrice > 0) {
         grahamMarginPct = ((grahamPrice - currentPrice) / currentPrice) * 100.0;
       }
@@ -67,6 +74,7 @@ final class SecurityValuationService {
       bazinPrice: bazinPrice,
       bazinMarginPct: bazinMarginPct,
       desiredDyPct: desiredDyPct,
+      grahamFactor: grahamFactor,
     );
   }
 }

@@ -249,7 +249,11 @@ class _RecentNewsPreviewCard extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => NewsGate(title: _title, builder: _news);
+
+  static const _title = 'Últimas notícias';
+
+  Widget _news(BuildContext context) {
     final isMobile =
         MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
     final headlines = news
@@ -258,7 +262,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
 
     return CntSectionCard(
       embedded: true,
-      title: 'Últimas notícias',
+      title: _title,
       action: CntActionLink(
         label: 'Notícias',
         onTap: () => context.go(AppDestination.noticias.path),

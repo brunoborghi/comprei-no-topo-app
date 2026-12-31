@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:equatable/equatable.dart';
 
 /// Single source of truth for default FIRE target parameters shared across
@@ -5,8 +7,8 @@ import 'package:equatable/equatable.dart';
 final class FireTargetDefaults {
   const FireTargetDefaults._();
 
-  static const double monthlyIncomeBrl = 8000.0;
-  static const double swrPct = 4.0;
+  static const double monthlyIncomeBrl = PlatformDefaults.fireMonthlyIncome;
+  static const double swrPct = PlatformDefaults.fireWithdrawalPct;
   static const double targetPatrimonyBrl =
       (monthlyIncomeBrl * 12.0) / (swrPct / 100.0); // R$ 2.400.000,00
 
@@ -26,6 +28,11 @@ final class FireGoal extends Equatable {
   double get capital => income * 1200 / swr;
   double progress(double balance) =>
       (balance / capital * 100).clamp(0, 100).toDouble();
+
+  /// A meta de quem ainda não gravou uma.
+  FireGoal.initial(RemoteSettings settings)
+    : this(settings.fireMonthlyIncome, settings.fireWithdrawalPct, null);
+
   static const defaults = FireGoal(
     FireTargetDefaults.monthlyIncomeBrl,
     FireTargetDefaults.swrPct,

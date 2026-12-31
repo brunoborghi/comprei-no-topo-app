@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -605,7 +606,8 @@ class _AssetsPageState extends State<AssetsPage> {
         ];
         if (bench) {
           final opened = _panel, owner = readState.ownerId;
-          if (!loading && readState.isAuthenticated) {
+          final fundamentals = context.settings.fundamentalsEnabled;
+          if (fundamentals && !loading && readState.isAuthenticated) {
             unawaited(_indicators.show(owner, readState.lastReadAt));
           }
           Widget table(PositionFundamentalsState indicators) => AssetsBench(
@@ -661,7 +663,16 @@ class _AssetsPageState extends State<AssetsPage> {
                               PositionFundamentalsState
                             >(
                               bloc: _indicators,
-                              builder: (_, _) => table(_indicators.of(owner)),
+                              builder: (_, _) => table(
+                                fundamentals
+                                    ? _indicators.of(owner)
+                                    : (
+                                        owner: owner,
+                                        byTicker: const {},
+                                        waiting: false,
+                                        failed: false,
+                                      ),
+                              ),
                             ),
                       ),
                     ),

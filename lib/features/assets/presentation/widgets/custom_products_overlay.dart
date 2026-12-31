@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -134,7 +135,11 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
 
   void _save() {
     final state = context.read<PortfolioFeed>().state;
-    if (_savingId != null || _loading(state)) return;
+    if (_savingId != null ||
+        context.settingsNow.pauseTransactions ||
+        _loading(state)) {
+      return;
+    }
     final cleanName = _nameCtrl.text.trim();
     final code = _validName ? _codeFor(cleanName) : null;
     setState(() {
@@ -226,8 +231,9 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
 
   Widget _form(BuildContext context, {required bool loading}) {
     final saving = _savingId != null;
-    final saveError = _saveError;
+    final saveError = _saveError, pause = context.entryPause;
     final cdi = _curveType == YieldCurveType.pctCdi;
+    final settings = context.settings;
     return CntSectionCard(
       title: 'Novo produto',
       child: Column(
@@ -336,7 +342,9 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                 ),
                 if (_validRate && _curveType != YieldCurveType.prefixado)
                   Text(
-                    'Simulação com referências fixas de CDI (13,15%) e IPCA (4,50%).',
+                    'Simulação com referências fixas de CDI '
+                    '(${CntFormat.percent(settings.cdiFallbackPct)}) e IPCA '
+                    '(${CntFormat.percent(settings.ipcaFallbackPct)}).',
                     style: context.cntText.caption.copyWith(
                       color: context.cnt.textSecondary,
                     ),
@@ -344,7 +352,9 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
               ],
             ),
           ),
-          if (saveError != null)
+          if (pause != null)
+            CntNotice(type: CntNoticeType.info, message: pause)
+          else if (saveError != null)
             CntNotice(
               type: CntNoticeType.error,
               title: 'Não foi possível salvar o produto',
@@ -361,7 +371,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
               icon: CntIcons.register,
               loading: saving,
               loadingLabel: 'Salvando…',
-              onPressed: loading ? null : _save,
+              onPressed: loading || pause != null ? null : _save,
             ),
           ),
         ],
