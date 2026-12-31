@@ -117,27 +117,9 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 loadingPlaceholder: macro == null
                     ? const CntBone(1, 260)
                     : null,
-                child: MarketSourceLine(
-                  'Prefixado, juro real e inflação implícita · pode incluir valores de referência',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (macro != null)
-                        CntYieldCurveChart(
-                          data: [
-                            for (final point in macro.yieldCurves)
-                              (
-                                label:
-                                    "${point.label} · ${point.provenance['referenceDate'] == null ? CntFormat.missing : CntFormat.dateBr(point.provenance['referenceDate'])}",
-                                pre: point.preRatePct,
-                                real: point.ipcaRealRatePct,
-                                implied: point.impliedInflationPct,
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
+                child: macro == null
+                    ? const SizedBox.shrink()
+                    : _YieldCurve(macro.yieldCurves),
               )
             : const CntEmptyState(
                 kind: CntEmptyKind.unavailable,
@@ -166,6 +148,94 @@ class BcbMacroAndEttjSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// A taxa prefixada de cada prazo, com o juro real e a inflação implícita só onde
+/// a fonte os trouxe. O prazo sem eles fica sem ponto, e não em zero.
+class _YieldCurve extends StatelessWidget {
+  const _YieldCurve(this.points);
+  final List<YieldCurvePointEntity> points;
+
+  static final _tenor = RegExp(r'^\d+\s*[ma]$', caseSensitive: false);
+
+  /// A fonte dá o nome do contrato ("DI1F28"). O eixo mostra o prazo, e o
+  /// contrato fica na leitura do ponto.
+  static String _term(YieldCurvePointEntity point) {
+    final label = point.label.trim();
+    if (_tenor.hasMatch(label)) return label;
+    return [
+      point.maturityMonths < 1 ? '<1M' : '${point.maturityMonths}m',
+      if (label.isNotEmpty) label,
+    ].join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = {
+      for (final point in points) point.provenance['referenceDate'],
+    };
+    final states = {for (final point in points) point.provenance['state']};
+    final sources = {
+      for (final point in points)
+        if (point.provenance['source'] case final String source)
+          formatMarketSourceLabel(source),
+    };
+    // Um pregão só: a data vale para a curva inteira.
+    final day = days.length == 1 ? days.single : null;
+    final retained = states.contains('retained');
+    final missing = points
+        .where(
+          (point) =>
+              point.ipcaRealRatePct == null ||
+              point.impliedInflationPct == null,
+        )
+        .length;
+    return MarketSourceLine(
+      [
+        states.contains('reference')
+            ? 'Dados ilustrativos · série de referência'
+            : sources.isEmpty
+            ? 'Fonte não informada'
+            : sources.join(' e '),
+        if (day != null && !retained) 'Ref. ${CntFormat.dateBr(day)}',
+      ].join(' · '),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.cntDensity.titleGap,
+        children: [
+          if (retained)
+            CntFreshness.stale(
+              day == null ? 'a última leitura' : CntFormat.dateBr(day),
+              detail: 'A fonte não respondeu. Esta é a última curva lida.',
+            ),
+          CntYieldCurveChart(
+            data: [
+              for (final point in points)
+                (
+                  label: day != null
+                      ? _term(point)
+                      : '${_term(point)} · ${CntFormat.dateBr(point.provenance['referenceDate'])}',
+                  pre: point.preRatePct,
+                  real: point.ipcaRealRatePct,
+                  implied: point.impliedInflationPct,
+                ),
+            ],
+          ),
+          if (missing > 0)
+            CntReadingWidth(
+              child: Text(
+                missing == points.length
+                    ? 'Sem juro real e inflação implícita nesta referência.'
+                    : 'Sem juro real ou inflação implícita em ${CntFormat.plural(missing, 'prazo', 'prazos')}: nesses, a linha se interrompe.',
+                style: context.cntText.caption.copyWith(
+                  color: context.cnt.textSecondary,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

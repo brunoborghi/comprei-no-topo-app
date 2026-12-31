@@ -37,6 +37,6 @@ Depende do titular: chave APNs no Firebase e chave de Web Push.
 
 ## 4. Onda 4 · Opções e curva de juros
 
-- [ ] 4.1 Testes: com opções, sem opções, série sem volatilidade; curva com e sem juro real.
-- [ ] 4.2 Seção, painel e curva.
-- [ ] 4.3 Widgetbook e aceite comum.
+- [x] 4.1 Testes: com opções, sem opções, série sem volatilidade; curva com e sem juro real.
+- [x] 4.2 Seção, painel e curva.
+- [x] 4.3 Widgetbook e aceite comum.
