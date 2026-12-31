@@ -57,6 +57,7 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_c
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/models/risk_drawdown_view.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/models/risk_reading.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/widgets/portfolio_exposure_section.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/widgets/risk_drawdown_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';

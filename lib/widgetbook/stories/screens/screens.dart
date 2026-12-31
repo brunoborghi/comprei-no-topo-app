@@ -8,6 +8,8 @@ import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/proventos_extrato.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_fii.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_resultados.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/registro.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
@@ -19,6 +21,8 @@ const screenStories = <ScreenStory>[
   ...visaoGeralScreens,
   ...ativosScreens,
   ...raioXScreens,
+  ...raioXResultadosScreens,
+  ...raioXFiiScreens,
   ...registroScreens,
   ...proventosExtratoScreens,
   ...riscoScreens,
