@@ -8,24 +8,24 @@ Aceite comum do app: `flutter analyze` com 0 problemas, `flutter test` verde, `n
 
 Não depende da API. Nada desta onda vai para a `main` além de `prova.md`.
 
-- [ ] 0.1 D0: widget mínimo com imagem desenhada pelo Flutter, nas duas fontes, num aparelho Android real.
-- [ ] 0.2 D0: a mesma imagem redesenhada pela tarefa em segundo plano, com o app fechado.
-- [ ] 0.3 D0: renovação do token do Firebase na tarefa em segundo plano e uma chamada autenticada.
-- [ ] 0.4 Escrever `prova.md` com o resultado e as medidas. Um "não" em 0.1 ou 0.2 abre Q-01 e para a mudança até a resposta.
+- [ ] 0.1 `Worker` em Kotlin com o app fechado há mais de uma hora: `getIdToken(false)` no SDK nativo e uma chamada autenticada a `GET /api/auth/me`. Repetir depois de reiniciar o aparelho.
+- [ ] 0.2 Número e linha desenhados em `Canvas` com `Bricolage Grotesque` (`wght` 600, `wdth` 96) e `IBM Plex Sans`, lidas de `flutter_assets`. Foto da tela ao lado do estudo visual.
+- [ ] 0.3 Um dia de uso: horário de cada atualização, para saber o intervalo real no aparelho.
+- [ ] 0.4 Escrever `prova.md`. Se 0.1 falhar, a mudança para e vira pergunta.
 
 ## 2. Onda 2 · Widget 4 × 2
 
 Depende da Onda 0 aprovada e da tarefa 1.6 da API (contrato).
 
-- [ ] 2.1 `home_widget` e o agendador em `pubspec.yaml` e na tabela de stack de `AGENTS.md`; configuração do Android (receptor, metadados, tamanho mínimo).
-- [ ] 2.2 Testes e D4: entidade do retrato, DTO, repositório com `ETag` e retrato guardado por titular.
-- [ ] 2.3 Testes de widget e D1: o componente 4 × 2 com os tokens, a linha e o ponto de chegada; história no Widgetbook.
+- [ ] 2.1 `home_widget` em `pubspec.yaml` e na tabela de stack de `AGENTS.md`; configuração do Android (receptor, metadados, tamanho mínimo).
+- [ ] 2.2 Testes em Kotlin e D4: retrato, leitura da rota com `ETag` e retrato guardado por titular. O CI passa a rodar os testes do módulo Android.
+- [ ] 2.3 Testes e D1: gerador do arquivo Kotlin a partir de `design-tokens.json`; desenho 4 × 2 com a linha, o alfinete e o ponto de chegada.
 - [ ] 2.4 Testes e D2: escolha do cartão pelo relógio, rodízio pelo toque e volta ao automático.
 - [ ] 2.5 Testes e D3: dado antigo, sem dado, zero, parcial, valores ocultos, tema claro, escuro e alto contraste. Imagens de referência dos nove casos da prancha Estresse.
 - [ ] 2.6 D4: tarefa periódica, atualização ao abrir e ao voltar ao primeiro plano, limpeza ao sair da conta.
 - [ ] 2.7 D4 e D5: toque no número abre a Visão geral; descrição da imagem com a frase de leitura.
 - [ ] 2.8 Aceite comum do app.
-- [ ] 2.9 Pergunta ao responsável: a Visão geral passa a ler a variação do dia publicada pela API? Se sim, entra aqui, com os testes da soma migrados.
+- [ ] 2.9 Pergunta ao responsável: a Visão geral passa a ler a variação do dia publicada pela API? Se sim, entra aqui.
 - [ ] 2.10 Depois de publicado: uma semana de uso e ajuste das janelas dos momentos, com o que foi observado em `validacao.md`.
 
 ## 3. Onda 3 · Outros tamanhos
