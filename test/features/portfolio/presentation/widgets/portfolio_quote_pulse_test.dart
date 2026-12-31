@@ -5,6 +5,11 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
+import 'package:comprei_no_topo_app/core/contracts/screen_reload.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -106,7 +111,7 @@ void main() {
 
   final large = PortfolioSnapshot(
     assets: [
-      for (var i = 0; i < 30; i++)
+      for (var i = 0; i < 130; i++)
         sampleAsset.copyWith(id: 'asset_$i', ticker: 'AAA$i'),
     ],
   );
@@ -167,7 +172,7 @@ void main() {
     verify: (bloc) {
       expect(bloc.state.ownerId, 'B');
       expect(batches, hasLength(2));
-      expect(batches.first, hasLength(25));
+      expect(batches.first, hasLength(100));
       expect(batches.last, contains('ITUB4'));
       expect(batches.last.where((e) => e.startsWith('AAA')), isEmpty);
     },
@@ -282,6 +287,142 @@ void main() {
     },
   );
 
+  final wallet = PortfolioSnapshot(
+    assets: [
+      sampleAsset,
+      sampleAsset.copyWith(
+        id: 'btc',
+        ticker: 'BTC',
+        assetClass: AssetClass.cripto,
+      ),
+    ],
+  );
+  final partial = <List<String>>[];
+  blocTest<PortfolioBloc, PortfolioState>(
+    'pedido de um mercado leva só os ativos dele e guarda as outras cotações',
+    build: () {
+      partial.clear();
+      when(() => marketRepo.fetchQuotes(any())).thenAnswer((call) async {
+        final batch = call.positionalArguments.first as List<String>;
+        partial.add(batch);
+        return Success(
+          MarketQuotesBatchEntity(
+            quotes: {
+              for (final symbol in batch)
+                symbol: LiveQuoteEntity(
+                  ticker: symbol,
+                  price: 10.0 * partial.length,
+                  currency: 'BRL',
+                  source: 'brapi',
+                  updatedAt: now,
+                  clock: const {'operational': true},
+                ),
+            },
+            liveCount: batch.length,
+            requestedCount: batch.length,
+            fetchedAt: now,
+          ),
+        );
+      });
+      return buildBloc();
+    },
+    seed: () => PortfolioState(
+      status: PortfolioLoadStatus.ready,
+      snapshot: wallet,
+      summary: valuationService.computeSummary(wallet),
+    ),
+    act: (bloc) async {
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        const PortfolioLiveQuotesRequested(
+          markets: {MarketKind.crypto},
+          symbols: ['ETH-USD', '^IXIC'],
+        ),
+      );
+    },
+    verify: (bloc) {
+      expect(partial, hasLength(2));
+      expect(partial.first, containsAll(['ITUB4', 'BTC', '^BVSP', 'IFIX.SA']));
+      expect(partial.last, ['BTC', 'ETH-USD']);
+      expect(bloc.state.liveQuotes['ITUB4']?.price, 10);
+      expect(bloc.state.liveQuotes['BTC']?.price, 20);
+      expect(bloc.state.isLiveMarketConnected, isTrue);
+    },
+  );
+
+  test('60 tickers saem em um pedido HTTP', () async {
+    final uris = <Uri>[];
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            uris.add(options.uri);
+            handler.resolve(
+              Response<Object>(
+                requestOptions: options,
+                statusCode: 200,
+                data: const <String, dynamic>{'quotes': <String, dynamic>{}},
+              ),
+            );
+          },
+        ),
+      );
+    await MarketRemoteDataSourceImpl(dio)
+        .fetchQuotes([for (var i = 0; i < 60; i++) 'TICK$i']);
+    expect(uris, hasLength(1));
+    expect(uris.single.queryParameters['tickers']?.split(','), hasLength(60));
+  });
+
+  testWidgets('a releitura da tela traz a carteira e, depois, as cotações', (
+    tester,
+  ) async {
+    final events = <String>[];
+    when(
+      () => portfolioRepo.watchPortfolio(ownerId: 'A', isAuthenticated: true),
+    ).thenAnswer((_) {
+      events.add('carteira');
+      return Stream.value(sampleSnapshot);
+    });
+    when(() => marketRepo.fetchQuotes(any())).thenAnswer((_) async {
+      events.add('cotações');
+      return Success(
+        MarketQuotesBatchEntity(
+          quotes: const {},
+          liveCount: 0,
+          requestedCount: 0,
+          fetchedAt: now,
+        ),
+      );
+    });
+    final bloc = buildBloc()
+      ..add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'A',
+          isAuthenticated: true,
+        ),
+      );
+    addTearDown(bloc.close);
+    late ScreenReload reload;
+    await tester.pumpWidget(
+      AppPortfolioScope.value(
+        value: bloc,
+        child: Builder(
+          builder: (context) {
+            reload = context.read<ScreenReload>();
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    events.clear();
+    await reload.reload();
+    await tester.pumpAndSettle();
+    expect(events, ['carteira', 'cotações']);
+    expect(bloc.state.ownerId, 'A');
+  });
+
   testWidgets('pulse dispara cotação no intervalo e pausa em background', (
     tester,
   ) async {
@@ -303,19 +444,16 @@ void main() {
       MaterialApp(
         home: AppPortfolioScope.value(
           value: bloc,
-          child: const PortfolioQuotePulse(
-            interval: Duration(milliseconds: 40),
-            child: SizedBox.shrink(),
-          ),
+          child: const PortfolioQuotePulse(child: SizedBox.shrink()),
         ),
       ),
     );
 
-    await tester.pump(const Duration(milliseconds: 40));
+    await tester.pump(const Duration(seconds: 60));
     expect(quoteRequests, 1);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(minutes: 3));
     expect(quoteRequests, 1);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

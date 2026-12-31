@@ -339,7 +339,7 @@ class _Book extends Cubit<PortfolioState>
   void reloadAfterImport(PortfolioView origin) {}
 
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
 
   @override
   void updateValuation(

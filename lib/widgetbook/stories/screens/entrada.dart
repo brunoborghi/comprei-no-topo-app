@@ -240,7 +240,7 @@ class _NoActions implements PortfolioRefresh, PortfolioMaintenance {
   @override
   void reloadAfterImport(PortfolioView origin) {}
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
   @override
   void reconcile(PortfolioView origin) {}
 }

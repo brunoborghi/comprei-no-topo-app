@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/app/position_chart.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
+import 'package:comprei_no_topo_app/core/contracts/screen_reload.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/plan_statement_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_candles.dart';
@@ -50,6 +52,7 @@ class AppPortfolioScope extends MultiProvider {
            RepositoryProvider<PortfolioProducts>.value(value: _Products(value)),
            RepositoryProvider<PortfolioEntries>.value(value: _Entries(value)),
            RepositoryProvider<PortfolioRefresh>.value(value: _Refresh(value)),
+           RepositoryProvider<ScreenReload>.value(value: _Reload(value)),
            RepositoryProvider<PortfolioMaintenance>.value(
              value: _Maintenance(value),
            ),
@@ -88,7 +91,42 @@ final class _Refresh implements PortfolioRefresh {
   }
 
   @override
-  void requestQuotes() => _bloc.add(const PortfolioLiveQuotesRequested());
+  void requestQuotes({
+    Set<MarketKind>? markets,
+    List<String> symbols = const [],
+  }) => _bloc.add(
+    PortfolioLiveQuotesRequested(markets: markets, symbols: symbols),
+  );
+}
+
+final class _Reload implements ScreenReload {
+  const _Reload(this._bloc);
+  final PortfolioBloc _bloc;
+
+  /// Uma leitura sem resposta não prende o indicador na tela.
+  static const _patience = Duration(seconds: 30);
+
+  @override
+  Future<void> reload() async {
+    final origin = _bloc.state;
+    if (!origin.isAuthenticated || _bloc.isClosed) return;
+    final settled = _bloc.stream
+        .firstWhere(
+          (next) =>
+              !_sameSession(_bloc, origin) ||
+              !next.readInProgress &&
+                  (next.status == PortfolioLoadStatus.ready ||
+                      next.status == PortfolioLoadStatus.failure),
+          orElse: () => _bloc.state,
+        )
+        .timeout(_patience, onTimeout: () => _bloc.state);
+    _Refresh(_bloc).retry(origin);
+    await settled;
+    // As cotações só são aceitas depois da leitura da carteira.
+    if (!_bloc.isClosed && _sameSession(_bloc, origin)) {
+      _bloc.add(const PortfolioLiveQuotesRequested());
+    }
+  }
 }
 
 final class _Maintenance implements PortfolioMaintenance {

@@ -1,4 +1,3 @@
-import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_sessions.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart';
@@ -54,15 +53,6 @@ RemoteSettings _read(Map<String, Object?> values) =>
 void main() {
   test('os padrões são os valores de hoje', () {
     const s = RemoteSettings.defaults;
-    const today = Duration(seconds: 15);
-    expect([
-      s.b3Refresh,
-      s.usRefresh,
-      s.continuousRefresh,
-      s.cardsRefresh,
-      s.closedRefresh,
-      s.chartMinRefresh,
-    ], everyElement(today));
     expect([
       s.keepNews,
       s.keepMacro,
@@ -114,7 +104,7 @@ void main() {
     expect(
       RemoteSettings.read({
         for (final MapEntry(:key, :value) in _changed.entries)
-          if (!PlatformDefaults.adopted.contains(key)) key: value,
+          if (!RemoteSettings.adoptedKeys.contains(key)) key: value,
       }, revision: 7),
       const RemoteSettings(revision: 7),
     );

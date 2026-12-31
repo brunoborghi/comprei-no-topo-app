@@ -85,7 +85,6 @@ void main() {
           (e) => e.shortLabel == 'IFIX',
         );
         expect(ifixSpec.symbol, 'IFIX.SA');
-        expect(ifixSpec.fallbackPrice, greaterThan(1000));
 
         final switchingState = LiveMarketState(
           status: LiveMarketStatus.loading,

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_amendment.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
@@ -32,7 +33,16 @@ final class PortfolioSubscriptionRequested extends PortfolioEvent {
 }
 
 final class PortfolioLiveQuotesRequested extends PortfolioEvent {
-  const PortfolioLiveQuotesRequested();
+  const PortfolioLiveQuotesRequested({this.markets, this.symbols = const []});
+
+  /// Só os ativos e índices destes mercados. Nulo pede todos.
+  final Set<MarketKind>? markets;
+
+  /// Símbolos pedidos junto com a carteira e os índices de referência.
+  final List<String> symbols;
+
+  @override
+  List<Object?> get props => [markets, symbols];
 }
 
 final class PortfolioTransactionRecorded extends PortfolioCommand {

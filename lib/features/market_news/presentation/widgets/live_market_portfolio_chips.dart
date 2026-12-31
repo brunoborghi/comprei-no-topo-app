@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -11,7 +12,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_session.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/quote_markets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,6 +60,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
 
   @override
   Widget build(BuildContext context) {
+    final sessions = context.watch<SettingsCubit?>()?.state.sessions;
     return BlocBuilder<PortfolioFeed, PortfolioView>(
       buildWhen: (prev, next) =>
           prev.status != next.status ||
@@ -94,6 +98,13 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
             )
             .toList(growable: false);
         final now = widget.nowUtc ?? DateTime.now().toUtc();
+        bool closedNow(PortfolioAssetEntity asset) =>
+            QuoteSessionClock.forMarket(
+              QuoteMarkets.ofAsset(asset),
+              now,
+              sessions: sessions,
+            ) ==
+            QuoteSession.closed;
         void selectClass(AssetClass? next) {
           setState(() => _classFilter = next);
           if (_watchlistScroll.hasClients) _watchlistScroll.jumpTo(0);
@@ -188,12 +199,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                                             ? CntFormat.usd
                                             : CntFormat.brl,
                                         change: asset.dailyChangePct,
-                                        freshness:
-                                            QuoteSessionClock.forTicker(
-                                                  asset.ticker,
-                                                  now,
-                                                ) ==
-                                                QuoteSession.closed
+                                        freshness: closedNow(asset)
                                             ? const CntFreshness.closed(
                                                 label: 'Fechado',
                                                 detail:
@@ -255,6 +261,10 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                     ],
                     selectedSymbol: widget.selectedSymbol,
                     nowUtc: now,
+                    closed: {
+                      for (final asset in filtered)
+                        if (closedNow(asset)) asset.ticker,
+                    },
                     onSelectSymbol: widget.onSelectSymbol,
                   ),
               ],
@@ -297,12 +307,16 @@ class MarketQuoteStrip extends StatelessWidget {
     required this.quotes,
     required this.selectedSymbol,
     required this.nowUtc,
+    this.closed,
     required this.onSelectSymbol,
   });
 
   final List<({String ticker, double? change})> quotes;
   final String selectedSymbol;
   final DateTime nowUtc;
+
+  /// Os ativos fora do pregão. Nulo, vale a regra local do código de cada um.
+  final Set<String>? closed;
   final ValueChanged<String> onSelectSymbol;
 
   @override
@@ -310,8 +324,9 @@ class MarketQuoteStrip extends StatelessWidget {
     final c = context.cnt, t = context.cntText;
     final closed = [
       for (final quote in quotes)
-        if (QuoteSessionClock.forTicker(quote.ticker, nowUtc) ==
-            QuoteSession.closed)
+        if (this.closed?.contains(quote.ticker) ??
+            QuoteSessionClock.forTicker(quote.ticker, nowUtc) ==
+                QuoteSession.closed)
           quote.ticker,
     ];
     final chips = Wrap(
