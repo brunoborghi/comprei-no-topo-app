@@ -109,7 +109,9 @@ class _CntProgressState extends State<CntProgress> {
         decoration: BoxDecoration(
           color: c.highContrast ? c.card : c.elevated,
           borderRadius: CntRadius.pills,
-          border: c.highContrast ? Border.all(color: c.borderStrong) : null,
+          // O contorno mostra onde a barra termina. O trilho cheio nesse tom
+          // apagaria as classes mais claras.
+          border: Border.all(color: c.borderControl),
         ),
         child: SizedBox(
           height: height,

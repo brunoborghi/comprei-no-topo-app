@@ -70,7 +70,7 @@ Campos novos marcados com **N**. Campos removidos no fim.
 | `canvas` | `#0E0E12` | `#F5F5F8` | Fundo da página e do cabeçalho |
 | `surface` | `#131318` | `#FFFFFF` | Faixa agrupadora |
 | `card` | `#19191E` | `#FFFFFF` | Card e seção |
-| `elevated` | `#212127` | `#F0F0F3` | Card interno, trilho, linha em hover |
+| `elevated` | `#212127` | `#F0F0F3` | Card interno, trilho de barra, linha em hover |
 | `overlay` **N** | `#28282F` | `#FFFFFF` | Camada flutuante |
 | `scrim` **N** | preto 55% | tinta 28% | Véu atrás de camada |
 | `textPrimary` | `#F1F1F4` | `#1A1A21` | Valor e título |
@@ -81,9 +81,9 @@ Campos novos marcados com **N**. Campos removidos no fim.
 | `borderFaint` **N** | branco 7% | tinta 8% | Divisor interno, grade |
 | `borderSubtle` | branco 12% | tinta 14% | Contorno de card |
 | `borderStrong` | branco 22% | tinta 26% | Contorno de campo e camada |
-| `borderControl` **N** | branco 34% | tinta 48% | Controle que precisa de 3:1 |
+| `borderControl` **N** | branco 34% | tinta 48% | Controle que precisa de 3:1, trilho do deslizante, contorno da barra de progresso |
 | `hover` **N** | branco 5% | tinta 4% | Véu de hover em linha e item |
-| `pressed` **N** | branco 9% | tinta 8% | Véu de pressão |
+| `pressed` **N** | branco 9% | tinta 8% | Véu de pressão, fundo do selo e do contador neutros |
 
 "Tinta" é `#1A1A21`. O `chrome` claro mudou de `#EFF0F4` para `#E7E7EC` (passo 4) para se separar do `canvas` sem depender só de borda.
 

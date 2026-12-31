@@ -181,7 +181,7 @@ O deslizante com rótulo, termo de ajuda e valor foi feito à mão três vezes: 
 | | |
 |---|---|
 | Anatomia | Linha superior com rótulo (`label`, com `CntTermHelp` opcional) e valor à direita (`bodyStrong`, tabular). Abaixo, o `CntSlider`. Opcional: mínimo e máximo em `caption` nas pontas |
-| `CntSlider` | Trilho de 4 px em `elevated`, parte ativa em `primary`, polegar de 16 com contorno de 2 px em `card`. Marca opcional de referência (um traço de 2 por 10) |
+| `CntSlider` | Trilho de 4 px em `borderControl`, com 3:1 sobre qualquer fundo, e parte ativa em `primary`. Em alto contraste, o trecho livre é só o contorno. Polegar de 16 com contorno de 2 px em `card`. Marca opcional de referência (um traço de 2 por 10) |
 | Estados | Hover: polegar cresce para 18. Arrastando: halo `primarySoft` de 8 px e valor em destaque. Foco: anel. Desabilitado: 0,4 |
 | Comportamento | O valor do rótulo muda durante o arraste. O cálculo só roda em `onChangeEnd` (lei de desempenho 3). Setas movem um passo, Page Up e Page Down dez |
 | Variante | `editable: true` transforma o valor num `CntNumberField` curto, para digitar o número exato |
@@ -413,7 +413,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 |---|---|
 | Anatomia | Ponto ou ícone opcional (12) e rótulo em `caption` de peso 600. Altura 20, preenchimento 6, raio `tag` |
 | Tons | `neutral`, `brand`, `positive`, `negative`, `warning`, `info` |
-| Variantes | `soft` (fundo `*Soft`, texto na cor), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
+| Variantes | `soft` (fundo `*Soft`, texto na cor; no `neutral`, o véu `pressed`, que aparece sobre qualquer fundo), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
 | Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "A receber", "Vencida"). O provento ainda não pago tem um só estado, `expected`. A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
 | Substitui | `CntStatusText` (escolhe cor por palavra em português, `cnt_primitives.dart:548`, sem nenhum uso), `QuoteStatusText`, o selo de curva (`security_raiox_pane_layout.dart:221`), o selo "n destaques" (`explore_page_comparison_cards.dart:137`), "Usar" (`quick_composer_sheet_standard.dart:389`), "Sem diferença" (`tax_ledger.dart:379`), a situação no extrato (`statement_widgets.dart:445`), "Salvo" (`risk_cerrado_page_notes.dart:104`) |
 
@@ -430,7 +430,7 @@ Mapa de estados do domínio para tom:
 
 ### CntCount — Novo
 
-Contador numérico. Círculo ou cápsula de altura 18, `caption` de peso 600, mínimo de 18 de largura, "99+" acima de 99. Tons `neutral` (fundo `elevated`), `brand` e `alert` (fundo `negative`, texto sobre ele). Variante `dot` de 8 para "há algo aqui". Substitui `_AlertCount` (`app_shell_actions.dart:6`), a contagem de aba (`cnt_tabs.dart:129`), a de filtros (`cnt_filter_bar.dart:257`) e a cápsula de contagem por classe (`asset_class_row.dart:154`, raio 12).
+Contador numérico. Círculo ou cápsula de altura 18, `caption` de peso 600, mínimo de 18 de largura, "99+" acima de 99. Tons `neutral` (fundo `pressed`), `brand` e `alert` (fundo `negative`, texto sobre ele). Variante `dot` de 8 para "há algo aqui". Substitui `_AlertCount` (`app_shell_actions.dart:6`), a contagem de aba (`cnt_tabs.dart:129`), a de filtros (`cnt_filter_bar.dart:257`) e a cápsula de contagem por classe (`asset_class_row.dart:154`, raio 12).
 
 ### CntProgress — Novo
 
@@ -438,7 +438,7 @@ Barras de progresso e de peso foram feitas à mão em oito lugares, com alturas 
 
 | | |
 |---|---|
-| Anatomia | Trilho `elevated` de altura 6 e raio `pill`. Preenchimento na cor do tom |
+| Anatomia | Trilho `elevated` de altura 6 e raio `pill`, com contorno `borderControl`, que tem 3:1 sobre qualquer fundo. O trilho cheio nesse tom apagaria as classes mais claras, como Outros. Preenchimento na cor do tom |
 | Variantes | `progress` (de 0 a 100%, com marca opcional de meta: traço de 2 por 12 em `textPrimary`), `weight` (largura relativa ao maior item da lista, para comparar linhas), `mini` (altura 4, para dentro de tabela) |
 | Tons | `brand`, `positive`, `warning`, `negative`, `neutral`, ou a cor de uma classe |
 | Rótulo | Opcional acima: texto à esquerda e valor à direita ("R$ 184 mil de R$ 1,2 mi · 15%") |

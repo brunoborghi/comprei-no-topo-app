@@ -22,7 +22,6 @@ class CntSliderField extends StatefulWidget {
     this.reference,
     this.editable = false,
     this.kind = CntNumberKind.percent,
-    this.onCanvas = false,
   });
 
   final String label;
@@ -48,7 +47,6 @@ class CntSliderField extends StatefulWidget {
   /// Troca o valor por um campo do tipo [kind], para o número exato.
   final bool editable;
   final CntNumberKind kind;
-  final bool onCanvas;
 
   @override
   State<CntSliderField> createState() => _CntSliderFieldState();
@@ -154,7 +152,6 @@ class _CntSliderFieldState extends State<CntSliderField> {
               max: widget.max,
               divisions: widget.divisions,
               reference: widget.reference,
-              onCanvas: widget.onCanvas,
               semanticFormatterCallback: widget.format,
               onChangeStart: (_) => setState(() => _dragging = true),
               onChanged: !enabled
