@@ -1,6 +1,8 @@
 # AGENTS.md — Comprei no Topo (Flutter Multiplatform)
 
-> **Constituição de Engenharia para o Google Antigravity.**
+Leia [Como entregar uma mudança](CONTRIBUTING.md) antes de implementar. O mesmo aceite vale para pessoas e qualquer assistente. Vincule cenário, risco, prova e reversão no PR. O [plano de qualidade](openspec/changes/acelerar-esteira-e-padronizar-entregas/design.md) distingue os controles atuais das propostas.
+
+> **Constituição de engenharia do app.**
 > Este arquivo define a arquitetura, os contratos imutáveis e o protocolo OpenSpec do aplicativo **Comprei no Topo** em Flutter (Android, iOS e Web Responsivo desde a Onda 1).
 
 ---

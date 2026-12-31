@@ -2,7 +2,7 @@
 
 ## Why
 
-Nos últimos 100 eventos coletados em 31/12/2026, 47 PRs passaram pela CI em mediana de 400 s e p90 de 459 s. Um arquivo pesado no fim de uma fila atrasa o resultado de todos os testes. O aceite precisa sobreviver à troca de ferramenta, assistente ou autor. O levantamento e os critérios estão no [plano](design.md).
+Nos últimos 100 eventos coletados em 31/12/2026, 47 execuções de PR passaram pela CI com mediana de 400 s e p90 de 459 s. Um arquivo pesado no fim de uma fila atrasa o resultado de todos os testes. O aceite precisa sobreviver à troca de ferramenta, assistente ou autor. O levantamento e os critérios estão no [plano](design.md).
 
 ## What Changes
 
