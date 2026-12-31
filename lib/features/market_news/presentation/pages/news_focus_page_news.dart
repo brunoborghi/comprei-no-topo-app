@@ -22,6 +22,11 @@ String? _collectedAt(List<NewsItemEntity> news) {
   return last == null ? null : CntFormat.dateTimeBr(last);
 }
 
+NewsFeedFiltered _filterOf(NewsFocusState state) => NewsFeedFiltered(
+  relevantOnly: state.relevantOnly,
+  eventTypes: state.eventTypes,
+);
+
 extension _News on _NewsFocusViewState {
   Widget _buildNewsTab(
     BuildContext context,
@@ -30,8 +35,10 @@ extension _News on _NewsFocusViewState {
   ) {
     final bloc = context.read<NewsFocusBloc>();
 
+    final feed = state.feed, down = newsSourceDown(feed);
     final notices = [
-      if (state.allNews is FeedItems && (state.allNews as FeedItems).partial)
+      // O aviso da fonte principal já diz o que falta.
+      if (!down && feed is FeedItems<NewsItemEntity> && feed.partial)
         'Cobertura parcial das manchetes disponíveis.',
       if (state.portfolioTickers.length > 105)
         'Cobertura personalizada limitada a 105 ativos.',
@@ -46,7 +53,11 @@ extension _News on _NewsFocusViewState {
             area: FilterArea.news,
             controller: _newsSearchCtrl,
             applied: PortfolioCriteria(
-              flags: {if (state.onlyPortfolio) PortfolioFlag.mine},
+              flags: {
+                if (state.onlyPortfolio) PortfolioFlag.mine,
+                if (state.relevantOnly) PortfolioFlag.relevant,
+              },
+              topics: {for (final type in state.eventTypes) type.wire},
             ),
             onSearch: (q) => _update(() => _newsQuery = q),
             onApply: (next, q) {
@@ -55,20 +66,35 @@ extension _News on _NewsFocusViewState {
               if (mine != state.onlyPortfolio) {
                 bloc.add(NewsPortfolioOnlyToggled(mine));
               }
+              final filter = NewsFeedFiltered(
+                relevantOnly: next.flags.contains(PortfolioFlag.relevant),
+                eventTypes: {
+                  for (final type in NewsEventType.values)
+                    if (next.topics.contains(type.wire)) type,
+                },
+              );
+              if (filter != _filterOf(state)) bloc.add(filter);
             },
           ),
           const SizedBox(height: CntSpace.x4),
+          if (down) ...[
+            const CntNotice(
+              type: CntNoticeType.warning,
+              message: newsSourceNotice,
+            ),
+            const SizedBox(height: CntSpace.x4),
+          ],
           if (state.status == NewsFocusStatus.failure)
             CntLoadFailure(
               subject: 'as notícias',
-              stale: state.allNews.isNotEmpty,
-              staleSince: _collectedAt(state.allNews),
+              stale: feed.isNotEmpty,
+              staleSince: _collectedAt(feed),
               onRetry: () =>
                   bloc.add(const NewsSectionRequested(NewsSection.feed)),
             ),
           if ((state.status == NewsFocusStatus.initial ||
                   state.status == NewsFocusStatus.loading) &&
-              state.allNews.isEmpty)
+              items.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: CntSpace.x4),
               child: CntAreaSkeleton(
@@ -77,17 +103,22 @@ extension _News on _NewsFocusViewState {
               ),
             )
           else if (items.isEmpty && state.status != NewsFocusStatus.failure)
-            state.onlyPortfolio || _newsQuery.trim().isNotEmpty
+            state.onlyPortfolio ||
+                    state.filtering ||
+                    _newsQuery.trim().isNotEmpty
                 ? CntEmptyState(
                     kind: CntEmptyKind.filtered,
                     title: 'Nada nestes filtros',
-                    message: 'Nenhuma notícia encontrada para os filtros selecionados.',
+                    message: down && state.filtering
+                        ? 'A fonte dos resumos falhou. Só ela informa tipo e relevância.'
+                        : 'Nenhuma notícia encontrada para os filtros selecionados.',
                     onAction: () {
                       _newsSearchCtrl.clear();
                       _update(() => _newsQuery = '');
                       if (state.onlyPortfolio) {
                         bloc.add(const NewsPortfolioOnlyToggled(false));
                       }
+                      if (state.filtering) bloc.add(const NewsFeedFiltered());
                     },
                   )
                 : const CntEmptyState(
@@ -103,7 +134,8 @@ extension _News on _NewsFocusViewState {
                   const CntRefreshMark(),
                 CntPagedList<NewsItemEntity>(
                   items: items,
-                  filterKey: '${state.onlyPortfolio}|$_newsQuery',
+                  filterKey:
+                      '${state.onlyPortfolio}|${_filterOf(state)}|$_newsQuery',
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemBuilder: (_, item, i) {
@@ -148,65 +180,17 @@ class _NewsItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
-    final link = item.link.trim();
-    final hasLink = link.startsWith('http://') || link.startsWith('https://');
-    final published = item.publishedAt == null
-        ? null
-        : CntFormat.dateTimeBr(item.publishedAt);
-
+    final link = newsLink(item.link);
     final headline = CntPressable(
       borderRadius: CntRadius.controls,
       bleed: const EdgeInsets.symmetric(
         horizontal: CntSpace.x2,
         vertical: CntSpace.x0_5,
       ),
-      onTap: () => _details(
-        context,
-        item.title,
-        [
-          ('Veículo', item.publisher),
-          ('Publicação', published ?? 'Publicação sem data informada'),
-          if (item.category.trim().isNotEmpty) ('Assunto', item.category),
-          if (item.relatedTickers.isNotEmpty)
-            (
-              'Ativos relacionados',
-              item.relatedTickers.map(CntFormat.friendlyTicker).join(', '),
-            ),
-          if (item.language != null) ('Idioma', item.language!),
-          if (item.collectedAt != null)
-            ('Coleta', CntFormat.dateTimeBr(item.collectedAt)),
-        ],
-        note: hasLink ? null : 'Link da publicação indisponível.',
-        link: hasLink ? item.link : null,
-      ),
+      onTap: () => showNewsDetails(context, item, useRootNavigator: false),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: CntSpace.x1_5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CntSpace.x1,
-          children: [
-            featured
-                ? MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      textScaler: CntTextStyles.displayScaler(context),
-                    ),
-                    child: Text(
-                      item.title,
-                      style: t.pageTitle.atSize(CntSpace.x6),
-                    ),
-                  )
-                : Text(item.title, style: t.bodyStrong),
-            Text(
-              [
-                item.publisher,
-                published ?? 'Data não informada',
-                if (item.category.trim().isNotEmpty) item.category,
-              ].join(' · '),
-              style: t.caption.copyWith(color: c.textSecondary),
-            ),
-          ],
-        ),
+        child: NewsEntry(item, featured: featured),
       ),
     );
     final mine = {for (final ticker in owned) ticker.toUpperCase()};
@@ -256,11 +240,11 @@ class _NewsItem extends StatelessWidget {
               ),
             ),
             if (beside) Expanded(child: tickers ?? const SizedBox.shrink()),
-            if (hasLink)
+            if (link != null)
               CntIconButton(
                 icon: CntIcons.openElsewhere,
                 tooltip: 'Ler na fonte',
-                onPressed: () => openExternalArticle(context, item.link),
+                onPressed: () => openExternalArticle(context, link),
               ),
           ],
         );

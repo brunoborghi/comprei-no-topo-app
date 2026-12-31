@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_indices_and_news_row.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,12 +24,16 @@ NewsItemEntity _headline(String title) => NewsItemEntity(
   source: 'local',
 );
 
+FeedItems<NewsItemEntity> _feed(List<NewsItemEntity> items) =>
+    FeedItems(items, partial: false);
+
 void main() {
+  setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
   testWidgets(
     'Focus starts first, news waits for holdings and stays scoped to the owner',
     (tester) async {
       final repo = _Market();
-      final pending = Completer<Result<List<NewsItemEntity>>>();
+      final pending = Completer<Result<FeedItems<NewsItemEntity>>>();
       final calls = <List<String>>[];
       when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
           .thenAnswer(
@@ -40,18 +45,15 @@ void main() {
               ),
             ),
           );
-      when(
-        () => repo.fetchNews(
-          read: any(named: 'read'),
-          portfolioTickers: any(named: 'portfolioTickers'),
-        ),
-      ).thenAnswer((call) async {
-        final tickers = call.namedArguments[#portfolioTickers] as List<String>;
-        calls.add(tickers);
-        return tickers.contains('A3')
-            ? pending.future
-            : Success([_headline('Titular B')]);
-      });
+      when(() => repo.fetchNewsFeed(any(), read: any(named: 'read')))
+          .thenAnswer((call) async {
+            final tickers =
+                (call.positionalArguments.first as NewsFeedQuery).tickers;
+            calls.add(tickers);
+            return tickers.contains('A3')
+                ? pending.future
+                : Success(_feed([_headline('Titular B')]));
+          });
 
       Future<void> render(String owner, bool loading) async {
         await tester.pumpWidget(
@@ -92,7 +94,7 @@ void main() {
       ]);
       verify(() => repo.fetchFocusIndicators(read: any(named: 'read')))
           .called(1);
-      pending.complete(Success([_headline('Titular A')]));
+      pending.complete(Success(_feed([_headline('Titular A')])));
       await tester.pumpAndSettle();
       expect(find.text('Titular A'), findsNothing);
       expect(find.text('Titular B'), findsOneWidget);
@@ -110,15 +112,10 @@ void main() {
           focus++;
           return const Err(NetworkFailure());
         });
-    when(
-      () => repo.fetchNews(
-        read: any(named: 'read'),
-        portfolioTickers: any(named: 'portfolioTickers'),
-      ),
-    ).thenAnswer(
+    when(() => repo.fetchNewsFeed(any(), read: any(named: 'read'))).thenAnswer(
       (_) async => ++news == 1
           ? const Err(NetworkFailure())
-          : Success([_headline('Voltou')]),
+          : Success(_feed([_headline('Voltou')])),
     );
     await tester.pumpWidget(
       MaterialApp(

@@ -2,6 +2,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -55,14 +56,17 @@ final class MarketOverviewBloc
         emit(MarketOverviewState(focus: state.focus));
       }
       if (state.news != null) return;
-      final result = await repository.fetchNews(
-        portfolioTickers: event.tickers,
+      final result = await repository.fetchNewsFeed(
+        NewsFeedQuery(tickers: event.tickers, maxItems: headlines),
         read: _news,
       );
       if (isClosed || emit.isDone) return;
       emit(MarketOverviewState(focus: state.focus, news: result));
     }, transformer: droppable());
   }
+
+  /// Quantas manchetes o painel mostra.
+  static const headlines = 4;
 
   final _focus = MarketRead(), _news = MarketRead();
   @override

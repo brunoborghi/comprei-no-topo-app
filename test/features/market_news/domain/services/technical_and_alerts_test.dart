@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
@@ -11,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 class _MockLiveMarketRepository extends Mock implements LiveMarketRepository {}
 
 void main() {
+  setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
   final now = DateTime.utc(2026, 12, 18);
 
   group('TechnicalIndicatorsService & PriceAlertEvaluatorService', () {
@@ -132,35 +134,33 @@ void main() {
           tickers: any(named: 'tickers'),
         ),
       ).thenAnswer((_) async => const Success([]));
-      when(
-        () => repo.fetchNews(
-          read: any(named: "read"),
-          portfolioTickers: any(named: 'portfolioTickers'),
-        ),
-      ).thenAnswer(
-        (_) async => Success([
-          NewsItemEntity(
-            id: '1',
-            title: 'ITUB4 anuncia proventos',
-            publisher: 'B3',
-            link: '',
-            publishedAt: now,
-            category: 'Carteira',
-            relatedTickers: const ['ITUB4'],
-            source: 'yahoo',
-          ),
-          NewsItemEntity(
-            id: '2',
-            title: 'Notícia macro sem ticker',
-            publisher: 'BCB',
-            link: '',
-            publishedAt: now,
-            category: 'Macro',
-            relatedTickers: const [],
-            source: 'rss',
-          ),
-        ]),
-      );
+      when(() => repo.fetchNewsFeed(any(), read: any(named: 'read')))
+          .thenAnswer(
+            (_) async => Success(
+              FeedItems([
+                NewsItemEntity(
+                  id: '1',
+                  title: 'ITUB4 anuncia proventos',
+                  publisher: 'B3',
+                  link: '',
+                  publishedAt: now,
+                  category: 'Carteira',
+                  relatedTickers: const ['ITUB4'],
+                  source: 'yahoo',
+                ),
+                NewsItemEntity(
+                  id: '2',
+                  title: 'Notícia macro sem ticker',
+                  publisher: 'BCB',
+                  link: '',
+                  publishedAt: now,
+                  category: 'Macro',
+                  relatedTickers: const [],
+                  source: 'rss',
+                ),
+              ], partial: false),
+            ),
+          );
     });
 
     blocTest<NewsFocusBloc, NewsFocusState>(

@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -160,7 +161,11 @@ class PanoramaPreview extends StatefulWidget {
     super.key,
     this.data = PanoramaData.ready,
     this.summary = true,
+    this.news,
   });
+
+  /// O feed no lugar do comum. Os filtros valem sobre ele, como na API.
+  final FeedItems<NewsItemEntity>? news;
 
   final PanoramaSection section;
 
@@ -182,7 +187,7 @@ class _PanoramaPreviewState extends State<PanoramaPreview> {
 
   void _open() {
     final replies = _Replies(widget.data);
-    _news = NewsFocusBloc(_Feed(replies))..add(_load);
+    _news = NewsFocusBloc(_Feed(replies, widget.news))..add(_load);
     _series = MarketSeriesBloc(_Series(replies))
       ..add(const MarketSeriesRequested.all());
     if (widget.data == PanoramaData.stale) unawaited(_again(_news, _series));
@@ -360,14 +365,32 @@ class _Replies {
 }
 
 class _Feed implements LiveMarketRepository {
-  _Feed(this._replies);
+  _Feed(this._replies, this._items);
   final _Replies _replies;
+  final FeedItems<NewsItemEntity>? _items;
 
   @override
-  Future<Result<List<NewsItemEntity>>> fetchNews({
+  Future<Result<FeedItems<NewsItemEntity>>> fetchNewsFeed(
+    NewsFeedQuery query, {
     MarketRead? read,
-    List<String> portfolioTickers = const [],
-  }) => _replies.of('notícias', full: _news, empty: const []);
+  }) {
+    final all = _items ?? FeedItems(_news, partial: false);
+    final least = query.minImportance;
+    return _replies.of(
+      'notícias',
+      full: FeedItems(
+        all.where((item) {
+          final insight = item.insight;
+          return (least == null || (insight?.importance ?? 0) >= least) &&
+              (query.eventTypes.isEmpty ||
+                  query.eventTypes.contains(insight?.eventType));
+        }),
+        partial: all.partial,
+        unavailable: all.unavailable,
+      ),
+      empty: FeedItems(const [], partial: false),
+    );
+  }
 
   @override
   Future<Result<FocusBulletinEntity>> fetchFocusIndicators({

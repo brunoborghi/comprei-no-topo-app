@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_overview_bloc.dart';
+import 'package:comprei_no_topo_app/shared/news/news_views.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -249,12 +250,11 @@ class _RecentNewsPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    final t = context.cntText;
     final isMobile =
         MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
-    final headlines = news.take(4).toList(growable: false);
+    final headlines = news
+        .take(MarketOverviewBloc.headlines)
+        .toList(growable: false);
 
     return CntSectionCard(
       embedded: true,
@@ -301,26 +301,10 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                     inset: CntSpace.x3,
                     divider: i < headlines.length - 1,
                     onTap: () => context.go(AppDestination.noticias.path),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: CntSpace.x1,
-                      children: [
-                        Text(
-                          headlines[i].title,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.bodyStrong,
-                        ),
-                        Text(
-                          [
-                            headlines[i].publisher,
-                            CntFormat.dateTimeBr(headlines[i].publishedAt),
-                            if (headlines[i].category.isNotEmpty)
-                              headlines[i].category,
-                          ].join(' · '),
-                          style: t.caption.copyWith(color: c.textSecondary),
-                        ),
-                      ],
+                    child: NewsEntry(
+                      headlines[i],
+                      titleLines: 3,
+                      summary: false,
                     ),
                   ),
               ],

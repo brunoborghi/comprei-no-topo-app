@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/calendar_categories.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/news_topics.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum FilterArea {
@@ -19,7 +20,8 @@ enum PortfolioFlag {
   margin('Resultado sobre custo até +12%'),
   payers('Pagadores de proventos'),
   pricingGap('Dados de avaliação ausentes'),
-  mine('Somente minha carteira');
+  mine('Somente minha carteira'),
+  relevant('Relevantes');
 
   const PortfolioFlag(this.label);
   final String label;
@@ -33,11 +35,15 @@ class PortfolioCriteria {
     this.category,
     this.month,
     this.flags = const {},
+    this.topics = const {},
   });
   final AssetClass? assetClass;
   final TransactionGroup? group;
   final String? category, month;
   final Set<PortfolioFlag> flags;
+
+  /// Tipos de notícia, pela chave de [newsTopics]. Vale qualquer um deles.
+  final Set<String> topics;
   PortfolioCriteria select({
     AssetClass? assetClass,
     TransactionGroup? group,
@@ -48,6 +54,7 @@ class PortfolioCriteria {
     category: category,
     month: month,
     flags: flags,
+    topics: topics,
   );
   PortfolioCriteria toggle(PortfolioFlag flag) {
     final next = {...flags};
@@ -58,8 +65,15 @@ class PortfolioCriteria {
       category: category,
       month: month,
       flags: next,
+      topics: topics,
     );
   }
+
+  PortfolioCriteria withTopics(Set<String> value) =>
+      PortfolioCriteria(flags: flags, topics: value);
+  PortfolioCriteria toggleTopic(String topic) => withTopics(
+    topics.contains(topic) ? ({...topics}..remove(topic)) : {...topics, topic},
+  );
 
   PortfolioCriteria withMonth(String? value) =>
       PortfolioCriteria(group: group, month: value);
@@ -69,6 +83,7 @@ class PortfolioCriteria {
     if (category case final key?) calendarCategoryLabel(key): select(),
     if (month != null) 'Mês: $month': withMonth(null),
     for (final flag in flags) flag.label: toggle(flag),
+    for (final topic in topics) newsTopics[topic] ?? topic: toggleTopic(topic),
   };
 }
 
@@ -178,7 +193,34 @@ class PortfolioFilters extends StatelessWidget {
           ]),
       ],
       FilterArea.news => [
-        group('Cobertura', [flag(PortfolioFlag.mine)]),
+        group('Tipo de notícia', [
+          choice('Todos', draft.topics.isEmpty, draft.withTopics(const {})),
+          for (final MapEntry(key: topic, value: label) in newsTopics.entries)
+            choice(
+              label,
+              draft.topics.contains(topic),
+              draft.toggleTopic(topic),
+              multi: true,
+            ),
+        ]),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CntSpace.x1,
+          children: [
+            group('Cobertura', [
+              flag(PortfolioFlag.mine),
+              flag(PortfolioFlag.relevant),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(left: CntSpace.x2),
+              child: Text(
+                'Manchete sem tipo ou relevância na fonte sai da lista com '
+                'estes filtros.',
+                style: context.cntText.caption,
+              ),
+            ),
+          ],
+        ),
       ],
       FilterArea.calendar => [
         group('Tipo de evento', [
