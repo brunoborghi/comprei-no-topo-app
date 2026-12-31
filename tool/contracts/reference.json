@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "85c8b82495ff2d4ca2505436224778895632577f40c118861b1b3ca729443333",
+    "fieldsDigest": "6c62a2d770d52020678136233043bb00b7516fa5e5069879c238386a1dc01497",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -74,6 +74,7 @@
       "GET /api/v1/portfolio/summary": "AllowlistedInvestor",
       "GET /api/v1/portfolio/tax-report": "AllowlistedInvestor",
       "GET /api/v1/portfolio/wealth-daily": "AllowlistedInvestor",
+      "GET /api/v1/portfolio/widget": "AllowlistedInvestor",
       "POST /api/ai/analyze-asset": "AllowlistedInvestor",
       "POST /api/ai/analyze-import": "AllowlistedInvestor",
       "POST /api/ai/market-briefing": "AllowlistedInvestor",
@@ -124,7 +125,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "a6bcb38e7c2866a744fb564a79da65af608a3bf63ba74ed2550ebee5c61997b9",
+    "runtimeDigest": "86cab477f77cba23fedd62f6a750b0feee622d1007d0b5c15fe14de2ad770871",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -271,6 +272,9 @@
     ],
     "features/risk_cerrado/data/repositories/portfolio_exposure_repository_impl.dart": [
       "/api/v1/portfolio/exposure"
+    ],
+    "android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widget/WidgetRefresh.kt": [
+      "/api/v1/portfolio/widget"
     ]
   },
   "app": {
@@ -316,6 +320,7 @@
     "GET /api/v1/portfolio/exposure": "874942957b5dd0ac2f1774391e3d16eb5158cc3a467ff881909722ad7ab0ff9c",
     "GET /api/v1/portfolio/summary": "3fe4628acca726a1ede0dca9df70db8f9e9968c0ccfdedc0b5605251fc92e53e",
     "GET /api/v1/portfolio/wealth-daily": "ed1ee4fae2a525c1bd047ed735dbb67729effe71c99ce9bddf0d4e69a1c54f7a",
+    "GET /api/v1/portfolio/widget": "5597db0836144c644a1030b22abc58dc20ca2327170f18e2840217ba3880066d",
     "GET /api/v1/portfolio/positions": "686c3ffbbef747b008b90a663064d95023bfe59477fb7893cff50608bd8c040a",
     "GET /api/v1/portfolio": "5f4dda383616d421431e8bb4a27182389ab3ff4dd30721eb6e07c3dfb7c86916",
     "GET /api/v1/portfolio/operations/{operationId}": "5982eacc74fcbd28b14fff1abd91300297f621420a3ac540ec2cb19e62d8042e",
@@ -487,6 +492,19 @@
     "WealthDailyPoint": "3e64159d31346c0ecb8fce6b4cd8c47f440223c3de463f04e2675f06c1dd31d6",
     "WealthPeak": "c2f78575294c618f11257e8584f47897d97c449c99e17c3b6cd62c76e589db67",
     "MaxDrawdown": "b1873a45ed0c788f41dd5e8d677d202aa20a12721c55173103cac7e0e60cfc4a",
+    "PortfolioWidgetView": "6775ad70044cf8483182a00858a4ef9908a92808f5abd5eccd19fcdea8c24a7f",
+    "WidgetSession": "ad82e35ccfd101f9bfaccd64fe0ffd3dfa51bc49a7c5ab5d86085e9a25478de3",
+    "WidgetDay": "9b3ca7988507fdea419242c82767c7dbe4edfbb6ac8b1ee5d5013d309f59c8b8",
+    "WidgetWeek": "e14baabb570c66c799b893e182d53464ecbd566bc86d9b8ed043bc4cb491a145",
+    "WidgetWealth": "6752db212599032db6dcb0c9f51002e4cf6239a1f08046f356ca73c14346d613",
+    "WidgetPoint": "3572a048459f9065cc41b293e310b3b09497871d1fa46ee6aa6480727d0b10ca",
+    "WidgetPeak": "40b662dc9975a9d16429c6f4ebcad4004fb55cfc9abcc5eede245755bdf1d2b1",
+    "WidgetMovers": "8b8d0fe7506099317f9aba94e47218e2507b5d9819c90203397a9dcdebc6b969",
+    "WidgetMove": "7e97971923fbbcd041ed8bd5a1641b052fa662a9ee7534bdd9849141e941d9f7",
+    "WidgetIncome": "2e960ba03b9ee347be0b2070b8e2ca6d7707881a9965f2938f95e58ce2619d32",
+    "WidgetPayment": "730906e5f9f04cdc4997cba1ce3a47d766927692229be133bb66a9bd94da3796",
+    "WidgetEvent": "04ceec304f5fd7fd1d6c439067650c44a312838ab667fb74443686921d3b1696",
+    "WidgetCard": "bdb6c1b065f77d675b45c310e4af8212505d93abb3b45bb4eb0ceb1873d89ced",
     "PortfolioSummaryView": "12a2c214054c72f884eba6abb86d52f4488bc67b375dd74d41dbda807f72c36b",
     "PortfolioPositionPage": "11a6a6e290d606bb3d1a7e5305dcbf1fdc8101c3e19767b0632208232c2b7efd",
     "PortfolioSnapshot": "d29258f009c2e39c1883d0273c8dcaf1e318fd5b1661ad3d8308527769ea3dff",

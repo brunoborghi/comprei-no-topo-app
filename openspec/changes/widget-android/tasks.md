@@ -15,7 +15,7 @@ Não depende da API. Nada desta onda vai para a `main` além de `prova.md`.
 
 ## 2. Onda 2 · Widget 4 × 2
 
-Depende da Onda 0 aprovada e da tarefa 1.4 da API (rota). O contrato (1.6) é revisado antes de ir para a `main`.
+Depende da Onda 0 aprovada e da tarefa 1.4 da API (rota). O contrato (1.6 da API) foi registrado em 31/12/2026, com a captura da API `5ee336a`.
 
 - [x] 2.1 Tabela de stack de `AGENTS.md` (sem o pacote `home_widget`, ver D4); configuração do Android (receptor, metadados, tamanho mínimo).
 - [x] 2.2 Testes em Kotlin e D4: retrato, leitura da rota com `ETag` e retrato guardado por titular. O CI passa a rodar os testes do módulo Android.
