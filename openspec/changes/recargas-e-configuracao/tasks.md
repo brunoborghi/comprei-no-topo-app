@@ -39,12 +39,12 @@ Não muda comportamento: `RemoteSettings.defaults` tem os valores de hoje.
 
 Consumo depende da 1B da API. Acesso depende da 1E da API. As abas entram mesmo antes disso e mostram o que a API devolver.
 
-- [ ] 1C.1 Testes de bloc: `AdminSettingsBloc`, `AdminAccessCubit`, `AdminUsageCubit`, `AdminHistoryCubit`.
-- [ ] 1C.2 Testes de widget de D1C.1 a D1C.4, incluindo acesso negado a investidor comum.
-- [ ] 1C.3 Abas, painel de edição, barra de pendentes e revisão.
-- [ ] 1C.4 Acesso, Consumo e Histórico.
-- [ ] 1C.5 `admin_setting_labels.dart` com nome e ajuda de todas as chaves do catálogo, em termos de uso e sem jargão de código.
-- [ ] 1C.6 Widgetbook de cada aba e estado. Aceite comum em 375, 1024 e 1440 px, nos dois temas.
+- [x] 1C.1 Testes de bloc: `AdminSettingsBloc`, `AdminAccessCubit`, `AdminUsageCubit`, `AdminHistoryCubit`.
+- [x] 1C.2 Testes de widget de D1C.1 a D1C.4, incluindo acesso negado a investidor comum.
+- [x] 1C.3 Abas, painel de edição, barra de pendentes e revisão.
+- [x] 1C.4 Acesso, Consumo e Histórico.
+- [x] 1C.5 `admin_setting_labels.dart` com nome e ajuda de todas as chaves do catálogo, em termos de uso e sem jargão de código.
+- [x] 1C.6 Widgetbook de cada aba e estado. Aceite comum em 375, 1024 e 1440 px, nos dois temas.
 
 ### 1D · Chaves, listas e padrões financeiros
 
