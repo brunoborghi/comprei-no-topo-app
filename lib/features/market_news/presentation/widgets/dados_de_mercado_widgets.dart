@@ -34,6 +34,7 @@ String formatMarketSourceLabel(String source) {
   return switch (source) {
     'mixed' => 'Fontes por série',
     'b3_bdi' => 'B3 · Boletim Diário do Mercado',
+    'b3_di1' => 'B3 · Contratos de DI',
     'unavailable' => 'Indisponível',
     'tesouro_transparente' => 'Tesouro Transparente',
     'dump' => 'Cópia local',
