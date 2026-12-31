@@ -110,6 +110,9 @@ const _places = <String, (String, String, AppDestination?)>{
     'explorar-alertas',
     AppDestination.explorar,
   ),
+  'Avisos': ('avisos', 'avisos', null),
+  'Avisos: sino': ('avisos', 'sino', null),
+  'Avisos: notificações do aparelho': ('avisos', 'notificacoes', null),
   'Independência financeira': (
     'independencia-financeira',
     'independencia',

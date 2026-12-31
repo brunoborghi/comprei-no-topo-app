@@ -58,8 +58,9 @@ final class TechnicalIndicatorsService {
 
     var avgGain = gains / period;
     var avgLoss = losses / period;
-    result[period] =
-        avgLoss == 0 ? 100.0 : 100.0 - (100.0 / (1.0 + (avgGain / avgLoss)));
+    result[period] = avgLoss == 0
+        ? 100.0
+        : 100.0 - (100.0 / (1.0 + (avgGain / avgLoss)));
 
     for (var i = period + 1; i < bars.length; i++) {
       final diff = bars[i].close - bars[i - 1].close;
@@ -69,64 +70,10 @@ final class TechnicalIndicatorsService {
       avgGain = ((avgGain * (period - 1)) + gain) / period;
       avgLoss = ((avgLoss * (period - 1)) + loss) / period;
 
-      result[i] =
-          avgLoss == 0 ? 100.0 : 100.0 - (100.0 / (1.0 + (avgGain / avgLoss)));
+      result[i] = avgLoss == 0
+          ? 100.0
+          : 100.0 - (100.0 / (1.0 + (avgGain / avgLoss)));
     }
     return result;
-  }
-}
-
-final class EvaluatedPriceAlert {
-  const EvaluatedPriceAlert({
-    required this.alert,
-    required this.isTriggered,
-    this.currentMetricValue,
-  });
-
-  final PriceAlertEntity alert;
-  final bool isTriggered;
-  final double? currentMetricValue;
-}
-
-/// Evaluates persisted price alerts against live quotes and valuation metrics.
-final class PriceAlertEvaluatorService {
-  const PriceAlertEvaluatorService();
-
-  List<EvaluatedPriceAlert> evaluate({
-    required List<PriceAlertEntity> alerts,
-    required Map<String, double> livePrices,
-    Map<String, double> pvpByTicker = const {},
-  }) {
-    return alerts.map((alert) {
-      if (!alert.active) {
-        return EvaluatedPriceAlert(alert: alert, isTriggered: false);
-      }
-
-      final key = alert.ticker.toUpperCase();
-      final price = livePrices[key];
-      final pvp = pvpByTicker[key];
-
-      final (triggered, metric) = switch (alert.ruleType) {
-        AlertRuleType.belowPrice ||
-        AlertRuleType.belowBazin ||
-        AlertRuleType.belowGraham =>
-          (price != null && price <= alert.targetValue, price),
-        AlertRuleType.abovePrice =>
-          (price != null && price >= alert.targetValue, price),
-        AlertRuleType.pvpBelow =>
-          (pvp != null && pvp <= alert.targetValue, pvp),
-        // Só o servidor avalia estas.
-        AlertRuleType.dayUpPct ||
-        AlertRuleType.dayDownPct ||
-        AlertRuleType.dividendAnnounced =>
-          (false, null),
-      };
-
-      return EvaluatedPriceAlert(
-        alert: alert,
-        isTriggered: triggered,
-        currentMetricValue: metric,
-      );
-    }).toList(growable: false);
   }
 }

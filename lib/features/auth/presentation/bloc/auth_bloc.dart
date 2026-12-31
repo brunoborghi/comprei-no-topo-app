@@ -147,10 +147,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     _epoch++;
+    final ownerId = state.isAuthenticated
+        ? state.session.profile.ownerId
+        : null;
     emit(
       AuthState(status: AuthStatus.loading, session: AuthSessionEntity.guest()),
     );
-    final result = await _signOut();
+    final result = await _signOut(ownerId: ownerId);
     result.fold(
       onSuccess: (_) {
         emit(

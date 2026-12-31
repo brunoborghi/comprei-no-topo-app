@@ -298,6 +298,12 @@ enum AlertRuleType {
   final String contractValue;
   final String label;
 
+  /// Conta o alvo em pontos percentuais da variação do dia.
+  bool get isDayChange => this == dayUpPct || this == dayDownPct;
+
+  /// Dispara por um valor escolhido pelo titular.
+  bool get hasTarget => this != dividendAnnounced;
+
   static AlertRuleType fromContract(String? raw) {
     return values.firstWhere(
       (e) => e.contractValue == raw,
@@ -338,6 +344,11 @@ final class PriceAlertEntity extends Equatable {
   /// Do último disparo. Só o servidor grava: o app lê e nunca envia.
   final DateTime? lastFiredAt;
   final double? firedValue;
+
+  /// Disparou e espera o titular reativar. Só as regras de preço e múltiplo
+  /// descansam: variação do dia e provento disparam e continuam ativos, com
+  /// [lastFiredAt] gravado.
+  bool get isFired => !active && lastFiredAt != null;
 
   PriceAlertEntity copyWith({
     String? id,

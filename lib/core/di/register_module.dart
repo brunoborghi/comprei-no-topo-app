@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/notifications/push_service.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
@@ -102,8 +103,23 @@ abstract class RegisterModule {
   ) => ContinueAsGuestUseCase(repository);
 
   @lazySingleton
-  SignOutUseCase provideSignOutUseCase(AuthRepository repository) =>
-      SignOutUseCase(repository);
+  SignOutUseCase provideSignOutUseCase(
+    AuthRepository repository,
+    PushDeviceOwner owner,
+    UnregisterPushDevice unregister,
+    PushService push,
+  ) => SignOutUseCase(
+    repository,
+    // Depois da saída as regras recusam apagar o registro.
+    beforeSignOut: (ownerId) async {
+      if (owner() != ownerId) return;
+      await unregister(ownerId);
+      await push.deleteToken().timeout(const Duration(seconds: 4));
+    },
+  );
+
+  @lazySingleton
+  PushService providePushService() => FirebasePushService();
 
   @lazySingleton
   UpdateUserPreferencesUseCase provideUpdateUserPreferencesUseCase(
@@ -220,10 +236,6 @@ abstract class RegisterModule {
       const TechnicalIndicatorsService();
 
   @lazySingleton
-  PriceAlertEvaluatorService providePriceAlertEvaluatorService() =>
-      const PriceAlertEvaluatorService();
-
-  @lazySingleton
   FireProjectionService provideFireProjectionService() =>
       const FireProjectionService();
 
@@ -309,6 +321,10 @@ abstract class RegisterModule {
   RegisterPushDevice provideRegisterPushDevice(
     PushDeviceRepository repository,
   ) => RegisterPushDevice(repository);
+
+  @lazySingleton
+  PushDeviceOwner providePushDeviceOwner(PushDeviceRepository repository) =>
+      PushDeviceOwner(repository);
 
   @lazySingleton
   UnregisterPushDevice provideUnregisterPushDevice(

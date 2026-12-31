@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O identificador não muda: é o que guarda a escolha do titular. -->
+    <string name="notices_channel" translatable="false">avisos</string>
+    <string name="notices_channel_name">Avisos de alertas</string>
+</resources>

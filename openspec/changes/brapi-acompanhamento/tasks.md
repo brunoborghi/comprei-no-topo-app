@@ -26,14 +26,14 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 3. Onda 3 · Alertas e avisos
 
-Depende do titular: chave APNs no Firebase e chave de Web Push.
+Só Web e Android, por decisão do titular em 31/12/2026: ver "Revisão de 31/12/2026 da Onda 3" em `design.md`. A chave pública de Web Push já existe. A chave APNs saiu do escopo.
 
-- [ ] 3.1 Testes: regras novas, alerta disparado e reativado, limite, caixa de avisos, contador, permissão negada.
-- [ ] 3.2 Remover a avaliação no aparelho e o alerta de exemplo.
-- [ ] 3.3 Formulário, lista, sino, caixa de avisos e a rota.
-- [ ] 3.4 `push_service.dart` e a configuração de Android, iOS e Web.
-- [ ] 3.5 Widgetbook e aceite comum.
-- [ ] 3.6 Em aparelho, com o pedido do titular: push de um alerta de teste nas três plataformas.
+- [x] 3.1 Testes: regras novas, alerta disparado e reativado, limite, caixa de avisos, contador, permissão negada.
+- [x] 3.2 Remover a avaliação no aparelho e o alerta de exemplo.
+- [x] 3.3 Formulário, lista, sino, caixa de avisos e a rota.
+- [x] 3.4 `push_service.dart` e a configuração de Android e Web. No iOS, só o desligamento da criação automática de token.
+- [x] 3.5 Widgetbook e aceite comum.
+- [ ] 3.6 Em aparelho, com o pedido do titular: push de um alerta de teste em Web e Android.
 
 ## 4. Onda 4 · Opções e curva de juros
 

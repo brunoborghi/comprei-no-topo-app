@@ -97,7 +97,8 @@ void main() {
       ),
       ('Comparador', 'Vazio', null),
       ('Comparador', 'Carregando', null),
-      ('Alertas de preço', 'Pronto', '5 alertas, 1 disparado.'),
+      ('Alertas de preço', 'Pronto', '5 alertas, nenhum disparado.'),
+      ('Alertas de preço', 'Disparado', '4 alertas, 1 disparado.'),
       ('Alertas de preço', 'Vazio', null),
       ('Alertas de preço', 'Falha', null),
     ]) {

@@ -14,6 +14,10 @@ O app SHALL criar e mostrar alertas e SHALL NOT avaliá-los no aparelho. O estad
 - **THEN** o alerta aparece como disparado, com a hora e o preço
 - **AND** oferece "Reativar"
 
+#### Scenario: Disparo de variação do dia ou provento
+- **WHEN** o servidor grava o disparo e mantém o alerta ativo
+- **THEN** o alerta continua como "Monitorando" e mostra o último disparo, com a hora e o valor
+
 #### Scenario: Regras novas
 - **WHEN** o titular abre o formulário de alerta
 - **THEN** pode escolher alta no dia, queda no dia e provento anunciado, além das regras anteriores
