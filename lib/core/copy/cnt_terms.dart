@@ -344,6 +344,42 @@ enum CntTerm {
     technical: 'Renda mensal média',
     help: 'Quanto você recebeu de proventos por mês, em média. O período da conta aparece junto do valor.',
   ),
+  freeFloat(
+    label: 'Free float',
+    shortLabel: 'Free float',
+    technical: 'Ações em circulação',
+    help: 'Parte das ações da empresa disponível para negociação na bolsa, fora das mãos do controlador e dos administradores.',
+  ),
+  volatilidadeImplicita(
+    label: 'Volatilidade implícita',
+    shortLabel: 'Vol. implícita',
+    technical: 'IV, oscilação esperada',
+    help: 'Quanto o mercado espera que o preço do ativo varie em um ano, segundo o preço das opções. Não diz se ele vai subir ou cair.',
+  ),
+  ivRank(
+    label: 'IV Rank',
+    shortLabel: 'IV Rank',
+    technical: 'Posição da volatilidade implícita',
+    help: 'Onde a volatilidade implícita está entre a menor e a maior do período. Zero é a menor, e 100, a maior.',
+  ),
+  strike(
+    label: 'Strike',
+    shortLabel: 'Strike',
+    technical: 'Preço de exercício',
+    help: 'Preço combinado para comprar ou vender o ativo quando a opção é exercida.',
+  ),
+  delta(
+    label: 'Delta',
+    shortLabel: 'Delta',
+    technical: 'Sensibilidade ao preço do ativo',
+    help: 'Quanto o preço da opção tende a mudar quando o ativo sobe R\$ 1,00. Nas puts, é negativo.',
+  ),
+  contratosEmAberto(
+    label: 'Contratos em aberto',
+    shortLabel: 'Em aberto',
+    technical: 'Open interest, OI',
+    help: 'Opções que ainda não foram encerradas, exercidas nem venceram. Uma série pode ter contratos em aberto sem nenhum negócio no dia.',
+  ),
   independenciaFinanceira(
     label: 'Independência financeira',
     shortLabel: 'Independência',

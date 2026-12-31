@@ -15,5 +15,7 @@ String readingReasonLabel(String code) => switch (code) {
   'holdings_partial' => 'Há fundo com composição incompleta',
   'holdings_stale' => 'Há composição de fundo com mais de 180 dias',
   'positions_unpriced' => 'Há posição sem preço, fora da conta',
+  'no_options' => 'O ativo não tem opções na B3',
+  'insiders_partial' => 'O mês mais antigo das negociações ficou de fora',
   _ => 'Dado indisponível',
 };

@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/follow_up_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
@@ -158,5 +159,39 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
     read,
     (token) =>
         _remoteDataSource.getPortfolioFundamentals(ownerId, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<CompanyOwnership>>> getOwnership(
+    String ticker, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getOwnership(ticker, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<OptionsOverview>>> getOptions(
+    String ticker, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getOptions(ticker, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<OptionChain>>> getOptionChain(
+    String ticker,
+    DateTime expiration, {
+    OptionSide? side,
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getOptionChain(
+      ticker,
+      expiration,
+      side: side,
+      cancelToken: token,
+    ),
   );
 }

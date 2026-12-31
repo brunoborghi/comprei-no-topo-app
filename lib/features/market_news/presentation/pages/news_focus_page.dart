@@ -20,12 +20,14 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/calendar_event_labels.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_lead.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_split.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/calendar_categories.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,8 +45,12 @@ class NewsFocusPage extends StatelessWidget {
   const NewsFocusPage({
     super.key,
     this.initialSection = PanoramaSection.noticias,
+    this.initialTicker,
   });
   final PanoramaSection initialSection;
+
+  /// Abre as notícias já buscando por este ativo.
+  final String? initialTicker;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +86,10 @@ class NewsFocusPage extends StatelessWidget {
                 .toList(growable: false),
           ),
         ),
-        child: NewsFocusView(initialSection: initialSection),
+        child: NewsFocusView(
+          initialSection: initialSection,
+          initialTicker: initialTicker,
+        ),
       ),
     );
   }
@@ -89,8 +98,13 @@ class NewsFocusPage extends StatelessWidget {
 /// O Panorama com os blocs que já existem acima dele. O app usa [NewsFocusPage],
 /// que os cria e acompanha a carteira.
 class NewsFocusView extends StatefulWidget {
-  const NewsFocusView({super.key, required this.initialSection});
+  const NewsFocusView({
+    super.key,
+    required this.initialSection,
+    this.initialTicker,
+  });
   final PanoramaSection initialSection;
+  final String? initialTicker;
 
   @override
   State<NewsFocusView> createState() => _NewsFocusViewState();
@@ -118,6 +132,13 @@ class _NewsFocusViewState extends State<NewsFocusView> {
   void initState() {
     super.initState();
     _activate(widget.initialSection);
+    _searchTicker();
+  }
+
+  void _searchTicker() {
+    if (widget.initialTicker case final ticker?) {
+      _newsSearchCtrl.text = _newsQuery = ticker;
+    }
   }
 
   @override
@@ -126,6 +147,7 @@ class _NewsFocusViewState extends State<NewsFocusView> {
     if (oldWidget.initialSection != widget.initialSection) {
       _activate(widget.initialSection);
     }
+    if (oldWidget.initialTicker != widget.initialTicker) _searchTicker();
   }
 
   void _activate(PanoramaSection section) {

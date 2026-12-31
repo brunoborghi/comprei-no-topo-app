@@ -128,6 +128,14 @@ class _RaioXBodyState extends State<_RaioXBody> {
         ? context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
               CntLens.business
         : null;
+    final profile = asset.effectiveDisplayProfile;
+    final tabs = _RaioXTabs(
+      data: data,
+      lens: lens,
+      statements: _cvm,
+      onDesiredYield: widget.onDesiredYield,
+    );
+    final news = profile.hasLiveChart ? securityNewsSlot(asset.ticker) : null;
     return BlocProvider.value(
       value: _benchmark,
       // Com a chave, outro ativo monta de novo e aparece pronto, mesmo que a
@@ -136,12 +144,18 @@ class _RaioXBodyState extends State<_RaioXBody> {
         key: ValueKey(asset.ticker),
         lens: lens ?? CntLens.business,
         child: fiiInsightScope(
-          ticker: asset.effectiveDisplayProfile.isFii ? asset.ticker : null,
-          child: _RaioXTabs(
-            data: data,
-            lens: lens,
-            statements: _cvm,
-            onDesiredYield: widget.onDesiredYield,
+          ticker: profile.isFii ? asset.ticker : null,
+          child: ownershipScope(
+            ticker: _isB3Stock(asset) ? asset.ticker : null,
+            child: optionsScope(
+              ticker: _mayHaveOptions(asset) ? asset.ticker : null,
+              child: news == null
+                  ? tabs
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [tabs, news],
+                    ),
+            ),
           ),
         ),
       ),
@@ -241,7 +255,10 @@ class _RaioXTabsState extends State<_RaioXTabs> {
       );
       unawaited(context.read<BenchmarkMonthsCubit>().show(owner));
     }
-    return PositionPriceView(
+    final options = _mayHaveOptions(data.asset)
+        ? optionsSlot(data.asset.ticker)
+        : null;
+    final price = PositionPriceView(
       asset: data.asset,
       report: data.report,
       transactions: data.transactions,
@@ -249,5 +266,11 @@ class _RaioXTabsState extends State<_RaioXTabs> {
       rangeShown: data.rangeShown,
       marketOnly: data.marketOnly,
     );
+    return options == null
+        ? price
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [price, options],
+          );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_follow_up.dart';
+import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
@@ -194,5 +196,31 @@ abstract final class ScreenFactory {
   static LoadPortfolioExposure? loadPortfolioExposure() =>
       getIt.isRegistered<LoadPortfolioExposure>()
       ? getIt<LoadPortfolioExposure>()
+      : null;
+
+  /// Da mudança brapi-acompanhamento. Nulas pelo mesmo motivo.
+  static LoadNewsFeed? loadNewsFeed() =>
+      getIt.isRegistered<LoadNewsFeed>() ? getIt<LoadNewsFeed>() : null;
+  static LoadNextEarnings? loadNextEarnings() =>
+      getIt.isRegistered<LoadNextEarnings>() ? getIt<LoadNextEarnings>() : null;
+  static LoadOwnership? loadOwnership() =>
+      getIt.isRegistered<LoadOwnership>() ? getIt<LoadOwnership>() : null;
+  static LoadOptions? loadOptions() =>
+      getIt.isRegistered<LoadOptions>() ? getIt<LoadOptions>() : null;
+  static LoadOptionChain? loadOptionChain() =>
+      getIt.isRegistered<LoadOptionChain>() ? getIt<LoadOptionChain>() : null;
+  static WatchNotices? watchNotices() =>
+      getIt.isRegistered<WatchNotices>() ? getIt<WatchNotices>() : null;
+  static MarkNoticesRead? markNoticesRead() =>
+      getIt.isRegistered<MarkNoticesRead>() ? getIt<MarkNoticesRead>() : null;
+  static DeleteNotice? deleteNotice() =>
+      getIt.isRegistered<DeleteNotice>() ? getIt<DeleteNotice>() : null;
+  static RegisterPushDevice? registerPushDevice() =>
+      getIt.isRegistered<RegisterPushDevice>()
+      ? getIt<RegisterPushDevice>()
+      : null;
+  static UnregisterPushDevice? unregisterPushDevice() =>
+      getIt.isRegistered<UnregisterPushDevice>()
+      ? getIt<UnregisterPushDevice>()
       : null;
 }

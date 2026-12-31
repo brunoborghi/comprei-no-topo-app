@@ -70,7 +70,12 @@ test('captura real protege resposta, autoridade e endpoints fiscais',()=>{
     x=>{x.paths['/api/v1/portfolio/positions'].get.parameters[0].required=false;},
     x=>{delete x.schemas.RiskMetric.properties.estimate;},
     x=>{x.routes['GET /api/v1/portfolio/benchmarks']='no-policy';},
-    x=>{delete x.paths['/api/v1/portfolio/income-evidence'].get.responses[200].content;}
+    x=>{delete x.paths['/api/v1/portfolio/income-evidence'].get.responses[200].content;},
+    x=>{x.routes['GET /api/v1/market/options/{ticker}']='AdminInvestor';},
+    x=>{x.routes['POST /api/v1/admin/alerts/evaluate']='AllowlistedInvestor';},
+    x=>{delete x.paths['/api/v1/market/ownership/{ticker}'].get.responses[404].content;},
+    x=>{x.paths['/api/v1/market/news'].get.parameters.find(p=>p.name==='eventTypes').required=true;},
+    x=>{delete x.schemas.ManagementMonth.properties.evidence;}
   ]){
     const candidate=structuredClone(runtime);
     mutate(candidate);

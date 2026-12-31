@@ -86,9 +86,9 @@ final class MacroSnapshotModel {
             maturityMonths: _toInt(m['maturityMonths']),
             label: _toStr(m['label']),
             preRatePct: _toDouble(m['preRatePct']),
-            ipcaRealRatePct: _toDouble(m['ipcaRealRatePct']),
+            ipcaRealRatePct: _toNullableDouble(m['ipcaRealRatePct']),
             provenance: _asMap(m['provenance']),
-            impliedInflationPct: _toDouble(m['impliedInflationPct']),
+            impliedInflationPct: _toNullableDouble(m['impliedInflationPct']),
           );
         })
         .toList(growable: false);

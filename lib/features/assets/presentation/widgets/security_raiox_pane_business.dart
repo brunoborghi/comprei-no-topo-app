@@ -16,7 +16,7 @@ class _BusinessView extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = data.asset, profile = asset.effectiveDisplayProfile;
     final isFii = profile.isFii;
-    final reported = profile.profileKind == 'equities_br';
+    final reported = _isB3Stock(asset);
     final checklist = data.checklist;
     final analysis = [
       if (checklist != null) ...[
@@ -85,6 +85,7 @@ class _BusinessView extends StatelessWidget {
             ),
           ...analysis,
         ],
+        if (reported) ?ownershipSlot(asset.ticker),
       ],
     );
   }

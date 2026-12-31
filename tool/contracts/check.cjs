@@ -62,8 +62,18 @@ const readings = {
   'GET /api/v1/market/screener':['AllowlistedInvestor',{200:'ScreenerReading',400:'ScreenerRefusal',404:'ReadingUnavailable'},
     ['market','search','sector','sortBy','sortOrder','page','limit'].map(n=>[n,'query',false])],
   'GET /api/v1/portfolio/exposure':['AllowlistedInvestor',{200:'ExposureReading',404:'ReadingUnavailable',409:null,503:null},[]],
-  'GET /api/v1/admin/market/fundamentals/compare':['AdminInvestor',{200:'FundamentalsComparison',404:'ReadingUnavailable'},[]]
+  'GET /api/v1/admin/market/fundamentals/compare':['AdminInvestor',{200:'FundamentalsComparison',404:'ReadingUnavailable'},[]],
+  // Mudança brapi-acompanhamento, onda 0.
+  'GET /api/v1/market/ownership/{ticker}':['AllowlistedInvestor',{200:'OwnershipReading',400:null,404:'ReadingUnavailable'},[ticker]],
+  'GET /api/v1/market/options/{ticker}':['AllowlistedInvestor',{200:'OptionsReading',400:null,404:'ReadingUnavailable'},[ticker]],
+  'GET /api/v1/market/options/{ticker}/chain':['AllowlistedInvestor',{200:'OptionChainReading',400:null,404:'ReadingUnavailable'},
+    [ticker,['expiration','query',false],['side','query',false]]],
+  'POST /api/v1/admin/alerts/evaluate':['MarketJob',{200:'AlertsEvaluation',404:'ReadingUnavailable',503:null},[]]
 };
+// Filtros da versão 3 do feed de notícias.
+const newsFilters = ['minImportance','eventTypes'];
+// Esquemas publicados que ganharam o mapa evidence (tarefa 2.5 de pendencias-da-carteira).
+const evidenced = new Set(['DailyTwrMonth','ManagementClass','ManagementInstrument','ManagementMonth']);
 function verifyReadings(runtime,next){
   const params = op => (op.parameters || []).map(p=>[p.name,p.in,p.required===true]);
   const shapes = op => Object.fromEntries(Object.entries(op.responses).map(([status,r])=>
@@ -168,6 +178,11 @@ function verifyRuntime(runtime,published,ref){
     }
     if(key==='GET /api/v1/intelligence/financials/{ticker}')
       candidate.parameters=candidate.parameters.filter(p=>p.name!=='period');
+    if(key==='GET /api/v1/market/news'){
+      const added=candidate.parameters.filter(p=>newsFilters.includes(p.name));
+      assert.deepEqual(added.map(p=>[p.name,p.in,p.required===true]),newsFilters.map(n=>[n,'query',false]),key);
+      candidate.parameters=candidate.parameters.filter(p=>!newsFilters.includes(p.name));
+    }
     if(expanded.has(key)){
       assert.ok(candidate.responses[200].content['application/json'].schema,key);
       for(const [status,response] of Object.entries(prior.responses)){
@@ -184,6 +199,11 @@ function verifyRuntime(runtime,published,ref){
       // Nota da Travessia: a API lê journey como JSON livre e saneia. Os tipos estão no openapi.yaml.
       const {journey,...rest}=runtime.schemas[key].properties;
       assert.deepEqual(journey,{},key);
+      assert.deepEqual({...runtime.schemas[key],properties:rest},value,key);
+    }
+    else if(evidenced.has(key)){
+      const {evidence,...rest}=runtime.schemas[key].properties;
+      assert.equal(evidence?.additionalProperties?.format,'int32',key);
       assert.deepEqual({...runtime.schemas[key],properties:rest},value,key);
     }
     else assert.deepEqual(runtime.schemas[key],value,key);
@@ -250,7 +270,7 @@ function callers(refs,key){
 function actor(key,policy){
   if(policy==='AllowlistedInvestor') return 'investidor autorizado';
   if(policy==='AdminInvestor') return 'administrador';
-  if(/^POST \/api\/v1\/admin\/market\/sync-(official|fundamentals|investor-flow)$/.test(key))
+  if(/^POST \/api\/v1\/admin\/(market\/sync-(official|fundamentals|investor-flow)|alerts\/evaluate)$/.test(key))
     {
       assert.equal(policy,'MarketJob');
       return 'MarketJob OIDC por workflow';

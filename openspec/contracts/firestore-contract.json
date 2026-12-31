@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -24,6 +24,8 @@
       "transactions": 250,
       "customProducts": 100,
       "priceAlerts": 100,
+      "notices": 200,
+      "devices": 20,
       "corporateEventOverrides": 200,
       "marketSnapshots": 20
     },
@@ -62,8 +64,12 @@
       "above_price",
       "below_bazin",
       "below_graham",
-      "pvp_below"
+      "pvp_below",
+      "day_up_pct",
+      "day_down_pct",
+      "dividend_announced"
     ],
+    "DevicePlatform": ["android", "ios", "web"],
     "CorporateEventKind": ["dividend", "jcp", "split", "bonus"],
     "CorporateEventOverrideAction": ["override", "ignore", "manual"],
     "MarketSnapshotKey": ["macro", "treasury", "investor_flow", "dump_manifest"],
@@ -241,12 +247,46 @@
         "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
         "ticker": { "dart": "String", "required": true, "maxLength": 24 },
         "ruleType": { "dart": "String", "enum": "AlertRuleType", "required": true },
-        "targetValue": { "dart": "double", "required": true },
+        "targetValue": { "dart": "double", "required": true, "min": 0 },
         "note": { "dart": "String", "required": true, "maxLength": 200 },
         "active": { "dart": "bool", "required": true },
         "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
+        "lastFiredAt": { "dart": "DateTime", "firestore": "Timestamp", "required": false, "writer": "API" },
+        "firedValue": { "dart": "double", "required": false, "writer": "API" }
+      },
+      "clientUpdate": ["ticker", "ruleType", "targetValue", "note", "active", "updatedAt"],
+      "maxActive": 50,
+      "notes": "The server also sets active to false when it fires. The rules refuse lastFiredAt and firedValue from the client, so an edit must merge and never send them. Over 50 active alerts, the server evaluates the 50 oldest."
+    },
+    "notices": {
+      "path": "/users/{userId}/notices/{noticeId}",
+      "dartEntity": "NoticeEntity",
+      "writer": "API",
+      "fields": {
+        "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
+        "kind": { "dart": "String", "required": true },
+        "ticker": { "dart": "String?", "required": false },
+        "title": { "dart": "String", "required": true },
+        "body": { "dart": "String", "required": true },
+        "price": { "dart": "double?", "required": false },
+        "tradedAt": { "dart": "DateTime?", "firestore": "Timestamp", "required": false },
+        "alertId": { "dart": "String?", "required": false },
+        "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
+        "readAt": { "dart": "DateTime?", "firestore": "Timestamp", "required": false }
+      },
+      "clientUpdate": ["readAt"],
+      "notes": "Only the server creates. The owner lists with where ownerId and limit up to 200, sets readAt to the server time and deletes. The values of kind are defined by the API."
+    },
+    "devices": {
+      "path": "/users/{userId}/devices/{deviceId}",
+      "fields": {
+        "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
+        "token": { "dart": "String", "required": true, "maxLength": 4096 },
+        "platform": { "dart": "String", "enum": "DevicePlatform", "required": true },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
-      }
+      },
+      "notes": "The client writes exactly these four fields, with updatedAt set to the server time, and deletes on sign-out. Lists use where ownerId and limit up to 20."
     },
     "corporateEventOverrides": {
       "sdkAccess": "denied",
