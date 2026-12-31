@@ -9,10 +9,12 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_dividend_ladder.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_valuation_strip.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/fii_insight_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
@@ -100,14 +102,14 @@ void main() {
     expect(titles(tester), [
       'Indicadores',
       'P/VP e DY',
-      'Vacância',
+      'Vacância física',
       'Imóveis',
       'Alocação',
     ]);
     for (final (title, month) in const [
       ('Indicadores', 'nov/2026'),
       ('P/VP e DY', 'nov/2026'),
-      ('Vacância', 'set/2026'),
+      ('Vacância física', 'set/2026'),
       ('Imóveis', 'set/2026'),
       ('Alocação', 'set/2026'),
     ]) {
@@ -130,7 +132,7 @@ void main() {
     // O tipo do fundo é papel: quem decide é a lista de imóveis.
     expect(catalogFii(FiiPreviewKind.unrated).segmentType, 'papel');
     await show(tester, FiiPreviewKind.unrated);
-    expect(titles(tester), containsAll(['Vacância', 'Imóveis']));
+    expect(titles(tester), containsAll(['Vacância física', 'Imóveis']));
     expect(find.text('Sem histórico de vacância'), findsOneWidget);
     expect(charts(tester), hasLength(2));
     expect(find.text('0,0%'), findsNothing);
@@ -248,7 +250,11 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await show(tester, FiiPreviewKind.brick);
-    for (final title in ['P/VP', CntTerm.rendimento12m.label, 'Vacância']) {
+    for (final title in [
+      'P/VP',
+      CntTerm.rendimento12m.label,
+      'Vacância física',
+    ]) {
       expect(
         find.bySemanticsLabel(RegExp('^${RegExp.escape(title)} por ')),
         findsOneWidget,
@@ -309,7 +315,14 @@ void main() {
       matching: find.text(label),
     );
 
-    Future<void> open(WidgetTester tester, String ticker) async {
+    Future<void> open(
+      WidgetTester tester,
+      String ticker, {
+      Future<Result<Reading<TickerFundamentals>>>? indicators,
+    }) async {
+      final checks = _Funds();
+      when(() => checks.getTickerFundamentals(any(), read: any(named: 'read')))
+          .thenAnswer((_) => indicators!);
       SharedPreferences.setMockInitialValues({});
       final lens = LensCubit(
         SharedDevicePreferences(await SharedPreferences.getInstance()),
@@ -331,7 +344,11 @@ void main() {
           value: portfolio,
           child: BlocProvider.value(
             value: lens,
-            child: SecurityRaioXPane(asset: raioxAsset(ticker)),
+            child: SecurityRaioXPane(
+              asset: raioxAsset(ticker),
+              fundamentals: () =>
+                  indicators == null ? null : LoadTickerFundamentals(checks),
+            ),
           ),
         ),
         _wide,
@@ -355,6 +372,113 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(FiiInsightSection), findsOneWidget);
       expect(reads, 1);
+    });
+
+    Future<Result<Reading<TickerFundamentals>>> reading(
+      Map<FundamentalKey, double> values, [
+      Map<FundamentalKey, String> sources = const {},
+    ]) => Future.value(
+      Success(
+        ReadingReady(
+          TickerFundamentals(
+            ticker: raioxFund,
+            assetClass: 'FIIs',
+            source: 'CVM+B3',
+            collectedAt: DateTime(2026, 12, 31),
+            stale: false,
+            values: values,
+            origins: {
+              for (final MapEntry(:key, :value) in sources.entries)
+                key: IndicatorOrigin(
+                  source: value,
+                  agreement: IndicatorAgreement.single,
+                ),
+            },
+          ),
+        ),
+      ),
+    );
+    Finder cost(String text) => find.descendant(
+      of: find.byType(CntValuationStrip),
+      matching: find.text(text),
+    );
+
+    testWidgets('vacância do gestor e da seção: cada uma diz qual é', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(
+          const {FundamentalKey.pvp: .96, FundamentalKey.vacancyPct: 1.1},
+          const {FundamentalKey.vacancyPct: 'CVM+B3'},
+        ),
+      );
+      expect(cost('Vacância financeira'), findsOneWidget);
+      expect(cost('1,1%'), findsOneWidget);
+      expect(cost('Relatório do gestor'), findsOneWidget);
+      expect(card(tester, 'Vacância física').subtitle, 'Referência: set/2026');
+      expect(find.text('Vacância'), findsNothing);
+    });
+
+    testWidgets('mesma vacância: o topo repete a leitura da seção', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(
+          const {FundamentalKey.pvp: .96, FundamentalKey.vacancyPct: 3.4},
+          const {FundamentalKey.vacancyPct: 'brapi'},
+        ),
+      );
+      expect(cost('Vacância física'), findsOneWidget);
+      expect(cost('2,5%'), findsOneWidget);
+      expect(cost('Referência: set/2026'), findsOneWidget);
+      expect(find.text('3,4%'), findsNothing);
+    });
+
+    testWidgets('DY ausente no topo vem da seção, com a data dele', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(const {FundamentalKey.pvp: .96}),
+      );
+      expect(cost('9,2%'), findsOneWidget);
+      expect(cost('Referência: nov/2026'), findsOneWidget);
+      expect(cost('Sem dado na fonte'), findsNothing);
+      expect(
+        tester
+            .widget<CntDividendLadder>(find.byType(CntDividendLadder))
+            .yieldPct,
+        9.2,
+      );
+    });
+
+    testWidgets('falha dos indicadores não nega a vacância da seção', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: Future.value(const Err(NetworkFailure())),
+      );
+      expect(cost('Vacância física'), findsOneWidget);
+      expect(find.textContaining('Não foi possível carregar'), findsNothing);
+    });
+
+    testWidgets('sem a seção, o topo mostra só o que a leitura traz', (
+      tester,
+    ) async {
+      answer = () => const Err(NetworkFailure());
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(const {FundamentalKey.pvp: .96}),
+      );
+      expect(cost('Sem dado na fonte'), findsNWidgets(2));
     });
 
     testWidgets('ação não pede nem mostra a leitura de FII', (tester) async {

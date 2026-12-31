@@ -139,6 +139,24 @@ final lensBStories = <CatalogStory>[
         ),
       ),
       (
+        'Fundo com a vacância do gestor e o DY de outra leitura',
+        _card(
+          const CntValuationStrip.fund(
+            priceBook: .96,
+            vacancyPct: 1.4,
+            vacancyTerm: CntTerm.vacanciaFinanceira,
+            ffoYieldPct: null,
+            dividendYieldPct: 8.7,
+            without: {CntTerm.rendimentoFfo},
+            captions: {
+              CntTerm.vacanciaFinanceira: 'Relatório do gestor',
+              CntTerm.rendimento12m: 'Referência: nov/2026',
+            },
+            freshness: _collected,
+          ),
+        ),
+      ),
+      (
         'No celular',
         StoryPhone(
           _card(

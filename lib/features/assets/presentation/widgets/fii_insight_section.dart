@@ -362,7 +362,7 @@ class _Vacancy extends StatelessWidget {
     ], step: 3);
     return CntSectionCard(
       embedded: true,
-      title: CntTerm.vacancia.label,
+      title: CntTerm.vacanciaFisica.label,
       subtitle: _reference(vacancy?.referenceDate),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,14 +372,14 @@ class _Vacancy extends StatelessWidget {
             maxItemWidth: CntStatStrip.itemMax,
             children: [
               _metric(
-                CntTerm.vacancia,
+                CntTerm.vacanciaFisica,
                 vacancy?.vacancyPct,
                 (value) => Text(_percent(value)),
                 label: 'Atual',
                 caption: 'Ponderada pela área',
               ),
               _metric(
-                CntTerm.vacancia,
+                CntTerm.vacanciaFisica,
                 vacancy?.averageVacancyPct,
                 (value) => Text(_percent(value)),
                 label: 'Média',
@@ -395,7 +395,7 @@ class _Vacancy extends StatelessWidget {
             )
           else
             _Line(
-              name: CntTerm.vacancia.label,
+              name: CntTerm.vacanciaFisica.label,
               by: 'trimestre',
               labels: [for (final quarter in quarters) quarter.label],
               value: (i) => quarters[i].value,
@@ -450,7 +450,7 @@ class _Properties extends StatelessWidget {
               tooltip: 'Entenda as colunas',
               icon: LucideIcons.circleQuestionMark,
               onPressed: () => showCntTermsHelp(context, 'Imóveis', const [
-                CntTerm.vacancia,
+                CntTerm.vacanciaFisica,
                 CntTerm.inadimplencia,
                 CntTerm.pesoNaReceita,
               ]),
@@ -505,7 +505,7 @@ class _PropertyTable extends StatelessWidget {
         row.name,
         'classe: ${_spoken(kind)}',
         'área: ${_spoken(area)}',
-        '${CntTerm.vacancia.label}: ${_spoken(vacancy)}',
+        '${CntTerm.vacanciaFisica.label}: ${_spoken(vacancy)}',
         '${CntTerm.inadimplencia.label}: ${_spoken(delinquency)}',
         '${CntTerm.pesoNaReceita.label}: ${_spoken(share)}',
       ].join(', '),
@@ -534,7 +534,7 @@ class _PropertyTable extends StatelessWidget {
                   [
                     if (row.propertyClass != null) kind,
                     if (row.areaM2 != null) area,
-                    '${CntTerm.vacancia.label} $vacancy',
+                    '${CntTerm.vacanciaFisica.label} $vacancy',
                     '${CntTerm.inadimplencia.label} $delinquency',
                   ].join(' · '),
                 ),
@@ -555,7 +555,7 @@ class _PropertyTable extends StatelessWidget {
         child: table
             ? _cells(const Text('Imóvel'), const Text('Classe'), [
                 number('Área'),
-                number(CntTerm.vacancia.shortLabel),
+                number(CntTerm.vacanciaFisica.shortLabel),
                 number(CntTerm.inadimplencia.shortLabel),
                 number(CntTerm.pesoNaReceita.shortLabel),
               ])
