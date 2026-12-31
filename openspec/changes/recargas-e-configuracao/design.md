@@ -158,7 +158,7 @@ Como ficou:
 - Com `aiEnabled` falso, a importação de arquivos continua, sem a leitura pela IA.
 - A referência gravada na curva manda na da configuração. Sem nenhuma das duas, vale o padrão do código. A API guarda só o tipo e a taxa da curva.
 - `desiredDyPct` é o ponto de partida do Raio-X e entra entre as opções. No Comparador, ele e `grahamFactor` valem direto.
-- Falta ligar, nos arquivos de outras trilhas: `RemoteSettings.highlights`, por `BrazilReference.sectionsOf`, em `brazil_market_strip.dart` (1A); `defaultStrip` em `market_indices_bloc.dart` (1A); `priceAlertsLimit` em `live_market_repository_impl.dart` (1B); `newsEnabled` e `aiEnabled` em `news_focus_page.dart` (1B), para tirar o "Atualizar", a contagem e a coluna de apoio vazia.
+- Falta ligar, nos arquivos da 1B: `priceAlertsLimit` em `live_market_repository_impl.dart`; `newsEnabled` e `aiEnabled` em `news_focus_page.dart`, para tirar o "Atualizar", a contagem e a coluna de apoio vazia.
 
 ## Onda 2 · Fecho (sozinha)
 
