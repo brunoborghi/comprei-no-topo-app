@@ -10,36 +10,79 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/bloc/admin_settings_bloc.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/models/admin_tabs.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/widgets/admin_access_tab.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/widgets/admin_history_tab.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/widgets/admin_settings_tab.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/widgets/admin_usage_tab.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AdminAccess { checking, restricted, allowed }
 
-/// Dedicated administrative console (`/admin`), accessible exclusively to
-/// users with `isAdmin == true` (RBAC).
+/// A administração da plataforma (`/admin`), só para quem tem o perfil.
 class AdminPanelPage extends StatelessWidget {
-  const AdminPanelPage({super.key, required this.access});
+  const AdminPanelPage({super.key, required this.access, this.tab, this.onTab})
+    : assert((tab == null) == (onTab == null));
   final AdminAccess access;
 
+  /// Nula, a página tem só o estado da API, sem abas. Com ela, quem monta a
+  /// página fornece os blocs das outras abas.
+  final AdminTab? tab;
+  final ValueChanged<AdminTab>? onTab;
+
   @override
-  Widget build(BuildContext context) => CntPageScaffold(
-    notice: CntOfflineNotice(
-      onRetry: access == AdminAccess.allowed
-          ? () => context.read<ApiHealthCubit>().checkHealth()
-          : null,
-    ),
-    status: access == AdminAccess.restricted
-        ? CntPageStatus.empty
-        : CntPageStatus.ready,
-    empty: const CntEmptyState(
-      key: Key('admin_page_restricted'),
-      kind: CntEmptyKind.unavailable,
-      size: CntStateSize.page,
-      title: 'Acesso restrito',
-      message: 'Sua conta não tem permissão para acessar a administração da plataforma.',
-    ),
-    body: [AdminStatusCard(checkingAccess: access == AdminAccess.checking)],
-  );
+  Widget build(BuildContext context) {
+    final tab = access == AdminAccess.allowed ? this.tab : null;
+    final pending =
+        tab == AdminTab.settings &&
+        context.select<AdminSettingsBloc, bool>(
+          (bloc) => switch (bloc.state) {
+            AdminSettingsReady(:final pending) => pending.isNotEmpty,
+            _ => false,
+          },
+        );
+    return CntPageScaffold(
+      tabs: tab == null
+          ? null
+          : CntUnderlineTabs<AdminTab>.labels(
+              items: [
+                for (final tab in AdminTab.values) (id: tab, label: tab.label),
+              ],
+              selected: tab,
+              onChanged: onTab!,
+            ),
+      controls: tab == AdminTab.usage ? const AdminUsagePeriod() : null,
+      notice: CntOfflineNotice(
+        onRetry: access == AdminAccess.allowed
+            ? () => context.read<ApiHealthCubit>().checkHealth()
+            : null,
+      ),
+      status: access == AdminAccess.restricted
+          ? CntPageStatus.empty
+          : CntPageStatus.ready,
+      empty: const CntEmptyState(
+        key: Key('admin_page_restricted'),
+        kind: CntEmptyKind.unavailable,
+        size: CntStateSize.page,
+        title: 'Acesso restrito',
+        message: 'Sua conta não tem permissão para acessar a administração da plataforma.',
+      ),
+      footer: pending ? const AdminSettingsBar() : null,
+      body: [
+        switch (tab) {
+          null || AdminTab.status => AdminStatusCard(
+            checkingAccess: access == AdminAccess.checking,
+          ),
+          AdminTab.settings => const AdminSettingsTab(),
+          AdminTab.access => const AdminAccessTab(),
+          AdminTab.usage => const AdminUsageTab(),
+          AdminTab.history => const AdminHistoryTab(),
+        },
+      ],
+    );
+  }
 }
 
 class AdminStatusCard extends StatefulWidget {

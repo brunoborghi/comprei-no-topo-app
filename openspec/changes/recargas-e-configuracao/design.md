@@ -121,7 +121,7 @@ Testes: Visão geral e Panorama abertos em sequência fazem 1 `news`; Raio-X do 
 
 Dono: `lib/features/admin/presentation/**`, `lib/app/admin_panel.dart`, as entradas de Widgetbook da administração.
 
-`/admin` ganha abas com `CntSegmentedTabs`, a aba na URL (`/admin?tab=`): `estado` (o cartão de hoje), `config`, `acesso`, `consumo`, `historico`. Cada aba carrega ao ser aberta.
+`/admin` ganha abas com `CntUnderlineTabs`, que rolam na largura do celular (cinco rótulos não cabem em `CntSegmentedTabs`), a aba na URL (`/admin?tab=`): `estado` (o cartão de hoje), `config`, `acesso`, `consumo`, `historico`. Cada aba carrega ao ser aberta.
 
 - **D1C.1 Configurações.** Um `CntSectionCard` por grupo do catálogo, na ordem: Tempos, Pregão, Recarga, BRAPI, Chaves, IA, Listas, Limites, Financeiros. Cada linha: nome, valor atual com unidade e um selo de origem ("Plataforma", "Deploy" ou "Padrão").
   - Editar abre o painel lateral (`showCntRightDrawer`; folha inferior no celular) com `CntFieldWell`, o padrão, o mínimo e o máximo, e "Voltar ao padrão".
@@ -129,10 +129,13 @@ Dono: `lib/features/admin/presentation/**`, `lib/app/admin_panel.dart`, as entra
   - Revisar lista chave, valor atual e valor novo. Salvar envia um `PUT` com `baseRevision`.
   - `409`: aviso de que a configuração mudou, recarrega e mantém as pendentes para nova revisão. `422`: o erro aparece na linha, com o limite.
   - Nome e ajuda de cada chave em `admin_setting_labels.dart`. Chave que o app não conhece aparece com o próprio nome técnico e continua editável pelo tipo.
+  - A origem de uma chave (`env`) não trava a edição: o valor da plataforma vale sobre o do deploy. "Voltar ao padrão" só aparece na chave com valor da plataforma e retira esse valor; se o deploy definir a chave, vale o dele.
+  - `409` com `config_from_deploy` não é conflito de revisão e tem mensagem própria.
+  - Depois de salvar, o app relê a configuração do cliente (`SettingsCubit.refresh()`).
   - Com `source = env`, a aba avisa que a plataforma está ignorada pelo deploy e não oferece edição.
-- **D1C.2 Acesso.** Duas listas, Liberados e Administradores. Incluir por e-mail; remover com confirmação. Itens do deploy e o próprio e-mail aparecem travados, com o motivo. Aviso fixo: a saída vale em até 1 minuto e o acesso em curso termina em até 1 hora.
-- **D1C.3 Consumo.** BRAPI: restante do mês, enviados hoje sobre o teto, e barras empilhadas por dia e classe (cotação, histórico, eventos, perfil, detalhe), com 7, 30 ou 90 dias. IA: chamadas por dia e rota, reservas, falhas e tokens. Gráficos de `lib/core/widgets/cnt_analytical_charts.dart`, com as cores de dados do tema, `RepaintBoundary`, leitura em `Semantics` e a tabela dos mesmos números abaixo. As datas são UTC e a tela diz isso.
-- **D1C.4 Histórico.** Revisões, da mais recente: quando, quem e as chaves alteradas com valor anterior e novo. "Carregar mais" de 20 em 20.
+- **D1C.2 Acesso.** Duas listas, Liberados e Administradores. Incluir por e-mail; remover com confirmação. Itens do deploy e o próprio e-mail aparecem travados, com o motivo. Aviso fixo: a saída vale em até 1 minuto e o acesso em curso termina em até 1 hora. Outro aviso diz que quem for liberado só pela tela ainda não lê a própria carteira direto do banco, porque as regras do Firestore são publicadas com o deploy.
+- **D1C.3 Consumo.** BRAPI: restante do mês, enviados hoje sobre o teto, e barras empilhadas por dia e classe (cotação, histórico, eventos, perfil, detalhe), com 7, 30 ou 90 dias. IA: chamadas por dia e rota, reservas, falhas e tokens. Gráficos de `lib/core/widgets/cnt_analytical_charts.dart`, com as cores de dados do tema, `RepaintBoundary`, leitura em `Semantics` e a tabela dos mesmos números abaixo. As datas são UTC e a tela diz isso. Dia com total e sem quebra por classe entra hachurado, como "Sem detalhe"; dia sem registro fica vazio; classe que nenhum dia informa não aparece na legenda.
+- **D1C.4 Histórico.** Revisões, da mais recente: quando, quem e as chaves alteradas com valor anterior e novo. "Carregar mais" de 20 em 20, até as 100 que a API devolve. Só a configuração tem histórico; a tela diz que as listas de acesso não têm.
 - Estado: `AdminSettingsBloc` (carregar, editar, voltar ao padrão, descartar, salvar), `AdminAccessCubit`, `AdminUsageCubit`, `AdminHistoryCubit`. Estados selados, sem `dynamic`.
 - Nada aqui é dinheiro do titular: a máscara de valores não se aplica.
 
