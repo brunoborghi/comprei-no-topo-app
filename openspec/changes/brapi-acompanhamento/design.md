@@ -9,6 +9,79 @@ Ler antes `brapi-acompanhamento/design.md` em `comprei-no-topo-api` (rotas, form
 - As ondas 1 a 4 só mexem nos arquivos de que são donas. Modelos, fontes de dados, repositórios, registro, `CntTerm`, `pubspec.yaml`, contratos e encaixes são da Onda 0.
 - `lib/core/widgets/app_shell.dart` é override protegido (`openspec/flutter-overrides.md`): só o sino entra, na Onda 3, sem mexer em gesto, animação ou medida.
 
+## Donos dos arquivos e como ficou a Onda 0
+
+Esta seção vale sobre os "Dono:" das ondas abaixo, que são anteriores à leitura do código. Cada onda mexe só no que está na linha dela. Precisa de um arquivo de outra? Pare e avise; não edite.
+
+### Pronto para todas
+
+| O quê | Onde | Como usar |
+|---|---|---|
+| Contratos | `openapi.yaml`, `firestore-contract.json` `1.7.0`, captura da API `01e3d6d` | 105 rotas. Nenhuma onda precisa mudá-los |
+| Casos de uso das leituras | `MN/domain/usecases/load_follow_up.dart` | `ScreenFactory.loadNewsFeed()`, `loadNextEarnings()`, `loadOwnership()`, `loadOptions()`, `loadOptionChain()`. Nulos sem o contêiner. Aceitam `read:` para cancelar |
+| Casos de uso dos avisos | `F/notices/domain/usecases/notices_usecases.dart` | `ScreenFactory.watchNotices()`, `markNoticesRead()`, `deleteNotice()`, `registerPushDevice()`, `unregisterPushDevice()` |
+| Entidades | `MN/domain/entities/news_reading.dart`, `follow_up_readings.dart`, `market_intelligence_entities.dart`; `F/notices/domain/entities/notice_entity.dart` | Ausente é nulo; zero é valor |
+| Resposta que pode não ter dado | `lib/core/contracts/reading.dart` | `Err` é falha; `ReadingMissing` é o `404` previsto, com `notAvailable` ou `notApplicable` |
+| Texto dos motivos | `lib/core/copy/reading_reasons.dart` | Entraram `no_options` e `insiders_partial`. Nunca mostrar o código |
+| Termos | `lib/core/copy/cnt_terms.dart`, com busca em Meus ativos | `freeFloat`, `volatilidadeImplicita`, `ivRank`, `strike`, `delta`, `contratosEmAberto` |
+| Endereço de Notícias por ativo | `/noticias?ticker=CÓDIGO` | Preenche a busca da lista. Serve ao "Ver todas" do Raio-X |
+| Transporte de teste | `test/support/json_adapter.dart` | Resposta fictícia e pedidos guardados |
+
+Bloco novo não leva `@injectable`: a tela o cria com o caso de uso de `ScreenFactory`. Só a Onda 3 pode mexer na injeção.
+
+### Encaixes
+
+Todos devolvem nulo hoje e não ocupam espaço. A função é chamada em `build`: o bloco da leitura vive no widget, ou no `Scope`, e não nela.
+
+| Encaixe | Arquivo | Onde aparece | Onda |
+|---|---|---|---|
+| `securityNewsSlot(ticker)` | `F/assets/presentation/widgets/security_news_section.dart` | abaixo das abas, em ativo com cotação | 1 |
+| `ownershipSlot(ticker)` e `ownershipScope` | `ownership_section.dart`, na mesma pasta | fim da aba Fundamentos, só em ação da B3 | 2 |
+| `nextEarningsSlot(ticker)` | `next_earnings_badge.dart` | último selo do cabeçalho, só em ação da B3 | 2 |
+| `optionsSlot(ticker)` e `optionsScope` | `options_section.dart` | aba Técnica, depois do preço, em ação e ETF da B3 | 4 |
+
+O que está dentro de um `Scope` sobrevive à troca de aba. Em `securityNewsSlot` e `optionsSlot`, o espaço acima é da própria seção, para sumir com ela quando não houver o que mostrar.
+
+### Quem mexe em quê
+
+| Onda | Arquivos do app | Catálogo |
+|---|---|---|
+| 1 | `MN/presentation/pages/news_focus_page.dart`, `news_focus_page_news.dart` e `news_focus_page_focus.dart`, `MN/presentation/bloc/news_focus_bloc.dart` e `market_overview_bloc.dart`, `MN/presentation/widgets/market_indices_and_news_row.dart` e `panorama_lead.dart`, `lib/shared/portfolio/portfolio_filters.dart`, `security_news_section.dart` e o bloco novo dela | `panorama_noticias.dart`, `raio_x_noticias.dart`, `panorama.dart`, `visao_geral.dart` |
+| 2 | `MN/presentation/pages/news_focus_page_calendar.dart`, `MN/presentation/widgets/calendar_event_labels.dart`, `lib/shared/portfolio/calendar_categories.dart`, `ownership_section.dart`, `next_earnings_badge.dart` e os blocos novos deles | `panorama_calendario.dart`, `raio_x_controle.dart` |
+| 3 | `F/explore_fire_tax/presentation/pages/explore_page.dart` e `explore_page_alerts.dart`, `F/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart`, `MN/domain/services/technical_indicators_service.dart`, a parte de alertas de `MN/data/repositories/live_market_repository_impl.dart`, `F/notices/` inteira, `F/auth/domain/usecases/sign_out_usecase.dart` e `F/auth/presentation/bloc/auth_bloc.dart`, `lib/app/app.dart`, `portfolio_overview.dart` e `router/app_router.dart`, `lib/core/widgets/app_shell*.dart` (só o sino), `lib/core/notifications/push_service.dart`, `lib/core/di/`, `android/`, `ios/`, `web/` | `avisos.dart`, `explorar.dart`, `moldura.dart` |
+| 4 | `MN/presentation/widgets/bcb_macro_section.dart` e `dados_de_mercado_widgets.dart`, `options_section.dart`, `options_drawer.dart` e os blocos novos deles | `panorama_curva.dart`, `raio_x_opcoes.dart` |
+
+`security_raiox_pane*.dart`, `cnt_analytical_charts.dart`, `cnt_terms.dart`, `app_destination.dart`, `screens.dart` e os modelos e fontes de `MN/data/` não são de ninguém: ficam como estão. Gráfico novo, como as barras de compra e venda da Onda 2, vai em arquivo da onda. Testes novos vão em arquivo novo. Cada onda marca só a própria seção de `tasks.md`; `design.md` não muda.
+
+### O que cada onda precisa saber
+
+- **Onda 1.** `LiveMarketRepository.fetchNewsFeed(NewsFeedQuery)` pede a versão 3, com os filtros. `fetchNews` continua na 2, e é o que as telas usam hoje: a troca é desta onda, nos dois blocos, e a injeção não muda. `NewsItemEntity.insight` é nulo no item do feed de reserva. `maxItems` corta a lista do Raio-X em 5 sem marcar cobertura parcial. Item sem importância ou sem tipo não passa pelo filtro correspondente. `FeedItems.unavailable` traz `brapi` quando a fonte falha. O calendário não tem versão 3: não mudar o pedido dele.
+- **Onda 2.** `MarketEventEntity` tem `status`, `fiscalPeriod`, `callDate`, `tradingStart`, `tradingEnd` e `priceUnit`. A API já manda `confirmation` igual a `confirmed`, que hoje aparece como "A confirmar": corrigir em `calendar_event_labels.dart`. A data anterior de um resultado remarcado vem só no título. A categoria nova entra em `calendar_categories.dart`. `LoadNextEarnings` devolve o próximo resultado ainda não publicado em até um ano; `confirmation` diz se é estimado. Em `InsiderMonth`, mês sem negociação não vem: completar os 24 na apresentação. O grupo pode ser `fiscalCouncil`, `statutoryBody` ou `unknown`, além dos três do plano. Sem um dos blocos, o outro continua.
+- **Onda 3.** O servidor é quem dispara: `lastFiredAt` e `firedValue` são só de leitura e nunca saem em `toFirestore`. Reativar é gravar `active: true`. `AlertRuleType` já tem os três valores novos, que o avaliador do aparelho ignora; o formulário lista as opções à mão e não mudou. `PriceAlertEntity.maxActive` é 50. `kind` do aviso é texto livre até a API definir os valores. A lista traz até 200 avisos sem ordem no servidor, porque as regras exigem o filtro por titular e não há índice composto: a API precisa manter no máximo 200 por titular, ou o mais novo pode ficar de fora. Apagar o registro do aparelho **antes** de encerrar a sessão: depois as regras recusam. Se `/avisos` abrir como rota, ela é só desta onda.
+- **Onda 3, push.** Só ter `firebase_messaging` no app já muda o que é gerado: o Android ganha as permissões e os serviços do pacote no manifesto, e as duas plataformas podem criar o token sozinhas ao abrir. Desligar isso é configuração de plataforma, que a Onda 0 não podia mexer: `firebase_messaging_auto_init_enabled` igual a `false` no manifesto do Android e `FirebaseMessagingAutoInitEnabled` igual a `NO` no `Info.plist`. Fazer antes de publicar versão para Android ou iOS.
+- **Onda 4.** `OptionsOverview.expirations` vazio, com `no_options`, é o ativo sem opções: a seção não aparece. O preço do ativo vem na grade (`OptionChain.underlyingPrice`), e não na visão geral. `theta` é por ano e `vega`, por 1,00 de volatilidade. Série sem negócio tem preço nulo e pode ter contratos em aberto; a API não manda a data do último negócio de cada série. Na curva, `ipcaRealRatePct` e `impliedInflationPct` já podem ser nulos: o gráfico deixa o vão, em vez de desenhar zero.
+
+### Podem correr juntas?
+
+As ondas 1, 2 e 4, sim, a partir da `main` com a Onda 0: nenhum arquivo do app está em duas linhas. A Onda 3 não encosta nos arquivos delas, mas depende do servidor: a Onda 3 da API, que avalia e grava os avisos, e as regras do Firestore publicadas. Antes disso, a leitura de avisos volta como falha de permissão.
+
+`market_news_focus_treasury_calendar_test.dart` cobre o assunto das ondas 1, 2 e 4, e `technical_and_alerts_test.dart`, o das ondas 1 e 3. Cada uma ajusta só a asserção do próprio assunto e diz no PR.
+
+### Diferenças entre o plano e a API
+
+| Plano | API | Como ficou |
+|---|---|---|
+| Calendário e notícias na versão 3 | O calendário só reconhece a 2 | Só as notícias pedem a 3 |
+| Data remarcada mostra a anterior | Vem só no título, "(antes: dd/mm)" | Sem campo próprio |
+| Resultado "confirmada" ou "estimada" | `confirmation` tem `confirmed`, `estimated`, `scheduled` e `unknown`; o estado do balanço vem à parte, em `status` | Os dois campos existem |
+| Três grupos de administradores | Seis valores de `roleGroup` | `InsiderRole`; o que o app não conhece vira `unknown` |
+| Encaixe de opções só quando houver vencimentos | Só a leitura diz se há | O encaixe entra em ação e ETF da B3, e a seção some sozinha |
+| Encaixes em `security_raiox_pane_body.dart` | - | Controle entrou em `_business.dart` e o próximo resultado, em `_layout.dart`, onde cada parte é desenhada |
+| Juro real e implícita sempre com valor | Nulos sem contrato para o prazo | Entidade e gráfico aceitam o vão |
+| Preço do ativo nas opções | Nulo na visão geral, presente na grade | Só `OptionChain` o tem |
+
+Fora desta mudança, o contrato registrou o que faltava da tarefa 2.5 de `pendencias-da-carteira`: `evidence` nos quatro esquemas de retorno, `verified` no retorno diário e a leitura nova de `lastPtaxDate`. O app já lia `evidence`; nenhuma tela mudou.
+
 ## Onda 0 · Dados e encaixes (sozinha)
 
 - Contrato HTTP: notícias `feedVersion=3`, calendário com os campos novos, `/market/ownership/{ticker}`, `/market/options/{ticker}` e `/chain`, `yieldCurves` com `provenance` e `referenceDate`.

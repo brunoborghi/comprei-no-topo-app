@@ -33,8 +33,12 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/qu
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_follow_up.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
+import 'package:comprei_no_topo_app/features/notices/domain/repositories/notices_repository.dart';
+import 'package:comprei_no_topo_app/features/notices/domain/repositories/push_device_repository.dart';
+import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
@@ -264,4 +268,48 @@ abstract class RegisterModule {
   LoadPortfolioExposure provideLoadPortfolioExposure(
     PortfolioExposureRepository repository,
   ) => LoadPortfolioExposure(repository);
+
+  // Leituras e avisos da mudança brapi-acompanhamento.
+  @lazySingleton
+  LoadNewsFeed provideLoadNewsFeed(LiveMarketRepository repository) =>
+      LoadNewsFeed(repository);
+
+  @lazySingleton
+  LoadNextEarnings provideLoadNextEarnings(LiveMarketRepository repository) =>
+      LoadNextEarnings(repository);
+
+  @lazySingleton
+  LoadOwnership provideLoadOwnership(MarketIntelligenceRepository repository) =>
+      LoadOwnership(repository);
+
+  @lazySingleton
+  LoadOptions provideLoadOptions(MarketIntelligenceRepository repository) =>
+      LoadOptions(repository);
+
+  @lazySingleton
+  LoadOptionChain provideLoadOptionChain(
+    MarketIntelligenceRepository repository,
+  ) => LoadOptionChain(repository);
+
+  @lazySingleton
+  WatchNotices provideWatchNotices(NoticesRepository repository) =>
+      WatchNotices(repository);
+
+  @lazySingleton
+  MarkNoticesRead provideMarkNoticesRead(NoticesRepository repository) =>
+      MarkNoticesRead(repository);
+
+  @lazySingleton
+  DeleteNotice provideDeleteNotice(NoticesRepository repository) =>
+      DeleteNotice(repository);
+
+  @lazySingleton
+  RegisterPushDevice provideRegisterPushDevice(
+    PushDeviceRepository repository,
+  ) => RegisterPushDevice(repository);
+
+  @lazySingleton
+  UnregisterPushDevice provideUnregisterPushDevice(
+    PushDeviceRepository repository,
+  ) => UnregisterPushDevice(repository);
 }

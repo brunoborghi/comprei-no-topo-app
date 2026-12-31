@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/follow_up_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 
@@ -52,6 +53,25 @@ abstract interface class MarketIntelligenceRepository {
   /// Indicadores de todas as posições de [ownerId], do cálculo próprio da API.
   Future<Result<Reading<List<PositionFundamentals>>>> getPortfolioFundamentals(
     String ownerId, {
+    MarketRead? read,
+  });
+
+  /// Administradores, acionistas e free float de uma ação da B3.
+  Future<Result<Reading<CompanyOwnership>>> getOwnership(
+    String ticker, {
+    MarketRead? read,
+  });
+
+  /// Ativo sem opções é uma leitura pronta, sem vencimentos.
+  Future<Result<Reading<OptionsOverview>>> getOptions(
+    String ticker, {
+    MarketRead? read,
+  });
+
+  Future<Result<Reading<OptionChain>>> getOptionChain(
+    String ticker,
+    DateTime expiration, {
+    OptionSide? side,
     MarketRead? read,
   });
 }

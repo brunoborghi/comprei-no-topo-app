@@ -793,12 +793,13 @@ class CntFireProjectionChart extends StatelessWidget {
 String _reading(double value, String unit) =>
     '${CntFormat.decimal(value)}$unit';
 
-/// Annualized spot rates by term. Labels are supplied by the market feed.
+/// Annualized spot rates by term. Labels are supplied by the market feed. A term
+/// without a real or implied rate leaves a gap.
 typedef CntYieldPoint = ({
   String label,
   double pre,
-  double real,
-  double implied,
+  double? real,
+  double? implied,
 });
 
 /// Taxa por prazo. Com [weekAgo] ou [monthAgo], a curva prefixada de hoje contra

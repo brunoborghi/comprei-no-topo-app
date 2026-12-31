@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:equatable/equatable.dart';
 
 final class CandleBarEntity extends Equatable {
@@ -84,8 +85,11 @@ final class CandleSeriesEntity extends Equatable {
 }
 
 final class FeedItems<T> extends UnmodifiableListView<T> {
-  FeedItems(super.source, {required this.partial});
+  FeedItems(super.source, {required this.partial, this.unavailable = const []});
   final bool partial;
+
+  /// Fontes sem resposta, no nome da API, como `brapi` ou `brapi:earnings`.
+  final List<String> unavailable;
 }
 
 final class NewsItemEntity extends Equatable {
@@ -100,6 +104,7 @@ final class NewsItemEntity extends Equatable {
     required this.category,
     required this.relatedTickers,
     required this.source,
+    this.insight,
   });
 
   final String id;
@@ -113,6 +118,9 @@ final class NewsItemEntity extends Equatable {
   final List<String> relatedTickers;
   final String source;
 
+  /// Só na versão 3 do feed, e quando a fonte informa algum dos campos.
+  final NewsInsight? insight;
+
   @override
   List<Object?> get props => [
     id,
@@ -125,6 +133,7 @@ final class NewsItemEntity extends Equatable {
     category,
     relatedTickers,
     source,
+    insight,
   ];
 }
 
@@ -209,6 +218,9 @@ final class FocusIndicatorEntity extends Equatable {
   ];
 }
 
+/// Situação de um balanço no calendário.
+enum EarningsStatus { scheduled, published, overdue }
+
 final class MarketEventEntity extends Equatable {
   const MarketEventEntity({
     required this.id,
@@ -221,6 +233,12 @@ final class MarketEventEntity extends Equatable {
     required this.title,
     required this.category,
     this.ticker,
+    this.status,
+    this.fiscalPeriod,
+    this.callDate,
+    this.tradingStart,
+    this.tradingEnd,
+    this.priceUnit,
   });
 
   final String id;
@@ -228,9 +246,18 @@ final class MarketEventEntity extends Equatable {
   final String? source, confirmation, recordDate, exDate, paymentDate;
   final String title;
 
-  /// `Balanços`, `Copom`, `Fed`, `Datas-Com`
+  /// `Balanços`, `Copom`, `Fed`, `Datas-Com`, `Subscrições`
   final String category;
   final String? ticker;
+
+  /// Só em balanços. [fiscalPeriod] é como `FY2026` ou `Q12027`, e [callDate],
+  /// a data da teleconferência.
+  final EarningsStatus? status;
+  final String? fiscalPeriod, callDate;
+
+  /// Só em subscrições: a negociação do direito e o preço por unidade, em reais.
+  final String? tradingStart, tradingEnd;
+  final double? priceUnit;
 
   @override
   List<Object?> get props => [
@@ -244,6 +271,12 @@ final class MarketEventEntity extends Equatable {
     recordDate,
     exDate,
     paymentDate,
+    status,
+    fiscalPeriod,
+    callDate,
+    tradingStart,
+    tradingEnd,
+    priceUnit,
   ];
 }
 
@@ -253,7 +286,13 @@ enum AlertRuleType {
   abovePrice('above_price', 'Preço acima de'),
   belowBazin('below_bazin', 'Abaixo do preço Bazin'),
   belowGraham('below_graham', 'Abaixo do preço Graham'),
-  pvpBelow('pvp_below', 'P/VP abaixo de');
+  pvpBelow('pvp_below', 'P/VP abaixo de'),
+
+  /// Os três abaixo são avaliados só pelo servidor. O alvo dos dois primeiros é
+  /// em pontos percentuais; o do último não tem uso.
+  dayUpPct('day_up_pct', 'Alta no dia acima de'),
+  dayDownPct('day_down_pct', 'Queda no dia acima de'),
+  dividendAnnounced('dividend_announced', 'Provento anunciado');
 
   const AlertRuleType(this.contractValue, this.label);
   final String contractValue;
@@ -279,7 +318,12 @@ final class PriceAlertEntity extends Equatable {
     required this.active,
     required this.createdAt,
     required this.updatedAt,
+    this.lastFiredAt,
+    this.firedValue,
   });
+
+  /// Alertas ativos por titular. Acima disso o servidor avalia os mais antigos.
+  static const maxActive = 50;
 
   final String id;
   final String ownerId;
@@ -290,6 +334,10 @@ final class PriceAlertEntity extends Equatable {
   final bool active;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Do último disparo. Só o servidor grava: o app lê e nunca envia.
+  final DateTime? lastFiredAt;
+  final double? firedValue;
 
   PriceAlertEntity copyWith({
     String? id,
@@ -312,6 +360,8 @@ final class PriceAlertEntity extends Equatable {
       active: active ?? this.active,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      lastFiredAt: lastFiredAt,
+      firedValue: firedValue,
     );
   }
 
@@ -326,6 +376,8 @@ final class PriceAlertEntity extends Equatable {
     active,
     createdAt,
     updatedAt,
+    lastFiredAt,
+    firedValue,
   ];
 }
 
@@ -400,8 +452,10 @@ final class YieldCurvePointEntity extends Equatable {
   final int maturityMonths;
   final String label;
   final double preRatePct;
-  final double ipcaRealRatePct;
-  final double impliedInflationPct;
+
+  /// Nulos quando não há contrato para o prazo. Zero é um valor.
+  final double? ipcaRealRatePct;
+  final double? impliedInflationPct;
   final Map<String, dynamic> provenance;
 
   @override

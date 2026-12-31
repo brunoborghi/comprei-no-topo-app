@@ -18,6 +18,15 @@ bool _hasLens(PortfolioAssetEntity asset) {
   return !profile.isFixedIncome && !profile.isTreasury && !profile.isCrypto;
 }
 
+/// Ação negociada na B3: tem demonstrativos, controle e agenda de resultados.
+bool _isB3Stock(PortfolioAssetEntity asset) =>
+    asset.effectiveDisplayProfile.profileKind == 'equities_br';
+
+/// A B3 lista opções de ações e de ETFs. Se o ativo tem, a leitura diz.
+bool _mayHaveOptions(PortfolioAssetEntity asset) =>
+    _isB3Stock(asset) ||
+    (asset.assetClass == AssetClass.etfs && asset.currency == CurrencyCode.brl);
+
 extension _Layout on _SecurityRaioXPaneState {
   Widget _buildPane(
     BuildContext context,
@@ -349,6 +358,7 @@ class _SecurityHeader extends StatelessWidget {
           'USD/BRL ${CntFormat.decimal(asset.fxRate)}',
           variant: CntBadgeVariant.outline,
         ),
+      if (_isB3Stock(asset)) ?nextEarningsSlot(asset.ticker),
     ];
     final change = profile.hasDailyChange && !marketOnly && daily != null
         ? CntDelta(

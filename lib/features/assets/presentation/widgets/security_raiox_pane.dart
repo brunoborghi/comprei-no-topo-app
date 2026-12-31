@@ -59,8 +59,12 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_securit
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/fii_insight_section.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/next_earnings_badge.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/options_section.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/ownership_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_news_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/transaction_actions.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';

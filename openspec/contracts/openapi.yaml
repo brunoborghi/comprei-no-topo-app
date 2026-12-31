@@ -510,7 +510,7 @@ paths:
       parameters:
         - name: feedVersion
           in: query
-          description: Use 2 para incluir manchetes sem link e eventos sem data
+          description: Use 2 para incluir manchetes sem link. A 3 acrescenta aos itens da BRAPI os campos de leitura e aceita os filtros minImportance e eventTypes. As versões 1 e 2 ignoram os dois filtros
           schema: { type: integer, default: 1 }
         - name: from
           in: query
@@ -522,6 +522,16 @@ paths:
           in: query
           required: false
           description: Tickers da carteira separados por vírgula (até 105)
+          schema: { type: string }
+        - name: minImportance
+          in: query
+          required: false
+          description: Só na versão 3. Item sem importância não passa pelo filtro. Sem limites na captura.
+          schema: { type: integer, minimum: 1, maximum: 5 }
+        - name: eventTypes
+          in: query
+          required: false
+          description: Só na versão 3. Valores de NewsEventType separados por vírgula. Item sem tipo não passa pelo filtro.
           schema: { type: string }
         - name: page
           in: query
@@ -549,17 +559,22 @@ paths:
                   total: { type: integer }
                   cached: { type: boolean }
                   fetchedAt: { type: string, format: date-time }
+        '400':
+          description: Filtro recusado na versão 3, com os valores aceitos. Não aparece na captura.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScreenerRefusal' }
         '401':
           description: Bearer Firebase ausente ou inválido
 
   /api/market/calendar:
     get:
       operationId: getMarketCalendar
-      summary: Calendário autenticado de Copom, Fed, balanços e datas-com
+      summary: Calendário autenticado de Copom, Fed, balanços, datas-com e subscrições
       parameters:
         - name: feedVersion
           in: query
-          description: Use 2 para incluir manchetes sem link e eventos sem data
+          description: Use 2 para incluir eventos sem data. O calendário não tem versão 3
           schema: { type: integer, default: 1 }
         - name: from
           in: query
@@ -598,13 +613,19 @@ paths:
                         recordDate: { type: [string, 'null'], format: date }
                         exDate: { type: [string, 'null'], format: date }
                         paymentDate: { type: [string, 'null'], format: date }
-                        confirmation: { type: string, enum: [scheduled, estimated, unknown] }
+                        confirmation: { type: string, enum: [scheduled, confirmed, estimated, unknown], description: 'confirmed: data confirmada pela companhia' }
                         revision: { type: integer }
                         source: { type: string }
                         collectedAt: { type: string, format: date-time }
                         title: { type: string }
-                        category: { type: string }
+                        category: { type: string, description: 'Ganha Subscrições. Uma data remarcada aparece só no título' }
                         ticker: { type: string, nullable: true }
+                        status: { type: [string, 'null'], enum: [scheduled, published, overdue, null], description: Situação do balanço }
+                        fiscalPeriod: { type: [string, 'null'], description: 'Período do balanço, como FY2026 ou Q12027' }
+                        callDate: { type: [string, 'null'], format: date, description: Data da teleconferência }
+                        tradingStart: { type: [string, 'null'], format: date, description: Início da negociação do direito de subscrição }
+                        tradingEnd: { type: [string, 'null'], format: date, description: Fim da negociação do direito de subscrição }
+                        priceUnit: { type: [number, 'null'], description: Preço de subscrição por unidade em reais }
                   coverage: { $ref: '#/components/schemas/FeedCoverage' }
                   page: { type: integer }
                   limit: { type: integer }
@@ -640,7 +661,7 @@ paths:
                   rateSources: { type: object, additionalProperties: { $ref: '#/components/schemas/MarketObservation' } }
                   focusYears: { type: array, items: { type: integer } }
                   focus: { type: array, items: { $ref: '#/components/schemas/MarketFocusRow' } }
-                  yieldCurves: { type: array, items: { type: object, properties: { provenance: { $ref: '#/components/schemas/MarketObservation' } } } }
+                  yieldCurves: { type: array, items: { $ref: '#/components/schemas/YieldCurvePoint' } }
                   history8w: { type: array, items: { type: object } }
 
   /api/market/treasury:
@@ -1003,6 +1024,74 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FiiReading' }
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
+  /api/v1/market/ownership/{ticker}:
+    get:
+      operationId: getMarketOwnershipV1
+      summary: Negociações dos administradores, acionistas e free float de uma ação da B3
+      description: Sem dado agora, o ticker válido recebe `404` com `reason = not_available`. FII, ETF, BDR e as demais classes recebem `not_applicable`.
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/ownership/{ticker}
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Leitura da companhia. Um bloco sem dado vem nulo, com o motivo em `reasons`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnershipReading' }
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
+  /api/v1/market/options/{ticker}:
+    get:
+      operationId: getMarketOptionsV1
+      summary: Vencimentos e volatilidade implícita das opções de um ativo da B3
+      description: Ativo sem opções recebe `200` com `expirations` vazio e `no_options` em `reasons`. Fonte sem resposta recebe `404` com `reason = not_available`.
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/options/{ticker}
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Vencimentos abertos e a posição da volatilidade implícita na janela
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptionsReading' }
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401': { description: Sessão necessária }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+
+  /api/v1/market/options/{ticker}/chain:
+    get:
+      operationId: getMarketOptionChainV1
+      summary: Séries de um vencimento, com preço, negócios e gregas
+      description: Ativo sem opções recebe `404` com `reason = not_applicable`. Vencimento que o ativo não tem ou fonte sem resposta recebe `not_available`.
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/options/{ticker}/chain
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+        - { name: expiration, in: query, required: true, description: Sem ele a API recusa com `400`. A captura o mostra como opcional, schema: { type: string, format: date } }
+        - { name: side, in: query, schema: { type: string, enum: [call, put] } }
+      responses:
+        '200':
+          description: Séries por preço de exercício
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptionChainReading' }
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401': { description: Sessão necessária }
@@ -1787,6 +1876,25 @@ paths:
         '410':
           description: Operação desativada. Resposta sem corpo.
 
+  /api/v1/admin/alerts/evaluate:
+    post:
+      security: [{ marketJob: [] }]
+      x-policy: MarketJob
+      operationId: adminEvaluateAlerts
+      tags: [Administração]
+      x-audience: operational
+      summary: Avalia os alertas ativos e grava os avisos mediante identidade da rotina
+      responses:
+        '200':
+          description: Contagens da avaliação, sem ticker nem titular
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlertsEvaluation' }
+        '401': { description: Agendador obrigatório }
+        '404':
+          $ref: '#/components/responses/ReadingUnavailable'
+        '503': { description: Configuração ou armazenamento indisponível }
+
   /api/v1/admin/market/sync-fundamentals:
     post:
       security: [{ marketJob: [] }]
@@ -2282,6 +2390,121 @@ components:
       required: [indicators]
       properties:
         indicators: { type: array, items: { $ref: '#/components/schemas/IndicatorComparison' } }
+    AlertsEvaluation:
+      type: object
+      required: [evaluated, fired, pushed, failed]
+      properties:
+        evaluated: { type: integer }
+        fired: { type: integer }
+        pushed: { type: integer }
+        failed: { type: integer }
+    InsiderActivity:
+      type: object
+      required: [latestReportDate, months]
+      properties:
+        latestReportDate: { type: [string, 'null'], description: Data do formulário mais recente }
+        months: { type: array, items: { $ref: '#/components/schemas/InsiderMonth' }, description: 'Do mais antigo ao mais novo, até 24 meses' }
+    InsiderMonth:
+      type: object
+      required: [month, roleGroup, direction, quantity, volumeBrl]
+      properties:
+        month: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        roleGroup: { type: string, enum: [controller, board, director, fiscalCouncil, statutoryBody, unknown] }
+        direction: { type: string, enum: [credit, debit], description: 'credit: compra. debit: venda' }
+        quantity: { type: [number, 'null'] }
+        volumeBrl: { type: [number, 'null'] }
+    NewsEventType:
+      type: string
+      enum: [earnings, dividends, guidance, mna, financing, buyback, rating, analyst, management, legal_regulatory, operations, market_move, macro, other]
+    OptionChainReading:
+      type: object
+      required: [ticker, expiration, referenceDate, underlyingPrice, source, fetchedAt, reasons, series]
+      properties:
+        ticker: { type: string }
+        expiration: { type: string }
+        referenceDate: { type: [string, 'null'], description: Pregão das séries }
+        underlyingPrice: { type: [number, 'null'] }
+        source: { type: string, enum: [brapi] }
+        fetchedAt: { type: string }
+        reasons: { type: array, items: { type: string } }
+        series: { type: array, items: { $ref: '#/components/schemas/OptionSeries' } }
+    OptionSeries:
+      type: object
+      description: Série sem negócio no pregão vem com preço e volume nulos e pode ter contratos em aberto.
+      required: [symbol, side, style, strike, close, bid, ask, trades, volume, openInterest, impliedVolatilityPct, delta, gamma, theta, vega]
+      properties:
+        symbol: { type: string }
+        side: { type: string, enum: [call, put] }
+        style: { type: [string, 'null'] }
+        strike: { type: [number, 'null'] }
+        close: { type: [number, 'null'] }
+        bid: { type: [number, 'null'] }
+        ask: { type: [number, 'null'] }
+        trades: { type: [number, 'null'] }
+        volume: { type: [number, 'null'] }
+        openInterest: { type: [number, 'null'] }
+        impliedVolatilityPct: { type: [number, 'null'] }
+        delta: { type: [number, 'null'] }
+        gamma: { type: [number, 'null'] }
+        theta: { type: [number, 'null'], description: Por ano }
+        vega: { type: [number, 'null'], description: 'Por 1,00 de volatilidade' }
+    OptionsReading:
+      type: object
+      required: [ticker, referenceDate, underlyingPrice, source, fetchedAt, reasons, expirations, ivRank]
+      properties:
+        ticker: { type: string }
+        referenceDate: { type: [string, 'null'], description: Data de ivRank }
+        underlyingPrice: { type: [number, 'null'], description: 'Hoje sempre nulo aqui. O preço vem na grade do vencimento' }
+        source: { type: string, enum: [brapi] }
+        fetchedAt: { type: string }
+        reasons: { type: array, items: { type: string }, description: 'O que falta, como no_options' }
+        expirations: { type: array, items: { type: string } }
+        ivRank: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/OptionVolatilityRank' }] }
+    OptionVolatilityRank:
+      type: object
+      required: [date, ivPct, ivRank, ivPercentile, windowDays]
+      properties:
+        date: { type: [string, 'null'] }
+        ivPct: { type: [number, 'null'] }
+        ivRank: { type: [number, 'null'], description: De 0 a 100 }
+        ivPercentile: { type: [number, 'null'], description: De 0 a 100 }
+        windowDays: { type: [integer, 'null'] }
+    OwnershipCounts:
+      type: object
+      required: [individuals, companies, institutions]
+      properties:
+        individuals: { type: [integer, 'null'] }
+        companies: { type: [integer, 'null'] }
+        institutions: { type: [integer, 'null'] }
+    OwnershipHolder:
+      type: object
+      required: [name, kind, isController, totalPct, commonPct, preferredPct]
+      properties:
+        name: { type: string }
+        kind: { type: [string, 'null'] }
+        isController: { type: [boolean, 'null'] }
+        totalPct: { type: [number, 'null'] }
+        commonPct: { type: [number, 'null'] }
+        preferredPct: { type: [number, 'null'] }
+    OwnershipReading:
+      type: object
+      required: [ticker, companyName, source, fetchedAt, reasons, insiders, shareholders]
+      properties:
+        ticker: { type: string }
+        companyName: { type: [string, 'null'] }
+        source: { type: string, enum: [brapi] }
+        fetchedAt: { type: string }
+        reasons: { type: array, items: { type: string }, description: 'O que falta, como not_available ou insiders_partial' }
+        insiders: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/InsiderActivity' }] }
+        shareholders: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/OwnershipStructure' }] }
+    OwnershipStructure:
+      type: object
+      required: [referenceDate, freeFloatPct, holders, holderCounts]
+      properties:
+        referenceDate: { type: [string, 'null'] }
+        freeFloatPct: { type: [number, 'null'] }
+        holders: { type: array, items: { $ref: '#/components/schemas/OwnershipHolder' }, description: Até 15 }
+        holderCounts: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/OwnershipCounts' }] }
     IndicatorComparison:
       type: object
       required: [indicator, compared, medianDiffPct, above5Pct, since, until]
@@ -3695,6 +3918,16 @@ components:
         collectedAt: { type: string, format: date-time }
         previousClose: { type: [number, 'null'] }
         operational: { type: boolean }
+    YieldCurvePoint:
+      type: object
+      description: 'Vértice da curva. Sem contrato para o prazo, a taxa real e a inflação implícita vêm nulas, nunca zero.'
+      properties:
+        maturityMonths: { type: integer }
+        label: { type: string }
+        preRatePct: { type: number }
+        ipcaRealRatePct: { type: [number, 'null'] }
+        impliedInflationPct: { type: [number, 'null'] }
+        provenance: { $ref: '#/components/schemas/MarketObservation' }
     MarketObservation:
       type: object
       properties:
@@ -3901,8 +4134,8 @@ components:
         limited: { type: boolean }
         accepted: { type: array, items: { type: string } }
         ignored: { type: array, items: { type: string } }
-        successful: { type: array, items: { type: string } }
-        unavailable: { type: array, items: { type: string } }
+        successful: { type: array, items: { type: string }, description: 'Fontes que responderam, como brapi' }
+        unavailable: { type: array, items: { type: string }, description: 'Fontes sem resposta, como brapi, brapi:earnings ou brapi:subscriptions' }
 
     NewsItem:
       type: object
@@ -3917,7 +4150,27 @@ components:
         publishedAt: { type: [string, 'null'], format: date-time }
         category: { type: string, enum: [Carteira, Brasil / B3, Global / EUA, FIIs, Macro] }
         relatedTickers: { type: array, items: { type: string } }
-        source: { type: string, enum: [yahoo, rss, local] }
+        source: { type: string, enum: [yahoo, rss, local, brapi] }
+        eventType: { $ref: '#/components/schemas/NewsEventType' }
+        sentiment:
+          type: object
+          description: Só na versão 3, como os demais campos de leitura. Ausentes quando a fonte não informa.
+          properties:
+            label: { type: string, enum: [positive, negative, neutral, mixed] }
+            score: { type: [number, 'null'], minimum: -1, maximum: 1 }
+        importance: { type: integer, minimum: 1, maximum: 5 }
+        summary: { type: string }
+        keyPoints: { type: array, items: { type: string } }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              url: { type: [string, 'null'], format: uri }
+              publishedAt: { type: [string, 'null'], format: date-time }
+        generated: { type: boolean, description: Resumo escrito por modelo de linguagem }
 
     AiAssetAnalysisBody:
       type: object
@@ -4316,7 +4569,7 @@ components:
             managementOnly: { type: boolean, const: true }
             rdbSource: { type: string, enum: [investidor10, ledger, none] }
             lastQuoteDate: { type: [string, 'null'], format: date, description: Cotação mais recente usada em qualquer posição. }
-            lastPtaxDate: { type: [string, 'null'], format: date, description: PTAX mais recente aplicada a uma operação em dólar. }
+            lastPtaxDate: { type: [string, 'null'], format: date, description: PTAX mais recente da série até o corte. }
             lastCdiDate: { type: [string, 'null'], format: date, description: Última observação disponível até o corte. }
             referencePaymentsThrough: { type: [string, 'null'], format: date, description: Fim da janela privada de pagamentos do Investidor 10. }
             months:
@@ -4344,9 +4597,10 @@ components:
                   linkedPct: { type: [number, 'null'] }
                   dietzPct: { type: [number, 'null'], description: Modified Dietz com os mesmos fluxos e preços do cenário diário. }
                   dietzLinkedPct: { type: [number, 'null'], description: Acumulado geométrico do Dietz de controle sem reinício após lacuna. }
-                  quality: { type: string, enum: [estimated, unavailable] }
+                  quality: { type: string, enum: [estimated, verified, unavailable] }
                   provisional: { type: boolean }
                   estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+                  evidence: { type: object, additionalProperties: { type: integer, minimum: 1 }, description: 'Dias ou itens apoiados em prova, como income_proof e bank_statement. Não é estimativa. Ausente em relatórios anteriores' }
                   blockers: { type: object, additionalProperties: { type: integer, minimum: 1 } }
         managementScope:
           type: object
@@ -4370,6 +4624,7 @@ components:
                   instruments: { type: integer, minimum: 0 }
                   deferredRdb: { type: integer, minimum: 0 }
                   estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+                  evidence: { type: object, additionalProperties: { type: integer, minimum: 1 }, description: 'Dias ou itens apoiados em prova, como income_proof e bank_statement. Não é estimativa. Ausente em relatórios anteriores' }
                   blockers: { type: object, additionalProperties: { type: integer, minimum: 1 } }
                   commonPortfolioPct: { type: [number, 'null'] }
                   commonCdiPct: { type: [number, 'null'] }
@@ -4386,6 +4641,7 @@ components:
                   from: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
                   months: { type: integer, minimum: 0 }
                   estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+                  evidence: { type: object, additionalProperties: { type: integer, minimum: 1 }, description: 'Dias ou itens apoiados em prova, como income_proof e bank_statement. Não é estimativa. Ausente em relatórios anteriores' }
                   blocker: { type: [string, 'null'] }
                   blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
             classes:
@@ -4402,6 +4658,7 @@ components:
                   months: { type: integer, minimum: 0 }
                   blockedMonths: { type: integer, minimum: 0 }
                   estimates: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+                  evidence: { type: object, additionalProperties: { type: integer, minimum: 1 }, description: 'Dias ou itens apoiados em prova, como income_proof e bank_statement. Não é estimativa. Ausente em relatórios anteriores' }
                   blocker: { type: [string, 'null'] }
                   blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
     WealthDailyView:

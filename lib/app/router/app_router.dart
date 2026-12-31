@@ -250,6 +250,7 @@ final class AppRouter {
                     initialSection: PanoramaSection.parse(
                       state.uri.queryParameters['tab'],
                     ),
+                    initialTicker: state.uri.queryParameters['ticker'],
                   ),
                 ),
               ],

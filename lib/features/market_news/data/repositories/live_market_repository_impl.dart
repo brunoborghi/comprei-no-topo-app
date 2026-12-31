@@ -6,10 +6,13 @@ import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
+import 'package:comprei_no_topo_app/core/network/json_values.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_reads.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/follow_up_readings_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -68,14 +71,40 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
   Future<Result<List<NewsItemEntity>>> fetchNews({
     MarketRead? read,
     List<String> portfolioTickers = const [],
+  }) => _news(read, portfolioTickers, {
+    if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
+      'feedVersion': 2,
+  });
+
+  @override
+  Future<Result<FeedItems<NewsItemEntity>>> fetchNewsFeed(
+    NewsFeedQuery query, {
+    MarketRead? read,
+  }) => _news(read, query.tickers, {
+    'feedVersion': 3,
+    'minImportance': ?query.minImportance,
+    if (query.eventTypes.isNotEmpty)
+      'eventTypes': query.eventTypes.map((type) => type.wire).join(','),
+    if (query.from case final from?) 'from': isoDay(from),
+    if (query.to case final to?) 'to': isoDay(to),
+  }, max: query.maxItems);
+
+  /// As páginas de um pedido. Com [max], para quando ele basta, e o que ficou de
+  /// fora não conta como feed parcial.
+  Future<Result<FeedItems<NewsItemEntity>>> _news(
+    MarketRead? read,
+    List<String> tickers,
+    Map<String, Object> parameters, {
+    int? max,
   }) async {
     try {
-      final tickersParam = portfolioTickers
+      final tickersParam = tickers
           .map((t) => t.trim().toUpperCase())
           .where((t) => t.isNotEmpty)
           .toSet()
           .join(',');
 
+      final unavailable = <String>{};
       final items = <String, NewsItemEntity>{};
       var partial = false;
       var received = 0;
@@ -97,9 +126,8 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
             queryParameters: {
               if (tickersParam.isNotEmpty) 'tickers': tickersParam,
               'page': page,
-              if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
-                'feedVersion': 2,
-              'limit': 50,
+              ...parameters,
+              'limit': max != null && max < 50 ? max : 50,
             },
             options: Options(
               receiveTimeout: const Duration(seconds: 25),
@@ -122,6 +150,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
           );
         }
         partial = partial || coverage?['status'] == 'partial';
+        unavailable.addAll(jsonTexts(coverage?['unavailable']));
         received += batch.length;
         for (final item in batch) {
           items[item.id] = item;
@@ -129,11 +158,17 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
         total = (response.data?['total'] as num?)?.toInt() ?? received;
         if (batch.isEmpty) break;
         page += 1;
-      } while (received < total && page <= 100);
+      } while (received < total &&
+          page <= 100 &&
+          (max == null || items.length < max));
+      final enough = max != null && items.length >= max;
       return Success(
         FeedItems(
-          items.values,
-          partial: partial || received < total || items.length < total,
+          enough ? items.values.take(max) : items.values,
+          partial:
+              partial ||
+              (!enough && (received < total || items.length < total)),
+          unavailable: unavailable.toList(),
         ),
       );
     } on DioException catch (e) {
@@ -222,6 +257,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
           .where((t) => t.isNotEmpty)
           .toSet()
           .join(',');
+      final unavailable = <String>{};
       final items = <String, MarketEventEntity>{};
       var partial = false;
       var received = 0;
@@ -274,6 +310,12 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
                 title: (m['title'] ?? '').toString(),
                 category: (m['category'] ?? '').toString(),
                 ticker: m['ticker']?.toString(),
+                status: EarningsStatus.values.asNameMap()[m['status']],
+                fiscalPeriod: jsonText(m['fiscalPeriod']),
+                callDate: jsonText(m['callDate']),
+                tradingStart: jsonText(m['tradingStart']),
+                tradingEnd: jsonText(m['tradingEnd']),
+                priceUnit: jsonNumber(m['priceUnit']),
               ),
             )
             .toList(growable: false);
@@ -284,6 +326,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
           );
         }
         partial = partial || coverage?['status'] == 'partial';
+        unavailable.addAll(jsonTexts(coverage?['unavailable']));
         received += batch.length;
         for (final item in batch) {
           items['${item.ticker}|${item.id}'] = item;
@@ -296,6 +339,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
         FeedItems(
           items.values,
           partial: partial || received < total || items.length < total,
+          unavailable: unavailable.toList(),
         ),
       );
     } on DioException catch (e) {

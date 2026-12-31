@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/network/json_values.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 
 /// DTOs aligned 1:1 with `CandleResponse`, `NewsItem` in `openapi.yaml`
 /// and `priceAlerts` in `firestore-contract.json`.
@@ -91,8 +93,40 @@ final class NewsItemModel {
         category: (json['category'] as String?) ?? 'Macro',
         relatedTickers: related,
         source: (json['source'] as String?) ?? 'local',
+        insight: _insight(json),
       ),
     );
+  }
+
+  /// Os campos da versão 3. Sem nenhum, nulo.
+  static NewsInsight? _insight(Map<String, dynamic> json) {
+    final sentiment = jsonMap(json['sentiment']);
+    final tone = NewsTone.values.asNameMap()[sentiment['label']];
+    final importance = jsonCount(json['importance']);
+    final insight = NewsInsight(
+      eventType: NewsEventType.values
+          .where((type) => type.wire == json['eventType'])
+          .firstOrNull,
+      sentiment: tone == null
+          ? null
+          : NewsSentiment(tone, score: jsonNumber(sentiment['score'])),
+      importance: importance != null && importance >= 1 && importance <= 5
+          ? importance
+          : null,
+      summary: jsonText(json['summary']),
+      keyPoints: jsonTexts(json['keyPoints']),
+      sources: [
+        for (final row in jsonRows(json['sources']))
+          if (jsonText(row['name']) case final name?)
+            NewsSource(
+              name,
+              url: jsonText(row['url']),
+              publishedAt: jsonDate(row['publishedAt'])?.toUtc(),
+            ),
+      ],
+      generated: json['generated'] == true,
+    );
+    return insight == const NewsInsight() ? null : insight;
   }
 }
 
@@ -129,10 +163,15 @@ final class PriceAlertModel {
         active: map['active'] is bool ? map['active'] as bool : true,
         createdAt: _parseDate(map['createdAt']),
         updatedAt: _parseDate(map['updatedAt']),
+        lastFiredAt: map['lastFiredAt'] == null
+            ? null
+            : _parseDate(map['lastFiredAt']),
+        firedValue: jsonNumber(map['firedValue']),
       ),
     );
   }
 
+  /// Sem os campos de disparo: são do servidor, e as regras os recusam aqui.
   Map<String, dynamic> toFirestore({required bool isCreate}) {
     return <String, dynamic>{
       'ownerId': _clamp(entity.ownerId, 128),
