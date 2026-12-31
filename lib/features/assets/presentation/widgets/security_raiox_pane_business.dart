@@ -106,58 +106,121 @@ class _ProfileFailure extends StatelessWidget {
   );
 }
 
-/// A data da coleta e a fonte do perfil. Ele não diz a situação de cada número.
-CntFreshness? _collected(DynamicAssetProfileEntity? market) => market == null
-    ? null
-    : CntFreshness.delayed(
-        'Coletado em ${CntFormat.dateBr(market.fetchedAt)} · ${market.source}',
-      );
+/// A data da coleta e a fonte. O perfil não diz a situação de cada número.
+CntFreshness _collectedAt(DateTime at, String source) =>
+    CntFreshness.delayed('Coletado em ${CntFormat.dateBr(at)} · $source');
+
+CntFreshness? _collected(DynamicAssetProfileEntity? market) =>
+    market == null ? null : _collectedAt(market.fetchedAt, market.source);
 
 class _Cost extends StatelessWidget {
   const _Cost(this.data, {required this.reported});
 
   final _RaioXData data;
 
-  /// Os demonstrativos trazem o ROE, mais abaixo.
+  /// Os demonstrativos trazem o ROE e o ROIC do exercício, mais abaixo.
   final bool reported;
+
+  static const _terms = {
+    FundamentalKey.pl: CntTerm.precoLucro,
+    FundamentalKey.pvp: CntTerm.precoPatrimonio,
+    FundamentalKey.evEbitda: CntTerm.valorSobreEbitda,
+    FundamentalKey.dividendYieldPct: CntTerm.rendimento12m,
+    FundamentalKey.vacancyPct: CntTerm.vacancia,
+    FundamentalKey.ffoYieldPct: CntTerm.rendimentoFfo,
+  };
+
+  CntKeyValue _rate(FundamentalKey key, CntTerm term, double? value) {
+    final label = reported ? '${term.label} do perfil de mercado' : term.label;
+    final shown = value == null
+        ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
+        : Text(CntFormat.percent(value, decimals: 1));
+    final origin =
+        data.originOf(key) ??
+        (value != null
+            ? null
+            : CntOrigin(
+                status: CntOriginStatus.unavailable,
+                reason: readingReasonLabel('not_available'),
+              ));
+    return CntKeyValue(
+      label: label,
+      term: term,
+      value: origin == null
+          ? shown
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                shown,
+                CntProvenance(origin, label: label),
+              ],
+            ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final asset = data.asset, market = data.market;
     final fundamentals = market?.fundamentals;
-    final dy = data.profile.assessment.dy, loading = data.pending;
-    final volume = fundamentals?.sessionVolumeUnits, roe = fundamentals?.roePct;
+    final reading = data.indicators.data, loading = data.measuring;
+    final isFii = asset.effectiveDisplayProfile.isFii;
+    final volume = fundamentals?.sessionVolumeUnits;
     final cap = fundamentals?.valorMercadoBi;
-    // O perfil não traz EV/EBITDA, vacância nem rendimento do FFO.
-    final strip = asset.effectiveDisplayProfile.isFii
+    final pl = data.indicator(FundamentalKey.pl, fundamentals?.pl);
+    final lpa = data.indicator(FundamentalKey.lpa, fundamentals?.lpa);
+    final roe = data.indicator(FundamentalKey.roePct, fundamentals?.roePct);
+    final ffo = data.indicator(FundamentalKey.ffoYieldPct, null);
+    // Sem resposta, não se afirma que falta o dado.
+    final answered = data.indicators.answered || data.indicators.loading;
+    final origins = {
+      for (final MapEntry(:key, :value) in _terms.entries)
+        value: ?data.originOf(key),
+    };
+    final freshness = reading == null
+        ? _collected(market)
+        : _collectedAt(reading.collectedAt, reading.source);
+    final strip = isFii
         ? CntValuationStrip.fund(
-            priceBook: fundamentals?.pvp,
-            vacancyPct: null,
-            ffoYieldPct: null,
-            dividendYieldPct: dy,
-            without: const {CntTerm.vacancia, CntTerm.rendimentoFfo},
-            freshness: _collected(market),
+            priceBook: data.indicator(FundamentalKey.pvp, fundamentals?.pvp),
+            vacancyPct: data.indicator(FundamentalKey.vacancyPct, null),
+            ffoYieldPct: ffo,
+            dividendYieldPct: data.dividendYield,
+            origins: origins,
+            without: {
+              if (!answered) CntTerm.vacancia,
+              // A fonte principal não tem o FFO: só aparece quando vem.
+              if (ffo == null) CntTerm.rendimentoFfo,
+            },
+            freshness: freshness,
             loading: loading,
           )
         : CntValuationStrip(
-            priceEarnings: fundamentals?.pl,
-            priceBook: fundamentals?.pvp,
-            evEbitda: null,
-            dividendYieldPct: dy,
+            priceEarnings: pl,
+            priceBook: data.indicator(FundamentalKey.pvp, fundamentals?.pvp),
+            evEbitda: data.indicator(FundamentalKey.evEbitda, null),
+            dividendYieldPct: data.dividendYield,
             marketCap: cap == null || cap <= 0 ? null : cap * 1e9,
-            loss: fundamentals?.pl == null && (fundamentals?.lpa ?? 0) < 0,
+            loss:
+                pl == null &&
+                !(reading?.withheld(FundamentalKey.pl) ?? false) &&
+                (lpa ?? 0) < 0,
             currency: _currencyOf(asset),
-            without: const {CntTerm.valorSobreEbitda},
-            freshness: _collected(market),
+            origins: origins,
+            without: {if (!answered) CntTerm.valorSobreEbitda},
+            freshness: freshness,
             loading: loading,
           );
     final more = [
-      if (roe != null)
-        CntKeyValue(
-          label: reported ? 'ROE do perfil de mercado' : 'ROE',
-          term: CntTerm.retornoPatrimonio,
-          value: Text(CntFormat.percent(roe, decimals: 1)),
-        ),
+      if (!loading) ...[
+        if (roe != null || (reading != null && !isFii))
+          _rate(FundamentalKey.roePct, CntTerm.retornoPatrimonio, roe),
+        if (answered && !isFii)
+          _rate(
+            FundamentalKey.roicPct,
+            CntTerm.retornoCapital,
+            data.indicator(FundamentalKey.roicPct, null),
+          ),
+      ],
       if (volume != null)
         CntKeyValue(
           label: 'Volume da sessão (un.)',
@@ -167,7 +230,19 @@ class _Cost extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
-      children: [strip, if (more.isNotEmpty) _KeyValueGrid(more)],
+      children: [
+        strip,
+        if (more.isNotEmpty) _KeyValueGrid(more),
+        if (data.indicators.failed)
+          CntLoadFailure(
+            subject: isFii
+                ? 'a ${CntTerm.vacancia.label.toLowerCase()}'
+                : '${CntTerm.valorSobreEbitda.label} e '
+                      '${CntTerm.retornoCapital.label}',
+            size: CntStateSize.inline,
+            onRetry: data.onRetryIndicators,
+          ),
+      ],
     );
   }
 }
@@ -203,14 +278,14 @@ class _Dividends extends StatelessWidget {
               children: [
                 CntDividendLadder(
                   years: years,
-                  yieldPct: data.profile.assessment.dy,
+                  yieldPct: data.dividendYield,
                   costYieldPct: data.marketOnly ? null : asset.yoc12m,
                   unit: profile.isFii || profile.isEtf ? 'cota' : 'ação',
                   currency: _currencyOf(asset),
                   freshness: _collected(market),
-                  loading: data.pending,
+                  loading: data.measuring,
                 ),
-                if (note != null && !data.pending)
+                if (note != null && !data.measuring)
                   Text(
                     note,
                     style: context.cntText.caption.copyWith(
@@ -238,12 +313,12 @@ class _MagicNumber extends StatelessWidget {
           ? const _ProfileFailure('o Magic Number')
           : CntMagicNumber(
               price: data.profile.assessment.price,
-              dividendYield12m: data.profile.assessment.dy,
+              dividendYield12m: data.dividendYield,
               held: data.marketOnly ? null : data.asset.quantity,
               monthsMissing: market == null
                   ? 0
                   : dividendMonthsMissing(market, today: DateTime.now()) ?? 0,
-              loading: data.pending,
+              loading: data.measuring,
             ),
     );
   }
