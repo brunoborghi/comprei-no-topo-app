@@ -6,7 +6,7 @@ Gerencia a carteira de posições, o Raio-X fundamentalista (múltiplos, DRE 5 a
 ## Requirements
 
 ### Requirement: Mestre-Detalhe Responsivo de Ativos
-On Desktop and tablet (`>= 768px`), `Meus Ativos` MUST display the filterable asset list at full available content width, with filters arranged above the list. Selecting an asset MUST open the `SecurityRaioXPane` in a right-side drawer, half the window wide, from `720px` to `960px`. On Mobile (`< 768px`), tapping an asset MUST drill into a full-screen detail view with a back navigation header. A lista MUST mostrar todas as posições do filtro atual, sem paginação. Ticker, saldo e metadados da linha MUST usar a escala tipográfica da identidade, sem tamanhos hardcoded abaixo desse piso.
+Meus Ativos MUST listar todas as posições filtradas sem paginação. A partir de `768px`, filtros acima da lista na largura útil inteira e seleção abre `SecurityRaioXPane` à direita em metade da janela, entre `720px` e `960px`. Abaixo de `768px`, o toque abre o detalhe em tela cheia com cabeçalho e volta. Ticker, saldo e metadados MUST respeitar a escala tipográfica da marca, sem tamanhos fixos abaixo do piso.
 
 #### Scenario: Valuation Graham e Bazin em Dart puro (Domain)
 - GIVEN a security has `lpa > 0` and `vpa > 0`

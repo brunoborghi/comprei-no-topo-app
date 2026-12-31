@@ -3,7 +3,14 @@
 ## MODIFIED Requirements
 
 ### Requirement: Fintech Showcase Login Gate Experience
-The unauthenticated Login Gate SHALL present one responsive scene, graphite in both themes. From `768px` the headline and the access card sit side by side above the brand illustration, which runs from edge to edge of the window; on mobile the scene sits above an access sheet. The access card and the access sheet follow the active theme. The Google Sign-In button with the official Google mark MUST stay visible in the first viewport, without requiring scroll. The gate MUST NOT show a return figure, ticker, axis value, fake equity performance, or a violet wash outside the identity tokens. The gate MAY show one brand illustration of the "bought at the top" story: a price line with the purchase pinned at its peak, the old top as a dashed level named "TOPO", the valley under it hatched, and the five moments of the story named with what the app offers at each. The illustration carries no number and is announced to assistive technology as an illustration.
+A entrada sem sessão MUST usar uma cena grafite nos dois temas. A partir de `768px`, título e cartão ficam lado a lado sobre a ilustração de ponta a ponta. No celular, a cena fica acima da folha. Cartão e folha seguem o tema ativo. O botão Google Sign-In com a marca oficial MUST ficar visível sem rolagem. A tela MUST NOT mostrar rentabilidade, ticker, valores de eixo, patrimônio fictício ou fundo violeta fora dos tokens.
+
+#### Scenario: Ilustração opcional da marca
+- **GIVEN** a entrada sem sessão
+- **WHEN** a ilustração aparece
+- **THEN** a linha marca a compra no pico, o topo anterior é tracejado com o nome "TOPO" e o vale é hachurado
+- **AND** os cinco momentos nomeiam o que o app oferece em cada um
+- **AND** a cena não contém números e é anunciada como ilustração
 
 #### Scenario: Unauthenticated user views Login Gate on mobile or desktop
 - **WHEN** no authenticated session exists

@@ -65,13 +65,13 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Build Flutter Web (Release)
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
-          flutter build web --release \
+          flutter build web --release --no-pub \
             --dart-define=API_BASE_URL="${API_BASE_URL}"
 
       - name: Publish build/web to deploy/web branch (Render Static Site)
