@@ -5,16 +5,19 @@ class _RaioXData {
   const _RaioXData({
     required this.asset,
     required this.profile,
+    required this.indicators,
     required this.checklist,
     required this.transactions,
     required this.report,
     required this.masked,
     required this.marketOnly,
     required this.onRetry,
+    required this.onRetryIndicators,
   });
 
   final PortfolioAssetEntity asset;
   final SecurityProfileState profile;
+  final TickerFundamentalsState indicators;
   final _ChecklistResult? checklist;
 
   /// Só as do ativo.
@@ -25,7 +28,45 @@ class _RaioXData {
   /// Pede o perfil de novo.
   final VoidCallback onRetry;
 
+  /// Pede de novo só os indicadores.
+  final VoidCallback onRetryIndicators;
+
   bool get pending => profile.loading;
+
+  /// Algum indicador ainda pode mudar.
+  bool get measuring => pending || indicators.loading;
+
+  /// A leitura do ativo manda em todos os indicadores dela: o que ela não traz
+  /// ou retém fica nulo. Sem ela, vale [fallback], do perfil ou da carteira.
+  double? indicator(FundamentalKey key, double? fallback) =>
+      switch (indicators.data) {
+        null => fallback,
+        final data when data.withheld(key) => null,
+        final data => data.values[key],
+      };
+
+  double? get dividendYield =>
+      indicator(FundamentalKey.dividendYieldPct, profile.assessment.dy);
+
+  /// Só do que precisa de explicação: o divergente e o retido.
+  CntOrigin? originOf(FundamentalKey key) {
+    final data = indicators.data;
+    if (data == null) return null;
+    if (data.withheld(key)) {
+      return CntOrigin(
+        status: CntOriginStatus.unavailable,
+        collected: data.collectedAt,
+        reason: readingReasonLabel('restricted'),
+      );
+    }
+    if (!data.divergent(key)) return null;
+    return CntOrigin(
+      status: data.stale ? CntOriginStatus.stale : CntOriginStatus.current,
+      source: data.origins[key]?.source,
+      collected: data.collectedAt,
+      reason: 'A conferência interna difere deste valor.',
+    );
+  }
 
   /// O perfil não veio por falha. Sem falha e sem perfil, a fonte não tem o dado.
   bool get failed => profile.failure != null && market == null;
@@ -94,11 +135,14 @@ class _RaioXBodyState extends State<_RaioXBody> {
       child: CntLensFade(
         key: ValueKey(asset.ticker),
         lens: lens ?? CntLens.business,
-        child: _RaioXTabs(
-          data: data,
-          lens: lens,
-          statements: _cvm,
-          onDesiredYield: widget.onDesiredYield,
+        child: fiiInsightScope(
+          ticker: asset.effectiveDisplayProfile.isFii ? asset.ticker : null,
+          child: _RaioXTabs(
+            data: data,
+            lens: lens,
+            statements: _cvm,
+            onDesiredYield: widget.onDesiredYield,
+          ),
         ),
       ),
     );

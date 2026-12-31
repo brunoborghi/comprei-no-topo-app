@@ -247,7 +247,7 @@ void main() {
         await tester.enterText(from, '12022024');
         await tester.pumpAndSettle();
         await click(find.byTooltip('Abrir calendário de De'));
-        expect(find.byType(CalendarDatePicker), findsOneWidget);
+        expect(find.text('fevereiro de 2024'), findsOneWidget);
         await click(find.text('Selecionar'));
         await open('Aplicar filtros');
         expect(api.params.last['from'], '2024-02-12');

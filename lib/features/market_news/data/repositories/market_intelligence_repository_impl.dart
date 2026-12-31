@@ -1,8 +1,10 @@
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:dio/dio.dart';
@@ -108,4 +110,53 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
       await sink.close();
     }
   });
+
+  @override
+  Future<Result<Reading<CvmFinancialsEntity>>> getFinancials(
+    String ticker, {
+    StatementPeriod period = StatementPeriod.annual,
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) =>
+        _remoteDataSource.getFinancials(ticker, period, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<FiiInsight>>> getFiiInsight(
+    String ticker, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getFiiInsight(ticker, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<ScreenerPage>>> searchScreener(
+    ScreenerQuery query, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.searchScreener(query, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<TickerFundamentals>>> getTickerFundamentals(
+    String ticker, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) =>
+        _remoteDataSource.getTickerFundamentals(ticker, cancelToken: token),
+  );
+
+  @override
+  Future<Result<Reading<List<PositionFundamentals>>>> getPortfolioFundamentals(
+    String ownerId, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) =>
+        _remoteDataSource.getPortfolioFundamentals(ownerId, cancelToken: token),
+  );
 }

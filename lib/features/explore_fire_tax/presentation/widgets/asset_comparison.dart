@@ -128,7 +128,7 @@ class _AssetComparisonState extends State<AssetComparison> {
                     SizedBox(
                       width: CntSpace.x6,
                       child: switch (current.term) {
-                        final term? => CntTermHelpButton(term),
+                        final term? => CntTermHelpButton(term, beside: false),
                         null => null,
                       },
                     ),

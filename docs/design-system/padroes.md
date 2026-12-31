@@ -160,6 +160,17 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 4. Nada em laço, a não ser o esqueleto e o indicador de espera.
 5. Com movimento reduzido tudo vira troca direta, e nada de função se perde.
 
+**Exceções da Travessia.** Aprovadas em [direcao-visual.md, seção 6](../../openspec/changes/archive/2026-12-29-travessia-1-motor-e-retrospectiva/direcao-visual.md), da mudança `travessia-1-motor-e-retrospectiva`, e mantidas pela decisão P-04 de `cume-movimento`. Com movimento reduzido, nenhuma anima.
+
+| Exceção | Foge de | Onde |
+|---|---|---|
+| O ponto de hoje da Linha solta uma onda em laço | Princípio 4 | `CntJourneyChart` |
+| O halo do ponto de hoje da escada da renda pulsa em laço | Princípio 4 | `CntIncomeStairs` |
+| Ao trocar de aba, o conteúdo sobe `x3` e esmaece, em `slow` | "Conteúdo troca direto" (5.2) | `journey_content.dart` |
+| Na Linha, os alfinetes caem em sequência, uma vez | "Sem escalonamento" (5.2). Só os alfinetes: as linhas aparecem juntas | `CntJourneyTimeline` |
+
+Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
+
 ### 5.2 Coreografia
 
 | Situação | Movimento | Duração e curva |
@@ -172,6 +183,7 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | Abrir painel lateral | Desliza da direita, véu esmaece | `slow`, `enter`. Sai em `base`, `exit` |
 | Abrir folha inferior | Sobe. Acompanha o dedo ao arrastar | `slow`, `enter` |
 | Abrir diálogo | Esmaece e cresce de 0,96 | `base`, `enter` |
+| Passar de mês no calendário | A grade desliza de lado e acompanha o dedo ao arrastar | `base`, `standard` |
 | Abrir sanfona | Altura e opacidade | `base`, `standard` |
 | Recolher a barra lateral | Largura. Rótulos esmaecem antes de a largura fechar | `slow`, `standard` |
 | Trocar de seção no menu | Barra do item ativo desliza. A página troca direto | `base` |
@@ -180,7 +192,7 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | Gráfico monta | Revelação única | `deliberate`, `enter` |
 | Barra de progresso | Cresce do zero na montagem | `deliberate` |
 | Lista carrega | Sem escalonamento. As linhas aparecem juntas |
-| Página pushed (Raio-X no celular) | Transição padrão da plataforma, por `CntPageRoute` |
+| Página pushed (Raio-X no celular) | Transição padrão da plataforma, por `CntPageRoute`. Solta no meio do gesto de voltar do iPhone, segue o tempo da plataforma. Com movimento reduzido, vai direto para o lugar |
 | Momento de destaque | Onda única do ponto de chegada | `ripple` |
 
 Entre páginas do menu não há transição: a troca é imediata, como hoje, e o esqueleto cobre a espera.
@@ -257,7 +269,7 @@ O roteiro `test/widgetbook/phase2_capture.dart`, que grava numa pasta arquivada,
 |---|---|---|
 | `tool/design/palette_check.dart` | Contraste de texto e de marca, distância entre cores de dados com simulação de daltonismo, texto sobre cada passo das escalas | 1 |
 | `tool/design/literals_check.cjs` | Fora de `lib/core/theme`, não entra novo `fontSize:`, `Radius.circular(`, `Duration(milliseconds:`, `Color(0x`, `EdgeInsets` nem `SizedBox` com número fora da escala, `Icon(` com `size:` numérico, `withValues(alpha:` | 1 |
-| `tool/design/material_check.cjs` | Em `lib/features`, não entra novo `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `TextFormField`, `PopupMenuButton`, `ExpansionTile`, `LinearProgressIndicator`, `Divider`, `showDialog`, `showModalBottomSheet`, `Tooltip`, `ListTile`. Em todo o `lib`, não entra novo `MaterialPageRoute`: use `CntPageRoute` | 3 |
+| `tool/design/material_check.cjs` | Em `lib/features`, não entra novo `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `TextFormField`, `PopupMenuButton`, `ExpansionTile`, `LinearProgressIndicator`, `Divider`, `showDialog`, `showModalBottomSheet`, `Tooltip`, `ListTile`. Em todo o `lib`, não entra novo `MaterialPageRoute`: use `CntPageRoute`. Nem `DatePickerDialog`, `showDatePicker`, `CalendarDatePicker` e `showDateRangePicker`: use `showCntCalendar` | 3 |
 | `tool/design/publish_tokens.dart` | `design-tokens.json` igual ao tema | 1 |
 | `tool/design/catalog_check.cjs` | Todo `Cnt*` público de `lib/core/widgets` tem história e imagem de referência | 2 |
 

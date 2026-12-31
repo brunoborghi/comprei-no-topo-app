@@ -216,12 +216,16 @@
     "features/market_news/data/datasources/market_remote_datasource.dart": [
       "/api/market/catalog",
       "/api/market/events",
+      "/api/market/fii/{}",
       "/api/market/financials/{}",
+      "/api/market/fundamentals/{}",
       "/api/market/investor-flow",
       "/api/market/profile/{}",
       "/api/market/quotes",
+      "/api/market/screener",
       "/api/market/search",
-      "/api/market/treasury"
+      "/api/market/treasury",
+      "/api/v1/portfolio/fundamentals"
     ],
     "features/market_news/data/repositories/live_market_repository_impl.dart": [
       "/api/market/calendar",
@@ -254,6 +258,9 @@
     ],
     "features/portfolio/data/datasources/portfolio_operations.dart": [
       "/api/v1/portfolio/operations/{}"
+    ],
+    "features/risk_cerrado/data/repositories/portfolio_exposure_repository_impl.dart": [
+      "/api/v1/portfolio/exposure"
     ]
   },
   "app": {
@@ -287,13 +294,13 @@
     "POST /api/ai/market-briefing": "071f869431b7b7904dcb0d573cf9600a0f916272f0d99e673a418ef22e1a9c1b",
     "POST /api/ai/analyze-import": "a3e5a75337d1bd14fcb8b21574dc8fd3bb434a6851fc716f668a9172d5aeed39",
     "GET /api/v1/market/fundamentals/{ticker}": "25259ae059fefc1c289d8c6fcd8b91d1693671eed986ee4ef7a69e259c9672a7",
-    "GET /api/v1/market/financials/{ticker}": "3df818ddf1c7fd3bcf2f0d3ab5bb3bfd83ff1aeff72f0ba4125a234e3ddb49d4",
-    "GET /api/v1/market/fii/{ticker}": "0fd2440de1335002a0cbed3cebe9b89f8a9901c38f3681c4b1621018f313adbe",
-    "GET /api/v1/market/screener": "337e32a1a5ec37bc7cb36873ae150d27288c8de003c0c97b5e6bc1fe7d290137",
+    "GET /api/v1/market/financials/{ticker}": "184576724ec91aa61c6c5f057a9555d01f03f89fa1e5061b998cadb0656aff19",
+    "GET /api/v1/market/fii/{ticker}": "7b3e86475bb1725cda8e5655aa383971ebddc20e776f69a15f2b831ba5af69e5",
+    "GET /api/v1/market/screener": "095b4e4cf98d1bc82732c9a3443076b5b8deb85b77d8aec7d016fdd8bae5f6e4",
     "GET /api/v1/portfolio/fundamentals": "a660282bc45f189beb3f3877fa68b605c1cd9d92be0265e64fe8bebd6d16f868",
     "GET /api/v1/portfolio/income-evidence": "8c731e741149d9df126fa18bcd9cbdae13df8699d41d6061b5d80b81a413b9e9",
     "GET /api/v1/portfolio/benchmarks": "0b8ccabba1cba1103d6702c66933dc901c46b6f4b70a970078c0c11573813cce",
-    "GET /api/v1/portfolio/exposure": "f4c7cb8bc8029b6ac55a404d373589f9dad0e6950e98186b54fbd4e465018c2d",
+    "GET /api/v1/portfolio/exposure": "874942957b5dd0ac2f1774391e3d16eb5158cc3a467ff881909722ad7ab0ff9c",
     "GET /api/v1/portfolio/summary": "3fe4628acca726a1ede0dca9df70db8f9e9968c0ccfdedc0b5605251fc92e53e",
     "GET /api/v1/portfolio/wealth-daily": "ed1ee4fae2a525c1bd047ed735dbb67729effe71c99ce9bddf0d4e69a1c54f7a",
     "GET /api/v1/portfolio/positions": "686c3ffbbef747b008b90a663064d95023bfe59477fb7893cff50608bd8c040a",
@@ -352,8 +359,8 @@
     "FundamentalsComparison": "d2b976116bd9cbc332437fde8345702bbf02a7edcee787393044843f7a792c41",
     "IndicatorComparison": "165f643c5696b464ebe0d846488ab7194796fbaea3300244301814ad107e4428",
     "ReadingUnavailable": "72ca5612768ce0600517b59f307d087cb42df07cd45675eefc06bed89fe2879c",
-    "ScreenerItem": "84bedefa7fe87b0aa266f4431ce292c7f36cb9f2be61631d619396954abdf7a2",
-    "ScreenerReading": "b85559de8aa0cb5beebbfbcc68dadaa01f8d67631f0ab926e035e694a3526599",
+    "ScreenerItem": "2637427ff579bb188c7637f1c9a8ba0e80acb30d8dcbfc7d7e068d081fdc6e13",
+    "ScreenerReading": "a13b6733f64edaed01e8924dd07563ffff627f5bbb7d369ebc349d69df089405",
     "ScreenerRefusal": "ca50a8345acf70fe5d315efdffe476ed05a58f04e9a4a502001262055cc023d5",
     "SharedMarketSnapshot": "8d01179e5a7af3b42312bcf1f3acec2cb8ae1c3cab2d24e0a8402506e2d758b9",
     "SystemStatusResponse": "2f09bde7067e56c43632879ab3b562757ab2e0a443cfdbb4159ed937f55e5287",
@@ -364,7 +371,7 @@
     "StatementMonth": "9d341e34d10bd96bb2beb47358fd19a2f8feb41937ce30605640410ce49edb3d",
     "StatementRow": "394ba3f647a4957b6cdc78aa82da775425d1f84fc0426106357c4c218a736af4",
     "StatementQuote": "e31a5da2ce555ebf5d29764e2bf32e55307799cd0f61d78a9abfaaa7a12de4e7",
-    "StatementIssue": "67b99a5b550525c0db362ea22f5007c677df4e5a1eaf1e8c7019d5d438e5b03b",
+    "StatementIssue": "e3e600eac3dbe239916f75e1048c119a2f256298654aef3d3a1c37501691d9b9",
     "StatementSwap": "a8f38d7a301e4f1f4a7e8d9f58bcbad663aa68df65a978f1c3cb42b9df7e2f6c",
     "StatementImportResult": "ab0c752f0b3e330174b7276dcdd508d978a2dc32d3cdfd1740f62cf71bf46a0f",
     "StatementRevertResult": "22c9a9ee53e1549baa8d0adb4819b92450c4da72f0fc3888b138a4936e50f992",

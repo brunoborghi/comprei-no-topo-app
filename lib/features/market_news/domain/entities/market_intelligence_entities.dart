@@ -637,6 +637,7 @@ final class CvmRatiosEntity extends Equatable {
   const CvmRatiosEntity({
     this.fiscalYear,
     this.reasons = const {},
+    this.asOf,
     this.roePct,
     this.roicPct,
     this.netMarginPct,
@@ -650,6 +651,9 @@ final class CvmRatiosEntity extends Equatable {
   final double? roePct;
   final int? fiscalYear;
   final Map<String, String> reasons;
+
+  /// Fim do período dos indicadores.
+  final DateTime? asOf;
   final double? roicPct;
   final double? netMarginPct;
   final double? ebitdaMarginPct;
@@ -664,6 +668,7 @@ final class CvmRatiosEntity extends Equatable {
     roicPct,
     fiscalYear,
     reasons,
+    asOf,
     netMarginPct,
     ebitdaMarginPct,
     netDebtToEbitda,
@@ -683,6 +688,10 @@ final class CvmIncomeRowEntity extends Equatable {
     this.ebitBn,
     this.netIncomeBn,
     this.netMarginPct,
+    this.epsBrl,
+    this.endDate,
+    this.filingDate,
+    this.consolidation,
   });
 
   final int year;
@@ -696,6 +705,16 @@ final class CvmIncomeRowEntity extends Equatable {
   final double? netIncomeBn;
   final double? netMarginPct;
 
+  /// Lucro por ação, em reais por ação.
+  final double? epsBrl;
+
+  /// Fim do período. Identifica a linha no trimestral, em que o ano se repete.
+  final DateTime? endDate;
+  final DateTime? filingDate;
+
+  /// `consolidated` ou `individual`.
+  final String? consolidation;
+
   @override
   List<Object?> get props => [
     year,
@@ -706,6 +725,10 @@ final class CvmIncomeRowEntity extends Equatable {
     ebitBn,
     netIncomeBn,
     netMarginPct,
+    epsBrl,
+    endDate,
+    filingDate,
+    consolidation,
   ];
 }
 
@@ -717,6 +740,9 @@ final class CvmBalanceRowEntity extends Equatable {
     required this.grossDebtBn,
     required this.netDebtBn,
     required this.equityBn,
+    this.endDate,
+    this.filingDate,
+    this.consolidation,
   });
 
   final int year;
@@ -726,6 +752,13 @@ final class CvmBalanceRowEntity extends Equatable {
   final double? netDebtBn;
   final double? equityBn;
 
+  /// Fim do período. Identifica a linha no trimestral, em que o ano se repete.
+  final DateTime? endDate;
+  final DateTime? filingDate;
+
+  /// `consolidated` ou `individual`.
+  final String? consolidation;
+
   @override
   List<Object?> get props => [
     year,
@@ -734,6 +767,9 @@ final class CvmBalanceRowEntity extends Equatable {
     grossDebtBn,
     netDebtBn,
     equityBn,
+    endDate,
+    filingDate,
+    consolidation,
   ];
 }
 
@@ -744,6 +780,9 @@ final class CvmCashFlowRowEntity extends Equatable {
     this.investingCfBn,
     this.financingCfBn,
     this.freeCashFlowBn,
+    this.endDate,
+    this.filingDate,
+    this.consolidation,
   });
 
   final int year;
@@ -754,6 +793,13 @@ final class CvmCashFlowRowEntity extends Equatable {
   final double? financingCfBn;
   final double? freeCashFlowBn;
 
+  /// Fim do período. Identifica a linha no trimestral, em que o ano se repete.
+  final DateTime? endDate;
+  final DateTime? filingDate;
+
+  /// `consolidated` ou `individual`.
+  final String? consolidation;
+
   @override
   List<Object?> get props => [
     year,
@@ -761,6 +807,9 @@ final class CvmCashFlowRowEntity extends Equatable {
     investingCfBn,
     financingCfBn,
     freeCashFlowBn,
+    endDate,
+    filingDate,
+    consolidation,
   ];
 }
 
@@ -795,6 +844,10 @@ final class CvmFinancialsEntity extends Equatable {
     required this.balances,
     required this.cashFlows,
     required this.documents,
+    this.method,
+    this.period,
+    this.fetchedAt,
+    this.referenceDate,
   });
 
   final String ticker;
@@ -808,6 +861,16 @@ final class CvmFinancialsEntity extends Equatable {
   final List<CvmCashFlowRowEntity> cashFlows;
   final List<CvmDocumentItemEntity> documents;
 
+  /// Como a API montou a série, no texto dela.
+  final String? method;
+
+  /// `annual` ou `quarterly`. Nulo na resposta antiga.
+  final String? period;
+  final DateTime? fetchedAt;
+
+  /// Fim do período mais recente.
+  final DateTime? referenceDate;
+
   @override
   List<Object?> get props => [
     ticker,
@@ -820,5 +883,9 @@ final class CvmFinancialsEntity extends Equatable {
     balances,
     cashFlows,
     documents,
+    method,
+    period,
+    fetchedAt,
+    referenceDate,
   ];
 }

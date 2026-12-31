@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
@@ -15,10 +16,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
@@ -27,7 +26,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
-import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_listings.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
@@ -35,7 +33,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/asset_comparison.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_filters.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/opening_line.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -50,7 +47,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'explore_page_screener.dart';
-part 'explore_page_funds.dart';
 part 'explore_page_catalog_field.dart';
 part 'explore_page_comparison.dart';
 part 'explore_page_comparison_cards.dart';
@@ -118,7 +114,7 @@ class _ExploreView extends StatefulWidget {
   State<_ExploreView> createState() => _ExploreViewState();
 }
 
-class _ExploreViewState extends VisibleFilterState<_ExploreView> {
+class _ExploreViewState extends State<_ExploreView> {
   void _updateView(VoidCallback update) {
     if (mounted) setState(update);
   }
@@ -131,9 +127,6 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
 
   _ExploreSubTab _tab = _ExploreSubTab.buscador;
   AlertRuleType _alertRuleType = AlertRuleType.belowPrice;
-  String _fiiSegmentFilter = 'Todos';
-  MarketColumn _sort = MarketColumn.dy;
-  bool _sortAsc = false;
 
   final _alertTickerFocus = FocusNode();
   final _alertPriceFocus = FocusNode();
@@ -149,18 +142,62 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
   }
 
   String? _pendingAlert;
-  String _fundQuery = '';
   final _fundSearch = TextEditingController();
   final _scroll = ScrollController();
   final _offsets = <_ExploreSubTab, double>{};
-  @override
-  bool get filterVisible => screenVisible && _tab == _ExploreSubTab.fiis;
+
+  /// A busca com que a tela abriu, até a primeira consulta.
+  String? _openingQuery;
+
+  /// O que a aba mostra, na primeira visita a ela.
+  void _load(_ExploreSubTab tab) {
+    final catalog = context.read<ExploreCatalogBloc>();
+    final size = readPageSize(context);
+    switch (tab) {
+      case _ExploreSubTab.buscador:
+        final text = _openingQuery;
+        _openingQuery = null;
+        if (text != null) {
+          catalog.add(
+            CatalogRequested(criteria: _everywhere(text), pageSize: size),
+          );
+        } else if (catalog.state.search.status == ExploreStatus.idle) {
+          catalog.add(CatalogRequested(pageSize: size));
+        } else if (_searchCtrl.text.isEmpty) {
+          _searchCtrl.text = catalog.state.search.criteria.query;
+        }
+      case _ExploreSubTab.fiis:
+        if (catalog.state.funds.status == ExploreStatus.idle) {
+          catalog.add(CatalogRequested(funds: true, pageSize: size));
+        }
+      case _ExploreSubTab.comparador:
+        catalog.add(const PoolRequested());
+      case _ExploreSubTab.alertas:
+        catalog.add(const PoolRequested());
+        _loadRanges();
+    }
+  }
+
+  /// Um código pode ser de qualquer classe: a busca é em todas.
+  ExploreCriteria _everywhere(String text) =>
+      ExploreCriteria(assetClass: null, query: text);
+
+  /// A faixa de 52 semanas dos ativos com alerta.
+  void _loadRanges() {
+    if (_tab != _ExploreSubTab.alertas) return;
+    context.read<ExploreCatalogBloc>().add(
+      ProfilesRequested([
+        for (final alert in context.read<PriceAlertsBloc>().state.alerts)
+          alert.ticker,
+      ]),
+    );
+  }
 
   void _switchTab(_ExploreSubTab next) {
     FocusScope.of(context).unfocus();
     if (_scroll.hasClients) _offsets[_tab] = _scroll.offset;
     setState(() => _tab = next);
-    visibilityChanged();
+    _load(next);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients || _tab != next) return;
       _scroll.jumpTo(
@@ -201,9 +238,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           name: s.name,
           assetClass: s.assetClass,
           sector: s.sector,
-          currency: s.assetClass == AssetClass.stocksEua
-              ? CurrencyCode.usd
-              : CurrencyCode.brl,
+          currency: s.inDollar ? CurrencyCode.usd : CurrencyCode.brl,
           quantity: 0,
           avgPrice: 0,
           currentPrice: s.metric(ScreenerMetric.price) ?? 0,
@@ -293,13 +328,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           _alertTickerCtrl.text = ticker;
         } else if (_tab == _ExploreSubTab.buscador) {
           _searchCtrl.text = ticker;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _searchCtrl.text == ticker) {
-              context.read<ExploreCatalogBloc>().add(
-                CatalogRequested(query: ticker),
-              );
-            }
-          });
+          _openingQuery = ticker;
         }
       }
     }
@@ -310,12 +339,9 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
       setState(apply);
     }
 
-    if (_tab == _ExploreSubTab.fiis) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        context.read<ExploreCatalogBloc>().add(FundsRequested());
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load(_tab);
+    });
 
     if (ticker != null &&
         ticker.isNotEmpty &&
@@ -344,15 +370,10 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     super.dispose();
   }
 
-  void _toggleSort(MarketColumn column) => setState(() {
-    _sortAsc = _sort == column ? !_sortAsc : column.startsAscending;
-    _sort = column;
-  });
-
   /// O que o catálogo carregado não tem, uma nova busca pode trazer.
   void _searchCatalog(String text) {
     _searchCtrl.text = text;
-    context.read<ExploreCatalogBloc>().add(CatalogRequested(query: text));
+    _openingQuery = text;
     _switchTab(_ExploreSubTab.buscador);
   }
 
@@ -360,10 +381,12 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
   void _retry() {
     final catalog = context.read<ExploreCatalogBloc>();
     switch (_tab) {
-      case _ExploreSubTab.buscador || _ExploreSubTab.comparador:
+      case _ExploreSubTab.buscador:
         catalog.add(const CatalogRequested());
       case _ExploreSubTab.fiis:
-        catalog.add(const FundsRequested());
+        catalog.add(const CatalogRequested(funds: true));
+      case _ExploreSubTab.comparador:
+        catalog.add(const PoolRequested(reload: true));
       case _ExploreSubTab.alertas:
         _reloadAlerts();
     }
@@ -418,12 +441,19 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        kept(
-          _ExploreSubTab.buscador,
-          _buildScreenerTab(context, state, tickers),
-        ),
-        if (_tab == _ExploreSubTab.fiis || state.fiiItems.isNotEmpty)
-          kept(_ExploreSubTab.fiis, _buildFiisTab(context, state, tickers)),
+        if (_tab == _ExploreSubTab.buscador ||
+            state.search.status != ExploreStatus.idle)
+          kept(_ExploreSubTab.buscador, _buildList(state.search, tickers)),
+        if (_tab == _ExploreSubTab.fiis ||
+            state.funds.status != ExploreStatus.idle)
+          kept(
+            _ExploreSubTab.fiis,
+            CntSectionCard(
+              embedded: true,
+              title: 'Fundos imobiliários (FIIs)',
+              child: _buildList(state.funds, tickers, funds: true),
+            ),
+          ),
         if (_tab == _ExploreSubTab.comparador)
           _ComparisonTab(
             state: state,
@@ -468,8 +498,16 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           listenWhen: (prev, next) =>
               prev.errorMessage != next.errorMessage ||
               prev.alerts != next.alerts,
-          listener: (_, next) => _traceAlertError(next),
-          child: BlocBuilder<ExploreCatalogBloc, ExploreState>(builder: _page),
+          listener: (_, next) {
+            _traceAlertError(next);
+            _loadRanges();
+          },
+          child: BlocConsumer<ExploreCatalogBloc, ExploreState>(
+            listenWhen: (prev, next) =>
+                !identical(prev.allCatalogItems, next.allCatalogItems),
+            listener: (_, _) => _loadRanges(),
+            builder: _page,
+          ),
         ),
       );
 }

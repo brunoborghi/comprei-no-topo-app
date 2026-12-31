@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/entities/reference_securities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
@@ -49,28 +48,33 @@ Future<void> openPortfolioPosition(
   );
 }
 
-PortfolioAssetEntity marketReferenceAsset(String ticker, {double? price}) {
-  final catalogMatch = referenceSecurities
-      .where((s) => s.ticker.toUpperCase() == ticker.toUpperCase())
-      .firstOrNull;
+/// Um ativo fora da carteira, para o Raio-X. O nome, a classe e os números
+/// chegam do perfil da API que ele carrega. Quem já os tem, do catálogo ou do
+/// buscador, informa aqui. Sem preço, a cotação fica em zero e aparece como "—".
+PortfolioAssetEntity marketReferenceAsset(
+  String ticker, {
+  double? price,
+  String? name,
+  AssetClass? assetClass,
+  String? sector,
+}) {
   final now = DateTime.now().toUtc();
-  final isUsd = catalogMatch?.assetClass == AssetClass.stocksEua;
+  final isUsd = assetClass == AssetClass.stocksEua;
   return PortfolioAssetEntity(
     id: 'explore_$ticker',
     ownerId: 'explore',
     ticker: ticker,
-    name: catalogMatch?.name ?? ticker,
-    assetClass: catalogMatch?.assetClass ?? AssetClass.acoesBr,
-    sector: catalogMatch?.sector ?? 'Mercado',
+    name: name ?? ticker,
+    assetClass: assetClass ?? AssetClass.acoesBr,
+    sector: sector ?? 'Mercado',
     currency: isUsd ? CurrencyCode.usd : CurrencyCode.brl,
     quantity: 0,
     avgPrice: 0,
-    currentPrice: price ?? catalogMatch?.price ?? 0,
+    currentPrice: price ?? 0,
     fxRate: isUsd ? 0 : 1.0,
     balanceBrl: 0,
     investedBrl: 0,
     weightPct: 0,
-    dy12m: catalogMatch?.dyPct,
     createdAt: now,
     updatedAt: now,
   );

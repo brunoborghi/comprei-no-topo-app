@@ -210,7 +210,7 @@ extension _Details on _DividendsLedgerViewState {
         .any((row) => row.id == tx.id);
     showCntRightDrawer<void>(
       context: context,
-      title: tx.type.label,
+      title: tx.label,
       subtitle: [
         if (ticker != null && ticker.isNotEmpty) ticker,
         CntFormat.dateBr(tx.date),

@@ -25,7 +25,6 @@ import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_pr
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
@@ -34,6 +33,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/qu
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
@@ -42,7 +42,9 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/portfolio_exposure_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -220,10 +222,6 @@ abstract class RegisterModule {
       const FireProjectionService();
 
   @lazySingleton
-  ExploreCatalogService provideExploreCatalogService() =>
-      const ExploreCatalogService();
-
-  @lazySingleton
   ImportPresetRegistry provideImportPresetRegistry() =>
       const ImportPresetRegistry();
 
@@ -235,4 +233,35 @@ abstract class RegisterModule {
   @lazySingleton
   PortfolioExportService providePortfolioExportService() =>
       const PortfolioExportService();
+
+  // Leituras de fundamentos da mudança brapi-fundamentos.
+  @lazySingleton
+  LoadFinancials provideLoadFinancials(
+    MarketIntelligenceRepository repository,
+  ) => LoadFinancials(repository);
+
+  @lazySingleton
+  LoadFiiInsight provideLoadFiiInsight(
+    MarketIntelligenceRepository repository,
+  ) => LoadFiiInsight(repository);
+
+  @lazySingleton
+  SearchScreener provideSearchScreener(
+    MarketIntelligenceRepository repository,
+  ) => SearchScreener(repository);
+
+  @lazySingleton
+  LoadTickerFundamentals provideLoadTickerFundamentals(
+    MarketIntelligenceRepository repository,
+  ) => LoadTickerFundamentals(repository);
+
+  @lazySingleton
+  LoadPortfolioFundamentals provideLoadPortfolioFundamentals(
+    MarketIntelligenceRepository repository,
+  ) => LoadPortfolioFundamentals(repository);
+
+  @lazySingleton
+  LoadPortfolioExposure provideLoadPortfolioExposure(
+    PortfolioExposureRepository repository,
+  ) => LoadPortfolioExposure(repository);
 }

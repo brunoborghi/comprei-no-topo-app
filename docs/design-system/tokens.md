@@ -70,7 +70,7 @@ Campos novos marcados com **N**. Campos removidos no fim.
 | `canvas` | `#0E0E12` | `#F5F5F8` | Fundo da página e do cabeçalho |
 | `surface` | `#131318` | `#FFFFFF` | Faixa agrupadora |
 | `card` | `#19191E` | `#FFFFFF` | Card e seção |
-| `elevated` | `#212127` | `#F0F0F3` | Card interno, trilho, linha em hover |
+| `elevated` | `#212127` | `#F0F0F3` | Card interno, trilho de barra, linha em hover |
 | `overlay` **N** | `#28282F` | `#FFFFFF` | Camada flutuante |
 | `scrim` **N** | preto 55% | tinta 28% | Véu atrás de camada |
 | `textPrimary` | `#F1F1F4` | `#1A1A21` | Valor e título |
@@ -81,9 +81,9 @@ Campos novos marcados com **N**. Campos removidos no fim.
 | `borderFaint` **N** | branco 7% | tinta 8% | Divisor interno, grade |
 | `borderSubtle` | branco 12% | tinta 14% | Contorno de card |
 | `borderStrong` | branco 22% | tinta 26% | Contorno de campo e camada |
-| `borderControl` **N** | branco 34% | tinta 48% | Controle que precisa de 3:1 |
+| `borderControl` **N** | branco 34% | tinta 48% | Controle que precisa de 3:1, trilho do deslizante, contorno da barra de progresso |
 | `hover` **N** | branco 5% | tinta 4% | Véu de hover em linha e item |
-| `pressed` **N** | branco 9% | tinta 8% | Véu de pressão |
+| `pressed` **N** | branco 9% | tinta 8% | Véu de pressão, fundo do selo e do contador neutros |
 
 "Tinta" é `#1A1A21`. O `chrome` claro mudou de `#EFF0F4` para `#E7E7EC` (passo 4) para se separar do `canvas` sem depender só de borda.
 
@@ -360,8 +360,8 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 |---|---|---|
 | `instant` | 90 | Hover, troca de cor |
 | `fast` | 140 | Pressão, chip, foco, interruptor |
-| `base` | 220 | Indicador de aba, menu, tooltip, sanfona, cada algarismo que rola (com `digitStep`, 20 ms entre eles) |
-| `slow` | 320 | Painel lateral, folha inferior, diálogo, largura da barra lateral |
+| `base` | 220 | Indicador de aba, menu, tooltip, diálogo, sanfona, cada algarismo que rola (com `digitStep`, 20 ms entre eles) |
+| `slow` | 320 | Painel lateral, folha inferior, largura da barra lateral |
 | `deliberate` | 480 | Entrada de gráfico e de barra de progresso |
 | `ripple` | 600 | Onda única do ponto de chegada num novo topo |
 | `story` | 2600 | Revelação completa de `CntPinChart` |
@@ -370,8 +370,8 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 | Curva | Valor | Uso |
 |---|---|---|
 | `standard` | `Cubic(0.2, 0, 0.38, 0.9)` | Movimento dentro da tela |
-| `enter` | `Cubic(0, 0, 0.38, 0.9)` | O que entra |
-| `exit` | `Cubic(0.2, 0, 1, 0.9)` | O que sai |
+| `enter` | `Cubic(0, 0, 0.38, 0.9)` | O que entra, inclusive a opacidade |
+| `exit` | `Cubic(0.2, 0, 1, 0.9)` | O que sai, inclusive o realce do número e a onda ao se apagarem |
 | `expressive` | `Cubic(0.4, 0.14, 0.3, 1)` | Momentos de destaque e número rolando |
 
 Migração das durações em uso: 140 → `fast`. 160, 180, 200, 220 e 260 → `base`. 280 → `slow`. 420 → `deliberate`. 1200 (marca) fica como está: é a animação do logotipo. 4800 (esqueleto) → `skeleton`. A barra do topo mantém o ciclo próprio de 1500. 300, 350 e 380 são espera de digitação e de tooltip e viram `CntMotion.debounce` (300) e `CntMotion.tooltipWait` (380). A busca de ativos do Mercado fica fora: `market_search_bloc` espera 350 ms antes de consultar a rede.

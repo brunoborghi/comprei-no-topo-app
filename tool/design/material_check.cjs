@@ -22,6 +22,11 @@ const controls = [
 /// reduzido do app. Vale em todo o `lib`, e não só nas telas.
 const routes = ['MaterialPageRoute'];
 
+/// Seletor de data: fora de `showCntCalendar`, o movimento e as medidas não são
+/// do sistema. Vale em todo o `lib`.
+const calendars = ['DatePickerDialog', 'showDatePicker', 'CalendarDatePicker', 'showDateRangePicker'];
+const everywhere = [...routes, ...calendars];
+
 /// Apaga comentários e textos: nome citado não é uso.
 const clean = source => source.replace(
   /'''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\/.*|\/\*[\s\S]*?\*\//g, ' ');
@@ -47,7 +52,7 @@ const sum = entry => Object.values(entry || {}).reduce((a, b) => a + b, 0);
 /// Diferenças entre o inventário e o código, nos dois sentidos.
 function compare(found, known) {
   const added = [], removed = [];
-  for (const name of [...controls, ...routes]) {
+  for (const name of [...controls, ...everywhere]) {
     const now = found[name] || {}, before = known[name] || {};
     for (const file of new Set([...Object.keys(now), ...Object.keys(before)])) {
       const a = now[file] || 0, b = before[file] || 0;
@@ -68,6 +73,8 @@ assert.deepEqual(example('PopupMenuButton<Map<String, int>>(a); showDialog<void>
 assert.deepEqual(example('DividerThemeData(); TextButtonTheme(); TextButton? button;'), {});
 assert.deepEqual(scan([['a.dart', 'push(MaterialPageRoute<void>(b)); class R<T> extends MaterialPageRoute<T> {}']], routes),
   {MaterialPageRoute: {'a.dart': 1}});
+assert.deepEqual(scan([['a.dart', 'showDatePicker(context: c); showDateRangePicker<void>(c); CalendarDatePicker(d); DatePickerDialog(e); DatePickerThemeData()']], calendars),
+  {DatePickerDialog: {'a.dart': 1}, showDatePicker: {'a.dart': 1}, CalendarDatePicker: {'a.dart': 1}, showDateRangePicker: {'a.dart': 1}});
 assert.deepEqual(compare({Divider: {a: 2, b: 1}}, {Divider: {a: 1, c: 1}}),
   {added: ['Divider | a: 1 → 2', 'Divider | b: 0 → 1'], removed: ['Divider | c: 1 → 0']});
 
@@ -75,13 +82,13 @@ const read = folders => folders.flatMap(folder => fs.readdirSync(path.join(root,
     .map(file => `${folder}/${file.replaceAll('\\', '/')}`))
   .filter(file => file.endsWith('.dart') && !/\.(?:g|freezed|config)\.dart$/.test(file))
   .sort().map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]);
-const found = {...scan(read(['lib/app', 'lib/features', 'lib/widgetbook'])), ...scan(read(['lib']), routes)};
+const found = {...scan(read(['lib/app', 'lib/features', 'lib/widgetbook'])), ...scan(read(['lib']), everywhere)};
 const known = fs.existsSync(baseline) ? JSON.parse(fs.readFileSync(baseline, 'utf8')) : {};
 const {added, removed} = compare(found, known);
 
 if (process.argv.includes('--update')) {
   // Mover código entre arquivos é permitido. Aumentar o total de um controle, não.
-  for (const name of [...controls, ...routes]) {
+  for (const name of [...controls, ...everywhere]) {
     if (known[name] && sum(found[name]) > sum(known[name])) {
       console.error(`${name}: o total subiria de ${sum(known[name])} para ${sum(found[name])}.\n` +
         added.filter(line => line.startsWith(name + ' ')).join('\n'));
@@ -94,4 +101,4 @@ if (process.argv.includes('--update')) {
   if (removed.length) console.error('O inventário diminuiu. Rode node tool/design/material_check.cjs --update:\n' + removed.join('\n'));
   process.exit(1);
 }
-console.log('Controles do Material nas telas, na moldura e no catálogo: ' + [...controls, ...routes].map(name => `${name} ${sum(found[name])}`).join(', '));
+console.log('Controles do Material nas telas, na moldura e no catálogo: ' + [...controls, ...everywhere].map(name => `${name} ${sum(found[name])}`).join(', '));

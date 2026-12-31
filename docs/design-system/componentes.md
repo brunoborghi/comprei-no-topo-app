@@ -33,12 +33,15 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | Do conteúdo à borda do realce, dos quatro lados | `x2` (8) |
 | Da seta ao texto vizinho | `x2` (8) |
 | Da seta à borda do realce | `x3` (12) |
+| Do realce do nome de coluna, ou da ajuda depois de um rótulo, ao texto vizinho | `x2` (8) |
 | Setas numa linha | Uma |
 
 - **Sangria.** O alvo sem preenchimento próprio usa `bleed` em `CntPressable`: o véu, a pressão e o anel de foco passam da caixa do alvo. O layout, a área de toque e o alinhamento do texto não mudam. Linha, sanfona e card plano usam `x3`. Indicador e texto solto usam `x2`.
 - **Limite.** A sangria para na borda do card e no recorte da rolagem. Onde o espaço é menor que ela, ocupa o que houver. Uma faixa que rola precisa de preenchimento próprio nas pontas.
 - **Na vertical** o realce tem a altura do alvo e não encobre o vizinho. O alvo baixo cresce: `x2` acima e abaixo da linha do texto, com a altura de `CntSize` ou da densidade como mínimo. Não há sangria vertical sobre a linha vizinha.
 - **O que se mede.** Do limite do realce à caixa da fonte, ou ao desenho do ícone. A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda.
+- **Nome de coluna.** Em `CntSortHeading` sem ajuda, o realce passa do texto só do lado alinhado aos dados. Do outro, os 8 ficam dentro da coluna, e ele não chega à coluna vizinha.
+- **Ajuda depois de um rótulo.** `CntTermHelpButton` fica a 8 do rótulo. No cabeçalho de coluna usa `beside: false`: a coluna tem largura fixa, e o realce encosta no próprio nome.
 - **Seta do hover.** `CntDataRow` reserva o lugar da seta (`CntDataRow.arrowWidth`), e só a opacidade muda. O cabeçalho das colunas usa `arrow: true` para acompanhar. A linha com seta ou sinal próprio usa `arrow: false`.
 
 `test/widgetbook/respiro_test.dart` mede a regra com o ponteiro em cada alvo das histórias. Exceções, na mesma lista do teste:
@@ -87,7 +90,7 @@ Hoje não há widget de botão. As telas chamam `FilledButton`, `OutlinedButton`
 | Anatomia | Ícone centralizado num quadrado de raio `control` |
 | Tamanhos | `sm` 32 com ícone 16, `md` 40 com ícone 18, `lg` 44 com ícone 20. Alvo sempre 44 |
 | Variantes | `ghost` (padrão), `outlined`, `filled` (fundo `elevated`), `selected` (fundo `primarySoft`, ícone `primary`) |
-| Extras | `badge` opcional (ver `CntCount`), `tooltip` obrigatório |
+| Extras | `badge` opcional (ver `CntCount`), `tooltip` obrigatório, por `CntTooltip` |
 | Substitui | `IconButton` (49 chamadas), `_HeaderControlButton` (`app_shell_actions.dart:177`, raio 12 fora da escala), `_ContributeButton` (`risk_cerrado_page_holdings.dart:264`), `_PositionLaunchButton` (`asset_perspectives.dart:1034`), `CntTermHelpButton` |
 
 ### CntActionLink — Refino
@@ -172,7 +175,7 @@ Poço igual ao do `CntTextField`, com seta de 16. A lista abre em camada `raised
 |---|---|
 | `CntDateField` | Campo com máscara `dd/mm/aaaa`, ícone de calendário que abre `showCntCalendar`. Aceita digitação e colagem |
 | `CntDateRange` | Atalhos em `CntSegmentedTabs` (Este mês, Mês anterior, Ano, Tudo) e dois `CntDateField` "De" e "Até". Lado a lado a partir de 324 px. Erro quando o fim é anterior ao início. `onValidityChanged` avisa quando uma das datas não vale: não aplique o período enquanto for falso |
-| Calendário | Camada `floating`, raio `overlay`. Dia escolhido em `primaryButtonBg`, hoje com contorno `primary`, intervalo em `primarySoft`. Título do mês em `sectionTitle`. Abre por `showCntDialog`, com o movimento dele. Com movimento reduzido, a passagem de mês e a cor dos botões são imediatas |
+| Calendário | Ver [Calendário](#calendário--novo) |
 
 ### CntSliderField — Novo
 
@@ -181,7 +184,7 @@ O deslizante com rótulo, termo de ajuda e valor foi feito à mão três vezes: 
 | | |
 |---|---|
 | Anatomia | Linha superior com rótulo (`label`, com `CntTermHelp` opcional) e valor à direita (`bodyStrong`, tabular). Abaixo, o `CntSlider`. Opcional: mínimo e máximo em `caption` nas pontas |
-| `CntSlider` | Trilho de 4 px em `elevated`, parte ativa em `primary`, polegar de 16 com contorno de 2 px em `card`. Marca opcional de referência (um traço de 2 por 10) |
+| `CntSlider` | Trilho de 4 px em `borderControl`, com 3:1 sobre qualquer fundo, e parte ativa em `primary`. Em alto contraste, o trecho livre é só o contorno. Polegar de 16 com contorno de 2 px em `card`. Marca opcional de referência (um traço de 2 por 10) |
 | Estados | Hover: polegar cresce para 18. Arrastando: halo `primarySoft` de 8 px e valor em destaque. Foco: anel. Desabilitado: 0,4 |
 | Comportamento | O valor do rótulo muda durante o arraste. O cálculo só roda em `onChangeEnd` (lei de desempenho 3). Setas movem um passo, Page Up e Page Down dez |
 | Variante | `editable: true` transforma o valor num `CntNumberField` curto, para digitar o número exato |
@@ -310,7 +313,7 @@ A frase que abre a página, calculada pelos dados dela.
 | Anatomia | Frase em `lead`, o papel da nota da Travessia. Rótulo opcional acima, em `label`, como "Gerado por IA" |
 | Lugar | Primeiro item de `lead` em `CntPageScaffold`. A ordem da abertura é aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo |
 | Texto | Um `CntReadout` de `cnt_leads.dart`. Um texto novo entra lá, com teste |
-| Largura | `readingMax`, com quebra de linha. Um valor não se separa da unidade, nem o dia do mês, e a última linha não fica com uma palavra só. Sem animação |
+| Largura | `readingMax`, com quebra de linha. Um número não se separa da unidade nem do que ele conta ("8 compras", "2 a receber", "9 de 12 meses"), nem o dia do mês. Uma palavra de até duas letras no começo de uma oração vai com a seguinte ("Em travessia"), e a última linha não fica com uma palavra só. Sem animação |
 | Carregando | `CntLeadLine.waiting()`: uma barra na altura de uma linha da frase |
 | Quando aparece | Sempre. Não depende de `CntReadings` |
 | Sem frase | Não ocupa espaço. Numa lista de seções, use `CntLeadLine.optional`, que devolve nulo e evita o intervalo |
@@ -413,7 +416,7 @@ Linha de rótulo e valor, feita à mão em pelo menos nove lugares (`_StatusLine
 |---|---|
 | Anatomia | Ponto ou ícone opcional (12) e rótulo em `caption` de peso 600. Altura 20, preenchimento 6, raio `tag` |
 | Tons | `neutral`, `brand`, `positive`, `negative`, `warning`, `info` |
-| Variantes | `soft` (fundo `*Soft`, texto na cor), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
+| Variantes | `soft` (fundo `*Soft`, texto na cor; no `neutral`, o véu `pressed`, que aparece sobre qualquer fundo), `outline` (borda na cor a 40%), `dot` (só ponto de 8 e texto em `textSecondary`) |
 | Regras | No máximo três palavras. Estado se escreve por extenso ("Confirmado", "A receber", "Vencida"). O provento ainda não pago tem um só estado, `expected`. A cor nunca é a única diferença: `dot` e `soft` sempre têm texto |
 | Substitui | `CntStatusText` (escolhe cor por palavra em português, `cnt_primitives.dart:548`, sem nenhum uso), `QuoteStatusText`, o selo de curva (`security_raiox_pane_layout.dart:221`), o selo "n destaques" (`explore_page_comparison_cards.dart:137`), "Usar" (`quick_composer_sheet_standard.dart:389`), "Sem diferença" (`tax_ledger.dart:379`), a situação no extrato (`statement_widgets.dart:445`), "Salvo" (`risk_cerrado_page_notes.dart:104`) |
 
@@ -430,7 +433,7 @@ Mapa de estados do domínio para tom:
 
 ### CntCount — Novo
 
-Contador numérico. Círculo ou cápsula de altura 18, `caption` de peso 600, mínimo de 18 de largura, "99+" acima de 99. Tons `neutral` (fundo `elevated`), `brand` e `alert` (fundo `negative`, texto sobre ele). Variante `dot` de 8 para "há algo aqui". Substitui `_AlertCount` (`app_shell_actions.dart:6`), a contagem de aba (`cnt_tabs.dart:129`), a de filtros (`cnt_filter_bar.dart:257`) e a cápsula de contagem por classe (`asset_class_row.dart:154`, raio 12).
+Contador numérico. Círculo ou cápsula de altura 18, `caption` de peso 600, mínimo de 18 de largura, "99+" acima de 99. Tons `neutral` (fundo `pressed`), `brand` e `alert` (fundo `negative`, texto sobre ele). Variante `dot` de 8 para "há algo aqui". Substitui `_AlertCount` (`app_shell_actions.dart:6`), a contagem de aba (`cnt_tabs.dart:129`), a de filtros (`cnt_filter_bar.dart:257`) e a cápsula de contagem por classe (`asset_class_row.dart:154`, raio 12).
 
 ### CntProgress — Novo
 
@@ -438,7 +441,7 @@ Barras de progresso e de peso foram feitas à mão em oito lugares, com alturas 
 
 | | |
 |---|---|
-| Anatomia | Trilho `elevated` de altura 6 e raio `pill`. Preenchimento na cor do tom |
+| Anatomia | Trilho `elevated` de altura 6 e raio `pill`, com contorno `borderControl`, que tem 3:1 sobre qualquer fundo. O trilho cheio nesse tom apagaria as classes mais claras, como Outros. Preenchimento na cor do tom |
 | Variantes | `progress` (de 0 a 100%, com marca opcional de meta: traço de 2 por 12 em `textPrimary`), `weight` (largura relativa ao maior item da lista, para comparar linhas), `mini` (altura 4, para dentro de tabela) |
 | Tons | `brand`, `positive`, `warning`, `negative`, `neutral`, ou a cor de uma classe |
 | Rótulo | Opcional acima: texto à esquerda e valor à direita ("R$ 184 mil de R$ 1,2 mi · 15%") |
@@ -777,17 +780,30 @@ Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`.
 
 ### CntTooltip e CntPopover — Novo
 
-`CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado. Esmaece e cresce de 0,96 a partir do gatilho em `base`, sai em `fast`.
+`CntTooltip`: camada `raised`, raio `control`, texto `caption` em `textPrimary`, largura máxima de 280, espera de 380 ms. Só texto. Aparece também no foco por teclado, mas não quando o foco volta ao gatilho depois de um clique. Esmaece e cresce de 0,96 a partir do gatilho em `base`, sai em `fast`.
 
 `CntPopover`: camada `raised`, raio `panel`, conteúdo livre, ancorado a um gatilho, com seta opcional. Fecha com clique fora, com Esc e quando o foco sai dele. Não é uma rota: sobre o gráfico do TradingView na Web, a tela avisa o iframe por `onOpenChanged`. Usado por `CntTermHelp`, pelo seletor de colunas e pelo menu de comparação de índices.
 
-### Calendário — Refino
+### Calendário — Novo
 
-Ver `CntDateRange`. `showCntCalendar` continua sendo a função.
+`showCntCalendar`: escolha de um dia, num diálogo do sistema, em qualquer largura. O campo aceita a data digitada, e o calendário não tem modo de digitação.
+
+| | |
+|---|---|
+| Camada | `showCntDialog`, com a largura de sete células mais a margem |
+| Anatomia | Título em `pageTitle`, dia escolhido por extenso em `bodyStrong`, mês em `sectionTitle` com a seta da lista de anos, duas setas de mês, iniciais dos dias em `label`, grade a partir do domingo, Cancelar e Selecionar |
+| Célula | 44 no toque, sem vão. 36 com ponteiro, com vão de `x1_5`. Raio `control`. Cresce com o tamanho do texto. O realce é da célula inteira, e o número fica a 8 ou mais da borda dela |
+| Estados | Escolhido em `primaryButtonBg`. Hoje, e o ano corrente na lista, com contorno `primary`. Fora do período, opacidade 0,4 e sem foco. Os dias do mês vizinho ficam em branco |
+| Altura | A mesma em todo mês e na lista de anos |
+| Movimento | A grade desliza de lado em `base` com `standard` e acompanha o dedo. A lista de anos troca direto. Com movimento reduzido, tudo é imediato |
+| Teclado | A grade é uma parada do Tab. Setas: dia e semana. Page Up e Page Down: mês. Home e End: primeiro e último dia da semana, dentro do mês. Enter e Espaço escolhem sem fechar. Esc cancela. Na lista de anos, as setas andam entre os anos |
+| Leitor de tela | Cada dia é um botão com a data por extenso, e diz se é hoje, se está escolhido e se está indisponível. A troca de mês é anunciada |
+
+Não use o seletor de data do Material: `material_check.cjs` recusa.
 
 ### CntPageRoute — Novo
 
-A rota de toda página empilhada, como o Raio-X no celular. Entra e sai com a transição da plataforma. Com movimento reduzido, no app ou no sistema, troca na hora. Não use `MaterialPageRoute`: ele não lê a preferência do app, e `material_check.cjs` recusa.
+A rota de toda página empilhada, como o Raio-X no celular. Entra e sai com a transição da plataforma. Com movimento reduzido, no app ou no sistema, troca na hora, também quando a pessoa solta a página no meio do gesto de voltar do iPhone. Não use `MaterialPageRoute`: ele não lê a preferência do app, e `material_check.cjs` recusa.
 
 ## H. Marca
 

@@ -178,6 +178,7 @@ extension _Layout on _RiskCerradoViewState {
                       : null,
                   drift: drift,
                   drawdown: portfolio.drawdown,
+                  ownerId: portfolio.isAuthenticated ? portfolio.ownerId : null,
                   paths: summary == null
                       ? null
                       : CntPathList.optional(context, [
@@ -259,6 +260,7 @@ extension _Layout on _RiskCerradoViewState {
     required List<CntDriftItem> drift,
     required RiskDrawdownView? drawdown,
     required CntPathList? paths,
+    required String? ownerId,
   }) {
     Widget waiting(String title, Widget placeholder) => CntSectionCard(
       title: title,
@@ -294,6 +296,7 @@ extension _Layout on _RiskCerradoViewState {
               CntTerm.desvioDaMeta.label,
               const CntShapedSkeleton.table(columns: [2, 4, 2]),
             ),
+            portfolioExposure: portfolioExposureSlot(ownerId, waiting: true),
             correlation: waiting(
               'Correlação entre classes',
               CntShapedSkeleton.grid(columns: 6, rows: 5, height: 260),
@@ -322,6 +325,7 @@ extension _Layout on _RiskCerradoViewState {
                       items: drift,
                     ),
                   ),
+            portfolioExposure: portfolioExposureSlot(ownerId),
             correlation: _correlation(context, summary),
             observations: ({required open}) =>
                 _RiskObservations(summary: summary, open: open),
@@ -330,14 +334,16 @@ extension _Layout on _RiskCerradoViewState {
     );
   }
 
-  /// Quatro blocos em até três colunas. Em duas, a coluna tem a largura em que a
-  /// correlação de [classes] cabe em grade. Em três, a da grade inteira. Antes
-  /// disso, só os dois primeiros, mais estreitos, dividem a linha.
+  /// Quatro blocos em até três colunas, ou cinco com [portfolioExposure]. Em
+  /// duas, a coluna tem a largura em que a correlação de [classes] cabe em grade.
+  /// Em três, a da grade inteira. Antes disso, só os dois primeiros, mais
+  /// estreitos, dividem a linha.
   Widget _riskGrid(
     BuildContext context, {
     required int classes,
     required Widget? exposure,
     required Widget? drift,
+    required Widget? portfolioExposure,
     required Widget correlation,
     required Widget Function({required bool open}) observations,
   }) {
@@ -363,26 +369,49 @@ extension _Layout on _RiskCerradoViewState {
           if (drift != null)
             KeyedSubtree(key: const ValueKey('desvio'), child: drift),
         ];
-        final count = first.length + 2;
+        final real = switch (portfolioExposure) {
+          final child? => KeyedSubtree(
+            key: const ValueKey('exposicao-real'),
+            child: child,
+          ),
+          null => null,
+        };
+        // Em duas colunas, a exposição real toma a linha: é mais alta que a
+        // correlação e deixaria um vazio ao lado.
+        final split = columns == 2 && first.length == 2 && real != null;
+        final count = split ? 2 : first.length + (real == null ? 0 : 1) + 2;
+        final pairOfFirst = CntFlowGrid(
+          key: const ValueKey('par'),
+          minItemWidth: pair,
+          children: first,
+        );
+        final rest = [
+          KeyedSubtree(key: const ValueKey('correlacao'), child: correlation),
+          KeyedSubtree(
+            key: const ValueKey('amostras'),
+            // Fechada ao lado da grade, deixaria um card vazio.
+            child: observations(open: columns > 1 && count % columns != 1),
+          ),
+        ];
         return CntFlowGrid(
           minItemWidth: three ? whole : legible,
-          maxColumns: three ? 3 : 2,
+          maxColumns: split ? 1 : (three ? 3 : 2),
           fillLastRow: true,
           children: [
-            if (columns == 1 && first.length == 2)
-              CntFlowGrid(
-                key: const ValueKey('par'),
-                minItemWidth: pair,
-                children: first,
-              )
+            if (split || (columns == 1 && first.length == 2))
+              pairOfFirst
             else
               ...first,
-            KeyedSubtree(key: const ValueKey('correlacao'), child: correlation),
-            KeyedSubtree(
-              key: const ValueKey('amostras'),
-              // Fechada ao lado da grade, deixaria um card vazio.
-              child: observations(open: columns > 1 && count % columns != 1),
-            ),
+            ?real,
+            if (split)
+              CntFlowGrid(
+                key: const ValueKey('resto'),
+                minItemWidth: legible,
+                maxColumns: 2,
+                children: rest,
+              )
+            else
+              ...rest,
           ],
         );
       },

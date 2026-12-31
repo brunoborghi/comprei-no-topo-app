@@ -1,10 +1,19 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -33,6 +42,8 @@ const ativosScreens = <ScreenStory>[
   ]),
   ScreenStory('Tabela de Meus ativos (a partir de 1200)', [
     ScreenState('Pronta', _bench),
+    ScreenState('Carregando os indicadores', _benchMeasuring),
+    ScreenState('Falha nos indicadores', _benchUnmeasured),
     ScreenState('Valores ocultos', _bench, masked: true),
     ScreenState('Carregando', _benchLoading),
     ScreenState('Dado antigo', _benchStale),
@@ -57,6 +68,10 @@ Widget _offline(BuildContext context) => _Assets(_state(), offline: true);
 Widget _staleOffline(BuildContext context) =>
     _Assets(_state().copyWith(readFailed: true), offline: true);
 Widget _bench(BuildContext context) => _Assets(_state(), bench: true);
+Widget _benchMeasuring(BuildContext context) =>
+    _Assets(_state(), bench: true, indicators: _Indicators.loading);
+Widget _benchUnmeasured(BuildContext context) =>
+    _Assets(_state(), bench: true, indicators: _Indicators.failed);
 Widget _benchLoading(BuildContext context) => const _Assets(
   PortfolioState(status: PortfolioLoadStatus.loading),
   bench: true,
@@ -210,9 +225,15 @@ PortfolioState _state({bool unpriced = false, AssetClass? only}) {
 
 /// A página de verdade, com uma leitura que não muda.
 class _Assets extends StatefulWidget {
-  const _Assets(this.state, {this.bench = false, this.offline = false});
+  const _Assets(
+    this.state, {
+    this.bench = false,
+    this.offline = false,
+    this.indicators = _Indicators.ready,
+  });
   final PortfolioState state;
   final bool bench, offline;
+  final _Indicators indicators;
 
   @override
   State<_Assets> createState() => _AssetsState();
@@ -259,11 +280,65 @@ class _AssetsState extends State<_Assets> {
       child: AppPortfolioEntry(
         child: ColoredBox(
           color: context.cnt.canvas,
-          child: AssetsPage(key: ObjectKey(_reading)),
+          child: AssetsPage(
+            key: ObjectKey(_reading),
+            fundamentals: () => LoadPortfolioFundamentals(widget.indicators),
+          ),
         ),
       ),
     ),
   );
+}
+
+/// P/L, P/VP e ROE das ações e P/VP dos fundos. O DY é o da posição.
+const _multiples = {
+  'ITUB4': (8.9, 1.72, 20.4),
+  'WEGE3': (28.6, 7.9, 29.1),
+  'PETR4': (5.2, 1.08, 19.8),
+  'BBAS3': (-4.1, .74, -3.6),
+  'EGIE3': (11.3, 2.8, 24.7),
+  'HGLG11': (null, .98, null),
+  'KNRI11': (null, .91, null),
+  'MXRF11': (null, 1.03, null),
+};
+
+/// Como a leitura dos indicadores da carteira responde.
+enum _Indicators implements MarketIntelligenceRepository {
+  ready,
+  loading,
+  failed;
+
+  @override
+  Future<Result<Reading<List<PositionFundamentals>>>> getPortfolioFundamentals(
+    String ownerId, {
+    MarketRead? read,
+  }) => switch (this) {
+    loading => Completer<Result<Reading<List<PositionFundamentals>>>>().future,
+    failed => Future.value(const Err(NetworkFailure())),
+    ready => Future.value(
+      Success(
+        ReadingReady([
+          for (final (code, _, kind, _, _, _, _, yield) in _positions)
+            if (_multiples[code] case (final pl, final pvp, final roe))
+              PositionFundamentals(
+                ticker: code,
+                assetClass: kind.label,
+                source: 'fictícia',
+                collectedAt: _at,
+                values: {
+                  FundamentalKey.pl: ?pl,
+                  FundamentalKey.pvp: pvp,
+                  FundamentalKey.roePct: ?roe,
+                  FundamentalKey.dividendYieldPct: ?yield,
+                },
+              ),
+        ]),
+      ),
+    ),
+  };
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Reading extends Cubit<PortfolioView> {

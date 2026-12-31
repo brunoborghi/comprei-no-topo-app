@@ -1129,7 +1129,6 @@ final class CntTheme {
       highlightColor: c.pressed,
       snackBarTheme: controls.snackBar,
       tooltipTheme: controls.tooltip,
-      datePickerTheme: controls.calendar,
       scrollbarTheme: controls.scrollbar,
       expansionTileTheme: ExpansionTileThemeData(
         iconColor: c.primary,

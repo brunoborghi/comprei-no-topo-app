@@ -105,8 +105,6 @@ import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_divi
     as _i512;
 import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart'
     as _i104;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart'
-    as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
     as _i211;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart'
@@ -167,6 +165,8 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mar
     as _i344;
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart'
     as _i1067;
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart'
+    as _i967;
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart'
     as _i428;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart'
@@ -213,10 +213,16 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/data/datasources/cerra
     as _i415;
 import 'package:comprei_no_topo_app/features/risk_cerrado/data/repositories/cerrado_notes_repository_impl.dart'
     as _i184;
+import 'package:comprei_no_topo_app/features/risk_cerrado/data/repositories/portfolio_exposure_repository_impl.dart'
+    as _i85;
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart'
     as _i23;
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/portfolio_exposure_repository.dart'
+    as _i954;
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart'
     as _i410;
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart'
+    as _i696;
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart'
     as _i5;
 import 'package:dio/dio.dart' as _i361;
@@ -272,9 +278,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i211.FireProjectionService>(
       () => registerModule.provideFireProjectionService(),
-    );
-    gh.lazySingleton<_i976.ExploreCatalogService>(
-      () => registerModule.provideExploreCatalogService(),
     );
     gh.lazySingleton<_i633.ImportPresetRegistry>(
       () => registerModule.provideImportPresetRegistry(),
@@ -413,6 +416,9 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           registerModule.provideMarketCandles(gh<_i277.LiveMarketRepository>()),
     );
+    gh.lazySingleton<_i954.PortfolioExposureRepository>(
+      () => _i85.PortfolioExposureRepositoryImpl(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i273.LoadJourneyCandles>(
       () => registerModule.provideLoadJourneyCandles(
         gh<_i428.LoadMarketCandles>(),
@@ -455,6 +461,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
         gh<_i415.CerradoNotesStore>(),
         gh<_i59.FirebaseAuth>(),
+      ),
+    );
+    gh.lazySingleton<_i696.LoadPortfolioExposure>(
+      () => registerModule.provideLoadPortfolioExposure(
+        gh<_i954.PortfolioExposureRepository>(),
       ),
     );
     gh.factory<_i562.MarketIndicesBloc>(
@@ -557,6 +568,31 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i186.AuthRepository>(),
       ),
     );
+    gh.lazySingleton<_i967.LoadFinancials>(
+      () => registerModule.provideLoadFinancials(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i967.LoadFiiInsight>(
+      () => registerModule.provideLoadFiiInsight(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i967.SearchScreener>(
+      () => registerModule.provideSearchScreener(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i967.LoadTickerFundamentals>(
+      () => registerModule.provideLoadTickerFundamentals(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i967.LoadPortfolioFundamentals>(
+      () => registerModule.provideLoadPortfolioFundamentals(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
     gh.lazySingleton<_i816.RecordTransactionUseCase>(
       () => registerModule.provideRecordTransactionUseCase(
         gh<_i15.PortfolioRepository>(),
@@ -600,14 +636,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i609.JourneySettingsRepository>(),
       ),
     );
+    gh.lazySingleton<_i749.PlanStatementRepository>(
+      () => _i97.PlanStatementRepositoryImpl(gh<_i1052.PlanStatementApi>()),
+    );
     gh.factory<_i817.ExploreCatalogBloc>(
       () => _i817.ExploreCatalogBloc(
         gh<_i93.QueryExploreCatalog>(),
+        gh<_i967.SearchScreener>(),
         gh<_i187.LoadExploreProfiles>(),
       ),
-    );
-    gh.lazySingleton<_i749.PlanStatementRepository>(
-      () => _i97.PlanStatementRepositoryImpl(gh<_i1052.PlanStatementApi>()),
     );
     gh.lazySingleton<_i281.CompareSecurities>(
       () => registerModule.provideComparison(

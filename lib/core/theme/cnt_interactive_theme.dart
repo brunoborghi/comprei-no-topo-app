@@ -1,22 +1,12 @@
 part of 'cnt_theme.dart';
 
-/// Interaction colors for transient surfaces, native selectors and calendars.
+/// Interaction colors for transient surfaces and native selectors.
 /// Built once for each cached theme, including the high-contrast variants.
 class _CntInteractiveTheme {
   const _CntInteractiveTheme(this.c, this.t);
 
   final CntColors c;
   final CntTextStyles t;
-
-  Color? _overlay(Set<WidgetState> states) {
-    if (states.contains(WidgetState.disabled)) return null;
-    if (states.contains(WidgetState.focused)) {
-      return c.focus.withValues(alpha: c.highContrast ? .34 : .20);
-    }
-    if (states.contains(WidgetState.pressed)) return c.pressed;
-    if (states.contains(WidgetState.hovered)) return c.hover;
-    return null;
-  }
 
   SnackBarThemeData get snackBar => SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
@@ -64,67 +54,4 @@ class _CntInteractiveTheme {
     trackColor: WidgetStatePropertyAll(c.primarySoft),
     trackBorderColor: const WidgetStatePropertyAll(Colors.transparent),
   );
-
-  DatePickerThemeData get calendar {
-    final background = WidgetStateProperty.resolveWith<Color?>(
-      (s) => s.contains(WidgetState.selected) ? c.primaryButtonBg : null,
-    );
-    final foreground = WidgetStateProperty.resolveWith<Color>((s) {
-      if (s.contains(WidgetState.disabled)) {
-        return c.textSecondary.withValues(alpha: c.highContrast ? .85 : .58);
-      }
-      if (s.contains(WidgetState.selected)) return c.textOnPrimary;
-      return c.textPrimary;
-    });
-    final shape = WidgetStateProperty.resolveWith<OutlinedBorder>(
-      (s) => CntFocusBorder(
-        borderRadius: CntRadius.controls,
-        ring: s.contains(WidgetState.focused) ? c.focus : null,
-        // Os dias encostam uns nos outros.
-        inset: true,
-      ),
-    );
-    // O foco já tem o anel.
-    final veil = WidgetStateProperty.resolveWith(
-      (s) => _overlay(s.difference({WidgetState.focused})),
-    );
-    return DatePickerThemeData(
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      backgroundColor: CntElevation.floating.surface(c),
-      shape: CntElevation.floating.shape(c, CntRadius.dialogs),
-      dividerColor: c.borderSubtle,
-      headerBackgroundColor: c.elevated,
-      headerForegroundColor: c.textPrimary,
-      headerHeadlineStyle: t.kpiSm,
-      headerHelpStyle: t.labelStrong,
-      toggleButtonTextStyle: t.sectionTitle,
-      subHeaderForegroundColor: c.textPrimary,
-      rangeSelectionBackgroundColor: c.primarySoft,
-      weekdayStyle: t.labelStrong,
-      dayStyle: t.bodyStrong.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-      ),
-      dayForegroundColor: foreground,
-      dayBackgroundColor: background,
-      dayShape: shape,
-      dayOverlayColor: veil,
-      todayBackgroundColor: background,
-      todayForegroundColor: WidgetStateProperty.resolveWith(
-        (s) =>
-            s.contains(WidgetState.disabled) || s.contains(WidgetState.selected)
-            ? foreground.resolve(s)
-            : c.primary,
-      ),
-      todayBorder: BorderSide(color: c.primary, width: 1.5),
-      yearForegroundColor: foreground,
-      yearBackgroundColor: background,
-      yearOverlayColor: veil,
-      yearShape: shape,
-      yearStyle: t.bodyStrong,
-      cancelButtonStyle: CntActionStyles._style(c, t, CntActionKind.quiet),
-      confirmButtonStyle: CntActionStyles._style(c, t, CntActionKind.primary),
-    );
-  }
 }

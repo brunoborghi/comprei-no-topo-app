@@ -7,8 +7,11 @@ class _EmptyCvm extends Mock implements CvmFinancialsBloc {
   String _ticker = '';
 
   @override
-  void add(CvmTickerChanged event) =>
+  void add(CvmFinancialsEvent event) {
+    if (event is CvmTickerChanged) {
       _ticker = CvmFinancialsBloc.normalize(event.ticker);
+    }
+  }
 
   /// Answers for the requested ticker. Any other ticker means still loading.
   @override

@@ -417,7 +417,13 @@ void main() {
       expect(
         tester.renderObject(paint()),
         paints
-          ..rrect(color: Color.lerp(soft, soft.withAlpha(0), share))
+          ..rrect(
+            color: Color.lerp(
+              soft,
+              soft.withAlpha(0),
+              CntMotion.exit.transform(share),
+            ),
+          )
           // O algarismo já parou no lugar.
           ..paragraph(offset: Offset.zero)
           ..paragraph(offset: Offset.zero),

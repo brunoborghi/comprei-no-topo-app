@@ -39,6 +39,40 @@ void main() {
     expect(fill(tester), 0);
   });
 
+  testWidgets('O contorno do trilho tem 3:1 sobre o fundo', (tester) async {
+    for (final theme in [CntTheme.light(), CntTheme.dark()]) {
+      await tester.pumpWidget(
+        cntApp(
+          const CntProgress(.2, label: 'Meta'),
+          privacy: privacy,
+          still: true,
+          theme: theme,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final c = tester.element(find.byType(CntProgress)).cnt;
+      final track = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(CntProgress),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((box) => box.border != null);
+      for (final ground in [c.canvas, c.card]) {
+        final edge = Color.alphaBlend(track.border!.top.color, ground);
+        final light = [edge, ground].map((v) => v.computeLuminance()).toList()
+          ..sort();
+        expect(
+          (light.last + .05) / (light.first + .05),
+          greaterThanOrEqualTo(3),
+        );
+      }
+    }
+  });
+
   testWidgets('Papel de progresso com valor, mínimo e máximo', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(

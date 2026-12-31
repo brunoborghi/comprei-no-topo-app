@@ -205,9 +205,9 @@ class CntJourneyPin extends StatelessWidget {
   }
 }
 
-/// [child] cai no lugar enquanto [progress] vai de 0 a 1.
+/// [child] esmaece e cai no lugar enquanto [progress] vai de 0 a 1.
 Widget dropIn(Animation<double> progress, Widget child) => FadeTransition(
-  opacity: progress,
+  opacity: progress.drive(CurveTween(curve: CntMotion.enter)),
   child: AnimatedBuilder(
     animation: progress,
     builder: (_, child) => Transform.translate(

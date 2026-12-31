@@ -16,7 +16,6 @@ class CntSlider extends StatefulWidget {
     this.padding,
     this.semanticFormatterCallback,
     this.reference,
-    this.onCanvas = false,
   });
 
   final double value;
@@ -32,9 +31,6 @@ class CntSlider extends StatefulWidget {
 
   /// Valor marcado no trilho, como a média ou a meta.
   final double? reference;
-
-  /// Direto sobre `canvas`, o trilho ganha uma borda para não sumir.
-  final bool onCanvas;
 
   @override
   State<CntSlider> createState() => _CntSliderState();
@@ -70,8 +66,9 @@ class _CntSliderState extends State<CntSlider> {
         trackHeight: _SliderTrack.height,
         trackShape: _SliderTrack(
           active: accent,
-          rest: c.elevated,
-          edge: widget.onCanvas || c.highContrast ? c.borderSubtle : null,
+          // Em alto contraste, o trecho livre cheio ficaria perto da cor do outro.
+          rest: c.highContrast ? c.elevated : c.borderControl,
+          edge: c.highContrast ? c.borderControl : null,
           mark: c.textSecondary,
           reference: reference == null || widget.max <= widget.min
               ? null
@@ -148,6 +145,8 @@ class _SliderTrack extends SliderTrackShape with BaseSliderTrackShape {
   static const _markSize = Size(CntStroke.focus, 10);
 
   final Color active, rest, mark;
+
+  /// Contorno do trecho livre.
   final Color? edge;
 
   /// Posição da marca, de 0 a 1.
@@ -179,7 +178,7 @@ class _SliderTrack extends SliderTrackShape with BaseSliderTrackShape {
     canvas.drawRRect(track, Paint()..color = rest);
     if (edge case final color?) {
       canvas.drawRRect(
-        track.inflate(CntStroke.hairline / 2),
+        track.deflate(CntStroke.hairline / 2),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = CntStroke.hairline

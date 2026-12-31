@@ -166,7 +166,7 @@ class CntCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final (background, ink) = switch (tone) {
-      CntCountTone.neutral => (c.elevated, c.textSecondary),
+      CntCountTone.neutral => (CntTone.neutral.soft(c), c.textSecondary),
       CntCountTone.brand => (c.primaryButtonBg, c.textOnPrimary),
       // O vermelho é claro no tema escuro e escuro no claro, como a superfície
       // ao contrário.
