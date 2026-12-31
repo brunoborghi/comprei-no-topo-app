@@ -18,6 +18,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -118,7 +119,7 @@ class NewsFocusView extends StatefulWidget {
   State<NewsFocusView> createState() => _NewsFocusViewState();
 }
 
-class _NewsFocusViewState extends State<NewsFocusView> {
+class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
   String _newsQuery = '', _calQuery = '';
 
   final TextEditingController _newsSearchCtrl = TextEditingController();
@@ -139,8 +140,17 @@ class _NewsFocusViewState extends State<NewsFocusView> {
   @override
   void initState() {
     super.initState();
+    ScreenRefresh.instance.addListener(_refreshTab);
     _activate(widget.initialSection);
     _searchTicker();
+  }
+
+  @override
+  void visibilityChanged() {}
+
+  /// Puxar a página relê tudo o que a aba mostra, sem a guarda.
+  void _refreshTab() {
+    if (screenVisible) _ask(_tab, again: true);
   }
 
   void _searchTicker() {
@@ -167,15 +177,18 @@ class _NewsFocusViewState extends State<NewsFocusView> {
     _section = section;
     if (_tab == _NewsMainTab.economia) _economy = section;
     if (_tab == _NewsMainTab.mercados) _market = section;
-    _open(_tab);
+    _ask(_tab);
   }
 
-  /// Pede o que a aba mostra. Os blocs ignoram o que já foi aberto.
-  void _open(_NewsMainTab tab) {
-    void news(NewsSection section) =>
-        context.read<NewsFocusBloc>().add(NewsSectionOpened(section));
+  /// Pede o que a aba mostra. Sem [again], os blocs ignoram o que já foi aberto.
+  void _ask(_NewsMainTab tab, {bool again = false}) {
+    void news(NewsSection section) => context.read<NewsFocusBloc>().add(
+      again ? NewsSectionRequested(section) : NewsSectionOpened(section),
+    );
     void series(MarketSection section) => context.read<MarketSeriesBloc>().add(
-      MarketSeriesRequested.opened(section),
+      again
+          ? MarketSeriesRequested(section)
+          : MarketSeriesRequested.opened(section),
     );
     switch (tab) {
       case _NewsMainTab.noticias:
@@ -215,6 +228,7 @@ class _NewsFocusViewState extends State<NewsFocusView> {
 
   @override
   void dispose() {
+    ScreenRefresh.instance.removeListener(_refreshTab);
     _newsSearchCtrl.dispose();
     _calSearchCtrl.dispose();
     _briefingHeadline.dispose();

@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
@@ -24,6 +26,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_settings.dart';
+
 class _Store extends Mock implements FirebaseFirestore {}
 
 class _Portfolio extends Mock implements PortfolioBloc {}
@@ -33,7 +37,10 @@ class _LocalHttp extends HttpOverrides {}
 const _network = bool.fromEnvironment('E06_LOOPBACK');
 const _baseline = bool.fromEnvironment('E06_BEFORE');
 
-void main() => runMarketActivity();
+void main() {
+  setUpAll(() => registerFallbackValue(const PortfolioLiveQuotesRequested()));
+  runMarketActivity();
+}
 
 /// Two independent test workers can emulate different tab lifecycles.
 /// The regular suite exercises the complete sequence in one worker.
@@ -47,6 +54,16 @@ void runMarketActivity({bool? visibleTab}) {
       final portfolio = _Portfolio();
       when(() => portfolio.state).thenReturn(const PortfolioState());
       when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
+      // Um ritmo só para as três fontes, com os mercados abertos: aqui se mede
+      // a visibilidade. O pregão está em visible_refresh_market_test.dart.
+      final settings = FakeSettings(
+        settings: const RemoteSettings(
+          b3Refresh: Duration(seconds: 15),
+          usRefresh: Duration(seconds: 15),
+          continuousRefresh: Duration(seconds: 15),
+          cardsRefresh: Duration(seconds: 15),
+        ),
+      );
       final start = tester.binding.clock.now();
       int elapsed() => tester.binding.clock.now().difference(start).inSeconds;
       const base = 1800000000;
@@ -188,7 +205,7 @@ void runMarketActivity({bool? visibleTab}) {
         pending--;
       }
 
-      when(() => portfolio.add(const PortfolioLiveQuotesRequested()))
+      when(() => portfolio.add(any(that: isA<PortfolioLiveQuotesRequested>())))
           .thenAnswer((_) {
             unawaited(pulse());
           });
@@ -200,7 +217,10 @@ void runMarketActivity({bool? visibleTab}) {
         theme: CntTheme.light(),
         home: Scaffold(
           body: MultiBlocProvider(
-            providers: [AppPortfolioScope.value(value: portfolio)],
+            providers: [
+              AppPortfolioScope.value(value: portfolio),
+              BlocProvider<SettingsCubit>.value(value: settings),
+            ],
             child: TickerMode(
               enabled: visible,
               child: PortfolioQuotePulse(
@@ -218,7 +238,6 @@ void runMarketActivity({bool? visibleTab}) {
                       selected: 'ITUB4',
                       onSelect: (_) {},
                       paused: paused,
-                      seconds: seconds,
                     ),
                   ],
                 ),
@@ -345,7 +364,7 @@ void runMarketActivity({bool? visibleTab}) {
         await measure('interval30', 60, [
           4,
           2,
-          8,
+          16,
         ], () => tester.pumpWidget(screen(seconds: 30)));
         await measure('logout', 60, [
           0,

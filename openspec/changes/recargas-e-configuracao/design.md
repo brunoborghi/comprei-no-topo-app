@@ -62,18 +62,20 @@ Ler `levantamento.md` e `proposal.md` desta pasta e `recargas-e-configuracao/des
 
 Dono: `lib/core/widgets/visible_refresh.dart`, `lib/core/widgets/cnt_web_refresh.dart`, `lib/shared/portfolio/portfolio_quote_pulse.dart`, `lib/features/portfolio/presentation/bloc/portfolio_quotes.dart`, `market_news/domain/services/quote_session.dart`, `market_news/presentation/bloc/market_indices_bloc.dart`, `market_reference_bloc.dart`, `market_news/presentation/widgets/brazil_market_strip.dart`, `market_news/presentation/pages/live_market_page.dart`, `live_market_page_toolbar.dart`, `live_market_page_panels.dart`, `live_market_page_layout.dart`, `market_news/data/datasources/market_remote_datasource.dart` (só o tamanho do lote de cotações).
 
-- **D1A.1 Temporizador com mercado.** `VisibleRefreshState` ganha `MarketKind? get market`. Com mercado informado e aberto, o intervalo é o da classe. Fechado, com `closedRefresh` zero, o temporizador não recarrega e reagenda para `nextChangeAt`; com `closedRefresh` maior que zero, usa esse intervalo. A primeira leitura ao aparecer (`loadOnFirstAppearance`) acontece sempre. A regra de visibilidade não muda.
-- **D1A.2 Pulso da carteira.** A cada batida, o pulso pede só os tickers de mercados abertos. O intervalo é o menor entre as classes abertas presentes na carteira e nos quatro índices. Sem nenhum mercado aberto, espera o `nextChangeAt` mais próximo. A primeira carga e o botão de atualizar pedem todos.
+- **D1A.1 Temporizador com mercado.** `VisibleRefreshState` ganha `MarketKind? get market`. Com mercado informado e aberto, o intervalo é o da tela, em geral o da classe, contado da última leitura. Fechado, com `closedRefresh` zero, o temporizador não recarrega e reagenda para `nextChangeAt`; com `closedRefresh` maior que zero, usa esse intervalo. A primeira leitura ao aparecer (`loadOnFirstAppearance`) acontece sempre. Quando o pregão vira, há uma leitura: na abertura e, uma vez, depois do fechamento, inclusive para quem volta à tela horas depois. Sem ela, o preço de antes da virada ficaria até o dia seguinte. A conta é de `MarketRefreshClock`, em `core/contracts/market/market_refresh.dart`. Sem o `SettingsCubit` acima, os mercados contam como abertos. A regra de visibilidade não muda.
+- **D1A.2 Pulso da carteira.** A cada batida, o pulso pede só os tickers dos mercados abertos cujo intervalo venceu, e guarda as cotações dos outros. `requestQuotes` ganha `markets` e `symbols`. Um ativo da classe cripto é cripto mesmo com código sem `-USD`. No Mercado, os símbolos da faixa entram no mesmo pedido. O intervalo é o menor entre as classes abertas presentes na carteira e nos quatro índices. Sem nenhum mercado aberto, espera o `nextChangeAt` mais próximo. A primeira carga e o botão de atualizar pedem todos.
 - **D1A.3 Um pedido só.** `_quoteChunkSize` passa de 25 para 100, e o corte do datasource, de 35 para 100. A API aceita 105.
-- **D1A.4 Faixa de índices.** `MarketIndicesBloc` usa as cotações que o estado da carteira já tem para os símbolos em comum e pede só os que faltam. O botão "Atualizar índices" pede todos.
-- **D1A.5 Sem preço de reserva.** Saem `fallbackPrice` e `fallbackChangePct`. Índice sem resposta mostra o estado sem dado que o cartão já tem, com "—".
-- **D1A.6 Gráfico do Mercado.** Símbolo da B3: intervalo `b3Refresh`, sem seletor. Demais: seletor com 15, 30 e 60 s, sem as opções abaixo de `chartMinRefresh`, e padrão no intervalo da classe. Mercado fechado segue D1A.1.
+- **D1A.4 Faixa de índices.** `MarketIndicesBloc` usa as cotações que o estado da carteira já tem para os símbolos em comum e pede só os que faltam. O botão "Atualizar índices" pede todos. As cotações novas da carteira chegam à faixa sem outro pedido. A faixa padrão vem de `RemoteSettings.defaultStrip`, inclusive se mudar com a tela aberta, e só para quem não gravou a sua. O valor da API passa a valer quando a 1D adotar `lists.defaultStrip`.
+- **D1A.5 Sem preço de reserva.** Saem `fallbackPrice` e `fallbackChangePct`. Índice sem resposta mostra o estado sem dado que o cartão já tem, "Indisponível".
+- **D1A.6 Gráfico do Mercado.** Símbolo da B3: intervalo `b3Refresh`, sem seletor. Demais: seletor com 15, 30 e 60 s mais o intervalo da classe, sem as opções abaixo de `chartMinRefresh`, e padrão no intervalo da classe. O mercado é o do símbolo resolvido pela API. Mercado fechado segue D1A.1.
 - **D1A.7 Cartões com minigráfico.** `cardsRefresh`, e só com a B3 aberta.
 - **D1A.8 Rótulo de sessão.** `QuoteSessionClock` usa `MarketKind.of` e `MarketSessions`. `^BVSP` passa a seguir a B3.
-- **D1A.9 Puxar para atualizar na Web.** `CntWebRefresh` deixa de recarregar a página. Dispara a mesma releitura do botão: carteira, cotações e a recarga da tela visível, ignorando a guarda de 1B. Um `Listenable` em `lib/core/widgets/visible_refresh.dart` avisa os temporizadores visíveis.
+- **D1A.9 Puxar para atualizar na Web.** `CntWebRefresh` deixa de recarregar a página. Dispara a mesma releitura do botão: carteira, cotações e a recarga da tela visível, ignorando a guarda de 1B. `ScreenRefresh`, um `Listenable` em `lib/core/widgets/visible_refresh.dart`, avisa os temporizadores visíveis. `ScreenReload`, de `portfolio_scope.dart`, relê a carteira e, depois dela, as cotações. Uma tela sem temporizador, como Notícias, precisa ouvir `ScreenRefresh` para reler o que mostra: isso é da 1B, com `fresh`.
 - Padrões que mudam: `b3Refresh`, `usRefresh` e `continuousRefresh` 60 s; `cardsRefresh` 300 s; `closedRefresh` 0.
+- **Retorno da recarga.** O catálogo não aceita `refresh.b3Seconds` abaixo de 30 s. A B3 volta no máximo a 30 s pela configuração; os 15 s de antes valem só para `usSeconds` e `continuousSeconds`, e `cardsSeconds` não passa de 60 s para baixo.
+- Fora da lista "Dono", por falta de alternativa: `portfolio_event.dart`, `portfolio_view.dart` e `portfolio_scope.dart` (D1A.2 e D1A.9), `live_market_macro_strip.dart` (D1A.5), `cnt_tradingview_types.dart` (D1A.6), `live_market_portfolio_chips.dart` (D1A.8) e a assinatura de `requestQuotes` em sete histórias do Widgetbook.
 
-Testes (`fakeAsync`): B3 aberta, 5 minutos visível, 5 pedidos de cotação; B3 fechada, 1 pedido ao aparecer e nenhum em 30 minutos; carteira só com B3 num sábado e `BTC-USD` na faixa, o pulso pede só `BTC-USD`; abertura às 10h dispara uma leitura sem ação do usuário; 60 tickers saem em 1 pedido; faixa com os 5 padrões e carteira carregada pede só `BTC-USD`; índice sem resposta mostra "—"; `^BVSP` às 11h de Brasília é "dia"; puxar na Web não chama `window.location.reload`.
+Testes (`fakeAsync`): B3 aberta, 5 minutos visível, 5 pedidos de cotação; B3 fechada, 1 pedido ao aparecer e nenhum em 30 minutos; carteira só com B3 num sábado e `BTC-USD` na faixa, o pulso pede só `BTC-USD`; abertura às 10h dispara uma leitura sem ação do usuário; 60 tickers saem em 1 pedido; faixa com os 5 padrões e carteira carregada pede só `BTC-USD`; índice sem resposta mostra "Indisponível"; `^BVSP` às 11h de Brasília é "dia"; puxar na Web não chama `window.location.reload`.
 
 ### Onda 1B · Guarda de leitura e cargas por aba
 
@@ -104,10 +106,11 @@ Dono: `market_news/data/datasources/market_reads.dart`, `market_remote_datasourc
 Como ficou:
 
 - A guarda é uma por cliente HTTP, comum aos repositórios. O prazo é conferido a cada leitura com `SettingsApi.settingsOf`. A troca de conta é notada na leitura seguinte, que começa vazia; a resposta atrasada da conta anterior não entra.
-- `fresh` vai no sinal de cancelamento da leitura (`CancellationSignal.fresh`, ligado por `LatestMarketRead.start(fresh: true)`) e chega à guarda como `FreshReadToken`. É falso por padrão. Só o ligam o toque em atualizar e a recarga do gráfico aberto, que pede de novo o ativo e o período à vista. Sem isso, o gráfico diário repetiria a resposta por até 1 hora.
+- `fresh` vai no sinal de cancelamento da leitura (`CancellationSignal.fresh`, ligado por `LatestMarketRead.start(fresh: true)`) e chega à guarda como `FreshReadToken`. É falso por padrão. Só o ligam o toque em atualizar, puxar a página na Web e a recarga do gráfico aberto, que pede de novo o ativo e o período à vista. Sem isso, o gráfico diário repetiria a resposta por até 1 hora.
 - Resposta `200` em que a fonte falhou não é guardada: cobertura `unavailable`, catálogo `expired` ou `interrupted` e série sem velas.
 - `catalog`, `profile`, `events` e o balanço sem período mantêm a nova tentativa automática que já tinham.
 - A aba Notícias também pede o Focus, porque o resumo do dia usa as projeções. "Economia" pede Focus e taxas, que são a mesma rota; "Tesouro e B3" pede Tesouro e fluxo.
+- Puxar a página na Web (D1A.9): o Panorama ouve `ScreenRefresh` e relê, com `fresh`, tudo o que a aba à vista mostra.
 - D1B.6: a página de notícias passou de 50 para 100, o máximo da API, e é a mesma para todos os leitores. Com a medição de `validacao.md`, o laço ficou.
 - D1B.7: as listas do Explorar já vinham do buscador e não pedem `profile`. Entrou só o teste. O perfil continua no comparador e nos alertas.
 - Fora da lista "Dono", com aval: `cancellation_signal.dart`, `market_read.dart`, `market_transport.dart`, `live_market_bloc.dart` e `explore_comparison_bloc.dart`.
@@ -167,7 +170,7 @@ Testes: cada chave ligada e desligada; destino desligado some da busca; meta FIR
 
 ## Retorno
 
-Pela tela de administração: `refresh.*` nos valores antigos (15 s, `closedSeconds` 300) e `clientCache.*` em 60 s devolvem o ritmo anterior sem publicar o app.
+Pela tela de administração: `refresh.*` perto dos valores antigos (`b3Seconds` 30, `usSeconds` e `continuousSeconds` 15, `cardsSeconds` 60, `closedSeconds` 300) e `clientCache.*` em 60 s devolvem um ritmo próximo do anterior sem publicar o app. A B3 não volta a 15 s: o mínimo do catálogo é 30.
 
 ## Validação
 

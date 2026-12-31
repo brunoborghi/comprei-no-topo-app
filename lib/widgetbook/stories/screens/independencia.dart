@@ -138,7 +138,7 @@ class _Refresh implements PortfolioRefresh {
   @override
   void reloadAfterImport(PortfolioView origin) {}
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
 }
 
 Map<String, Object?> _goal(double income) => {

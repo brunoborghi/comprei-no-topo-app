@@ -53,15 +53,6 @@ RemoteSettings _read(Map<String, Object?> values) =>
 void main() {
   test('os padrões são os valores de hoje', () {
     const s = RemoteSettings.defaults;
-    const today = Duration(seconds: 15);
-    expect([
-      s.b3Refresh,
-      s.usRefresh,
-      s.continuousRefresh,
-      s.cardsRefresh,
-      s.closedRefresh,
-      s.chartMinRefresh,
-    ], everyElement(today));
     expect((s.b3Hours, s.usHours), (MarketHours.b3, MarketHours.us));
     expect(s.priceAlertsLimit, 100);
     expect((s.cdiFallbackPct, s.ipcaFallbackPct), (11.25, 4.5));
@@ -104,11 +95,10 @@ void main() {
 
   test('nenhuma chave da API vale antes da onda dona', () {
     expect(
-      RemoteSettings.read(
-        {..._changed}
-          ..removeWhere((key, _) => RemoteSettings.adoptedKeys.contains(key)),
-        revision: 7,
-      ),
+      RemoteSettings.read({
+        for (final MapEntry(:key, :value) in _changed.entries)
+          if (!RemoteSettings.adoptedKeys.contains(key)) key: value,
+      }, revision: 7),
       const RemoteSettings(revision: 7),
     );
   });

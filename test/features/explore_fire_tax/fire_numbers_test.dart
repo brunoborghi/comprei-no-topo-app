@@ -83,7 +83,7 @@ class _Refresh implements PortfolioRefresh {
   @override
   void reloadAfterImport(PortfolioView origin) {}
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
 }
 
 PortfolioState _state(PortfolioSnapshot snapshot) =>

@@ -130,7 +130,7 @@ final class _Portfolio extends Cubit<PortfolioView>
       );
 
   @override
-  void requestQuotes() {}
+  void requestQuotes({Object? markets, Object? symbols}) {}
   @override
   void reloadAfterImport(PortfolioView origin) {}
   @override

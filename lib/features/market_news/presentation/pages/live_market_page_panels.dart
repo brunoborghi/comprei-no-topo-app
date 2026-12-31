@@ -74,6 +74,7 @@ extension _Panels on _LiveMarketViewState {
     List<(String, String)> origin,
   ) {
     final bloc = this.context.read<LiveMarketBloc>();
+    final market = _marketOf(state);
     return _openPanel(
       context,
       title: 'Opções do gráfico',
@@ -88,18 +89,21 @@ extension _Panels on _LiveMarketViewState {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Atualizar o preço a cada', style: t.bodyStrong),
-              const SizedBox(height: CntSpace.x2),
-              CntSegmentedTabs<int>(
-                expand: true,
-                selected: _refreshIntervalSec,
-                items: const [
-                  (id: 15, label: '15 segundos'),
-                  (id: 30, label: '30 segundos'),
-                ],
-                onChanged: (sec) => change(() => _refreshIntervalSec = sec),
-              ),
-              const SizedBox(height: CntSpace.x3),
+              if (market != MarketKind.b3) ...[
+                Text('Atualizar o preço a cada', style: t.bodyStrong),
+                const SizedBox(height: CntSpace.x2),
+                CntSegmentedTabs<int>(
+                  expand: true,
+                  selected: _refreshSeconds(market),
+                  items: [
+                    for (final seconds in _refreshOptions(market))
+                      (id: seconds, label: '$seconds s'),
+                  ],
+                  onChanged: (seconds) =>
+                      change(() => _chosenSeconds = seconds),
+                ),
+                const SizedBox(height: CntSpace.x3),
+              ],
               Wrap(
                 spacing: CntSpace.x2,
                 runSpacing: CntSpace.x2,

@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
@@ -31,13 +32,16 @@ void main() {
   late List<(String, bool)> asked;
   late NewsFocusBloc news;
   late MarketSeriesBloc series;
+  late _Live live;
+  late _Series data;
 
   setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
   setUp(() {
     asked = [];
     void note(String name, Invocation call) =>
         asked.add((name, (call.namedArguments[#read] as MarketRead).fresh));
-    final live = _Live(), data = _Series();
+    live = _Live();
+    data = _Series();
     when(() => live.fetchNewsFeed(any(), read: any(named: 'read')))
         .thenAnswer((call) async {
           note('news', call);
@@ -96,8 +100,9 @@ void main() {
     when(() => analyst.stream).thenAnswer((_) => const Stream.empty());
     when(analyst.close).thenAnswer((_) async {});
     getIt
-      ..registerFactory<NewsFocusBloc>(() => news)
-      ..registerFactory<MarketSeriesBloc>(() => series)
+      // Criados aqui para as leituras terminarem no relógio do teste.
+      ..registerFactory<NewsFocusBloc>(() => NewsFocusBloc(live))
+      ..registerFactory<MarketSeriesBloc>(() => MarketSeriesBloc(data))
       ..registerFactory<AiAnalystBloc>(() => analyst);
     await tester.pumpWidget(
       AppPortfolioScope.value(
@@ -128,6 +133,26 @@ void main() {
       await open(tab);
       expect(asked, isEmpty, reason: tab);
     }
+    // Puxar a página relê só a aba à vista, sem a guarda.
+    Future<void> pull() async {
+      asked.clear();
+      ScreenRefresh.instance.request();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await pull();
+    expect(asked, [('calendar', true)]);
+    await open('Tesouro e B3');
+    await pull();
+    expect(asked, unorderedEquals([('treasury', true), ('flow', true)]));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await pull();
+    expect(asked, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 

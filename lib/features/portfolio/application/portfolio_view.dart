@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 
 enum PortfolioLoadStatus { initial, loading, ready, refreshing, failure }
@@ -37,5 +38,7 @@ abstract interface class PortfolioView {
 abstract interface class PortfolioRefresh {
   void retry(PortfolioView origin);
   void reloadAfterImport(PortfolioView origin);
-  void requestQuotes();
+
+  /// Todas as cotações ou só as de [markets]. [symbols] entram no mesmo pedido.
+  void requestQuotes({Set<MarketKind>? markets, List<String> symbols});
 }

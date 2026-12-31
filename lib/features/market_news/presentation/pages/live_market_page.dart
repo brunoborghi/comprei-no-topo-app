@@ -1,9 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart' as time_source;
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_refresh.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -41,6 +45,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/ma
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
@@ -132,27 +137,55 @@ class LiveMarketPage extends StatelessWidget {
       routeSymbol: initialSymbol,
       assets: context.read<PortfolioFeed>().state.snapshot.assets,
     );
-    return PortfolioQuotePulse(
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider<LiveMarketBloc>(
-            create: (_) =>
-                ScreenFactory.liveMarketBloc()
-                  ..add(LiveMarketSymbolRequested(symbol: startSymbol)),
-          ),
-          BlocProvider<MarketIndicesBloc>(
-            create: (_) =>
-                ScreenFactory.marketIndicesBloc()
-                  ..add(const MarketIndicesStarted()),
-          ),
-          BlocProvider<MarketSearchBloc>(
-            create: (_) => ScreenFactory.marketSearchBloc(),
-          ),
-        ],
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<LiveMarketBloc>(
+          create: (_) =>
+              ScreenFactory.liveMarketBloc()
+                ..add(LiveMarketSymbolRequested(symbol: startSymbol)),
+        ),
+        BlocProvider<MarketIndicesBloc>(
+          create: (_) => ScreenFactory.marketIndicesBloc()
+            ..add(
+              MarketIndicesStarted(
+                defaults:
+                    (context.read<SettingsCubit?>()?.state.settings ??
+                            RemoteSettings.defaults)
+                        .defaultStrip,
+                known: context.read<PortfolioFeed>().state.liveQuotes,
+              ),
+            ),
+        ),
+        BlocProvider<MarketSearchBloc>(
+          create: (_) => ScreenFactory.marketSearchBloc(),
+        ),
+      ],
+      child: _ReferencePulse(
         child: _LiveMarketView(initialSymbol: initialSymbol),
       ),
     );
   }
+}
+
+/// A faixa de referências e a carteira leem as cotações no mesmo pedido.
+class _ReferencePulse extends StatelessWidget {
+  const _ReferencePulse({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocListener<PortfolioFeed, PortfolioView>(
+        listenWhen: (previous, next) => previous.liveQuotes != next.liveQuotes,
+        listener: (context, state) => context.read<MarketIndicesBloc>().add(
+          MarketIndicesQuotesShared(state.liveQuotes),
+        ),
+        child:
+            BlocSelector<MarketIndicesBloc, MarketIndicesState, List<String>>(
+              selector: (state) => state.macroStripSymbols,
+              builder: (_, symbols) =>
+                  PortfolioQuotePulse(symbols: symbols, child: child),
+            ),
+      );
 }
 
 class MarketChartLoadingLayout extends StatelessWidget {
@@ -231,8 +264,27 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    ScreenRefresh.instance.addListener(_refreshIndices);
+  }
+
+  void _refreshIndices() {
+    if (screenVisible) {
+      context.read<MarketIndicesBloc>().add(const LiveMarketIndicesRequested());
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final settings = context.watch<SettingsCubit?>()?.state.settings;
+    if (settings != null && settings != _settings) {
+      _settings = settings;
+      context.read<MarketIndicesBloc>().add(
+        MarketIndicesDefaultsChanged(settings.defaultStrip),
+      );
+    }
     // Outra aba do app não pode ficar debaixo da tela cheia desta.
     if (!TickerMode.valuesOf(context).enabled) _isFullscreen = false;
   }
@@ -254,7 +306,37 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   final _chartController = CntTvChartController();
 
   bool _isFullscreen = false;
-  int _refreshIntervalSec = 15;
+
+  /// A escolha do usuário para o gráfico. Nula, vale o intervalo do mercado.
+  int? _chosenSeconds;
+  RemoteSettings _settings = RemoteSettings.defaults;
+
+  int _marketSeconds(MarketKind market) => math.max(
+    _settings.refreshOf(market).inSeconds,
+    _settings.chartMinRefresh.inSeconds,
+  );
+
+  /// As opções do gráfico fora da B3, com a do mercado entre elas.
+  List<int> _refreshOptions(MarketKind market) => {
+    15,
+    30,
+    60,
+    _marketSeconds(market),
+  }.where((s) => s >= _settings.chartMinRefresh.inSeconds).toList()..sort();
+
+  /// A fonte da B3 não muda o preço mais rápido que o intervalo dela.
+  int _refreshSeconds(MarketKind market) => market == MarketKind.b3
+      ? _settings.b3Refresh.inSeconds
+      : _refreshOptions(market).contains(_chosenSeconds)
+      ? _chosenSeconds!
+      : _marketSeconds(market);
+
+  /// O símbolo resolvido pela API distingue `BTC` de uma ação dos EUA.
+  MarketKind _marketOf(LiveMarketState state) {
+    final resolved = _visibleSeries(state)?.resolvedSymbol ?? '';
+    return MarketKind.of(resolved.isEmpty ? state.symbol : resolved);
+  }
+
   bool _isAutoRefreshPaused = false;
   bool _modalOverlayOpen = false;
 
@@ -322,6 +404,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
 
   @override
   void dispose() {
+    ScreenRefresh.instance.removeListener(_refreshIndices);
     _marketScroll.dispose();
     _searchCtrl.dispose();
     _hoveredBarNotifier.dispose();
