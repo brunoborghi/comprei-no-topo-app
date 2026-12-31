@@ -6,7 +6,7 @@ List<MarketEventEntity> _matchingEvents(NewsFocusState state, String query) {
   return state.visibleEvents
       .where(
         (e) =>
-            _calendarTitle(e.title).toLowerCase().contains(q) ||
+            calendarTitle(e.title).toLowerCase().contains(q) ||
             _eventDate(e.date).contains(q) ||
             e.title.toLowerCase().contains(q) ||
             e.category.toLowerCase().contains(q) ||
@@ -111,7 +111,7 @@ extension _Calendar on _NewsFocusViewState {
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, e, i) {
                 final (:title, :before) = rescheduledTitle(
-                  _calendarTitle(e.title),
+                  calendarTitle(e.title),
                 );
                 return CntDataRow(
                   inset: CntSpace.x3,
@@ -281,10 +281,3 @@ String? _tradingPeriod(MarketEventEntity e) => switch ((
   (null, final end?) => 'Negociação do direito até ${_eventDate(end)}',
   _ => null,
 };
-
-String _calendarTitle(String title) {
-  return title.replaceAll(
-    RegExp(r'\bDividend\b', caseSensitive: false),
-    'Dividendo',
-  );
-}
