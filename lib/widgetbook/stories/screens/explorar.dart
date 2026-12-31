@@ -23,7 +23,6 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
@@ -70,6 +69,8 @@ const explorarScreens = <ScreenStory>[
   ]),
   ScreenStory('Explorar: Alertas de preço', [
     ScreenState('Pronto', _alerts),
+    ScreenState('Disparado', _alertsFired),
+    ScreenState('Limite', _alertsFull),
     ScreenState('Carregando', _alertsLoading),
     ScreenState('Vazio', _alertsEmpty),
     ScreenState('Falha', _alertsFailed),
@@ -79,7 +80,18 @@ const explorarScreens = <ScreenStory>[
 ];
 
 /// O que a fonte fictícia responde.
-enum _Feed { ready, loading, empty, failed, stale, expired, partial, offline }
+enum _Feed {
+  ready,
+  loading,
+  empty,
+  failed,
+  stale,
+  expired,
+  partial,
+  offline,
+  fired,
+  full,
+}
 
 const _everything = ExploreCriteria(assetClass: null);
 const _pair = ['PETR4', 'WEGE3', 'NUBR3'];
@@ -138,6 +150,8 @@ Widget _comparisonOffline(BuildContext _) =>
     _story('comparador', _Feed.offline, compared: _pair);
 
 Widget _alerts(BuildContext _) => _story('alertas', _Feed.ready);
+Widget _alertsFired(BuildContext _) => _story('alertas', _Feed.fired);
+Widget _alertsFull(BuildContext _) => _story('alertas', _Feed.full);
 Widget _alertsLoading(BuildContext _) => _story('alertas', _Feed.loading);
 Widget _alertsEmpty(BuildContext _) => _story('alertas', _Feed.empty);
 Widget _alertsFailed(BuildContext _) => _story('alertas', _Feed.failed);
@@ -250,17 +264,13 @@ class _ExploreStoryState extends State<_ExploreStory> {
       ),
     ],
     child: BlocProvider(
-      create: (_) =>
-          PriceAlertsBloc(
-            _AlertsFeed(widget.feed),
-            const PriceAlertEvaluatorService(),
-          )..add(
-            const PriceAlertsSubscriptionRequested(
-              ownerId: _owner,
-              isAuthenticated: true,
-              livePrices: {'PETR4': 36.42, 'WEGE3': 51.3, 'ITUB4': 38.05},
-            ),
+      create: (_) => PriceAlertsBloc(_AlertsFeed(widget.feed))
+        ..add(
+          const PriceAlertsSubscriptionRequested(
+            ownerId: _owner,
+            isAuthenticated: true,
           ),
+        ),
       child: ConnectionScope(
         signal: FixedConnection(offline: widget.feed == _Feed.offline),
         child: Scaffold(
@@ -612,6 +622,39 @@ class _AlertsFeed implements LiveMarketRepository {
   const _AlertsFeed(this.feed);
   final _Feed feed;
 
+  static PriceAlertEntity _alert(
+    String ticker,
+    AlertRuleType rule,
+    double target, {
+    String? id,
+    double? fired,
+  }) => PriceAlertEntity(
+    id: id ?? ticker,
+    ownerId: _owner,
+    ticker: ticker,
+    ruleType: rule,
+    targetValue: target,
+    note: '',
+    active: fired == null,
+    createdAt: _today,
+    updatedAt: _today,
+    lastFiredAt: fired == null ? null : _today,
+    firedValue: fired,
+  );
+
+  static final _firedOnes = [
+    _alert('PETR4', AlertRuleType.belowPrice, 37, fired: 36.42),
+    _alert('WEGE3', AlertRuleType.dayUpPct, 2, fired: 2.14),
+    _alert('VALE3', AlertRuleType.dayDownPct, 5),
+    _alert('TAEE11', AlertRuleType.dividendAnnounced, 0),
+  ];
+
+  static final _fullOnes = [
+    _alert('PETR4', AlertRuleType.belowPrice, 37, fired: 36.42),
+    for (var i = 0; i < PriceAlertEntity.maxActive; i++)
+      _alert('VALE3', AlertRuleType.belowPrice, 40.0 + i, id: 'limite-$i'),
+  ];
+
   static final _saved = [
     for (final (ticker, rule, target) in [
       ('PETR4', AlertRuleType.belowPrice, 37.0),
@@ -620,17 +663,7 @@ class _AlertsFeed implements LiveMarketRepository {
       ('TAEE11', AlertRuleType.belowPrice, 32.5),
       ('AAPL', AlertRuleType.belowPrice, 200.0),
     ])
-      PriceAlertEntity(
-        id: ticker,
-        ownerId: _owner,
-        ticker: ticker,
-        ruleType: rule,
-        targetValue: target,
-        note: '',
-        active: true,
-        createdAt: _today,
-        updatedAt: _today,
-      ),
+      _alert(ticker, rule, target),
   ];
 
   @override
@@ -640,7 +673,12 @@ class _AlertsFeed implements LiveMarketRepository {
   }) async* {
     if (feed == _Feed.loading) await Completer<void>().future;
     if (feed == _Feed.failed) throw const NetworkFailure();
-    yield feed == _Feed.empty ? const [] : _saved;
+    yield switch (feed) {
+      _Feed.empty => const [],
+      _Feed.fired => _firedOnes,
+      _Feed.full => _fullOnes,
+      _ => _saved,
+    };
     if (feed == _Feed.stale) throw const NetworkFailure();
   }
 

@@ -4,9 +4,24 @@ part of 'explore_page.dart';
 const _fieldMin = (840 - CntSpace.x4 * 2) / 3;
 
 extension _Alerts on _ExploreViewState {
-  bool get _invalidPrice => (_alertPrice ?? 0) <= 0;
+  bool get _invalidPrice => _alertRuleType.hasTarget && (_alertPrice ?? 0) <= 0;
+
+  void _focusTarget() {
+    if (_alertRuleType.hasTarget) _alertPriceFocus.requestFocus();
+  }
+
+  /// Preço e variação têm unidades diferentes: o valor digitado não passa de
+  /// uma para a outra.
+  void _changeRule(AlertRuleType rule) => _updateView(() {
+    if (rule.isDayChange != _alertRuleType.isDayChange || !rule.hasTarget) {
+      _alertPrice = null;
+    }
+    _alertRuleType = rule;
+    _showAlertErrors = false;
+  });
 
   void _saveAlert(PriceAlertsState alerts) {
+    if (alerts.full) return;
     if (_invalidTicker || _invalidPrice) {
       _updateView(() => _showAlertErrors = true);
       focusInvalidField(_invalidTicker ? _alertTickerFocus : _alertPriceFocus);
@@ -22,13 +37,23 @@ extension _Alerts on _ExploreViewState {
           ownerId: alerts.ownerId,
           ticker: _alertTickerCtrl.text.trim().toUpperCase(),
           ruleType: _alertRuleType,
-          targetValue: _alertPrice!,
+          targetValue: _alertRuleType.hasTarget ? _alertPrice! : 0,
           note: '',
           active: true,
           createdAt: now,
           updatedAt: now,
         ),
       ),
+    );
+  }
+
+  void _reactivate(PriceAlertEntity alert) {
+    final bloc = context.read<PriceAlertsBloc>();
+    if (bloc.state.saving || bloc.state.full) return;
+    _pendingAlert = alert.id;
+    _reactivating = true;
+    bloc.add(
+      PriceAlertSaved(alert.copyWith(active: true, updatedAt: DateTime.now())),
     );
   }
 
@@ -40,9 +65,7 @@ extension _Alerts on _ExploreViewState {
         icon: LucideIcons.bellOff,
         destructive: true,
         title: 'Excluir alerta de ${alert.ticker}?',
-        content: const Text(
-          'Você deixará de acompanhar esta condição de preço.',
-        ),
+        content: const Text('Você deixará de acompanhar esta condição.'),
         action: 'Excluir alerta',
       ),
     );
@@ -65,12 +88,13 @@ extension _Alerts on _ExploreViewState {
   /// O estado traz um erro só. O que a tela acabou de pedir diz de onde ele veio.
   void _traceAlertError(PriceAlertsState next) => _updateView(() {
     if (next.errorMessage == null) {
-      _saveFailed = _deleteFailed = false;
+      _saveFailed = false;
+      _rowFailure = null;
       if (!next.alerts.any((alert) => alert.id == _deletingAlert)) {
         _deletingAlert = null;
       }
     } else if (_deletingAlert != null) {
-      _deleteFailed = true;
+      _rowFailure = 'O alerta não foi excluído';
       _deletingAlert = null;
     }
   });
@@ -92,11 +116,11 @@ extension _Alerts on _ExploreViewState {
           : null,
       onSelected: (_) {
         refresh();
-        _alertPriceFocus.requestFocus();
+        _focusTarget();
       },
-      onSubmitted: (_) => _alertPriceFocus.requestFocus(),
+      onSubmitted: (_) => _focusTarget(),
       emptyAction: 'Usar o código digitado',
-      onEmptyAction: (_) => _alertPriceFocus.requestFocus(),
+      onEmptyAction: (_) => _focusTarget(),
     );
     final condition = CntSelectField<AlertRuleType>(
       label: 'Avisar quando',
@@ -105,17 +129,25 @@ extension _Alerts on _ExploreViewState {
       options: const {
         AlertRuleType.belowPrice: 'Preço cair para ou abaixo de',
         AlertRuleType.abovePrice: 'Preço subir para ou acima de',
+        AlertRuleType.dayUpPct: 'Alta no dia maior que',
+        AlertRuleType.dayDownPct: 'Queda no dia maior que',
+        AlertRuleType.dividendAnnounced: 'Provento anunciado',
       },
-      onChanged: (rule) => _updateView(() => _alertRuleType = rule),
+      onChanged: _changeRule,
     );
+    final change = _alertRuleType.isDayChange;
     final price = CntNumberField(
-      label: 'Preço-alvo',
-      hint: '30,00',
+      key: ValueKey(change),
+      label: change ? 'Variação no dia' : 'Preço-alvo',
+      kind: change ? CntNumberKind.percent : CntNumberKind.money,
+      hint: change ? '5,0' : '30,00',
       value: _alertPrice,
       focusNode: _alertPriceFocus,
       enabled: !alerts.saving,
       error: _showAlertErrors && _invalidPrice
-          ? 'Informe um preço maior que zero, como 30,50.'
+          ? change
+                ? 'Informe uma variação maior que zero, como 5,0.'
+                : 'Informe um preço maior que zero, como 30,50.'
           : null,
       onChanged: (value) {
         _alertPrice = value;
@@ -127,7 +159,8 @@ extension _Alerts on _ExploreViewState {
       child: LayoutBuilder(
         builder: (context, box) {
           // Só a condição e o preço formam um par.
-          final paired =
+          final target = _alertRuleType.hasTarget;
+          final wide =
               CntFlowGrid.columnsFor(
                 box.maxWidth,
                 minItemWidth: MediaQuery.textScalerOf(context).scale(_fieldMin),
@@ -139,15 +172,15 @@ extension _Alerts on _ExploreViewState {
             loading: alerts.saving,
             loadingLabel: 'Salvando…',
             icon: LucideIcons.bellPlus,
-            expand: !paired,
-            onPressed: () => _saveAlert(alerts),
+            expand: !wide,
+            onPressed: alerts.full ? null : () => _saveAlert(alerts),
           );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x1,
             children: [
               ticker,
-              if (paired)
+              if (wide && target)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: CntSpace.x4,
@@ -158,15 +191,28 @@ extension _Alerts on _ExploreViewState {
                 )
               else ...[
                 condition,
-                price,
+                if (target) price,
               ],
+              Text(
+                'As cotações são conferidas durante o pregão, com cerca de '
+                '15 minutos de atraso.',
+                style: context.cntText.caption,
+              ),
+              if (alerts.full)
+                const CntNotice(
+                  type: CntNoticeType.info,
+                  title:
+                      'Limite de ${PriceAlertEntity.maxActive} alertas ativos',
+                  message:
+                      'Exclua um alerta ativo para criar ou reativar outro.',
+                ),
               if (_saveFailed && alerts.errorMessage != null)
                 CntNotice(
                   type: CntNoticeType.error,
                   title: 'O alerta não foi salvo',
                   message: alerts.errorMessage!,
                 ),
-              paired
+              wide
                   ? Align(alignment: Alignment.centerRight, child: submit)
                   : submit,
             ],
@@ -183,7 +229,7 @@ extension _Alerts on _ExploreViewState {
   ) {
     final waiting = alerts.loading && alerts.alerts.isEmpty;
     final error = alerts.errorMessage;
-    final loadError = _saveFailed || _deleteFailed ? null : error;
+    final loadError = _saveFailed || _rowFailure != null ? null : error;
     final securities = ExploreListings.unique(catalog.allCatalogItems);
     final sections = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,6 +240,7 @@ extension _Alerts on _ExploreViewState {
           subtitle: 'O alerta avisa e não executa operações.',
           child: _alertForm(catalog, alerts),
         ),
+        if (alerts.alerts.isNotEmpty) ?widget.alertsNotice,
         if (loadError != null)
           CntLoadFailure(
             subject: 'os alertas',
@@ -207,23 +254,27 @@ extension _Alerts on _ExploreViewState {
         if (alerts.loading || loadError == null || alerts.alerts.isNotEmpty)
           CntSectionCard(
             title: 'Seus alertas',
-            count: waiting || alerts.evaluated.isEmpty
+            count: waiting || alerts.alerts.isEmpty
                 ? null
-                : alerts.evaluated.length,
+                : alerts.alerts.length,
             subtitle: waiting
-                ? 'Consultando condições de preço…'
-                : alerts.triggeredCount > 0
-                ? '${CntFormat.plural(alerts.triggeredCount, 'preço atingido', 'preços atingidos')} agora'
-                : alerts.evaluated.isEmpty
+                ? 'Consultando seus alertas…'
+                : alerts.firedCount > 0
+                ? CntFormat.plural(
+                    alerts.firedCount,
+                    'alerta disparado',
+                    'alertas disparados',
+                  )
+                : alerts.alerts.isEmpty
                 ? null
-                : 'Nenhum preço atingido no momento',
+                : 'Nenhum alerta disparado',
             child: CntPending(
               loading: waiting,
               label: 'Carregando alertas',
               placeholder: const _AlertGrid(
                 children: [_WaitingAlert(), _WaitingAlert(), _WaitingAlert()],
               ),
-              child: alerts.evaluated.isEmpty
+              child: alerts.alerts.isEmpty
                   ? const CntEmptyState(
                       title: 'Nenhum alerta criado',
                       message:
@@ -233,23 +284,24 @@ extension _Alerts on _ExploreViewState {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: CntSpace.x3,
                       children: [
-                        if (_deleteFailed && error != null)
+                        if (_rowFailure case final title? when error != null)
                           CntNotice(
                             type: CntNoticeType.error,
-                            title: 'O alerta não foi excluído',
+                            title: title,
                             message: error,
                           ),
                         _AlertGrid(
                           children: [
-                            for (final item in alerts.evaluated)
+                            for (final item in alerts.alerts)
                               _AlertRow(
-                                key: ValueKey(item.alert.id),
-                                item: item,
-                                security:
-                                    securities[item.alert.ticker.toUpperCase()],
-                                onOpen: () =>
-                                    _openTickerChart(item.alert.ticker),
-                                onDelete: () => _deleteAlert(item.alert),
+                                key: ValueKey(item.id),
+                                alert: item,
+                                security: securities[item.ticker.toUpperCase()],
+                                onOpen: () => _openTickerChart(item.ticker),
+                                onDelete: () => _deleteAlert(item),
+                                onReactivate: alerts.saving || alerts.full
+                                    ? null
+                                    : () => _reactivate(item),
                               ),
                           ],
                         ),
@@ -263,10 +315,7 @@ extension _Alerts on _ExploreViewState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OpeningLine(
-          alertsLead(
-            total: alerts.evaluated.length,
-            triggered: alerts.triggeredCount,
-          ),
+          alertsLead(total: alerts.alerts.length, triggered: alerts.firedCount),
           loading: waiting,
         ),
         sections,
@@ -333,30 +382,40 @@ class _WaitingAlert extends StatelessWidget {
 class _AlertRow extends StatelessWidget {
   const _AlertRow({
     super.key,
-    required this.item,
+    required this.alert,
     required this.security,
     required this.onOpen,
     required this.onDelete,
+    required this.onReactivate,
   });
 
-  final EvaluatedPriceAlert item;
+  final PriceAlertEntity alert;
 
-  /// O ativo no catálogo, com a faixa de 52 semanas quando ela já chegou.
+  /// O ativo no catálogo, com o preço e a faixa de 52 semanas quando chegaram.
+  /// Só para leitura: quem confere a condição é o servidor.
   final Security? security;
   final VoidCallback onOpen, onDelete;
+  final VoidCallback? onReactivate;
 
   @override
   Widget build(BuildContext context) {
-    final alert = item.alert;
-    final multiple = alert.ruleType == AlertRuleType.pvpBelow;
+    final rule = alert.ruleType;
+    final multiple = rule == AlertRuleType.pvpBelow;
     final dollar = security?.inDollar ?? false;
-    String text(double value) => multiple
+    // A condição já diz se é alta ou queda.
+    String text(double value) => rule.isDayChange
+        ? CntFormat.percent(value.abs())
+        : multiple
         ? CntFormat.multiple(value)
         : dollar
         ? CntFormat.usd(value)
         : CntFormat.brl(value);
-    final current = item.currentMetricValue;
+    final current = security?.metric(
+      multiple ? ScreenerMetric.pvp : ScreenerMetric.price,
+    );
     final low = security?.low52, high = security?.high52;
+    final fired = alert.isFired;
+    final firedValue = alert.firedValue;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
@@ -367,25 +426,26 @@ class _AlertRow extends StatelessWidget {
             Expanded(
               child: CntLinkCard(
                 flat: true,
-                icon: item.isTriggered
-                    ? LucideIcons.bellRing
-                    : LucideIcons.bell,
+                icon: fired ? LucideIcons.bellRing : LucideIcons.bell,
                 title: alert.ticker,
                 subtitle: [
-                  '${alert.ruleType.label} ${text(alert.targetValue)}',
+                  rule.hasTarget
+                      ? '${rule.label} ${text(alert.targetValue)}'
+                      : rule.label,
+                  if (fired)
+                    [
+                      'Disparou em ${CntFormat.dateTimeBr(alert.lastFiredAt!.toLocal())}',
+                      if (firedValue != null) text(firedValue),
+                    ].join(' · '),
                   if (current != null)
                     multiple
                         ? 'P/VP atual ${text(current)}'
-                        : 'Preço atual ${text(current)}',
+                        : 'Preço atual ${dollar ? CntFormat.usd(current) : CntFormat.brl(current)}',
                 ].join('\n'),
-                value: item.isTriggered
-                    ? const CntBadge('Preço atingido', tone: CntTone.positive)
+                value: fired
+                    ? const CntBadge('Disparado', tone: CntTone.warning)
                     : CntBadge(
-                        !alert.active
-                            ? 'Desligado'
-                            : current == null
-                            ? 'Sem cotação'
-                            : 'Monitorando',
+                        alert.active ? 'Monitorando' : 'Desligado',
                         variant: CntBadgeVariant.dot,
                       ),
                 onTap: onOpen,
@@ -398,7 +458,25 @@ class _AlertRow extends StatelessWidget {
             ),
           ],
         ),
-        if (!multiple && current != null && low != null && high != null) ...[
+        if (!alert.active)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CntTooltip(
+              message: 'Reativar alerta de ${alert.ticker}',
+              child: CntButton.ghost(
+                label: 'Reativar',
+                icon: LucideIcons.bellPlus,
+                size: CntControlSize.sm,
+                onPressed: onReactivate,
+              ),
+            ),
+          ),
+        if (!multiple &&
+            !rule.isDayChange &&
+            rule.hasTarget &&
+            current != null &&
+            low != null &&
+            high != null) ...[
           Text('Faixa de 52 semanas', style: context.cntText.caption),
           CntRangeBar(
             value: current,

@@ -80,3 +80,11 @@ class UnregisterPushDevice {
   Future<Result<void>> call(String ownerId) async =>
       ownerId.trim().isEmpty ? _noOwner : _repository.unregister(ownerId);
 }
+
+/// O titular que ligou os avisos neste aparelho. Nulo, ninguém ligou.
+class PushDeviceOwner {
+  const PushDeviceOwner(this._repository);
+  final PushDeviceRepository _repository;
+
+  String? call() => _repository.registeredOwner;
+}

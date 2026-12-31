@@ -1,7 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -17,24 +16,13 @@ final class PriceAlertsSubscriptionRequested extends PriceAlertsEvent {
   const PriceAlertsSubscriptionRequested({
     required this.ownerId,
     required this.isAuthenticated,
-    this.livePrices = const {},
   });
 
   final String ownerId;
   final bool isAuthenticated;
-  final Map<String, double> livePrices;
 
   @override
-  List<Object?> get props => [ownerId, isAuthenticated, livePrices];
-}
-
-final class PriceAlertsPricesUpdated extends PriceAlertsEvent {
-  const PriceAlertsPricesUpdated(this.livePrices);
-
-  final Map<String, double> livePrices;
-
-  @override
-  List<Object?> get props => [livePrices];
+  List<Object?> get props => [ownerId, isAuthenticated];
 }
 
 final class PriceAlertSaved extends PriceAlertsEvent {
@@ -60,8 +48,6 @@ final class PriceAlertsState extends Equatable {
     this.ownerId = 'guest',
     this.isAuthenticated = false,
     this.alerts = const [],
-    this.evaluated = const [],
-    this.livePrices = const {},
     this.errorMessage,
     this.loading = false,
     this.saving = false,
@@ -71,21 +57,22 @@ final class PriceAlertsState extends Equatable {
   final String ownerId;
   final bool isAuthenticated;
   final List<PriceAlertEntity> alerts;
-  final List<EvaluatedPriceAlert> evaluated;
-  final Map<String, double> livePrices;
   final bool loading, saving;
   final String? savedId;
   final String? errorMessage;
 
-  int get triggeredCount => evaluated.where((e) => e.isTriggered).length;
+  int get activeCount => alerts.where((alert) => alert.active).length;
+
+  /// Disparados à espera de o titular reativar ou excluir.
+  int get firedCount => alerts.where((alert) => alert.isFired).length;
+
+  bool get full => activeCount >= PriceAlertEntity.maxActive;
 
   @override
   List<Object?> get props => [
     ownerId,
     isAuthenticated,
     alerts,
-    evaluated,
-    livePrices,
     errorMessage,
     loading,
     saving,
@@ -95,20 +82,17 @@ final class PriceAlertsState extends Equatable {
 
 @lazySingleton
 class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
-  PriceAlertsBloc(this._repository, this._evaluator)
-    : super(const PriceAlertsState()) {
+  PriceAlertsBloc(this._repository) : super(const PriceAlertsState()) {
     on<PriceAlertsSubscriptionRequested>(
       _onSubscriptionRequested,
       transformer: restartable(),
     );
-    on<PriceAlertsPricesUpdated>(_onPricesUpdated);
     on<PriceAlertSaved>(_onSaved, transformer: droppable());
     on<PriceAlertDeleted>(_onDeleted, transformer: droppable());
   }
 
   int _generation = 0;
   final LiveMarketRepository _repository;
-  final PriceAlertEvaluatorService _evaluator;
 
   Future<void> _onSubscriptionRequested(
     PriceAlertsSubscriptionRequested event,
@@ -119,12 +103,6 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
       emit(const PriceAlertsState());
       return;
     }
-    final prices = event.livePrices.isNotEmpty
-        ? event.livePrices
-        : state.ownerId == event.ownerId
-        ? state.livePrices
-        : const <String, double>{};
-
     final sameOwner =
         event.ownerId == state.ownerId &&
         event.isAuthenticated == state.isAuthenticated;
@@ -134,8 +112,6 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
         isAuthenticated: event.isAuthenticated,
         loading: true,
         alerts: sameOwner ? state.alerts : const [],
-        evaluated: sameOwner ? state.evaluated : const [],
-        livePrices: prices,
         saving: sameOwner && state.saving,
       ),
     );
@@ -150,39 +126,13 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
         alerts: alerts,
         saving: state.saving,
         savedId: state.savedId,
-        evaluated: _evaluator.evaluate(alerts: alerts, livePrices: prices),
-        livePrices: prices,
       ),
       onError: (_, _) => PriceAlertsState(
         ownerId: event.ownerId,
         isAuthenticated: event.isAuthenticated,
         alerts: state.alerts,
-        evaluated: state.evaluated,
-        livePrices: prices,
         saving: state.saving,
         errorMessage: 'Não foi possível carregar alertas de preço.',
-      ),
-    );
-  }
-
-  void _onPricesUpdated(
-    PriceAlertsPricesUpdated event,
-    Emitter<PriceAlertsState> emit,
-  ) {
-    emit(
-      PriceAlertsState(
-        ownerId: state.ownerId,
-        isAuthenticated: state.isAuthenticated,
-        alerts: state.alerts,
-        evaluated: _evaluator.evaluate(
-          alerts: state.alerts,
-          livePrices: event.livePrices,
-        ),
-        livePrices: event.livePrices,
-        loading: state.loading,
-        saving: state.saving,
-        savedId: state.savedId,
-        errorMessage: state.errorMessage,
       ),
     );
   }
@@ -195,6 +145,19 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     final generation = _generation;
     if (event.alert.ownerId != owner) return;
     emit(_writeState(saving: true));
+    final others = state.alerts.where(
+      (alert) => alert.active && alert.id != event.alert.id,
+    );
+    if (event.alert.active && others.length >= PriceAlertEntity.maxActive) {
+      emit(
+        _writeState(
+          error:
+              'Você já tem ${PriceAlertEntity.maxActive} alertas ativos. '
+              'Exclua um para continuar.',
+        ),
+      );
+      return;
+    }
     final result = await _repository.upsertPriceAlert(
       ownerId: state.ownerId,
       isAuthenticated: state.isAuthenticated,
@@ -215,8 +178,6 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     ownerId: state.ownerId,
     isAuthenticated: state.isAuthenticated,
     alerts: state.alerts,
-    evaluated: state.evaluated,
-    livePrices: state.livePrices,
     loading: state.loading,
     saving: saving,
     savedId: savedId,

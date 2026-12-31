@@ -20,6 +20,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart';
@@ -53,6 +54,8 @@ class AppShell extends StatefulWidget {
     this.quotesLoading = false,
     this.loading = false,
     this.triggeredAlertsCount = 0,
+    this.unreadNotices = 0,
+    this.onOpenNotices,
     this.onRefreshQuotes,
     this.onOpenComposer,
     this.onOpenAccountSheet,
@@ -74,6 +77,10 @@ class AppShell extends StatefulWidget {
   final bool quotesLoading;
   final bool loading;
   final int triggeredAlertsCount;
+  final int unreadNotices;
+
+  /// Nulo, o sino não aparece.
+  final VoidCallback? onOpenNotices;
   final VoidCallback? onRefreshQuotes;
   final VoidCallback? onOpenComposer;
   final VoidCallback? onOpenAccountSheet;
@@ -208,6 +215,8 @@ class _AppShellState extends State<AppShell> {
             liveQuotesCount: widget.liveQuotesCount,
             quotesLoading: widget.quotesLoading,
             onRefreshQuotes: widget.onRefreshQuotes,
+            unreadNotices: widget.unreadNotices,
+            onOpenNotices: widget.onOpenNotices,
             onOpenComposer: widget.onOpenComposer,
             onOpenCommandSearch: openSearch,
             onToggleTheme: isMobile

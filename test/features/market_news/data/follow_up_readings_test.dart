@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/features/market_news/data/repositories/marke
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/follow_up_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_follow_up.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -507,7 +506,7 @@ void main() {
       }
     });
 
-    test('as regras novas não disparam no aparelho', () {
+    test('as regras novas vêm do contrato com a unidade certa', () {
       for (final (raw, rule) in [
         ('day_up_pct', AlertRuleType.dayUpPct),
         ('day_down_pct', AlertRuleType.dayDownPct),
@@ -518,14 +517,8 @@ void main() {
           documentId: 'a',
         ).entity;
         expect(alert.ruleType, rule);
-        final result = const PriceAlertEvaluatorService()
-            .evaluate(
-              alerts: [alert],
-              livePrices: {'CNTA3': 1},
-              pvpByTicker: {'CNTA3': 1},
-            )
-            .single;
-        expect(result.isTriggered, isFalse, reason: raw);
+        expect(rule.isDayChange, raw.startsWith('day_'), reason: raw);
+        expect(rule.hasTarget, raw.startsWith('day_'), reason: raw);
       }
     });
   });

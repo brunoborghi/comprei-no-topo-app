@@ -14,9 +14,7 @@ class _ExploreTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final alertsBadge = context.select<PriceAlertsBloc, int>((bloc) {
       final state = bloc.state;
-      return state.triggeredCount > 0
-          ? state.triggeredCount
-          : state.alerts.length;
+      return state.firedCount > 0 ? state.firedCount : state.alerts.length;
     });
     final narrow = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
 

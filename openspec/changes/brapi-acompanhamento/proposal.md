@@ -17,7 +17,7 @@ Estado de hoje no app:
 - **Notícias.** Tipo de evento, relevância, resumo e fontes; filtro "Relevantes"; notícias do ativo no Raio-X.
 - **Agenda.** Data confirmada ou estimada, estado do resultado, subscrições; próximo resultado no cabeçalho do Raio-X.
 - **Controle.** Seção nova no Raio-X de ações: administradores e acionistas.
-- **Alertas.** Avaliados no servidor; três regras novas; push; caixa de avisos com sino no cabeçalho.
+- **Alertas.** Avaliados no servidor; três regras novas; push em Web e Android; caixa de avisos com sino no cabeçalho, em todas as plataformas.
 - **Opções.** Volatilidade implícita no Raio-X e a grade de opções em painel lateral.
 - **Curva de juros.** A aba Economia passa a ter a curva, com a data de referência.
 
@@ -32,11 +32,12 @@ Estado de hoje no app:
 
 - Cada onda do app depende da onda de mesmo número da API publicada.
 - Onda 0 do app depois da Onda 0 da API e da Onda 0 de `brapi-fundamentos` do app.
-- Do titular, antes da Onda 3: chave APNs enviada ao Firebase e a chave de Web Push criada no console.
+- Do titular, antes da Onda 3: a chave de Web Push criada no console. Feito em 31/12/2026.
+- O push no iOS fica fora por decisão do titular em 31/12/2026: não há chave APNs. Quando houver, é uma mudança nova.
 
 ## Riscos
 
 - **Texto gerado por IA.** Título e resumo das notícias da BRAPI são escritos por IA. O item diz isso e leva às fontes.
 - **Permissão de notificação negada.** A caixa de avisos funciona sem push; o app não pede de novo sozinho.
-- **Push na Web.** Depende de service worker e do navegador. No iOS só funciona com o app instalado na tela de início; fora disso, vale a caixa de avisos.
+- **Push na Web.** Depende de service worker e do navegador. No navegador do iPhone só funciona com a página instalada na tela de início; fora disso, vale a caixa de avisos.
 - **Atraso.** O preço do alerta tem 15 minutos de atraso. O aviso mostra a hora do preço.

@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
@@ -25,7 +26,6 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +35,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/screener_stub.dart';
 
 class _Alerts extends Fake implements LiveMarketRepository {
+  _Alerts([this.saved = const []]);
+  final List<PriceAlertEntity> saved;
+  @override
+  Stream<List<PriceAlertEntity>> watchPriceAlerts({
+    required String ownerId,
+    required bool isAuthenticated,
+  }) => Stream.value(saved);
   final pending = <Completer<Result<PriceAlertEntity>>>[];
   final sent = <PriceAlertEntity>[];
   @override
@@ -393,36 +400,33 @@ void main() {
     ).thenAnswer((_) async => Success(pageOf([item('PETR4')])));
     when(() => repo.fetchAssetProfile('PETR4', read: any(named: 'read')))
         .thenAnswer((_) async => Success(profile('PETR4', 22)));
-    PriceAlertEntity alert(String ticker, double target) => PriceAlertEntity(
-      id: ticker,
-      ownerId: 'uid',
-      ticker: ticker,
-      ruleType: AlertRuleType.belowPrice,
-      targetValue: target,
-      note: '',
-      active: true,
-      createdAt: now,
-      updatedAt: now,
-    );
+    PriceAlertEntity alert(String ticker, double target, {double? fired}) =>
+        PriceAlertEntity(
+          id: ticker,
+          ownerId: 'uid',
+          ticker: ticker,
+          ruleType: AlertRuleType.belowPrice,
+          targetValue: target,
+          note: '',
+          active: fired == null,
+          createdAt: now,
+          updatedAt: now,
+          lastFiredAt: fired == null ? null : now,
+          firedValue: fired,
+        );
     final alerts = _MockPriceAlertsBloc();
-    final list = [alert('PETR4', 21), alert('VALE3', 50)];
-    when(() => alerts.state).thenReturn(
-      PriceAlertsState(
-        ownerId: 'uid',
-        alerts: list,
-        evaluated: const PriceAlertEvaluatorService().evaluate(
-          alerts: list,
-          livePrices: const {'PETR4': 20},
-        ),
-      ),
-    );
+    final list = [alert('PETR4', 21, fired: 19.5), alert('VALE3', 50)];
+    when(() => alerts.state)
+        .thenReturn(PriceAlertsState(ownerId: 'uid', alerts: list));
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     registerFallbackValue(const PriceAlertDeleted(''));
     await pumpExplore(tester, repo, tab: 'alertas', liveAlerts: alerts);
     await tester.pumpAndSettle();
-    expect(find.text('Preço atingido'), findsOneWidget);
-    expect(find.text('Sem cotação'), findsOneWidget);
+    expect(find.text('Disparado'), findsOneWidget);
+    expect(find.textContaining(CntFormat.brl(19.5)), findsOneWidget);
+    // Sem cotação no catálogo, o alerta continua valendo.
+    expect(find.text('Monitorando'), findsOneWidget);
     // A faixa só aparece com o mínimo e o máximo do catálogo.
     final bar = tester.widget<CntRangeBar>(find.byType(CntRangeBar));
     expect(
@@ -478,10 +482,7 @@ void main() {
         ),
       ).thenAnswer((_) async => Success(pageOf([])));
       final remote = _Alerts();
-      final alerts = PriceAlertsBloc(
-        remote,
-        const PriceAlertEvaluatorService(),
-      );
+      final alerts = PriceAlertsBloc(remote);
       await pumpExplore(
         tester,
         repo,
@@ -520,6 +521,128 @@ void main() {
       expect(find.text('PETR4'), findsNothing);
     },
   );
+
+  group('alertas do servidor', () {
+    late _Alerts remote;
+    late PriceAlertsBloc bloc;
+    PriceAlertEntity alert(String id, {bool active = true}) => PriceAlertEntity(
+      id: id,
+      ownerId: 'guest',
+      ticker: 'TEST3',
+      ruleType: AlertRuleType.dayDownPct,
+      targetValue: 5,
+      note: '',
+      active: active,
+      createdAt: now,
+      updatedAt: now,
+      lastFiredAt: active ? null : now,
+      firedValue: active ? null : -6.5,
+    );
+    Future<void> open(WidgetTester tester, List<PriceAlertEntity> list) async {
+      final repo = _MockQuotesRepo();
+      when(
+        () => repo.fetchCatalog(
+          read: any(named: 'read'),
+          market: any(named: 'market'),
+          limit: any(named: 'limit'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => Success(pageOf([])));
+      when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+          .thenAnswer((_) async => const Err(NetworkFailure()));
+      remote = _Alerts(list);
+      bloc = PriceAlertsBloc(remote)
+        ..add(
+          const PriceAlertsSubscriptionRequested(
+            ownerId: 'guest',
+            isAuthenticated: true,
+          ),
+        );
+      await pumpExplore(
+        tester,
+        repo,
+        tab: 'alertas',
+        ticker: 'TEST3',
+        liveAlerts: bloc,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, String from, String to) async {
+      await tester.tap(find.text(from).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('as regras novas trocam o campo e a unidade', (tester) async {
+      await open(tester, const []);
+      await tester.enterText(find.byType(TextField).last, '30,50');
+      await choose(
+        tester,
+        'Preço cair para ou abaixo de',
+        'Queda no dia maior que',
+      );
+      expect(find.text('Variação no dia'), findsOneWidget);
+      // O preço não vira percentual.
+      expect(find.text('30,50'), findsNothing);
+      await tester.tap(find.text('Criar alerta'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('uma variação maior que zero'),
+        findsOneWidget,
+      );
+      expect(remote.sent, isEmpty);
+      await choose(tester, 'Queda no dia maior que', 'Provento anunciado');
+      expect(find.text('Variação no dia'), findsNothing);
+      await tester.tap(find.text('Criar alerta'));
+      await tester.pump();
+      expect(
+        (remote.sent.single.ruleType, remote.sent.single.targetValue),
+        (AlertRuleType.dividendAnnounced, 0),
+      );
+      remote.pending.single.complete(Success(remote.sent.single));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('disparado mostra o valor e reativa', (tester) async {
+      await open(tester, [alert('a', active: false)]);
+      expect(find.text('Disparado'), findsOneWidget);
+      expect(find.textContaining('· 6,50%'), findsOneWidget);
+      Future<void> again(Result<PriceAlertEntity> answer) async {
+        await tester.ensureVisible(find.text('Reativar'));
+        await tester.tap(find.text('Reativar'));
+        await tester.pump();
+        expect((remote.sent.last.id, remote.sent.last.active), ('a', true));
+        remote.pending.last.complete(answer);
+        await tester.pumpAndSettle();
+      }
+
+      await again(const Err(NetworkFailure()));
+      expect(find.text('O alerta não foi reativado'), findsOneWidget);
+      expect(find.text('O alerta não foi salvo'), findsNothing);
+      // O que estava sendo criado continua no formulário.
+      expect(find.widgetWithText(TextField, 'TEST3'), findsOneWidget);
+      await again(Success(remote.sent.last));
+      expect(find.text('Alerta reativado.'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'TEST3'), findsOneWidget);
+    });
+
+    testWidgets('no limite explica e não cria nem reativa', (tester) async {
+      await open(tester, [
+        alert('disparado', active: false),
+        for (var i = 0; i < PriceAlertEntity.maxActive; i++) alert('$i'),
+      ]);
+      expect(find.text('Limite de 50 alertas ativos'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '30,50');
+      await tester.tap(find.text('Criar alerta'), warnIfMissed: false);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.ensureVisible(find.text('Reativar'));
+      await tester.tap(find.text('Reativar'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(remote.sent, isEmpty);
+    });
+  });
 
   for (final dark in [false, true]) {
     for (final width in [390.0, 1200.0]) {

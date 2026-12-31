@@ -180,5 +180,33 @@ void main() {
             .having((s) => s.isGuest, 'isGuest', isTrue),
       ],
     );
+
+    for (final fails in [false, true]) {
+      test('limpa o aparelho antes de sair, com falha=$fails', () async {
+        final order = <String>[];
+        when(() => repository.signOut()).thenAnswer((_) async {
+          order.add('saiu');
+          return const Success(null);
+        });
+        signOut = SignOutUseCase(
+          repository,
+          beforeSignOut: (ownerId) async {
+            order.add(ownerId);
+            if (fails) throw StateError('sem rede');
+          },
+        );
+        final bloc = buildBloc();
+        addTearDown(bloc.close);
+        bloc.emit(
+          AuthState(
+            status: AuthStatus.authenticated,
+            session: authenticatedSession,
+          ),
+        );
+        bloc.add(const AuthSignOutRequested());
+        await bloc.stream.firstWhere((s) => s.status == AuthStatus.guest);
+        expect(order, ['uid_42', 'saiu']);
+      });
+    }
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/features/notices/presentation/widgets/push_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
@@ -79,6 +80,7 @@ class CntCommandBar extends StatefulWidget {
                 : ExplorePage(
                     initialTab: 'buscador',
                     initialTicker: (transfer as _MarketLookup).query,
+                    alertsNotice: const PushCard(),
                   ),
           ),
         ),

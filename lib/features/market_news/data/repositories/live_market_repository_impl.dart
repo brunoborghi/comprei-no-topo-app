@@ -467,22 +467,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
 
   List<PriceAlertEntity> _readLocalAlerts() {
     final raw = _prefs.getString(_alertsLocalKey);
-    if (raw == null || raw.isEmpty) {
-      final now = DateTime.now().toUtc();
-      return [
-        PriceAlertEntity(
-          id: 'alert_ITUB4_below',
-          ownerId: 'guest',
-          ticker: 'ITUB4',
-          ruleType: AlertRuleType.belowPrice,
-          targetValue: 36.50,
-          note: 'Oportunidade de aporte abaixo do teto',
-          active: true,
-          createdAt: now,
-          updatedAt: now,
-        ),
-      ];
-    }
+    if (raw == null || raw.isEmpty) return const [];
     try {
       final list = jsonDecode(raw) as List<dynamic>;
       return list

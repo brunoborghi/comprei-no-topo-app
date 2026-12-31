@@ -6,6 +6,9 @@ enum DevicePlatform { android, ios, web }
 /// O registro deste aparelho para receber push. O token é segredo: nunca vai
 /// para log nem para tela.
 abstract interface class PushDeviceRepository {
+  /// O titular que ligou os avisos neste aparelho. Nulo, ninguém ligou.
+  String? get registeredOwner;
+
   /// Cria ou renova o registro. O mesmo aparelho reaproveita o documento.
   Future<Result<void>> register(
     String ownerId, {

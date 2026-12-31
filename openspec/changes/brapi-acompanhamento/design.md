@@ -61,6 +61,39 @@ O que está dentro de um `Scope` sobrevive à troca de aba. Em `securityNewsSlot
 - **Onda 3, push.** Só ter `firebase_messaging` no app já muda o que é gerado: o Android ganha as permissões e os serviços do pacote no manifesto, e as duas plataformas podem criar o token sozinhas ao abrir. Desligar isso é configuração de plataforma, que a Onda 0 não podia mexer: `firebase_messaging_auto_init_enabled` igual a `false` no manifesto do Android e `FirebaseMessagingAutoInitEnabled` igual a `NO` no `Info.plist`. Fazer antes de publicar versão para Android ou iOS.
 - **Onda 4.** `OptionsOverview.expirations` vazio, com `no_options`, é o ativo sem opções: a seção não aparece. O preço do ativo vem na grade (`OptionChain.underlyingPrice`), e não na visão geral. `theta` é por ano e `vega`, por 1,00 de volatilidade. Série sem negócio tem preço nulo e pode ter contratos em aberto; a API não manda a data do último negócio de cada série. Na curva, `ipcaRealRatePct` e `impliedInflationPct` já podem ser nulos: o gráfico deixa o vão, em vez de desenhar zero.
 
+### Revisão de 31/12/2026 da Onda 3
+
+O titular decidiu que **o iOS fica fora por enquanto**: a entrega é Web e Android. Não há chave APNs. A chave de Web Push existe, e a parte pública dela está no app. Esta seção vale sobre as notas e sobre "Onda 3" quando houver diferença.
+
+No aplicativo de iOS não há pedido de permissão, token nem registro em `devices`. A caixa de avisos lê o Firestore e funciona igual. O app aberto pelo navegador do iPhone é Web: vale o que o navegador aceitar.
+
+| Arquivo | O que muda com a decisão |
+|---|---|
+| `ios/Runner/Info.plist` | Só `FirebaseMessagingAutoInitEnabled` igual a `NO`. Sem `aps-environment`, sem modo de segundo plano |
+| `lib/core/notifications/push_service.dart` | Fora de Web e Android responde "sem suporte" e não chama o SDK |
+| `F/notices/presentation/widgets/push_card.dart` | Sem suporte, diz que os alertas disparados ficam em Avisos |
+| `android/` | Criação automática de token desligada, permissão declarada, canal `avisos` criado ao abrir, ícone próprio |
+| `web/firebase-messaging-sw.js` | Mensagens em segundo plano e toque. A versão do SDK e a configuração são as do app, e um teste confere |
+
+Desvios do plano, pelo código de hoje:
+
+| Plano | Como fica | Por quê |
+|---|---|---|
+| A permissão é pedida ao criar o primeiro alerta | Com o primeiro alerta, a aba Alertas mostra a explicação e o botão "Ativar notificações". O pedido sai só do toque nele | O navegador exige um gesto direto. Depois da gravação do alerta ele já não vale |
+| O toque no push abre o Raio-X do ativo | Abre a caixa de avisos. O Raio-X abre de cada aviso | `PushMessage` da API leva só título, texto e `alertId`, sem ticker |
+| `/avisos` é uma rota própria | `/avisos` leva à Visão geral e abre a caixa por cima. Com o app aberto, o toque abre a caixa sobre a tela atual | A caixa é um painel e precisa de uma tela embaixo |
+| - | O registro usa o token de registro do FCM (`getToken`), que o pacote marca como obsoleto | O substituto devolve outro identificador (FID). O contrato e o servidor usam `token` |
+| - | Ao sair, o app apaga o registro e também o token. A espera tem prazo | Sem rede, a gravação do Firestore não termina. Sem o token, o push não chega |
+| Os preços da carteira alimentam a lista de alertas | O preço da lista é o do catálogo, só para leitura | A avaliação no aparelho saiu, e com ela a escuta da carteira |
+| O contador de Explorar é de preços atingidos | É de alertas disparados à espera de "Reativar" | O estado vem do Firestore |
+| `cnt_leads.dart`, `cnt_voice.dart` e `openspec/contracts` | Só `cnt_voice.dart` ganha o texto da caixa vazia | Nenhum termo novo de mercado: `CntTerm` não muda |
+
+O que o app espera da API:
+
+- `notices`: `title` e `createdAt` (Timestamp) obrigatórios, além de `ownerId`. `body`, `ticker`, `price`, `tradedAt`, `alertId` e `readAt` são opcionais. `readAt` ausente ou nulo é não lido. **`kind` não muda nada na tela**: qualquer valor serve.
+- `priceAlerts`: `active: false` com `lastFiredAt` é o alerta disparado. `firedValue` está na unidade da regra: moeda do ativo em preço e provento, múltiplo em P/VP e pontos percentuais em variação do dia, com ou sem sinal.
+- Push: `message.token`, com `notification.title` e `notification.body`. O canal do Android é `avisos`, que já é o padrão do app. Nenhum link é necessário.
+
 ### Podem correr juntas?
 
 As ondas 1, 2 e 4, sim, a partir da `main` com a Onda 0: nenhum arquivo do app está em duas linhas. A Onda 3 não encosta nos arquivos delas, mas depende do servidor: a Onda 3 da API, que avalia e grava os avisos, e as regras do Firestore publicadas. Antes disso, a leitura de avisos volta como falha de permissão.
@@ -138,4 +171,4 @@ Dono: arquivos novos `F/assets/presentation/widgets/options_section.dart`, `opti
 
 ## Validação
 
-O bloco "Validação" de `brapi-fundamentos/design.md` deste repositório. Onda 3, em aparelho: Android e iOS recebem o push de um alerta de teste com o app fechado; Web com o app aberto em outra aba.
+O bloco "Validação" de `brapi-fundamentos/design.md` deste repositório. Onda 3, em aparelho: Android recebe o push de um alerta de teste com o app fechado; Web com o app aberto em outra aba. O iOS fica fora (revisão de 31/12/2026).

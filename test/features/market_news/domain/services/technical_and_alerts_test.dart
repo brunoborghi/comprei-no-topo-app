@@ -15,9 +15,8 @@ void main() {
   setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
   final now = DateTime.utc(2026, 12, 18);
 
-  group('TechnicalIndicatorsService & PriceAlertEvaluatorService', () {
+  group('TechnicalIndicatorsService e PriceAlertEntity', () {
     const indicators = TechnicalIndicatorsService();
-    const evaluator = PriceAlertEvaluatorService();
 
     test('computes SMA, EMA, and RSI deterministically', () {
       final bars = List.generate(
@@ -42,30 +41,27 @@ void main() {
       expect(rsi.last, closeTo(100.0, 0.01)); // strictly rising closes
     });
 
-    test(
-      'flags active below_price alert as triggered when live quote <= target',
-      () {
-        final alert = PriceAlertEntity(
-          id: 'a1',
-          ownerId: 'u',
-          ticker: 'ITUB4',
-          ruleType: AlertRuleType.belowPrice,
-          targetValue: 38.0,
-          note: 'Comprar abaixo de 38',
-          active: true,
-          createdAt: now,
-          updatedAt: now,
-        );
-
-        final evaluated = evaluator.evaluate(
-          alerts: [alert],
-          livePrices: const {'ITUB4': 36.80},
-        );
-
-        expect(evaluated.single.isTriggered, isTrue);
-        expect(evaluated.single.currentMetricValue, closeTo(36.80, 0.01));
-      },
-    );
+    test('disparado é o alerta que o servidor desligou ao disparar', () {
+      PriceAlertEntity alert({required bool active, DateTime? firedAt}) =>
+          PriceAlertEntity(
+            id: 'a1',
+            ownerId: 'u',
+            ticker: 'ITUB4',
+            ruleType: AlertRuleType.belowPrice,
+            targetValue: 38,
+            note: '',
+            active: active,
+            createdAt: now,
+            updatedAt: now,
+            lastFiredAt: firedAt,
+          );
+      expect(alert(active: false, firedAt: now).isFired, isTrue);
+      expect(alert(active: true).isFired, isFalse);
+      expect(alert(active: false).isFired, isFalse);
+      // Reativado, guarda o último disparo e volta a vigiar.
+      final again = alert(active: false, firedAt: now).copyWith(active: true);
+      expect((again.isFired, again.lastFiredAt), (false, now));
+    });
   });
 
   group('Market Intelligence Models Serialization', () {

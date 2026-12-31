@@ -24,6 +24,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -38,7 +39,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widge
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/opening_line.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
@@ -66,12 +66,16 @@ class ExplorePage extends StatelessWidget {
     super.key,
     this.initialTab,
     this.initialTicker,
+    this.alertsNotice,
     this.createCatalog = ScreenFactory.exploreCatalogBloc,
     this.createComparison = ScreenFactory.exploreComparisonBloc,
   });
 
   final String? initialTab;
   final String? initialTicker;
+
+  /// Entre a criação e a lista, com pelo menos um alerta.
+  final Widget? alertsNotice;
 
   /// O catálogo de componentes passa os seus, sem rede.
   final ExploreCatalogBloc Function() createCatalog;
@@ -100,6 +104,7 @@ class ExplorePage extends StatelessWidget {
         child: _ExploreView(
           initialTab: initialTab,
           initialTicker: initialTicker,
+          alertsNotice: alertsNotice,
         ),
       ),
     );
@@ -107,10 +112,11 @@ class ExplorePage extends StatelessWidget {
 }
 
 class _ExploreView extends StatefulWidget {
-  const _ExploreView({this.initialTab, this.initialTicker});
+  const _ExploreView({this.initialTab, this.initialTicker, this.alertsNotice});
 
   final String? initialTab;
   final String? initialTicker;
+  final Widget? alertsNotice;
 
   @override
   State<_ExploreView> createState() => _ExploreViewState();
@@ -135,7 +141,10 @@ class _ExploreViewState extends State<_ExploreView> {
   bool _showAlertErrors = false;
 
   /// De onde veio o erro dos alertas. Nenhum dos dois é falha de carga.
-  bool _saveFailed = false, _deleteFailed = false;
+  bool _saveFailed = false;
+
+  /// O que não deu certo em um alerta da lista: excluir ou reativar.
+  String? _rowFailure;
   String? _deletingAlert;
 
   bool get _invalidTicker {
@@ -144,6 +153,7 @@ class _ExploreViewState extends State<_ExploreView> {
   }
 
   String? _pendingAlert;
+  bool _reactivating = false;
   final _fundSearch = TextEditingController();
   final _scroll = ScrollController();
   final _offsets = <_ExploreSubTab, double>{};
@@ -484,16 +494,27 @@ class _ExploreViewState extends State<_ExploreView> {
         listenWhen: (prev, next) => prev.saving && !next.saving,
         listener: (ctx, next) {
           if (_pendingAlert == null) return;
-          if (next.savedId == _pendingAlert) {
-            _alertTickerCtrl.clear();
-            _alertPrice = null;
+          final saved = next.savedId == _pendingAlert;
+          if (saved) {
+            if (!_reactivating) {
+              _alertTickerCtrl.clear();
+              _alertPrice = null;
+            }
             ScaffoldMessenger.of(ctx).showSnackBar(
-              cntSnackBar('Alerta salvo.', type: CntNoticeType.success),
+              cntSnackBar(
+                _reactivating ? 'Alerta reativado.' : 'Alerta salvo.',
+                type: CntNoticeType.success,
+              ),
             );
           }
           setState(() {
-            _saveFailed = next.savedId != _pendingAlert;
+            if (_reactivating) {
+              _rowFailure = saved ? null : 'O alerta não foi reativado';
+            } else {
+              _saveFailed = !saved;
+            }
             _pendingAlert = null;
+            _reactivating = false;
           });
         },
         child: BlocListener<PriceAlertsBloc, PriceAlertsState>(
