@@ -710,7 +710,9 @@ class _RollPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final elapsed = animation.value * total.inMicroseconds;
     if (flash case final color?) {
-      final faded = math.min(1.0, elapsed / flashing.inMicroseconds);
+      final faded = CntMotion.exit.transform(
+        math.min(1.0, elapsed / flashing.inMicroseconds),
+      );
       canvas.drawRRect(
         CntRadius.tags.toRRect((Offset.zero & size).inflate(CntSpace.x0_5)),
         Paint()..color = Color.lerp(color, color.withAlpha(0), faded)!,

@@ -360,8 +360,8 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 |---|---|---|
 | `instant` | 90 | Hover, troca de cor |
 | `fast` | 140 | Pressão, chip, foco, interruptor |
-| `base` | 220 | Indicador de aba, menu, tooltip, sanfona, cada algarismo que rola (com `digitStep`, 20 ms entre eles) |
-| `slow` | 320 | Painel lateral, folha inferior, diálogo, largura da barra lateral |
+| `base` | 220 | Indicador de aba, menu, tooltip, diálogo, sanfona, cada algarismo que rola (com `digitStep`, 20 ms entre eles) |
+| `slow` | 320 | Painel lateral, folha inferior, largura da barra lateral |
 | `deliberate` | 480 | Entrada de gráfico e de barra de progresso |
 | `ripple` | 600 | Onda única do ponto de chegada num novo topo |
 | `story` | 2600 | Revelação completa de `CntPinChart` |
@@ -370,8 +370,8 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 | Curva | Valor | Uso |
 |---|---|---|
 | `standard` | `Cubic(0.2, 0, 0.38, 0.9)` | Movimento dentro da tela |
-| `enter` | `Cubic(0, 0, 0.38, 0.9)` | O que entra |
-| `exit` | `Cubic(0.2, 0, 1, 0.9)` | O que sai |
+| `enter` | `Cubic(0, 0, 0.38, 0.9)` | O que entra, inclusive a opacidade |
+| `exit` | `Cubic(0.2, 0, 1, 0.9)` | O que sai, inclusive o realce do número e a onda ao se apagarem |
 | `expressive` | `Cubic(0.4, 0.14, 0.3, 1)` | Momentos de destaque e número rolando |
 
 Migração das durações em uso: 140 → `fast`. 160, 180, 200, 220 e 260 → `base`. 280 → `slow`. 420 → `deliberate`. 1200 (marca) fica como está: é a animação do logotipo. 4800 (esqueleto) → `skeleton`. A barra do topo mantém o ciclo próprio de 1500. 300, 350 e 380 são espera de digitação e de tooltip e viram `CntMotion.debounce` (300) e `CntMotion.tooltipWait` (380). A busca de ativos do Mercado fica fora: `market_search_bloc` espera 350 ms antes de consultar a rede.

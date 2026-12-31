@@ -35,7 +35,7 @@ class RiskDrawdownCard extends StatelessWidget {
         spacing: CntSpace.x2,
         children: [
           if (view.estimated) CntBadge.status(CntStatus.estimated),
-          const CntTermHelpButton(CntTerm.quedaMaxima),
+          const CntTermHelpButton(CntTerm.quedaMaxima, beside: false),
         ],
       ),
       child: Column(

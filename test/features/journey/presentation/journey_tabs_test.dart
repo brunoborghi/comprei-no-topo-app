@@ -173,6 +173,14 @@ void main() {
     await tester.pumpAndSettle();
     await open(tester, JourneyTab.retrospective);
     expect(tester.hasRunningAnimations, isTrue);
+    await tester.pump(CntMotion.regular.slow ~/ 2);
+    expect(
+      tester
+          .widget<SliverFadeTransition>(find.byType(SliverFadeTransition))
+          .opacity
+          .value,
+      closeTo(CntMotion.enter.transform(.5), .001),
+    );
     await tester.pumpAndSettle();
   });
 

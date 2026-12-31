@@ -181,8 +181,8 @@ O número é o da seção 1 de [achados](../../openspec/changes/archive/2026-12-
 | 37 | `CntReturnsTable` | Largura máxima da faixa interna | Pendências |
 | 38 | `CntVoice.newSummit` | Título e apoio separados | Um texto só |
 | 39 | `CntAllocationBar` | Esqueleto do modo `compact` | Meus ativos desenha o próprio |
-| — | `CntDataRow` | Seta sempre montada, só com a opacidade mudando. Hoje ela entra e sai no realce e refaz o layout da página | Fica para a mudança `cume-movimento`, tarefa 3.7 (R-32) |
-| — | `CntPageScaffold` com coluna lateral | Uma camada de pintura por seção. Hoje todas são pintadas a cada quadro da rolagem | Fica para a mudança `cume-movimento`, tarefa 3.8 (R-32) |
+| — | `CntDataRow` | Seta sempre montada, só com a opacidade mudando | **Fechado** em `cume-movimento`, tarefa 1.8 (R-32) |
+| — | `CntPageScaffold` com coluna lateral | Uma camada de pintura por seção | **Fechado** em `cume-movimento`, tarefa 3.7 (R-32) |
 | — | `CntFormat.brlCompact` | Duas casas | `exploreMarketCap` cobre a falta no Explorar |
 
 Os pedidos 1, 2, 11, 26, 30 e 33 foram atendidos na onda 15b, e o 9 e o 31, na 16. O 14 ("Desvio", V-02) e o 15 ("A receber", V-01) foram fechados na onda 16 ([16-f](../../openspec/changes/archive/2026-12-30-cume-todas-as-telas/achados/onda-16-f.md)). O 25 perdeu o objeto: o DY do Explorar usa duas casas (R-06).
@@ -246,7 +246,7 @@ Vistos na leitura do código, a maioria sem teste que os reproduza.
 | Independência | A página soma o saldo dos ativos no `build` quando a carteira não traz o resumo |
 | Pendências | **Fechado na onda 16.** O histórico de rentabilidade continua à vista com valores ocultos (`achados/onda-16-g.md`) |
 
-Lacunas do inventário ainda abertas nas telas: AT-17, AT-25 a AT-28 e AT-33 no Raio-X, ME-17 e ME-28 no Mercado e no Panorama, TM-05 e TM-24 na Travessia e na moldura, e EX-49, EX-51, EX-58 e EX-59 no Imposto.
+Lacunas do inventário ainda abertas nas telas: AT-17, AT-25, AT-26, AT-28 e AT-33 no Raio-X (AT-27 fechou em `cume-movimento`, tarefa 4.1), ME-17 e ME-28 no Mercado e no Panorama, TM-05 e TM-24 na Travessia e na moldura, e EX-49, EX-51, EX-58 e EX-59 no Imposto.
 
 ### Nunca verificado
 
@@ -299,3 +299,30 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 - Pendências, abaixo de 1200 px: um bloco aberto fecha quando a leitura se recupera de uma falha. Em Proventos acontece o mesmo com o aviso de falha dos eventos e o de carteira parcial. Visto na leitura do código, sem teste.
 - `CntPathTarget.receivables` e o endereço `/extrato?tab=a-receber` continuam, mas nenhum caminho os usa mais (T-15 e T-16).
 - As histórias de Visão geral e Pendências mostram um nome real no rodapé da barra lateral. Trocar por um fictício.
+
+## Movimento e respiro do Cume (30/12/2026)
+
+A mudança [cume-movimento](../../openspec/changes/archive/2026-12-31-cume-movimento/tasks.md) alinhou as 18 situações de [padroes.md](padroes.md) 5.2. O estado de cada uma está na [auditoria](../../openspec/changes/archive/2026-12-31-cume-movimento/auditoria.md#9-estado-final). Falta a conferência do responsável e o arquivamento (tarefa 5.6).
+
+Não há pergunta em aberto. P-24 e P-25 foram decididas por quem coordena, com autorização do responsável, que ainda vai rever ([decisoes.md](../../openspec/changes/archive/2026-12-31-cume-movimento/decisoes.md)).
+
+**Vistos e não corrigidos**
+
+| Onde | O que acontece | A decidir |
+|---|---|---|
+| Raio-X, troca de visão | O bloco fica vazio no primeiro quadro. É do `CntLensFade`, que troca o conteúdo e recomeça da opacidade zero. As velas são outro atraso: a área delas só se preenche depois, quando o gráfico carrega | Se a troca parte de uma opacidade maior que zero |
+| "Caminhos" e indicadores | Os realces têm cantos quase retos | Se o raio acompanha o dos cards |
+| Ajuda no cabeçalho de coluna (`CntSortHeading` e a tabela de Explorar) | O realce encosta no próprio nome. Afastá-lo tira 8 px do nome, em coluna de largura fixa | Rever junto com a largura das colunas |
+| Barra lateral, com texto acima de 130% | O nome de uma página pode ocupar duas linhas. Aos 200 px ele some, e a altura do item muda de uma vez | Se o nome fica numa linha durante o movimento |
+| Barra lateral, ao alargar a janela de tablet para computador | O botão de recolher surge de uma vez, e os ícones descem 44 px no primeiro quadro. Lido no código, não filmado | Se vale animar |
+
+**Aceito, sem prazo**
+
+- Dois movimentos de 200 ms do calendário e o tooltip dos botões internos dele não respeitam o movimento reduzido (P-17, P-25). Um calendário próprio é proposta separada.
+- Os gráficos fora da lista de [graficos.md](graficos.md) aparecem prontos (P-03).
+
+**Nunca verificado**
+
+- O movimento em Android, iOS, Safari e Firefox, e num Chrome com janela.
+- A folha e a volta por arrasto no aparelho. Só há teste.
+- A passagem do pedido de movimento reduzido do Windows para o Chrome. Do Chrome para o Flutter, foi conferida.
