@@ -54,6 +54,7 @@ class _ComparisonMetrics {
   factory _ComparisonMetrics.from(
     ComparisonState comparison, {
     required bool showMissing,
+    required RemoteSettings settings,
   }) {
     final items = comparison.compareSecurities;
     double? roe(ScreenerSecurityEntity s) =>
@@ -150,16 +151,18 @@ class _ComparisonMetrics {
       ),
       _CompareMetricSpec(
         group: 'Valuation',
-        label: 'Margem do preço-teto (Bazin, 6%)',
+        label:
+            'Margem do preço-teto (Bazin, '
+            '${CntFormat.quantity(settings.desiredDyPct)}%)',
         higherIsBetter: true,
-        extract: (s) => s.bazinMarginPct,
+        extract: (s) => s.bazinMarginPct(settings.desiredDyPct),
         format: (v) => CntFormat.percent(v, decimals: 1, showPlusSign: true),
       ),
       _CompareMetricSpec(
         group: 'Valuation',
         label: 'Margem do valor justo (Graham)',
         higherIsBetter: true,
-        extract: (s) => s.grahamMarginPct,
+        extract: (s) => s.grahamMarginPct(settings.grahamFactor),
         format: (v) => CntFormat.percent(v, decimals: 1, showPlusSign: true),
       ),
       _CompareMetricSpec(

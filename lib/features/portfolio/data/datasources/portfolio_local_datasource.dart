@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/custom_product_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_transaction_model.dart';
@@ -283,6 +284,8 @@ class PortfolioLocalDataSourceImpl
         yieldCurve: const YieldCurveConfig(
           curveType: YieldCurveType.ipcaPlus,
           rateValue: 6.5,
+          cdiReferencePct: PlatformDefaults.cdiFallbackPct,
+          ipcaReferencePct: PlatformDefaults.ipcaFallbackPct,
         ),
         createdAt: now,
         updatedAt: now,
@@ -325,6 +328,8 @@ class PortfolioLocalDataSourceImpl
         yieldCurve: const YieldCurveConfig(
           curveType: YieldCurveType.ipcaPlus,
           rateValue: 6.5,
+          cdiReferencePct: PlatformDefaults.cdiFallbackPct,
+          ipcaReferencePct: PlatformDefaults.ipcaFallbackPct,
         ),
         createdAt: now,
         updatedAt: now,

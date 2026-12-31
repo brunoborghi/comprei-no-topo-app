@@ -83,23 +83,6 @@ final class PortfolioTransactionModel {
         ? TransactionGroup.fromContract(map['group'] as String)
         : txType.defaultGroup;
 
-    YieldCurveConfig? parsedCurve;
-    if (map['yieldCurve'] is Map) {
-      final raw = map['yieldCurve'] as Map;
-      if (raw['curveType'] is String && raw['rateValue'] is num) {
-        parsedCurve = YieldCurveConfig(
-          curveType: YieldCurveType.fromContract(raw['curveType'] as String),
-          rateValue: (raw['rateValue'] as num).toDouble(),
-          cdiReferencePct: raw['cdiReferencePct'] is num
-              ? (raw['cdiReferencePct'] as num).toDouble()
-              : 11.25,
-          ipcaReferencePct: raw['ipcaReferencePct'] is num
-              ? (raw['ipcaReferencePct'] as num).toDouble()
-              : 4.50,
-        );
-      }
-    }
-
     return PortfolioTransactionModel(
       id: id,
       ownerId: _clamp(_readString(map['ownerId'], fallback: 'guest'), 128),
@@ -126,7 +109,7 @@ final class PortfolioTransactionModel {
       customProductId: map['customProductId'] is String
           ? _clamp(map['customProductId'] as String, 64)
           : null,
-      yieldCurve: parsedCurve,
+      yieldCurve: PortfolioAssetModel.readYieldCurve(map['yieldCurve']),
       createdAt: _parseDate(map['createdAt']),
       updatedAt: _parseDate(map['updatedAt']),
     );

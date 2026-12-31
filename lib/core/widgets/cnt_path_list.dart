@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -31,6 +32,8 @@ class CntPathList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `actionOf` só lê: quem acompanha a tela desligada é esta lista.
+    context.settings;
     final links = [
       for (final (:text, :target) in paths)
         if (CntPathOpener.actionOf(context, target) case final onTap?)

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -156,7 +157,12 @@ mixin _Amending<T extends StatefulWidget> on State<T> {
     builder: (context, state) {
       final uncertain =
           state.transactionStatus == PortfolioTransactionStatus.uncertain;
-      final blocked = uncertain || state.readFailed || state.readInProgress;
+      final pause = context.entryPause;
+      final blocked =
+          pause != null ||
+          uncertain ||
+          state.readFailed ||
+          state.readInProgress;
       final busy =
           state.transactionStatus == PortfolioTransactionStatus.pending;
       final mine =
@@ -170,14 +176,18 @@ mixin _Amending<T extends StatefulWidget> on State<T> {
                     : state.readFailed
                     ? 'Atualize a carteira antes de mudar uma movimentação.'
                     : null);
+      final tx = state.snapshot.transactions
+          .where((tx) => tx.id == transactionId)
+          .firstOrNull;
       return builder(
         context,
-        state.snapshot.transactions
-            .where((tx) => tx.id == transactionId)
-            .firstOrNull,
+        tx,
         busy: busy,
         blocked: blocked,
-        notice: message == null || busy
+        // Fora do livro não há o que pausar.
+        notice: pause != null && tx != null
+            ? CntNotice(type: CntNoticeType.info, message: pause)
+            : message == null || busy
             ? null
             : CntNotice(
                 type: CntNoticeType.error,

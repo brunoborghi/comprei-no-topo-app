@@ -53,5 +53,8 @@ final class FireReference extends Equatable {
 }
 
 extension FireReferenceGoal on FireReference? {
-  FireGoal get effectiveGoal => this?.goal ?? FireGoal.defaults;
+  FireGoal get effectiveGoal => goalOr(FireGoal.defaults);
+
+  /// A meta gravada manda. [initial] só vale enquanto não há uma.
+  FireGoal goalOr(FireGoal initial) => this?.goal ?? initial;
 }

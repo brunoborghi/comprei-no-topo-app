@@ -153,6 +153,16 @@ Dono: `lib/core/widgets/app_shell.dart` (só o aviso de manutenção), as entrad
 
 Testes: cada chave ligada e desligada; destino desligado some da busca; meta FIRE gravada não muda com outro padrão; ativo com referência gravada mantém o cálculo; ativo sem referência usa a da configuração; o texto mostra o mesmo número que o cálculo usa.
 
+Como ficou:
+
+- As telas leem a configuração por `context.settings`, `settingsNow`, `importPause` e `entryPause` (`lib/core/presentation/settings_context.dart`). Os avisos ficam em `PlatformCopy`.
+- A API recusa toda escrita com `pauseTransactions`, inclusive a importação. Por isso essa chave também pausa a importação no app.
+- Com `fundamentalsEnabled` falso, saem as seções do Raio-X e as colunas P/L, P/VP e ROE da Tabela, e o app não pede esses indicadores. O DY fica: vem da posição.
+- Com `aiEnabled` falso, a importação de arquivos continua, sem a leitura pela IA.
+- A referência gravada na curva manda na da configuração. Sem nenhuma das duas, vale o padrão do código. A API guarda só o tipo e a taxa da curva.
+- `desiredDyPct` é o ponto de partida do Raio-X e entra entre as opções. No Comparador, ele e `grahamFactor` valem direto.
+- Falta ligar, nos arquivos da 1B: `priceAlertsLimit` em `live_market_repository_impl.dart`; `newsEnabled` e `aiEnabled` em `news_focus_page.dart`, para tirar o "Atualizar", a contagem e a coluna de apoio vazia.
+
 ## Onda 2 · Fecho (sozinha)
 
 - Apagar as constantes que ficaram sem uso e a regra local de pregão que virou reserva duplicada.

@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama_calendario.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama_curva.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama_noticias.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/plataforma.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/proventos_extrato.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_controle.dart';
@@ -49,5 +50,6 @@ const screenStories = <ScreenStory>[
   ...travessiaScreens,
   ...entradaScreens,
   ...molduraScreens,
+  ...plataformaScreens,
   ...administracaoScreens,
 ];

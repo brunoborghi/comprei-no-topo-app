@@ -294,6 +294,8 @@ void main() {
               yieldCurve: YieldCurveConfig(
                 curveType: product.curveType,
                 rateValue: product.rateValue,
+                cdiReferencePct: 11.25,
+                ipcaReferencePct: 4.5,
               ),
               originOwnerId: 'a',
               originAuthenticated: true,

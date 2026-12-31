@@ -1,5 +1,7 @@
 import 'package:comprei_no_topo_app/core/network/cancellable_request.dart';
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/core/network/settings_api.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/wealth_daily_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
@@ -1121,16 +1123,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       };
     }
     final invested = _toDouble(m['investedBrl']);
-    final rawCurve = m['yieldCurve'];
-    YieldCurveConfig? curve;
-    if (rawCurve is Map) {
-      curve = YieldCurveConfig(
-        curveType: YieldCurveType.fromContract(
-          (rawCurve['curveType'] ?? 'pct_cdi').toString(),
-        ),
-        rateValue: _toDouble(rawCurve['rateValue']),
-      );
-    }
+    final curve = _parseCurve(m['yieldCurve']);
 
     final personalReturnPct =
         (m["pricing"] is Map && (m["pricing"] as Map)["reason"] != null)
@@ -1201,6 +1194,22 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     return double.tryParse(raw.toString().replaceAll(',', '.'));
   }
 
+  /// Sem referência gravada, vale a da configuração da plataforma.
+  YieldCurveConfig? _parseCurve(Object? raw) {
+    final settings = SettingsApi.settingsOf(_dio);
+    return PortfolioAssetModel.readYieldCurve(
+      raw is Map
+          ? {
+              ...raw,
+              'curveType': (raw['curveType'] ?? 'pct_cdi').toString(),
+              'rateValue': _toDouble(raw['rateValue']),
+            }
+          : null,
+      cdiFallbackPct: settings.cdiFallbackPct,
+      ipcaFallbackPct: settings.ipcaFallbackPct,
+    );
+  }
+
   PortfolioTransactionEntity _parseTransaction(
     Map<String, dynamic> m,
     String fallbackUid,
@@ -1224,14 +1233,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       status: (m['status'] ?? 'Confirmado').toString(),
       notes: (m['notes'] ?? '').toString(),
       customProductId: m['customProductId']?.toString(),
-      yieldCurve: m['yieldCurve'] is Map
-          ? YieldCurveConfig(
-              curveType: YieldCurveType.fromContract(
-                m['yieldCurve']['curveType'] as String?,
-              ),
-              rateValue: _toDouble(m['yieldCurve']['rateValue']),
-            )
-          : null,
+      yieldCurve: _parseCurve(m['yieldCurve']),
       currency: CurrencyCode.fromContract((m['currency'] ?? 'BRL').toString()),
       externalId: m['externalId']?.toString(),
       eventFactor: m['eventFactor'] != null

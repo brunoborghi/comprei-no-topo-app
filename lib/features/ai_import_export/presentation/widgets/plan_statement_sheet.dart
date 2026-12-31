@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/plan_statement_copy.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/file_drop.dart';
@@ -325,6 +326,7 @@ class _PlanStageState extends State<_PlanStage> {
     final quiet = context.cntText.body.copyWith(
       color: context.cnt.textSecondary,
     );
+    final pause = context.importPause;
     return [
       CntReadingWidth(
         child: Text(
@@ -332,7 +334,13 @@ class _PlanStageState extends State<_PlanStage> {
           style: quiet,
         ),
       ),
-      if (!book.ready)
+      if (pause != null)
+        CntNotice(
+          type: CntNoticeType.info,
+          size: CntNoticeSize.sm,
+          message: pause,
+        )
+      else if (!book.ready)
         CntNotice(
           type: book.reading ? CntNoticeType.info : CntNoticeType.warning,
           size: CntNoticeSize.sm,
@@ -352,7 +360,7 @@ class _PlanStageState extends State<_PlanStage> {
         status: _dropError == null
             ? const CntFileIdle()
             : CntFileFailed(_dropError!),
-        onPick: book.ready ? _pick : null,
+        onPick: book.ready && pause == null ? _pick : null,
         onDrop: _pick,
       ),
       if (selecting)

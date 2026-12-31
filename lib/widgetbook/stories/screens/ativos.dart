@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
@@ -22,6 +23,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +46,7 @@ const ativosScreens = <ScreenStory>[
     ScreenState('Pronta', _bench),
     ScreenState('Carregando os indicadores', _benchMeasuring),
     ScreenState('Falha nos indicadores', _benchUnmeasured),
+    ScreenState('Fundamentos desligados', _benchReduced),
     ScreenState('Valores ocultos', _bench, masked: true),
     ScreenState('Carregando', _benchLoading),
     ScreenState('Dado antigo', _benchStale),
@@ -72,6 +75,10 @@ Widget _benchMeasuring(BuildContext context) =>
     _Assets(_state(), bench: true, indicators: _Indicators.loading);
 Widget _benchUnmeasured(BuildContext context) =>
     _Assets(_state(), bench: true, indicators: _Indicators.failed);
+Widget _benchReduced(BuildContext context) => WithSettings(
+  const RemoteSettings(fundamentalsEnabled: false),
+  child: _Assets(_state(), bench: true),
+);
 Widget _benchLoading(BuildContext context) => const _Assets(
   PortfolioState(status: PortfolioLoadStatus.loading),
   bench: true,

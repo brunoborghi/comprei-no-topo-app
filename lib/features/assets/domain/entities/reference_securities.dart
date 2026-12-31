@@ -95,21 +95,21 @@ final class ScreenerSecurityEntity extends Equatable {
   final double? lastDividendBrl;
   final double? dailyLiquidityM;
 
-  /// Bazin ceiling margin (6% target yield).
-  double? get bazinMarginPct {
+  /// Bazin ceiling margin for the target yield.
+  double? bazinMarginPct(double desiredDyPct) {
     if (dyPct <= 0 || price <= 0) return null;
     final annualDiv = price * (dyPct / 100.0);
-    final ceiling = annualDiv / 0.06;
+    final ceiling = annualDiv / (desiredDyPct / 100.0);
     return ((ceiling - price) / price) * 100.0;
   }
 
-  /// Graham fair-value margin (`sqrt(22.5 * LPA * VPA)`).
-  double? get grahamMarginPct {
+  /// Graham fair-value margin (`sqrt(factor * LPA * VPA)`).
+  double? grahamMarginPct(double factor) {
     if (pl <= 0 || pvp <= 0 || price <= 0) return null;
     final lpa = price / pl;
     final vpa = price / pvp;
     if (lpa <= 0 || vpa <= 0) return null;
-    final fairValue = math.sqrt(22.5 * lpa * vpa);
+    final fairValue = math.sqrt(factor * lpa * vpa);
     return ((fairValue - price) / price) * 100.0;
   }
 

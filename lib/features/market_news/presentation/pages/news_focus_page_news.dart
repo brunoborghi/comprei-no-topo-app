@@ -32,6 +32,12 @@ extension _News on _NewsFocusViewState {
     BuildContext context,
     NewsFocusState state,
     List<NewsItemEntity> items,
+  ) => NewsGate(builder: (context) => _newsList(context, state, items));
+
+  Widget _newsList(
+    BuildContext context,
+    NewsFocusState state,
+    List<NewsItemEntity> items,
   ) {
     final bloc = context.read<NewsFocusBloc>();
 

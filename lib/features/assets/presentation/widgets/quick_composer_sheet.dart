@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -305,6 +306,8 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     institution: _institutionCtrl.text,
     curveType: _curveType,
     rateText: _rateCtrl.text,
+    cdiReferencePct: context.settingsNow.cdiFallbackPct,
+    ipcaReferencePct: context.settingsNow.ipcaFallbackPct,
   );
 
   /// Tudo o que a pessoa pode ter mudado.

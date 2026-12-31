@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/app/journey_narration.dart';
 import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
@@ -133,11 +134,17 @@ class _BriefingCardState extends State<_BriefingCard> {
   }
 
   @override
-  Widget build(BuildContext context) => AiMarketBriefingCard(
-    headlines: widget.headlines,
-    focusIndicators: widget.focusIndicators,
-    narrator: widget.narrator,
-    analyst: _analyst,
-    headlineShown: false,
-  );
+  Widget build(BuildContext context) {
+    // Desligada a IA, a manchete dela também sai da página.
+    if (!context.settings.aiEnabled && _headline != null) {
+      scheduleMicrotask(() => _tell(null));
+    }
+    return AiMarketBriefingCard(
+      headlines: widget.headlines,
+      focusIndicators: widget.focusIndicators,
+      narrator: widget.narrator,
+      analyst: _analyst,
+      headlineShown: false,
+    );
+  }
 }

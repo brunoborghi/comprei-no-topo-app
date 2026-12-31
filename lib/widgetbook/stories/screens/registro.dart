@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
@@ -21,6 +22,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +36,7 @@ const registroScreens = <ScreenStory>[
     ScreenState('Registrando', _recording),
     ScreenState('Carteira carregando', _composerLoading),
     ScreenState('Falha de leitura', _composerFailure),
+    ScreenState('Pausado pelo administrador', _composerPaused),
   ]),
   ScreenStory('Produtos sem código', [
     ScreenState('Com produtos', _products),
@@ -85,6 +88,10 @@ Widget _composerLoading(BuildContext _) =>
     const _Stage(RegistroLayer.purchase, RegistroRead.loading);
 Widget _composerFailure(BuildContext _) =>
     const _Stage(RegistroLayer.purchase, RegistroRead.failure);
+Widget _composerPaused(BuildContext _) => const WithSettings(
+  RemoteSettings(pauseTransactions: true),
+  child: _Stage(RegistroLayer.purchase),
+);
 Widget _products(BuildContext _) => const _Stage(RegistroLayer.products);
 Widget _productsLoading(BuildContext _) =>
     const _Stage(RegistroLayer.products, RegistroRead.loading);

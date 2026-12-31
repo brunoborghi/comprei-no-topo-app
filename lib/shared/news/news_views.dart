@@ -1,9 +1,12 @@
+import 'package:comprei_no_topo_app/core/copy/platform_copy.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -14,6 +17,28 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/shared/news/news_labels.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// As notícias ou, desligadas pelo administrador, o aviso. A lista só é montada
+/// com elas ligadas.
+class NewsGate extends StatelessWidget {
+  const NewsGate({super.key, this.title, required this.builder});
+
+  /// O título da seção, para o aviso não perder o lugar dela.
+  final String? title;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => context.settings.newsEnabled
+      ? builder(context)
+      : CntSectionCard(
+          embedded: true,
+          title: title,
+          child: const CntEmptyState(
+            kind: CntEmptyKind.unavailable,
+            title: PlatformCopy.newsOff,
+          ),
+        );
+}
 
 /// Uma notícia em lista: selos, título, duas linhas do resumo, veículo e hora.
 /// O que a fonte não informa não ocupa espaço.

@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
@@ -294,6 +295,13 @@ class _AssetsBenchState extends State<AssetsBench> {
     BenchColumn.yield,
     BenchColumn.returnOnEquity,
   };
+
+  /// Desligados os fundamentos, a leitura não é pedida e estas colunas somem. O
+  /// DY fica: a posição também o traz.
+  static bool _offered(BuildContext context, BenchColumn column) =>
+      column == BenchColumn.yield ||
+      !_fromReading.contains(column) ||
+      context.settings.fundamentalsEnabled;
 
   /// Um indicador da carteira, com o lugar dele enquanto a primeira leitura não
   /// chega.
@@ -771,7 +779,10 @@ class _AssetsBenchState extends State<AssetsBench> {
     final stored = context.select<BenchCubit?, List<String>?>(
       (cubit) => cubit?.state.columns[lens],
     );
-    final columns = BenchColumn.chosen(lens, stored);
+    final columns = [
+      for (final column in BenchColumn.chosen(lens, stored))
+        if (_offered(context, column)) column,
+    ];
     final panel = AssetsBench.panelFits(context) ? widget.panel : null;
     final table = AssetSurface(
       child: Column(
@@ -997,7 +1008,8 @@ class _ColumnPicker extends StatelessWidget {
             builder: (context, box) => Wrap(
               children: [
                 for (final column in BenchColumn.values)
-                  if (column.group == group)
+                  if (column.group == group &&
+                      _AssetsBenchState._offered(context, column))
                     SizedBox(
                       width: box.maxWidth / 2,
                       child: CntCheckbox(

@@ -22,6 +22,7 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
@@ -231,9 +232,12 @@ class _CntCommandBarState extends State<CntCommandBar> {
     );
     final marketQuery = _queryCtrl.text.trim().toUpperCase();
 
+    final settings = context.settings;
     final sections = AppDestination.values
         .where((d) {
-          if (d.adminOnly && !widget.isAdmin) return false;
+          if (d.adminOnly && !widget.isAdmin || !d.enabledIn(settings)) {
+            return false;
+          }
           if (q.isEmpty) return true;
           return _searchKey(d.label).contains(q) ||
               _searchKey(d.mobileLabel).contains(q) ||

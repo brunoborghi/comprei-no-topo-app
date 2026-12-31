@@ -38,6 +38,7 @@ extension _Layout on _QuickComposerSheetState {
         ),
       );
     }
+    final pause = context.entryPause;
     final blocked =
         portfolioState.transactionStatus ==
             PortfolioTransactionStatus.uncertain ||
@@ -99,7 +100,9 @@ extension _Layout on _QuickComposerSheetState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x4,
             children: [
-              if (reading)
+              if (pause != null)
+                CntNotice(type: CntNoticeType.info, message: pause)
+              else if (reading)
                 const CntNotice(
                   type: CntNoticeType.info,
                   message:
@@ -138,7 +141,7 @@ extension _Layout on _QuickComposerSheetState {
                 ),
             ],
           ),
-          actions: _actions(busy: busy, blocked: blocked),
+          actions: _actions(busy: busy, blocked: blocked || pause != null),
         ),
       ),
     );

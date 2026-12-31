@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
@@ -352,6 +353,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       ? null
                       : CntFormat.monthKey(month.month),
                 );
+                final riskShown = context.settings.riskEnabled;
                 final cards = <OverviewBlock, Widget>{
                   OverviewBlock.returns: OverviewReturnsCard(
                     key: ValueKey(state.ownerId),
@@ -367,10 +369,11 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     months: data.months,
                     loading: summary == null,
                   ),
-                  OverviewBlock.riskReturn: OverviewRiskReturnCard(
-                    data: data.risk,
-                    loading: summary == null,
-                  ),
+                  if (riskShown)
+                    OverviewBlock.riskReturn: OverviewRiskReturnCard(
+                      data: data.risk,
+                      loading: summary == null,
+                    ),
                   OverviewBlock.contribution: OverviewContributionCard(
                     parts: data.contribution,
                     loading: summary == null,
@@ -393,7 +396,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     yieldOnCost: strip.yieldOnCostMetric,
                   ),
                   OverviewBlock.positions: positions,
-                  OverviewBlock.health: health,
+                  if (riskShown) OverviewBlock.health: health,
                 };
                 Widget blocks(OverviewPart part) => OverviewLensBlocks(
                   part: part,

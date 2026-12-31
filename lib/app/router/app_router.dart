@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/router/destination_gate.dart';
 import 'package:comprei_no_topo_app/app/router/missing_page.dart';
 import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -222,9 +223,13 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.risco.path,
                   name: AppDestination.risco.id,
-                  builder: (context, state) => AppCrossingsSignal(
-                    child: AppRiskCerradoPage(
-                      openTargets: state.uri.queryParameters['tab'] == 'metas',
+                  builder: (context, state) => DestinationGate(
+                    AppDestination.risco,
+                    child: AppCrossingsSignal(
+                      child: AppRiskCerradoPage(
+                        openTargets:
+                            state.uri.queryParameters['tab'] == 'metas',
+                      ),
                     ),
                   ),
                 ),
@@ -272,8 +277,10 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.fire.path,
                   name: AppDestination.fire.id,
-                  builder: (context, state) =>
-                      const AppIncomeStepSignal(child: FireSimulatorPage()),
+                  builder: (context, state) => const DestinationGate(
+                    AppDestination.fire,
+                    child: AppIncomeStepSignal(child: FireSimulatorPage()),
+                  ),
                 ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
@@ -35,15 +36,26 @@ class BrazilMarketStrip extends StatefulWidget {
 }
 
 class _BrazilMarketStripState extends State<BrazilMarketStrip> {
-  String section = BrazilReference.sections.keys.first;
+  /// A escolhida pela pessoa. Sem escolha, ou se ela sair, vale a primeira.
+  String? chosen;
   int page = 0;
+  late Map<String, List<BrazilReference>> sections;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    sections = BrazilReference.sectionsOf(context.settings.highlights);
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final t = context.cntText;
       final scaler = MediaQuery.textScalerOf(context);
-      final items = BrazilReference.sections[section]!;
+      final section = sections.containsKey(chosen)
+          ? chosen!
+          : sections.keys.first;
+      final items = sections[section]!;
       // Tantas telhas quantas couberem. A paginação some quando cabem todas.
       final count = CntFlowGrid.columnsFor(
         box.maxWidth,
@@ -85,13 +97,12 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
                   CntFilterMenu<String>(
                     tooltip: 'Filtrar referências internacionais',
                     options: {
-                      for (final MapEntry(:key, :value)
-                          in BrazilReference.sections.entries)
+                      for (final MapEntry(:key, :value) in sections.entries)
                         key: '$key · ${value.length}',
                     },
                     selected: section,
                     onSelected: (next) => setState(() {
-                      section = next;
+                      chosen = next;
                       page = 0;
                     }),
                   ),

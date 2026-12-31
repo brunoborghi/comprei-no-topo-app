@@ -516,6 +516,8 @@ PortfolioAssetEntity _assetOf(RaioXPreviewKind kind) {
         ? const YieldCurveConfig(
             curveType: YieldCurveType.pctCdi,
             rateValue: 110,
+            cdiReferencePct: 12.15,
+            ipcaReferencePct: 4.5,
           )
         : null,
     estimatedIrRatePct: bond ? 17.5 : null,

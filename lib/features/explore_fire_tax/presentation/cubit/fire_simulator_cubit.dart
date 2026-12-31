@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -48,9 +49,9 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
         _buildState(
           service: _service,
           currentBalanceBrl: 0.0,
-          monthlyContributionBrl: 3000.0,
+          monthlyContributionBrl: PlatformDefaults.fireContribution,
           targetMonthlyIncomeBrl: FireTargetDefaults.monthlyIncomeBrl,
-          expectedRealReturnPct: 6.5,
+          expectedRealReturnPct: PlatformDefaults.fireRealReturnPct,
           swrPct: FireTargetDefaults.swrPct,
         ),
       );
@@ -101,14 +102,16 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
     double balance,
     FireGoal goal, {
     PortfolioSnapshot wallet = const PortfolioSnapshot(),
+    double contribution = PlatformDefaults.fireContribution,
+    double realReturnPct = PlatformDefaults.fireRealReturnPct,
   }) {
     emit(
       _buildState(
         service: _service,
         currentBalanceBrl: balance,
-        monthlyContributionBrl: 3000,
+        monthlyContributionBrl: contribution,
         targetMonthlyIncomeBrl: goal.income,
-        expectedRealReturnPct: 6.5,
+        expectedRealReturnPct: realReturnPct,
         swrPct: goal.swr,
         magicNumbers: _magicOf(wallet),
       ),
