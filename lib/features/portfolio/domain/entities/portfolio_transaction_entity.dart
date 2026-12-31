@@ -53,6 +53,17 @@ final class PortfolioTransactionEntity extends Equatable {
 
   DateTime? get parsedDate => DateTime.tryParse(date);
 
+  /// O ajuste de cotas que um plano grava ao trocar de perfil. O saldo não muda:
+  /// só a quantidade, porque cada perfil tem a sua cota.
+  bool get isProfileSwitch =>
+      group == TransactionGroup.eventoCorporativo &&
+      (type == TransactionType.grupamento ||
+          type == TransactionType.desdobramento) &&
+      (externalId?.endsWith(':troca') ?? false);
+
+  /// O nome mostrado à pessoa. O contrato continua com o do tipo.
+  String get label => isProfileSwitch ? 'Troca de perfil' : type.label;
+
   @override
   List<Object?> get props => [
         id,
