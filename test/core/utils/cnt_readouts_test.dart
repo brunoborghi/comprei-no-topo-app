@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -94,6 +95,18 @@ void main() {
     ]) {
       reads(readout, 'A comparação começa com o primeiro mês fechado.');
     }
+  });
+
+  test('tabela de retornos com ressalva', () {
+    reads(
+      returnsTableReadout([
+        (year: 2026, month: 1, pct: 2),
+      ], note: estimatedNote(1)),
+      '1 de 1 mês positivo. Pior mês: 2,0%, em janeiro de 2026. '
+      'Inclui 1 mês estimado.',
+    );
+    expect(estimatedNote(0), isNull);
+    expect(estimatedNote(5), 'Inclui 5 meses estimados');
   });
 
   test('tabela de retornos', () {

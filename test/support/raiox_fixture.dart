@@ -252,8 +252,13 @@ CvmFinancialsEntity raioxStatements(String ticker) => CvmFinancialsEntity(
   ],
 );
 
-/// Dezoito meses com a posição. O último é o mês em andamento.
-PortfolioSnapshot raioxSnapshot() {
+/// Dezoito meses com a posição. O último é o mês em andamento. Os meses de
+/// [estimated], contados para trás, só têm a taxa estimada.
+PortfolioSnapshot raioxSnapshot({
+  Set<int> estimated = const {},
+  RiskMetric metric = const RiskMetric(value: 22.4, n: 16),
+  RiskMetric sharpe = const RiskMetric(value: null, n: 8),
+}) {
   const tickers = [raioxStock, raioxFund];
   final buys = [
     for (final ticker in tickers)
@@ -277,6 +282,13 @@ PortfolioSnapshot raioxSnapshot() {
           ticker == raioxFund ? 1.1 : .32,
         ),
   ];
+  double returnOf(String ticker, int months) {
+    final month = _back(months, 1);
+    final end = DateTime.utc(month.year, month.month + 1, 0);
+    final at = end.isAfter(raioxToday) ? raioxToday : end;
+    return (_price(ticker, at) / _price(ticker, month) - 1) * 100 + .5;
+  }
+
   ReturnSeries series(String ticker) => ReturnSeries(
     scope: 'instrument',
     key: ticker,
@@ -290,8 +302,9 @@ PortfolioSnapshot raioxSnapshot() {
             (tx) => tx.ticker == ticker && !tx.parsedDate!.isAfter(at),
           );
           return ReturnPoint(
-            returnPct:
-                (_price(ticker, at) / _price(ticker, month) - 1) * 100 + .5,
+            returnPct: estimated.contains(months)
+                ? null
+                : returnOf(ticker, months),
             input: ReturnInput(
               month: _day(month).substring(0, 7),
               balance:
@@ -304,7 +317,6 @@ PortfolioSnapshot raioxSnapshot() {
         }(),
     ],
   );
-  const metric = RiskMetric(value: 22.4, n: 16);
   return PortfolioSnapshot(
     assets: [for (final ticker in tickers) raioxAsset(ticker)],
     transactions: [...income, ...buys]
@@ -312,6 +324,21 @@ PortfolioSnapshot raioxSnapshot() {
     returnReport: ReturnReport(
       through: _day(raioxToday),
       instruments: [for (final ticker in tickers) series(ticker)],
+      instrumentReturns: [
+        if (estimated.isNotEmpty)
+          for (final ticker in tickers)
+            InstrumentReturn(
+              key: ticker,
+              estimatedMonths: [
+                for (final months in estimated)
+                  EstimatedMonth(
+                    month: _day(_back(months, 1)).substring(0, 7),
+                    returnPct: returnOf(ticker, months),
+                    reason: 'income_coverage',
+                  ),
+              ],
+            ),
+      ],
       management: const ManagementReport.empty(),
       legacy: false,
       risk: RiskReport(
@@ -322,7 +349,7 @@ PortfolioSnapshot raioxSnapshot() {
               key: ticker,
               volatility: metric,
               beta: const RiskMetric(value: .82, n: 16),
-              sharpe: const RiskMetric(value: null, n: 8),
+              sharpe: sharpe,
             ),
         ],
       ),

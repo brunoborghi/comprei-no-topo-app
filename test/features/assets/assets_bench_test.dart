@@ -138,6 +138,19 @@ void main() {
     expect(grid(), findsOneWidget);
   });
 
+  for (final estimated in [true, false]) {
+    testWidgets('volatilidade com meses estimados na tabela · $estimated', (
+      tester,
+    ) async {
+      await open(tester, state: benchState(12, estimated), masked: true);
+      expect(
+        find.textContaining(RegExp(r'^est\. \d+,\d%$')),
+        estimated ? findsWidgets : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('cada lente traz as suas colunas, e L troca', (tester) async {
     final it = await open(tester);
     expect(find.text('Volat.'), findsOneWidget);

@@ -54,7 +54,7 @@ class PositionPriceView extends StatefulWidget {
 class _PositionPriceViewState extends State<PositionPriceView> {
   late List<CntMonthReturn> _months;
   late List<WealthPoint> _points;
-  late ({CntHighWater? water, int months}) _returns;
+  late ({CntHighWater? water, int months, int estimated}) _returns;
 
   @override
   void initState() {
@@ -109,14 +109,14 @@ class _PositionPriceViewState extends State<PositionPriceView> {
           pct: window.pct,
           cdiPct: window.cdiPct,
           ibovPct: window.ibovPct,
-          note: _note(window.gap),
+          note: _note(window.gap) ?? estimatedNote(window.estimated),
         )
       else
         CntPeriodReturn.sinceFirst(
           pct: window.pct,
           cdiPct: window.cdiPct,
           ibovPct: window.ibovPct,
-          note: _note(window.gap),
+          note: _note(window.gap) ?? estimatedNote(window.estimated),
         ),
   ];
 
@@ -135,7 +135,13 @@ class _PositionPriceViewState extends State<PositionPriceView> {
         value: value == null
             ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
             : Text(show(value)),
-        helpDetail: reading?.call(value),
+        helpDetail: switch ([
+          ?reading?.call(value),
+          ?PortfolioRiskMetrics.estimatedMonths(sample),
+        ]) {
+          [] => null,
+          final parts => parts.join(' · '),
+        },
         caption: Text(
           row == null
               ? 'Fora do relatório de risco'
@@ -144,7 +150,7 @@ class _PositionPriceViewState extends State<PositionPriceView> {
       );
     }
 
-    final (:water, months: count) = _returns;
+    final (:water, months: count, :estimated) = _returns;
     return [
       metric(
         CntTerm.oscilacao,
@@ -168,10 +174,11 @@ class _PositionPriceViewState extends State<PositionPriceView> {
         value: water == null
             ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
             : Text(CntFormat.percent(-water.worst, decimals: 1)),
+        helpDetail: water == null ? null : estimatedNote(estimated),
         caption: Text(
           water == null
               ? 'Precisa de 2 meses seguidos com retorno'
-              : 'Do retorno acumulado, em '
+              : '${estimated > 0 ? 'Estimado · do' : 'Do'} retorno acumulado, em '
                     '${CntFormat.plural(count, 'mês', 'meses')}',
         ),
       ),

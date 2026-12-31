@@ -159,6 +159,78 @@ void main() {
       expect(text('+2,0'), findsNothing);
     });
 
+    testWidgets('o mês estimado diz por quê e marca as contas', (tester) async {
+      final handle = tester.ensureSemantics();
+      const reason = 'Proventos pendentes de revisão';
+      final months = [
+        for (final (month, pct, estimate) in [
+          (1, 2.0, null),
+          (2, -4.0, reason),
+          (3, 1.0, null),
+          (4, null, null),
+          (5, 3.0, reason),
+        ])
+          CntMonthReturn(
+            year: 2026,
+            month: month,
+            pct: pct,
+            cdiPct: 1,
+            estimate: estimate,
+          ),
+      ];
+      // Com os valores ocultos também: são percentuais.
+      for (final (width, masked) in [(350.0, true), (900.0, false)]) {
+        await show(
+          tester,
+          CntReturnsTable(months: months),
+          width: width,
+          masked: masked,
+        );
+        expect(text('3 de 4'), findsWidgets);
+        expect(find.text('Inclui 2 meses estimados'), findsOneWidget);
+        expect(find.text('Mês estimado'), findsOneWidget);
+        expect(find.text('Estimado'), findsOneWidget);
+        await key(tester, LogicalKeyboardKey.tab);
+        expect(
+          stop(tester).value,
+          startsWith('maio de 2026, 3,00%, Estimado · $reason, CDI 1,00%'),
+        );
+        await key(tester, LogicalKeyboardKey.arrowRight);
+        await key(tester, LogicalKeyboardKey.arrowLeft);
+        expect(stop(tester).value, startsWith('abril de 2026, sem dado'));
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      await show(tester, CntReturnsTable(months: months));
+      await table(tester);
+      expect(text('−4,0 est.'), findsOneWidget);
+      expect(text('+1,0 est.'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('sem mês estimado, nenhuma marca', (tester) async {
+      await show(tester, CntReturnsTable(months: _months(15)));
+      expect(text('stimado'), findsNothing);
+    });
+
+    testWidgets('o ano completo com mês estimado diz quantos', (tester) async {
+      await show(
+        tester,
+        CntReturnsTable(
+          months: [
+            for (var month = 1; month <= 12; month++)
+              CntMonthReturn(
+                year: 2025,
+                month: month,
+                pct: 1,
+                estimate: month > 9 ? 'Proventos pendentes de revisão' : null,
+              ),
+          ],
+        ),
+      );
+      // Em "Meses positivos", em "Pior mês" e na leitura do ano. Mais a frase.
+      expect(find.text('Inclui 3 meses estimados'), findsNWidgets(3));
+    });
+
     testWidgets('sem mês fechado, só a frase', (tester) async {
       await show(tester, CntReturnsTable(months: _months(1)));
       expect(text('Ainda sem mês fechado.'), findsOneWidget);

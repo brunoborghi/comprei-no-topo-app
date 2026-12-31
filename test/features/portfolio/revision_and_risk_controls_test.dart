@@ -6,6 +6,41 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('risco do ativo: selo com o valor e quantos meses são estimados', () {
+    const estimated = RiskMetric(
+      value: 18.4,
+      n: 14,
+      estimate: 'estimated_months',
+      estimatedN: 5,
+    );
+    expect(
+      PortfolioRiskMetrics.sampleCaption(estimated),
+      'Estimado · 14 meses em comum',
+    );
+    expect(
+      PortfolioRiskMetrics.estimatedMonths(estimated),
+      '5 de 14 meses estimados',
+    );
+    const short = RiskMetric(
+      n: 11,
+      reason: 'insufficient_overlap',
+      estimate: 'estimated_months',
+      estimatedN: 1,
+    );
+    expect(
+      PortfolioRiskMetrics.sampleCaption(short),
+      'Precisa de 12 meses. Há 11',
+    );
+    expect(
+      PortfolioRiskMetrics.estimatedMonths(short),
+      '1 de 11 meses estimado',
+    );
+    const confirmed = RiskMetric(value: 18.4, n: 12);
+    expect(PortfolioRiskMetrics.sampleCaption(confirmed), '12 meses em comum');
+    expect(PortfolioRiskMetrics.estimatedMonths(confirmed), isNull);
+    expect(PortfolioRiskMetrics.estimatedMonths(null), isNull);
+  });
+
   test(
     'Uma revisão inferior do livro ou das metas não substitui a da conta A',
     () async {

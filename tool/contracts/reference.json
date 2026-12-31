@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "4cc9506442bfe648d1d3332495db37084bc32cbdbcbde187f2afa1376627657b",
+    "fieldsDigest": "7d07a16a2d9d72140ebf4306feadd68a868072890aa37e026612e9f4b45ffcf1",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -134,7 +134,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "efe8d3b7e222eebea590c56e072557e682dd00d5eaf1425753ffad2602d90793",
+    "runtimeDigest": "4708abb27bb092ac83db22b9fda0d82c897f221029abb8431c81461250d80eb6",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -482,8 +482,8 @@
     "FundamentalsSource": "b463f427e708b3feb729fc3c1fb579704167fdb95b6bb96bbae3c07376040bb5",
     "FundamentusRow": "a66717359354be089977083ef441fae517222586412f6e53f270671b0fbe138d",
     "CashObservation": "cb6cac9e92f685725783db24ba4d2009830fe7bc4a86d8e7d5f2d988ac9ab02b",
-    "FundamentalsSyncResponse": "0862ab6c4b74a94d7c6b3c45bba89c688644eb5c456913040d4c87d97f4d1c51",
-    "RiskMetric": "3d79a89173b7197c0737910eaaa0590a95066403d6c2ba65fc18acb640e0d5ae",
+    "FundamentalsSyncResponse": "86f6ed19e44983249a1b8a4e6c41ac4a781e281a252f4cf3cb66ab8800076b28",
+    "RiskMetric": "570f7eb64c1928ec7727e5d24b851817e07f891b989c1850b47721e561eb7a30",
     "RiskRow": "86e5c222f7028ed99ea79bcfb8bc015053dcf29a66312b4f24f1ae2764e253f3",
     "RiskReport": "7501337ee026c81e77f41186e9dd6d932a2cf209abc3c41dc5816484137edd71",
     "LedgerPage": "104901eeab91d54fba8bf95bb235b1ad19ff59dd0a5879eec42523bb9700904e",
@@ -541,7 +541,8 @@
     "IncomeRight": "7209f1bf41dd14887ea9a17b78c798b2cecfb6f72b1f45f667a44b8f58ebba9a",
     "IncomeBook": "1608aa2e5a94da28593f0ee17ec8839dad3b2d0ca7d3a39248c5e3731a89438a",
     "ReturnSeries": "68b8a3d3e4e10f9c15d5dfdd07e15ea4dba71410cebe4e6fe89c0d7fa9e621e4",
-    "ReturnReport": "63d376da224765f33a9953835a770402f02784ecd1ed664db9056ccb185ac19f",
+    "ReturnReport": "2185458f3f2fe5bcf4fcb3db0f35237f26809caf23dce3744cf80e5522e371d1",
+    "ManagementInstrumentMonth": "2c5e540d564b698bac13397781528ab9fd1b928165d9accda20baf0c08f32c2f",
     "WealthDailyView": "50f550bd8aa993be3922730cadb945ee327e233302210a9274243c94c5cbb7f4",
     "WealthDailyPoint": "3e64159d31346c0ecb8fce6b4cd8c47f440223c3de463f04e2675f06c1dd31d6",
     "WealthPeak": "c2f78575294c618f11257e8584f47897d97c449c99e17c3b6cd62c76e589db67",

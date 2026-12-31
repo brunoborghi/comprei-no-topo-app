@@ -28,7 +28,8 @@ const _names = [
 
 final _now = DateTime.utc(2026, 12, 28, 18);
 
-PortfolioState benchState([int count = 12]) {
+/// Com [estimated], a volatilidade de quem tem preço usa meses estimados.
+PortfolioState benchState([int count = 12, bool estimated = false]) {
   final assets = <PortfolioAssetEntity>[];
   final quotes = <String, LiveQuoteEntity>{};
   final instruments = <ReturnSeries>[];
@@ -113,6 +114,8 @@ PortfolioState benchState([int count = 12]) {
         volatility: RiskMetric(
           value: fixed ? null : 14 + (i * 3.1) % 22,
           n: 16,
+          estimate: estimated && !fixed ? 'estimated_months' : null,
+          estimatedN: estimated && !fixed ? 5 : null,
         ),
         beta: const RiskMetric(value: .8, n: 16),
         sharpe: const RiskMetric(value: null, n: 8),

@@ -3858,6 +3858,7 @@ components:
       required:
         - total
         - missing
+        - disabled
       type: object
       properties:
         total:
@@ -3866,6 +3867,10 @@ components:
         missing:
           type: integer
           format: int32
+        disabled:
+          type: array
+          description: Páginas raspadas desligadas na configuração do servidor (fundamentus, investidor10 e statusinvest). Uma posição não conta como pendente por causa delas. Lista vazia quando todas estão ligadas.
+          items: { type: string }
     RiskMetric:
       type: object
       required: [n]
@@ -3875,9 +3880,14 @@ components:
         reason: { type: [string, 'null'] }
         estimate:
           type: [string, 'null']
-          enum: [daily_twr_with_rdb, null]
-          description: Estimativa da carteira pelo TWR diário com RDB quando faltam meses verificados para este indicador.
-      example: { value: null, n: 11, reason: insufficient_overlap }
+          enum: [daily_twr_with_rdb, estimated_months, null]
+          description: Na carteira, daily_twr_with_rdb é a estimativa pelo TWR diário com RDB quando faltam meses verificados para este indicador. No ativo, estimated_months diz que a amostra foi completada com meses estimados. Classes e correlação não têm estimativa.
+        neutralEstimate:
+          type: [string, 'null']
+          enum: [daily_twr_with_rdb, estimated_months, null]
+          description: Repete o valor de estimate. O app lê estimate.
+        estimatedN: { type: [integer, 'null'], minimum: 1, maximum: 36, description: 'Quantos dos n meses são estimados, com estimate igual a estimated_months. Ausente sem mês estimado. Vem também com value nulo e reason insufficient_overlap.' }
+      example: { value: 18.4, n: 14, reason: null, estimate: estimated_months, neutralEstimate: estimated_months, estimatedN: 5 }
     RiskRow:
       type: object
       required: [scope, key, volatility, sharpe, beta]
@@ -5086,6 +5096,10 @@ components:
                   evidence: { type: object, additionalProperties: { type: integer, minimum: 1 }, description: 'Dias ou itens apoiados em prova, como income_proof e bank_statement. Não é estimativa. Ausente em relatórios anteriores' }
                   blocker: { type: [string, 'null'] }
                   blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
+                  estimatedMonths:
+                    type: array
+                    description: Taxa dos meses que a série confirmada deixa sem retorno por falta de cobertura de proventos, em ordem de mês. Ausente ou vazia em relatórios anteriores. Um mês nunca está aqui e em points com returnPct. Mês a custo e posição encerrada ficam de fora, então o produto dos meses pode diferir de linkedPct.
+                    items: { $ref: '#/components/schemas/ManagementInstrumentMonth' }
             classes:
               type: array
               description: Rentabilidade gerencial acumulada de cada classe, com as posições encerradas nos meses em que existiam. Ausente em relatórios anteriores a esta versão. Um mês bloqueado é pulado e contado em blockedMonths; a classe fica partial e blocker traz o primeiro motivo. O aplicativo não recalcula.
@@ -5103,6 +5117,16 @@ components:
                   evidence: { type: object, additionalProperties: { type: integer, minimum: 1 }, description: 'Dias ou itens apoiados em prova, como income_proof e bank_statement. Não é estimativa. Ausente em relatórios anteriores' }
                   blocker: { type: [string, 'null'] }
                   blockerMonth: { type: [string, 'null'], pattern: '^[0-9]{4}-[0-9]{2}$' }
+    ManagementInstrumentMonth:
+      type: object
+      required: [month, returnPct, quality, reason, estimates]
+      properties:
+        month: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+        returnPct: { type: number, x-unit: percent, description: 'Taxa do mês em reais, com os proventos conhecidos. No mês em curso, até through do relatório.' }
+        quality: { type: string, const: estimated }
+        reason: { type: string, description: 'Por que a série confirmada não tem a taxa do mês. Hoje, sempre income_coverage.' }
+        estimates: { type: array, items: { type: string }, description: 'O que a taxa supõe, como known_payments_only. Pode vir vazia.' }
+      example: { month: '2025-02', returnPct: 12.7272727, quality: estimated, reason: income_coverage, estimates: [known_payments_only] }
     WealthDailyView:
       type: object
       properties:

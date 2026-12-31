@@ -25,6 +25,9 @@ export 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart'
 ///
 /// Abaixo de 600 px os meses ficam sem número, o total do ano vai para baixo do
 /// ano, e o toque abre o valor na leitura.
+///
+/// O mês estimado tem um ponto no canto, e a leitura diz por quê. O ponto também
+/// marca o total do ano que inclui um deles.
 class CntReturnsTable extends StatelessWidget {
   const CntReturnsTable({
     super.key,
@@ -63,11 +66,12 @@ class CntReturnsTable extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) {
         final years = returnYears(months);
+        final known = closedMonths(months);
         final closed = [
-          for (final m in closedMonths(months))
-            (year: m.year, month: m.month, pct: m.pct),
+          for (final m in known) (year: m.year, month: m.month, pct: m.pct),
         ];
-        final readout = returnsTableReadout(closed);
+        final note = estimatedNote(estimatedCount(known));
+        final readout = returnsTableReadout(closed, note: note);
         final results = monthlyResults(closed);
         if (box.maxWidth < 1) return const SizedBox.shrink();
         if (results == null) return CntReadoutText(readout);
@@ -76,7 +80,18 @@ class CntReturnsTable extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x4,
           children: [
-            CntStatStrip(children: _metrics(results)),
+            CntStatStrip(
+              children: _metrics(
+                results,
+                note,
+                known.any(
+                  (m) =>
+                      m.estimated &&
+                      m.year == results.worstYear &&
+                      m.month == results.worstMonth,
+                ),
+              ),
+            ),
             ?CntReadoutText.optional(context, readout),
             _board(context, box.maxWidth, years, readout),
           ],
@@ -85,13 +100,18 @@ class CntReturnsTable extends StatelessWidget {
     ),
   );
 
-  static List<CntMetric> _metrics(MonthlyResults results) {
+  static List<CntMetric> _metrics(
+    MonthlyResults results,
+    String? note,
+    bool worstEstimated,
+  ) {
     final month = monthNames[results.worstMonth - 1];
     final year = '${results.worstYear % 100}'.padLeft(2, '0');
     return [
       CntMetric(
         label: 'Meses positivos',
         value: Text('${results.gains} de ${results.total}'),
+        caption: note == null ? null : Text(note),
       ),
       CntMetric(
         label: 'Pior mês',
@@ -101,6 +121,9 @@ class CntReturnsTable extends StatelessWidget {
               '${results.worst.replaceAll(CntFormat.minus, 'menos ')}, em '
               '$month de ${results.worstYear}',
         ),
+        caption: note == null
+            ? null
+            : Text(worstEstimated ? 'Mês estimado' : note),
       ),
     ];
   }
@@ -142,6 +165,7 @@ class CntReturnsTable extends StatelessWidget {
     final latest = closedMonths(months).last;
     final first = (years.first.year - latest.year) * per + latest.month - 1;
     final open = months.any((m) => m.open && m.known);
+    final estimated = months.any((m) => m.estimated && m.known);
     final names = [
       for (final name in monthNames)
         compact ? name[0].toUpperCase() : name.substring(0, 3),
@@ -163,6 +187,18 @@ class CntReturnsTable extends StatelessWidget {
           ? 'Ano de ${year.year}'
           : '${monthNames[m]} de ${year.year}'
                 '${month?.open ?? false ? ', em andamento' : ''}';
+    }
+
+    String? yearEstimate(CntReturnYear year) =>
+        year.pct == null ? null : estimatedNote(estimatedCount(year.months));
+
+    /// O que ressalvar da célula: o motivo do mês ou quantos entram no ano.
+    String? estimate(int cell) {
+      final (year, month) = at(cell);
+      if (cell % per >= 12) return yearEstimate(year);
+      return month != null && month.known && month.estimated
+          ? 'Estimado · ${month.estimate}'
+          : null;
     }
 
     ({double? pct, double? cdi}) values(int cell) {
@@ -210,6 +246,7 @@ class CntReturnsTable extends StatelessWidget {
         return [
           name(i),
           v.pct == null ? 'sem dado' : _percent(v.pct),
+          ?estimate(i),
           if (v.cdi != null) 'CDI ${_percent(v.cdi)}',
         ].join(', ');
       },
@@ -248,6 +285,9 @@ class CntReturnsTable extends StatelessWidget {
               box,
               at: Alignment.centerRight,
             );
+            if (i % per == 12 && estimate(i) != null) {
+              _dot(canvas, cell, c.textSecondary, theme.surface);
+            }
             continue;
           }
           final shape = CntRadius.tags.toRRect(cell);
@@ -287,6 +327,9 @@ class CntReturnsTable extends StatelessWidget {
               inks[step],
             );
           }
+          if (month.estimated) {
+            _dot(canvas, cell, inks[step], c.gainLoss[step]);
+          }
           if (month.open) {
             // A tinta do número: a borda some sobre o verde e o vermelho fortes.
             _dashed(canvas, shape, inks[step]);
@@ -302,8 +345,14 @@ class CntReturnsTable extends StatelessWidget {
                 name: 'Ano de ${years.first.year}',
                 pct: years.first.pct,
                 cdi: years.first.cdiPct,
+                estimate: yearEstimate(years.first),
               )
-            : (name: name(i), pct: values(i).pct, cdi: values(i).cdi),
+            : (
+                name: name(i),
+                pct: values(i).pct,
+                cdi: values(i).cdi,
+                estimate: estimate(i),
+              ),
       ),
       table: () => (
         columns: [
@@ -317,7 +366,8 @@ class CntReturnsTable extends StatelessWidget {
             [
               '${y.year}',
               for (final m in y.months)
-                '${_signed(m?.pct)}${m?.open ?? false ? '*' : ''}',
+                '${_signed(m?.pct)}${m?.open ?? false ? '*' : ''}'
+                    '${m != null && m.known && m.estimated ? ' est.' : ''}',
               _signed(y.pct),
               if (hasCdi) _signed(y.cdiPct),
             ],
@@ -347,6 +397,10 @@ class CntReturnsTable extends StatelessWidget {
                 ),
               ],
             ),
+          if (estimated)
+            CntLegend(
+              items: [CntLegendItem(label: 'Estimado', color: c.textSecondary)],
+            ),
           if (open)
             Text(
               'Tracejado: mês em andamento, fora do total',
@@ -360,20 +414,27 @@ class CntReturnsTable extends StatelessWidget {
 
   Widget _reading(
     BuildContext context,
-    ({String name, double? pct, double? cdi}) of,
+    ({String name, double? pct, double? cdi, String? estimate}) of,
   ) {
     final t = context.cntText;
+    final note = t.caption.copyWith(color: context.cnt.textSecondary);
     return ChartCellReading(
       name: of.name,
       value: [CntDelta(of.pct, style: t.kpiSm)],
       detail: [
-        if (of.cdi != null)
-          Text(
-            'CDI ${_percent(of.cdi)}',
-            style: t.caption.copyWith(color: context.cnt.textSecondary),
-          ),
+        if (of.cdi != null) Text('CDI ${_percent(of.cdi)}', style: note),
+        if (of.estimate case final text?) Text(text, style: note),
       ],
     );
+  }
+
+  /// No canto de cima, com um halo na cor de [surface] para a hachura e o
+  /// tracejado não o encobrirem.
+  static void _dot(Canvas canvas, Rect cell, Color color, Color surface) {
+    final at = cell.topRight + const Offset(-CntSpace.x1_5, CntSpace.x1_5);
+    canvas
+      ..drawCircle(at, CntSpace.x1 * .75, Paint()..color = surface)
+      ..drawCircle(at, CntSpace.x0_5, Paint()..color = color);
   }
 
   static void _outline(Canvas canvas, RRect shape, Color color) =>

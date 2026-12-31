@@ -14,6 +14,7 @@ final class CntMonthReturn extends Equatable {
     required this.pct,
     this.cdiPct,
     this.open = false,
+    this.estimate,
   });
 
   final int year;
@@ -23,11 +24,15 @@ final class CntMonthReturn extends Equatable {
   final double? pct, cdiPct;
   final bool open;
 
+  /// Por que o retorno é estimado, para leitura. Nulo no confirmado.
+  final String? estimate;
+  bool get estimated => estimate != null;
+
   int get _order => year * 12 + month;
   bool get known => pct?.isFinite ?? false;
 
   @override
-  List<Object?> get props => [year, month, pct, cdiPct, open];
+  List<Object?> get props => [year, month, pct, cdiPct, open, estimate];
 }
 
 /// Meses fechados e com retorno, do mais antigo ao mais novo.
@@ -35,6 +40,15 @@ List<CntMonthReturn> closedMonths(Iterable<CntMonthReturn> months) => [
   for (final m in months)
     if (m.known && !m.open) m,
 ]..sort((a, b) => a._order.compareTo(b._order));
+
+/// Quantos meses fechados com retorno são estimados.
+int estimatedCount(Iterable<CntMonthReturn?> months) =>
+    months.where((m) => m != null && m.known && !m.open && m.estimated).length;
+
+/// "Inclui 5 meses estimados". Nulo sem nenhum.
+String? estimatedNote(int count) => count == 0
+    ? null
+    : 'Inclui $count ${count == 1 ? 'mês estimado' : 'meses estimados'}';
 
 /// Retornos em sequência, em porcento. Nulo sem nenhum ou com um que falta.
 double? compoundPct(Iterable<double?> returns) {

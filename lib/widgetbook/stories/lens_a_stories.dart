@@ -15,7 +15,13 @@ const _returns = <double?>[
   .6, 1.4, -3.1, 2.2, 1.7, .4, 2.9, -.8, 1.2, .7,
 ];
 
-List<CntMonthReturn> _months({int skip = 0, int? hole, bool cdi = true}) => [
+/// [estimated] são os índices dos meses que a fonte só estima.
+List<CntMonthReturn> _months({
+  int skip = 0,
+  int? hole,
+  bool cdi = true,
+  Set<int> estimated = const {},
+}) => [
   for (final (i, pct) in _returns.indexed)
     if (i >= skip)
       CntMonthReturn(
@@ -24,8 +30,14 @@ List<CntMonthReturn> _months({int skip = 0, int? hole, bool cdi = true}) => [
         pct: i == hole ? null : pct,
         cdiPct: cdi ? .9 + (i % 3) * .06 : null,
         open: i == _returns.length - 1,
+        estimate: estimated.contains(i)
+            ? 'Proventos pendentes de revisão'
+            : null,
       ),
 ];
+
+/// O pior mês, dois do ano passado e o mês em andamento.
+const _estimated = {13, 15, 19, 26};
 
 const _windows = [
   CntPeriodReturn(1, pct: 1.2, cdiPct: .97, ibovPct: -.6),
@@ -135,7 +147,8 @@ final lensAStories = <CatalogStory>[
     'CntReturnsTable',
     StoryFamily.charts,
     'Em que meses ganhei e perdi. A cor satura em 3%, para cima e para baixo.\n'
-        'O mês em andamento é tracejado e não entra no total do ano.',
+        'O mês em andamento é tracejado e não entra no total do ano.\n'
+        'O ponto no canto marca o mês estimado e o ano que inclui um deles.',
     (_) => [
       (
         'Normal',
@@ -148,6 +161,14 @@ final lensAStories = <CatalogStory>[
       (
         'Um mês sem dado, sem CDI',
         CntReturnsTable(months: _months(hole: 20, cdi: false)),
+      ),
+      (
+        'Com meses estimados',
+        CntReturnsTable(months: _months(hole: 20, estimated: _estimated)),
+      ),
+      (
+        'Com meses estimados, no celular',
+        StoryPhone(CntReturnsTable(months: _months(estimated: _estimated))),
       ),
       ('Um mês', CntReturnsTable(months: _months(skip: 25))),
       ('Sem mês fechado', CntReturnsTable(months: _months(skip: 26))),
@@ -266,6 +287,10 @@ final lensAStories = <CatalogStory>[
     (_) => [
       ('Normal', CntDistribution(months: _months())),
       ('No celular', StoryPhone(CntDistribution(months: _months()))),
+      (
+        'Com meses estimados',
+        CntDistribution(months: _months(estimated: _estimated)),
+      ),
       ('Histórico curto', CntDistribution(months: _months(skip: 18))),
       ('Carregando', const CntDistribution(months: [], loading: true)),
     ],

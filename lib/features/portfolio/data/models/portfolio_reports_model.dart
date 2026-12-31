@@ -1,3 +1,4 @@
+import '../../domain/entities/management_report.dart';
 import '../../domain/entities/portfolio_reports.dart';
 import '../../domain/entities/portfolio_snapshot.dart' show SourceNotice;
 import 'management_report_model.dart';
@@ -69,6 +70,7 @@ RiskMetric _riskMetric(Map raw) => RiskMetric(
   value: _number(raw['value']),
   reason: _text(raw['reason']),
   estimate: _text(raw['estimate']),
+  estimatedN: _int(raw['estimatedN']),
 );
 
 RiskRow _riskRow(Map raw) => RiskRow(
@@ -319,6 +321,22 @@ ReturnSeries _returnSeries(Map raw) => ReturnSeries(
   windows: _items(raw['windows'], _returnWindow),
 );
 
+/// Um mês fora do formato sai, sem recusar os demais.
+EstimatedMonth? _estimatedMonth(Map raw) {
+  final month = _text(raw['month']), pct = _number(raw['returnPct']);
+  if (month == null ||
+      pct == null ||
+      ManagementReport.monthIndex(month) == null) {
+    return null;
+  }
+  return EstimatedMonth(
+    month: month,
+    returnPct: pct,
+    reason: _text(raw['reason']),
+    estimates: _strings(raw['estimates']),
+  );
+}
+
 InstrumentReturn? _instrumentReturn(Map raw) {
   final key = _text(raw['key'])?.trim().toUpperCase();
   if (key == null || key.isEmpty) return null;
@@ -337,6 +355,10 @@ InstrumentReturn? _instrumentReturn(Map raw) {
     },
     blocker: _text(raw['blocker']),
     blockerMonth: _text(raw['blockerMonth']),
+    estimatedMonths: _items(
+      raw['estimatedMonths'],
+      _estimatedMonth,
+    ).whereType<EstimatedMonth>(),
   );
 }
 

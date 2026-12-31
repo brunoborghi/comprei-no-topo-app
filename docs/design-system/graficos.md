@@ -381,7 +381,8 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Cor | Escala `gainLoss` em sete passos, com o meio em `elevated`. Satura em −3% e +3%. "Ano" e "CDI" não têm cor |
 | Texto | `caption` em peso 600, com sinal e uma casa. Tinta escolhida pela luminância do fundo |
 | Mês em andamento | Borda tracejada 3-3 em `borderStrong`. Não entra em "Ano" nem na frase |
-| Indicadores | "Meses positivos" (19 de 24) e "Pior mês" (−3,1% · mar/26), sempre na tela, da mesma conta da frase |
+| Mês estimado | Ponto de 4 px no canto de cima da célula, na tinta do número, e no total do ano que inclui um deles. A leitura diz "Estimado" e o motivo. Legenda "Estimado" |
+| Indicadores | "Meses positivos" (19 de 24) e "Pior mês" (−3,1% · mar/26), sempre na tela, da mesma conta da frase. Com mês estimado na conta, "Inclui 5 meses estimados" ou "Mês estimado" embaixo |
 | Frase | "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026." |
 | Foco | Contorno `primary` de 2 px, cabeçalhos da linha e da coluna em `textPrimary`, leitura com o mês por extenso e o CDI do mês |
 | Teclado | Setas entre células; Início e Fim na linha |
