@@ -183,6 +183,7 @@ Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma 
 | Abrir painel lateral | Desliza da direita, véu esmaece | `slow`, `enter`. Sai em `base`, `exit` |
 | Abrir folha inferior | Sobe. Acompanha o dedo ao arrastar | `slow`, `enter` |
 | Abrir diálogo | Esmaece e cresce de 0,96 | `base`, `enter` |
+| Passar de mês no calendário | A grade desliza de lado e acompanha o dedo ao arrastar | `base`, `standard` |
 | Abrir sanfona | Altura e opacidade | `base`, `standard` |
 | Recolher a barra lateral | Largura. Rótulos esmaecem antes de a largura fechar | `slow`, `standard` |
 | Trocar de seção no menu | Barra do item ativo desliza. A página troca direto | `base` |

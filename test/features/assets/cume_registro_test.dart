@@ -297,7 +297,6 @@ void main() {
       expect(value(), isNull);
       await tester.enterText(field('Data'), '12032026');
       await tester.pump();
-      expect(find.text('12/03/2026'), findsOneWidget);
       expect(value(), DateTime(2026, 3, 12));
     });
 

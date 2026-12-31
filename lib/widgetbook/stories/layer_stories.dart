@@ -208,8 +208,9 @@ void _calendarYears(BuildContext context) {
       }
     }
 
-    if (context.mounted)
+    if (context.mounted) {
       Navigator.of(context).context.visitChildElements(visit);
+    }
   });
 }
 

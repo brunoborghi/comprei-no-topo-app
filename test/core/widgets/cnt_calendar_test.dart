@@ -637,7 +637,6 @@ void main() {
         expect(tester.getSize(dialog).height, height);
         // Os nomes longos cabem numa linha.
         final name = tester.widget<Text>(title).data;
-        debugPrint('$name ${tester.getSize(title)}');
         expect(tester.getSize(title).height, lessThan(30), reason: name);
       }
       await tap(tester, title);
