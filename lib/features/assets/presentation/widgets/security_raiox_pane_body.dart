@@ -13,7 +13,25 @@ class _RaioXData {
     required this.marketOnly,
     required this.onRetry,
     required this.onRetryIndicators,
+    this.fund,
+    this.fundPending = false,
   });
+
+  /// Com a leitura do fundo, que chega depois e só existe em FII.
+  _RaioXData withFund(FiiInsight? fund, {required bool pending}) => _RaioXData(
+    asset: asset,
+    profile: profile,
+    indicators: indicators,
+    checklist: checklist,
+    transactions: transactions,
+    report: report,
+    masked: masked,
+    marketOnly: marketOnly,
+    onRetry: onRetry,
+    onRetryIndicators: onRetryIndicators,
+    fund: fund,
+    fundPending: pending,
+  );
 
   final PortfolioAssetEntity asset;
   final SecurityProfileState profile;
@@ -31,10 +49,18 @@ class _RaioXData {
   /// Pede de novo só os indicadores.
   final VoidCallback onRetryIndicators;
 
+  /// Indicadores, vacância e imóveis do fundo, que a seção dele mostra.
+  final FiiInsight? fund;
+  final bool fundPending;
+
   bool get pending => profile.loading;
 
   /// Algum indicador ainda pode mudar.
-  bool get measuring => pending || indicators.loading;
+  bool get measuring =>
+      pending ||
+      indicators.loading ||
+      fundPending &&
+          (valuation.dividendYieldPct == null || valuation.vacancyPct == null);
 
   /// A leitura do ativo manda em todos os indicadores dela: o que ela não traz
   /// ou retém fica nulo. Sem ela, vale [fallback], do perfil ou da carteira.
@@ -45,8 +71,13 @@ class _RaioXData {
         final data => data.values[key],
       };
 
-  double? get dividendYield =>
-      indicator(FundamentalKey.dividendYieldPct, profile.assessment.dy);
+  FundValuation get valuation => FundValuation.of(
+    reading: indicators.data,
+    fund: fund,
+    profileYieldPct: profile.assessment.dy,
+  );
+
+  double? get dividendYield => valuation.dividendYieldPct;
 
   /// Só do que precisa de explicação: o divergente e o retido.
   CntOrigin? originOf(FundamentalKey key) {

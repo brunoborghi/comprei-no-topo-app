@@ -36,6 +36,8 @@ void main() {
       CntTerm.retornoPeloRisco,
       CntTerm.precoLucro,
       CntTerm.vacancia,
+      CntTerm.vacanciaFisica,
+      CntTerm.vacanciaFinanceira,
     ]) {
       expect(explained, isNot(contains(term)));
     }
@@ -153,7 +155,10 @@ void main() {
       (['VaR mensal', 'Perda em mês ruim'], 'Risco e metas'),
       (['Yield on Cost', 'YoC', 'Rendimento sobre o custo'], 'Proventos'),
       (['Dividend Yield (12m)', 'DY', 'Rendimento em 12 meses'], 'Proventos'),
-      (['Patrimônio alvo', 'Quanto você precisa juntar'], 'Independência financeira'),
+      (
+        ['Patrimônio alvo', 'Quanto você precisa juntar'],
+        'Independência financeira',
+      ),
       (['Magic Number', 'Número mágico'], 'Independência financeira'),
       (['Drawdown', 'Pior queda'], 'Meus ativos'),
     ]) {

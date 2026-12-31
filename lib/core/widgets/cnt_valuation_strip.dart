@@ -25,6 +25,8 @@ class CntValuationStrip extends StatelessWidget {
     this.freshness,
     this.loading = false,
   }) : vacancyPct = null,
+       vacancyTerm = CntTerm.vacancia,
+       captions = const {},
        ffoYieldPct = null,
        _fund = false;
 
@@ -33,10 +35,12 @@ class CntValuationStrip extends StatelessWidget {
     super.key,
     required this.priceBook,
     required this.vacancyPct,
+    this.vacancyTerm = CntTerm.vacancia,
     required this.ffoYieldPct,
     required this.dividendYieldPct,
     this.origin,
     this.origins = const {},
+    this.captions = const {},
     this.without = const {},
     this.freshness,
     this.loading = false,
@@ -52,6 +56,9 @@ class CntValuationStrip extends StatelessWidget {
   /// Em porcento.
   final double? dividendYieldPct, vacancyPct, ffoYieldPct;
 
+  /// Qual vacância é: a física ou a financeira, quando se sabe.
+  final CntTerm vacancyTerm;
+
   /// Em reais, ou em [currency].
   final double? marketCap;
 
@@ -64,6 +71,10 @@ class CntValuationStrip extends StatelessWidget {
   /// diz a situação do dado: a fonte e a data vão em [freshness].
   final CntOrigin? origin;
   final Map<CntTerm, CntOrigin> origins;
+
+  /// O que distingue um número dos demais, como a data de referência. Só aparece
+  /// com valor.
+  final Map<CntTerm, String> captions;
 
   /// O que a fonte da tela nunca traz. Não aparece, em vez de ficar sempre em
   /// travessão.
@@ -87,8 +98,8 @@ class CntValuationStrip extends StatelessWidget {
         children: _fund
             ? [
                 _multiple(CntTerm.precoPatrimonio, priceBook, _noEquity),
-                if (!without.contains(CntTerm.vacancia))
-                  _rate(CntTerm.vacancia, vacancyPct),
+                if (!without.contains(vacancyTerm))
+                  _rate(vacancyTerm, vacancyPct),
                 if (!without.contains(CntTerm.rendimentoFfo))
                   _rate(CntTerm.rendimentoFfo, ffoYieldPct),
                 _rate(CntTerm.rendimento12m, dividendYieldPct),
@@ -162,13 +173,18 @@ class CntValuationStrip extends StatelessWidget {
   }) {
     if (loading) return CntMetric(term: term, value: null);
     final from = origins[term] ?? origin;
+    final note = value == null ? reason : captions[term];
     if (from == null) {
       return CntMetric(
         term: term,
         value: value == null
             ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
             : show!(value),
-        caption: value != null ? null : Text(reason ?? 'Sem dado na fonte'),
+        caption: value == null
+            ? Text(note ?? 'Sem dado na fonte')
+            : note == null
+            ? null
+            : Text(note),
       );
     }
     return CntMetric.withProvenance(
@@ -177,7 +193,7 @@ class CntValuationStrip extends StatelessWidget {
       origin: value != null
           ? from
           : from.missing(reason ?? 'A fonte não informou este número.'),
-      caption: reason == null ? null : Text(reason),
+      caption: note == null ? null : Text(note),
     );
   }
 }

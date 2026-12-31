@@ -411,6 +411,9 @@ final class IndicatorOrigin extends Equatable {
 
   static const withheld = 'withheld';
 
+  /// A fonte principal da API. As outras são o cálculo próprio dela.
+  static const provider = 'brapi';
+
   @override
   List<Object?> get props => [source, agreement];
 }

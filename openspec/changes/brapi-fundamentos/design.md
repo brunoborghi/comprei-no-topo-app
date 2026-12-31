@@ -114,6 +114,7 @@ Blocos, nesta ordem:
 - Fundo de papel: o bloco Vacância e o bloco Imóveis não aparecem; a seção mostra só Indicadores, P/VP e DY e Alocação.
 - Abaixo de 768 px, Imóveis e Alocação abrem recolhidos.
 - A vacância do cabeçalho do Raio-X passa a vir daqui.
+- **Conferência das duas leituras (31/12/2026).** `fundamentals/{ticker}` pode trazer a vacância **financeira** do relatório do gestor (`checks.vacancyPct.selected` diferente de `brapi`), e `fii/{ticker}` traz sempre a **física**, ponderada pela área. `FundValuation` decide: a financeira fica com o próprio nome; nos demais casos vale o número da seção. O DY que faltar na primeira vem da segunda, com a data de referência. A API ainda não publica o tipo da vacância: quando publicar, a dedução pela origem sai.
 
 ## Onda 3 · Buscador
 

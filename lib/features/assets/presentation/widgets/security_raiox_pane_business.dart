@@ -3,19 +3,24 @@ part of 'security_raiox_pane.dart';
 /// O que é o negócio, quanto custa e quanto paga.
 class _BusinessView extends StatelessWidget {
   const _BusinessView(
-    this.data, {
+    this._data, {
     required this.statements,
     required this.onDesiredYield,
   });
 
-  final _RaioXData data;
+  final _RaioXData _data;
   final CvmFinancialsBloc Function() statements;
   final ValueChanged<double> onDesiredYield;
 
   @override
   Widget build(BuildContext context) {
-    final asset = data.asset, profile = asset.effectiveDisplayProfile;
+    final asset = _data.asset, profile = asset.effectiveDisplayProfile;
     final isFii = profile.isFii;
+    // Nulo fora de FII e com os fundamentos desligados.
+    final fund = isFii ? context.watch<FiiInsightBloc?>()?.state : null;
+    final data = fund == null
+        ? _data
+        : _data.withFund(fund.data, pending: fund.loading);
     final reported = _isB3Stock(asset);
     final checklist = data.checklist;
     final analysis = [
@@ -128,7 +133,6 @@ class _Cost extends StatelessWidget {
     FundamentalKey.pvp: CntTerm.precoPatrimonio,
     FundamentalKey.evEbitda: CntTerm.valorSobreEbitda,
     FundamentalKey.dividendYieldPct: CntTerm.rendimento12m,
-    FundamentalKey.vacancyPct: CntTerm.vacancia,
     FundamentalKey.ffoYieldPct: CntTerm.rendimentoFfo,
   };
 
@@ -174,9 +178,30 @@ class _Cost extends StatelessWidget {
     final ffo = data.indicator(FundamentalKey.ffoYieldPct, null);
     // Sem resposta, não se afirma que falta o dado.
     final answered = data.indicators.answered || data.indicators.loading;
+    final valuation = data.valuation, fund = data.fund;
+    final vacancy = valuation.vacancyPct;
+    final vacancyTerm = switch (valuation.vacancyKind) {
+      VacancyKind.physical => CntTerm.vacanciaFisica,
+      VacancyKind.financial => CntTerm.vacanciaFinanceira,
+      VacancyKind.unspecified => CntTerm.vacancia,
+    };
+    // O que veio da leitura do fundo tem outra fonte e outra data.
+    final borrowed = {
+      if (valuation.vacancyFromFund) vacancyTerm: fund?.vacancy?.referenceDate,
+      if (valuation.yieldFromFund) CntTerm.rendimento12m: fund?.asOfDate,
+    };
     final origins = {
       for (final MapEntry(:key, :value) in _terms.entries)
         value: ?data.originOf(key),
+      vacancyTerm: ?data.originOf(FundamentalKey.vacancyPct),
+      if (fund != null)
+        for (final MapEntry(key: term, value: at) in borrowed.entries)
+          term: CntOrigin(
+            status: CntOriginStatus.current,
+            source: fund.source,
+            period: at == null ? null : CntFormat.month(at),
+            collected: fund.fetchedAt,
+          ),
     };
     final freshness = reading == null
         ? _collected(market)
@@ -184,12 +209,19 @@ class _Cost extends StatelessWidget {
     final strip = isFii
         ? CntValuationStrip.fund(
             priceBook: data.indicator(FundamentalKey.pvp, fundamentals?.pvp),
-            vacancyPct: data.indicator(FundamentalKey.vacancyPct, null),
+            vacancyPct: vacancy,
+            vacancyTerm: vacancyTerm,
             ffoYieldPct: ffo,
             dividendYieldPct: data.dividendYield,
             origins: origins,
+            captions: {
+              if (valuation.vacancyKind == VacancyKind.financial)
+                vacancyTerm: 'Relatório do gestor',
+              for (final MapEntry(key: term, value: at) in borrowed.entries)
+                if (at != null) term: 'Referência: ${CntFormat.month(at)}',
+            },
             without: {
-              if (!answered) CntTerm.vacancia,
+              if (!answered && vacancy == null) vacancyTerm,
               // A fonte principal não tem o FFO: só aparece quando vem.
               if (ffo == null) CntTerm.rendimentoFfo,
             },
@@ -235,7 +267,8 @@ class _Cost extends StatelessWidget {
       children: [
         strip,
         if (more.isNotEmpty) _KeyValueGrid(more),
-        if (data.indicators.failed)
+        // A vacância que a seção do fundo trouxe não faltou.
+        if (data.indicators.failed && !(isFii && vacancy != null))
           CntLoadFailure(
             subject: isFii
                 ? 'a ${CntTerm.vacancia.label.toLowerCase()}'
