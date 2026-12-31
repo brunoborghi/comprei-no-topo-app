@@ -70,6 +70,35 @@ void main() {
       }
     });
 
+    test('o tipo do provento não chega como a fonte escreve', () {
+      const written = {
+        'RENDIMENTO': 'Rendimento',
+        'RENDIMENTO CNTF11': 'Rendimento CNTF11',
+        'DIVIDENDO': 'Dividendo',
+        'Dividend': 'Dividendo',
+        // A API troca "Dividend" dentro de "Dividendo" e dobra a última letra.
+        'Dividendoo': 'Dividendo',
+        'DividendoO': 'Dividendo',
+        'AMORTIZACAO': 'Amortização',
+        'AMORTIZAÇÃO': 'Amortização',
+      };
+      for (final MapEntry(:key, :value) in written.entries) {
+        expect(calendarTitle(key), value, reason: key);
+      }
+      for (final title in [
+        'JCP',
+        'Rendimento',
+        'Rendimento FII (CVM)',
+        'Provento',
+        'Balanço CNTA3 (antes: 20/02)',
+        'Reunião do Copom',
+        'CNTA3',
+        '',
+      ]) {
+        expect(calendarTitle(title), title);
+      }
+    });
+
     test('o período do balanço, e nunca o código', () {
       expect(fiscalPeriodLabel('FY2026'), 'Exercício de 2026');
       expect(fiscalPeriodLabel('Q12027'), '1º trimestre de 2027');
@@ -134,6 +163,36 @@ void main() {
     expect(captionOf(tester, 'Balanço CNTD3'), contains('Publicado'));
     expect(find.textContaining('(antes:'), findsNothing);
     expect(find.textContaining('A confirmar'), findsNothing);
+  });
+
+  testWidgets('rendimento de fundo e dividendo de ação na mesma grafia', (
+    tester,
+  ) async {
+    MarketEventEntity income(String id, String title, String ticker) =>
+        MarketEventEntity(
+          id: id,
+          date: '2027-01-15',
+          title: title,
+          category: 'Datas-Com',
+          ticker: ticker,
+        );
+    await showCume(
+      tester,
+      CalendarPreview(
+        events: [
+          income('f', 'RENDIMENTO', 'CNTF11'),
+          income('a', 'Dividendo', 'CNTA3'),
+        ],
+      ),
+      _wide,
+      height: 1600,
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Dividendo'), findsOneWidget);
+    expect(find.text('RENDIMENTO'), findsNothing);
+    expect(captionOf(tester, 'Rendimento'), contains('CNTF11'));
+    await details(tester, 'Rendimento');
+    expect(find.text('RENDIMENTO'), findsNothing);
   });
 
   testWidgets('subscrição com início, fim e preço', (tester) async {
