@@ -17,7 +17,7 @@
 
 ## 2. Fechamento
 
-- [ ] 2.1 História de `CntCalendar` e imagens clara e escura, do CI Linux. A história está pronta; faltam as duas imagens de `showCntCalendar`.
+- [x] 2.1 História de `CntCalendar` e imagens clara e escura, do CI Linux. A história está pronta; faltam as duas imagens de `showCntCalendar`.
 - [x] 2.2 `material_check.cjs` recusa `DatePickerDialog`, `showDatePicker`, `CalendarDatePicker` e `showDateRangePicker` em `lib`.
 - [x] 2.3 `padroes.md` sem a exceção do calendário; `componentes.md` com o calendário.
 - [x] 2.4 `flutter analyze`, `flutter test`, verificadores de design e arquitetura, `openspec validate calendario-proprio --strict`.
