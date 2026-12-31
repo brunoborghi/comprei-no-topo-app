@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -82,10 +83,10 @@ class _Agenda implements LiveMarketRepository {
   final List<MarketEventEntity> events;
 
   @override
-  Future<Result<List<NewsItemEntity>>> fetchNews({
+  Future<Result<FeedItems<NewsItemEntity>>> fetchNewsFeed(
+    NewsFeedQuery query, {
     MarketRead? read,
-    List<String> portfolioTickers = const [],
-  }) async => const Success([]);
+  }) async => Success(FeedItems(const [], partial: false));
 
   @override
   Future<Result<FocusBulletinEntity>> fetchFocusIndicators({
