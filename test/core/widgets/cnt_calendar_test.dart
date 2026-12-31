@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -358,5 +359,289 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('Próprio', () {
+    const base = Duration(milliseconds: 220);
+    final cell = find.ancestor(
+      of: find.text('13'),
+      matching: find.byType(CntPressable),
+    );
+    final june = find.text('13'), july = find.text('31');
+
+    testWidgets('Page Up e Page Down andam um mês; Home e End, a semana', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, initial: DateTime(2025, 5, 31));
+      // O foco já nasce no dia escolhido.
+      expect(focused(tester), '31 de maio de 2025');
+      for (final (key, date) in [
+        (LogicalKeyboardKey.pageDown, '30 de junho de 2025'),
+        (LogicalKeyboardKey.end, '30 de junho de 2025'),
+        (LogicalKeyboardKey.home, '29 de junho de 2025'),
+        (LogicalKeyboardKey.pageUp, '31 de maio de 2025'),
+        (LogicalKeyboardKey.home, '25 de maio de 2025'),
+        (LogicalKeyboardKey.end, '31 de maio de 2025'),
+        (LogicalKeyboardKey.arrowRight, '1 de junho de 2025'),
+        (LogicalKeyboardKey.end, '7 de junho de 2025'),
+      ]) {
+        await press(tester, key);
+        expect(focused(tester), date, reason: key.keyLabel);
+      }
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(result, (closed: true, day: null));
+      semantics.dispose();
+    });
+
+    testWidgets('Page Up e Page Down param no período', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, initial: DateTime(2026, 7, 28));
+      await press(tester, LogicalKeyboardKey.pageDown);
+      expect(focused(tester), '20 de agosto de 2026');
+      await press(tester, LogicalKeyboardKey.pageDown);
+      expect(focused(tester), '20 de agosto de 2026');
+      await press(tester, LogicalKeyboardKey.end);
+      expect(focused(tester), '20 de agosto de 2026');
+      semantics.dispose();
+    });
+
+    testWidgets('A grade é uma parada do Tab, entre o cabeçalho e as ações', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      final stops = <String>[];
+      for (var i = 0; i < 6; i++) {
+        stops.add(
+          read(tester)
+              .firstWhere(
+                (node) =>
+                    node.flagsCollection.isFocused == Tristate.isTrue &&
+                    node.flagsCollection.isButton,
+              )
+              .label,
+        );
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+      expect(stops[0], 'sexta-feira, 13 de junho de 2025');
+      expect(stops.sublist(1, 3), ['Cancelar', 'Selecionar']);
+      expect(stops[3], 'junho de 2025');
+      expect(focused(tester), '13 de junho de 2025');
+      semantics.dispose();
+    });
+
+    testWidgets('A seta de mês leva o foco da grade, e não o rouba de fora', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, initial: DateTime(2026, 6, 13));
+      await tap(tester, next);
+      expect(focused(tester), '13 de julho de 2026');
+      // Pelo teclado, a seta para no limite e o foco volta para a grade.
+      await press(tester, LogicalKeyboardKey.pageUp);
+      for (var i = 0; i < 5; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(tester.widget<Text>(title).data, 'julho de 2026');
+      expect(focused(tester), isNull);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(tester.widget<Text>(title).data, 'agosto de 2026');
+      expect(focused(tester), '13 de agosto de 2026');
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(result, (closed: true, day: null));
+      semantics.dispose();
+    });
+
+    testWidgets('A lista de anos também anda pelas setas', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(
+        tester,
+        initial: DateTime(2025, 6, 13),
+        first: DateTime(1),
+        last: DateTime(9999, 12, 31),
+      );
+      String? year() => read(tester)
+          .where((node) => node.flagsCollection.isFocused == Tristate.isTrue)
+          .map((node) => node.label)
+          .where((label) => RegExp(r'^\d{4}$').hasMatch(label))
+          .firstOrNull;
+      await tap(tester, title);
+      expect(year(), '2025');
+      for (var i = 0; i < 10; i++) {
+        await press(tester, LogicalKeyboardKey.arrowUp);
+      }
+      expect(year(), '1995');
+      expect(find.text('1995').hitTestable(), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(tester.widget<Text>(title).data, 'junho de 1996');
+      expect(focused(tester), '13 de junho de 1996');
+      semantics.dispose();
+    });
+
+    testWidgets('O leitor de tela ouve o dia, o limite e a troca de mês', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final said = <String>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            if (message case {
+              'type': 'announce',
+              'data': {'message': final String text},
+            }) {
+              said.add(text);
+            }
+            return null;
+          });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<Object?>(
+              SystemChannels.accessibility,
+              null,
+            ),
+      );
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await open(tester, initial: DateTime(2026, 7, 5));
+      await tap(tester, next);
+      await tap(tester, find.text('4'));
+      expect(said, [
+        'agosto de 2026',
+        'Selecionada terça-feira, 4 de agosto de 2026',
+      ]);
+      final late = day(tester, '21 de agosto de 2026');
+      expect(late.label, 'sexta-feira, 21 de agosto de 2026, indisponível');
+      expect(late.hasAction(SemanticsAction.tap), isFalse);
+      expect(late.hasAction(SemanticsAction.focus), isFalse);
+      final heading = read(tester)
+          .singleWhere((node) => node.label == 'agosto de 2026');
+      expect(heading.tooltip, 'Escolher ano');
+      expect(heading.flagsCollection.isExpanded, Tristate.isFalse);
+      expect(heading.flagsCollection.isLiveRegion, isFalse);
+      semantics.dispose();
+    });
+
+    testWidgets('Sem suporte ao aviso, o título do mês é uma região viva', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(supportsAnnounce: false);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await open(tester);
+      final heading = read(tester)
+          .singleWhere((node) => node.label == 'junho de 2025');
+      expect(heading.flagsCollection.isLiveRegion, isTrue);
+      semantics.dispose();
+    });
+
+    testWidgets('O mês desliza de lado em base', (tester) async {
+      await open(tester, reduced: false);
+      final rest = tester.getCenter(june).dx;
+      await tester.tap(next);
+      await tester.pump();
+      expect(tester.widget<Text>(title).data, 'julho de 2025');
+      await tester.pump(base ~/ 2);
+      // Os dois meses estão à vista, cada um no seu caminho.
+      expect(june, findsNWidgets(2));
+      expect(tester.getCenter(june.first).dx, lessThan(rest));
+      await tester.pump(base ~/ 2 - const Duration(milliseconds: 1));
+      expect(june, findsNWidgets(2));
+      await tester.pump(const Duration(milliseconds: 2));
+      expect(june, findsOneWidget);
+      expect(july, findsOneWidget);
+    });
+
+    testWidgets('Troca de mês e de ano na hora com movimento reduzido', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(next);
+      await tester.pump();
+      expect(june, findsOneWidget);
+      expect(july, findsOneWidget);
+      await tester.tap(title);
+      await tester.pump();
+      expect(june, findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    for (final reduced in [false, true]) {
+      testWidgets('O mês acompanha o dedo, movimento reduzido $reduced', (
+        tester,
+      ) async {
+        await open(tester, reduced: reduced, size: const Size(390, 800));
+        final rest = tester.getCenter(june).dx;
+        final drag = await tester.startGesture(tester.getCenter(june));
+        await drag.moveBy(const Offset(-30, 0));
+        await drag.moveBy(const Offset(-60, 0));
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          tester.getCenter(june.first).dx,
+          moreOrLessEquals(rest - 60, epsilon: 31),
+        );
+        // Solto antes da metade, volta.
+        await drag.up(timeStamp: const Duration(seconds: 1));
+        await tester.pump();
+        if (!reduced) {
+          expect(tester.getCenter(june.first).dx, lessThan(rest - 20));
+          await tester.pumpAndSettle();
+        }
+        expect(tester.getCenter(june).dx, moreOrLessEquals(rest));
+        expect(tester.widget<Text>(title).data, 'junho de 2025');
+      });
+    }
+
+    testWidgets('Setas repetidas não perdem mês', (tester) async {
+      await open(tester, reduced: false);
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(next);
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(title).data, 'novembro de 2025');
+      expect(june, findsOneWidget);
+    });
+
+    testWidgets('A célula tem 36 no ponteiro e 44 no toque', (tester) async {
+      await open(tester);
+      expect(tester.getSize(cell), const Size(36, 36));
+      for (final width in [390.0, 800.0]) {
+        await open(
+          tester,
+          platform: TargetPlatform.android,
+          size: Size(width, 800),
+        );
+        expect(tester.getSize(cell), const Size(44, 44), reason: '$width');
+      }
+    });
+
+    testWidgets('O diálogo não muda de altura entre meses e anos', (
+      tester,
+    ) async {
+      await open(tester);
+      final dialog = find.byType(ClipRSuperellipse).last;
+      final height = tester.getSize(dialog).height;
+      for (var i = 0; i < 12; i++) {
+        await tap(tester, next);
+        expect(tester.getSize(dialog).height, height);
+        // Os nomes longos cabem numa linha.
+        final name = tester.widget<Text>(title).data;
+        debugPrint('$name ${tester.getSize(title)}');
+        expect(tester.getSize(title).height, lessThan(30), reason: name);
+      }
+      await tap(tester, title);
+      expect(tester.getSize(dialog).height, height);
+    });
   });
 }

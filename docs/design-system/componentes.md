@@ -175,7 +175,7 @@ Poço igual ao do `CntTextField`, com seta de 16. A lista abre em camada `raised
 |---|---|
 | `CntDateField` | Campo com máscara `dd/mm/aaaa`, ícone de calendário que abre `showCntCalendar`. Aceita digitação e colagem |
 | `CntDateRange` | Atalhos em `CntSegmentedTabs` (Este mês, Mês anterior, Ano, Tudo) e dois `CntDateField` "De" e "Até". Lado a lado a partir de 324 px. Erro quando o fim é anterior ao início. `onValidityChanged` avisa quando uma das datas não vale: não aplique o período enquanto for falso |
-| Calendário | Camada `floating`, raio `overlay`. Dia escolhido em `primaryButtonBg`, hoje com contorno `primary`, intervalo em `primarySoft`. Título do mês em `sectionTitle`. Abre por `showCntDialog`, com o movimento dele. Com movimento reduzido, a passagem de mês e a cor dos botões são imediatas |
+| Calendário | Ver [Calendário](#calendário--novo) |
 
 ### CntSliderField — Novo
 
@@ -784,9 +784,22 @@ Camada `floating`, raio `overlay` no topo, alça de 36 por 4 em `borderControl`.
 
 `CntPopover`: camada `raised`, raio `panel`, conteúdo livre, ancorado a um gatilho, com seta opcional. Fecha com clique fora, com Esc e quando o foco sai dele. Não é uma rota: sobre o gráfico do TradingView na Web, a tela avisa o iframe por `onOpenChanged`. Usado por `CntTermHelp`, pelo seletor de colunas e pelo menu de comparação de índices.
 
-### Calendário — Refino
+### Calendário — Novo
 
-Ver `CntDateRange`. `showCntCalendar` continua sendo a função.
+`showCntCalendar`: escolha de um dia, num diálogo do sistema, em qualquer largura. O campo aceita a data digitada, e o calendário não tem modo de digitação.
+
+| | |
+|---|---|
+| Camada | `showCntDialog`, com a largura de sete células mais a margem |
+| Anatomia | Título em `pageTitle`, dia escolhido por extenso em `bodyStrong`, mês em `sectionTitle` com a seta da lista de anos, duas setas de mês, iniciais dos dias em `label`, grade a partir do domingo, Cancelar e Selecionar |
+| Célula | 44 no toque, sem vão. 36 com ponteiro, com vão de `x1_5`. Raio `control`. Cresce com o tamanho do texto. O realce é da célula inteira, e o número fica a 8 ou mais da borda dela |
+| Estados | Escolhido em `primaryButtonBg`. Hoje, e o ano corrente na lista, com contorno `primary`. Fora do período, opacidade 0,4 e sem foco. Os dias do mês vizinho ficam em branco |
+| Altura | A mesma em todo mês e na lista de anos |
+| Movimento | A grade desliza de lado em `base` com `standard` e acompanha o dedo. A lista de anos troca direto. Com movimento reduzido, tudo é imediato |
+| Teclado | A grade é uma parada do Tab. Setas: dia e semana. Page Up e Page Down: mês. Home e End: primeiro e último dia da semana, dentro do mês. Enter e Espaço escolhem sem fechar. Esc cancela. Na lista de anos, as setas andam entre os anos |
+| Leitor de tela | Cada dia é um botão com a data por extenso, e diz se é hoje, se está escolhido e se está indisponível. A troca de mês é anunciada |
+
+Não use o seletor de data do Material: `material_check.cjs` recusa.
 
 ### CntPageRoute — Novo
 

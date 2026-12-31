@@ -152,7 +152,6 @@ class _DateInputState extends State<_DateInput> {
       initialDate: LedgerDateRange.parse(widget.value) ?? DateTime.now(),
       firstDate: DateTime(1),
       lastDate: DateTime(9999, 12, 31),
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
       helpText: widget.label == 'De' ? 'Data inicial' : 'Data final',
     );
     if (mounted && day != null) widget.onChanged(LedgerDateRange.format(day));

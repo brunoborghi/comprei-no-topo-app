@@ -183,14 +183,50 @@ void _wipe(BuildContext context) => showCntDialog<void>(
   ),
 );
 
-void _calendar(BuildContext context) => showCntCalendar(
+void _calendar(BuildContext context, {int year = 2025}) => showCntCalendar(
   context: context,
   useRootNavigator: false,
-  initialDate: DateTime(2025, 6, 13),
-  firstDate: DateTime(2025),
+  initialDate: DateTime(year, 6, 13),
+  firstDate: DateTime(year - 20),
   lastDate: DateTime(2025, 6, 20),
   helpText: 'Data da operação',
 );
+
+/// Com a lista de anos à vista. Longe do ano corrente, que tem contorno: a imagem
+/// de referência mudaria na virada do ano.
+void _calendarYears(BuildContext context) {
+  _calendar(context, year: 2010);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    void visit(Element element) {
+      if (element.widget case CntTooltip(
+        message: 'Escolher ano',
+        child: CntPressable(:final onTap?),
+      )) {
+        onTap();
+      } else {
+        element.visitChildren(visit);
+      }
+    }
+
+    if (context.mounted)
+      Navigator.of(context).context.visitChildElements(visit);
+  });
+}
+
+/// A célula do dia muda com a plataforma, e não com a largura.
+class _CalendarStage extends StatelessWidget {
+  const _CalendarStage(this.platform, this.size, {this.open = _calendar});
+
+  final TargetPlatform platform;
+  final Size size;
+  final void Function(BuildContext context) open;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(platform: platform),
+    child: StoryStage(size: size, open: open),
+  );
+}
 
 final layerStories = <CatalogStory>[
   CatalogStory(
@@ -307,8 +343,12 @@ final layerStories = <CatalogStory>[
     'Escolha de um dia, sempre em português.\n'
         'Os dias fora do período ficam apagados.',
     (_) => const [
-      ('Computador', StoryStage(size: Size(720, 600), open: _calendar)),
-      ('Celular', StoryStage(size: _phone, open: _calendar)),
+      ('Com ponteiro', _CalendarStage(TargetPlatform.windows, Size(720, 600))),
+      ('No toque', _CalendarStage(TargetPlatform.android, _phone)),
+      (
+        'Lista de anos',
+        _CalendarStage(TargetPlatform.android, _phone, open: _calendarYears),
+      ),
     ],
   ),
 ];
