@@ -648,7 +648,7 @@ void main() {
     expect(style.top, greaterThan(chart.bottom));
     final search = tester.getRect(find.byType(TextField));
     expect(search.top, greaterThan(chart.top));
-    final refresh = find.text('Atualiza a cada 15 s');
+    final refresh = find.text('Atualiza a cada 60 s');
     await tester.ensureVisible(refresh);
     await tester.pump();
     await tester.tap(refresh);
@@ -657,6 +657,28 @@ void main() {
     await tester.tap(find.text('Pausado · Retomar'));
     await tester.pump();
     expect(refresh, findsOneWidget);
+  });
+
+  testWidgets('fora da B3, o intervalo do gráfico é do usuário', (
+    tester,
+  ) async {
+    await registerMarket();
+    await pumpMarket(
+      tester,
+      assets: [listed(ticker: 'AAPL', weightPct: 100)],
+      size: const Size(1440, 900),
+    );
+    expect(find.text('Atualiza a cada 60 s'), findsOneWidget);
+    await tester.tap(find.byTooltip('Opções do gráfico'));
+    await tester.pumpAndSettle();
+    for (final option in ['15 s', '30 s', '60 s']) {
+      expect(find.text(option), findsOneWidget);
+    }
+    await tester.tap(find.text('30 s'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Fechar painel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Atualiza a cada 30 s'), findsOneWidget);
   });
 
   for (final width in [390.0, 1440.0]) {
@@ -685,14 +707,13 @@ void main() {
       expect(find.text('EMA 9'), findsNothing);
       await tester.tap(find.byTooltip('Opções do gráfico'));
       await tester.pumpAndSettle();
-      expect(find.text('Atualizar o preço a cada'), findsOneWidget);
+      // O intervalo da B3 é o da fonte: sem escolha.
+      expect(find.text('Atualizar o preço a cada'), findsNothing);
       expect(find.text('Sobre esta cotação'), findsOneWidget);
       expect(find.text('brapi'), findsOneWidget);
-      await tester.tap(find.text('30 segundos'));
-      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Fechar painel'));
       await tester.pumpAndSettle();
-      expect(find.text('Atualiza a cada 30 s'), findsOneWidget);
+      expect(find.text('Atualiza a cada 60 s'), findsOneWidget);
 
       final series = market.state.series;
       final indicators = find.text('Indicadores');

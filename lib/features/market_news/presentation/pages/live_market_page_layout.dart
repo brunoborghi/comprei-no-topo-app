@@ -103,7 +103,6 @@ extension _Layout on _LiveMarketViewState {
         }
       },
       paused: _isAutoRefreshPaused || _modalOverlayOpen,
-      seconds: _refreshIntervalSec,
     );
     final watchlist = LiveMarketPortfolioChips(
       chart: isMobile ? null : chart,

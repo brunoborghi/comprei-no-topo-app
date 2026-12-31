@@ -1,15 +1,16 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/contracts/screen_reload.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Pull the page at its leading edge. Inner lists, tab strips and chart gestures
-/// keep ownership of their own scroll notifications.
+/// keep ownership of their own scroll notifications. The page is never reloaded:
+/// the portfolio, its quotes and the visible screen are read again.
 class CntWebRefresh extends StatelessWidget {
   const CntWebRefresh({
     super.key,
@@ -49,7 +50,7 @@ class CntWebRefresh extends StatelessWidget {
         backgroundColor: colors.card,
         elevation: 0,
         strokeWidth: 2.5,
-        semanticsLabel: 'Recarregar página',
+        semanticsLabel: 'Atualizar tela',
         notificationPredicate: (notice) =>
             responsive &&
             notice.depth == 0 &&
@@ -62,7 +63,9 @@ class CntWebRefresh extends StatelessWidget {
             if (refresh != null) {
               await refresh();
             } else {
-              reloadPage(masked: context.read<PrivacyCubit?>()?.state ?? false);
+              final reload = context.read<ScreenReload?>();
+              ScreenRefresh.instance.request();
+              await reload?.reload();
             }
           }
         },

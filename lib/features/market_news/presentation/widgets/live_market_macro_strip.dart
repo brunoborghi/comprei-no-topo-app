@@ -145,8 +145,6 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
               shortLabel: symbol,
               sublabel: symbol,
               currency: 'BRL',
-              fallbackPrice: 0,
-              fallbackChangePct: 0,
             ),
     ];
 
