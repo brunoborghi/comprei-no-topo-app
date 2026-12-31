@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -18,8 +20,11 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/entities/portfolio_exposure.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/portfolio_exposure_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
@@ -44,6 +49,13 @@ const riscoScreens = <ScreenStory>[
     ScreenState('Dado antigo sem conexão', _staleOffline),
     ScreenState('Falha sem conexão', _failureOffline),
     ScreenState('Valores ocultos', _ready, masked: true),
+    ScreenState('Exposição com fundos', _exposureFunds),
+    ScreenState('Exposição com valores ocultos', _exposureFunds, masked: true),
+    ScreenState('Exposição sem fundos', _exposureDirect),
+    ScreenState('Exposição com fundos fechados', _exposureClosed),
+    ScreenState('Exposição sem dado', _exposureMissing),
+    ScreenState('Exposição carregando', _exposureLoading),
+    ScreenState('Exposição com falha', _exposureFailure),
   ]),
 ];
 
@@ -67,6 +79,18 @@ Widget _notesFailure(BuildContext _) =>
 Widget _notesLegacy(BuildContext _) =>
     const CatalogRiskPage(notes: CatalogNotes.legacy);
 Widget _notesEditing(BuildContext _) => const CatalogRiskPage(editing: true);
+Widget _exposureFunds(BuildContext _) =>
+    const CatalogRiskPage(exposure: CatalogExposure.funds);
+Widget _exposureDirect(BuildContext _) =>
+    const CatalogRiskPage(exposure: CatalogExposure.direct);
+Widget _exposureClosed(BuildContext _) =>
+    const CatalogRiskPage(exposure: CatalogExposure.closed);
+Widget _exposureMissing(BuildContext _) =>
+    const CatalogRiskPage(exposure: CatalogExposure.missing);
+Widget _exposureLoading(BuildContext _) =>
+    const CatalogRiskPage(exposure: CatalogExposure.loading);
+Widget _exposureFailure(BuildContext _) =>
+    const CatalogRiskPage(exposure: CatalogExposure.failure);
 Widget _offline(BuildContext _) => const ConnectionScope(
   signal: FixedConnection(offline: true),
   child: CatalogRiskPage(),
@@ -87,6 +111,9 @@ enum CatalogNotes { confirmed, unavailable, legacy, loading }
 /// A maior queda: com a linha do patrimônio, só com as datas ou nenhuma.
 enum CatalogFall { line, datesOnly, none }
 
+/// A leitura da exposição. [none] tira o bloco da grade, como sem a API.
+enum CatalogExposure { none, funds, direct, closed, missing, loading, failure }
+
 /// A página real, com uma carteira fictícia que não sai do catálogo.
 class CatalogRiskPage extends StatefulWidget {
   const CatalogRiskPage({
@@ -96,11 +123,13 @@ class CatalogRiskPage extends StatefulWidget {
     this.openTargets = false,
     this.editing = false,
     this.fall = CatalogFall.line,
+    this.exposure = CatalogExposure.none,
   });
 
   final CatalogRiskState at;
   final CatalogNotes notes;
   final CatalogFall fall;
+  final CatalogExposure exposure;
   final bool openTargets;
 
   /// Uma nota já mudou: as ações ficam no rodapé da aba "Notas por ativo".
@@ -119,6 +148,14 @@ class _CatalogRiskPageState extends State<CatalogRiskPage> {
     // A página pede o bloc ao `getIt`. No catálogo, só este existe.
     if (getIt.isRegistered<RiskCerradoBloc>()) {
       unawaited(Future.value(getIt.unregister<RiskCerradoBloc>()));
+    }
+    if (getIt.isRegistered<LoadPortfolioExposure>()) {
+      unawaited(Future.value(getIt.unregister<LoadPortfolioExposure>()));
+    }
+    if (widget.exposure != CatalogExposure.none) {
+      getIt.registerFactory<LoadPortfolioExposure>(
+        () => LoadPortfolioExposure(_CatalogExposures(widget.exposure)),
+      );
     }
     getIt.registerFactory<RiskCerradoBloc>(() {
       final bloc = RiskCerradoBloc(
@@ -188,6 +225,137 @@ class _CatalogNotes implements CerradoNotesRepository {
     required Map<String, int> changes,
   }) async => Success({...baseline, ...changes});
 }
+
+class _CatalogExposures implements PortfolioExposureRepository {
+  const _CatalogExposures(this.at);
+  final CatalogExposure at;
+
+  @override
+  Future<Result<Reading<PortfolioExposure>>> getExposure(
+    String ownerId, {
+    CancellationSignal? read,
+  }) => switch (at) {
+    CatalogExposure.funds => Future.value(Success(ReadingReady(catalogFunds))),
+    CatalogExposure.direct => Future.value(
+      Success(ReadingReady(catalogDirect)),
+    ),
+    CatalogExposure.closed => Future.value(
+      Success(ReadingReady(catalogClosed)),
+    ),
+    CatalogExposure.missing => Future.value(
+      const Success(ReadingMissing(ReadingGap.notAvailable)),
+    ),
+    CatalogExposure.failure => Future.value(const Err(NetworkFailure())),
+    CatalogExposure.none || CatalogExposure.loading =>
+      Completer<Result<Reading<PortfolioExposure>>>().future,
+  };
+}
+
+/// Tudo fictício: empresas, fundos e pesos.
+final catalogFunds = PortfolioExposure(
+  asOf: DateTime(2026, 12, 23),
+  source: 'brapi',
+  coveragePct: 82.4,
+  reasons: const [
+    'holdings_unavailable',
+    'holdings_partial',
+    'positions_unpriced',
+  ],
+  companies: [
+    for (final (name, symbol, direct, indirect, via) in [
+      ('Mineração Serra Clara', 'CNTA3', 10.0, 1.0, ['CNTE11']),
+      ('Banco Horizonte', 'CNTB4', 6.2, 1.9, ['CNTE11', 'CNTF11']),
+      ('Energia do Planalto', 'CNTC3', 7.4, 0.0, <String>[]),
+      ('Northwind Software Inc', 'NWND', 0.0, 4.6, ['CNTX11']),
+      ('Papel e Celulose do Vale', 'CNTD3', 0.0, 3.1, ['CNTE11']),
+      ('Contoso Devices Corp', null, 0.0, 2.8, ['CNTX11']),
+      ('Varejo Bom Preço', 'CNTG3', 2.1, .3, ['CNTE11']),
+      ('Saneamento das Águas', 'CNTH3', 1.8, 0.0, <String>[]),
+      ('Fabrikam Semiconductors', 'FBKM', 0.0, 1.2, ['CNTX11']),
+      ('Logística Rota Sul', 'CNTI3', 0.0, .03, ['CNTF11']),
+      ('Décima primeira', 'CNTJ3', 0.0, .02, ['CNTF11']),
+    ])
+      CompanyExposure(
+        name: name,
+        symbol: symbol,
+        weightPct: direct + indirect,
+        directPct: direct,
+        indirectPct: indirect,
+        via: via,
+      ),
+  ],
+  sectors: const [
+    ExposureSlice('Financeiro', 21.4),
+    ExposureSlice('Materiais básicos', 17.2),
+    ExposureSlice('Tecnologia da informação', 14.8),
+    ExposureSlice('FIIs', 12.5),
+    ExposureSlice('Tesouro', 9.6),
+    ExposureSlice('Utilidade pública', 8.1),
+    ExposureSlice('Caixa', -1.2),
+  ],
+  countries: const [
+    ExposureSlice('Brasil', 63.7),
+    ExposureSlice('Estados Unidos', 16.9),
+    ExposureSlice('Não informado', 1.8),
+  ],
+  funds: [
+    ExposureFund(
+      symbol: 'CNTE11',
+      covered: true,
+      referenceDate: DateTime(2026, 11, 30),
+    ),
+    ExposureFund(
+      symbol: 'CNTX11',
+      covered: true,
+      referenceDate: DateTime(2026, 11, 28),
+    ),
+    ExposureFund(
+      symbol: 'CNTF11',
+      covered: true,
+      referenceDate: DateTime(2026, 10, 31),
+    ),
+    const ExposureFund(symbol: 'CNTZ11', covered: false),
+  ],
+);
+
+final catalogDirect = PortfolioExposure(
+  asOf: DateTime(2026, 12, 23),
+  source: 'brapi',
+  coveragePct: 100,
+  companies: const [
+    CompanyExposure(
+      name: 'Mineração Serra Clara',
+      symbol: 'CNTA3',
+      weightPct: 34,
+      directPct: 34,
+      indirectPct: 0,
+    ),
+    CompanyExposure(
+      name: 'Banco Horizonte',
+      symbol: 'CNTB4',
+      weightPct: 21,
+      directPct: 21,
+      indirectPct: 0,
+    ),
+  ],
+  sectors: const [
+    ExposureSlice('Tesouro', 45),
+    ExposureSlice('Materiais básicos', 34),
+    ExposureSlice('Financeiro', 21),
+  ],
+  countries: const [ExposureSlice('Brasil', 100)],
+);
+
+final catalogClosed = PortfolioExposure(
+  asOf: DateTime(2026, 12, 23),
+  source: 'brapi',
+  coveragePct: 0,
+  reasons: const ['holdings_unavailable'],
+  funds: const [
+    ExposureFund(symbol: 'CNTZ11', covered: false),
+    ExposureFund(symbol: 'CNTY11', covered: false),
+  ],
+);
 
 /// O saldo de cada fim de mês, com a queda de fevereiro a abril.
 const _closings = [

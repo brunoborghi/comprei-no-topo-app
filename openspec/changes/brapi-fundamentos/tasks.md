@@ -33,9 +33,9 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 4. Onda 4 · Exposição real
 
-- [ ] 4.1 Testes: direta e por fundo, fundo sem composição, carteira sem fundos, valores ocultos.
-- [ ] 4.2 Bloco e tela.
-- [ ] 4.3 Widgetbook e aceite comum.
+- [x] 4.1 Testes: direta e por fundo, fundo sem composição, carteira sem fundos, valores ocultos.
+- [x] 4.2 Bloco e tela.
+- [x] 4.3 Widgetbook e aceite comum.
 
 ## 5. Onda 5 · Indicadores
 
