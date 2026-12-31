@@ -47,6 +47,15 @@ Future<void> _pump(
   ),
 );
 
+/// O que [target] desenha, na origem dele.
+List<RecordedInvocation> _painted(WidgetTester tester, Finder target) {
+  final canvas = TestRecordingCanvas();
+  tester
+      .renderObject(target)
+      .paint(TestRecordingPaintingContext(canvas), Offset.zero);
+  return canvas.invocations;
+}
+
 late SharedPreferences _prefs;
 
 void main() {
@@ -148,6 +157,67 @@ void main() {
       final frame = tester.widget<CntChartFrame>(find.byType(CntChartFrame));
       expect(frame.moment?.call(2), playful ? 'Arrependimento' : null);
       expect(frame.moment?.call(3), playful ? 'Paciência' : null);
+    }
+  });
+
+  testWidgets('a hachura vai do nível do topo até a linha, e não a passa', (
+    tester,
+  ) async {
+    for (final values in <List<double?>>[
+      // Com virada, a curva não passa dos pontos.
+      [374500, 388400, 396400, 377100, 361300],
+      // Só queda.
+      [396400, 388400, 377100, 361300],
+      [100, 200, 150, 180, 120, 190],
+      [100, 200, 150, null, 170, 120],
+    ]) {
+      await _pump(
+        tester,
+        CntSummitChart(isMasked: false, data: _points(values)),
+      );
+      final chart = find.byType(LineChart);
+      final line =
+          _painted(tester, chart)
+                  .where((call) => call.invocation.memberName == #drawPath)
+                  .map((call) => call.invocation.positionalArguments)
+                  .firstWhere(
+                    (args) => (args[1] as Paint).style == PaintingStyle.stroke,
+                  )
+                  .first
+              as Path;
+      final marks = find.byWidgetPredicate(
+        (w) => w is CustomPaint && '${w.painter.runtimeType}' == '_Marks',
+      );
+      final hatch = _painted(tester, marks)
+          .where((call) => call.invocation.memberName == #clipPath)
+          .map((call) => call.invocation.positionalArguments.first as Path)
+          .toList();
+      expect(hatch, isNotEmpty);
+      final shift = tester.getTopLeft(chart) - tester.getTopLeft(marks);
+      final from = hatch.first.getBounds().left;
+      var checked = 0;
+      for (final metric in line.computeMetrics()) {
+        for (var at = 2.0; at < metric.length - 2; at += 2) {
+          final point = metric.getTangentForOffset(at)!.position + shift;
+          if (point.dx < from + 2) continue;
+          final below = point.translate(0, 1);
+          expect(
+            hatch.any((path) => path.contains(below)),
+            isFalse,
+            reason: '$values: hachura abaixo da linha em $point',
+          );
+          // Junto do topo, o vão tem menos de 1 px.
+          if (point.dy - hatch.first.getBounds().top > 2) {
+            expect(
+              hatch.any((path) => path.contains(point.translate(0, -1))),
+              isTrue,
+              reason: '$values: vão sem hachura em $point',
+            );
+          }
+          checked++;
+        }
+      }
+      expect(checked, greaterThan(20));
     }
   });
 

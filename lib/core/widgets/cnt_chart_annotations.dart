@@ -117,9 +117,13 @@ Iterable<({Path path, Offset end})> _curves(
     final start = temp;
     if (previous != null) {
       temp = (next - previous) / 2 * (line.isCurved ? line.curveSmoothness : 0);
-      if (line.preventCurveOverShooting &&
-          ((next - current).dy <= 0 || (current - previous).dy <= 0)) {
-        temp = Offset(temp.dx, 0);
+      if (line.preventCurveOverShooting) {
+        final before = current - previous, after = next - current;
+        // No último ponto não há seguinte: os dois eixos zeram.
+        temp = Offset(
+          before.dx <= 0 || after.dx <= 0 ? 0 : temp.dx,
+          before.dy <= 0 || after.dy <= 0 ? 0 : temp.dy,
+        );
       }
     }
     if (spots[i].x < from) continue;
