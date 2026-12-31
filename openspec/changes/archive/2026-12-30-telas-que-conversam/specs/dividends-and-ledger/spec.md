@@ -58,3 +58,16 @@ O Extrato MUST abrir com uma frase que conta as movimentações e as divide por 
 - **GIVEN** um filtro que deixa 12 movimentações
 - **WHEN** o Extrato é exibido
 - **THEN** a frase informa 12 movimentações neste filtro
+
+### Requirement: Soma da frase do Extrato
+As partes da frase de abertura do Extrato MUST somar o total. Bonificação, desdobramento, grupamento, amortização e taxa MUST aparecer juntos, no fim, como "outras". Uma movimentação MUST NOT contar em duas partes. Sem nenhum outro tipo na lista, a frase MUST trazer só o total.
+
+#### Scenario: Tipos sem nome na frase
+- **GIVEN** 105 movimentações, com 8 compras, 91 proventos, 1 aporte, 2 pagamentos a receber, 2 desdobramentos e 1 taxa
+- **WHEN** o Extrato é exibido
+- **THEN** a frase termina com "e 3 outras", e as partes somam 105
+
+#### Scenario: Só tipos sem nome
+- **GIVEN** 3 desdobramentos e nenhuma outra movimentação
+- **WHEN** o Extrato é exibido
+- **THEN** a frase informa 3 movimentações, sem partes

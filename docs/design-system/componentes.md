@@ -267,7 +267,7 @@ Os caminhos de uma tela: texto e seta, uma linha por caminho, com divisor acima 
 | Conteúdo | Até três, do mais ao menos importante. O texto vem de `cnt_paths.dart` |
 | Destino | `CntPathTarget`: outra tela com a aba (`destination`), o Raio-X de um ativo (`asset`) ou outro ponto da mesma tela (`here`) |
 | Quem abre | `CntPathOpener`, fornecido uma vez em `lib/app`. Sem ele, só aparece o caminho na mesma tela |
-| Lugar | Logo depois dos indicadores, em `CntReadingWidth`. Dê chave ao que vem depois: o bloco entra e sai com os dados |
+| Lugar | Logo depois dos indicadores, em `CntReadingWidth`. No Mercado, a partir de 1200 px, o caminho é um `CntActionLink` ao lado da busca. Dê chave ao que vem depois: o bloco entra e sai com os dados |
 | Vazia | Não ocupa espaço. Numa lista de seções, use `CntPathList.optional`, que devolve nulo e evita o intervalo |
 | Acessibilidade | Título é cabeçalho e cada linha é um botão |
 

@@ -8,13 +8,13 @@ Antes de qualquer tela: `git fetch origin` e conferir a distância até `origin/
 
 ## 0. Onda 0 · Contrato da fundação (com a Onda 0 da API)
 
-- [ ] 0.1 `openspec/contracts/openapi.yaml`: campos de consumo da BRAPI em `GET /api/v1/admin/system/status`; captura e SHA-256 em `tool/contracts`.
+- [x] 0.1 `openspec/contracts/openapi.yaml`: campos de consumo da BRAPI em `GET /api/v1/admin/system/status`; captura e SHA-256 em `tool/contracts`.
 
 ## 1. Onda 1 · Classe do catálogo (depois de 1A e 1C da API)
 
 - [ ] 1.1 Teste: item do catálogo com `assetClass` de ETF, BDR e cripto vira a classe certa.
 - [ ] 1.2 `lib/features/explore_fire_tax/domain/services/explore_listings.dart`: `_parseAssetClass` lê `assetClass` do item; a moeda só decide quando a classe vier vazia.
-- [ ] 1.3 `openapi.yaml`: descrição de `/quotes`, `/candles`, `/search`, `/catalog` e `/events` com a ordem nova das fontes.
+- [ ] 1.3 `openapi.yaml`: descrição de `/quotes`, `/candles`, `/search`, `/catalog` e `/events` com a ordem nova das fontes. Feito em `/quotes`, `/candles`, `/search`, `/catalog` e `/profile`. Falta `/events`, cuja ordem só muda com a onda 1B da API.
 - [ ] 1.4 Conferir no app publicado, com um ativo de teste: Mercado em 1D, 5D e 1M com velas; Raio-X com 5 anos; cotação com hora.
 - [ ] 1.5 Aceite comum.
 

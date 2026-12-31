@@ -16,6 +16,24 @@ O Mercado MUST abrir com uma frase que informa o peso do ativo selecionado na ca
 - **WHEN** a pessoa seleciona outro ativo
 - **THEN** a frase passa a ser a do novo ativo, sem animação
 
+### Requirement: Caminho do ativo no Mercado
+Quando o ativo selecionado está na carteira, o Mercado MUST oferecer um caminho para o Raio-X dele. Em janela a partir de 1200 px, o caminho MUST ficar ao lado da busca, na mesma linha, e MUST NOT tirar altura do gráfico. Abaixo disso, ou quando o texto ampliado não couber na linha, MUST ficar no bloco de caminhos, depois da faixa de índices.
+
+#### Scenario: Tela larga
+- **GIVEN** VALE3 selecionado e na carteira, numa janela de 1440 px
+- **WHEN** o Mercado é exibido
+- **THEN** "VALE3 está na sua carteira" aparece ao lado da busca, na altura dela
+- **AND** o toque abre o Raio-X de VALE3
+
+#### Scenario: Celular
+- **GIVEN** o mesmo ativo numa janela de 390 px
+- **WHEN** o Mercado é exibido
+- **THEN** o caminho aparece no bloco de caminhos, depois da faixa de índices
+
+#### Scenario: Ativo fora da carteira
+- **WHEN** o ativo selecionado não está na carteira
+- **THEN** não há caminho, e a busca ocupa o lugar dele
+
 ### Requirement: Frase de abertura do Panorama
 A aba Notícias MUST abrir com a manchete do resumo do dia, com a marca de que foi gerada por IA, e o painel do resumo MUST NOT repeti-la. Sem resumo, MUST abrir com a contagem de notícias e de quantas citam ativos da carteira. A aba Boletim Focus MUST abrir com a Selic e o IPCA projetados para o ano. As demais abas MUST NOT mostrar frase de abertura.
 

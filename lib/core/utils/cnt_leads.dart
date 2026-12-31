@@ -125,7 +125,8 @@ CntReadout incomeLead({
 /// Extrato: "102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber."
 ///
 /// O que é zero não aparece. [income] é o que já foi pago, e [upcoming], o que
-/// falta receber. [total] pode passar da soma: há movimentações de outros tipos.
+/// falta receber. O que [total] tem além disso (bonificação, desdobramento,
+/// grupamento, amortização, taxa) fecha a soma no fim: "e 3 outras."
 /// Com filtro: "12 movimentações neste filtro."
 CntReadout statementLead({
   required int total,
@@ -140,6 +141,9 @@ CntReadout statementLead({
   if (total <= 0) return CntReadout.none;
   final lead = _count(total, 'movimentação', 'movimentações');
   if (filtered) return CntReadout('$lead neste filtro.', strong: lead);
+  final others =
+      total -
+      (purchases + sales + income + contributions + withdrawals + upcoming);
   final parts = [
     if (purchases > 0) _count(purchases, 'compra', 'compras'),
     if (sales > 0) _count(sales, 'venda', 'vendas'),
@@ -148,6 +152,9 @@ CntReadout statementLead({
     if (withdrawals > 0) _count(withdrawals, 'retirada', 'retiradas'),
     if (upcoming > 0) _count(upcoming, 'a receber', 'a receber'),
   ];
+  if (parts.isNotEmpty && others > 0) {
+    parts.add(_count(others, 'outra', 'outras'));
+  }
   return CntReadout(
     parts.isEmpty ? '$lead.' : '$lead: ${_list(parts)}.',
     strong: lead,

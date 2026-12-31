@@ -60,8 +60,8 @@ Oito ondas. A 1 roda sozinha. Da 2 à 7 rodam em paralelo, cada uma num ramo e n
 ## Onda 6. Mercado e Panorama
 
 - [x] 6.1 Mercado: a busca vai para `controls`, abaixo da frase. Atalhos de teclado e foco da busca continuam. A busca ficou depois da faixa de índices, e não em `controls` (T-13).
-- [ ] 6.2 Mercado: frase do ativo selecionado, com as reservas. Caminho para o Raio-X quando o ativo está na carteira. **Parcial:** a frase traz só o peso, e o caminho existe. A máxima entra com a mudança da Brapi (T-12).
-- [ ] 6.3 A máxima vem da cotação. Com o campo nulo, vale a reserva. Registrar para a mudança da Brapi que a frase depende desse campo. **Parcial:** `LiveQuoteEntity` não tem esse campo, ao contrário do que esta tarefa dizia. A reserva vale sempre, e o registro está em `docs/design-system/pendencias.md` (T-12).
+- [ ] 6.2 **Transferida em parte para a mudança da Brapi.** Mercado: frase do ativo selecionado, com as reservas. Caminho para o Raio-X quando o ativo está na carteira. **Parcial:** a frase traz só o peso, e o caminho existe. A máxima entra com a mudança da Brapi (T-12), e o requisito daqui foi reescrito sem ela.
+- [ ] 6.3 **Transferida para a mudança da Brapi.** A máxima vem da cotação. Com o campo nulo, vale a reserva. Registrar para a mudança da Brapi que a frase depende desse campo. **Parcial:** `LiveQuoteEntity` não tem esse campo, ao contrário do que esta tarefa dizia. A reserva vale sempre, e o registro está em `docs/design-system/pendencias.md` (T-12).
 - [x] 6.4 Panorama: frase em Notícias (manchete do resumo, com a marca de IA) e no Boletim Focus. Demais abas sem frase.
 - [x] 6.5 Testes: sem resumo, sem projeção, ativo fora da carteira, troca de ativo.
 - [x] 6.6 Histórias e imagens.
@@ -83,4 +83,5 @@ Oito ondas. A 1 roda sozinha. Da 2 à 7 rodam em paralelo, cada uma num ramo e n
 - [x] 8.5 Conferir no Chrome, com o build de produção, os links novos: Raio-X para Topos, Risco para Metas, Independência para Renda. Os três abrem a aba certa. Conferido no simulador em `--release`, com dados fictícios. O app publicado, com conta real, não foi aberto.
 - [x] 8.6 `docs/design-system/pendencias.md` com o que ficou em aberto, e o registro para a mudança da Brapi das frases de Mercado, Panorama e Explorar.
 - [x] 8.8 Aplicar as respostas de Q-02 a Q-21 (T-07 a T-26 em decisoes.md), com testes, documentação e requisitos.
-- [ ] 8.7 Aplicar os requisitos às especificações e arquivar.
+- [x] 8.9 Aplicar as respostas de Q-22 a Q-25 (T-27 a T-30): soma do Extrato e caminho do Mercado ao lado da busca, com testes. T-29 e T-30 não mudam código.
+- [x] 8.7 Aplicar os requisitos às especificações e arquivar. As tarefas 6.2 e 6.3 seguem abertas, transferidas para a mudança da Brapi.

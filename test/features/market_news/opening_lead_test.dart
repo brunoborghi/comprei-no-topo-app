@@ -96,6 +96,7 @@ void main() {
         );
         expect(lead(tester), isNull, reason: story.state.name);
         expect(find.byType(CntPathList), findsNothing);
+        expect(find.textContaining('está na sua carteira'), findsNothing);
       }
     });
 
@@ -148,27 +149,64 @@ void main() {
       expect(tester.widget(find.byType(CntTradingViewChart)), same(chart));
     });
 
-    testWidgets('o caminho leva ao Raio-X do ativo', (tester) async {
-      final opened = <CntPathTarget>[];
-      await open(
-        tester,
-        CntPathOpener(
-          onOpen: opened.add,
-          child: const MercadoStory(MercadoState.ready),
-        ),
-        at(1440),
+    final path = find.text('VALE3 está na sua carteira');
+
+    for (final width in [1200.0, 1440.0]) {
+      testWidgets('em $width, o caminho fica ao lado da busca e não tira '
+          'altura do gráfico', (tester) async {
+        final opened = <CntPathTarget>[];
+        await open(
+          tester,
+          CntPathOpener(
+            onOpen: opened.add,
+            child: const MercadoStory(MercadoState.ready),
+          ),
+          at(width),
+        );
+        expect(find.byType(CntPathList), findsNothing);
+        final link = tester.getRect(path);
+        final field = tester.getRect(search);
+        expect(link.left, greaterThan(field.right));
+        expect(link.center.dy, moreOrLessEquals(field.center.dy, epsilon: 2));
+        // Não ocupa altura: cabe na da busca, que segue os índices sem nada no meio.
+        expect(link.top, greaterThanOrEqualTo(field.top));
+        expect(link.bottom, lessThanOrEqualTo(field.bottom));
+        final context = tester.element(search);
+        expect(
+          field.top - tester.getRect(strip).bottom,
+          lessThanOrEqualTo(context.cntDensity.sectionGap + CntSpace.x1),
+        );
+        await tester.tap(path);
+        expect(opened, [const CntPathTarget.asset('VALE3')]);
+      });
+    }
+
+    for (final (width, scale) in [(390.0, 1.0), (1199.0, 1.0), (1440.0, 1.5)]) {
+      testWidgets(
+        'em $width a $scale, o caminho é um bloco depois dos índices',
+        (tester) async {
+          final opened = <CntPathTarget>[];
+          await open(
+            tester,
+            CntPathOpener(
+              onOpen: opened.add,
+              child: const MercadoStory(MercadoState.ready),
+            ),
+            (width: width, scale: scale, dark: true, masked: false),
+          );
+          final block = tester.getRect(find.byType(CntPathList));
+          expect(block.top, greaterThan(tester.getRect(strip).bottom));
+          expect(block.width, lessThanOrEqualTo(CntSize.readingMax));
+          if (width >= CntBreakpoint.tablet.min) {
+            expect(block.bottom, lessThan(top(tester, search)));
+          }
+          await tester.ensureVisible(path);
+          await tester.pump();
+          await tester.tap(path);
+          expect(opened, [const CntPathTarget.asset('VALE3')]);
+        },
       );
-      final path = find.text('VALE3 está na sua carteira');
-      final block = tester.getRect(find.byType(CntPathList));
-      // Logo depois da faixa de índices, na largura de leitura.
-      expect(block.top, greaterThan(tester.getRect(strip).bottom));
-      expect(block.bottom, lessThan(top(tester, search)));
-      expect(block.width, lessThanOrEqualTo(CntSize.readingMax));
-      await tester.ensureVisible(path);
-      await tester.pump();
-      await tester.tap(path);
-      expect(opened, [const CntPathTarget.asset('VALE3')]);
-    });
+    }
 
     testWidgets('a busca abre por teclado e guarda o gráfico sob a lista', (
       tester,

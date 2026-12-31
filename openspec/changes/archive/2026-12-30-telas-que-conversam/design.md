@@ -55,9 +55,9 @@ Regras comuns:
 - Descreve e nunca aconselha. Não comemora dinheiro nem resultado.
 - Com valores ocultos, sai da frase só o que é dinheiro ou quantidade de cotas. Percentual, data, contagem de ativos e de movimentações ficam.
 - Uma frase, no máximo duas orações. Termina com ponto.
-- Enquanto a tela carrega, o esqueleto reserva uma linha em toda tela em que a frase é esperada (T-24). O Extrato mostra "Carregando extrato". Em falha e em carteira vazia, vale o estado que a tela já tem, sem frase.
+- Enquanto a tela carrega, o esqueleto reserva uma linha em toda tela em que a frase é esperada (T-24), também no celular, onde a frase pode ocupar mais (T-30). O Extrato mostra "Carregando extrato". Em falha e em carteira vazia, vale o estado que a tela já tem, sem frase.
 
-A coluna "Dado" diz de onde vem. Os textos foram aprovados pelo responsável (T-05, com as mudanças de T-07 a T-26); mudar um deles vira pergunta.
+A coluna "Dado" diz de onde vem. Os textos foram aprovados pelo responsável (T-05, com as mudanças de T-07 a T-30); mudar um deles vira pergunta.
 
 | Tela | Frase | Reserva | Dado |
 |---|---|---|---|
@@ -67,7 +67,7 @@ A coluna "Dado" diz de onde vem. Os textos foram aprovados pelo responsável (T-
 | Raio-X, ativo na carteira | "Sua posição está 7,9% abaixo do topo, há 91 dias." ou "Sua posição está no topo desde 30 de novembro." Havendo compra em travessia, uma segunda frase, a de `CntVoiceCopy.crossingFor` para a mais antiga: "Em travessia há 3 meses." No topo, só esta segunda (T-20) | Sem série da posição: sem frase | `position_summit.dart`, `purchase_crossings.dart` |
 | Raio-X, ativo fora da carteira | Sem frase | | |
 | Proventos | "Renda em todos os meses de 2026, 23,5% acima de 2025." Com meses sem pagamento: "Renda em 9 de 12 meses de 2026, …" Com um ou dois meses contados: "Renda em 1 mês de 2027, …" | Sem ano anterior comparável: só a primeira oração. Ano sem renda de quem já recebeu: "Nenhum provento em 2027 até agora." ou, no ano que acabou, "Nenhum provento em 2024." Quem nunca recebeu: `CntVoiceCopy.noIncomeYet` | Série mensal do ano e a comparação anual que a tela já mostra |
-| Extrato | "102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber." A parte que é zero não aparece | Com filtro ativo: "12 movimentações neste filtro." | Totais do resumo do extrato |
+| Extrato | "102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber." A parte que é zero não aparece. Bonificação, desdobramento, grupamento, amortização e taxa fecham a soma no fim: "105 movimentações: 8 compras, 91 proventos, 1 aporte, 2 a receber e 3 outras." (T-27) | Com filtro ativo: "12 movimentações neste filtro." | Totais do resumo do extrato |
 | Risco e metas | "Concentração moderada: três posições somam 67% da carteira." O adjetivo é a leitura em palavras de `CntTerm.diversificacao` | Menos de três posições: "Toda a carteira está em N posições." | HHI e peso das três maiores |
 | Mercado | "VALE3 é 12,8% da sua carteira." | Ativo fora da carteira ou índice: sem frase | As posições. A máxima de 52 semanas entra com a mudança da Brapi (T-12): "VALE3 está 4,2% abaixo da máxima de 52 semanas, e é 12,8% da sua carteira." |
 | Panorama, Notícias | A manchete do "Resumo do dia" que o painel já mostra, com a marca "Gerado por IA" e ponto final. O painel não a repete (T-14) | Sem resumo: "4 notícias, 2 sobre ativos da sua carteira." | Resumo existente e lista |
@@ -86,11 +86,11 @@ A única frase que vem de IA é a de Notícias, que já existe na tela e já tra
 
 Do alto para baixo: **aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo.** É a ordem que `CntPageScaffold` já dá a `notice`, `tabs`, `lead` e `controls`. O que precisa mudar:
 
-- **Mercado:** a busca de ativo sai de cima da faixa de índices e fica depois dela e do caminho.
+- **Mercado:** a busca de ativo sai de cima da faixa de índices e fica depois dela. O caminho fica ao lado da busca a partir de 1200 px (T-28) e antes dela abaixo disso.
 - **Extrato:** a linha "102 movimentações · Todos os períodos" vira a frase. O período continua visível no filtro.
 - **Explorar:** a linha "9 ativos encontrados" vira a frase.
 - **Risco e metas, Pendências, Panorama:** ganham `lead`, que hoje não têm.
-- **Independência:** "Prazo estimado" sai da tela, em qualquer largura, e dá lugar a `CntLeadLine`; a linha de premissas abaixo continua.
+- **Independência:** "Prazo estimado" sai da tela, em qualquer largura, e dá lugar a `CntLeadLine`; a linha de premissas abaixo continua. No celular a frase não se repete junto dos parâmetros (T-29).
 - **Visão geral, Meus ativos, Proventos:** a frase entra acima do bloco do número, que não muda (T-02). O patrimônio não se repete em destaque: a frase da Visão geral cita a distância e o valor do topo, não o saldo.
 - **Travessia:** não muda. O título em cartaz é a abertura dela.
 
@@ -100,7 +100,7 @@ Em 390 px a frase ocupa até três linhas e nada mais muda de ordem.
 
 Até três, nesta prioridade, e só os que têm dado. Tela sem nenhum não mostra o bloco. Texto só com percentual, data e código.
 
-O bloco fica logo depois dos indicadores, na largura de leitura (`CntReadingWidth`), em todas as telas (T-25). Ele entra e sai com os dados: o que vem depois dele tem chave, para não perder o estado.
+O bloco fica logo depois dos indicadores, na largura de leitura (`CntReadingWidth`), em todas as telas (T-25). A exceção é o Mercado a partir de 1200 px: o caminho é um `CntActionLink` ao lado da busca, para não tirar altura do gráfico (T-28). O bloco entra e sai com os dados: o que vem depois dele tem chave, para não perder o estado.
 
 | Tela | Caminho | Destino |
 |---|---|---|
@@ -114,7 +114,7 @@ O bloco fica logo depois dos indicadores, na largura de leitura (`CntReadingWidt
 | Risco e metas | "Ações BR está 9 p.p. acima da meta" (o maior desvio, a partir de 5 p.p.) | Aba Metas |
 | | "N compras em travessia" | Travessia, aba Topos |
 | | "ITSA4 é 34% da carteira" (a partir de 25%) | Raio-X do ativo |
-| Mercado | "VALE3 está na sua carteira" | Raio-X do ativo |
+| Mercado | "VALE3 está na sua carteira". A partir de 1200 px, ao lado da busca (T-28) | Raio-X do ativo |
 | Independência | "Faltam 20% para o próximo degrau" | Travessia, aba Renda |
 | Imposto de Renda | "Dezembro tem DARF a pagar" | O mês, na mesma tela. Some quando ele já está à vista (T-23) |
 

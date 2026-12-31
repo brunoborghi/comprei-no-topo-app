@@ -116,6 +116,7 @@ extension _Layout on _LiveMarketViewState {
     // traz de volta: a página pularia a cada atualização.
     final failed = state.refreshFailed && _visibleSeries(state) == null;
     final ticker = failed ? null : state.displayTicker;
+    final beside = MarketAssetPath.fitsBesideSearch(context);
     return LayoutBuilder(
       builder: (context, box) => CustomScrollView(
         controller: _marketScroll,
@@ -166,8 +167,11 @@ extension _Layout on _LiveMarketViewState {
                             MarketAssetLead(ticker),
                             references,
                             SizedBox(height: gap),
-                            MarketAssetPath(ticker),
-                            _searchRow(search),
+                            if (!beside) MarketAssetPath(ticker),
+                            _searchRow(
+                              search,
+                              beside ? MarketAssetPath.inline(ticker) : null,
+                            ),
                             const CntDivider(gap: CntSpace.x6),
                           ],
                         ),
@@ -185,8 +189,8 @@ extension _Layout on _LiveMarketViewState {
     );
   }
 
-  /// A busca e a atualização, na mesma linha se couberem.
-  Widget _searchRow(Widget search) => LayoutBuilder(
+  /// A busca, o caminho do ativo e a atualização, na mesma linha se couberem.
+  Widget _searchRow(Widget search, Widget? path) => LayoutBuilder(
     builder: (context, box) {
       final refresh = _countdown(context);
       if (box.maxWidth < MediaQuery.textScalerOf(context).scale(560)) {
@@ -200,9 +204,10 @@ extension _Layout on _LiveMarketViewState {
         );
       }
       return Row(
-        spacing: CntSpace.x4,
         children: [
           Expanded(child: search),
+          ?path,
+          const SizedBox(width: CntSpace.x4),
           refresh,
         ],
       );

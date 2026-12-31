@@ -259,11 +259,11 @@ Lacunas do inventário ainda abertas nas telas: AT-17, AT-25, AT-26, AT-28 e AT-
 
 ## Telas que conversam (30/12/2026)
 
-A mudança `telas-que-conversam` deu a cada tela uma frase de abertura e até três caminhos. As perguntas Q-02 a Q-21 foram respondidas e aplicadas (T-07 a T-26 de [decisoes.md](../../openspec/changes/telas-que-conversam/decisoes.md)). Q-22 a Q-25 esperam o responsável. A mudança ainda não foi arquivada (tarefa 8.7).
+A mudança `telas-que-conversam` deu a cada tela uma frase de abertura e até três caminhos. As perguntas Q-02 a Q-25 foram respondidas e aplicadas (T-07 a T-30 de [decisoes.md](../../openspec/changes/archive/2026-12-30-telas-que-conversam/decisoes.md)). Ela foi arquivada em `openspec/changes/archive/2026-12-30-telas-que-conversam/` com duas tarefas abertas, 6.2 e 6.3, transferidas para a mudança da Brapi: a máxima de 52 semanas na frase do Mercado.
 
 ### Para a mudança da Brapi
 
-A mudança [`brapi-fundamentos`](../../openspec/changes/brapi-fundamentos/) não prevê nada disto. O registro fica aqui até ela ser revista.
+A mudança [`brapi-fundamentos`](../../openspec/changes/brapi-fundamentos/) ainda não tem tarefa para nada disto. O registro fica aqui até ela ser revista.
 
 | Tela | O que a frase precisa |
 |---|---|
@@ -272,11 +272,6 @@ A mudança [`brapi-fundamentos`](../../openspec/changes/brapi-fundamentos/) não
 | Explorar | O buscador no servidor (onda 3 dela) muda a contagem, a ordem e as páginas. Rever "encontrados" e "carregados" em Buscar e Fundos, e o maior DY no Comparador |
 
 A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda máxima" e os caminhos.
-
-### Para o arquivamento (8.7)
-
-- `openspec/specs/portfolio-overview/spec.md` ainda diz "Progresso FIRE" nas linhas 4, 42, 125 e 128. No app o nome é "Independência financeira".
-- `lib/widgetbook/catalog_fixtures.dart` ainda usa "progresso FIRE" numa mensagem de exemplo.
 
 ### Quadros em 2560 (tarefa 8.4)
 
@@ -293,6 +288,11 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 
 ### Abertos
 
+- Máxima de 52 semanas na frase do Mercado, pela Brapi (T-12). Ver "Para a mudança da Brapi".
+- Rolagem de Risco e metas em 2560: a causa das batidas perdidas continua sem apurar. Ver "Quadros em 2560".
+- Capturas no tema claro: em 1440 e 390, `cume_telas_capture.dart` só gera o tema escuro. Falta olhar as doze telas no claro.
+- Conferência com conta real: as frases e os caminhos foram vistos só com dados fictícios, no catálogo e no simulador.
+- Independência no celular: a frase não se repete junto dos parâmetros (T-29). Rever com o uso.
 - Pendências, abaixo de 1200 px: um bloco aberto fecha quando a leitura se recupera de uma falha. Em Proventos acontece o mesmo com o aviso de falha dos eventos e o de carteira parcial. Visto na leitura do código, sem teste.
 - `CntPathTarget.receivables` e o endereço `/extrato?tab=a-receber` continuam, mas nenhum caminho os usa mais (T-15 e T-16).
 - As histórias de Visão geral e Pendências mostram um nome real no rodapé da barra lateral. Trocar por um fictício.

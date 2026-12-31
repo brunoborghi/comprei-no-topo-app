@@ -110,7 +110,7 @@ String resolveLiveMarketStartSymbol({
 
 /// Mercado ao vivo:
 /// - Opening sentence and path about the selected asset (`MarketAssetLead`, `MarketAssetPath`),
-///   isolated from quote ticks
+///   isolated from quote ticks. From 1200 px the path sits beside the search
 /// - 5 Global Indices strip (`IBOV`, `S&P 500`, `Dólar`, `IFIX`, `BTC`) via `CntLiveMarketHelpers.formatBenchmarkPrice`
 /// - `CntCombobox` search. Its list is an overlay, so it takes the chart's pointer on the Web (`disablePointerEvents`)
 /// - Exchange-only `Carteira:` quick chips (`CntLiveMarketHelpers.isExchangeTradedAsset`)
