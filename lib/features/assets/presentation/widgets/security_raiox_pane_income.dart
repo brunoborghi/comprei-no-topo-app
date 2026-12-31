@@ -53,7 +53,7 @@ class _Movements extends StatelessWidget {
                     runSpacing: CntSpace.x1,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      CntBadge(tx.type.label, tone: _tone(tx.type)),
+                      CntBadge(tx.label, tone: _tone(tx.type)),
                       Text(CntFormat.dateBr(tx.date), style: t.labelStrong),
                     ],
                   ),
