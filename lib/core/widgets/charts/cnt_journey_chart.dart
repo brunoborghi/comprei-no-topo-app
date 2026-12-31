@@ -244,7 +244,7 @@ class _CntJourneyChartState extends State<CntJourneyChart> {
         if (plot.last case final last?)
           Positioned.fill(
             child: FadeTransition(
-              opacity: progress,
+              opacity: progress.drive(CurveTween(curve: CntMotion.enter)),
               child: _TodayDot(plot.at(last)),
             ),
           ),

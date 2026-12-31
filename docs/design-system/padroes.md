@@ -160,6 +160,19 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 4. Nada em laço, a não ser o esqueleto e o indicador de espera.
 5. Com movimento reduzido tudo vira troca direta, e nada de função se perde.
 
+**Exceções da Travessia.** Aprovadas em [direcao-visual.md, seção 6](../../openspec/changes/archive/2026-12-29-travessia-1-motor-e-retrospectiva/direcao-visual.md), da mudança `travessia-1-motor-e-retrospectiva`, e mantidas pela decisão P-04 de `cume-movimento`. Com movimento reduzido, nenhuma anima.
+
+| Exceção | Foge de | Onde |
+|---|---|---|
+| O ponto de hoje da Linha solta uma onda em laço | Princípio 4 | `CntJourneyChart` |
+| O halo do ponto de hoje da escada da renda pulsa em laço | Princípio 4 | `CntIncomeStairs` |
+| Ao trocar de aba, o conteúdo sobe `x3` e esmaece, em `slow` | "Conteúdo troca direto" (5.2) | `journey_content.dart` |
+| Na Linha, os alfinetes caem em sequência, uma vez | "Sem escalonamento" (5.2). Só os alfinetes: as linhas aparecem juntas | `CntJourneyTimeline` |
+
+Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
+
+**Exceção do calendário.** Dois movimentos do Material levam 200 ms fixos e continuam com movimento reduzido: a altura do diálogo, ao trocar entre calendário e digitação, e a seta do título, ao abrir a lista de anos. Os botões internos (setas de mês e digitação) usam o tooltip do Material: 150 ms na entrada e 75 na saída, também com movimento reduzido. Aceitos em P-17 e P-25 de `cume-movimento`. Só um calendário próprio, que é proposta separada, os tira.
+
 ### 5.2 Coreografia
 
 | Situação | Movimento | Duração e curva |
@@ -180,7 +193,7 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | Gráfico monta | Revelação única | `deliberate`, `enter` |
 | Barra de progresso | Cresce do zero na montagem | `deliberate` |
 | Lista carrega | Sem escalonamento. As linhas aparecem juntas |
-| Página pushed (Raio-X no celular) | Transição padrão da plataforma, por `CntPageRoute` |
+| Página pushed (Raio-X no celular) | Transição padrão da plataforma, por `CntPageRoute`. Solta no meio do gesto de voltar do iPhone, segue o tempo da plataforma. Com movimento reduzido, vai direto para o lugar |
 | Momento de destaque | Onda única do ponto de chegada | `ripple` |
 
 Entre páginas do menu não há transição: a troca é imediata, como hoje, e o esqueleto cobre a espera.

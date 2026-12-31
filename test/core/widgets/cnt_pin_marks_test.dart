@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
@@ -105,6 +106,26 @@ void main() {
     halfway(1);
   });
 
+  testWidgets('O alfinete da Travessia esmaece em enter enquanto cai', (
+    tester,
+  ) async {
+    const half = AlwaysStoppedAnimation(.5);
+    await tester.pumpWidget(
+      cntApp(
+        Center(child: dropIn(half, const SizedBox(key: Key('pin'), width: 9))),
+        privacy: await testPrivacy(),
+      ),
+    );
+    final fade = find.ancestor(
+      of: find.byKey(const Key('pin')),
+      matching: find.byType(FadeTransition),
+    );
+    expect(
+      tester.widget<FadeTransition>(fade.first).opacity.value,
+      CntMotion.enter.transform(.5),
+    );
+  });
+
   testWidgets('A onda acontece uma vez e some com o movimento reduzido', (
     tester,
   ) async {
@@ -128,6 +149,34 @@ void main() {
     await show(3, still: true);
     await tester.pump();
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('A onda se apaga com a curva exit', (tester) async {
+    final privacy = await testPrivacy();
+    Widget dot(int revision) => cntApp(
+      privacy: privacy,
+      Center(child: CntEndDot(revision: revision)),
+    );
+    await tester.pumpWidget(dot(1));
+    await tester.pumpWidget(dot(2));
+    await tester.pump();
+    await tester.pump(CntMotion.regular.ripple ~/ 2);
+    expect(
+      tester.renderObject(
+        find.descendant(
+          of: find.byType(CntEndDot),
+          matching: find.byType(CustomPaint),
+        ),
+      ),
+      paints..circle(
+        style: PaintingStyle.stroke,
+        color: fadedInk(
+          CntColors.dark.primary,
+          .6 * (1 - CntMotion.exit.transform(.5)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
   });
 
   testWidgets('O ícone segue o texto em volta, o tom e o tamanho', (

@@ -106,14 +106,25 @@ Future<void> showCntTermsHelp(
   ),
 );
 
-/// Help target for a table header. The label beside it keeps its own action.
+/// Ajuda depois de um rótulo, que continua com a própria ação.
 class CntTermHelpButton extends StatelessWidget {
-  const CntTermHelpButton(this.term, {super.key});
+  const CntTermHelpButton(this.term, {super.key, this.beside = true});
 
   final CntTerm term;
 
+  /// Afasta o realce do rótulo à esquerda. No cabeçalho de coluna, que tem
+  /// largura fixa, e longe de um rótulo, é falso.
+  final bool beside;
+
   @override
-  Widget build(BuildContext context) => CntTooltip(
+  Widget build(BuildContext context) => beside
+      ? Padding(
+          padding: const EdgeInsets.only(left: CntSpace.x2),
+          child: _button(context),
+        )
+      : _button(context);
+
+  Widget _button(BuildContext context) => CntTooltip(
     message: 'Entenda ${term.label}',
     child: _TermTrigger(
       term: term,
