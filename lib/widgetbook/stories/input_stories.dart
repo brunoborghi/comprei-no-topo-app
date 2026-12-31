@@ -516,7 +516,7 @@ final inputStories = <CatalogStory>[
         ),
       ),
       (
-        'Com marca de referência e direto sobre o fundo da tela',
+        'Com marca de referência',
         StoryValue(
           .4,
           (value, set) => CntSlider(
@@ -524,7 +524,6 @@ final inputStories = <CatalogStory>[
             min: 0,
             max: 1,
             reference: .65,
-            onCanvas: true,
             onChanged: set,
           ),
         ),
@@ -555,7 +554,6 @@ final inputStories = <CatalogStory>[
           max: 20,
           divisions: 40,
           reference: 12,
-          onCanvas: true,
           minLabel: '0%',
           maxLabel: '20%',
           editable: editable,

@@ -85,7 +85,7 @@ void main() {
     for (final (text, expected) in [
       (
         r'2,7% abaixo do topo de R$ 440,6 mil, há 61 dias.',
-        r'2,7% abaixo do topo de R$_440,6_mil, há 61_dias.',
+        r'2,7% abaixo do topo de R$_440,6_mil, há_61_dias.',
       ),
       (
         'Ações BR está 9 p.p. acima da meta.',
@@ -93,7 +93,7 @@ void main() {
       ),
       (
         'VALE3 está 4,2% abaixo da máxima de 52 semanas, e é 12,8% da sua carteira.',
-        'VALE3 está 4,2% abaixo da máxima de 52_semanas, e é 12,8% da sua_carteira.',
+        'VALE3 está 4,2% abaixo da máxima de 52_semanas, e_é_12,8% da sua_carteira.',
       ),
       (
         'Sua posição está no topo desde 30 de novembro.',
@@ -103,8 +103,38 @@ void main() {
         'No topo desde 3 de março de 2025.',
         'No topo desde 3_de_março de_2025.',
       ),
-      ('Renda em 9 de 12 meses de 2026.', 'Renda em 9 de 12_meses de_2026.'),
+      ('Renda em 9 de 12 meses de 2026.', 'Renda em 9_de_12_meses de_2026.'),
       ('Nada a conferir.', 'Nada a_conferir.'),
+      (
+        'Sua posição está 7,9% abaixo do topo, há 92 dias. Em travessia há 3 meses.',
+        'Sua posição está 7,9% abaixo do topo, há_92_dias. Em_travessia há 3_meses.',
+      ),
+      (
+        '102 movimentações: 8 compras, 91 proventos, 1 aporte e 2 a receber.',
+        '102_movimentações: 8_compras, 91_proventos, 1_aporte e 2_a_receber.',
+      ),
+      (
+        '1.234 movimentações: 8 compras e 3 outras.',
+        '1.234_movimentações: 8_compras e 3_outras.',
+      ),
+      (
+        '2 itens a conferir e 1 em atualização automática.',
+        '2_itens a conferir e 1_em_atualização automática.',
+      ),
+      (
+        '3 de 40 fundos, ordenados por DY.',
+        '3_de_40_fundos, ordenados por_DY.',
+      ),
+      ('5 alertas, 1 disparado.', '5_alertas, 1_disparado.'),
+      (
+        'Em 2025, 1 mês com DARF a pagar e 1 a conferir.',
+        'Em 2025, 1_mês com DARF a pagar e 1_a_conferir.',
+      ),
+      // O número de um código não conta nada.
+      (
+        'PETR4 tem o maior DY entre os 4 comparados.',
+        'PETR4 tem o maior DY entre os 4_comparados.',
+      ),
       // Um par longo demais não caberia no celular.
       ('Juros favorecem investimentos.', 'Juros favorecem investimentos.'),
     ]) {
