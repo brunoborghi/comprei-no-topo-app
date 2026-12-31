@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -25,6 +27,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
+import '../bloc/position_fundamentals_cubit.dart';
 import '../widgets/asset_class_row.dart';
 import '../widgets/asset_perspectives.dart';
 import '../widgets/assets_bench.dart';
@@ -48,6 +51,7 @@ import '../widgets/position_summit.dart';
 
 import 'package:comprei_no_topo_app/features/assets/presentation/assets_opening.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
@@ -66,9 +70,14 @@ String _assetSubtitle(PortfolioAssetEntity asset) {
 
 /// Market activity, portfolio positions and their Raio-X detail.
 class AssetsPage extends StatefulWidget {
-  const AssetsPage({super.key, this.initialTicker});
+  const AssetsPage({
+    super.key,
+    this.initialTicker,
+    this.fundamentals = ScreenFactory.loadPortfolioFundamentals,
+  });
 
   final String? initialTicker;
+  final LoadPortfolioFundamentals? Function() fundamentals;
 
   @override
   State<AssetsPage> createState() => _AssetsPageState();
@@ -150,6 +159,9 @@ class _AssetsPageState extends State<AssetsPage> {
   bool _deepLinkOpened = false;
   final _searchFocus = FocusNode(debugLabel: 'Positions search');
 
+  /// Só a Tabela tem as colunas dele: sem ela, nada é pedido.
+  late final _indicators = PositionFundamentalsCubit(widget.fundamentals());
+
   /// Aberto ao lado da bancada.
   PortfolioAssetEntity? _panel;
 
@@ -193,6 +205,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
   @override
   void dispose() {
+    _indicators.close();
     _scroll.dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
@@ -591,12 +604,17 @@ class _AssetsPageState extends State<AssetsPage> {
           if (paths != null) section('paths', CntReadingWidth(child: paths)),
         ];
         if (bench) {
-          final opened = _panel;
-          final table = AssetsBench(
+          final opened = _panel, owner = readState.ownerId;
+          if (!loading && readState.isAuthenticated) {
+            unawaited(_indicators.show(owner, readState.lastReadAt));
+          }
+          Widget table(PositionFundamentalsState indicators) => AssetsBench(
             assets: filtered,
             insights: insights,
             quotes: readState.liveQuotes,
             report: readState.snapshot.returnReport,
+            indicators: indicators,
+            onRetryIndicators: _indicators.retry,
             masked: isMasked,
             hydrating: hydratingTickers,
             loading: loading,
@@ -637,7 +655,14 @@ class _AssetsPageState extends State<AssetsPage> {
                       ),
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(margin, gap, margin, gap),
-                        child: table,
+                        child:
+                            BlocBuilder<
+                              PositionFundamentalsCubit,
+                              PositionFundamentalsState
+                            >(
+                              bloc: _indicators,
+                              builder: (_, _) => table(_indicators.of(owner)),
+                            ),
                       ),
                     ),
                   );

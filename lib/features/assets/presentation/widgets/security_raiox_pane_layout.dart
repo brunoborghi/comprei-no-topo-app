@@ -19,7 +19,11 @@ bool _hasLens(PortfolioAssetEntity asset) {
 }
 
 extension _Layout on _SecurityRaioXPaneState {
-  Widget _buildPane(BuildContext context, SecurityProfileState state) {
+  Widget _buildPane(
+    BuildContext context,
+    SecurityProfileState state,
+    TickerFundamentalsState indicators,
+  ) {
     final asset = widget.asset, analysis = state.assessment;
     final privatePosition =
         !widget.marketOnly && context.select((PrivacyCubit c) => c.state);
@@ -45,12 +49,14 @@ extension _Layout on _SecurityRaioXPaneState {
     final data = _RaioXData(
       asset: asset,
       profile: state,
+      indicators: indicators,
       checklist: checklist,
       transactions: transactions,
       report: report,
       masked: privatePosition,
       marketOnly: widget.marketOnly,
-      onRetry: () => _bloc.add(ProfileRequested(widget.asset)),
+      onRetry: _retry,
+      onRetryIndicators: _loadIndicators,
     );
     // Sem preço, o cabeçalho já mostra a falha e a nova tentativa.
     final outdated =
@@ -79,6 +85,10 @@ extension _Layout on _SecurityRaioXPaneState {
               _SecurityHeader(
                 asset: asset,
                 price: analysis.price,
+                dividendYield: data.indicator(
+                  FundamentalKey.dividendYieldPct,
+                  asset.dy12m,
+                ),
                 market: state.profile,
                 pending: state.loading,
                 failed: data.failed,
@@ -272,6 +282,7 @@ class _SecurityHeader extends StatelessWidget {
   const _SecurityHeader({
     required this.asset,
     required this.price,
+    required this.dividendYield,
     required this.market,
     required this.pending,
     required this.failed,
@@ -283,6 +294,9 @@ class _SecurityHeader extends StatelessWidget {
 
   final PortfolioAssetEntity asset;
   final double? price;
+
+  /// O mesmo DY dos blocos abaixo.
+  final double? dividendYield;
   final DynamicAssetProfileEntity? market;
 
   /// Sem [market]: a consulta está em curso ou falhou.
@@ -324,9 +338,10 @@ class _SecurityHeader extends StatelessWidget {
         )
       else if (profile.hasScore && pending && !marketOnly)
         const CntSkeleton(width: _scoreWidth, height: CntSpace.x6),
-      if (profile.hasDividends && asset.dy12m != null)
+      if (dividendYield case final dy?
+          when profile.hasDividends && asset.dy12m != null)
         CntBadge(
-          'DY ${CntFormat.percent(asset.dy12m!)}',
+          'DY ${CntFormat.percent(dy)}',
           variant: CntBadgeVariant.outline,
         ),
       if (asset.currency == CurrencyCode.usd && asset.fxRate > 0)
