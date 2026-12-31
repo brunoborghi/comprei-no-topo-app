@@ -590,9 +590,13 @@ class _StatementTable extends StatelessWidget {
           ],
         ),
     ];
-    Widget cells(List<Widget> children) => Row(
-      spacing: CntSpace.x2,
-      children: [for (final child in children) Expanded(child: child)],
+    // A folga à direita é o lugar do realce do último período.
+    Widget cells(List<Widget> children) => Padding(
+      padding: const EdgeInsets.only(right: CntSpace.x2),
+      child: Row(
+        spacing: CntSpace.x2,
+        children: [for (final child in children) Expanded(child: child)],
+      ),
     );
     final heading = CntTableHeader.style(context);
 
@@ -610,7 +614,7 @@ class _StatementTable extends StatelessWidget {
           builder: (context, box) {
             final names = (_name * scale).clamp(0.0, box.maxWidth / 2);
             final numbers = box.maxWidth - names;
-            final needed = _column * scale * periods.length;
+            final needed = _column * scale * periods.length + CntSpace.x2;
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -739,6 +743,7 @@ class _PeriodHeading extends StatelessWidget {
           focusNode: node,
           focusInset: true,
           borderRadius: CntRadius.tags,
+          bleed: const EdgeInsets.symmetric(horizontal: CntSpace.x2),
           onTap: () => compact
               ? showCntRightDrawer<void>(
                   context: context,
