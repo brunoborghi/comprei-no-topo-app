@@ -219,7 +219,7 @@ final class _Strip implements MacroStripPreferences {
   const _Strip();
   @override
   Future<Result<List<String>>> read() async =>
-      const Success(MacroStripPreferences.defaultSymbols);
+      const Success(MacroStripPreferences.defaults);
   @override
   Future<Result<void>> write(List<String> symbols) async => const Success(null);
 }

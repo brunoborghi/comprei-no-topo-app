@@ -7,7 +7,7 @@ Ler `levantamento.md` e `proposal.md` desta pasta e `recargas-e-configuracao/des
 - Teste antes do código: domínio, `bloc_test` e widget, no molde dos vizinhos.
 - Nenhum ticker, saldo, valor ou e-mail do titular em código, teste, captura ou PR.
 - A Onda 0 não muda comportamento: os padrões de `RemoteSettings.defaults` são os valores de hoje. Cada onda 1 troca os que são dela.
-- As ondas 1 não mudam `lib/app/app.dart`, `lib/core/di/register_module.dart`, `injection.config.dart`, `openspec/contracts/*` nem `lib/core/config/remote_settings.dart`. O que precisarem desses arquivos entra na Onda 0.
+- As ondas 1 não mudam `lib/app/app.dart`, `lib/core/di/register_module.dart`, `injection.config.dart`, `openspec/contracts/*` nem `lib/core/config/remote_settings.dart`. O que precisarem desses arquivos entra na Onda 0. Os padrões de cada trilha ficam em arquivo próprio, em `lib/core/config/remote_defaults/` (D0.2).
 - Nenhum token visual novo. Fora de `lib/core/theme`, zero cor, tamanho, raio, espaço ou duração escritos à mão. Os intervalos de recarga não são duração de movimento e vêm de `RemoteSettings`.
 - Nenhum cálculo em `build()`. Temporizador e hover isolados, como hoje.
 - Nenhum preço, variação ou notícia de exemplo quando a API não responde.
@@ -39,15 +39,18 @@ Ler `levantamento.md` e `proposal.md` desta pasta e `recargas-e-configuracao/des
 | `maintenance`, `pauseImports`, `pauseTransactions`, `aiEnabled`, `newsEnabled`, `riskEnabled`, `fireEnabled`, `fundamentalsEnabled` | `flags.*` | falso nos três primeiros, verdadeiro nos demais | iguais |
 
   Enquanto a onda dona não entra, o app ignora o valor da API para as chaves dela e usa o da coluna "Onda 0". Cada onda 1 passa a ler as suas.
+- Cada trilha edita só o seu arquivo em `lib/core/config/remote_defaults/`: `refresh_defaults.dart` (1A), `cache_defaults.dart` (1B) e `platform_defaults.dart` (1D). Nele estão os padrões e `adopted`, o conjunto das chaves que o app já usa, vazio na Onda 0. Adotar é pôr a chave em `adopted` e, se for o caso, trocar o padrão. `test/core/config/remote_settings_test.dart` acompanha.
+- `b3Hours` e `usHours` (`session.*`, da 1A) também vêm em `client` e alimentam só a regra local de pregão.
+- A camada de dados não recebe o cubit: lê `SettingsApi.settingsOf(dio)`, que devolve a configuração da sessão atual ou os padrões. As telas leem o `SettingsCubit`.
 - Valor ausente, de tipo errado ou fora do limite do catálogo cai para o padrão, chave a chave. Chave desconhecida é ignorada.
-- `lib/core/contracts/market/market_kind.dart`: `MarketKind { b3, us, fx, crypto }` e `MarketKind.of(symbol)`, com a mesma regra de D1A.5 da API. `MarketSessions`: por mercado, `open` e `nextChangeAt`. Sem resposta da API, regra local de reserva: B3 e EUA abertos em dia de semana nos horários padrão, câmbio de segunda a sexta, cripto sempre.
+- `lib/core/contracts/market/market_kind.dart`: `MarketKind { b3, us, fx, crypto }` e `MarketKind.of(symbol)`, com a mesma regra de D1A.5 da API. O código da B3 é reconhecido por `^[A-Z][A-Z0-9]{3}\d{1,2}$`, porque só letras deixaria `B3SA3` como ativo dos EUA. `MarketSessions`: por mercado, `open` e `nextChangeAt`. Sem resposta da API, regra local de reserva: B3 e EUA abertos em dia de semana nos horários padrão, câmbio de segunda a sexta, cripto sempre. Se o `nextChangeAt` recebido já passou e não houve leitura nova, só aquele mercado usa a reserva.
 - `lib/core/network/settings_api.dart`: `GET /api/v1/config` com `If-None-Match`. Sem retry automático.
 - `lib/core/presentation/bloc/settings_cubit.dart`: `SettingsCubit`, estado `RemoteSettings` mais `MarketSessions`. Lê depois da entrada validada, a cada 300 s com o app em primeiro plano, na volta do segundo plano se a última leitura tem mais de 60 s, e 5 s depois do `nextChangeAt` mais próximo. Falha mantém o estado. Limpa ao trocar de conta. Provido em `lib/app/app.dart`, acima do shell.
 - Nenhuma tela espera a configuração para abrir.
 
 ### D0.3 Faixa padrão de fonte única
 
-`MacroStripPreferences.defaults` passa a ser o único lugar da faixa padrão e lê `RemoteSettings.defaultStrip`. Saem as cópias de `live_market_macro_strip.dart` e `market_indices_bloc.dart`. A seleção gravada pelo usuário continua valendo.
+`MacroStripPreferences.defaults` passa a ser o único lugar da faixa padrão e usa a mesma lista do padrão de `RemoteSettings.defaultStrip`. A lista vinda da API só chega à tela quando a 1D adotar `lists.defaultStrip`. Saem as cópias de `live_market_macro_strip.dart` e `market_indices_bloc.dart`. A seleção gravada pelo usuário continua valendo.
 
 ### D0.4 Camada de dados da administração
 

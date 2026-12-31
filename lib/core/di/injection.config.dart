@@ -15,6 +15,8 @@ import 'package:comprei_no_topo_app/core/contracts/api_health.dart' as _i1065;
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart' as _i337;
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart'
     as _i18;
+import 'package:comprei_no_topo_app/core/contracts/remote_settings_source.dart'
+    as _i136;
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart'
     as _i532;
 import 'package:comprei_no_topo_app/core/di/register_module.dart' as _i919;
@@ -23,10 +25,13 @@ import 'package:comprei_no_topo_app/core/network/api_health_service.dart'
 import 'package:comprei_no_topo_app/core/network/asset_logo_service.dart'
     as _i156;
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart' as _i722;
+import 'package:comprei_no_topo_app/core/network/settings_api.dart' as _i513;
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart'
     as _i510;
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart'
     as _i388;
+import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart'
+    as _i1071;
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
@@ -41,6 +46,14 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart'
     as _i989;
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart'
     as _i690;
+import 'package:comprei_no_topo_app/features/admin/data/datasources/admin_api.dart'
+    as _i632;
+import 'package:comprei_no_topo_app/features/admin/data/repositories/admin_repository_impl.dart'
+    as _i537;
+import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_repository.dart'
+    as _i375;
+import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart'
+    as _i1062;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart'
     as _i80;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/device_transfer_files.dart'
@@ -434,6 +447,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1023.NewsFocusBloc>(
       () => _i1023.NewsFocusBloc(gh<_i277.LiveMarketRepository>()),
     );
+    gh.lazySingleton<_i136.RemoteSettingsSource>(
+      () => _i513.SettingsApi(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i36.PriceAlertsBloc>(
       () => _i36.PriceAlertsBloc(
         gh<_i277.LiveMarketRepository>(),
@@ -475,6 +491,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i59.FirebaseAuth>(),
       ),
     );
+    gh.lazySingleton<_i632.AdminApi>(() => _i632.AdminApi(gh<_i361.Dio>()));
     gh.lazySingleton<_i328.PortfolioOperations>(
       () => _i328.PortfolioOperations(gh<_i361.Dio>()),
     );
@@ -530,6 +547,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
     );
+    gh.lazySingleton<_i375.AdminRepository>(
+      () => _i537.AdminRepositoryImpl(gh<_i632.AdminApi>()),
+    );
     gh.lazySingleton<_i609.JourneySettingsRepository>(
       () => _i882.JourneySettingsRepositoryImpl(
         gh<_i14.JourneySettingsStore>(),
@@ -577,6 +597,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i18.MarketQuotesRepository>(),
       ),
     );
+    gh.lazySingleton<_i1071.SettingsCubit>(
+      () => _i1071.SettingsCubit(gh<_i136.RemoteSettingsSource>()),
+    );
     gh.factory<_i5.RiskCerradoBloc>(
       () => _i5.RiskCerradoBloc(
         gh<_i410.RiskCerradoService>(),
@@ -588,6 +611,31 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(),
         gh<_i328.PortfolioOperations>(),
       ),
+    );
+    gh.lazySingleton<_i1062.LoadAdminSettings>(
+      () =>
+          registerModule.provideLoadAdminSettings(gh<_i375.AdminRepository>()),
+    );
+    gh.lazySingleton<_i1062.SaveAdminSettings>(
+      () =>
+          registerModule.provideSaveAdminSettings(gh<_i375.AdminRepository>()),
+    );
+    gh.lazySingleton<_i1062.LoadSettingsHistory>(
+      () => registerModule.provideLoadSettingsHistory(
+        gh<_i375.AdminRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i1062.LoadBrapiUsage>(
+      () => registerModule.provideLoadBrapiUsage(gh<_i375.AdminRepository>()),
+    );
+    gh.lazySingleton<_i1062.LoadAiUsage>(
+      () => registerModule.provideLoadAiUsage(gh<_i375.AdminRepository>()),
+    );
+    gh.lazySingleton<_i1062.LoadAccessLists>(
+      () => registerModule.provideLoadAccessLists(gh<_i375.AdminRepository>()),
+    );
+    gh.lazySingleton<_i1062.SaveAccessLists>(
+      () => registerModule.provideSaveAccessLists(gh<_i375.AdminRepository>()),
     );
     gh.factory<_i189.MarketSeriesBloc>(
       () => _i189.MarketSeriesBloc(gh<_i344.MarketIntelligenceRepository>()),

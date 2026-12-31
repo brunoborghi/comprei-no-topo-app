@@ -2082,6 +2082,168 @@ paths:
               schema: { $ref: '#/components/schemas/SystemStatusResponse' }
         '403':
           $ref: '#/components/responses/ErrorResponse'
+  /api/v1/config:
+    get:
+      operationId: getClientSettingsV1
+      x-policy: AllowlistedInvestor
+      tags: [Sistema]
+      summary: Configuração da plataforma que o app usa e estado dos mercados
+      parameters:
+        - { name: If-None-Match, in: header, required: false, schema: { type: string }, description: ETag da última resposta. }
+      responses:
+        '200':
+          description: Só as chaves de público client. Cache-Control private, max-age=60, com Vary Authorization.
+          headers:
+            ETag: { schema: { type: string }, description: 'Resumo de revision, values e sessions, sem serverTime' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientSettingsResponse' }
+        '304': { description: Nem os valores nem o estado dos mercados mudaram }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/admin/config:
+    get:
+      operationId: adminGetSettingsV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: Todas as chaves da configuração, com valor em uso, padrão, limites e origem
+      responses:
+        '200':
+          description: Configuração em uso. Cache-Control private, no-store.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSettingsResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: Banco de dados indisponível }
+    put:
+      operationId: adminSaveSettingsV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: Grava alterações da configuração, tudo ou nada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveSettingsRequest' }
+      responses:
+        '200':
+          description: Configuração depois da gravação. Sem alteração de fato, a revisão não muda.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSettingsResponse' }
+        '400': { description: 'Corpo sem baseRevision ou sem changes (code invalid_body)' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: A revisão mudou (revision_conflict) ou a plataforma está ignorada pelo deploy (config_from_deploy)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettingsConflictResponse' }
+        '422':
+          description: Alguma chave foi recusada e nada foi gravado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettingsRefusedResponse' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/admin/config/history:
+    get:
+      operationId: adminGetSettingsHistoryV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: Revisões da configuração, da mais recente para a mais antiga
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Até 200 revisões ficam guardadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettingsHistoryResponse' }
+        '400': { description: 'Limite fora de 1 a 100 (code invalid_limit)' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/admin/usage/brapi:
+    get:
+      operationId: adminGetBrapiUsageV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: Requisições à BRAPI por dia e por classe de uso
+      parameters:
+        - { name: days, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        '200':
+          description: Só os dias com contagem, em ordem de data
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BrapiUsageResponse' }
+        '400': { description: 'Dias fora de 1 a 90 (code invalid_days)' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/admin/usage/ai:
+    get:
+      operationId: adminGetAiUsageV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: Uso da IA por dia, rota e modelo
+      parameters:
+        - { name: days, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        '200':
+          description: Só os dias com contagem, em ordem de data
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiUsageResponse' }
+        '400': { description: 'Dias fora de 1 a 90 (code invalid_days)' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/admin/access:
+    get:
+      operationId: adminGetAccessV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: E-mails liberados e administradores, com a origem de cada um
+      responses:
+        '200':
+          description: Listas de acesso em uso. Cache-Control private, no-store.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessListsResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: Banco de dados indisponível }
+    put:
+      operationId: adminSaveAccessV1
+      x-policy: AdminInvestor
+      tags: [Administração]
+      summary: Grava as listas de acesso da plataforma
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveAccessRequest' }
+      responses:
+        '200':
+          description: Listas depois da gravação
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessListsResponse' }
+        '400': { description: Corpo inválido }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: A revisão mudou (revision_conflict) ou as listas são só as do deploy (access_from_deploy)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettingsConflictResponse' }
+        '422':
+          description: Algum e-mail foi recusado e nada foi gravado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SettingsRefusedResponse' }
+        '503': { description: Banco de dados indisponível }
 
 components:
   parameters:
@@ -2611,6 +2773,176 @@ components:
       properties:
         checkedAt: { type: [string, 'null'], description: 'Nulo quando nunca houve coleta' }
         pending: { type: [array, 'null'], items: { $ref: '#/components/schemas/TickerRename' }, description: 'Nulo quando nunca houve coleta. Vazio é nenhuma troca pendente' }
+    ClientSettingsResponse:
+      type: object
+      required: [revision, values, sessions, serverTime]
+      properties:
+        revision: { type: integer }
+        values: { type: object, description: 'Chave do catálogo para valor. Chave ausente, de tipo errado ou fora do limite vale o padrão do app' }
+        sessions: { description: 'Nulo enquanto a API não calcula o estado dos mercados. O app usa a regra local', oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/MarketSessionsView' }] }
+        serverTime: { type: string, format: date-time }
+    MarketSessionsView:
+      type: object
+      required: [b3, us, fx, crypto]
+      properties:
+        b3: { $ref: '#/components/schemas/MarketSession' }
+        us: { $ref: '#/components/schemas/MarketSession' }
+        fx: { $ref: '#/components/schemas/MarketSession' }
+        crypto: { $ref: '#/components/schemas/MarketSession' }
+    MarketSession:
+      type: object
+      required: [open, nextChangeAt]
+      properties:
+        open: { type: boolean }
+        nextChangeAt: { type: [string, 'null'], format: date-time, description: 'Nulo para mercado que não fecha' }
+    AdminSettingsResponse:
+      type: object
+      required: [revision, source, settings]
+      properties:
+        revision: { type: integer }
+        source: { type: string, enum: [platform, env], description: 'env quando o deploy ignora a plataforma. Nesse caso a gravação responde 409' }
+        settings: { type: array, items: { $ref: '#/components/schemas/SettingItem' } }
+    SettingItem:
+      type: object
+      required: [key, group, type, value, default, min, max, choices, origin, audience, updatedBy, updatedAt]
+      properties:
+        key: { type: string }
+        group: { type: string, enum: [tempos, pregao, recarga, brapi, chaves, ia, listas, limites, financeiros] }
+        type: { type: string, enum: [int, bool, decimal, text, choice, time, list] }
+        value: { description: 'Número, booleano, texto ou lista de textos, conforme type' }
+        default: { description: 'Número, booleano, texto ou lista de textos, conforme type' }
+        min: { type: [number, 'null'], description: 'Em lista, o mínimo de itens' }
+        max: { type: [number, 'null'], description: 'Em lista, o máximo de itens' }
+        choices: { type: [array, 'null'], items: { type: string } }
+        origin: { type: string, enum: [platform, env, default] }
+        audience: { type: string, enum: [server, client] }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+    SaveSettingsRequest:
+      type: object
+      required: [baseRevision, changes]
+      properties:
+        baseRevision: { type: [integer, 'null'] }
+        changes: { type: [object, 'null'], description: 'Chave para valor. Valor nulo volta ao padrão' }
+    SettingsConflictResponse:
+      type: object
+      required: [code, error, revision]
+      properties:
+        code: { type: string, enum: [revision_conflict, config_from_deploy, access_from_deploy] }
+        error: { type: string }
+        revision: { type: [integer, 'null'] }
+    SettingsRefusedResponse:
+      type: object
+      required: [errors]
+      properties:
+        errors: { type: array, items: { $ref: '#/components/schemas/SettingError' } }
+    SettingError:
+      type: object
+      required: [key, code]
+      properties:
+        key: { type: string }
+        code: { type: string, enum: [unknown_key, wrong_type, below_min, above_max, bad_format, too_many, cross_check] }
+        min: { type: [number, 'null'] }
+        max: { type: [number, 'null'] }
+    SettingsHistoryResponse:
+      type: object
+      required: [revisions]
+      properties:
+        revisions: { type: array, items: { $ref: '#/components/schemas/SettingsRevisionItem' } }
+    SettingsRevisionItem:
+      type: object
+      required: [revision, updatedBy, updatedAt, changes]
+      properties:
+        revision: { type: integer }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+        changes: { type: array, items: { $ref: '#/components/schemas/SettingChangeItem' } }
+    SettingChangeItem:
+      type: object
+      required: [key, before, after]
+      properties:
+        key: { type: string }
+        before: { description: 'Nulo quando a plataforma não tinha valor' }
+        after: { description: 'Nulo quando voltou ao padrão' }
+    BrapiUsageResponse:
+      type: object
+      required: [days, today, monthRemaining, monthLimit, monthReset, timezone]
+      properties:
+        days: { type: array, items: { $ref: '#/components/schemas/BrapiUsageDay' } }
+        today: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/BrapiUsageDay' }] }
+        monthRemaining: { type: [integer, 'null'] }
+        monthLimit: { type: [integer, 'null'] }
+        monthReset: { type: [string, 'null'] }
+        timezone: { type: string }
+    BrapiUsageDay:
+      type: object
+      description: Nulo é contagem desconhecida, nunca zero.
+      required: [day, sent, refused, total, budget, pausedMinutes, monthRemaining, monthLimit]
+      properties:
+        day: { type: string, format: date }
+        sent: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/BrapiUsageByUse' }] }
+        refused: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/BrapiUsageByUse' }] }
+        total: { type: [integer, 'null'] }
+        budget: { type: [integer, 'null'] }
+        pausedMinutes: { type: [integer, 'null'] }
+        monthRemaining: { type: [integer, 'null'] }
+        monthLimit: { type: [integer, 'null'] }
+    BrapiUsageByUse:
+      type: object
+      required: [quote, history, events, profile, detail]
+      properties:
+        quote: { type: [integer, 'null'] }
+        history: { type: [integer, 'null'] }
+        events: { type: [integer, 'null'] }
+        profile: { type: [integer, 'null'] }
+        detail: { type: [integer, 'null'] }
+    AiUsageResponse:
+      type: object
+      required: [days, timezone]
+      properties:
+        days: { type: array, items: { $ref: '#/components/schemas/AiUsageDay' } }
+        timezone: { type: string }
+    AiUsageDay:
+      type: object
+      required: [day, entries]
+      properties:
+        day: { type: string, format: date }
+        entries: { type: array, items: { $ref: '#/components/schemas/AiUsageEntry' } }
+    AiUsageEntry:
+      type: object
+      required: [route, model, calls, fallbacks, failures, promptTokens, outputTokens]
+      properties:
+        route: { type: string }
+        model: { type: string }
+        calls: { type: integer }
+        fallbacks: { type: integer }
+        failures: { type: integer }
+        promptTokens: { type: [integer, 'null'] }
+        outputTokens: { type: [integer, 'null'] }
+    AccessListsResponse:
+      type: object
+      required: [revision, allowed, admins, updatedBy, updatedAt, takesEffectSeconds, tokenLifetimeSeconds]
+      properties:
+        revision: { type: integer }
+        allowed: { type: array, items: { $ref: '#/components/schemas/AccessEntry' } }
+        admins: { type: array, items: { $ref: '#/components/schemas/AccessEntry' } }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+        takesEffectSeconds: { type: integer, description: 'Prazo para a saída de alguém valer' }
+        tokenLifetimeSeconds: { type: integer, description: 'Duração do acesso já emitido' }
+    AccessEntry:
+      type: object
+      required: [email, origin]
+      properties:
+        email: { type: string }
+        origin: { type: string, enum: [deploy, platform], description: 'deploy não pode ser removido pela plataforma' }
+    SaveAccessRequest:
+      type: object
+      required: [baseRevision, allowed, admins]
+      properties:
+        baseRevision: { type: [integer, 'null'] }
+        allowed: { type: [array, 'null'], items: { type: string } }
+        admins: { type: [array, 'null'], items: { type: string } }
     AddTransactionRequest:
       type: object
       required: [date, type, assetClass, totalBrl]

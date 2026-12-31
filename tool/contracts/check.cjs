@@ -70,7 +70,16 @@ const readings = {
     [ticker,['expiration','query',false],['side','query',false]]],
   'POST /api/v1/admin/alerts/evaluate':['MarketJob',{200:'AlertsEvaluation',404:'ReadingUnavailable',503:null},[]],
   // Mudança widget-android. O cliente é o Kotlin da tela inicial, não o Dart.
-  'GET /api/v1/portfolio/widget':['AllowlistedInvestor',{200:'PortfolioWidgetView',304:null,409:null,503:null},[]]
+  'GET /api/v1/portfolio/widget':['AllowlistedInvestor',{200:'PortfolioWidgetView',304:null,409:null,503:null},[]],
+  // Mudança recargas-e-configuracao, onda 0.
+  'GET /api/v1/config':['AllowlistedInvestor',{200:'ClientSettingsResponse',304:null},[]],
+  'GET /api/v1/admin/config':['AdminInvestor',{200:'AdminSettingsResponse',503:null},[]],
+  'PUT /api/v1/admin/config':['AdminInvestor',{200:'AdminSettingsResponse',400:null,409:'SettingsConflictResponse',422:'SettingsRefusedResponse',503:null},[]],
+  'GET /api/v1/admin/config/history':['AdminInvestor',{200:'SettingsHistoryResponse',400:null,503:null},[['limit','query',false]]],
+  'GET /api/v1/admin/usage/brapi':['AdminInvestor',{200:'BrapiUsageResponse',400:null},[['days','query',false]]],
+  'GET /api/v1/admin/usage/ai':['AdminInvestor',{200:'AiUsageResponse',400:null,503:null},[['days','query',false]]],
+  'GET /api/v1/admin/access':['AdminInvestor',{200:'AccessListsResponse',503:null},[]],
+  'PUT /api/v1/admin/access':['AdminInvestor',{200:'AccessListsResponse',400:null,409:'SettingsConflictResponse',422:'SettingsRefusedResponse',503:null},[]]
 };
 // Filtros da versão 3 do feed de notícias.
 const newsFilters = ['minImportance','eventTypes'];
