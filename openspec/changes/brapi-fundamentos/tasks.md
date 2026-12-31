@@ -42,4 +42,4 @@ Aceite comum: o bloco "Validação" de `design.md`.
 - [x] 5.1 Testes: indicador presente, ausente, restrito, divergente.
 - [x] 5.2 Raio-X e colunas de Meus ativos.
 - [x] 5.3 Atualizar `docs/design-system/pendencias.md`: riscar o que esta mudança fechou.
-- [ ] 5.4 Aceite comum.
+- [x] 5.4 Aceite comum.
