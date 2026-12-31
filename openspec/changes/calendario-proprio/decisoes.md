@@ -16,4 +16,11 @@ Respostas do responsável em 31/12/2026, por questionário.
 
 ## Perguntas em aberto
 
-Nenhuma. O que aparecer durante a execução entra aqui, com a recomendação de quem achou.
+Abertas na execução, em 31/12/2026. O código segue pelo caminho indicado.
+
+| # | Pergunta | Caminho seguido | Recomendação |
+|---|---|---|---|
+| CQ-01 | Em telas de toque com menos de 372 px de largura, sete células de 44 não cabem com a margem de 24 que todo diálogo tem. A célula fica com 42 px de largura em 360 e 37 em 320. A altura continua em 44 | Manter a margem do diálogo e estreitar a célula | Aceitar. A alternativa é uma margem menor só neste diálogo |
+| CQ-02 | Textos novos: "Escolher ano" (ajuda do botão do mês) e, só para o leitor de tela, "hoje" e "indisponível" depois da data | Os três estão no código | Confirmar a redação |
+
+CQ-01 e CQ-02 seguem pelo caminho do código por decisão de quem coordena, em 31/12/2026, com a autorização do responsável de 30/12/2026 para seguir até o fim. As duas ficam para ele rever na conferência (tarefa 2.6). Fica para a mesma conferência: o tooltip "Escolher ano" aparece sobre a data por extenso.

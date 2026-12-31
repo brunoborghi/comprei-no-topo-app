@@ -49,5 +49,9 @@
     "lib/widgetbook/stories/screens/entrada.dart": 1,
     "lib/widgetbook/stories/screens/registro.dart": 1,
     "lib/widgetbook/stories/story.dart": 1
-  }
+  },
+  "DatePickerDialog": {},
+  "showDatePicker": {},
+  "CalendarDatePicker": {},
+  "showDateRangePicker": {}
 }
