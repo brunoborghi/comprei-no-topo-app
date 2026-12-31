@@ -968,7 +968,7 @@ paths:
       description: |
         Mesma resposta em `/api/market/financials/{ticker}` e em `/api/v1/intelligence/financials/{ticker}`, o endereço mais antigo.
         Anual: até 10 exercícios. Trimestral: até 12 trimestres isolados, não acumulados.
-        Enquanto a API não preenche a leitura, todo ticker válido recebe `404` com `reason = not_available`.
+        Sem dado agora, o ticker válido recebe `404` com `reason = not_available`.
       tags: [Mercado]
       x-policy: AllowlistedInvestor
       x-alias: /api/market/financials/{ticker}
@@ -991,7 +991,7 @@ paths:
     get:
       operationId: getMarketFiiV1
       summary: Indicadores, vacância, imóveis e alocação de um fundo imobiliário
-      description: Enquanto a API não preenche a leitura, todo ticker válido recebe `404` com `reason = not_available`. Código que não é de FII recebe `not_applicable`.
+      description: Sem dado agora, o ticker válido recebe `404` com `reason = not_available`. Código que não é de FII recebe `not_applicable`.
       tags: [Mercado]
       x-policy: AllowlistedInvestor
       x-alias: /api/market/fii/{ticker}
@@ -1012,11 +1012,12 @@ paths:
   /api/v1/market/screener:
     get:
       operationId: getMarketScreenerV1
-      summary: Buscador de ações e FIIs da B3 por indicador
+      summary: Buscador de ações, FIIs e Fundos Listados da B3 por indicador
       description: |
         Chaves de ações: `pl`, `pvp`, `dividendYieldPct`, `roePct`, `netMarginPct`, `ebitdaMarginPct`, `netDebtToEbitda`, `evEbitda`, `revenueGrowthPct`, `marketCapBn`.
-        Chaves de FIIs: `pvp`, `dividendYieldPct`, `lastDividend`, `equityBn`, `totalInvestors`, `dailyTradedValueMn`, `change12mPct`.
-        Enquanto a API não preenche a leitura, todo pedido válido recebe `404` com `reason = not_available`.
+        Chaves de FIIs e de Fundos Listados: `pvp`, `dividendYieldPct`, `lastDividend`, `equityBn`, `totalInvestors`, `dailyTradedValueMn`, `change12mPct`.
+        Em `fiis`, `sector` é o setor do catálogo ou, sem ele, o segmento do fundo. Em `fundos-listados`, é o tipo: `FI-INFRA`, `FI-AGRO`, `FIP` ou `FIDC`.
+        Quando a fonte não responde, o pedido válido recebe `404` com `reason = not_available`.
       tags: [Mercado]
       x-policy: AllowlistedInvestor
       x-alias: /api/market/screener
@@ -1025,12 +1026,12 @@ paths:
           in: query
           required: true
           description: Sem ele a API recusa com `400`. A captura o mostra como opcional.
-          schema: { type: string, enum: [acoes, fiis] }
+          schema: { type: string, enum: [acoes, fiis, fundos-listados] }
         - { name: search, in: query, description: Parte do código ou do nome. A API corta em 40 caracteres, schema: { type: string } }
         - { name: sector, in: query, description: Um dos nomes de `sectors`. A API corta em 60 caracteres, schema: { type: string } }
         - name: sortBy
           in: query
-          description: Uma chave do mercado pedido ou `symbol`, `name`, `price` e `changePct`. Padrão `marketCapBn` em ações e `dailyTradedValueMn` em FIIs.
+          description: Uma chave do mercado pedido ou `symbol`, `name`, `price` e `changePct`. Padrão `marketCapBn` em ações e `dailyTradedValueMn` em FIIs e Fundos Listados.
           schema: { type: string }
         - { name: sortOrder, in: query, schema: { type: string, enum: [asc, desc], default: desc } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
@@ -1123,7 +1124,7 @@ paths:
     get:
       operationId: getPortfolioExposure
       summary: Exposição por empresa, setor e país, com o que há dentro dos fundos
-      description: Só percentuais. Nenhum valor em reais. Resposta privada, sem cache. Enquanto a API não preenche a leitura, recebe `404` com `reason = not_available`.
+      description: Só percentuais. Nenhum valor em reais. Resposta privada, sem cache. Sem dado agora, recebe `404` com `reason = not_available`.
       tags: [Carteira]
       x-policy: AllowlistedInvestor
       responses:
@@ -2304,8 +2305,8 @@ components:
       properties:
         symbol: { type: string }
         name: { type: string }
-        assetClass: { type: string }
-        sector: { type: [string, 'null'] }
+        assetClass: { type: string, description: 'Ações BR, FIIs ou Fundos Listados, conforme market' }
+        sector: { type: [string, 'null'], description: 'Em fundos-listados, o tipo do fundo: FI-INFRA, FI-AGRO, FIP ou FIDC' }
         price: { type: [number, 'null'] }
         changePct: { type: [number, 'null'] }
         metrics: { type: object, additionalProperties: { type: [number, 'null'] }, description: 'Todas as chaves do mercado pedido. Indicador restrito vem nulo' }
@@ -2317,7 +2318,7 @@ components:
         totalCount: { type: integer }
         page: { type: integer }
         hasMore: { type: boolean }
-        sectors: { type: array, items: { type: string }, description: 'Nomes aceitos em sector, tirados do catálogo guardado' }
+        sectors: { type: array, items: { type: string }, description: 'Nomes aceitos em sector, tirados dos ativos que passam nos limites. Em fundos-listados, os tipos de fundo' }
         source: { type: string, enum: [brapi] }
         fetchedAt: { type: string }
     ScreenerRefusal:

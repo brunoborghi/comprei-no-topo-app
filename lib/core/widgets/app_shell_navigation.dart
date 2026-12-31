@@ -11,6 +11,7 @@ class _SidebarNavItem extends StatelessWidget {
     required this.active,
     required this.rail,
     required this.labels,
+    required this.closed,
     required this.alerts,
     required this.onTap,
   });
@@ -21,6 +22,9 @@ class _SidebarNavItem extends StatelessWidget {
 
   /// Opacidade do rótulo, enquanto a barra abre ou fecha.
   final double labels;
+
+  /// De 0, aberta, a 1, recolhida: leva o ícone ao meio da barra.
+  final double closed;
   final int alerts;
   final VoidCallback onTap;
 
@@ -32,6 +36,10 @@ class _SidebarNavItem extends StatelessWidget {
     final name = alerts > 0
         ? '${destination.label}, ${_alertLabel(alerts)}'
         : destination.label;
+
+    // Recolhida, o ícone fica no meio. No caminho, anda da margem até lá.
+    final still = closed == 1;
+    const middle = (CntSize.sidebarRail - CntSpace.x4 * 2 - CntSize.iconMd) / 2;
 
     Widget draw(Set<WidgetState> states, Color? veil, double hover) {
       final ink = active
@@ -45,9 +53,11 @@ class _SidebarNavItem extends StatelessWidget {
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: CntSize.controlMd),
-          padding: EdgeInsets.symmetric(
-            horizontal: rail ? 0 : CntSpace.x3,
-            vertical: CntSpace.x1_5,
+          padding: EdgeInsets.fromLTRB(
+            still ? 0 : lerpDouble(CntSpace.x3, middle, closed)!,
+            CntSpace.x1_5,
+            rail ? 0 : CntSpace.x3,
+            CntSpace.x1_5,
           ),
           decoration: CntShape.box(
             radius: CntRadius.controls,
@@ -61,7 +71,7 @@ class _SidebarNavItem extends StatelessWidget {
             color: veil,
           ),
           child: Row(
-            mainAxisAlignment: rail
+            mainAxisAlignment: still
                 ? MainAxisAlignment.center
                 : MainAxisAlignment.start,
             spacing: CntSpace.x3,

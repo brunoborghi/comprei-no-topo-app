@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screens.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/stories.dart';
@@ -24,6 +26,16 @@ const _exceptions = {
 /// A seta de `CntActionLink` anda 2 px no hover e para a 10 da borda. Parada,
 /// está a 12.
 const _linkSlide = CntSpace.x0_5;
+
+/// Alvos que ficam a 8 px do texto vizinho: o nome de coluna que ordena e a
+/// ajuda depois de um rótulo. No cabeçalho, a ajuda encosta no próprio nome,
+/// para não tirar largura dele.
+bool _apart(Element target) {
+  final help = target.findAncestorWidgetOfExactType<CntTermHelpButton>();
+  if (help != null) return help.beside;
+  final heading = target.findAncestorWidgetOfExactType<CntSortHeading>();
+  return heading != null && heading.term == null;
+}
 
 /// Folga para o arredondamento da largura dos textos.
 const _slack = .25;
@@ -84,6 +96,9 @@ void main() {
               '"${at.name}": seta a ${arrow.text} px do texto e '
                   '${px(arrow.edge)} da borda',
           if (at.arrows.length > 1) '"${at.name}": mais de uma seta',
+          if (_apart(target) &&
+              (at.beside ?? CntSpace.x2) < CntSpace.x2 - _slack)
+            '"${at.name}": realce a ${px(at.beside!)} px do texto vizinho',
           for (final text in at.covered)
             '"${at.name}": o realce encobre "$text"',
         ]);

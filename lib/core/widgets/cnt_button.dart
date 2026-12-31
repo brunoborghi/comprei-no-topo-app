@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -258,7 +259,7 @@ class CntIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = IconButton(
+    Widget button = IconButton(
       style: CntActionStyles.of(
         context,
         kind.action,
@@ -266,7 +267,6 @@ class CntIconButton extends StatelessWidget {
         selected: selected,
         tight: tight,
       ),
-      tooltip: tooltip,
       focusNode: focusNode,
       onPressed: onPressed == null
           ? null
@@ -275,6 +275,10 @@ class CntIconButton extends StatelessWidget {
               onPressed!();
             },
       icon: Icon(icon),
+    );
+    // Junta o texto de ajuda e o botão num controle só para o leitor de tela.
+    button = MergeSemantics(
+      child: CntTooltip(message: tooltip, child: button),
     );
     final badge = this.badge;
     if (badge == null) return button;
