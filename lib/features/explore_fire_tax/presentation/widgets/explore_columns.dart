@@ -88,9 +88,9 @@ enum MarketColumn {
         null => const [price, change],
         ScreenerMarket.acoes => const [
           price,
+          dy,
           pl,
           pvp,
-          dy,
           roe,
           marketCap,
           change,
@@ -111,28 +111,52 @@ enum MarketColumn {
         ],
       };
 
-  /// A parte da linha que a coluna ocupa. Nome comprido e valor em bilhões
-  /// pedem mais que uma razão ou um percentual.
-  int get share => switch (this) {
-    pl || pvp || dy || roe || change || lastDividend => 3,
-    _ => 4,
-  };
+  /// A parte da linha que a coluna ocupa: o nome cabe em uma linha, com a ajuda
+  /// e, na coluna da ordem ([sort]), a seta.
+  int share(MarketColumn sort) =>
+      switch (this) {
+        pl || pvp || dy || roe || change => 3,
+        netDebt || revenueGrowth => 5,
+        _ => 4,
+      } +
+      switch (this) {
+        pvp || marketCap || netDebt || evEbitda when this == sort => 1,
+        _ => 0,
+      };
 
-  /// As que cabem em [room], na ordem da tabela, cada uma com a sua [share] ou,
-  /// no registro do celular, uma unidade. As [pinned], que filtram ou ordenam,
-  /// ficam sempre.
+  /// As que cabem em [room], na ordem da tabela, cada uma com a sua [share]. A
+  /// primeira e a da ordem ([sort]) ficam sempre; depois vêm as [filtered], que
+  /// filtram, e as demais.
   static List<MarketColumn> fitting(
     List<MarketColumn> all, {
     required double room,
-    required Set<MarketColumn> pinned,
-    bool even = false,
+    required MarketColumn sort,
+    required Set<MarketColumn> filtered,
   }) {
-    int size(MarketColumn column) => even ? 1 : column.share;
-    final kept = all.where(pinned.contains).toSet()..add(all.first);
-    var left = kept.fold(room, (left, column) => left - size(column));
+    final kept = {all.first, if (all.contains(sort)) sort};
+    var left = kept.fold(room, (left, column) => left - column.share(sort));
+    for (final column in [...all.where(filtered.contains), ...all]) {
+      if (column.share(sort) > left || !kept.add(column)) continue;
+      left -= column.share(sort);
+    }
+    return kept.toList()..sort((a, b) => a.index.compareTo(b.index));
+  }
+
+  /// No registro do celular, [most] dados, e todos os que filtram.
+  static List<MarketColumn> forRecord(
+    List<MarketColumn> all, {
+    required int most,
+    required MarketColumn sort,
+    required Set<MarketColumn> filtered,
+  }) {
+    final kept = {
+      all.first,
+      for (final column in all)
+        if (column == sort || filtered.contains(column)) column,
+    };
     for (final column in all) {
-      if (size(column) > left || !kept.add(column)) continue;
-      left -= size(column);
+      if (kept.length >= most) break;
+      kept.add(column);
     }
     return kept.toList()..sort((a, b) => a.index.compareTo(b.index));
   }

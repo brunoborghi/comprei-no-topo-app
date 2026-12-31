@@ -138,7 +138,8 @@ void main() {
 
         final small = await at(1440), wide = await at(2560);
         final growth = wide.price / small.price;
-        expect(growth, greaterThan(1.5), reason: tab);
+        // Em 2560 entram outras colunas, que também dividem a largura.
+        expect(growth, greaterThan(1.4), reason: tab);
         expect(wide.second / small.second, closeTo(growth, .1), reason: tab);
         // Antes, só a coluna do nome crescia, e passava de 1.300.
         expect(wide.away, lessThan(800), reason: tab);

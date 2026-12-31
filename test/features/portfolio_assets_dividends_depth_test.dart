@@ -292,8 +292,12 @@ void main() {
           final alerts = _FlowAlerts();
           when(() => alerts.state).thenReturn(const PriceAlertsState());
           final catalog = _FlowCatalog();
-          when(() => catalog.state)
-              .thenReturn(const ExploreState(isLoading: false));
+          when(() => catalog.state).thenReturn(
+            const ExploreState(
+              isLoading: false,
+              search: ExploreList(status: ExploreStatus.ready),
+            ),
+          );
           registerFallbackValue(const CatalogRequested());
           final comparison = _FlowComparison();
           when(() => comparison.state).thenReturn(const ComparisonState());

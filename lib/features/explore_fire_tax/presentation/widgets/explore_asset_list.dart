@@ -157,7 +157,7 @@ class ExploreAssetList extends StatelessWidget {
   /// todas. No celular, a primeira vai à direita do nome.
   final List<MarketColumn> columns;
 
-  /// As que filtram: aparecem mesmo sem caber as demais.
+  /// As que filtram: têm a vez antes das demais.
   final Set<MarketColumn> pinned;
   final MarketColumn sort;
   final bool ascending;
@@ -175,11 +175,11 @@ class ExploreAssetList extends StatelessWidget {
 
   static const _tableMinWidth = 840.0;
 
-  /// O mínimo de cada parte da linha: com 4, cabem a ajuda, a seta e o nome.
-  static const _shareWidth = 29.5;
+  /// O mínimo de cada parte da linha, na conta de [MarketColumn.share].
+  static const _shareWidth = 30.4;
 
   /// No registro do celular, com o preço à direita do nome.
-  static const _recordColumns = 7.0;
+  static const _recordColumns = 7;
   static const _metricMinWidth = 67.0;
 
   static const _actionsWidth = 188.0;
@@ -207,7 +207,7 @@ class ExploreAssetList extends StatelessWidget {
         ),
         for (final column in columns)
           Expanded(
-            flex: column.share,
+            flex: column.share(sort),
             child: waiting
                 ? const Padding(
                     padding: _inset,
@@ -289,24 +289,31 @@ class ExploreAssetList extends StatelessWidget {
           box.maxWidth >= _tableMinWidth && scaler.scale(14) <= 16 ||
           box.maxWidth >= scaler.scale(_tableMinWidth);
       final kept = {...pinned, sort};
-      final shown = MarketColumn.fitting(
-        [
-          for (final column in columns)
-            // O que a fonte não informa para nenhum destes não ocupa lugar.
-            if (items.isEmpty ||
-                column == columns.first ||
-                kept.contains(column) ||
-                items.any((s) => column.read(s) != null))
-              column,
-        ],
-        room: wide
-            ? (box.maxWidth - scaler.scale(_actionsWidth) - CntSpace.x3) /
+      final useful = [
+        for (final column in columns)
+          // O que a fonte não informa para nenhum destes não ocupa lugar.
+          if (items.isEmpty ||
+              column == columns.first ||
+              kept.contains(column) ||
+              items.any((s) => column.read(s) != null))
+            column,
+      ];
+      final shown = wide
+          ? MarketColumn.fitting(
+              useful,
+              room:
+                  (box.maxWidth - scaler.scale(_actionsWidth) - CntSpace.x3) /
                       _shareWidth -
-                  _identityFlex
-            : _recordColumns,
-        even: !wide,
-        pinned: kept,
-      );
+                  _identityFlex,
+              sort: sort,
+              filtered: pinned,
+            )
+          : MarketColumn.forRecord(
+              useful,
+              most: _recordColumns,
+              sort: sort,
+              filtered: pinned,
+            );
       final terms = [for (final column in columns) ?column.term];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
