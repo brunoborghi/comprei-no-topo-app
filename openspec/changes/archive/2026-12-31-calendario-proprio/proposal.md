@@ -8,7 +8,7 @@ O calendário de `showCntCalendar` é o `DatePickerDialog` do Material dentro do
 - os botões internos (setas de mês e digitação) usam o tooltip do Material, com 150 e 75 ms, sem ler a preferência de movimento do app;
 - a passagem de mês só respeita o movimento reduzido por uma física de rolagem feita para contornar o Material (`_StillMonthsPhysics`).
 
-As três exceções estão escritas em [padroes.md](../../../docs/design-system/padroes.md), seção 5.1, aceitas em P-17 e P-25 de [cume-movimento](../archive/2026-12-31-cume-movimento/decisoes.md). O responsável pediu, em 30/12/2026, que o calendário próprio fosse uma proposta separada. É esta.
+As três exceções estão escritas em [padroes.md](../../../../docs/design-system/padroes.md), seção 5.1, aceitas em P-17 e P-25 de [cume-movimento](../2026-12-31-cume-movimento/decisoes.md). O responsável pediu, em 30/12/2026, que o calendário próprio fosse uma proposta separada. É esta.
 
 ## O que muda
 
