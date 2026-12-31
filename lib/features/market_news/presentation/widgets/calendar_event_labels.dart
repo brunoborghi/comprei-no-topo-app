@@ -47,3 +47,17 @@ String? fiscalPeriodLabel(String? code) {
       ? 'Exercício de $year'
       : '$quarterº trimestre de $year';
 }
+
+final _firstWord = RegExp(r'^\p{L}+', unicode: true);
+
+/// O título do evento. No provento a API repassa o tipo como a fonte escreve,
+/// "RENDIMENTO" ou "Dividend", e às vezes com a última letra dobrada.
+String calendarTitle(String title) => title.trim().replaceFirstMapped(
+  _firstWord,
+  (match) => switch (match[0]!.toUpperCase()) {
+    'RENDIMENTO' => 'Rendimento',
+    'DIVIDEND' || 'DIVIDENDO' || 'DIVIDENDOO' => 'Dividendo',
+    'AMORTIZACAO' || 'AMORTIZAÇÃO' => 'Amortização',
+    _ => match[0]!,
+  },
+);

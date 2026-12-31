@@ -35,6 +35,12 @@ The `Notícias e Focus` workspace MUST fetch real headlines via `GET /api/market
 - AND raw market index symbols in news chips (`^GSPC`, `^IXIC`, `^BVSP`, `NG=F`) MUST be mapped to human-readable labels (`S&P 500`, `Nasdaq`, `Ibovespa`, `Gás Natural`)
 - AND BCB Focus currency values MUST format in `pt_BR` (`R$ 5,70`, never `5.70R$`) and calendar dates MUST format as `dd/MM/yyyy`.
 
+#### Scenario: Tipo do provento no calendário
+- **GIVEN** a API devolve o título `RENDIMENTO` em um evento de fundo e `Dividendo` em um de ação
+- **WHEN** o usuário abre o calendário ou os detalhes do evento
+- **THEN** os títulos aparecem como `Rendimento` e `Dividendo`, na mesma grafia
+- **AND** `JCP` continua em maiúsculas
+
 #### Scenario: Filtragem de notícias somente da carteira
 - GIVEN real news items are loaded
 - WHEN the user toggles `Somente minha carteira`
