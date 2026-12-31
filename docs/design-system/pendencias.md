@@ -299,9 +299,9 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 
 ## Movimento e respiro do Cume (30/12/2026)
 
-A mudança [cume-movimento](../../openspec/changes/cume-movimento/tasks.md) alinhou as 18 situações de [padroes.md](padroes.md) 5.2. O estado de cada uma está na [auditoria](../../openspec/changes/cume-movimento/auditoria.md#9-estado-final). Falta a conferência do responsável e o arquivamento (tarefa 5.6).
+A mudança [cume-movimento](../../openspec/changes/archive/2026-12-31-cume-movimento/tasks.md) alinhou as 18 situações de [padroes.md](padroes.md) 5.2. O estado de cada uma está na [auditoria](../../openspec/changes/archive/2026-12-31-cume-movimento/auditoria.md#9-estado-final). Falta a conferência do responsável e o arquivamento (tarefa 5.6).
 
-Não há pergunta em aberto. P-24 e P-25 foram decididas por quem coordena, com autorização do responsável, que ainda vai rever ([decisoes.md](../../openspec/changes/cume-movimento/decisoes.md)).
+Não há pergunta em aberto. P-24 e P-25 foram decididas por quem coordena, com autorização do responsável, que ainda vai rever ([decisoes.md](../../openspec/changes/archive/2026-12-31-cume-movimento/decisoes.md)).
 
 **Vistos e não corrigidos**
 
