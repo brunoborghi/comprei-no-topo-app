@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -7,11 +8,14 @@ import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financ
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_intelligence_repository_impl.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+const _missing = ReadingMissing<CvmFinancialsEntity>(ReadingGap.notAvailable);
 
 class _Remote extends Mock implements MarketRemoteDataSource {}
 
@@ -30,23 +34,25 @@ CvmFinancialsEntity data(String ticker, String company) => CvmFinancialsEntity(
 void main() {
   late _Remote remote;
   late CvmFinancialsBloc bloc;
-  late List<Completer<CvmFinancialsEntity?>> requests;
+  late List<Completer<Reading<CvmFinancialsEntity>>> requests;
   late List<CancelToken?> tokens;
   late List<String> symbols;
+  setUpAll(() => registerFallbackValue(StatementPeriod.annual));
   setUp(() {
     remote = _Remote();
     requests = [];
     tokens = [];
     symbols = [];
     when(
-      () => remote.getCvmFinancials(
+      () => remote.getFinancials(
+        any(),
         any(),
         cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((call) {
-      symbols.add(call.positionalArguments.single as String);
+      symbols.add(call.positionalArguments.first as String);
       tokens.add(call.namedArguments[#cancelToken] as CancelToken?);
-      final pending = Completer<CvmFinancialsEntity?>();
+      final pending = Completer<Reading<CvmFinancialsEntity>>();
       requests.add(pending);
       return pending.future;
     });
@@ -71,9 +77,9 @@ void main() {
     await select('AAAA3');
     await select('BBBB4');
     final ready = current.stream.firstWhere((state) => state.data != null);
-    requests.last.complete(data('BBBB4', 'Atual'));
+    requests.last.complete(ReadingReady(data('BBBB4', 'Atual')));
     expect((await ready).data?.ticker, 'BBBB4');
-    requests.first.complete(data('AAAA3', 'Anterior'));
+    requests.first.complete(ReadingReady(data('AAAA3', 'Anterior')));
     await Future<void>.delayed(Duration.zero);
     expect(
       [current.state.ticker, current.state.data?.ticker],
@@ -81,7 +87,7 @@ void main() {
     );
     await select('AAAA3');
     expect(symbols, ['AAAA3', 'BBBB4', 'AAAA3']);
-    requests.last.complete(null);
+    requests.last.complete(_missing);
     await current.stream.firstWhere((state) => state.notFound);
   });
 
@@ -115,14 +121,16 @@ void main() {
       await show(tester, 'aaaa3.sa');
       await show(tester, 'BBBB4');
       expect(symbols, ['AAAA3', 'BBBB4']);
-      requests.last.complete(data('BBBB4', 'Empresa atual'));
+      requests.last.complete(ReadingReady(data('BBBB4', 'Empresa atual')));
       await deliver(tester);
       expect(find.textContaining('Empresa atual'), findsOneWidget);
       if (response == 'error') {
         requests.first.completeError(StateError('anterior'));
       } else {
         requests.first.complete(
-          response == 'empty' ? null : data('AAAA3', 'Anterior'),
+          response == 'empty'
+              ? _missing
+              : ReadingReady(data('AAAA3', 'Anterior')),
         );
       }
       await tester.pump();
@@ -138,7 +146,7 @@ void main() {
     (tester) async {
       await show(tester, 'AAAA3');
       await show(tester, 'BBBB4');
-      requests[1].complete(data('BBBB4', 'Segunda empresa'));
+      requests[1].complete(ReadingReady(data('BBBB4', 'Segunda empresa')));
       await deliver(tester);
       expect(find.textContaining('Segunda empresa'), findsOneWidget);
       await show(tester, 'AAAA3');
@@ -148,9 +156,9 @@ void main() {
         'BBBB4',
         'AAAA3',
       ], reason: bloc.state.toString());
-      requests.last.complete(data('AAAA3', 'Revisão nova'));
+      requests.last.complete(ReadingReady(data('AAAA3', 'Revisão nova')));
       await tester.pump();
-      requests.first.complete(data('AAAA3', 'Revisão antiga'));
+      requests.first.complete(ReadingReady(data('AAAA3', 'Revisão antiga')));
       await tester.pump();
       expect(find.textContaining('Revisão nova'), findsOneWidget);
       expect(bloc.state.data?.companyName, 'Revisão nova');
@@ -161,7 +169,7 @@ void main() {
     await show(tester, 'AAPL');
     expect(symbols, ['AAAA3']);
     expect(tokens.first?.isCancelled, isTrue);
-    requests.first.complete(data('AAAA3', 'Anterior'));
+    requests.first.complete(ReadingReady(data('AAAA3', 'Anterior')));
     await tester.pump();
     expect(bloc.state.data, isNull);
     await show(tester, 'BBBB4');
@@ -177,7 +185,7 @@ void main() {
     tester,
   ) async {
     await show(tester, 'AAAA3');
-    requests.first.complete(data('BBBB4', 'Incorreta'));
+    requests.first.complete(ReadingReady(data('BBBB4', 'Incorreta')));
     await tester.pump();
     expect(bloc.state.data, isNull);
     expect(bloc.state.failure, isNotNull);
@@ -185,7 +193,7 @@ void main() {
   });
   testWidgets('CVM diferencia dado ausente de falha atual', (tester) async {
     await show(tester, 'AAAA3');
-    requests.first.complete(null);
+    requests.first.complete(_missing);
     await tester.pump();
     expect(bloc.state.notFound, isTrue);
     expect(bloc.state.failure, isNull);
@@ -213,30 +221,32 @@ void main() {
     );
     await tester.pump();
     requests.last.complete(
-      const CvmFinancialsEntity(
-        ticker: 'AAAA3',
-        companyName: 'Empresa',
-        source: 'synthetic',
-        updatedAt: '2026-12-26',
-        ratios: CvmRatiosEntity(),
-        incomes: [],
-        balances: [],
-        cashFlows: [],
-        documents: [
-          CvmDocumentItemEntity(
-            id: '1',
-            category: 'ITR',
-            title: 'Com arquivo',
-            date: '2026-11-07',
-            url: 'https://example.com/itr.pdf',
-          ),
-          CvmDocumentItemEntity(
-            id: '2',
-            category: 'Fato relevante',
-            title: 'Sem arquivo',
-            date: '2026-08-07',
-          ),
-        ],
+      const ReadingReady(
+        CvmFinancialsEntity(
+          ticker: 'AAAA3',
+          companyName: 'Empresa',
+          source: 'synthetic',
+          updatedAt: '2026-12-26',
+          ratios: CvmRatiosEntity(),
+          incomes: [],
+          balances: [],
+          cashFlows: [],
+          documents: [
+            CvmDocumentItemEntity(
+              id: '1',
+              category: 'ITR',
+              title: 'Com arquivo',
+              date: '2026-11-07',
+              url: 'https://example.com/itr.pdf',
+            ),
+            CvmDocumentItemEntity(
+              id: '2',
+              category: 'Fato relevante',
+              title: 'Sem arquivo',
+              date: '2026-08-07',
+            ),
+          ],
+        ),
       ),
     );
     await tester.pumpAndSettle();

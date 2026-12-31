@@ -145,7 +145,7 @@ void main() {
       'Valuation',
       'Preço-teto',
       'Dividendos',
-      'Resultados (10 anos)',
+      'Resultados',
       'Qualidade',
       'Checklist fundamentalista',
       'Documentos',
