@@ -10,7 +10,7 @@ Aceite comum: o bloco "Validação" de `design.md`.
 - [x] 0.2 Testes e código de modelos, fontes de dados, repositórios e casos de uso.
 - [x] 0.3 `firebase_messaging` em `pubspec.yaml`; `CntTerm` novos.
 - [x] 0.4 Encaixes no Raio-X, sem mudar o que já aparece.
-- [ ] 0.5 Aceite comum.
+- [x] 0.5 Aceite comum.
 
 ## 1. Onda 1 · Notícias (em paralelo com 2 a 4)
 
