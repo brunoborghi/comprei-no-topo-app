@@ -8,14 +8,14 @@ Aceite comum do app: `flutter analyze` com 0 problemas, `flutter test` verde, `n
 
 Não depende da API. Nada desta onda vai para a `main` além de `prova.md`.
 
-- [ ] 0.1 `Worker` em Kotlin com o app fechado há mais de uma hora: `getIdToken(false)` no SDK nativo e uma chamada autenticada a `GET /api/auth/me`. Repetir depois de reiniciar o aparelho.
-- [ ] 0.2 Número e linha desenhados em `Canvas` com `Bricolage Grotesque` (`wght` 600, `wdth` 96) e `IBM Plex Sans`, lidas de `flutter_assets`. Foto da tela ao lado do estudo visual.
-- [ ] 0.3 Um dia de uso: horário de cada atualização, para saber o intervalo real no aparelho.
-- [ ] 0.4 Escrever `prova.md`. Se 0.1 falhar, a mudança para e vira pergunta.
+- [x] 0.1 `Worker` em Kotlin com o app fechado há mais de uma hora: `getIdToken(false)` no SDK nativo e uma chamada autenticada a `GET /api/auth/me`. Repetir depois de reiniciar o aparelho.
+- [x] 0.2 Número e linha desenhados em `Canvas` com `Bricolage Grotesque` (`wght` 600, `wdth` 96) e `IBM Plex Sans`, lidas de `flutter_assets`. Foto da tela ao lado do estudo visual.
+- [ ] 0.3 Um dia de uso: horário de cada atualização, para saber o intervalo real no aparelho. Falta a noite. Não segura a Onda 2, por decisão do responsável em 31/12/2026.
+- [x] 0.4 Escrever `prova.md`. Se 0.1 falhar, a mudança para e vira pergunta.
 
 ## 2. Onda 2 · Widget 4 × 2
 
-Depende da Onda 0 aprovada e da tarefa 1.6 da API (contrato).
+Depende da Onda 0 aprovada e da tarefa 1.4 da API (rota). O contrato (1.6) é revisado antes de ir para a `main`.
 
 - [ ] 2.1 `home_widget` em `pubspec.yaml` e na tabela de stack de `AGENTS.md`; configuração do Android (receptor, metadados, tamanho mínimo).
 - [ ] 2.2 Testes em Kotlin e D4: retrato, leitura da rota com `ETag` e retrato guardado por titular. O CI passa a rodar os testes do módulo Android.
