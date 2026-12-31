@@ -44,7 +44,7 @@ O widget SHALL mostrar na faixa inferior o cartão válido de maior prioridade n
 - **THEN** o widget mostra o próximo cartão e volta ao automático na próxima virada de janela
 
 #### Scenario: Novo topo
-- **GIVEN** um retrato com `wealth.isNewPeak` verdadeiro
+- **GIVEN** um retrato com o cartão `peak` na janela dele
 - **WHEN** o widget é desenhado
 - **THEN** a faixa registra o novo topo e o ponto de chegada fica no nível do topo
 
@@ -52,9 +52,14 @@ O widget SHALL mostrar na faixa inferior o cartão válido de maior prioridade n
 O widget SHALL dizer de quando é o dado quando ele não for atual e SHALL mostrar o estado "Sem dado", com o próximo passo, quando não houver retrato.
 
 #### Scenario: Dado de outro dia
-- **GIVEN** um retrato guardado com `asOf` de ontem e a atualização falhando
+- **GIVEN** um retrato lido ontem durante o pregão e nenhuma resposta da API desde então
 - **WHEN** o widget é desenhado
 - **THEN** a hora vira a data e a hora do dado, em `warning`, e o número continua visível
+
+#### Scenario: Fim de semana
+- **GIVEN** um retrato lido depois do fechamento de sexta-feira
+- **WHEN** o widget é desenhado no domingo, sem rede
+- **THEN** o dado não é marcado como antigo
 
 #### Scenario: Sessão expirada
 - **GIVEN** nenhum retrato guardado, ou a conta desconectada
@@ -68,6 +73,11 @@ O widget SHALL dizer de quando é o dado quando ele não for atual e SHALL mostr
 
 ### Requirement: Valores ocultos no widget
 Com "Valores ocultos" ligado no app, o widget SHALL esconder todo valor em dinheiro e SHALL manter percentuais, tickers, datas e a forma da linha, sem mudar de tamanho.
+
+#### Scenario: Antes da primeira abertura do app
+- **GIVEN** um widget que ainda não recebeu a preferência do app
+- **WHEN** ele é desenhado
+- **THEN** o dinheiro aparece mascarado
 
 #### Scenario: Valores ocultos
 - **GIVEN** "Valores ocultos" ligado

@@ -3,7 +3,6 @@ package com.compreinotopo.comprei_no_topo_app.widget
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
@@ -12,74 +11,33 @@ import android.text.TextPaint
 import kotlin.math.max
 import kotlin.math.min
 
-/** What the proof widget says. The figures are samples; only the strip is real. */
-internal data class WidgetFace(
-    val label: String,
-    val time: String,
-    val figure: String,
-    val support: String,
-    val series: List<Double>,
-    val stripStart: String,
-    val stripStartOk: Boolean,
-    val stripEnd: String,
-)
+/** The fonts the Flutter bundle already carries. */
+internal class WidgetFonts(val display: Typeface, private val medium: Typeface, private val semiBold: Typeface) {
+    fun plex(weight: Int) = if (weight >= 600) semiBold else medium
 
-internal class WidgetFonts(
-    val display: Typeface,
-    val regular: Typeface,
-    val medium: Typeface,
-    val semiBold: Typeface,
-) {
     companion object {
         private const val ROOT = "flutter_assets/assets/fonts/"
+        const val DISPLAY = "BricolageGrotesque-Variable.ttf"
+        const val MEDIUM = "IBMPlexSans-Medium.ttf"
+        const val SEMI_BOLD = "IBMPlexSans-SemiBold.ttf"
 
-        fun load(assets: AssetManager): WidgetFonts {
-            fun plex(name: String) = Typeface.createFromAsset(assets, "${ROOT}IBMPlexSans-$name.ttf")
-            return WidgetFonts(
-                // The file defaults to weight 800, so the axes are always set.
-                display = Typeface.Builder(assets, "${ROOT}BricolageGrotesque-Variable.ttf")
-                    .setFontVariationSettings(DISPLAY_AXES)
-                    .build(),
-                regular = plex("Regular"),
-                medium = plex("Medium"),
-                semiBold = plex("SemiBold"),
-            )
-        }
-
-        const val DISPLAY_AXES = "'wght' 600, 'wdth' 96, 'opsz' 36"
+        fun load(assets: AssetManager) = WidgetFonts(
+            // The file defaults to weight 800, so the axes are always set.
+            Typeface.Builder(assets, ROOT + DISPLAY).setFontVariationSettings(WidgetTokens.HERO_AXES).build(),
+            Typeface.createFromAsset(assets, ROOT + MEDIUM),
+            Typeface.createFromAsset(assets, ROOT + SEMI_BOLD),
+        )
     }
 }
 
 /**
  * Draws the 4 x 2 widget. Flutter cannot draw while the app is closed, so this is
  * plain Canvas. The background and its corners belong to the layout, not the image.
- *
- * Proof only: these colours copy the dark theme by hand. The real widget generates
- * them from design-tokens.json.
  */
-internal object WidgetDrawing {
-    private val textPrimary = Color.parseColor("#F1F1F4")
-    private val textSecondary = Color.parseColor("#B9BAC2")
-    private val textTertiary = Color.parseColor("#91919B")
-    private val primary = Color.parseColor("#AF97FF")
-    private val positive = Color.parseColor("#4BDBA0")
-    private val negative = Color.parseColor("#FF7686")
-    private val pin = Color.parseColor("#FF7686")
-    private val pinHalo = Color.argb(46, 0xFF, 0x76, 0x86)
-    private val topLevel = Color.argb(61, 0xF1, 0xF1, 0xF4)
-    private val borderFaint = Color.argb(18, 0xFF, 0xFF, 0xFF)
+internal class WidgetDrawing(private val colours: WidgetColours, private val fonts: WidgetFonts, fontScale: Float) {
+    private val scale = fontScale.coerceIn(1f, MAX_TEXT_SCALE)
 
-    private const val PADDING = 16f
-    private const val MAX_TEXT_SCALE = 1.3f
-
-    fun draw(
-        face: WidgetFace,
-        fonts: WidgetFonts,
-        widthDp: Float,
-        heightDp: Float,
-        density: Float,
-        fontScale: Float,
-    ): Bitmap {
+    fun draw(face: WidgetFace, widthDp: Float, heightDp: Float, density: Float): Bitmap {
         val bitmap = Bitmap.createBitmap(
             max(1, (widthDp * density).toInt()),
             max(1, (heightDp * density).toInt()),
@@ -88,126 +46,197 @@ internal object WidgetDrawing {
         bitmap.density = Bitmap.DENSITY_NONE
         val canvas = Canvas(bitmap)
         canvas.scale(density, density)
-        val scale = fontScale.coerceIn(1f, MAX_TEXT_SCALE)
         val left = PADDING
         val right = widthDp - PADDING
 
-        // Header
-        val headerMiddle = PADDING + 9f
-        mark(canvas, left, headerMiddle - 9f, 18f)
-        val overline = text(fonts.semiBold, 12f * scale, textSecondary, spacing = 0.06f)
-        canvas.drawText(face.label, left + 26f, centred(headerMiddle, overline), overline)
-        val caption = text(fonts.medium, 13f * scale, textTertiary, align = Paint.Align.RIGHT)
-        canvas.drawText(face.time, right, centred(headerMiddle, caption), caption)
-
-        // Strip
-        val strip = text(fonts.semiBold, 13f * scale, if (face.stripStartOk) positive else negative)
-        val stripMiddle = heightDp - PADDING - 9f * scale
-        val rule = stripMiddle - 9f * scale - 10f
-        canvas.drawLine(left, rule, right, rule, stroke(borderFaint, 1f))
-        canvas.drawText(face.stripStart, left, centred(stripMiddle, strip), strip)
-        if (strip.measureText(face.stripStart) + 12f + strip.measureText(face.stripEnd) <= right - left) {
-            strip.color = textPrimary
-            strip.textAlign = Paint.Align.RIGHT
-            canvas.drawText(face.stripEnd, right, centred(stripMiddle, strip), strip)
-        }
-
-        // Figure and support, centred in the room between the two
-        val middle = (headerMiddle + 9f + rule) / 2f
-        // A launcher can give less height than the widget asks for: both shrink together.
-        val fit = scale * min(1f, (rule - headerMiddle - 9f) / (56f * scale))
-        val hero = text(fonts.display, 36f * fit, signColour(face.figure), spacing = -0.02f)
-        val support = text(fonts.medium, 14f * fit, textSecondary)
-        val heroCap = 0.7f * hero.textSize
-        val supportCap = 0.7f * support.textSize
-        val block = heroCap + 12f * fit + supportCap
-        val heroBaseline = middle - block / 2f + heroCap
-        canvas.drawText(face.figure, left, heroBaseline, hero)
-        canvas.drawText(face.support, left, middle + block / 2f, support)
-
-        // Line, in what room the figure leaves
-        val taken = max(hero.measureText(face.figure), support.measureText(face.support))
-        val chartWidth = min(widthDp * 0.43f, right - left - taken - 16f)
-        val chartHeight = min(rule - headerMiddle - 9f - 12f, 96f)
-        if (chartWidth >= 72f && chartHeight >= 40f) {
-            line(canvas, fonts, face.series, right - chartWidth, middle - chartHeight / 2f, chartWidth, chartHeight)
-        }
+        val header = PADDING + WidgetTokens.MARK / 2
+        header(canvas, face, left, right, header)
+        val strip = heightDp - PADDING - STRIP_HALF * scale
+        val rule = strip - STRIP_HALF * scale - WidgetTokens.SPACE_X2
+        canvas.drawLine(left, rule, right, rule, stroke(colours.borderFaint, WidgetTokens.HAIRLINE))
+        strip(canvas, face, left, right, strip)
+        body(canvas, face, left, right, header + WidgetTokens.MARK / 2, rule)
         return bitmap
     }
 
-    private fun line(
-        canvas: Canvas,
-        fonts: WidgetFonts,
-        series: List<Double>,
-        x: Float,
-        y: Float,
-        width: Float,
-        height: Float,
-    ) {
-        if (series.size < 2) return
-        val high = series.max()
-        val low = series.min()
-        val span = (high - low).takeIf { it > 0 } ?: 1.0
-        val top = y + 15f
-        val plotHeight = height - 15f - 6f
-        fun px(i: Int) = x + 2f + i / (series.size - 1f) * (width - 8f)
-        fun py(v: Double) = top + ((high - v) / span).toFloat() * plotHeight
-
-        canvas.drawLine(x, top, x + width, top, stroke(topLevel, 1f).apply {
-            pathEffect = DashPathEffect(floatArrayOf(3f, 3f), 0f)
-        })
-        canvas.drawText("TOPO", x, top - 5f, text(fonts.medium, 11f, textTertiary))
-
-        val path = Path()
-        series.forEachIndexed { i, v -> if (i == 0) path.moveTo(px(i), py(v)) else path.lineTo(px(i), py(v)) }
-        canvas.drawPath(path, stroke(primary, 2f))
-
-        val peak = series.indexOf(high)
-        if (peak != series.lastIndex) {
-            canvas.drawCircle(px(peak), py(high), 11f, fill(pinHalo))
-            canvas.drawCircle(px(peak), py(high), 5f, fill(pin))
-        }
-        canvas.drawCircle(px(series.lastIndex), py(series.last()), 4.5f, fill(primary))
+    private fun header(canvas: Canvas, face: WidgetFace, left: Float, right: Float, middle: Float) {
+        mark(canvas, left, middle - WidgetTokens.MARK / 2)
+        val label = text(WidgetTokens.overline, colours.textSecondary)
+        val from = left + WidgetTokens.MARK + WidgetTokens.SPACE_X2
+        canvas.drawText(face.label, from, centred(middle, label), label)
+        val time = text(WidgetTokens.caption, if (face.old) colours.warning else colours.textTertiary)
+        val width = time.measureText(face.time)
+        // Old data is a warning and never leaves: it shrinks to the room there is.
+        val room = right - from - label.measureText(face.label) - WidgetTokens.SPACE_X3
+        if (width > room) time.textSize *= max(0f, room / width)
+        canvas.drawText(face.time, right - time.measureText(face.time), centred(middle, time), time)
     }
 
-    /** The brand mark at its micro weight, on the 64 grid. */
-    private fun mark(canvas: Canvas, x: Float, y: Float, size: Float) {
+    private fun strip(canvas: Canvas, face: WidgetFace, left: Float, right: Float, middle: Float) {
+        val start = face.start ?: return
+        val width = item(canvas, start, left, right - left, middle)
+        val end = face.end ?: return
+        val taken = measure(end)
+        if (width + WidgetTokens.SPACE_X4 + taken <= right - left) item(canvas, end, right - taken, taken, middle)
+    }
+
+    private fun measure(item: WidgetItem): Float {
+        val name = text(WidgetTokens.caption, 0).measureText(item.name)
+        val value = value().measureText(item.value)
+        val gap = if (item.value.isEmpty()) 0f else WidgetTokens.SPACE_X1_5
+        return arrowRoom(item) + name + gap + value
+    }
+
+    private fun arrowRoom(item: WidgetItem) =
+        if (item.arrow == WidgetTone.NEUTRAL) 0f else WidgetTokens.ICON + WidgetTokens.SPACE_X1
+
+    private fun value() = text(WidgetTokens.caption, colours.textPrimary).apply { typeface = fonts.plex(600) }
+
+    private fun item(canvas: Canvas, item: WidgetItem, x: Float, room: Float, middle: Float): Float {
+        val wanted = measure(item)
+        val fit = min(1f, room / wanted)
+        canvas.save()
+        canvas.translate(x, middle)
+        canvas.scale(fit, fit)
+        if (item.arrow != WidgetTone.NEUTRAL) arrow(canvas, item.arrow)
+        val name = text(WidgetTokens.caption, if (item.value.isEmpty()) colours.textPrimary else colours.textSecondary)
+        val value = value()
+        canvas.drawText(item.name, arrowRoom(item), centred(0f, name), name)
+        canvas.drawText(item.value, wanted - value.measureText(item.value), centred(0f, value), value)
+        canvas.restore()
+        return wanted * fit
+    }
+
+    /** Lucide arrow-up-right and its mirror, on the 24 grid. */
+    private fun arrow(canvas: Canvas, tone: WidgetTone) {
+        val up = tone == WidgetTone.POSITIVE
+        canvas.save()
+        canvas.scale(WidgetTokens.ICON / 24f, WidgetTokens.ICON / 24f * if (up) 1f else -1f)
+        canvas.translate(0f, -12f)
+        val path = Path().apply {
+            moveTo(7f, 7f)
+            lineTo(17f, 7f)
+            lineTo(17f, 17f)
+            moveTo(7f, 17f)
+            lineTo(17f, 7f)
+        }
+        val width = WidgetTokens.ICON_STROKE * 24f / WidgetTokens.ICON
+        canvas.drawPath(path, stroke(if (up) colours.positive else colours.negative, width))
+        canvas.restore()
+    }
+
+    /** Figure and line share the room between header and strip, and grow with the height. */
+    private fun body(canvas: Canvas, face: WidgetFace, left: Float, right: Float, top: Float, bottom: Float) {
+        val room = bottom - top - 2 * WidgetTokens.SPACE_X3
+        val middle = (top + bottom) / 2f
+        val hero = text(WidgetTokens.hero, tone(face.tone), fonts.display)
+        val support = text(WidgetTokens.label, colours.textSecondary)
+        val partial = text(WidgetTokens.caption, colours.warning)
+        val mark = if (face.partial) PARTIAL else ""
+        val gap = WidgetTokens.SPACE_X3 * scale
+        val full = CAP * (hero.textSize + support.textSize) + gap
+        // Too low for two lines: the figure stays legible and the money leaves.
+        val two = face.support.isNotEmpty() && room >= full * LEAST_FIT
+        val money = if (two) face.support else ""
+        val note = if (two) mark else mark.trim()
+        val alone = CAP * hero.textSize
+        val blockHeight = if (two) full else alone
+        val noteBeside = if (two || note.isEmpty()) 0f else WidgetTokens.SPACE_X2 + partial.measureText(note)
+        val below = support.measureText(money) + if (two) partial.measureText(note) else 0f
+        val blockWidth = max(hero.measureText(face.figure) + noteBeside, below)
+        val largest = WidgetTokens.HERO_LARGEST / WidgetTokens.hero.size
+        val high = min(largest, (if (two) room else bottom - top - 2 * WidgetTokens.SPACE_X2) / blockHeight)
+        // Long figures may take the room of the line, down to the size of the token.
+        val wide = max((right - left) * FIGURE_SHARE / blockWidth, min(1f, (right - left) / blockWidth))
+        val fit = min(high, wide)
+        for (paint in listOf(hero, support, partial)) paint.textSize *= fit
+        val foot = middle + blockHeight * fit / 2f
+        val baseline = middle - blockHeight * fit / 2f + CAP * hero.textSize
+        canvas.drawText(face.figure, left, baseline, hero)
+        canvas.drawText(money, left, foot, support)
+        val noteAt = if (two) support.measureText(money) else hero.measureText(face.figure) + WidgetTokens.SPACE_X2 * fit
+        canvas.drawText(note, left + noteAt, foot, partial)
+
+        val chartWidth = min((right - left) * CHART_SHARE, right - left - blockWidth * fit - WidgetTokens.SPACE_X4)
+        val chartHeight = min(room + WidgetTokens.SPACE_X1, chartWidth * CHART_RATIO)
+        if (chartWidth >= CHART_LEAST_WIDTH && chartHeight >= CHART_LEAST_HEIGHT) {
+            line(canvas, face.series, right - chartWidth, middle - chartHeight / 2f, chartWidth, chartHeight)
+        }
+    }
+
+    private fun line(canvas: Canvas, series: List<WidgetSnapshot.Point>, x: Float, y: Float, width: Float, height: Float) {
+        if (series.size < 2) return
+        val high = series.maxOf { it.brl }
+        val low = series.minOf { it.brl }
+        val span = (high - low).takeIf { it > 0 } ?: 1.0
+        val name = text(WidgetTokens.axis, colours.textTertiary)
+        val dot = WidgetTokens.END_DOT / 2
+        val top = y + CAP * name.textSize + WidgetTokens.SPACE_X1_5
+        val plot = y + height - dot - top
+        fun px(i: Int) = x + WidgetTokens.LINE / 2 + i / (series.size - 1f) * (width - dot - WidgetTokens.LINE / 2)
+        fun py(i: Int) = top + ((high - series[i].brl) / span).toFloat() * plot
+
+        val level = stroke(colours.topLevel, WidgetTokens.HAIRLINE)
+        level.pathEffect = DashPathEffect(floatArrayOf(3f, 3f), 0f)
+        canvas.drawLine(x, top, x + width, top, level)
+
+        // Neighbour stretches share a point, so the line never breaks.
+        val paint = stroke(colours.primary, WidgetTokens.LINE)
+        var from = 0
+        while (from < series.lastIndex) {
+            val estimated = series[from + 1].estimated
+            var until = from + 1
+            while (until < series.lastIndex && series[until + 1].estimated == estimated) until++
+            val path = Path().apply {
+                moveTo(px(from), py(from))
+                for (i in from + 1..until) lineTo(px(i), py(i))
+            }
+            paint.pathEffect = if (estimated) DashPathEffect(floatArrayOf(4f, 4f), 0f) else null
+            canvas.drawPath(path, paint)
+            from = until
+        }
+
+        val peak = series.indexOfLast { it.brl == high }
+        // The name goes to the side the pin leaves free.
+        val right = px(peak) < x + name.measureText(TOP) + WidgetTokens.PIN_HALO
+        canvas.drawText(TOP, if (right) x + width - name.measureText(TOP) else x, top - WidgetTokens.SPACE_X1_5, name)
+        canvas.drawCircle(px(peak), py(peak), WidgetTokens.PIN_HALO / 2, fill(colours.pinHalo))
+        if (peak != series.lastIndex) canvas.drawCircle(px(peak), py(peak), WidgetTokens.PIN / 2, fill(colours.pin))
+        canvas.drawCircle(px(series.lastIndex), py(series.lastIndex), dot, fill(if (peak == series.lastIndex) colours.pin else colours.primary))
+    }
+
+    /** CntBrandMark at its micro weight, on the 64 grid. */
+    private fun mark(canvas: Canvas, x: Float, y: Float) {
         canvas.save()
         canvas.translate(x, y)
-        canvas.scale(size / 64f, size / 64f)
+        canvas.scale(WidgetTokens.MARK / 64f, WidgetTokens.MARK / 64f)
         val path = Path().apply {
             moveTo(8.17f, 51f)
             lineTo(22.5f, 29.5f)
             lineTo(33.5f, 46f)
             lineTo(55.5f, 13f)
         }
-        canvas.drawPath(path, stroke(primary, 5.2f))
-        canvas.drawCircle(22.5f, 29.5f, 6.4f, fill(pin))
+        canvas.drawPath(path, stroke(colours.primary, 5.2f))
+        canvas.drawCircle(22.5f, 29.5f, 6.4f, fill(colours.pin))
         canvas.restore()
     }
 
-    private fun signColour(figure: String) = when (figure.firstOrNull()) {
-        '+' -> positive
-        '−' -> negative
-        else -> textPrimary
+    private fun tone(tone: WidgetTone) = when (tone) {
+        WidgetTone.POSITIVE -> colours.positive
+        WidgetTone.NEGATIVE -> colours.negative
+        WidgetTone.NEUTRAL -> colours.textPrimary
     }
 
-    private fun centred(middle: Float, paint: Paint) = middle + 0.35f * paint.textSize
+    private fun centred(middle: Float, paint: Paint) = middle + CAP / 2 * paint.textSize
 
-    private fun text(
-        face: Typeface,
-        size: Float,
-        colour: Int,
-        spacing: Float = 0f,
-        align: Paint.Align = Paint.Align.LEFT,
-    ) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        typeface = face
-        textSize = size
-        color = colour
-        letterSpacing = spacing
-        textAlign = align
-        fontFeatureSettings = "'tnum', 'lnum'"
-    }
+    private fun text(style: WidgetStyle, colour: Int, face: Typeface = fonts.plex(style.weight)) =
+        TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = face
+            textSize = style.size * scale
+            color = colour
+            letterSpacing = style.spacing
+            fontFeatureSettings = "'tnum', 'lnum'"
+        }
 
     private fun stroke(colour: Int, width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -218,4 +247,28 @@ internal object WidgetDrawing {
     }
 
     private fun fill(colour: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colour }
+
+    companion object {
+        fun colours(look: WidgetLook) = when {
+            look.light && look.highContrast -> WidgetTokens.lightHighContrast
+            look.light -> WidgetTokens.light
+            look.highContrast -> WidgetTokens.darkHighContrast
+            else -> WidgetTokens.dark
+        }
+
+        private const val PADDING = WidgetTokens.SPACE_X4
+        private const val MAX_TEXT_SCALE = 1.3f
+        private const val STRIP_HALF = 9f
+        /** Height of a capital in both families, close enough to centre by. */
+        private const val CAP = 0.7f
+        /** Below this the second line is too small to read. */
+        private const val LEAST_FIT = 0.85f
+        private const val FIGURE_SHARE = 0.52f
+        private const val CHART_SHARE = 0.46f
+        private const val CHART_RATIO = 0.56f
+        private const val CHART_LEAST_WIDTH = 72f
+        private const val CHART_LEAST_HEIGHT = 40f
+        private const val TOP = "TOPO"
+        private const val PARTIAL = "  parcial"
+    }
 }

@@ -48,7 +48,7 @@ Medidas do estudo, em px lógicos, todas da escala do Cume.
 | Linha | 148 × 72. Série de 30 dias em `primary` com 2 px, nível do topo tracejado (`topLevel`) com o rótulo "TOPO" em `axis`, alfinete no maior patrimônio da janela, ponto de chegada (`CntSize.endDot`). Sem área, sem gradiente |
 | Faixa | Divisor `borderFaint`, depois uma linha em `caption` com dois dados nas pontas |
 
-As cores, medidas e estilos chegam ao Kotlin por um arquivo gerado de `openspec/contracts/design-tokens.json`, com teste que falha se ele ficar para trás. Nenhum valor é escrito à mão no Kotlin.
+As cores, medidas e estilos chegam ao Kotlin por um arquivo gerado de `openspec/contracts/design-tokens.json`, gravado por `tool/design/widget_tokens.cjs`, que no CI falha se ele ficar para trás. Nenhum valor é escrito à mão no Kotlin.
 
 A linha segue o gráfico diário da Visão geral (`overview_history.dart`): alfinete no maior patrimônio, trecho estimado tracejado. O estudo visual mostra o alfinete ao lado do topo; o certo é em cima dele. `CntPinChart` não serve de base: é a ilustração da entrada, sem dado real.
 
@@ -56,34 +56,43 @@ A linha segue o gráfico diário da Visão geral (`overview_history.dart`): alfi
 
 O retrato da API traz `cards`, cada um com janela e prioridade. O widget mostra o cartão válido de maior prioridade no relógio do aparelho.
 
-| Cartão | Rótulo | Hora | Número | Faixa |
-|---|---|---|---|---|
-| `agenda` | Ontem | Fechado | Variação do último pregão | Pagamento de hoje · data-com de hoje |
-| `movers` | Hoje | Hora do dado | Variação do dia | Maior alta · maior queda, com ícone |
-| `income` | Hoje | Fechado | Variação do dia, fechada | A receber · próximo crédito |
-| `week` | Semana | Dia do último pregão | Variação da semana | Do topo · proventos da semana |
-| `peak` | o do momento | o do momento | o do momento | Novo topo, com o valor · data do topo anterior |
+| Cartão | Número | Faixa |
+|---|---|---|
+| `agenda` | Variação do último pregão | Quem paga hoje, com o valor · data-com de hoje |
+| `movers` | Variação do dia | Maior alta · maior queda, com seta |
+| `income` | Variação do dia, fechada | A receber · próximo crédito, com a data |
+| `week` | Variação da semana | Do topo · proventos da semana |
+| `peak` | Variação do dia | Novo topo, com o valor |
+| nenhum válido | Variação do último pregão lido | Do topo · data do topo |
 
-Tocar na faixa passa para o próximo cartão da lista e volta ao automático na próxima troca de janela. A troca de janela é agendada no aparelho e não espera a atualização de rede.
+- **Rótulo:** vem da data do número, não do cartão: "Hoje", "Ontem", o dia da semana ou a data. Na segunda-feira cedo ele diz "Sexta". Na semana, "Semana".
+- **Hora:** a do último negócio no pregão, "Fechado" fora dele e, na semana, o dia do último pregão.
+- **Toque na faixa:** passa para o próximo cartão e volta ao automático na próxima troca de janela. Com um cartão só, abre o app.
+- **Troca de janela:** um alarme do aparelho redesenha, sem rede e sem acordar a tela. O Android pode atrasar até 10 minutos.
 
 ## D3. Estados
 
 | Estado | O que aparece |
 |---|---|
-| Dado antigo (`asOf` de outro dia, ou mais de uma hora no pregão) | A hora vira "Dado de 29 dez, 17:55" em `warning`. O número continua |
-| Sem dado (primeiro uso, sessão expirada, falha sem retrato guardado) | Rótulo "Sem dado", travessão no número, "Abra o app para atualizar" na faixa. Sem linha |
-| Zero | Número em `textPrimary`, sem cor de ganho nem de perda |
-| Variação parcial (`day.partial`) | O número leva a marca de estimativa do sistema |
-| Valores ocultos | Some o dinheiro do apoio e da faixa. Percentual, ticker, data e linha ficam. Nada muda de tamanho |
+| Dado antigo | A hora vira "Dado das 14:30" ou "Dado de 29 dez, 17:55" em `warning`. O número continua |
+| Buscando (widget recém-colocado) | "Carteira", travessão e "Buscando os dados" |
+| Sem dado (sessão encerrada, ou falha sem retrato guardado) | "Sem dado", travessão e "Abra o app para atualizar". Sem linha |
+| Zero | Número em `textPrimary`, sem sinal e sem cor de ganho nem de perda |
+| Variação parcial (`day.partial`) | "parcial" em `warning`, ao lado do valor em reais |
+| Valores ocultos | O dinheiro vira "R$ •••••". Percentual, ticker, data e linha ficam. Antes da primeira abertura do app com o widget, o dinheiro fica oculto |
 | Tema | Segue o tema escolhido no app. Alto contraste usa as cores de alto contraste |
+
+**Dado antigo** é a falta de notícia por uma hora. No pregão, conta do último negócio ou da última resposta da API, o que for mais velho. Fora dele, o retrato vale até a sessão mudar: `asOf` de sexta está certo no domingo.
 
 ## D4. Dados e atualização
 
-- Kotlin, em `android/app/src/main/kotlin/.../widget/`: retrato, escolha do cartão pelo relógio, leitura da rota, desenho e `Worker`. Dart, em `features/home_widget/`: só a ponte, que avisa o nativo sobre abertura do app, tema, valores ocultos e saída da conta.
-- A escolha do cartão é função pura de (retrato, agora), com teste.
-- Atualiza ao abrir o app, ao voltar para o primeiro plano e na tarefa periódica. Envia o `ETag` e aceita `304`.
-- O retrato guardado fica no armazenamento privado do app, por titular, e é apagado ao sair da conta. O widget volta para "Sem dado".
-- Toque no número: rota da Visão geral.
+- **Kotlin**, em `android/app/src/main/kotlin/.../widget/`: `WidgetSnapshot` (retrato), `WidgetDeck` (relógio), `WidgetFace` (textos), `WidgetDrawing` (imagem), `WidgetRefresh` (rede e guarda), `WidgetStore`, `WidgetWorker` e `HomeWidget`. Os quatro primeiros são funções puras do retrato e da hora.
+- **Dart**, em `lib/app/home_widget_sync.dart`: só a ponte, por `MethodChannel`. O pacote `home_widget` não entrou: ele guardaria o saldo nas preferências, que vão para o backup do aparelho, e o que sobraria dele são quatro chamadas.
+- Atualiza ao abrir o app, ao voltar para o primeiro plano e a cada 15 minutos, só com rede. Envia o `ETag` e aceita `304`. Falha tenta de novo até três vezes, com espera crescente.
+- `401` ou `403` renova o token uma vez. Se persiste, o retrato é apagado.
+- O retrato fica em `noBackupFilesDir`, com o titular. É apagado ao sair da conta, ao trocar de conta e ao remover o último widget.
+- Toque no número: Visão geral.
+- Os tamanhos seguem os que o aparelho anuncia. O número vai de 36 a 48 conforme a altura; na altura mínima, só ele fica.
 
 ## D5. Acessibilidade
 
@@ -91,7 +100,7 @@ A imagem leva como descrição a frase de leitura do momento, montada dos mesmos
 
 ## Perguntas em aberto
 
-- **Q-03. Escala de texto.** Como o desenho é nosso, ele pode aplicar a escala do sistema. O estudo mostra o caso a 130% cabendo com a linha menor. **Recomendação:** aplicar, com teto de 130%.
+- **Q-03. Escala de texto.** Construído pela recomendação: aplica a escala do sistema, com teto de 130%.
 - **Q-04. Valores ocultos próprios.** Hoje a proposta segue a preferência do app. Um interruptor só do widget pede uma tela de configuração. **Recomendação:** seguir o app nesta mudança.
 
 Respondidas pela pesquisa de 31/12/2026: Q-01 (quem desenha), em D0. Q-02 (canto), pelo raio do sistema: 28 por padrão no Android 12, e o fabricante pode mudar. Q-05 (alfinete), no maior patrimônio, que a API já publica.

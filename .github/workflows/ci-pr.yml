@@ -32,6 +32,7 @@ jobs:
           node tool/design/literals_check.cjs
           node tool/design/catalog_check.cjs
           node tool/design/material_check.cjs
+          node tool/design/widget_tokens.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
           node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs
@@ -195,10 +196,52 @@ jobs:
       - name: Verify production Web bundle
         run: flutter build web --release --no-pub
 
+  # O widget da tela inicial é Kotlin: o flutter test não o alcança.
+  android:
+    name: Android Widget Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # O gradlew não é versionado: o Flutter o gera aqui.
+      - name: Prepare Gradle
+        run: flutter build apk --config-only --no-pub
+
+      - name: Unit tests of the Android module
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Images as the CI draws them
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-golden-diff
+          path: |
+            build/widget-golden/
+            build/app/reports/tests/
+          if-no-files-found: ignore
+
   # Check obrigatório no ruleset protect-main. Não renomear.
   ci:
     name: CI (Flutter Analyze & Test)
-    needs: [static, unit, golden, integration, web]
+    needs: [static, unit, golden, integration, web, android]
     if: always()
     runs-on: ubuntu-latest
     steps:

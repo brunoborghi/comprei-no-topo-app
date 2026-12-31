@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Os eixos da fonte variável só existem a partir da API 26. -->
-    <bool name="widget_supported">false</bool>
-    <string name="widget_proof_name">Teste do widget</string>
-    <string name="widget_proof_run">Testar agora</string>
-    <string name="widget_proof_share">Compartilhar</string>
-</resources>

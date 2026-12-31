@@ -17,20 +17,21 @@ Não depende da API. Nada desta onda vai para a `main` além de `prova.md`.
 
 Depende da Onda 0 aprovada e da tarefa 1.4 da API (rota). O contrato (1.6) é revisado antes de ir para a `main`.
 
-- [ ] 2.1 `home_widget` em `pubspec.yaml` e na tabela de stack de `AGENTS.md`; configuração do Android (receptor, metadados, tamanho mínimo).
-- [ ] 2.2 Testes em Kotlin e D4: retrato, leitura da rota com `ETag` e retrato guardado por titular. O CI passa a rodar os testes do módulo Android.
-- [ ] 2.3 Testes e D1: gerador do arquivo Kotlin a partir de `design-tokens.json`; desenho 4 × 2 com a linha, o alfinete e o ponto de chegada.
-- [ ] 2.4 Testes e D2: escolha do cartão pelo relógio, rodízio pelo toque e volta ao automático.
-- [ ] 2.5 Testes e D3: dado antigo, sem dado, zero, parcial, valores ocultos, tema claro, escuro e alto contraste. Imagens de referência dos nove casos da prancha Estresse.
-- [ ] 2.6 D4: tarefa periódica, atualização ao abrir e ao voltar ao primeiro plano, limpeza ao sair da conta.
-- [ ] 2.7 D4 e D5: toque no número abre a Visão geral; descrição da imagem com a frase de leitura.
+- [x] 2.1 Tabela de stack de `AGENTS.md` (sem o pacote `home_widget`, ver D4); configuração do Android (receptor, metadados, tamanho mínimo).
+- [x] 2.2 Testes em Kotlin e D4: retrato, leitura da rota com `ETag` e retrato guardado por titular. O CI passa a rodar os testes do módulo Android.
+- [x] 2.3 Testes e D1: gerador do arquivo Kotlin a partir de `design-tokens.json`; desenho 4 × 2 com a linha, o alfinete e o ponto de chegada.
+- [x] 2.4 Testes e D2: escolha do cartão pelo relógio, rodízio pelo toque e volta ao automático.
+- [x] 2.5 Testes e D3: dado antigo, sem dado, zero, parcial, valores ocultos, tema claro, escuro e alto contraste. Imagens de referência em `android/app/src/test/golden` (17 casos e a prévia do seletor).
+- [x] 2.6 D4: tarefa periódica, atualização ao abrir e ao voltar ao primeiro plano, limpeza ao sair da conta.
+- [x] 2.7 D4 e D5: toque no número abre a Visão geral; descrição da imagem com a frase de leitura.
 - [ ] 2.8 Aceite comum do app.
-- [ ] 2.9 Pergunta ao responsável: a Visão geral passa a ler a variação do dia publicada pela API? Se sim, entra aqui.
-- [ ] 2.10 Depois de publicado: uma semana de uso e ajuste das janelas dos momentos, com o que foi observado em `validacao.md`.
+- [ ] 2.9 No aparelho, com a rota da API publicada: colocar o widget, conferir pregão, fechamento, manhã seguinte, valores ocultos, tema claro e saída da conta.
+- [ ] 2.10 Pergunta ao responsável: a Visão geral passa a ler a variação do dia publicada pela API? Se sim, entra aqui.
+- [ ] 2.11 Depois de publicado: uma semana de uso e ajuste das janelas dos momentos, com o que foi observado em `validacao.md`.
 
 ## 3. Onda 3 · Outros tamanhos
 
-Depende da 2.10.
+Depende da 2.11.
 
 - [ ] 3.1 2 × 2: número, apoio e a linha sem rótulo.
 - [ ] 3.2 4 × 1: símbolo, variação e o dado do momento.

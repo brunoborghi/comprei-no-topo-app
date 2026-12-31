@@ -61,6 +61,13 @@ android {
         manifestPlaceholders["widgetApiBaseUrl"] = widgetApiBaseUrl
     }
 
+    testOptions {
+        unitTests {
+            // O módulo inteiro de recursos: o teste confere o widget como o aparelho o monta.
+            isIncludeAndroidResources = true
+        }
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
@@ -99,4 +106,6 @@ dependencies {
     // A mesma versão que o firebase_core do pubspec.lock declara (FirebaseSDKVersion).
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-auth")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
 }
