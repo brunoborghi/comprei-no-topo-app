@@ -157,6 +157,8 @@ class WidgetFaceTest {
         assertEquals(WidgetItem("Do topo", "−3,18%"), face.start)
         assertEquals(WidgetItem("Topo", "22 fev"), face.end)
         assertTrue(face.old)
+        val empty = Samples.snapshot { put("cards", JSONArray().put(card("agenda"))) }
+        assertEquals(WidgetItem("Do topo", "−3,18%"), Samples.face(empty).start)
     }
 
     private fun card(id: String) = JSONObject().put("id", id).put("from", "2027-03-10T03:00:00Z")

@@ -105,7 +105,7 @@ internal data class WidgetFace(
             fun cash(value: Double) = if (masked) HIDDEN else money(value)
             val peak = snapshot.wealth?.peak
             val fromPeak = snapshot.wealth?.fromPeakPct?.let { WidgetItem("Do topo", percent(it)) }
-            return when (card) {
+            val own = when (card) {
                 "agenda" -> {
                     val events = snapshot.agenda.filter { it.date == today }
                     val paid = events.filter { it.payment }
@@ -125,9 +125,10 @@ internal data class WidgetFace(
                     snapshot.next?.let { WidgetItem(it.ticker, shortDate(it.date)) }
                 "peak" -> WidgetItem("Novo topo", peak?.let { cash(it.brl) } ?: "") to null
                 "week" -> fromPeak to snapshot.week?.incomeBrl?.takeIf { it > 0 }?.let { WidgetItem("Proventos", cash(it)) }
-                // Every window has passed: the network has been away since yesterday.
-                else -> fromPeak to peak?.let { WidgetItem("Topo", shortDate(it.date)) }
+                else -> null to null
             }
+            // Every window has passed, or the card has nothing for today: the strip is never empty.
+            return if (own.first != null) own else fromPeak to peak?.let { WidgetItem("Topo", shortDate(it.date)) }
         }
 
         private fun some(events: List<WidgetSnapshot.Event>) =
