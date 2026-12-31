@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Factory and utilities for the shared Cloud Run API HTTP client (`.NET 10`).
 final class DioClientFactory {
@@ -36,6 +37,7 @@ final class DioClientFactory {
       ),
     );
 
+    if (kIsWeb) dio.interceptors.add(const _BrowserWaitInterceptor());
     if (firebaseAuth != null || tokenProvider != null) {
       final auth = AuthBearerInterceptor(
         dio: dio,
@@ -141,6 +143,27 @@ final class DioClientFactory {
     }
 
     return const NetworkFailure();
+  }
+}
+
+/// The browser never reports that a connection opened. Without a request body,
+/// Dio's Web adapter keeps the connect timer running until the first byte of
+/// the response, so it would abort a slow reply before [RequestOptions.receiveTimeout].
+class _BrowserWaitInterceptor extends Interceptor {
+  const _BrowserWaitInterceptor();
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final connect = options.connectTimeout;
+    final receive = options.receiveTimeout;
+    if (options.data == null &&
+        connect != null &&
+        receive != null &&
+        connect > Duration.zero &&
+        receive > connect) {
+      options.connectTimeout = receive;
+    }
+    handler.next(options);
   }
 }
 

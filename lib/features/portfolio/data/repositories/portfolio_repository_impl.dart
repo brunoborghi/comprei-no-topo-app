@@ -483,8 +483,21 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        await _apiDataSource.reconcilePortfolio(ownerId: ownerId);
+        DioException? unanswered;
+        try {
+          await _apiDataSource.reconcilePortfolio(ownerId: ownerId);
+        } on DioException catch (error) {
+          if (error.type == DioExceptionType.cancel ||
+              (error.response?.statusCode ?? 500) < 500) {
+            rethrow;
+          }
+          unanswered = error;
+        }
+        // The read resolves the receipt first. Never resend the recalculation.
         final snapshot = await _apiDataSource.fetchPortfolio(ownerId: ownerId);
+        if (unanswered != null && snapshot.recoveredOperation != 'reconcile') {
+          throw unanswered;
+        }
         return Success(snapshot);
       }
       return Success(_localDataSource.readSnapshot());
