@@ -3,8 +3,10 @@ import 'package:comprei_no_topo_app/core/network/json_values.dart';
 import 'package:comprei_no_topo_app/core/network/reading_response.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_reads.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/follow_up_readings_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/fundamentals_readings_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/follow_up_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:dio/dio.dart';
@@ -76,6 +78,23 @@ abstract interface class MarketRemoteDataSource {
   Future<Reading<CvmFinancialsEntity>> getFinancials(
     String ticker,
     StatementPeriod period, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<CompanyOwnership>> getOwnership(
+    String ticker, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<OptionsOverview>> getOptions(
+    String ticker, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<OptionChain>> getOptionChain(
+    String ticker,
+    DateTime expiration, {
+    OptionSide? side,
     CancelToken? cancelToken,
   });
 
@@ -439,4 +458,49 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     _reads.checkSession(generation, path);
     return jsonRows(response.data).map(positionFundamentalsFromJson).toList();
   });
+
+  @override
+  Future<Reading<CompanyOwnership>> getOwnership(
+    String ticker, {
+    CancelToken? cancelToken,
+  }) {
+    final clean = _clean(ticker);
+    return _reading(
+      '/api/market/ownership/${Uri.encodeComponent(clean)}',
+      companyOwnershipFromJson,
+      ticker: clean,
+      cancelToken: cancelToken,
+    );
+  }
+
+  @override
+  Future<Reading<OptionsOverview>> getOptions(
+    String ticker, {
+    CancelToken? cancelToken,
+  }) {
+    final clean = _clean(ticker);
+    return _reading(
+      '/api/market/options/${Uri.encodeComponent(clean)}',
+      optionsOverviewFromJson,
+      ticker: clean,
+      cancelToken: cancelToken,
+    );
+  }
+
+  @override
+  Future<Reading<OptionChain>> getOptionChain(
+    String ticker,
+    DateTime expiration, {
+    OptionSide? side,
+    CancelToken? cancelToken,
+  }) {
+    final clean = _clean(ticker);
+    return _reading(
+      '/api/market/options/${Uri.encodeComponent(clean)}/chain',
+      optionChainFromJson,
+      query: {'expiration': isoDay(expiration), 'side': ?side?.name},
+      ticker: clean,
+      cancelToken: cancelToken,
+    );
+  }
 }

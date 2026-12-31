@@ -165,6 +165,8 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mar
     as _i344;
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart'
     as _i1067;
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_follow_up.dart'
+    as _i710;
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart'
     as _i967;
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart'
@@ -179,6 +181,16 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/marke
     as _i189;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart'
     as _i1023;
+import 'package:comprei_no_topo_app/features/notices/data/repositories/notices_repository_impl.dart'
+    as _i386;
+import 'package:comprei_no_topo_app/features/notices/data/repositories/push_device_repository_impl.dart'
+    as _i835;
+import 'package:comprei_no_topo_app/features/notices/domain/repositories/notices_repository.dart'
+    as _i706;
+import 'package:comprei_no_topo_app/features/notices/domain/repositories/push_device_repository.dart'
+    as _i1024;
+import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart'
+    as _i70;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/plan_statement_api.dart'
     as _i1052;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
@@ -326,6 +338,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i58.DividendsAnalyticsService>(),
       ),
     );
+    gh.lazySingleton<_i1024.PushDeviceRepository>(
+      () => _i835.PushDeviceRepositoryImpl(
+        gh<_i974.FirebaseFirestore>(),
+        gh<_i460.SharedPreferences>(),
+      ),
+    );
     gh.lazySingleton<_i133.ExportEncoder>(
       () => _i298.LocalExportEncoder(gh<_i233.LocalFileParserAndExporter>()),
     );
@@ -347,6 +365,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i951.PageSizeCubit>(
       () => _i951.PageSizeCubit(gh<_i510.DevicePreferences>()),
     );
+    gh.lazySingleton<_i70.RegisterPushDevice>(
+      () => registerModule.provideRegisterPushDevice(
+        gh<_i1024.PushDeviceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i70.UnregisterPushDevice>(
+      () => registerModule.provideUnregisterPushDevice(
+        gh<_i1024.PushDeviceRepository>(),
+      ),
+    );
     gh.lazySingleton<_i361.Dio>(
       () => registerModule.provideDio(gh<_i59.FirebaseAuth>()),
     );
@@ -366,6 +394,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(),
         gh<_i233.LocalFileParserAndExporter>(),
       ),
+    );
+    gh.lazySingleton<_i706.NoticesRepository>(
+      () => _i386.NoticesRepositoryImpl(gh<_i974.FirebaseFirestore>()),
     );
     gh.lazySingleton<_i14.JourneySettingsStore>(
       () => _i14.JourneySettingsStore(gh<_i974.FirebaseFirestore>()),
@@ -412,9 +443,28 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i70.WatchNotices>(
+      () => registerModule.provideWatchNotices(gh<_i706.NoticesRepository>()),
+    );
+    gh.lazySingleton<_i70.MarkNoticesRead>(
+      () =>
+          registerModule.provideMarkNoticesRead(gh<_i706.NoticesRepository>()),
+    );
+    gh.lazySingleton<_i70.DeleteNotice>(
+      () => registerModule.provideDeleteNotice(gh<_i706.NoticesRepository>()),
+    );
     gh.lazySingleton<_i428.LoadMarketCandles>(
       () =>
           registerModule.provideMarketCandles(gh<_i277.LiveMarketRepository>()),
+    );
+    gh.lazySingleton<_i710.LoadNewsFeed>(
+      () =>
+          registerModule.provideLoadNewsFeed(gh<_i277.LiveMarketRepository>()),
+    );
+    gh.lazySingleton<_i710.LoadNextEarnings>(
+      () => registerModule.provideLoadNextEarnings(
+        gh<_i277.LiveMarketRepository>(),
+      ),
     );
     gh.lazySingleton<_i954.PortfolioExposureRepository>(
       () => _i85.PortfolioExposureRepositoryImpl(gh<_i361.Dio>()),
@@ -539,9 +589,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i328.PortfolioOperations>(),
       ),
     );
-    gh.factory<_i120.CvmFinancialsBloc>(
-      () => _i120.CvmFinancialsBloc(gh<_i344.MarketIntelligenceRepository>()),
-    );
     gh.factory<_i189.MarketSeriesBloc>(
       () => _i189.MarketSeriesBloc(gh<_i344.MarketIntelligenceRepository>()),
     );
@@ -568,6 +615,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i186.AuthRepository>(),
       ),
     );
+    gh.factory<_i120.CvmFinancialsBloc>(
+      () => _i120.CvmFinancialsBloc(gh<_i344.MarketIntelligenceRepository>()),
+    );
     gh.lazySingleton<_i967.LoadFinancials>(
       () => registerModule.provideLoadFinancials(
         gh<_i344.MarketIntelligenceRepository>(),
@@ -590,6 +640,21 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i967.LoadPortfolioFundamentals>(
       () => registerModule.provideLoadPortfolioFundamentals(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i710.LoadOwnership>(
+      () => registerModule.provideLoadOwnership(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i710.LoadOptions>(
+      () => registerModule.provideLoadOptions(
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i710.LoadOptionChain>(
+      () => registerModule.provideLoadOptionChain(
         gh<_i344.MarketIntelligenceRepository>(),
       ),
     );

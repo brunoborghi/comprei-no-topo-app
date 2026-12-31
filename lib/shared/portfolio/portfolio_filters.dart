@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/calendar_categories.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum FilterArea {
@@ -65,7 +66,7 @@ class PortfolioCriteria {
   Map<String, PortfolioCriteria> get tags => {
     if (assetClass != null) assetClass!.label: select(),
     if (group != null) group!.label: select(),
-    if (category case final key?) PortfolioFilters.categoryLabel(key): select(),
+    if (category case final key?) calendarCategoryLabel(key): select(),
     if (month != null) 'Mês: $month': withMonth(null),
     for (final flag in flags) flag.label: toggle(flag),
   };
@@ -89,13 +90,6 @@ class PortfolioFilters extends StatelessWidget {
   final ValueChanged<String> onSearch;
   final void Function(PortfolioCriteria, String) onApply;
   final bool initiallyOpen;
-  static const categories = ['Balanços', 'Copom', 'Fed', 'Datas-Com'];
-
-  /// O tipo de evento como se escreve na tela. A chave continua a da API.
-  static String categoryLabel(String category) => switch (category) {
-    'Datas-Com' => 'Data-com',
-    _ => category,
-  };
 
   @override
   Widget build(BuildContext context) => CntFilterBar<PortfolioCriteria>(
@@ -189,9 +183,9 @@ class PortfolioFilters extends StatelessWidget {
       FilterArea.calendar => [
         group('Tipo de evento', [
           choice('Todos', draft.category == null, draft.select()),
-          for (final cat in categories)
+          for (final cat in calendarCategories)
             choice(
-              categoryLabel(cat),
+              calendarCategoryLabel(cat),
               draft.category == cat,
               draft.select(category: cat),
             ),

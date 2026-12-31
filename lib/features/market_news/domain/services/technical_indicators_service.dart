@@ -115,6 +115,11 @@ final class PriceAlertEvaluatorService {
           (price != null && price >= alert.targetValue, price),
         AlertRuleType.pvpBelow =>
           (pvp != null && pvp <= alert.targetValue, pvp),
+        // Só o servidor avalia estas.
+        AlertRuleType.dayUpPct ||
+        AlertRuleType.dayDownPct ||
+        AlertRuleType.dividendAnnounced =>
+          (false, null),
       };
 
       return EvaluatedPriceAlert(

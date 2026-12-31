@@ -10,7 +10,7 @@ List<MarketEventEntity> _matchingEvents(NewsFocusState state, String query) {
             _eventDate(e.date).contains(q) ||
             e.title.toLowerCase().contains(q) ||
             e.category.toLowerCase().contains(q) ||
-            PortfolioFilters.categoryLabel(e.category)
+            calendarCategoryLabel(e.category)
                 .toLowerCase()
                 .contains(q) ||
             (e.ticker ?? '').toLowerCase().contains(q),
@@ -121,11 +121,11 @@ extension _Calendar on _NewsFocusViewState {
                     _calendarTitle(e.title),
                     [
                       ('Data', _eventDate(e.date)),
-                      ('Tipo', PortfolioFilters.categoryLabel(e.category)),
+                      ('Tipo', calendarCategoryLabel(e.category)),
                       if (e.source != null)
                         ('Fonte', formatMarketSourceLabel(e.source!)),
                       if (e.confirmation != null)
-                        ('Confirmação', _confirmation(e.confirmation!)),
+                        ('Confirmação', calendarConfirmation(e.confirmation!)),
                       if (e.recordDate != null)
                         ('Direito', _eventDate(e.recordDate!)),
                       if (e.exDate != null) ('Data ex', _eventDate(e.exDate!)),
@@ -160,9 +160,9 @@ extension _Calendar on _NewsFocusViewState {
                                   'Data a confirmar',
                                 if (e.ticker?.isNotEmpty == true)
                                   CntFormat.friendlyTicker(e.ticker!),
-                                PortfolioFilters.categoryLabel(e.category),
+                                calendarCategoryLabel(e.category),
                                 if (e.confirmation != null)
-                                  _confirmation(e.confirmation!),
+                                  calendarConfirmation(e.confirmation!),
                               ].join(' · '),
                               style: t.caption.copyWith(color: c.textSecondary),
                             ),
@@ -243,12 +243,6 @@ DateTime? _parseDate(String input) {
 String _eventDate(String input) => _parseDate(input) == null
     ? 'Data a confirmar'
     : CntFormat.dateBr(input.trim());
-
-String _confirmation(String value) => switch (value) {
-  'scheduled' => 'Agendado',
-  'estimated' => 'Estimativa',
-  _ => 'A confirmar',
-};
 
 String _calendarTitle(String title) {
   return title.replaceAll(
