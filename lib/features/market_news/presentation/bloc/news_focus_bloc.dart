@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/shared/news/news_labels.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -28,6 +31,26 @@ final class NewsSectionRequested extends NewsFocusEvent {
   final NewsSection section;
   @override
   List<Object?> get props => [section];
+}
+
+/// O ativo do endereço. Fora da carteira, passa a entrar no pedido do feed.
+final class NewsTickerRequested extends NewsFocusEvent {
+  const NewsTickerRequested(this.ticker);
+  final String ticker;
+  @override
+  List<Object?> get props => [ticker];
+}
+
+/// Os filtros que a API aplica. Trocar um deles pede a lista de novo.
+final class NewsFeedFiltered extends NewsFocusEvent {
+  const NewsFeedFiltered({
+    this.relevantOnly = false,
+    this.eventTypes = const {},
+  });
+  final bool relevantOnly;
+  final Set<NewsEventType> eventTypes;
+  @override
+  List<Object?> get props => [relevantOnly, eventTypes];
 }
 
 final class NewsPortfolioOnlyToggled extends NewsFocusEvent {
@@ -64,6 +87,9 @@ final class NewsFocusState extends Equatable {
     this.status = NewsFocusStatus.initial,
     this.portfolioTickers = const [],
     this.allNews = const [],
+    this.filteredNews = const [],
+    this.relevantOnly = false,
+    this.eventTypes = const {},
     this.visibleNews = const [],
     this.portfolioNewsCount = 0,
     this.onlyPortfolio = false,
@@ -83,7 +109,15 @@ final class NewsFocusState extends Equatable {
 
   final NewsFocusStatus status;
   final List<String> portfolioTickers;
+
+  /// O feed sem filtro. A frase de abertura e o resumo do dia partem dele, e por
+  /// isso não mudam com os filtros.
   final List<NewsItemEntity> allNews;
+
+  /// A resposta da API com [relevantOnly] e [eventTypes].
+  final List<NewsItemEntity> filteredNews;
+  final bool relevantOnly;
+  final Set<NewsEventType> eventTypes;
   final List<NewsItemEntity> visibleNews;
 
   /// Quantas de [allNews] citam um ativo da carteira, com ou sem filtro.
@@ -100,11 +134,19 @@ final class NewsFocusState extends Equatable {
   final bool calendarFailed, calendarPending;
   final String? errorMessage;
 
+  bool get filtering => relevantOnly || eventTypes.isNotEmpty;
+
+  /// A resposta que a lista mostra, antes de "Somente minha carteira".
+  List<NewsItemEntity> get feed => filtering ? filteredNews : allNews;
+
   @override
   List<Object?> get props => [
     status,
     portfolioTickers,
     allNews,
+    filteredNews,
+    relevantOnly,
+    eventTypes,
     visibleNews,
     portfolioNewsCount,
     onlyPortfolio,
@@ -128,6 +170,18 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
   NewsFocusBloc(this._repository) : super(const NewsFocusState()) {
     on<NewsFocusLoaded>(_load);
     on<NewsSectionRequested>((event, emit) => _request(event.section, emit));
+    on<NewsTickerRequested>((event, emit) async {
+      final ticker = _symbol(event.ticker);
+      if (ticker.isEmpty || ticker == _ticker) return;
+      _ticker = ticker;
+      // Antes da primeira carga, o ativo só fica anotado para ela.
+      if (_started && !_owns(ticker)) await _request(NewsSection.feed, emit);
+    });
+    on<NewsFeedFiltered>((event, emit) async {
+      // A lista do filtro anterior não responde ao novo.
+      emit(_state(filter: event, filtered: const []));
+      await _request(NewsSection.feed, emit);
+    });
     on<NewsPortfolioOnlyToggled>(
       (event, emit) => emit(_state(onlyPortfolio: event.onlyPortfolio)),
     );
@@ -144,10 +198,16 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     for (final section in NewsSection.values) section: LatestMarketRead(),
   };
   bool _started = false;
+  String? _ticker;
+
+  bool _owns(String ticker) =>
+      state.portfolioTickers.any((owned) => _symbol(owned) == ticker);
 
   NewsFocusState _state({
     List<String>? portfolio,
     List<NewsItemEntity>? news,
+    List<NewsItemEntity>? filtered,
+    NewsFeedFiltered? filter,
     List<MarketEventEntity>? events,
     FocusBulletinEntity? bulletin,
     NewsFocusStatus? status,
@@ -162,6 +222,10 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
   }) {
     final tickers = portfolio ?? state.portfolioTickers;
     final articles = news ?? state.allNews;
+    final matched = filtered ?? state.filteredNews;
+    final relevant = filter?.relevantOnly ?? state.relevantOnly;
+    final types = filter?.eventTypes ?? state.eventTypes;
+    final shown = relevant || types.isNotEmpty ? matched : articles;
     final calendar = events ?? state.allEvents;
     final mine = onlyPortfolio ?? state.onlyPortfolio;
     final owned = calendarOnlyPortfolio ?? state.calendarOnlyPortfolio;
@@ -175,7 +239,10 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
       errorMessage: status == null ? state.errorMessage : error,
       allNews: articles,
       onlyPortfolio: mine,
-      visibleNews: mine ? aboutPortfolio : articles,
+      filteredNews: matched,
+      relevantOnly: relevant,
+      eventTypes: types,
+      visibleNews: mine ? _aboutPortfolio(shown, tickers) : shown,
       portfolioNewsCount: aboutPortfolio.length,
       allEvents: calendar,
       calendarOnlyPortfolio: owned,
@@ -210,6 +277,7 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         _state(
           portfolio: symbols,
           news: const [],
+          filtered: const [],
           events: const [],
           status: NewsFocusStatus.loading,
           calendarFailed: false,
@@ -265,15 +333,34 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         }
       case NewsSection.feed:
         emit(_state(status: NewsFocusStatus.loading));
-        final result = await _repository.fetchNews(
-          portfolioTickers: tickers,
-          read: read,
-        );
+        final asked = [
+          if (_ticker case final ticker? when !_owns(ticker)) ticker,
+          ...tickers,
+        ];
+        final filtering = state.filtering;
+        Future<Result<FeedItems<NewsItemEntity>>> fetch(NewsFeedQuery query) =>
+            _repository.fetchNewsFeed(query, read: read);
+        // Com filtro, o feed inteiro só é lido se ainda não estiver aqui. Se ele
+        // falhar, a lista filtrada continua valendo.
+        final whole = !filtering || state.allNews.isEmpty
+            ? fetch(NewsFeedQuery(tickers: asked))
+            : null;
+        final matched = filtering
+            ? fetch(
+                NewsFeedQuery(
+                  tickers: asked,
+                  minImportance: state.relevantOnly ? newsRelevance : null,
+                  eventTypes: state.eventTypes,
+                ),
+              )
+            : null;
+        final news = await whole, filtered = await matched;
         if (!active()) return;
-        final error = result.failureOrNull;
+        final error = (filtered ?? news)?.failureOrNull;
         emit(
           _state(
-            news: result.dataOrNull,
+            news: news?.dataOrNull,
+            filtered: filtered?.dataOrNull,
             status: error == null
                 ? NewsFocusStatus.ready
                 : NewsFocusStatus.failure,

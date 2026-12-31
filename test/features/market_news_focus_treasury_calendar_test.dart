@@ -18,6 +18,7 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widge
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -55,7 +56,11 @@ class _MockLiveMarketRepo extends Mock implements LiveMarketRepository {}
 
 class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
 
+FeedItems<NewsItemEntity> _feed(List<NewsItemEntity> items) =>
+    FeedItems(items, partial: false);
+
 void main() {
+  setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
   test('Boletim apresenta datas e estados das séries sem expor o contrato', () {
     expect(
       formatRateSource({
@@ -95,12 +100,8 @@ void main() {
         'publishedAt': 'inválida',
       }).entity;
       expect(item.publishedAt, isNull);
-      when(
-        () => repo.fetchNews(
-          read: any(named: 'read'),
-          portfolioTickers: any(named: 'portfolioTickers'),
-        ),
-      ).thenAnswer((_) async => Success([item]));
+      when(() => repo.fetchNewsFeed(any(), read: any(named: 'read')))
+          .thenAnswer((_) async => Success(_feed([item])));
       final bloc = NewsFocusBloc(repo);
       bloc.add(const NewsFocusLoaded(portfolioTickers: []));
       final ready = await bloc.stream.firstWhere(
@@ -121,7 +122,7 @@ void main() {
   );
   test('late response cannot bring back cleared portfolio', () async {
     final repo = _MockLiveMarketRepo();
-    final pending = Completer<Result<List<NewsItemEntity>>>();
+    final pending = Completer<Result<FeedItems<NewsItemEntity>>>();
     final started = Completer<void>();
     when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
         .thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
@@ -134,18 +135,16 @@ void main() {
         category: any(named: 'category'),
       ),
     ).thenAnswer((_) async => const Success([]));
-    when(
-      () => repo.fetchNews(
-        read: any(named: 'read'),
-        portfolioTickers: any(named: 'portfolioTickers'),
-      ),
-    ).thenAnswer((call) async {
-      if ((call.namedArguments[#portfolioTickers] as List).isNotEmpty) {
-        started.complete();
-        return pending.future;
-      }
-      return const Success([]);
-    });
+    when(() => repo.fetchNewsFeed(any(), read: any(named: 'read')))
+        .thenAnswer((call) async {
+          if ((call.positionalArguments.first as NewsFeedQuery)
+              .tickers
+              .isNotEmpty) {
+            started.complete();
+            return pending.future;
+          }
+          return Success(_feed([]));
+        });
     final bloc = NewsFocusBloc(repo);
     addTearDown(bloc.close);
     bloc.add(const NewsFocusLoaded(portfolioTickers: ['PETR4']));
@@ -156,9 +155,11 @@ void main() {
     bloc.add(const NewsFocusLoaded(portfolioTickers: []));
     await cleared;
     pending.complete(
-      Success([
-        NewsItemModel.fromJson({'title': 'Anterior'}).entity,
-      ]),
+      Success(
+        _feed([
+          NewsItemModel.fromJson({'title': 'Anterior'}).entity,
+        ]),
+      ),
     );
     await Future<void>.delayed(Duration.zero);
     expect(bloc.state.allNews, isEmpty);
@@ -273,14 +274,10 @@ void main() {
               source: 'rss',
             );
             final repo = _MockLiveMarketRepo();
-            var news = Completer<Result<List<NewsItemEntity>>>();
+            var news = Completer<Result<FeedItems<NewsItemEntity>>>();
             var events = Completer<Result<List<MarketEventEntity>>>();
-            when(
-              () => repo.fetchNews(
-                read: any(named: 'read'),
-                portfolioTickers: any(named: 'portfolioTickers'),
-              ),
-            ).thenAnswer((_) => news.future);
+            when(() => repo.fetchNewsFeed(any(), read: any(named: 'read')))
+                .thenAnswer((_) => news.future);
             when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
                 .thenAnswer(
                   (_) async => const Success(
@@ -340,7 +337,7 @@ void main() {
               news.complete(
                 failed && !calendar
                     ? const Err(NetworkFailure())
-                    : Success([if (!empty) headline]),
+                    : Success(_feed([if (!empty) headline])),
               );
               await tester.pump();
               await tester.pump(const Duration(milliseconds: 100));
@@ -1018,18 +1015,14 @@ void main() {
         source: 'rss',
       );
       final repo = _MockLiveMarketRepo();
-      final firstNews = Completer<Result<List<NewsItemEntity>>>();
-      final refreshNews = Completer<Result<List<NewsItemEntity>>>();
+      final firstNews = Completer<Result<FeedItems<NewsItemEntity>>>();
+      final refreshNews = Completer<Result<FeedItems<NewsItemEntity>>>();
       var newsCalls = 0;
-      when(
-        () => repo.fetchNews(
-          read: any(named: 'read'),
-          portfolioTickers: any(named: 'portfolioTickers'),
-        ),
-      ).thenAnswer((_) {
-        newsCalls += 1;
-        return newsCalls == 1 ? firstNews.future : refreshNews.future;
-      });
+      when(() => repo.fetchNewsFeed(any(), read: any(named: 'read')))
+          .thenAnswer((_) {
+            newsCalls += 1;
+            return newsCalls == 1 ? firstNews.future : refreshNews.future;
+          });
       when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
           .thenAnswer(
             (_) async => const Success(
@@ -1053,7 +1046,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('Manchete preservada'), findsNothing);
 
-      firstNews.complete(Success([headline]));
+      firstNews.complete(Success(_feed([headline])));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       expect(find.text('Manchete preservada'), findsOneWidget);
@@ -1063,7 +1056,7 @@ void main() {
       expect(find.text('Manchete preservada'), findsOneWidget);
       expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
 
-      refreshNews.complete(Success([headline]));
+      refreshNews.complete(Success(_feed([headline])));
       await tester.pump();
       await tester.pumpWidget(const SizedBox.shrink());
     },

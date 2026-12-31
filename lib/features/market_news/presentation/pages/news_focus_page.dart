@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -18,6 +19,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/calendar_event_labels.dart';
@@ -27,6 +29,8 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/ma
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_lead.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_split.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/news/news_labels.dart';
+import 'package:comprei_no_topo_app/shared/news/news_views.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/calendar_categories.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
@@ -65,8 +69,11 @@ class NewsFocusPage extends StatelessWidget {
                 .assets
                 .map((a) => a.ticker)
                 .toList(growable: false);
-            return ScreenFactory.newsFocusBloc()
-              ..add(NewsFocusLoaded(portfolioTickers: tickers));
+            final bloc = ScreenFactory.newsFocusBloc();
+            if (initialTicker case final ticker?) {
+              bloc.add(NewsTickerRequested(ticker));
+            }
+            return bloc..add(NewsFocusLoaded(portfolioTickers: tickers));
           },
         ),
         BlocProvider<MarketSeriesBloc>(
@@ -147,7 +154,12 @@ class _NewsFocusViewState extends State<NewsFocusView> {
     if (oldWidget.initialSection != widget.initialSection) {
       _activate(widget.initialSection);
     }
-    if (oldWidget.initialTicker != widget.initialTicker) _searchTicker();
+    if (oldWidget.initialTicker != widget.initialTicker) {
+      _searchTicker();
+      if (widget.initialTicker case final ticker?) {
+        context.read<NewsFocusBloc>().add(NewsTickerRequested(ticker));
+      }
+    }
   }
 
   void _activate(PanoramaSection section) {
@@ -356,7 +368,6 @@ void _details(
   List<(String, String)> rows, {
   String? note,
   String? ticker,
-  String? link,
 }) {
   showCntRightDrawer<void>(
     context: context,
@@ -392,13 +403,6 @@ void _details(
                 Navigator.pop(sheet);
                 _openInMarket(context, ticker);
               },
-            ),
-          if (link != null)
-            CntButton(
-              label: 'Ler na fonte',
-              trailingIcon: CntIcons.openElsewhere,
-              expand: true,
-              onPressed: () => openExternalArticle(sheet, link),
             ),
         ],
       ),

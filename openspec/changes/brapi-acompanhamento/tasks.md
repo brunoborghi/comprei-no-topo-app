@@ -14,9 +14,9 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 1. Onda 1 · Notícias (em paralelo com 2 a 4)
 
-- [ ] 1.1 Testes: item completo, item de reserva, filtros, painel de fontes, item gerado.
-- [ ] 1.2 Lista, painel e a seção do Raio-X.
-- [ ] 1.3 Widgetbook e aceite comum.
+- [x] 1.1 Testes: item completo, item de reserva, filtros, painel de fontes, item gerado.
+- [x] 1.2 Lista, painel e a seção do Raio-X.
+- [x] 1.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Agenda e controle
 
