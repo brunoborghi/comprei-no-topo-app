@@ -236,6 +236,8 @@ class CntColors extends ThemeExtension<CntColors> {
     'ipca': classes['Tesouro']!,
     'ibov': classes['Cripto']!,
     'ifix': classes['ETFs']!,
+    'idiv': classes['Renda Fixa']!,
+    'smll': classes['BDRs']!,
     'sp500': classes['Stocks EUA']!,
   };
 

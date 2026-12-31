@@ -1083,6 +1083,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       classSummaries: List.unmodifiable(classSummaries),
       monthlyProfitability: List.unmodifiable(monthlyProfitability),
       dividendsSummary: dividendsSummary,
+      sourceNotices: decodeSourceNotices(data['sourceNotices']),
     );
   }
 

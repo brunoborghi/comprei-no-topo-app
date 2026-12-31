@@ -442,9 +442,10 @@ class _Series implements MarketIntelligenceRepository {
       bonds: _bonds,
     ),
     empty: const TreasurySnapshotEntity(
-      source: 'tesouro_transparente',
+      source: 'unavailable',
       updatedAt: _readAt,
       bonds: [],
+      reason: 'source_unavailable',
     ),
   );
 

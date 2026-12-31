@@ -4,6 +4,12 @@ String _sourceTime(String source, String time) => source == 'reference'
     ? 'Dados ilustrativos · série de referência, sem cotação atual'
     : '${formatMarketSourceLabel(source)} · ${DateTime.tryParse(time) == null ? 'Atualização não informada' : CntFormat.dateTimeBr(time)}';
 
+String _noBonds(String? reason) => switch (reason) {
+  'source_unavailable' => 'As fontes do Tesouro Direto não responderam. Tente de novo em alguns minutos.',
+  'source_disabled' => 'A coleta do Tesouro Direto está desligada no momento.',
+  _ => 'A fonte não trouxe títulos do Tesouro Direto.',
+};
+
 enum TreasuryFlowSection { treasury, flow }
 
 String _flowSubtitle(InvestorFlowEntity flow) {
@@ -190,9 +196,14 @@ class _TreasuryAndInvestorFlowTabState
                             CntEmptyState(
                               kind: CntEmptyKind.unavailable,
                               title: 'Sem títulos agora',
-                              message: 'A fonte não trouxe títulos do Tesouro Direto.',
-                              actionLabel: 'Tentar de novo',
-                              onAction: retry,
+                              message: _noBonds(treasury?.reason),
+                              // Desligada, repetir a consulta não traz títulos.
+                              actionLabel: treasury?.reason == 'source_disabled'
+                                  ? null
+                                  : 'Tentar de novo',
+                              onAction: treasury?.reason == 'source_disabled'
+                                  ? null
+                                  : retry,
                             )
                           else if (filteredBonds.isEmpty)
                             CntEmptyState(
@@ -219,9 +230,7 @@ class _TreasuryAndInvestorFlowTabState
                                         maturity: const Text('Vencimento'),
                                         minimum: const Text('Mínimo'),
                                         price: const Text('Preço unitário'),
-                                        action: treasury.source == 'reference'
-                                            ? null
-                                            : const SizedBox.shrink(),
+                                        action: const SizedBox.shrink(),
                                       ),
                                     )
                                   : null,
@@ -229,7 +238,6 @@ class _TreasuryAndInvestorFlowTabState
                                 bond: bond,
                                 useTable: useTable,
                                 divider: i < filteredBonds.length - 1,
-                                illustrative: treasury.source == 'reference',
                               ),
                             ),
                         ],
@@ -417,10 +425,9 @@ class _BondColumns extends StatelessWidget {
     required this.maturity,
     required this.minimum,
     required this.price,
-    this.action,
+    required this.action,
   });
-  final Widget title, rate, maturity, minimum, price;
-  final Widget? action;
+  final Widget title, rate, maturity, minimum, price, action;
   static const _actionWidth = 136.0;
 
   @override
@@ -433,11 +440,10 @@ class _BondColumns extends StatelessWidget {
           flex: 2,
           child: Align(alignment: Alignment.centerRight, child: cell),
         ),
-      if (action != null)
-        SizedBox(
-          width: MediaQuery.textScalerOf(context).scale(_actionWidth),
-          child: action,
-        ),
+      SizedBox(
+        width: MediaQuery.textScalerOf(context).scale(_actionWidth),
+        child: action,
+      ),
     ],
   );
 }
@@ -445,12 +451,10 @@ class _BondColumns extends StatelessWidget {
 class _TreasuryBondRow extends StatelessWidget {
   const _TreasuryBondRow({
     required this.bond,
-    required this.illustrative,
     required this.useTable,
     required this.divider,
   });
   final bool useTable, divider;
-  final bool illustrative;
 
   final TreasuryBondEntity bond;
 
@@ -475,14 +479,6 @@ class _TreasuryBondRow extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (illustrative)
-              Padding(
-                padding: const EdgeInsets.only(bottom: CntSpace.x2),
-                child: Text(
-                  'Dados ilustrativos · série de referência',
-                  style: t.caption.copyWith(color: c.textSecondary),
-                ),
-              ),
             CntKeyValueList(
               children: [
                 for (final (name, value) in [
@@ -537,17 +533,15 @@ class _TreasuryBondRow extends StatelessWidget {
       textAlign: TextAlign.end,
       style: useTable ? t.bodyStrong : t.kpiSm,
     );
-    final action = illustrative
-        ? null
-        : CntButton.ghost(
-            label: 'Registrar compra',
-            size: CntControlSize.sm,
-            onPressed: () => MarketActions.of(context).compose(
-              context,
-              initialTicker: bond.id.toUpperCase(),
-              initialAssetClass: AssetClass.tesouro,
-            ),
-          );
+    final action = CntButton.ghost(
+      label: 'Registrar compra',
+      size: CntControlSize.sm,
+      onPressed: () => MarketActions.of(context).compose(
+        context,
+        initialTicker: bond.id.toUpperCase(),
+        initialAssetClass: AssetClass.tesouro,
+      ),
+    );
     final maturity = CntFormat.dateBr(bond.maturityDate);
     final minimum = AppFormatters.brl(bond.minInvestmentBrl);
     final price = AppFormatters.brl(bond.unitPriceBrl);
@@ -581,7 +575,7 @@ class _TreasuryBondRow extends StatelessWidget {
               ),
               trailing: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                children: [rate, ?action],
+                children: [rate, action],
               ),
             ),
     );

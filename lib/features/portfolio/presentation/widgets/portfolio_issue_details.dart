@@ -20,6 +20,7 @@ extension IssueSummary on IssueKind {
     IssueKind.paymentReview => CntFormat.plural(count, 'provento', 'proventos'),
     IssueKind.pricesHistory ||
     IssueKind.payments => CntFormat.plural(count, 'mês', 'meses'),
+    IssueKind.sourceDivergence => CntFormat.plural(count, 'ativo', 'ativos'),
     IssueKind.cdi => CntFormat.plural(count, 'data', 'datas'),
     IssueKind.price ||
     IssueKind.review ||

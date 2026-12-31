@@ -216,6 +216,28 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
   ];
 }
 
+/// Aviso da API sobre os proventos de um ativo. Não muda nenhum valor.
+final class SourceNotice extends Equatable {
+  const SourceNotice({
+    required this.ticker,
+    required this.reason,
+    required this.count,
+    required this.lastExDate,
+  });
+
+  final String ticker;
+  final String reason;
+
+  /// Proventos divergentes.
+  final int count;
+
+  /// Data-ex do mais recente, `YYYY-MM-DD`.
+  final String lastExDate;
+
+  @override
+  List<Object?> get props => [ticker, reason, count, lastExDate];
+}
+
 /// Full reactive snapshot of a user's portfolio state.
 final class PortfolioSnapshot extends Equatable {
   final String? resetPreview;
@@ -267,6 +289,7 @@ final class PortfolioSnapshot extends Equatable {
     this.classSummaries = const [],
     this.monthlyProfitability = const [],
     this.dividendsSummary,
+    this.sourceNotices = const [],
   });
 
   static const Map<AssetClass, double> defaultClassTargets = {
@@ -298,6 +321,7 @@ final class PortfolioSnapshot extends Equatable {
   final List<AssetClassPerformanceSummaryEntity> classSummaries;
   final List<MonthlyProfitabilityPointEntity> monthlyProfitability;
   final DividendsConsolidatedSummaryEntity? dividendsSummary;
+  final List<SourceNotice> sourceNotices;
 
   PortfolioSnapshot copyWith({
     ReturnReport? returnReport,
@@ -341,6 +365,7 @@ final class PortfolioSnapshot extends Equatable {
       classSummaries: classSummaries ?? this.classSummaries,
       monthlyProfitability: monthlyProfitability ?? this.monthlyProfitability,
       dividendsSummary: dividendsSummary ?? this.dividendsSummary,
+      sourceNotices: sourceNotices,
     );
   }
 
@@ -371,6 +396,7 @@ final class PortfolioSnapshot extends Equatable {
     classSummaries,
     monthlyProfitability,
     dividendsSummary,
+    sourceNotices,
   ];
 }
 

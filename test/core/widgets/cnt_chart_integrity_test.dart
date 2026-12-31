@@ -17,19 +17,19 @@ void main() {
     ),
   );
 
-  test('Cinco índices têm cor própria e os demais usam o texto de apoio', () {
+  test('Sete índices têm cor própria e os demais usam o texto de apoio', () {
     for (final theme in [
       CntColors.dark,
       CntColors.light,
       CntColors.darkHighContrast,
       CntColors.lightHighContrast,
     ]) {
-      final colored = BenchmarkSeriesKey.values.take(5);
+      final colored = BenchmarkSeriesKey.values.take(7);
       expect({
         theme.primary,
         for (final key in colored) key.colorFor(theme),
-      }, hasLength(6));
-      for (final key in BenchmarkSeriesKey.values.skip(5)) {
+      }, hasLength(8));
+      for (final key in BenchmarkSeriesKey.values.skip(7)) {
         expect(key.colorFor(theme), theme.textSecondary);
       }
     }
@@ -38,7 +38,7 @@ void main() {
   testWidgets('Índices sem cor própria se distinguem pelo traço', (
     tester,
   ) async {
-    final muted = BenchmarkSeriesKey.values.skip(5).toSet();
+    final muted = BenchmarkSeriesKey.values.skip(7).toSet();
     await tester.pumpWidget(
       canvas(
         CntBenchmarkReturnChart(

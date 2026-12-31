@@ -4,7 +4,9 @@ Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entrega
 
 O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contrato HTTP. O índice diário `ledgerDaysV1` e a [conversão reversível](../../docs/e06-leituras.md#adoção-e-reversão-por-titular) são internos à API. A coleção `transactions` mantém os mesmos campos lógicos para o aplicativo. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
 
-A captura atual classifica 114 rotas e é a da API `afac825`, com SHA-256 `3b3466c89c1bd15b14d725a2f334c95c908c273f15ca44c74fb7dfb03e9b9657`.
+A captura atual classifica 115 rotas e é a da API `d0383d5` (Onda 2 de `brapi-fonte-principal`), com SHA-256 `bddccef2b674f23f9375765350db0d5a2f5887b4c22d640520f8a09f7efe5d04`.
+
+`GET /api/v1/admin/market/closes/compare` é da mudança `brapi-fonte-principal` e não tem cliente no app. A mesma captura traz `sourceNotices` na carteira, `identity` na comparação de fundamentos e `checks` nos indicadores. O corpo de `/api/market/treasury` (com `reason` e os valores de `source`), `divergences` no diagnóstico de proventos, os valores de `reason` em `sourceNotices` e `divergences`, os dez índices de `/benchmarks` e os valores novos de `issues` e `source` dos indicadores vêm do código da API e estão só no `openapi.yaml`, porque a captura não os mostra.
 
 Oito rotas são da mudança `recargas-e-configuracao`: a configuração do cliente (`GET /api/v1/config`, em `settings_api.dart`) e as sete da administração (`/api/v1/admin/config`, `/config/history`, `/usage/brapi`, `/usage/ai` e `/access`, em `admin_api.dart`). As da administração alimentam as abas de `/admin`. `If-None-Match`, a `ETag`, o `304` e os códigos aceitos em `409` e `422` vêm do código da API e estão só no `openapi.yaml`.
 

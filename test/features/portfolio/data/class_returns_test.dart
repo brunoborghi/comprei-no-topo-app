@@ -101,6 +101,21 @@ void main() {
     );
   });
 
+  test('divergência de fonte tem versão seca e descontraída', () {
+    expect(
+      returnReasonLabel('source_divergence'),
+      'Histórico diferente do publicado pela fonte',
+    );
+    final dry = sourceDivergenceText();
+    final playful = sourceDivergenceText(playful: true);
+    expect(playful, isNot(dry));
+    for (final text in [dry, playful]) {
+      expect(text, contains('conferido'));
+      // Sem número: vale também com os valores ocultos.
+      expect(text, isNot(contains(RegExp(r'\d|R\$'))));
+    }
+  });
+
   test('estimativas novas têm texto próprio', () {
     const fallback = 'Outros dados do cálculo';
     for (final code in [

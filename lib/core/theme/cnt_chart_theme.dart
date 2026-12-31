@@ -158,6 +158,8 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
     'ipca': [1, 3],
     'ibov': [10, 4],
     'ifix': [4, 2],
+    'idiv': [5, 2, 1, 2],
+    'smll': [12, 2],
     'sp500': [2, 3],
     'nasdaq': [3, 3],
     'dow': [8, 3, 2, 3],

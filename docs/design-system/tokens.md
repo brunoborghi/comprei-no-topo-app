@@ -184,6 +184,8 @@ Em barras empilhadas e na rosca, a ordem de empilhamento é a da tabela e existe
 | IPCA | `#F8C829` | `#AB8704` | 1-3 |
 | IBOV | `#FC9252` | `#B24B02` | 10-4 |
 | IFIX | `#D789C6` | `#9D268C` | 4-2 |
+| IDIV | `#B2D18C` | `#5E7F50` | 5-2-1-2 |
+| SMLL | `#6EE4FF` | `#487C8E` | 12-2 |
 | S&P 500 | `#93BEF5` | `#3069B2` | 2-3 |
 | Nasdaq | `textSecondary` | `textSecondary` | 3-3 |
 | Dow Jones | `textSecondary` | `textSecondary` | 8-3-2-3 |

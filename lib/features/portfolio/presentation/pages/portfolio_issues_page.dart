@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
@@ -337,7 +339,14 @@ Widget _update(BuildContext context, IssueKind kind, List<IssueDetail> items) {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
-        CntReadingWidth(child: Text(kind.effect, style: t.body)),
+        CntReadingWidth(
+          child: Text(
+            kind == IssueKind.sourceDivergence
+                ? sourceDivergenceText(playful: CntVoice.of(context).playful)
+                : kind.effect,
+            style: t.body,
+          ),
+        ),
         CntReadingWidth(
           child: Text(
             kind.step,

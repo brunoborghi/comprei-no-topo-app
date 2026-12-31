@@ -41,6 +41,14 @@ class _CatalogIssuesState extends State<CatalogIssues> {
 }
 
 PortfolioSnapshot _snapshot({required bool review}) => PortfolioSnapshot(
+  sourceNotices: const [
+    SourceNotice(
+      ticker: 'ABCD3',
+      reason: 'source_divergence',
+      count: 2,
+      lastExDate: '2026-11-23',
+    ),
+  ],
   returnReport: ReturnReport(
     revision: 'catalogo',
     through: '2026-12-23',
