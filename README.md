@@ -38,6 +38,17 @@ flutter test
   - Adicione a URL final do Render (ex.: `https://comprei-no-topo.onrender.com`) na Variable `CORS_ALLOWED_ORIGINS` do repositório `comprei-no-topo-api`.
   - Adicione o domínio do Render em **Firebase Console (`manifest-camera-vlhpf`) → Authentication → Settings → Authorized domains**.
 
+#### Domínio do login na Web
+A janela do Google mostra o `authDomain` da configuração `web` em `lib/firebase_options.dart`: `auth.compreinotopo.borghi.dev.br`, domínio personalizado do Firebase Hosting de `manifest-camera-vlhpf`.
+
+O `flutterfire configure` regrava esse arquivo com `manifest-camera-vlhpf.firebaseapp.com`. Depois de gerar, refaça a troca. O teste `test/core/config/firebase_auth_domain_test.dart` falha enquanto ela não for feita.
+
+O login depende de quatro itens fora do código:
+- domínio conectado no Firebase Hosting, com `https://auth.compreinotopo.borghi.dev.br/__/auth/handler` respondendo;
+- domínio na lista **Authorized domains** do Firebase Auth;
+- `https://auth.compreinotopo.borghi.dev.br/__/auth/handler` nos URIs de redirecionamento do cliente OAuth da Web;
+- `https://auth.compreinotopo.borghi.dev.br` nas origens JavaScript do mesmo cliente.
+
 ### 2. Android APK Release (`.github/workflows/build-android-apk.yml`)
 - **Gatilhos**: `push` de tags `v*` (ex.: `git tag v1.0.0 && git push origin v1.0.0`) ou disparo manual (`workflow_dispatch`, com opção `publish_release`).
 - **Entrega**: disponibiliza `comprei-no-topo-<versão>.apk` como **Actions Artifact** e anexado à **GitHub Release** para download direto no celular.

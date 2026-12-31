@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
     appId: '1:652103854523:web:c59a1a0ace3550015dbc9e',
     messagingSenderId: '652103854523',
     projectId: 'manifest-camera-vlhpf',
-    authDomain: 'manifest-camera-vlhpf.firebaseapp.com',
+    authDomain: 'auth.compreinotopo.borghi.dev.br',
     storageBucket: 'manifest-camera-vlhpf.firebasestorage.app',
   );
 
