@@ -20,9 +20,9 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 2. Onda 2 · Agenda e controle
 
-- [ ] 2.1 Testes: data estimada, remarcada, subscrição; administradores e acionistas com e sem dado.
-- [ ] 2.2 Calendário, cabeçalho do Raio-X e a seção Controle.
-- [ ] 2.3 Widgetbook e aceite comum.
+- [x] 2.1 Testes: data estimada, remarcada, subscrição; administradores e acionistas com e sem dado.
+- [x] 2.2 Calendário, cabeçalho do Raio-X e a seção Controle.
+- [x] 2.3 Widgetbook e aceite comum.
 
 ## 3. Onda 3 · Alertas e avisos
 

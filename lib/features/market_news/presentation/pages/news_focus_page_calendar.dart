@@ -10,9 +10,7 @@ List<MarketEventEntity> _matchingEvents(NewsFocusState state, String query) {
             _eventDate(e.date).contains(q) ||
             e.title.toLowerCase().contains(q) ||
             e.category.toLowerCase().contains(q) ||
-            calendarCategoryLabel(e.category)
-                .toLowerCase()
-                .contains(q) ||
+            calendarCategoryLabel(e.category).toLowerCase().contains(q) ||
             (e.ticker ?? '').toLowerCase().contains(q),
       )
       .toList();
@@ -112,22 +110,40 @@ extension _Calendar on _NewsFocusViewState {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, e, i) {
+                final (:title, :before) = rescheduledTitle(
+                  _calendarTitle(e.title),
+                );
                 return CntDataRow(
                   inset: CntSpace.x3,
                   arrow: false,
                   divider: i < events.length - 1,
                   onTap: () => _details(
                     context,
-                    _calendarTitle(e.title),
+                    title,
                     [
                       ('Data', _eventDate(e.date)),
+                      if (before != null) ('Data anterior', before),
                       ('Tipo', calendarCategoryLabel(e.category)),
+                      if (fiscalPeriodLabel(e.fiscalPeriod) case final period?)
+                        ('Período', period),
                       if (e.source != null)
                         ('Fonte', formatMarketSourceLabel(e.source!)),
-                      if (e.confirmation != null)
-                        ('Confirmação', calendarConfirmation(e.confirmation!)),
+                      if (eventSituation(e) case final situation
+                          when situation.isNotEmpty)
+                        ('Situação', situation.join(' · ')),
+                      if (e.callDate != null)
+                        ('Teleconferência', _eventDate(e.callDate!)),
+                      if (e.tradingStart != null)
+                        ('Início da negociação', _eventDate(e.tradingStart!)),
+                      if (e.tradingEnd != null)
+                        ('Fim da negociação', _eventDate(e.tradingEnd!)),
+                      if (e.priceUnit != null)
+                        ('Preço por unidade', CntFormat.brl(e.priceUnit!)),
                       if (e.recordDate != null)
-                        ('Direito', _eventDate(e.recordDate!)),
+                        (
+                          e.category == 'Subscrições' ? 'Data-com' : 'Direito',
+                          _eventDate(e.recordDate!),
+                        ),
                       if (e.exDate != null) ('Data ex', _eventDate(e.exDate!)),
                       if (e.paymentDate != null)
                         ('Pagamento', _eventDate(e.paymentDate!)),
@@ -139,7 +155,10 @@ extension _Calendar on _NewsFocusViewState {
                       'Copom' => 'Reunião de política monetária do Banco Central do Brasil.',
                       'Fed' =>
                         'Agenda de política monetária dos Estados Unidos.',
+                      'Balanços' when e.status == EarningsStatus.published =>
+                        'Resultado já divulgado pela empresa.',
                       'Balanços' => 'Previsão de divulgação de resultados. A empresa pode alterar a data.',
+                      'Subscrições' => 'Período em que o direito de subscrição é negociado na bolsa. O prazo para exercer o direito pode ser outro: confira o aviso da empresa.',
                       _ => 'Consulte a fonte oficial para confirmar a programação.',
                     },
                     ticker: e.ticker,
@@ -153,18 +172,25 @@ extension _Calendar on _NewsFocusViewState {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: CntSpace.x0_5,
                           children: [
-                            Text(_calendarTitle(e.title), style: t.bodyStrong),
-                            Text(
-                              [
-                                if (_parseDate(e.date) == null)
-                                  'Data a confirmar',
-                                if (e.ticker?.isNotEmpty == true)
-                                  CntFormat.friendlyTicker(e.ticker!),
-                                calendarCategoryLabel(e.category),
-                                if (e.confirmation != null)
-                                  calendarConfirmation(e.confirmation!),
-                              ].join(' · '),
-                              style: t.caption.copyWith(color: c.textSecondary),
+                            Text(title, style: t.bodyStrong),
+                            CntReadingWidth(
+                              child: Text(
+                                [
+                                  if (_parseDate(e.date) == null)
+                                    'Data a confirmar',
+                                  if (e.ticker?.isNotEmpty == true)
+                                    CntFormat.friendlyTicker(e.ticker!),
+                                  calendarCategoryLabel(e.category),
+                                  ...eventSituation(e),
+                                  if (before != null) 'Antes em $before',
+                                  ?_tradingPeriod(e),
+                                  if (e.priceUnit != null)
+                                    CntFormat.brl(e.priceUnit!),
+                                ].join(' · '),
+                                style: t.caption.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -243,6 +269,18 @@ DateTime? _parseDate(String input) {
 String _eventDate(String input) => _parseDate(input) == null
     ? 'Data a confirmar'
     : CntFormat.dateBr(input.trim());
+
+/// O período de negociação de um direito de subscrição, com o que a fonte tiver.
+String? _tradingPeriod(MarketEventEntity e) => switch ((
+  e.tradingStart,
+  e.tradingEnd,
+)) {
+  (final start?, final end?) =>
+    'Negociação do direito de ${_eventDate(start)} a ${_eventDate(end)}',
+  (final start?, null) => 'Negociação do direito desde ${_eventDate(start)}',
+  (null, final end?) => 'Negociação do direito até ${_eventDate(end)}',
+  _ => null,
+};
 
 String _calendarTitle(String title) {
   return title.replaceAll(
