@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_reposito
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
@@ -12,7 +13,10 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/screener_stub.dart';
 
 class Financials extends Fake implements MarketIntelligenceRepository {
   bool deferred = false;
@@ -79,6 +83,10 @@ class Market extends Fake implements MarketQuotesRepository {
   }
 }
 
+/// Todas as classes: a lista que vem do catálogo.
+CatalogRequested _search(String query) =>
+    CatalogRequested(criteria: ExploreCriteria(assetClass: null, query: query));
+
 void main() {
   final now = DateTime.utc(2026, 12, 18);
 
@@ -142,13 +150,19 @@ void main() {
 
   late Market market;
   late Financials financials;
+  late ScreenerStub api;
   late ExploreCatalogBloc catalog;
   late ExploreComparisonBloc comparison;
   setUp(() async {
     market = Market();
     financials = Financials();
     final profiles = LoadExploreProfiles(market);
-    catalog = ExploreCatalogBloc(QueryExploreCatalog(market), profiles);
+    api = ScreenerStub(screenerPage);
+    catalog = ExploreCatalogBloc(
+      QueryExploreCatalog(market),
+      SearchScreener(api),
+      profiles,
+    )..add(const PoolRequested());
     comparison = ExploreComparisonBloc(CompareSecurities(profiles, financials));
     addTearDown(comparison.close);
     addTearDown(catalog.close);
@@ -160,33 +174,28 @@ void main() {
     comparison.add(ComparisonCatalogChanged(catalog.state.allCatalogItems));
     await pumpEventQueue();
   });
-  test('perfil da busca anterior não substitui o da busca atual para o mesmo ticker', () async {
-    catalog.add(VisibleProfilesRequested([catalog.state.filteredItems.first]));
+  test('perfil pedido antes não substitui o do catálogo atual', () async {
+    catalog.add(ProfilesRequested(const ['PETR4']));
     await pumpEventQueue();
-    catalog.add(const CatalogRequested(query: 'Petro'));
+    catalog.add(const PoolRequested(reload: true));
     await pumpEventQueue();
     market.pages.last.answer.complete(Success(pageOf([item('PETR4')])));
     await pumpEventQueue();
-    catalog.add(VisibleProfilesRequested([catalog.state.filteredItems.first]));
+    catalog.add(ProfilesRequested(const ['PETR4']));
     await pumpEventQueue();
     market.profiles[1].answer.complete(Success(profile('PETR4', 22)));
     await pumpEventQueue();
     market.profiles[0].answer.complete(Success(profile('PETR4', 9)));
     await pumpEventQueue();
-    expect(catalog.state.filteredItems.single.roePct, 22);
+    expect(catalog.state.allCatalogItems.first.roePct, 22);
   });
-  test(
-    'perfil devolvido com outro ticker não altera outra linha visível',
-    () async {
-      catalog.add(
-        VisibleProfilesRequested([catalog.state.filteredItems.first]),
-      );
-      await pumpEventQueue();
-      market.profiles.single.answer.complete(Success(profile('VALE3', 77)));
-      await pumpEventQueue();
-      expect(catalog.state.filteredItems.last.roePct, 0);
-    },
-  );
+  test('perfil devolvido com outro ticker não altera outro ativo', () async {
+    catalog.add(ProfilesRequested(const ['PETR4']));
+    await pumpEventQueue();
+    market.profiles.single.answer.complete(Success(profile('VALE3', 77)));
+    await pumpEventQueue();
+    expect(catalog.state.allCatalogItems.map((s) => s.roePct), [0, 0]);
+  });
   test(
     'retirar o ativo impede que a comparação atrasada escreva no catálogo',
     () async {
@@ -197,7 +206,7 @@ void main() {
       market.profiles.single.answer.complete(Success(profile('PETR4', 55)));
       await pumpEventQueue();
       expect(comparison.state.compareSecurities, isEmpty);
-      expect(catalog.state.filteredItems.first.roePct, 0);
+      expect(catalog.state.allCatalogItems.first.roePct, 0);
     },
   );
   test(
@@ -219,42 +228,43 @@ void main() {
     },
   );
   test('troca de busca cancela a página anterior sem interromper FIIs e comparação', () async {
+    final funds = Completer<ScreenerResult>();
+    api.answer = (_) => funds.future;
     catalog
-      ..add(const CatalogRequested(query: 'antiga'))
-      ..add(const FundsRequested(search: 'fundos'));
+      ..add(_search('antiga'))
+      ..add(const CatalogRequested(funds: true));
     comparison.add(const ComparisonToggled('PETR4'));
     await pumpEventQueue();
-    catalog
-      ..add(const CatalogRequested(query: 'nova'))
-      ..add(const CatalogRequested(minRoe: 15));
-    await pumpEventQueue();
-    expect(market.pages.length, 4);
+    catalog.add(_search('nova'));
+    await Future<void>.delayed(const Duration(milliseconds: 440));
+    expect(market.pages.length, 3);
     expect(market.pageReads[1].cancelled, isTrue);
-    expect(market.pageReads[2].cancelled, isFalse);
+    expect(api.reads.single!.cancelled, isFalse);
     expect(market.profileReads.single.cancelled, isFalse);
-    market.pages[3].answer.complete(Success(pageOf([item('NOVA3')])));
-    market.pages[2].answer.complete(Success(pageOf([item('ALFA11')])));
+    market.pages[2].answer.complete(Success(pageOf([item('NOVA3')])));
+    funds.complete(
+      screenerPage(api.asked.single, items: [screenerRow('ALFA11')]),
+    );
     market.profiles.single.answer.complete(Success(profile('PETR4', 21)));
     await pumpEventQueue();
     market.pages[1].answer.complete(
       Success(pageOf([item('OLD3')], status: 'continue', next: 'old')),
     );
     await pumpEventQueue();
-    expect(catalog.state.filteredItems.single.ticker, 'NOVA3');
-    expect(catalog.state.minRoe, 15);
-    expect(catalog.state.catalogStatus, isEmpty);
+    expect(catalog.state.search.items.single.ticker, 'NOVA3');
+    expect(catalog.state.search.hasMore, isFalse);
     expect(
       catalog.state.allCatalogItems.map((s) => s.ticker),
       isNot(contains('OLD3')),
     );
-    expect(catalog.state.fiiItems.single.ticker, 'ALFA11');
+    expect(catalog.state.funds.items.single.ticker, 'ALFA11');
     expect(comparison.state.compareSecurities.single.roePct, 21);
   });
   for (final status in ['expired', 'continue']) {
     test(
       'cursor $status não duplica a página nem contamina a próxima consulta',
       () async {
-        catalog.add(const CatalogRequested(query: 'nova'));
+        catalog.add(_search('nova'));
         await pumpEventQueue();
         market.pages.last.answer.complete(
           Success(pageOf([item('AAA3')], status: 'continue', next: 'c2')),
@@ -271,10 +281,11 @@ void main() {
           Success(pageOf([item('DESC3')], status: status, next: 'c2')),
         );
         await pumpEventQueue();
-        expect(catalog.state.filteredItems.single.ticker, 'AAA3');
+        expect(catalog.state.search.items.single.ticker, 'AAA3');
+        expect(catalog.state.search.failed, isTrue);
         expect(
-          catalog.state.catalogStatus,
-          status == 'expired' ? 'expired' : 'interrupted',
+          catalog.state.search.gap,
+          status == 'expired' ? ExploreGap.expired : ExploreGap.none,
         );
         catalog
           ..add(const CatalogRequested(append: true))
@@ -288,8 +299,8 @@ void main() {
           Success(pageOf([item('REC3')], status: 'end')),
         );
         await pumpEventQueue();
-        expect(catalog.state.filteredItems.single.ticker, 'REC3');
-        expect(catalog.state.errorMessage, isNull);
+        expect(catalog.state.search.items.single.ticker, 'REC3');
+        expect(catalog.state.search.status, ExploreStatus.ready);
       },
     );
   }
@@ -345,7 +356,7 @@ void main() {
     }
     expect(comparison.state.ratios['PETR4']?.roePct, 21);
     expect(comparison.state.compareSecurities.single.roePct, 11);
-    expect(catalog.state.filteredItems.first.roePct, 0);
+    expect(catalog.state.allCatalogItems.first.roePct, 0);
     comparison.add(const ComparisonToggled('PETR4'));
     await pumpEventQueue();
     expect(comparison.state.ratios, isEmpty);
@@ -376,7 +387,7 @@ void main() {
     await pumpEventQueue();
     expect(market.profiles.length, 1);
     expect(market.profileReads.single.cancelled, isFalse);
-    catalog.add(const CatalogRequested(query: 'outra'));
+    catalog.add(_search('outra'));
     await pumpEventQueue();
     market.pages.last.answer.complete(
       Success(pageOf([item('PETR4', exchange: 'NYSE')])),
@@ -390,31 +401,16 @@ void main() {
     expect(comparison.state.compareSecurities, isEmpty);
     expect(comparison.state.comparing, isFalse);
   });
-  test('perfis do Radar e do Buscador não se sobrescrevem', () async {
-    catalog.add(const FundsRequested());
-    await pumpEventQueue();
-    market.pages.last.answer.complete(Success(pageOf([item('PETR4')])));
-    await pumpEventQueue();
-    catalog
-      ..add(VisibleProfilesRequested(catalog.state.filteredItems.take(1)))
-      ..add(VisibleProfilesRequested(catalog.state.fiiItems, funds: true));
-    await pumpEventQueue();
-    for (final i in [1, 0]) {
-      expect(market.profileReads[i].cancelled, isFalse);
-      market.profiles[i].answer.complete(Success(profile('PETR4', 11.0 + i)));
-      await pumpEventQueue();
-    }
-    expect(catalog.state.filteredItems.first.roePct, 11);
-    expect(catalog.state.fiiItems.single.roePct, 12);
-  });
   test('fechamento cancela lote em voo e impede novos perfis', () async {
-    catalog.add(const CatalogRequested(query: 'lista'));
+    catalog.add(const PoolRequested(reload: true));
     await pumpEventQueue();
     market.pages.last.answer.complete(
       Success(pageOf(List.generate(6, (i) => item('TEST$i')))),
     );
     await pumpEventQueue();
-    catalog.add(VisibleProfilesRequested(catalog.state.filteredItems));
+    catalog.add(
+      ProfilesRequested(catalog.state.allCatalogItems.map((s) => s.ticker)),
+    );
     await pumpEventQueue();
     expect(market.profiles.length, 4);
     await catalog.close();

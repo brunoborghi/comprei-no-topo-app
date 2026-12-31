@@ -58,12 +58,9 @@ class _ComparisonMetrics {
     final items = comparison.compareSecurities;
     double? roe(ScreenerSecurityEntity s) =>
         comparison.ratios[s.ticker]?.roePct ?? s.metric(ScreenerMetric.roe);
-    final sameCurrency =
-        items.map((s) => s.assetClass == AssetClass.stocksEua).toSet().length ==
-        1;
-    String money(double v) => items.first.assetClass == AssetClass.stocksEua
-        ? CntFormat.usd(v)
-        : CntFormat.brl(v);
+    final sameCurrency = items.map((s) => s.inDollar).toSet().length == 1;
+    String money(double v) =>
+        items.first.inDollar ? CntFormat.usd(v) : CntFormat.brl(v);
     final allMetrics = <_CompareMetricSpec>[
       _CompareMetricSpec(
         group: 'Mercado',

@@ -42,12 +42,14 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/screener_stub.dart';
 import '../support/tap_tab.dart';
 
 class _MockFinancials extends Mock implements MarketIntelligenceRepository {}
@@ -134,6 +136,7 @@ void main() {
     getIt.registerFactory<ExploreCatalogBloc>(
       () => ExploreCatalogBloc(
         QueryExploreCatalog(repo),
+        SearchScreener(screenerOver(repo)),
         LoadExploreProfiles(repo),
       ),
     );
@@ -144,65 +147,73 @@ void main() {
         );
   }
 
-  test('screener e FIIs leem o catálogo autenticado', () async {
-    final repo = _MockQuotesRepo();
-    when(
-      () => repo.fetchCatalog(
-        read: any(named: 'read'),
-        market: any(named: 'market'),
-        search: any(named: 'search'),
-        sector: any(named: 'sector'),
-        limit: any(named: 'limit'),
-        page: any(named: 'page'),
-      ),
-    ).thenAnswer((invocation) async {
-      final market = invocation.namedArguments[#market] as String;
-      if (market == 'fiis') {
+  test(
+    'Buscador e FIIs leem o buscador da API, cada um no seu mercado',
+    () async {
+      final repo = _MockQuotesRepo();
+      when(
+        () => repo.fetchCatalog(
+          read: any(named: 'read'),
+          market: any(named: 'market'),
+          search: any(named: 'search'),
+          sector: any(named: 'sector'),
+          limit: any(named: 'limit'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((invocation) async {
+        final market = invocation.namedArguments[#market] as String;
+        if (market == 'fiis') {
+          return Success(
+            pageOf([
+              item(ticker: 'MXRF11', assetClass: 'FIIs', price: 10.2),
+              item(ticker: 'HGLG11', assetClass: 'FIIs', price: 160),
+            ]),
+          );
+        }
         return Success(
           pageOf([
-            item(ticker: 'MXRF11', assetClass: 'FIIs', price: 10.2),
-            item(ticker: 'HGLG11', assetClass: 'FIIs', price: 160),
+            item(ticker: 'WEGE3', price: 38),
+            item(ticker: 'PETR4', price: 36),
           ]),
         );
-      }
-      return Success(
-        pageOf([
-          item(ticker: 'WEGE3', price: 38),
-          item(ticker: 'PETR4', price: 36),
-        ]),
+      });
+
+      final catalog = ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        SearchScreener(screenerOver(repo)),
+        LoadExploreProfiles(repo),
       );
-    });
+      addTearDown(catalog.close);
+      catalog.add(const CatalogRequested());
+      await pumpEventQueue();
+      expect(
+        catalog.state.search.items.map((e) => e.ticker),
+        contains('WEGE3'),
+      );
+      final comparison = ExploreComparisonBloc(
+        CompareSecurities(LoadExploreProfiles(repo), _MockFinancials()),
+      );
+      addTearDown(comparison.close);
+      expect(comparison.state.compareTickers, isEmpty);
 
-    final catalog = ExploreCatalogBloc(
-      QueryExploreCatalog(repo),
-      LoadExploreProfiles(repo),
-    );
-    addTearDown(catalog.close);
-    await pumpEventQueue();
-    expect(catalog.state.filteredItems.map((e) => e.ticker), contains('WEGE3'));
-    final comparison = ExploreComparisonBloc(
-      CompareSecurities(LoadExploreProfiles(repo), _MockFinancials()),
-    );
-    addTearDown(comparison.close);
-    expect(comparison.state.compareTickers, isEmpty);
-
-    catalog.add(const FundsRequested());
-    await pumpEventQueue();
-    expect(
-      catalog.state.fiiItems.map((e) => e.ticker),
-      containsAll(['MXRF11', 'HGLG11']),
-    );
-    verify(
-      () => repo.fetchCatalog(
-        read: any(named: 'read'),
-        market: 'fiis',
-        search: any(named: 'search'),
-        sector: any(named: 'sector'),
-        limit: any(named: 'limit'),
-        page: any(named: 'page'),
-      ),
-    ).called(greaterThan(0));
-  });
+      catalog.add(const CatalogRequested(funds: true));
+      await pumpEventQueue();
+      expect(
+        catalog.state.funds.items.map((e) => e.ticker),
+        containsAll(['MXRF11', 'HGLG11']),
+      );
+      verify(
+        () => repo.fetchCatalog(
+          read: any(named: 'read'),
+          market: 'fiis',
+          search: any(named: 'search'),
+          sector: any(named: 'sector'),
+          limit: any(named: 'limit'),
+          page: any(named: 'page'),
+        ),
+      ).called(greaterThan(0));
+    },
+  );
 
   testWidgets('screener desktop pagina 25 itens em lotes de 10', (
     tester,
@@ -327,7 +338,7 @@ void main() {
     expect(find.textContaining('Adicione de 1 a 4 ativos'), findsOneWidget);
   });
 
-  testWidgets('FIIs vêm do catálogo market=fiis', (tester) async {
+  testWidgets('FIIs vêm do buscador market=fiis', (tester) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

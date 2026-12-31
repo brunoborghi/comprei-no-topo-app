@@ -26,10 +26,10 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 3. Onda 3 · Buscador
 
-- [ ] 3.1 Testes: filtro vira pedido, espera de 400 ms, cancelamento, paginação, filtro sem resultado.
-- [ ] 3.2 Buscador e lista de FIIs no servidor.
-- [ ] 3.3 Remover `load_explore_profiles.dart`, `reference_securities.dart` e `ExploreCatalogService.filter`; `marketReferenceAsset()` pelo perfil da API.
-- [ ] 3.4 Widgetbook e aceite comum.
+- [x] 3.1 Testes: filtro vira pedido, espera de 400 ms, cancelamento, paginação, filtro sem resultado.
+- [x] 3.2 Buscador e lista de FIIs no servidor.
+- [x] 3.3 Remover a lista fixa de `reference_securities.dart` e `ExploreCatalogService.filter`; `marketReferenceAsset()` com nome e classe do perfil, por parâmetro opcional. `load_explore_profiles.dart` fica para o comparador e para a faixa de 52 semanas dos alertas; a lista não o chama. Apagá-lo é tarefa para depois das ondas 1 e 3.
+- [x] 3.4 Widgetbook e aceite comum.
 
 ## 4. Onda 4 · Exposição real
 

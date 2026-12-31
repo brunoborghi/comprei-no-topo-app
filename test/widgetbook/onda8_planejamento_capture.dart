@@ -31,15 +31,19 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/screener_stub.dart';
+
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda8/8.6',
+  defaultValue:
+      '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda8/8.6',
 );
 
 class _Portfolio extends Mock implements PortfolioBloc {}
@@ -302,6 +306,7 @@ void _explore({bool empty = false}) {
   _swap(
     () => ExploreCatalogBloc(
       QueryExploreCatalog(repo),
+      SearchScreener(screenerOver(repo)),
       LoadExploreProfiles(repo),
     ),
   );

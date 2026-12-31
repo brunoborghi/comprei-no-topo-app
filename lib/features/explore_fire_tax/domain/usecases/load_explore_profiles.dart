@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import '../services/explore_catalog_service.dart';
 import '../services/explore_listings.dart';
 
+/// Perfil dos ativos do comparador e dos alertas. As listas não o usam.
 final class LoadExploreProfiles {
   const LoadExploreProfiles(this._market);
   final MarketQuotesRepository _market;
@@ -15,7 +16,10 @@ final class LoadExploreProfiles {
   }) async {
     final updates = <String, ScreenerSecurityEntity>{};
     final pending = listings
-        .where((item) => force || item.unavailable.isNotEmpty)
+        // O buscador preenche os indicadores, mas não a faixa de 52 semanas.
+        .where(
+          (item) => force || item.unavailable.isNotEmpty || item.low52 == null,
+        )
         .toList();
     Future<void> fetch(ScreenerSecurityEntity item) async {
       try {

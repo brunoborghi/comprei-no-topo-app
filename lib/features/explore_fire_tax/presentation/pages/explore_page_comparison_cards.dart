@@ -103,17 +103,13 @@ class _ComparedAssetCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (price == null)
-                const ExploreValue(
-                  label: 'Preço',
-                  value: null,
-                  unit: CntMarketUnit.brl,
-                )
+                const ExploreValue(label: 'Preço', value: null)
               else
                 CntAmount(
                   price,
                   size: CntAmountSize.kpiSm,
                   masked: false,
-                  currency: security.assetClass == AssetClass.stocksEua
+                  currency: security.inDollar
                       ? CntCurrency.usd
                       : CntCurrency.brl,
                 ),

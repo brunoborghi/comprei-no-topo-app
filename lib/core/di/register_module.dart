@@ -25,7 +25,6 @@ import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_pr
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
@@ -221,10 +220,6 @@ abstract class RegisterModule {
   @lazySingleton
   FireProjectionService provideFireProjectionService() =>
       const FireProjectionService();
-
-  @lazySingleton
-  ExploreCatalogService provideExploreCatalogService() =>
-      const ExploreCatalogService();
 
   @lazySingleton
   ImportPresetRegistry provideImportPresetRegistry() =>

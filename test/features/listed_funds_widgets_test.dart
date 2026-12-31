@@ -4,7 +4,8 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_correlation_matrix.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_filters.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/registro.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,18 +69,21 @@ void main() {
     addTearDown(tester.view.reset);
     final search = TextEditingController();
     addTearDown(search.dispose);
-    ExploreState? applied;
+    CatalogRequested? asked;
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.light(),
         home: Scaffold(
           body: SingleChildScrollView(
-            child: ExploreFilters(
+            child: ExploreScreener(
+              list: const ExploreList(status: ExploreStatus.ready),
               controller: search,
-              applied: const ExploreState(isLoading: false),
-              onSearch: (_) {},
-              onApply: (state) => applied = state,
-              initiallyOpen: true,
+              onRequest: (event) => asked = event,
+              compared: const [],
+              onCompare: (_) {},
+              onChart: (_) {},
+              onAlert: (_) {},
+              onRecord: (_) {},
             ),
           ),
         ),
@@ -87,10 +91,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Fundos Listados'));
-    await tester.pump();
-    await tester.tap(find.textContaining('Aplicar').last);
     await tester.pumpAndSettle();
-    expect(applied?.selectedClass, AssetClass.fundosListados);
+    expect(asked?.criteria?.assetClass, AssetClass.fundosListados);
+    expect(asked?.criteria?.market, ScreenerMarket.fundosListados);
   });
 
   for (final width in [360.0, 720.0, 1200.0]) {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
 import 'explore_catalog_service.dart';
@@ -31,7 +32,7 @@ abstract final class ExploreListings {
       AssetClass.bdrs => 'bdrs',
       AssetClass.stocksEua => 'eua',
       AssetClass.cripto => 'cripto',
-      // A API não tem filtro para a classe: ver [filteredHere].
+      // Fora do catálogo por classe. Fundos Listados têm o buscador.
       AssetClass.fundosListados ||
       AssetClass.tesouro ||
       AssetClass.rendaFixa ||
@@ -39,29 +40,71 @@ abstract final class ExploreListings {
     };
   }
 
-  /// A consulta traz todas as classes e a seleção é feita no app.
-  static bool filteredHere(AssetClass? assetClass) =>
-      assetClass == AssetClass.fundosListados;
-
   static AssetClass _parseAssetClass(MarketSearchItemEntity item) {
-    final raw = item.assetClass.toLowerCase();
-    final qt = item.quoteType.toLowerCase();
-    if (AssetClass.fromContract(raw) == AssetClass.fundosListados) {
-      return AssetClass.fundosListados;
+    if (item.assetClass.trim().isNotEmpty) {
+      return AssetClass.fromContract(item.assetClass);
     }
-    if (raw.contains('fii')) return AssetClass.fiis;
-    if (raw.contains('cripto') || qt == 'cryptocurrency') {
-      return AssetClass.previdenciaOutros;
+    if (item.quoteType.toLowerCase() == 'cryptocurrency') {
+      return AssetClass.cripto;
     }
-    if (raw.contains('eua') ||
-        raw.contains('stock') ||
-        item.currency == 'USD') {
-      return AssetClass.stocksEua;
-    }
-    if (raw.contains('tesouro')) return AssetClass.tesouro;
-    if (raw.contains('renda fixa')) return AssetClass.rendaFixa;
-    if (raw.contains('prev')) return AssetClass.previdenciaOutros;
-    return AssetClass.acoesBr;
+    return item.currency == 'USD' ? AssetClass.stocksEua : AssetClass.acoesBr;
+  }
+
+  /// Uma linha do buscador. A lista lê [ScreenerSecurityEntity.indicators]; os
+  /// campos avulsos servem ao comparador até o perfil chegar.
+  static ScreenerSecurityEntity fromScreener(ScreenerListing item) {
+    final m = item.metrics;
+    return ScreenerSecurityEntity(
+      ticker: item.symbol.trim().toUpperCase(),
+      name: item.name.isNotEmpty ? item.name : item.symbol,
+      assetClass: AssetClass.fromContract(item.assetClass),
+      sector: item.sector ?? '',
+      price: item.price ?? 0,
+      change: item.changePct,
+      pl: m[ScreenerKey.pl] ?? 0,
+      pvp: m[ScreenerKey.pvp] ?? 0,
+      dyPct: m[ScreenerKey.dividendYieldPct] ?? 0,
+      roePct: m[ScreenerKey.roePct] ?? 0,
+      marketCapBi: m[ScreenerKey.marketCapBn],
+      lastDividendBrl: m[ScreenerKey.lastDividend],
+      dailyLiquidityM: m[ScreenerKey.dailyTradedValueMn],
+      indicators: m,
+      unavailable: {
+        if (item.price == null) ScreenerMetric.price,
+        if (m[ScreenerKey.pl] == null) ScreenerMetric.pl,
+        if (m[ScreenerKey.pvp] == null) ScreenerMetric.pvp,
+        if (m[ScreenerKey.dividendYieldPct] == null) ScreenerMetric.dy,
+        if (m[ScreenerKey.roePct] == null) ScreenerMetric.roe,
+      },
+    );
+  }
+
+  /// Junta ao que o comparador e os alertas consultam. O mesmo ativo pode vir do
+  /// buscador, sem praça, e do catálogo, com ela: fica um só, o mais completo.
+  static List<ScreenerSecurityEntity> pool(
+    List<ScreenerSecurityEntity> existing,
+    List<ScreenerSecurityEntity> incoming,
+  ) {
+    String key(ScreenerSecurityEntity s) => '${s.ticker}|${s.assetClass.name}';
+    bool plain(ScreenerSecurityEntity s) => s.listingKey == null;
+    final richer = {
+      for (final s in existing)
+        if (!plain(s) || s.low52 != null) key(s),
+    };
+    final located = {
+      for (final s in incoming)
+        if (!plain(s)) key(s),
+    };
+    return merge(
+      [
+        for (final s in existing)
+          if (!plain(s) || !located.contains(key(s))) s,
+      ],
+      [
+        for (final s in incoming)
+          if (!plain(s) || !richer.contains(key(s))) s,
+      ],
+    );
   }
 
   static ScreenerSecurityEntity fromCatalog(
@@ -85,6 +128,7 @@ abstract final class ExploreListings {
           ]),
       name: item.name.isNotEmpty ? item.name : ticker,
       assetClass: _parseAssetClass(item),
+      currency: CurrencyCode.fromContract(item.currency),
       sector: item.sector.isNotEmpty ? item.sector : 'Mercado geral',
       price: price ?? 0.0,
       change: trace == null ? item.changePct : trace.value('changePct', now),
@@ -101,11 +145,6 @@ abstract final class ExploreListings {
       roePct: 0.0,
       annualVolatilityPct: null,
       beta: null,
-      fiiSegment:
-          ['', 'fii', 'fiis'].contains(item.sector.trim().toLowerCase()) ||
-              item.sector.toLowerCase().contains('miscellaneous')
-          ? null
-          : item.sector,
       dailyLiquidityM: null,
     );
   }
@@ -126,6 +165,8 @@ abstract final class ExploreListings {
       listingKey: item.listingKey,
       name: profile.name.isNotEmpty ? profile.name : item.name,
       assetClass: item.assetClass,
+      currency: item.currency,
+      indicators: item.indicators,
       sector: profile.sector.trim().isNotEmpty ? profile.sector : item.sector,
       price: profile.priceAvailable ? profile.price : item.price,
       // Profile change may use the start of a historical chart. Keep the daily catalog change.
@@ -163,37 +204,11 @@ abstract final class ExploreListings {
       cagrNet5yPct: item.cagrNet5yPct,
       annualVolatilityPct: item.annualVolatilityPct,
       beta: item.beta,
-      fiiSegment: item.fiiSegment,
-      vacancyPct: item.vacancyPct,
-      capRatePct: item.capRatePct,
       lastDividendBrl: lastDividend.isEmpty
           ? item.lastDividendBrl
           : lastDividend.first.amountPerShare,
       dailyLiquidityM: fundamentals.liquidezMediaM ?? item.dailyLiquidityM,
     );
-  }
-
-  static List<ScreenerSecurityEntity> filter(
-    List<ScreenerSecurityEntity> items, {
-    required double minDy,
-    required double maxPvp,
-    required double maxPl,
-    required double minRoe,
-  }) {
-    if (minDy <= 0 && maxPvp >= 50 && maxPl >= 50 && minRoe <= 0) {
-      return items;
-    }
-    return items
-        .where((item) {
-          return matchesExploreMetrics(
-            item,
-            minDy: minDy,
-            maxPvp: maxPvp,
-            maxPl: maxPl,
-            minRoe: minRoe,
-          );
-        })
-        .toList(growable: false);
   }
 
   static List<ScreenerSecurityEntity> merge(
@@ -206,20 +221,4 @@ abstract final class ExploreListings {
     };
     return List.unmodifiable(map.values);
   }
-}
-
-bool matchesExploreMetrics(
-  ScreenerSecurityEntity item, {
-  required double minDy,
-  required double maxPvp,
-  required double maxPl,
-  required double minRoe,
-}) {
-  if (minDy > 0 && item.dyPct < minDy) return false;
-  if (maxPvp < 50 && item.pvp > 0 && item.pvp > maxPvp) return false;
-  if (maxPl < 50 && item.pl > 0 && item.pl > maxPl) return false;
-  if (minRoe > 0 && item.roePct > 0 && item.roePct < minRoe) {
-    return false;
-  }
-  return true;
 }

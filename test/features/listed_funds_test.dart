@@ -228,41 +228,6 @@ void main() {
       );
     });
 
-    test('o filtro só traz a classe e segue as páginas até achá-la', () async {
-      final catalog = _Catalog([
-        [_item('ACAO3', 'Ações BR'), _item('IMOB11', 'FIIs')],
-        [_item('INFR11', 'Fundos Listados'), _item('INDX11', 'ETFs')],
-        [_item('AGRO11', 'Fundos Listados')],
-      ]);
-      final result = await QueryExploreCatalog(catalog)(
-        LatestMarketRead().start(),
-        assetClass: _funds,
-        query: '',
-      );
-      final page = result.dataOrNull!;
-      expect(page.items.map((i) => i.ticker), ['INFR11', 'AGRO11']);
-      expect((page.status, page.total, page.next), ('end', 2, null));
-      // A API não tem filtro para a classe.
-      expect(catalog.asked, [
-        ('todos', 1, null),
-        ('todos', 2, 'c2'),
-        ('todos', 3, 'c3'),
-      ]);
-    });
-
-    test('a busca do filtro tem limite de páginas e pode continuar', () async {
-      final catalog = _Catalog([
-        for (var i = 0; i < 40; i++) [_item('ACAO$i', 'Ações BR')],
-      ]);
-      final page = (await QueryExploreCatalog(catalog)(
-        LatestMarketRead().start(),
-        assetClass: _funds,
-        query: '',
-      )).dataOrNull!;
-      expect(catalog.asked, hasLength(25));
-      expect((page.status, page.next, page.page), ('continue', 'c26', 25));
-    });
-
     test('as outras classes continuam em uma página por vez', () async {
       final catalog = _Catalog([
         [_item('IMOB11', 'FIIs')],

@@ -1,30 +1,181 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:material_ui/material_ui.dart';
 
-extension ExploreCriteria on ExploreState {
-  bool get hasCriteria =>
-      selectedClass != null ||
-      minDy > 0 ||
-      minRoe > 0 ||
-      maxPvp < 50 ||
-      maxPl < 50;
-  String get criteriaKey => '$selectedClass|$minDy|$maxPvp|$maxPl|$minRoe';
+/// Um limite do painel. Na ponta em que ele não restringe, some da consulta: a
+/// de baixo num mínimo, a de cima num máximo.
+enum ExploreLimit {
+  dy(
+    ScreenerKey.dividendYieldPct,
+    'DY mínimo (12m)',
+    CntTerm.rendimento12m,
+    max: 14,
+    divisions: 28,
+    decimals: 2,
+  ),
+  pvp(
+    ScreenerKey.pvp,
+    'P/VP máximo',
+    CntTerm.precoPatrimonio,
+    min: .5,
+    max: 10,
+    divisions: 19,
+  ),
+  pl(
+    ScreenerKey.pl,
+    'P/L máximo',
+    CntTerm.precoLucro,
+    min: 1,
+    max: 40,
+    divisions: 39,
+  ),
+  roe(
+    ScreenerKey.roePct,
+    'ROE mínimo',
+    CntTerm.retornoPatrimonio,
+    max: 40,
+    divisions: 40,
+  ),
+  netMargin(
+    ScreenerKey.netMarginPct,
+    'Margem líquida mínima',
+    CntTerm.margemLiquida,
+    max: 40,
+    divisions: 40,
+  ),
+  netDebt(
+    ScreenerKey.netDebtToEbitda,
+    'Dív. líq./EBITDA máxima',
+    CntTerm.dividaSobreEbitda,
+    max: 6,
+    divisions: 12,
+  ),
+  evEbitda(
+    ScreenerKey.evEbitda,
+    'EV/EBITDA máximo',
+    CntTerm.valorSobreEbitda,
+    min: 1,
+    max: 30,
+    divisions: 29,
+  ),
+  revenueGrowth(
+    ScreenerKey.revenueGrowthPct,
+    'Crescimento da receita mínimo',
+    CntTerm.crescimentoReceita,
+    max: 50,
+    divisions: 50,
+  ),
+  marketCap(
+    ScreenerKey.marketCapBn,
+    'Valor de mercado mínimo',
+    CntTerm.valorMercado,
+    max: 50,
+    divisions: 50,
+  ),
+  liquidity(
+    ScreenerKey.dailyTradedValueMn,
+    'Liquidez diária mínima',
+    CntTerm.liquidezDiaria,
+    max: 20,
+    divisions: 40,
+  ),
+  equity(
+    ScreenerKey.equityBn,
+    'Patrimônio do fundo mínimo',
+    CntTerm.patrimonioFundo,
+    max: 5,
+    divisions: 50,
+  ),
+  investors(
+    ScreenerKey.totalInvestors,
+    'Mínimo de cotistas',
+    CntTerm.cotistas,
+    max: 200000,
+    divisions: 40,
+  );
+
+  const ExploreLimit(
+    this.key,
+    this.label,
+    this.term, {
+    this.min = 0,
+    required this.max,
+    required this.divisions,
+    this.decimals = 1,
+  });
+
+  final ScreenerKey key;
+  final String label;
+  final CntTerm term;
+  final double min, max;
+  final int divisions, decimals;
+
+  bool get ceiling => ExploreCriteria.ceilings.contains(key);
+  double get _none => ceiling ? max : min;
+
+  /// O percentual e o múltiplo aceitam o número exato. Dinheiro e contagem, só
+  /// o deslizante: o campo não diria se o número está em milhões ou bilhões.
+  bool get _typed =>
+      key.unit == ReadingUnit.percent || key.unit == ReadingUnit.multiple;
+
+  double positionIn(ExploreCriteria criteria) =>
+      (criteria.limits[key] ?? _none).clamp(min, max);
+
+  double? toLimit(double position) =>
+      (ceiling ? position >= max : position <= min) ? null : position;
+
+  String text(double value) => switch (key.unit) {
+    ReadingUnit.percent => CntFormat.percent(value, decimals: decimals),
+    ReadingUnit.multiple => CntFormat.multiple(value, decimals: decimals),
+    ReadingUnit.brlMn => CntFormat.brlCompact(value * 1e6),
+    ReadingUnit.brlBn => CntFormat.brlCompact(value * 1e9),
+    ReadingUnit.brl => CntFormat.brl(value),
+    ReadingUnit.count ||
+    ReadingUnit.squareMeters => CntFormat.decimal(value, decimals: 0),
+  };
+
+  String _position(double value) =>
+      key.unit != ReadingUnit.percent && toLimit(value) == null
+      ? 'Sem limite'
+      : text(value);
+
+  static List<ExploreLimit> forMarket(ScreenerMarket market) => [
+    for (final limit in values)
+      if (market.keys.contains(limit.key)) limit,
+  ];
+
+  Widget field(ExploreCriteria draft, ValueChanged<ExploreCriteria> edit) =>
+      CntSliderField(
+        key: ValueKey(this),
+        label: label,
+        help: CntTermHelpButton(term),
+        format: _position,
+        value: positionIn(draft),
+        min: min,
+        max: max,
+        divisions: divisions,
+        editable: _typed,
+        kind: key.unit == ReadingUnit.percent
+            ? CntNumberKind.percent
+            : CntNumberKind.quantity,
+        maxLabel: ceiling ? 'Sem limite' : null,
+        onChangeEnd: (v) => edit(draft.withLimit(key, toLimit(v))),
+      );
 }
 
-/// Os quatro limites em uma, duas ou quatro colunas. Três deixariam um sozinho.
+/// Os limites em uma a quatro colunas, sem deixar um sozinho na última linha.
 class _FilterGrid extends StatelessWidget {
   const _FilterGrid({required this.children});
   final List<Widget> children;
@@ -43,7 +194,10 @@ class _FilterGrid extends StatelessWidget {
         minItemWidth: scaler.scale(_itemMin),
         gap: _gap,
       );
-      final columns = fit >= 4 ? 4 : math.min(fit, 2);
+      final columns = [4, 3].firstWhere(
+        (n) => n <= fit && children.length % n != 1,
+        orElse: () => math.min(fit, 2),
+      );
       final widest =
           scaler.scale(CntStatStrip.itemMax) * columns + _gap * (columns - 1);
       return Align(
@@ -64,162 +218,50 @@ class _FilterGrid extends StatelessWidget {
   );
 }
 
+/// A busca e o painel de limites de um mercado. Do rascunho, só os limites
+/// valem: a classe, o setor e a ordem podem ter mudado com o painel aberto.
 class ExploreFilters extends StatelessWidget {
   const ExploreFilters({
     super.key,
     required this.controller,
     required this.applied,
+    required this.market,
+    required this.placeholder,
     required this.onSearch,
     required this.onApply,
     this.initiallyOpen = false,
-    this.count,
   });
+
   final TextEditingController controller;
-  final ExploreState applied;
+  final ExploreCriteria applied;
+  final ScreenerMarket market;
+  final String placeholder;
   final ValueChanged<String> onSearch;
-  final ValueChanged<ExploreState> onApply;
+  final ValueChanged<ExploreCriteria> onApply;
   final bool initiallyOpen;
 
-  /// Quantos ativos já carregados atendem ao rascunho. Nulo quando só uma nova
-  /// consulta diria, como na troca de classe.
-  final int? Function(ExploreState draft)? count;
-  String pct(double v) =>
-      CntFormat.percent(v, decimals: 1, showPlusSign: false);
   @override
-  Widget build(BuildContext context) {
-    final a = applied;
-
-    final tags = <String, ExploreState>{
-      if (a.selectedClass != null)
-        a.selectedClass!.label: a.copyWith(clearClass: true),
-      if (a.minDy > 0)
-        'DY ≥ ${CntFormat.percent(a.minDy)}': a.copyWith(minDy: 0),
-      if (a.maxPvp < 50)
-        'P/VP ≤ ${CntFormat.multiple(a.maxPvp, decimals: 1)}': a.copyWith(
-          maxPvp: 50,
-        ),
-      if (a.maxPl < 50)
-        'P/L ≤ ${CntFormat.multiple(a.maxPl, decimals: 1)}': a.copyWith(
-          maxPl: 50,
-        ),
-      if (a.minRoe > 0) 'ROE ≥ ${pct(a.minRoe)}': a.copyWith(minRoe: 0),
-    };
-
-    return CntFilterBar<ExploreState>(
-      controller: controller,
-      placeholder: 'Ativo, empresa ou setor',
-      applied: applied,
-      empty: const ExploreState(),
-      query: applied.query,
-      tags: tags,
-      onSearch: onSearch,
-      onApply: (next, q) => onApply(next.copyWith(query: q)),
-      initiallyOpen: initiallyOpen,
-      builder: panel,
-    );
-  }
-
-  Widget panel(
-    BuildContext context,
-    ExploreState state,
-    ValueChanged<ExploreState> edit,
-    bool _,
-  ) {
-    final matches = count?.call(state);
-    final metrics = <Widget>[
-      CntSliderField(
-        label: 'DY mínimo (12m)',
-        help: const CntTermHelpButton(CntTerm.rendimento12m),
-        format: CntFormat.percent,
-        value: state.minDy.clamp(0, 14),
-        min: 0,
-        max: 14,
-        divisions: 28,
-        editable: true,
-        onChangeEnd: (v) => edit(state.copyWith(minDy: v)),
-      ),
-      CntSliderField(
-        label: 'P/VP máximo',
-        help: const CntTermHelpButton(CntTerm.precoPatrimonio),
-        format: (v) => _limit(v, 10),
-        value: state.maxPvp.clamp(0.5, 10),
-        min: 0.5,
-        max: 10,
-        divisions: 19,
-        editable: true,
-        kind: CntNumberKind.quantity,
-        maxLabel: 'Sem limite',
-        onChangeEnd: (v) => edit(state.copyWith(maxPvp: v >= 10 ? 50 : v)),
-      ),
-      CntSliderField(
-        label: 'P/L máximo',
-        help: const CntTermHelpButton(CntTerm.precoLucro),
-        format: (v) => _limit(v, 40),
-        value: state.maxPl.clamp(1, 40),
-        min: 1,
-        max: 40,
-        divisions: 39,
-        editable: true,
-        kind: CntNumberKind.quantity,
-        maxLabel: 'Sem limite',
-        onChangeEnd: (v) => edit(state.copyWith(maxPl: v >= 40 ? 50 : v)),
-      ),
-      CntSliderField(
-        label: 'ROE mínimo',
-        help: const CntTermHelpButton(CntTerm.retornoPatrimonio),
-        format: pct,
-        value: state.minRoe.clamp(0, 40),
-        min: 0,
-        max: 40,
-        divisions: 40,
-        editable: true,
-        onChangeEnd: (v) => edit(state.copyWith(minRoe: v)),
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => CntFilterBar<ExploreCriteria>(
+    controller: controller,
+    placeholder: placeholder,
+    applied: applied,
+    empty: applied.withLimits(const {}),
+    query: applied.query,
+    tags: {
+      for (final limit in ExploreLimit.forMarket(market))
+        if (applied.limits[limit.key] case final value?)
+          '${limit.term.shortLabel} ${limit.ceiling ? '≤' : '≥'} ${limit.text(value)}':
+              applied.withLimit(limit.key, null),
+    },
+    onSearch: onSearch,
+    onApply: (next, text) =>
+        onApply(applied.withLimits(next.limits).withQuery(text)),
+    initiallyOpen: initiallyOpen,
+    builder: (context, draft, edit, _) => _FilterGrid(
       children: [
-        Text('Classe de ativo', style: context.cntText.labelStrong),
-        const SizedBox(height: CntSpace.x1),
-        Wrap(
-          spacing: CntSpace.x2,
-          children: [
-            for (final cls in const [
-              null,
-              AssetClass.acoesBr,
-              AssetClass.fiis,
-              AssetClass.fundosListados,
-              AssetClass.stocksEua,
-            ])
-              CntFilterChip(
-                label: cls?.label ?? 'Todas',
-                selected: state.selectedClass == cls,
-                onTap: () => edit(
-                  state.copyWith(selectedClass: cls, clearClass: cls == null),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: CntSpace.x5),
-        _FilterGrid(children: metrics),
-        if (matches != null) ...[
-          const SizedBox(height: CntSpace.x4),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              CntFormat.plural(
-                matches,
-                'ativo carregado atende',
-                'ativos carregados atendem',
-              ),
-              style: context.cntText.labelStrong,
-            ),
-          ),
-        ],
+        for (final limit in ExploreLimit.forMarket(market))
+          limit.field(draft, edit),
       ],
-    );
-  }
-
-  static String _limit(double v, double none) =>
-      v >= none ? 'Sem limite' : CntFormat.multiple(v, decimals: 1);
+    ),
+  );
 }

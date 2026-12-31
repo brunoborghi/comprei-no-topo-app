@@ -29,7 +29,7 @@ class _ComparisonTab extends StatelessWidget {
       return CntLoadFailure(
         subject: 'os ativos para comparação',
         cause: state.errorMessage,
-        onRetry: () => catalog.add(const CatalogRequested()),
+        onRetry: () => catalog.add(const PoolRequested(reload: true)),
       );
     }
     final metrics = _ComparisonMetrics.from(
@@ -124,7 +124,7 @@ class _ComparisonTab extends StatelessWidget {
         CntLoadFailure(
           subject: 'o catálogo',
           stale: true,
-          onRetry: () => catalog.add(const CatalogRequested()),
+          onRetry: () => catalog.add(const PoolRequested(reload: true)),
         ),
       _ComparisonGrid(
         children: [

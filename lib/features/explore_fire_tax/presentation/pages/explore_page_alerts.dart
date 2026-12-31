@@ -349,7 +349,7 @@ class _AlertRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final alert = item.alert;
     final multiple = alert.ruleType == AlertRuleType.pvpBelow;
-    final dollar = security?.assetClass == AssetClass.stocksEua;
+    final dollar = security?.inDollar ?? false;
     String text(double value) => multiple
         ? CntFormat.multiple(value)
         : dollar
