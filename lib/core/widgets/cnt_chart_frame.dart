@@ -316,7 +316,7 @@ class _CntChartFrameState extends State<CntChartFrame>
   /// Os rótulos do fim chegam com a linha.
   late final _arrival = CurvedAnimation(
     parent: _reveal,
-    curve: const Interval(.6, 1),
+    curve: const Interval(.6, 1, curve: CntMotion.enter),
   );
   int? _pinned;
   int? _isolated, _hovered;

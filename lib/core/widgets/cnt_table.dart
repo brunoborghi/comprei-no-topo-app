@@ -103,6 +103,10 @@ class CntSortHeading extends StatelessWidget {
           )
         : null;
     final bleed = math.max(0.0, CntSpace.x2 - inset);
+    // Do lado da outra coluna, o respiro fica dentro da própria coluna. Com
+    // ajuda, o nome abraça o texto e a ajuda está desse lado.
+    final fill = term == null;
+    final far = fill ? bleed : 0.0;
     final heading = MergeSemantics(
       child: Semantics(
         header: true,
@@ -114,15 +118,20 @@ class CntSortHeading extends StatelessWidget {
           haptic: CntHapticLevel.selection,
           borderRadius: CntRadius.tags,
           focusInset: true,
-          bleed: EdgeInsets.symmetric(horizontal: bleed),
+          bleed: EdgeInsets.only(
+            left: right && fill ? 0 : bleed,
+            right: right || !fill ? bleed : 0,
+          ),
           child: Container(
             constraints: BoxConstraints(
               minHeight: CntTableHeader.heightOf(context),
               minWidth: CntSize.touch,
             ),
-            padding: EdgeInsets.symmetric(
-              horizontal: inset,
-              vertical: CntSpace.x1,
+            padding: EdgeInsets.fromLTRB(
+              inset + (right ? far : 0),
+              CntSpace.x1,
+              inset + (right ? 0 : far),
+              CntSpace.x1,
             ),
             child: Row(
               mainAxisSize: term == null ? MainAxisSize.max : MainAxisSize.min,
@@ -147,7 +156,7 @@ class CntSortHeading extends StatelessWidget {
       ),
     );
     if (term == null) return heading;
-    final help = CntTermHelpButton(term!);
+    final help = CntTermHelpButton(term!, beside: false);
     // The help stays against its own label, never near the next column.
     return Row(
       mainAxisAlignment: right
@@ -257,6 +266,7 @@ class _CntDataRowState extends State<CntDataRow> {
                     builder: (context, hovered, icon) => AnimatedOpacity(
                       opacity: hovered ? 1 : 0,
                       duration: CntMotion.of(context).instant,
+                      curve: hovered ? CntMotion.enter : CntMotion.exit,
                       child: icon,
                     ),
                     child: Icon(

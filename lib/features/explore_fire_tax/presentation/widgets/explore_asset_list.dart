@@ -359,7 +359,8 @@ class ExploreAssetList extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (column!.term case final term?) CntTermHelpButton(term),
+          if (column!.term case final term?)
+            CntTermHelpButton(term, beside: false),
           Flexible(
             child: Padding(
               padding: _inset,

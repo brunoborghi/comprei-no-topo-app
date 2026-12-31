@@ -81,7 +81,7 @@ void paintRipple(
     Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = CntStroke.emphasis
-      ..color = fadedInk(color, .6 * (1 - t)),
+      ..color = fadedInk(color, .6 * (1 - CntMotion.exit.transform(t))),
   );
 }
 

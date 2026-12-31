@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +46,37 @@ class _CntTooltipState extends State<CntTooltip> {
   final _raw = GlobalKey<RawTooltipState>();
   bool _focused = false, _shownByFocus = false;
 
+  /// Se a última ação foi no teclado. `highlightMode` não separa o mouse do
+  /// teclado, e um menu fechado com o mouse devolve o foco ao gatilho.
+  static bool _byKeyboard = false;
+  static int _mounted = 0;
+
+  static bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) _byKeyboard = true;
+    return false;
+  }
+
+  static void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) _byKeyboard = false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_mounted++ > 0) return;
+    HardwareKeyboard.instance.addHandler(_onKey);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+  }
+
+  @override
+  void dispose() {
+    if (--_mounted == 0) {
+      HardwareKeyboard.instance.removeHandler(_onKey);
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    }
+    super.dispose();
+  }
+
   /// Ponto do balão mais perto do gatilho. Só se sabe depois de medir, e o
   /// primeiro quadro é transparente.
   Alignment _origin = Alignment.bottomCenter;
@@ -56,9 +88,7 @@ class _CntTooltipState extends State<CntTooltip> {
       _shownByFocus = false;
       return;
     }
-    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
-      return;
-    }
+    if (!_byKeyboard) return;
     // Depois do quadro: quem perde o foco fecha o seu antes.
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {

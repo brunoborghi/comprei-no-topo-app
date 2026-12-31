@@ -145,7 +145,7 @@ class _JourneyContentState extends State<JourneyContent>
       slivers: [
         SliverFadeTransition(
           key: _tabs,
-          opacity: _enter,
+          opacity: _enter.drive(CurveTween(curve: CntMotion.enter)),
           alwaysIncludeSemantics: true,
           sliver: AnimatedBuilder(
             animation: _enter,
