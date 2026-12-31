@@ -57,7 +57,7 @@ Cinco ondas. A 1 roda sozinha. A 2, a 3 e a 4 rodam em paralelo, cada uma num ra
 - [x] 5.3 `tokens.md` e o comentário de `cnt_tokens.dart`: diálogo em `base`.
 - [x] 5.4 Conferência no Chrome com o build de produção: os três pontos de design 7, e o realce com sangria: não cortado pelo card nem sobre o vizinho. Achados registrados.
 - [x] 5.5 `pendencias.md` atualizado. `auditoria.md` com o estado final das 18 situações.
-- [ ] 5.6 Conferência do responsável e arquivamento.
+- [x] 5.6 Arquivamento, em 31/12/2026. **O responsável autorizou em 30/12/2026 seguir até o fim sem a conferência final; a revisão dele fica para depois, com as decisões P-24 e P-25 e a linha do vizinho na regra de respiro marcadas a rever.**
 - [x] 5.7 Curva do tema nos quatro esmaecimentos lineares: opacidade de `dropIn`, divisor do cabeçalho do painel, fundo do realce de `CntRollingNumber` e onda de `CntEndDot`, com teste de cada um (P-16).
 - [x] 5.8 `CntIconButton` com `CntTooltip` no lugar do tooltip do Material, com o mesmo texto para leitor de tela (P-18).
 - [x] 5.9 Volta por arrasto da borda no iPhone com movimento reduzido: conferida com teste e corrigida em `CntPageRoute`, com o gesto mantido (P-19).
