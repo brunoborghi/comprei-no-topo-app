@@ -13,13 +13,6 @@ void main() {
     ]) {
       test('Foco e camadas • ${theme.brightness}, alto contraste $hc', () {
         final c = theme.extension<CntColors>()!;
-        const active = {WidgetState.selected};
-        const focus = {WidgetState.focused};
-        final picker = theme.datePickerTheme;
-        expect(picker.dayBackgroundColor!.resolve(active), c.primaryButtonBg);
-        expect(picker.dayForegroundColor!.resolve(active), c.textOnPrimary);
-        final day = picker.dayShape!.resolve(focus)! as CntFocusBorder;
-        expect((day.ring, day.inset), (c.focus, true));
         expect(theme.tooltipTheme.showOnFocus, isTrue);
         expect(theme.snackBarTheme.elevation, 0);
         expect(theme.tooltipTheme.textStyle!.color, c.textPrimary);
@@ -31,7 +24,6 @@ void main() {
             theme.bottomSheetTheme.shape,
           ),
           (theme.snackBarTheme.backgroundColor, theme.snackBarTheme.shape),
-          (picker.backgroundColor, picker.shape),
         ]) {
           expect(color, c.overlay);
           expect((shape! as CntLayerBorder).shadows, isNotEmpty);
@@ -127,14 +119,8 @@ void main() {
       );
       await tester.tap(find.byTooltip('Abrir calendário de Data do aporte'));
       await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
-      expect(
-        tester
-            .widget<DatePickerDialog>(find.byType(DatePickerDialog))
-            .initialDate,
-        DateTime(2026, 4, 5),
-      );
-      expect(find.textContaining('abril'), findsWidgets);
+      expect(find.text('abril de 2026'), findsOneWidget);
+      expect(find.text('5 de abril de 2026'), findsOneWidget);
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(changed, isNull);

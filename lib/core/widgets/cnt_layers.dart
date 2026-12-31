@@ -670,22 +670,27 @@ class CntDialog extends StatelessWidget {
     super.key,
     required this.child,
     this.size = CntDialogSize.standard,
+    this.width,
     this.padding,
   });
 
   final Widget child;
   final CntDialogSize size;
+
+  /// No lugar de [size], quando o conteúdo tem largura própria.
+  final double? width;
   final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
+    final width = this.width ?? size.width;
     return Dialog(
       insetPadding: const EdgeInsets.all(CntSpace.x6),
-      constraints: BoxConstraints(maxWidth: size.width),
+      constraints: BoxConstraints(maxWidth: width),
       child: CntGround(
         CntGroundTone.surface,
         child: SizedBox(
-          width: size.width,
+          width: width,
           // Recortar a camada inteira apagaria a sombra dela.
           child: ClipRSuperellipse(
             borderRadius: CntRadius.dialogs,
