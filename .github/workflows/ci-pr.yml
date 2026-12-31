@@ -226,7 +226,7 @@ jobs:
 
       - name: Unit tests of the Android module
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew -I ../tool/ci/central-mirror.init.gradle.kts :app:testDebugUnitTest
 
       - name: Images as the CI draws them
         if: failure()
