@@ -75,7 +75,10 @@ test('captura real protege resposta, autoridade e endpoints fiscais',()=>{
     x=>{x.routes['POST /api/v1/admin/alerts/evaluate']='AllowlistedInvestor';},
     x=>{delete x.paths['/api/v1/market/ownership/{ticker}'].get.responses[404].content;},
     x=>{x.paths['/api/v1/market/news'].get.parameters.find(p=>p.name==='eventTypes').required=true;},
-    x=>{delete x.schemas.ManagementMonth.properties.evidence;}
+    x=>{delete x.schemas.ManagementMonth.properties.evidence;},
+    x=>{x.routes['GET /api/v1/portfolio/widget']='no-policy';},
+    x=>{delete x.paths['/api/v1/portfolio/widget'].get.responses[304];},
+    x=>{delete x.paths['/api/v1/portfolio/widget'].get.responses[200].content;}
   ]){
     const candidate=structuredClone(runtime);
     mutate(candidate);

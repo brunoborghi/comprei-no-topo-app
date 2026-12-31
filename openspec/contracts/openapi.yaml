@@ -1269,6 +1269,27 @@ paths:
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '409': { description: Projeção ausente, pendente, em transferência ou incompatível }
         '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/portfolio/widget:
+    get:
+      operationId: getPortfolioWidgetV1
+      x-policy: AllowlistedInvestor
+      tags: [Carteira]
+      summary: Retrato da carteira para o widget da tela inicial do Android
+      parameters:
+        - { name: If-None-Match, in: header, required: false, schema: { type: string }, description: ETag da última resposta deste titular. }
+      responses:
+        '200':
+          description: Variação do dia e da semana, patrimônio de 30 dias, proventos e os cartões de hoje e amanhã. Cache-Control private, no-cache, com Vary Authorization.
+          headers:
+            ETag: { schema: { type: string }, description: Resumo da resposta e do titular }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortfolioWidgetView' }
+        '304': { description: A resposta deste titular não mudou }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Projeção ausente, pendente, em transferência ou incompatível }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/portfolio/positions:
     get:
       operationId: getPortfolioPositionsV1
@@ -4691,6 +4712,108 @@ components:
         troughDate: { type: string, format: date }
         estimated: { type: boolean }
         partial: { type: boolean, description: 'Houve mês sem retorno diário; vale o pior trecho contínuo.' }
+    PortfolioWidgetView:
+      type: object
+      required: [asOf, revision, session, day, week, wealth, movers, income, cards]
+      properties:
+        asOf: { type: string, format: date-time, description: 'Hora do último negócio usado, em UTC. Sem cotação, a da última publicação da carteira.' }
+        revision: { type: integer, format: int64 }
+        session: { $ref: '#/components/schemas/WidgetSession' }
+        day: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetDay' }] }
+        week: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetWeek' }] }
+        wealth: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetWealth' }] }
+        movers: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetMovers' }] }
+        income: { $ref: '#/components/schemas/WidgetIncome' }
+        cards: { type: array, items: { $ref: '#/components/schemas/WidgetCard' } }
+    WidgetSession:
+      type: object
+      required: [state, tradingDate, nextChangeAt]
+      properties:
+        state: { type: string, enum: [open, closed, holiday] }
+        tradingDate: { type: string, format: date, description: 'Último pregão que já começou.' }
+        nextChangeAt: { type: string, format: date-time, description: 'Em UTC.' }
+    WidgetDay:
+      type: object
+      required: [date, pct, brl, basisDate, partial]
+      properties:
+        date: { type: string, format: date, description: 'Pregão da variação.' }
+        pct: { type: number, x-unit: percent }
+        brl: { type: number, x-unit: BRL }
+        basisDate: { type: string, format: date }
+        partial: { type: boolean, description: 'Falta a cotação do dia de algum ativo.' }
+    WidgetWeek:
+      type: object
+      required: [from, pct, brl, incomeBrl]
+      properties:
+        from: { type: string, format: date, description: 'Fechamento que abre a semana.' }
+        pct: { type: number, x-unit: percent }
+        brl: { type: number, x-unit: BRL }
+        incomeBrl: { type: number, x-unit: BRL }
+    WidgetWealth:
+      type: object
+      required: [balanceBrl, series, peak, fromPeakPct, isNewPeak]
+      properties:
+        balanceBrl: { type: number, x-unit: BRL }
+        series: { type: array, items: { $ref: '#/components/schemas/WidgetPoint' } }
+        peak: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetPeak' }] }
+        fromPeakPct: { type: [number, 'null'], x-unit: percent }
+        isNewPeak: { type: boolean }
+    WidgetPoint:
+      type: object
+      required: [date, brl, estimated]
+      properties:
+        date: { type: string, format: date }
+        brl: { type: number, x-unit: BRL }
+        estimated: { type: boolean }
+    WidgetPeak:
+      type: object
+      required: [date, brl]
+      properties:
+        date: { type: string, format: date }
+        brl: { type: number, x-unit: BRL }
+    WidgetMovers:
+      type: object
+      required: [up, down, top]
+      properties:
+        up: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetMove' }] }
+        down: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetMove' }] }
+        top: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/WidgetMove' } }
+    WidgetMove:
+      type: object
+      required: [ticker, pct]
+      properties:
+        ticker: { type: string }
+        pct: { type: number, x-unit: percent }
+    WidgetIncome:
+      type: object
+      required: [upcomingTotalBrl, next, agenda]
+      properties:
+        upcomingTotalBrl: { type: number, x-unit: BRL }
+        next: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/WidgetPayment' }] }
+        agenda: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/WidgetEvent' } }
+    WidgetPayment:
+      type: object
+      required: [ticker, date, netBrl]
+      properties:
+        ticker: { type: string }
+        date: { type: string, format: date }
+        netBrl: { type: number, x-unit: BRL }
+    WidgetEvent:
+      type: object
+      required: [ticker, kind, date, netBrl]
+      properties:
+        ticker: { type: string }
+        kind: { type: string, enum: [payment, record], description: 'Pagamento ou data-com.' }
+        date: { type: string, format: date }
+        netBrl: { type: [number, 'null'], x-unit: BRL }
+    WidgetCard:
+      type: object
+      required: [id, from, to, priority]
+      properties:
+        id: { type: string, enum: [agenda, movers, income, week, peak] }
+        from: { type: string, format: date-time, description: 'Em UTC.' }
+        to: { type: string, format: date-time, description: 'Em UTC, exclusivo.' }
+        priority: { type: integer }
     PortfolioSummaryView:
       type: object
       required: [ownerId, revision, importEpoch, transactionCount, assetCount, totalBalanceBrl, totalInvestedBrl, totalProfitBrl, totalProfitPct, publishedAt]

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Os eixos da fonte variável só existem a partir da API 26. -->
+    <bool name="widget_supported">false</bool>
+    <string name="widget_name">Minha carteira</string>
+    <string name="widget_description">A variação do dia, os últimos 30 dias e o que importa em cada horário.</string>
+    <string name="widget_open">Abrir a Visão geral</string>
+    <string name="widget_next">Mostrar o próximo dado</string>
+</resources>
