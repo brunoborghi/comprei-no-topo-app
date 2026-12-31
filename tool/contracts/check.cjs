@@ -68,7 +68,9 @@ const readings = {
   'GET /api/v1/market/options/{ticker}':['AllowlistedInvestor',{200:'OptionsReading',400:null,404:'ReadingUnavailable'},[ticker]],
   'GET /api/v1/market/options/{ticker}/chain':['AllowlistedInvestor',{200:'OptionChainReading',400:null,404:'ReadingUnavailable'},
     [ticker,['expiration','query',false],['side','query',false]]],
-  'POST /api/v1/admin/alerts/evaluate':['MarketJob',{200:'AlertsEvaluation',404:'ReadingUnavailable',503:null},[]]
+  'POST /api/v1/admin/alerts/evaluate':['MarketJob',{200:'AlertsEvaluation',404:'ReadingUnavailable',503:null},[]],
+  // Mudança widget-android. O cliente é o Kotlin da tela inicial, não o Dart.
+  'GET /api/v1/portfolio/widget':['AllowlistedInvestor',{200:'PortfolioWidgetView',304:null,409:null,503:null},[]]
 };
 // Filtros da versão 3 do feed de notícias.
 const newsFilters = ['minImportance','eventTypes'];
@@ -260,6 +262,13 @@ function dart(){
     const refs=[...read('lib/'+f).matchAll(/['"](\/api\/[^'"?\s]+)/g)]
       .map(m=>m[1].replace(/\$\{[^}]+\}|\$\w+/g,'{}'));
     if(refs.length) files[f.replaceAll('\\','/')]=[...new Set(refs)].sort();
+  }
+  // O widget da tela inicial lê a API com o app fechado, sem o Dart.
+  const kotlin='android/app/src/main/kotlin/';
+  for(const f of fs.readdirSync(path.resolve(root,kotlin),{recursive:true}).sort()){
+    if(!f.endsWith('.kt')) continue;
+    const refs=[...read(kotlin+f).matchAll(/"\$\w+(\/api\/[^"?\s]+)"/g)].map(m=>m[1]);
+    if(refs.length) files[kotlin+f.replaceAll('\\','/')]=[...new Set(refs)].sort();
   }
   return files;
 }

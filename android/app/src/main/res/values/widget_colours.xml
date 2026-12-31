@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por tool/design/widget_tokens.cjs a partir de openspec/contracts/design-tokens.json. Não editar. -->
+<resources>
+    <color name="widget_dark_canvas">#FF0E0E12</color>
+    <color name="widget_dark_border_subtle">#1FFFFFFF</color>
+    <color name="widget_light_canvas">#FFF5F5F8</color>
+    <color name="widget_light_border_subtle">#241A1A21</color>
+    <color name="widget_dark_high_contrast_canvas">#FF0E0E12</color>
+    <color name="widget_dark_high_contrast_border_subtle">#57FFFFFF</color>
+    <color name="widget_light_high_contrast_canvas">#FFF5F5F8</color>
+    <color name="widget_light_high_contrast_border_subtle">#751A1A21</color>
+</resources>
