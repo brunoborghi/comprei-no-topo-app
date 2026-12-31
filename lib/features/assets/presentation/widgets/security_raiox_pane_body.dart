@@ -94,11 +94,14 @@ class _RaioXBodyState extends State<_RaioXBody> {
       child: CntLensFade(
         key: ValueKey(asset.ticker),
         lens: lens ?? CntLens.business,
-        child: _RaioXTabs(
-          data: data,
-          lens: lens,
-          statements: _cvm,
-          onDesiredYield: widget.onDesiredYield,
+        child: fiiInsightScope(
+          ticker: asset.effectiveDisplayProfile.isFii ? asset.ticker : null,
+          child: _RaioXTabs(
+            data: data,
+            lens: lens,
+            statements: _cvm,
+            onDesiredYield: widget.onDesiredYield,
+          ),
         ),
       ),
     );

@@ -50,6 +50,7 @@ class _BusinessView extends StatelessWidget {
                 ? const _ProfileFailure('os indicadores')
                 : _Cost(data, reported: reported),
           ),
+        if (isFii) ?fiiInsightSlot(asset.ticker),
         if (profile.hasValuation)
           CntSectionCard(
             embedded: true,
@@ -64,6 +65,9 @@ class _BusinessView extends StatelessWidget {
           CvmFinancialsSection(
             ticker: asset.ticker,
             bloc: statements(),
+            dividends: data.market == null
+                ? const []
+                : provenDividendYears(data.market!, today: DateTime.now()),
             beforeDocuments: analysis.isEmpty
                 ? null
                 : Column(

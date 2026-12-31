@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
@@ -368,6 +370,19 @@ RaioXCalls registerRaioX({
     calls.statements++;
     return Stream.value(
       Success(raioxStatements(call.positionalArguments.first as String)),
+    );
+  });
+  registerFallbackValue(StatementPeriod.annual);
+  when(
+    () => intelligence.getFinancials(
+      any(),
+      period: any(named: 'period'),
+      read: any(named: 'read'),
+    ),
+  ).thenAnswer((call) async {
+    calls.statements++;
+    return Success(
+      ReadingReady(raioxStatements(call.positionalArguments.first as String)),
     );
   });
   void put<T extends Object>(T Function() create) {

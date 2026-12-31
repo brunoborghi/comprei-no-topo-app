@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_dividend_years.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -35,6 +36,7 @@ class CvmFinancialsSection extends StatefulWidget {
     this.bloc,
     this.createBloc = ScreenFactory.cvmFinancialsBloc,
     this.beforeDocuments,
+    this.dividends = const [],
   });
 
   /// De quem abriu a tela, para a volta a ela não pedir tudo de novo. Sem ele, a
@@ -45,6 +47,10 @@ class CvmFinancialsSection extends StatefulWidget {
 
   /// Entra entre a qualidade e os documentos, com ou sem demonstrativos.
   final Widget? beforeDocuments;
+
+  /// Provento por ação de cada ano fechado, para comparar com o lucro por ação do
+  /// mesmo exercício.
+  final List<CntDividendYear> dividends;
 
   @override
   State<CvmFinancialsSection> createState() => _CvmFinancialsSectionState();
