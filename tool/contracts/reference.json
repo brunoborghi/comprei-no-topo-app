@@ -216,12 +216,16 @@
     "features/market_news/data/datasources/market_remote_datasource.dart": [
       "/api/market/catalog",
       "/api/market/events",
+      "/api/market/fii/{}",
       "/api/market/financials/{}",
+      "/api/market/fundamentals/{}",
       "/api/market/investor-flow",
       "/api/market/profile/{}",
       "/api/market/quotes",
+      "/api/market/screener",
       "/api/market/search",
-      "/api/market/treasury"
+      "/api/market/treasury",
+      "/api/v1/portfolio/fundamentals"
     ],
     "features/market_news/data/repositories/live_market_repository_impl.dart": [
       "/api/market/calendar",
@@ -254,6 +258,9 @@
     ],
     "features/portfolio/data/datasources/portfolio_operations.dart": [
       "/api/v1/portfolio/operations/{}"
+    ],
+    "features/risk_cerrado/data/repositories/portfolio_exposure_repository_impl.dart": [
+      "/api/v1/portfolio/exposure"
     ]
   },
   "app": {
