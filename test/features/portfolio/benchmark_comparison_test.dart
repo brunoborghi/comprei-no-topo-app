@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
@@ -93,6 +94,67 @@ void main() {
       ).points,
       isEmpty,
     );
+  });
+
+  test('IDIV e SMLL têm rótulo de CntTerm e o símbolo da API', () {
+    for (final (key, term, symbol) in [
+      (BenchmarkSeriesKey.idiv, CntTerm.idiv, 'IDIV'),
+      (BenchmarkSeriesKey.smll, CntTerm.smll, 'SMLL'),
+    ]) {
+      expect(key.label, term.label);
+      expect((key.symbol, key.currency), (symbol, 'BRL'));
+      expect(key.displayLabel, '$symbol · BRL');
+      expect(key.than, 'do $symbol');
+    }
+  });
+
+  testWidgets('Índice com retornos vazios não é oferecido nem desenhado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PortfolioReturnComparison(
+              snapshot: snapshot,
+              height: 260,
+              limit: 2,
+              load: () async => {
+                'IDIV': (
+                  currency: 'BRL',
+                  returnsPct: {'2026-01': 1, '2026-02': 2},
+                ),
+                'SMLL': (currency: 'BRL', returnsPct: <String, double>{}),
+              },
+              // Os dois ligados: o vazio não esconde o que tem dado.
+              indices: const {BenchmarkSeriesKey.smll, BenchmarkSeriesKey.idiv},
+              toggle: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chart = tester.widget<CntBenchmarkReturnChart>(
+      find.byType(CntBenchmarkReturnChart),
+    );
+    expect(chart.activeBenchmarks, {BenchmarkSeriesKey.idiv});
+    expect(
+      BenchmarkSeriesKey.idiv.extract(chart.data.last),
+      closeTo(3.02, 1e-8),
+    );
+    expect(BenchmarkSeriesKey.smll.extract(chart.data.last), isNaN);
+    final offered = tester
+        .widgetList<CntChartReference>(find.byType(CntChartReference))
+        .map((r) => r.label);
+    expect(offered, contains('IDIV · BRL'));
+    expect(offered, isNot(contains('SMLL · BRL')));
+    expect(find.textContaining('Sem dados no período'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('API drops invalid observations while retaining zero returns', () async {

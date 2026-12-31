@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
@@ -6,6 +7,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -280,6 +282,64 @@ void main() {
     expect(decodeIncomeBook({'unresolved': <Object>[]})!.unresolved, isEmpty);
     expect(decodeIncomeBook({'unresolved': 'x'})!.unresolved, isNull);
     expect(book, isNot(absent));
+  });
+
+  group('divergência de fonte', () {
+    SourceNotice notice(String ticker, {int count = 2, String? reason}) =>
+        SourceNotice(
+          ticker: ticker,
+          reason: reason ?? 'source_divergence',
+          count: count,
+          lastExDate: '2026-11-23',
+        );
+
+    test('vira um aviso automático por ativo, mesmo sem série diária', () {
+      final issues = PortfolioIssues(
+        PortfolioSnapshot(
+          sourceNotices: [
+            notice('TESTE3'),
+            notice('TESTE4', count: 1),
+            // Um motivo que o app não conhece não vira divergência.
+            notice('TESTE11', reason: 'outro'),
+          ],
+        ),
+      );
+      expect(issues.groups.keys, [IssueKind.sourceDivergence]);
+      expect(issues.groups[IssueKind.sourceDivergence]!.map((i) => i.label), [
+        'TESTE3 · 2 proventos · Última data-ex 23/11/2026',
+        'TESTE4 · 1 provento · Última data-ex 23/11/2026',
+      ]);
+      expect((issues.toCheck, issues.automatic), (0, 2));
+    });
+
+    for (final playful in [false, true]) {
+      testWidgets('Pendências mostra o texto, descontraído=$playful', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CntTheme.dark(),
+            home: CntVoice(
+              playful: playful,
+              child: Scaffold(
+                body: IssuesView(
+                  data: PortfolioSnapshot(sourceNotices: [notice('TESTE3')]),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(IssueKind.sourceDivergence.title));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(sourceDivergenceText(playful: playful)),
+          findsOneWidget,
+        );
+        expect(find.text('Ver proventos'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   test('códigos da data de pagamento têm texto', () {

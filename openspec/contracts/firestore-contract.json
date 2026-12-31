@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -619,19 +619,21 @@
     "marketMonthlyCloses": {
       "path": "/market/shared/monthlyCloses/{ticker}",
       "scope": "shared",
-      "notes": "Shared monthly closing prices per ticker (yyyy-MM -> close) ingested from B3 COTAHIST or Yahoo Finance and read by ReconcilePortfolioUseCase.",
+      "notes": "Shared monthly closing prices per ticker (yyyy-MM -> close) ingested from B3 COTAHIST or Yahoo Finance and read by ReconcilePortfolioUseCase. brapiClose is only compared with closes, never used in a balance.",
       "fields": {
         "ticker": { "dart": "String", "required": true, "maxLength": 24 },
         "closes": { "dart": "Map<String, double>", "required": true },
         "origins": { "dart": "Map<String, String>", "required": false },
         "revision": { "dart": "String", "required": false },
         "through": { "dart": "String", "required": false },
+        "brapiClose": { "dart": "Map<String, double>", "required": false },
+        "brapiCloseSince": { "dart": "DateTime", "firestore": "Timestamp", "required": false },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
     },
     "dailyCloses": {
       "path": "/market/shared/dailyCloses/{symbol}",
-      "implementation": "Escrito e lido só pela API: PU de venda diário de cada título do Tesouro, um documento por título, com source tesouro_transparente_ckan e currency BRL. closes vazio indica símbolo que ficou ambíguo. Não acessar pelo SDK.",
+      "implementation": "Escrito e lido só pela API, um documento por símbolo, em BRL: PU de venda diário de cada título do Tesouro (source tesouro_transparente_ckan) e fechamento diário dos ativos da B3 em carteira, pela BRAPI. closes é o preço bruto do dia; adjusted só existe nos ativos da B3 e não entra em nenhum saldo. closes vazio indica símbolo que ficou ambíguo. Não acessar pelo SDK.",
       "scope": "shared",
       "notes": "Fechamentos diários por símbolo e data ISO na moeda de origem. A API faz a conversão para reais ao montar a carteira. Sem dados do investidor.",
       "fields": {
@@ -639,6 +641,7 @@
         "currency": { "dart": "String", "required": true },
         "source": { "dart": "String", "required": true },
         "closes": { "dart": "Map<String, double>", "required": true },
+        "adjusted": { "dart": "Map<String, double>", "required": false },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
     },

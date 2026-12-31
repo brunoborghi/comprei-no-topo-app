@@ -37,6 +37,7 @@ String formatMarketSourceLabel(String source) {
     'b3_di1' => 'B3 · Contratos de DI',
     'unavailable' => 'Indisponível',
     'tesouro_transparente' => 'Tesouro Transparente',
+    'brapi' => 'BRAPI',
     'dump' => 'Cópia local',
     'dadosdemercado_api' => 'Dados de Mercado',
     'bcb_public' => 'Banco Central e Tesouro Nacional',

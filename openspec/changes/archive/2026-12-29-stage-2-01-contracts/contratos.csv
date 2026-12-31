@@ -29,6 +29,7 @@
 "GET /api/v1/admin/access","GET /api/v1/admin/access","AdminInvestor","","true","features/admin/data/datasources/admin_api.dart","direta","administrador"
 "GET /api/v1/admin/config","GET /api/v1/admin/config","AdminInvestor","","true","features/admin/data/datasources/admin_api.dart","direta","administrador"
 "GET /api/v1/admin/config/history","GET /api/v1/admin/config/history","AdminInvestor","","true","features/admin/data/datasources/admin_api.dart","direta","administrador"
+"GET /api/v1/admin/market/closes/compare","GET /api/v1/admin/market/closes/compare","AdminInvestor","","true","","sem literal cliente","administrador"
 "GET /api/v1/admin/market/dividends/{ticker}/sources","GET /api/v1/admin/market/dividends/{ticker}/sources","AdminInvestor","3.0.0","true","","sem literal cliente","administrador"
 "GET /api/v1/admin/market/fundamentals/compare","GET /api/v1/admin/market/fundamentals/compare","AdminInvestor","","true","","sem literal cliente","administrador"
 "GET /api/v1/admin/system/status","GET /api/v1/admin/system/status","AdminInvestor","3.0.0","true","","sem literal cliente","administrador"

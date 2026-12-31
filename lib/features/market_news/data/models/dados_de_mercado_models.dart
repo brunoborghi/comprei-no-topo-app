@@ -131,6 +131,7 @@ final class TreasurySnapshotModel {
   const TreasurySnapshotModel._();
 
   static TreasurySnapshotEntity fromJson(Map<String, dynamic> json) {
+    final source = _toStr(json['source']);
     final bonds = _asMapList(json['bonds'])
         .map((m) {
           return TreasuryBondEntity(
@@ -151,9 +152,11 @@ final class TreasurySnapshotModel {
         .toList(growable: false);
 
     return TreasurySnapshotEntity(
-      source: _toStr(json['source'], fallback: 'reference'),
+      source: source,
       updatedAt: _toStr(json['updatedAt'], fallback: ''),
-      bonds: bonds,
+      // A tabela fixa de uma API anterior não é preço de ninguém.
+      bonds: source == 'reference' ? const [] : bonds,
+      reason: json['reason'] is String ? json['reason'] as String : null,
     );
   }
 }

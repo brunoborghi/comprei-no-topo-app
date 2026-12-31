@@ -385,6 +385,18 @@ enum CntTerm {
     shortLabel: 'Independência',
     technical: 'FIRE',
     help: 'Quando a carteira paga a renda mensal que você definiu como meta. O progresso compara o patrimônio de hoje com o necessário para isso.',
+  ),
+  idiv(
+    label: 'IDIV',
+    shortLabel: 'IDIV',
+    technical: 'Índice Dividendos',
+    help: 'Índice da B3 com as ações que mais pagaram dividendos e juros sobre capital próprio.',
+  ),
+  smll(
+    label: 'SMLL',
+    shortLabel: 'SMLL',
+    technical: 'Índice Small Cap',
+    help: 'Índice da B3 com as ações das empresas de menor valor de mercado.',
   );
 
   const CntTerm({

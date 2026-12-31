@@ -46,8 +46,8 @@ A API apura e o app exibe: nenhum valor é calculado, somado ou deduzido aqui. F
 
 ## 2. Onda 2 · Índices, pendência e Tesouro (depois da Onda 2 da API)
 
-- [ ] 2.1 Contrato: `IDIV` e `SMLL` em `/benchmarks`, `provenance = brapi` em `/treasury`, `divergences` e `source_divergence`.
-- [ ] 2.2 Testes e código: `BenchmarkSeriesKey` em `lib/core/widgets/cnt_analytical_charts.dart` ganha IDIV e SMLL, com cor de `CntChartTheme` e rótulo de `CntTerm`.
-- [ ] 2.3 `lib/core/copy/return_reasons.dart`: texto de `source_divergence`, seco e descontraído.
-- [ ] 2.4 `lib/features/market_news/presentation/widgets/treasury_flow_tab.dart`: lista vazia com o motivo da API; sai o estado "Dados ilustrativos" do Tesouro.
-- [ ] 2.5 Aceite comum.
+- [x] 2.1 Contrato: `IDIV` e `SMLL` em `/benchmarks`, `provenance = brapi` em `/treasury`, `divergences` e `source_divergence`. Na mesma passada, `closes/compare` e o que faltava da onda 5B (`identity`, `checks`, valores novos de `issues` e `source`).
+- [x] 2.2 Testes e código: `BenchmarkSeriesKey` em `lib/core/widgets/cnt_analytical_charts.dart` ganha IDIV e SMLL, com cor de `CntChartTheme` e rótulo de `CntTerm`.
+- [x] 2.3 `lib/core/copy/return_reasons.dart`: texto de `source_divergence`, seco e descontraído. O aviso chega em `sourceNotices` de `GET /portfolio` e aparece em Pendências, entre as atualizações automáticas.
+- [x] 2.4 `lib/features/market_news/presentation/widgets/treasury_flow_tab.dart`: lista vazia com o motivo da API; sai o estado "Dados ilustrativos" do Tesouro.
+- [x] 2.5 Aceite comum. Falta ver com a API publicada: retornos de IDIV e SMLL, um aviso de divergência e o Tesouro pela reserva.

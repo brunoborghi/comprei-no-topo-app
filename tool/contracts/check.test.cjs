@@ -216,7 +216,7 @@ test('BRAPI: consumo, trocas de código e leituras de fundamentos seguem a captu
     'CvmFinancialsPayload','CvmRatios','CvmIncomeRow','CvmBalanceRow','CvmCashFlowRow','CvmDocumentItem','ReadingUnavailable',
     'FiiReading','FiiIndicators','FiiMonth','FiiVacancy','FiiVacancyPoint','FiiProperty','FiiAllocations','FiiAllocation',
     'ScreenerReading','ScreenerItem','ScreenerRefusal','ExposureReading','ExposureCompany','ExposureSlice','ExposureFund',
-    'FundamentalsComparison','IndicatorComparison'];
+    'FundamentalsComparison','IndicatorComparison','IssuerOrigins','ClosesComparison','ComparedCloses','CloseDifference','SourceNotice'];
   // A captura aceita número também como texto. O contrato do app fica só com o número.
   const shape=s=>{
     if(s.$ref) return s.$ref;
@@ -231,16 +231,19 @@ test('BRAPI: consumo, trocas de código e leituras de fundamentos seguem a captu
     assert.deepEqual(Object.keys(app.properties),Object.keys(api.properties),name);
     for(const key of Object.keys(api.properties)) assert.deepEqual(shape(app.properties[key]),shape(api.properties[key]),name+'.'+key);
   }
+  for(const [name,key] of [['OfficialIndicators','checks'],['PortfolioSnapshot','sourceNotices']])
+    assert.deepEqual(shape(spec.components.schemas[name].properties[key]),shape(runtime.schemas[name].properties[key]),name+'.'+key);
   const ops=operations(spec.paths);
   for(const [route,policy] of [['GET /api/v1/market/financials/{ticker}','AllowlistedInvestor'],['GET /api/v1/market/fii/{ticker}','AllowlistedInvestor'],
     ['GET /api/v1/market/screener','AllowlistedInvestor'],['GET /api/v1/portfolio/exposure','AllowlistedInvestor'],
-    ['GET /api/v1/admin/market/fundamentals/compare','AdminInvestor']]){
+    ['GET /api/v1/admin/market/fundamentals/compare','AdminInvestor'],['GET /api/v1/admin/market/closes/compare','AdminInvestor']]){
     assert.equal(ops[route]['x-policy'],policy);
     assert.equal(ops[route].responses['404'].$ref,'#/components/responses/ReadingUnavailable',route);
   }
   for(const mutate of [
     x=>{x.routes['GET /api/v1/portfolio/exposure']='no-policy';},
     x=>{x.routes['GET /api/v1/admin/market/fundamentals/compare']='AllowlistedInvestor';},
+    x=>{x.routes['GET /api/v1/admin/market/closes/compare']='AllowlistedInvestor';},
     x=>{delete x.paths['/api/v1/market/fii/{ticker}'].get.responses['404'];},
     x=>{x.paths['/api/v1/market/screener'].get.parameters.pop();},
     x=>{x.paths['/api/v1/intelligence/financials/{ticker}'].get.parameters.pop();},

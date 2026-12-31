@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
@@ -39,6 +40,8 @@ enum BenchmarkSeriesKey {
   ipca('IPCA'),
   ibov('IBOV', '^BVSP', 'BRL'),
   ifix('IFIX', 'IFIX', 'BRL'),
+  idiv.term(CntTerm.idiv, 'IDIV', 'BRL'),
+  smll.term(CntTerm.smll, 'SMLL', 'BRL'),
   sp500('S&P 500', '^GSPC', 'USD'),
   nasdaq('Nasdaq Composite', '^IXIC', 'USD'),
   dow('Dow Jones', '^DJI', 'USD'),
@@ -46,10 +49,15 @@ enum BenchmarkSeriesKey {
   nikkei('Nikkei 225', '^N225', 'JPY'),
   dax('DAX', '^GDAXI', 'EUR');
 
-  const BenchmarkSeriesKey(this.label, [this.symbol, this.currency]);
+  const BenchmarkSeriesKey(String this._name, [this.symbol, this.currency])
+    : _term = null;
+  const BenchmarkSeriesKey.term(CntTerm this._term, this.symbol, this.currency)
+    : _name = null;
 
-  final String label;
+  final String? _name;
+  final CntTerm? _term;
   final String? symbol, currency;
+  String get label => _term?.label ?? _name!;
   String get displayLabel => currency == null ? label : '$label · $currency';
 
   /// Com a preposição, para uma comparação: "acima do CDI".
@@ -59,6 +67,8 @@ enum BenchmarkSeriesKey {
     ipca ||
     ibov ||
     ifix ||
+    idiv ||
+    smll ||
     sp500 ||
     dow ||
     nikkei ||

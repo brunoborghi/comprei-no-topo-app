@@ -591,14 +591,18 @@ final class TreasurySnapshotEntity extends Equatable {
     required this.source,
     required this.updatedAt,
     required this.bonds,
+    this.reason,
   });
 
   final String source;
   final String updatedAt;
   final List<TreasuryBondEntity> bonds;
 
+  /// Por que a lista veio vazia: `source_unavailable` ou `source_disabled`.
+  final String? reason;
+
   @override
-  List<Object?> get props => [source, updatedAt, bonds];
+  List<Object?> get props => [source, updatedAt, bonds, reason];
 }
 
 final class InvestorFlowTotalsEntity extends Equatable {

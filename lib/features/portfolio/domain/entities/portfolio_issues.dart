@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/utils/brazil_business_days.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 
@@ -123,6 +124,13 @@ enum IssueKind {
     'Diferenças nos proventos',
     'Alguns créditos aparecem só na carteira ou só no arquivo importado. Em outros casos, os valores divergem.',
     'As fontes podem registrar o mesmo crédito em datas diferentes. Não some os dois valores.',
+    ReviewArea.income,
+    automatic: true,
+  ),
+  sourceDivergence(
+    'Proventos diferentes na fonte',
+    sourceDivergenceDry,
+    'Nenhum valor da carteira mudou. O aviso sai quando os dois históricos coincidirem.',
     ReviewArea.income,
     automatic: true,
   ),
@@ -262,6 +270,14 @@ class PortfolioIssues {
     if ((book?.complete == false && !unresolved) ||
         data.returnReport?.incomeEvidenceUnavailable == true) {
       add(IssueKind.book, 'Histórico de pagamentos');
+    }
+    for (final notice in data.sourceNotices) {
+      if (notice.reason != sourceDivergence) continue;
+      add(
+        IssueKind.sourceDivergence,
+        '${notice.ticker} · ${CntFormat.plural(notice.count, 'provento', 'proventos')} · Última data-ex ${_date(notice.lastExDate)}',
+        ticker: notice.ticker,
+      );
     }
     final daily = data.managementReturns.daily;
     if ((daily == null || daily.months.isEmpty) &&
