@@ -171,8 +171,6 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 
 Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
 
-**Exceção do calendário.** Dois movimentos do Material levam 200 ms fixos e continuam com movimento reduzido: a altura do diálogo, ao trocar entre calendário e digitação, e a seta do título, ao abrir a lista de anos. Os botões internos (setas de mês e digitação) usam o tooltip do Material: 150 ms na entrada e 75 na saída, também com movimento reduzido. Aceitos em P-17 e P-25 de `cume-movimento`. Só um calendário próprio, que é proposta separada, os tira.
-
 ### 5.2 Coreografia
 
 | Situação | Movimento | Duração e curva |
@@ -185,6 +183,7 @@ Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma 
 | Abrir painel lateral | Desliza da direita, véu esmaece | `slow`, `enter`. Sai em `base`, `exit` |
 | Abrir folha inferior | Sobe. Acompanha o dedo ao arrastar | `slow`, `enter` |
 | Abrir diálogo | Esmaece e cresce de 0,96 | `base`, `enter` |
+| Passar de mês no calendário | A grade desliza de lado e acompanha o dedo ao arrastar | `base`, `standard` |
 | Abrir sanfona | Altura e opacidade | `base`, `standard` |
 | Recolher a barra lateral | Largura. Rótulos esmaecem antes de a largura fechar | `slow`, `standard` |
 | Trocar de seção no menu | Barra do item ativo desliza. A página troca direto | `base` |
@@ -270,7 +269,7 @@ O roteiro `test/widgetbook/phase2_capture.dart`, que grava numa pasta arquivada,
 |---|---|---|
 | `tool/design/palette_check.dart` | Contraste de texto e de marca, distância entre cores de dados com simulação de daltonismo, texto sobre cada passo das escalas | 1 |
 | `tool/design/literals_check.cjs` | Fora de `lib/core/theme`, não entra novo `fontSize:`, `Radius.circular(`, `Duration(milliseconds:`, `Color(0x`, `EdgeInsets` nem `SizedBox` com número fora da escala, `Icon(` com `size:` numérico, `withValues(alpha:` | 1 |
-| `tool/design/material_check.cjs` | Em `lib/features`, não entra novo `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `TextFormField`, `PopupMenuButton`, `ExpansionTile`, `LinearProgressIndicator`, `Divider`, `showDialog`, `showModalBottomSheet`, `Tooltip`, `ListTile`. Em todo o `lib`, não entra novo `MaterialPageRoute`: use `CntPageRoute` | 3 |
+| `tool/design/material_check.cjs` | Em `lib/features`, não entra novo `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `TextFormField`, `PopupMenuButton`, `ExpansionTile`, `LinearProgressIndicator`, `Divider`, `showDialog`, `showModalBottomSheet`, `Tooltip`, `ListTile`. Em todo o `lib`, não entra novo `MaterialPageRoute`: use `CntPageRoute`. Nem `DatePickerDialog`, `showDatePicker`, `CalendarDatePicker` e `showDateRangePicker`: use `showCntCalendar` | 3 |
 | `tool/design/publish_tokens.dart` | `design-tokens.json` igual ao tema | 1 |
 | `tool/design/catalog_check.cjs` | Todo `Cnt*` público de `lib/core/widgets` tem história e imagem de referência | 2 |
 

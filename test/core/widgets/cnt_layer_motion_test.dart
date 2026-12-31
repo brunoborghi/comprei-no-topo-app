@@ -747,7 +747,7 @@ void main() {
   });
 
   group('Calendário', () {
-    final dialog = find.byType(DatePickerDialog);
+    final dialog = find.byType(CntDialog);
     Future<void> open(WidgetTester tester, {bool reduced = false}) async {
       await show(
         tester,
@@ -766,23 +766,16 @@ void main() {
       await tester.pump();
     }
 
-    /// Mês à vista, com a fração do caminho até o seguinte.
-    double month(WidgetTester tester) {
-      final position = tester
-          .state<ScrollableState>(
-            find
-                .descendant(
-                  of: find.descendant(
-                    of: dialog,
-                    matching: find.byType(PageView),
-                  ),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          )
-          .position;
-      return position.pixels / position.viewportDimension + 1;
-    }
+    /// Quanto do caminho até a grade o mês de [day] ainda tem, em larguras.
+    double away(WidgetTester tester, String day) => tester
+        .widget<FractionalTranslation>(
+          find.ancestor(
+            of: find.text(day),
+            matching: find.byType(FractionalTranslation),
+          ),
+        )
+        .translation
+        .dx;
 
     Duration buttons(WidgetTester tester) => tester
         .widget<TextButton>(find.widgetWithText(TextButton, 'Selecionar'))
@@ -800,9 +793,10 @@ void main() {
       await tester.tap(find.byTooltip('Próximo mês'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(month(tester), inExclusiveRange(6, 7));
+      // Só julho tem dia 31.
+      expect(away(tester, '31'), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
-      expect(month(tester), 7);
+      expect(away(tester, '31'), 0);
 
       await tester.tap(find.text('Cancelar'));
       await tester.pump();
@@ -820,11 +814,12 @@ void main() {
 
       await tester.tap(find.byTooltip('Próximo mês'));
       await tester.pump();
-      expect(month(tester), 7);
+      expect(away(tester, '31'), 0);
       expect(find.text('julho de 2025'), findsOneWidget);
       await tester.tap(find.byTooltip('Mês anterior'));
       await tester.pump();
-      expect(month(tester), 6);
+      expect(find.text('31'), findsNothing);
+      expect(away(tester, '30'), 0);
 
       await tester.tap(find.text('Cancelar'));
       await tester.pump();
@@ -836,19 +831,15 @@ void main() {
       tester,
     ) async {
       await open(tester, reduced: true);
-      final pages = find.descendant(
-        of: dialog,
-        matching: find.byType(PageView),
-      );
-      final drag = await tester.startGesture(tester.getCenter(pages));
+      final drag = await tester.startGesture(tester.getCenter(find.text('18')));
       await drag.moveBy(const Offset(-40, 0));
       await drag.moveBy(const Offset(-200, 0));
       await tester.pump(const Duration(seconds: 1));
-      expect(month(tester), inExclusiveRange(6, 7));
+      expect(away(tester, '31'), inExclusiveRange(0, 1));
       await drag.up(timeStamp: const Duration(seconds: 1));
       await tester.pump();
       await tester.pump(tick);
-      expect(month(tester), 7);
+      expect(away(tester, '31'), 0);
     });
   });
 

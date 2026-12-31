@@ -288,6 +288,18 @@ void main() {
       expect(focused(tester, 'Data'), isTrue);
     });
 
+    testWidgets('a data também é digitada no campo', (tester) async {
+      await open(tester, RegistroLayer.purchase, desktop);
+      await tester.enterText(field('Data'), '');
+      await tester.pump();
+      DateTime? value() =>
+          tester.widget<CntDateField>(find.byType(CntDateField)).value;
+      expect(value(), isNull);
+      await tester.enterText(field('Data'), '12032026');
+      await tester.pump();
+      expect(value(), DateTime(2026, 3, 12));
+    });
+
     testWidgets('a espera ganha uma frase depois de 4 s', (tester) async {
       await open(
         tester,
