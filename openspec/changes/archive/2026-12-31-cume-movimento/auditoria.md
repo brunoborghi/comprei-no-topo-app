@@ -183,7 +183,7 @@ O teste dos tokens (`test/core/theme/cnt_tokens_test.dart:21`) confere que o mov
 
 ## 9. Estado final
 
-30/12/2026, depois das cinco ondas. As 18 situações seguem a tabela de `padroes.md` 5.2. O que ficou sem correção está em [pendencias.md](../../../docs/design-system/pendencias.md).
+30/12/2026, depois das cinco ondas. As 18 situações seguem a tabela de `padroes.md` 5.2. O que ficou sem correção está em [pendencias.md](../../../../docs/design-system/pendencias.md).
 
 "Teste" quer dizer teste do movimento e, onde se aplica, do movimento reduzido. "Chrome" quer dizer vista na conferência da onda 5, no navegador sem janela ([achados](achados/onda-5.md)).
 
