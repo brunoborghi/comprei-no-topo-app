@@ -34,6 +34,9 @@ void main() {
   late List<Map<String, dynamic>> products, entries, assets, overrides;
   late List<String> lookups;
   late bool loseResponse;
+  // Sem gravar: a API não conhece a operação, e a consulta a cancela.
+  late bool dropWrite;
+  late List<String> cancelled;
   late Map<String, dynamic> receipt;
   final now = DateTime.utc(2026, 12, 26);
   final product = CustomProductEntity(
@@ -62,6 +65,8 @@ void main() {
     writes = [];
     lookups = [];
     loseResponse = false;
+    dropWrite = false;
+    cancelled = [];
     dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -75,7 +80,27 @@ void main() {
           );
           expect(r.extra['expectedOwnerId'], 'a');
           if (r.path.contains('/operations/')) {
-            lookups.add(r.path.split('/').last);
+            final id = r.path.split('/').last;
+            if (r.method == 'DELETE') {
+              cancelled.add(id);
+              return reply({
+                'receipt': {'operationId': id, 'status': 'cancelled'},
+              });
+            }
+            lookups.add(id);
+            if (dropWrite) {
+              return h.reject(
+                DioException(
+                  requestOptions: r,
+                  type: DioExceptionType.badResponse,
+                  response: Response<Map<String, dynamic>>(
+                    requestOptions: r,
+                    statusCode: 404,
+                    data: {'code': 'operation_not_found'},
+                  ),
+                ),
+              );
+            }
             return reply({'receipt': receipt});
           }
           if (r.method == 'GET') {
@@ -104,6 +129,14 @@ void main() {
           );
           expect(r.headers['X-Expected-Revision'], revision.toString());
           writes.add(r);
+          if (dropWrite) {
+            return h.reject(
+              DioException(
+                requestOptions: r,
+                type: DioExceptionType.connectionTimeout,
+              ),
+            );
+          }
           final (action, id) = switch (r.path) {
             '/api/v1/portfolio/custom-products' => (
               'custom-product',
@@ -311,6 +344,49 @@ void main() {
       expect(writes, hasLength(1));
     },
   );
+
+  for (final saved in [true, false]) {
+    test(
+      'recálculo sem resposta e ${saved ? 'gravado mostra a carteira nova' : 'não gravado avisa a falha'}, sem reenviar',
+      () async {
+        const valuation = PortfolioValuationService();
+        final bloc = PortfolioBloc(
+          repo,
+          _Market(),
+          valuation,
+          RecordTransactionUseCase(repo, valuation, const CustomCurveEngine()),
+          SaveClassTargetsUseCase(repo),
+          PortfolioCommandCoordinator(),
+        );
+        addTearDown(bloc.close);
+        bloc.add(
+          const PortfolioSubscriptionRequested(
+            ownerId: 'a',
+            isAuthenticated: true,
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (s) => s.status == PortfolioLoadStatus.ready,
+        );
+        loseResponse = saved;
+        dropWrite = !saved;
+        bloc.add(const PortfolioReconcileRequested());
+        final state = await bloc.stream.firstWhere(
+          (s) => s.status != PortfolioLoadStatus.refreshing,
+        );
+
+        expect(
+          state.status,
+          saved ? PortfolioLoadStatus.ready : PortfolioLoadStatus.failure,
+        );
+        expect(state.readFailed, !saved);
+        expect(state.snapshot.revision, saved ? 8 : 7);
+        final id = writes.single.headers['Idempotency-Key'];
+        expect(lookups, [id]);
+        expect(cancelled, saved ? isEmpty : [id]);
+      },
+    );
+  }
 
   test(
     'produto não é confirmado só por uma revisão sem o ID do recibo',
