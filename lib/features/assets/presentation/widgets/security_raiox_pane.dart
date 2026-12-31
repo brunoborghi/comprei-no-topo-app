@@ -56,6 +56,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valu
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/fii_insight_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/transaction_actions.dart';

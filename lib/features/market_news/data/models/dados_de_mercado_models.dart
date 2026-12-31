@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/network/json_values.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 
 double _toDouble(Object? raw, {double fallback = 0.0}) {
@@ -210,6 +211,10 @@ final class CvmFinancialsModel {
             ebitBn: _toNullableDouble(m['ebitBn']),
             netIncomeBn: _toNullableDouble(m['netIncomeBn']),
             netMarginPct: _toNullableDouble(m['netMarginPct']),
+            epsBrl: _toNullableDouble(m['epsBrl']),
+            endDate: jsonDate(m['endDate']),
+            filingDate: jsonDate(m['filingDate']),
+            consolidation: _toNullableStr(m['consolidation']),
           );
         })
         .toList(growable: false);
@@ -223,6 +228,9 @@ final class CvmFinancialsModel {
             grossDebtBn: _toNullableDouble(m['grossDebtBn']),
             netDebtBn: _toNullableDouble(m['netDebtBn']),
             equityBn: _toNullableDouble(m['equityBn']),
+            endDate: jsonDate(m['endDate']),
+            filingDate: jsonDate(m['filingDate']),
+            consolidation: _toNullableStr(m['consolidation']),
           );
         })
         .toList(growable: false);
@@ -235,6 +243,9 @@ final class CvmFinancialsModel {
             investingCfBn: _toNullableDouble(m['investingCfBn']),
             financingCfBn: _toNullableDouble(m['financingCfBn']),
             freeCashFlowBn: _toNullableDouble(m['freeCashFlowBn']),
+            endDate: jsonDate(m['endDate']),
+            filingDate: jsonDate(m['filingDate']),
+            consolidation: _toNullableStr(m['consolidation']),
           );
         })
         .toList(growable: false);
@@ -262,6 +273,7 @@ final class CvmFinancialsModel {
       ),
       ratios: CvmRatiosEntity(
         fiscalYear: _toNullableInt(json['fiscalYear']),
+        asOf: jsonDate(r['asOf']),
         reasons: Map<String, String>.from(json['reasons'] as Map? ?? const {}),
         roePct: _toNullableDouble(r['roePct']),
         roicPct: _toNullableDouble(r['roicPct']),
@@ -276,6 +288,10 @@ final class CvmFinancialsModel {
       balances: balances,
       cashFlows: cashFlows,
       documents: docs,
+      method: _toNullableStr(json['method']),
+      period: _toNullableStr(json['period']),
+      fetchedAt: jsonDate(json['fetchedAt']),
+      referenceDate: jsonDate(json['referenceDate']),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
@@ -173,4 +175,24 @@ abstract final class ScreenFactory {
       ? WealthDailyBloc(getIt<PortfolioRepository>())
       : null;
   static RiskCerradoBloc riskCerradoBloc() => getIt<RiskCerradoBloc>();
+
+  /// Nulas em teste e no catálogo, sem o contêiner: a seção fica sem leitura.
+  static LoadFinancials? loadFinancials() =>
+      getIt.isRegistered<LoadFinancials>() ? getIt<LoadFinancials>() : null;
+  static LoadFiiInsight? loadFiiInsight() =>
+      getIt.isRegistered<LoadFiiInsight>() ? getIt<LoadFiiInsight>() : null;
+  static SearchScreener? searchScreener() =>
+      getIt.isRegistered<SearchScreener>() ? getIt<SearchScreener>() : null;
+  static LoadTickerFundamentals? loadTickerFundamentals() =>
+      getIt.isRegistered<LoadTickerFundamentals>()
+      ? getIt<LoadTickerFundamentals>()
+      : null;
+  static LoadPortfolioFundamentals? loadPortfolioFundamentals() =>
+      getIt.isRegistered<LoadPortfolioFundamentals>()
+      ? getIt<LoadPortfolioFundamentals>()
+      : null;
+  static LoadPortfolioExposure? loadPortfolioExposure() =>
+      getIt.isRegistered<LoadPortfolioExposure>()
+      ? getIt<LoadPortfolioExposure>()
+      : null;
 }

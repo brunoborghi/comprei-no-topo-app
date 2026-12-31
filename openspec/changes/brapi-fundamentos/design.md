@@ -20,8 +20,69 @@ Ler antes `brapi-fundamentos/design.md` em `comprei-no-topo-api` (rotas e formas
 - Casos de uso: `LoadFinancials(ticker, period)`, `LoadFiiInsight`, `SearchScreener`, `LoadPortfolioExposure`, `LoadPortfolioFundamentals`.
 - `lib/core/copy/cnt_terms.dart`: LPA, VPA, Margem EBITDA, Crescimento da receita, Valor patrimonial por cota, Cotistas, Inadimplência, Peso na receita, Exposição, Cobertura. O nome leigo de cada um vai na ajuda e na busca.
 - Encaixes, com o conteúdo antigo intacto:
-  - `F/assets/presentation/widgets/security_raiox_pane_body.dart`: ponto para a seção de FII, logo depois dos indicadores, só quando a classe é FII.
+  - `F/assets/presentation/widgets/security_raiox_pane_business.dart`: ponto para a seção de FII, logo depois dos indicadores, só quando a classe é FII.
   - `F/risk_cerrado/presentation/pages/risk_cerrado_page_layout.dart`: ponto para o bloco de exposição real, ao lado da concentração.
+
+## Donos dos arquivos e como ficou a Onda 0
+
+Esta seção vale sobre os "Dono:" das ondas abaixo, que são anteriores à leitura do código. Cada onda mexe só no que está na linha dela. Precisa de um arquivo de outra? Pare e avise; não edite.
+
+### Pronto para todas
+
+| O quê | Onde | Como usar |
+|---|---|---|
+| Resposta que pode não ter dado | `lib/core/contracts/reading.dart` | `Result<Reading<T>>`: `Err` é falha; `ReadingMissing` é o `404` previsto, com `notAvailable` ou `notApplicable`; `ReadingReady` traz o dado |
+| Unidade de cada indicador | `ReadingUnit`, no mesmo arquivo | `isMoney` e `isAmount` marcam dinheiro e quantidade. Percentual e múltiplo ficam sempre visíveis |
+| Texto dos motivos | `lib/core/copy/reading_reasons.dart` | `readingReasonLabel(código)`. Nunca mostrar o código |
+| Casos de uso | `MN/domain/usecases/load_fundamentals.dart` e `F/risk_cerrado/domain/usecases/load_portfolio_exposure.dart` | `ScreenFactory.loadFinancials()`, `loadFiiInsight()`, `searchScreener()`, `loadTickerFundamentals()`, `loadPortfolioFundamentals()`, `loadPortfolioExposure()`. Nulos sem o contêiner. Aceitam `read:` para cancelar |
+| Entidades | `MN/domain/entities/fundamentals_readings.dart`, `market_intelligence_entities.dart` (demonstrações), `F/risk_cerrado/domain/entities/portfolio_exposure.dart` | Ausente é nulo; zero é valor |
+| Termos | `lib/core/copy/cnt_terms.dart` e a busca em `app_destination.dart` | Os dez do plano e mais três do buscador: `patrimonioFundo`, `ultimoRendimento`, `liquidezDiaria` |
+| Transporte de teste | `test/support/json_adapter.dart` | Resposta fictícia e pedidos guardados |
+
+As leituras da carteira pedem o `ownerId` de `PortfolioFeed`. Nenhuma onda, salvo a 3, mexe em `register_module.dart` ou `injection.config.dart`: bloco novo não leva `@injectable`, e a tela o cria com o caso de uso de `ScreenFactory`.
+
+O que nesta seção é dinheiro ou quantidade é da empresa ou do fundo, e portanto público. A máscara cobre só o da pessoa, e nenhuma das leituras traz valor dela: os saldos que `/portfolio/fundamentals` manda em `metrics` não são lidos.
+
+### Quem mexe em quê
+
+| Onda | Arquivos do app | Catálogo | Testes que já existem |
+|---|---|---|---|
+| 1 | `F/assets/presentation/widgets/cvm_financials_section.dart`, `F/assets/presentation/bloc/cvm_financials_bloc.dart`, `F/assets/domain/services/business_years.dart`, `lib/core/utils/cnt_business_years.dart`, `F/explore_fire_tax/domain/usecases/compare_securities.dart` | `raio_x_resultados.dart` | `cvm_financials_race_test.dart`, `raiox_years_test.dart`, `raiox_lead_test.dart`, `security_raiox_lens_test.dart`, `test/support/cvm_stub.dart` |
+| 2 | `F/assets/presentation/widgets/fii_insight_section.dart` e o novo `F/assets/presentation/bloc/fii_insight_bloc.dart` | `raio_x_fii.dart` | nenhum |
+| 3 | `F/explore_fire_tax/presentation/` inteira, `F/explore_fire_tax/domain/services/explore_catalog_service.dart` e `explore_listings.dart`, `domain/usecases/query_explore_catalog.dart` e `load_explore_profiles.dart`, `F/assets/domain/entities/reference_securities.dart`, `F/assets/presentation/widgets/open_portfolio_position.dart`, `lib/core/di/register_module.dart`, `injection.config.dart` | `explorar.dart`, `lib/widgetbook/explore_pilot.dart` | `test/features/explore_fire_tax/`, `explore_fire_tax_product_test.dart`, `listed_funds_test.dart`, `market_identity_test.dart`, `explore_pilot_test.dart` |
+| 4 | `F/risk_cerrado/presentation/` inteira, com `widgets/portfolio_exposure_section.dart` | `risco.dart`, `lib/widgetbook/catalog_fixtures.dart` | `test/features/risk_cerrado/`, `ux_income_risk_wave_test.dart` |
+| 5 | `F/assets/presentation/widgets/security_raiox_pane*.dart` (todos), `assets_bench.dart`, `F/assets/domain/services/bench_positions.dart`, `F/assets/presentation/pages/assets_page.dart`, `docs/design-system/pendencias.md` | `raio_x.dart`, `ativos.dart` | `assets_bench_test.dart`, `bench_positions_test.dart`, `cume_ativos_test.dart`, `cume_raio_x_test.dart`, `security_raiox_bff_profiles_test.dart` |
+
+Testes novos vão em arquivo novo da onda. `test/support/raiox_fixture.dart` já responde a `getFinancials` e não é de ninguém. Cada onda marca só a própria seção de `tasks.md`; `design.md` não muda.
+
+### O que cada onda precisa saber
+
+- **Onda 1.** O bloco pode continuar recebendo `MarketIntelligenceRepository` e montar `LoadFinancials` com ele: assim a injeção não muda. A seção já recebe `dividends`, o provento por ação de cada ano fechado, para a `CntPayoutBar`. No trimestral, o ano se repete até quatro vezes: a chave da linha é `endDate`, e `businessYears` continua só para o anual. O comparador segue com `getCvmFinancials`.
+- **Onda 2.** `fiiInsightSlot(ticker)` entra logo depois de "Valuation", só em FII, em `security_raiox_pane_business.dart`: é lá que os indicadores são desenhados, e não em `_body.dart`. `fiiInsightScope` envolve as abas em `_body.dart`; um bloco criado ali sobrevive à troca de aba. A onda não toca na vacância do cabeçalho.
+- **Onda 3.** Apagar `load_explore_profiles.dart` obrigaria a mexer em `compare_securities.dart`, da Onda 1, que o usa. `LoadExploreProfiles` fica para o comparador, e só a lista deixa de chamá-lo. Apagá-lo é tarefa para depois das duas ondas. `marketReferenceAsset` mantém o nome, o retorno síncrono e os parâmetros atuais, e pode ganhar opcionais: `assets_page.dart` (Onda 5), `market_actions.dart` e `path_opener.dart` a chamam. O nome e a classe chegam do perfil que o Raio-X já carrega. `ScreenerSecurityEntity` e `ScreenerMetric` também ficam, pelo comparador.
+- **Onda 4.** `portfolioExposureSlot(ownerId, waiting:)` é um bloco da grade, depois do desvio e antes da correlação. Conferido em 375, 1024, 1440 e 1920 px. A função é chamada em `build`: o bloco da leitura precisa viver no widget, e não nela.
+- **Onda 5.** É a única em `security_raiox_pane*.dart`. A vacância do cabeçalho vem de `LoadTickerFundamentals`, e não da seção de FII, para não depender da Onda 2.
+- `watchCvmFinancials` pode sair depois da Onda 1. `getCvmFinancials` ainda serve ao comparador.
+
+### Podem correr juntas?
+
+Sim, as cinco, a partir da `main` com a Onda 0. Nenhum arquivo do app está em duas linhas. Três cuidados:
+
+- `security_raiox_lens_test.dart` é o único teste que duas ondas precisam mudar, em linhas diferentes. A 1 muda o título "Resultados (10 anos)". A 5 muda as duas asserções que hoje exigem a falta de EV/EBITDA e de Vacância. Cada uma ajusta só a sua e diz no PR.
+- `tool/contracts/reference.json` só muda se surgir endereço novo ou se um consumidor mudar de arquivo. Só a Onda 3 pode precisar.
+- As ondas 2 e 5 mostram a vacância do mesmo fundo por rotas diferentes. Quem entrar por último confere as duas na mesma tela.
+
+### Diferenças entre o plano e a API
+
+| Plano | API | Como ficou |
+|---|---|---|
+| Raio-X e colunas leem `/portfolio/fundamentals` | Essa rota ainda responde com o cálculo próprio e não traz `checks`. O valor da BRAPI, com divergente e retido, está em `/market/fundamentals/{ticker}` | As duas leituras existem. O Raio-X usa a do ativo. As colunas usam a da carteira, em um pedido só, e ficam sem a marca de divergente até a API a mandar |
+| "Restrito" é um estado do indicador | O valor vem nulo, com `checks[chave].selected` igual a `withheld` | `TickerFundamentals.withheld(chave)` |
+| Fundo de papel não tem imóveis | A API decide pela lista de imóveis: `no_properties` em `reasons`, qualquer que seja o tipo | `FiiInsight.hasNoProperties`. Não decidir por `segmentType` |
+| Alocação com percentual por classe | `real_estate` vem sem valor e sem percentual, e as demais somam 100% sem ela | Os dois ficam nulos: a classe aparece como "—" |
+| Vacância sempre com valor | Pode haver imóveis e nenhuma taxa | `vacancy` existe, com a taxa nula |
+| Filtros de ações e FIIs | Há também `fundos-listados`, e cada mercado tem a própria lista de chaves | `ScreenerMarket.keys`. `SearchScreener` recusa chave de outro mercado antes do pedido |
+| `404` com `reason` em toda leitura | O de `/market/fundamentals/{ticker}` vem sem corpo | Conta como `notAvailable` |
 
 ## Onda 1 · Resultados
 

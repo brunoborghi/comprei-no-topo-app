@@ -1,6 +1,11 @@
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
+import 'package:comprei_no_topo_app/core/network/json_values.dart';
+import 'package:comprei_no_topo_app/core/network/reading_response.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_reads.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/fundamentals_readings_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -65,6 +70,32 @@ abstract interface class MarketRemoteDataSource {
 
   Future<CvmFinancialsEntity?> getCvmFinancials(
     String ticker, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<CvmFinancialsEntity>> getFinancials(
+    String ticker,
+    StatementPeriod period, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<FiiInsight>> getFiiInsight(
+    String ticker, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<ScreenerPage>> searchScreener(
+    ScreenerQuery query, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<TickerFundamentals>> getTickerFundamentals(
+    String ticker, {
+    CancelToken? cancelToken,
+  });
+
+  Future<Reading<List<PositionFundamentals>>> getPortfolioFundamentals(
+    String ownerId, {
     CancelToken? cancelToken,
   });
 }
@@ -312,4 +343,100 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
       rethrow;
     }
   }
+
+  /// O corpo de uma leitura, com o ativo conferido quando há um.
+  Future<Reading<T>> _reading<T>(
+    String path,
+    T Function(Map<String, dynamic>) decode, {
+    Map<String, String> query = const {},
+    String? ticker,
+    CancelToken? cancelToken,
+  }) => readOrGap(() async {
+    final response = await _reads.get(path, query, cancelToken: cancelToken);
+    final body = response.data ?? const <String, dynamic>{};
+    if (ticker != null && jsonText(body['ticker'])?.toUpperCase() != ticker) {
+      throw const FormatException('Resposta de outro ativo.');
+    }
+    return decode(body);
+  });
+
+  static String _clean(String ticker) =>
+      ticker.trim().toUpperCase().replaceAll(RegExp(r'\.SA$'), '');
+
+  @override
+  Future<Reading<CvmFinancialsEntity>> getFinancials(
+    String ticker,
+    StatementPeriod period, {
+    CancelToken? cancelToken,
+  }) {
+    final clean = _clean(ticker);
+    return _reading(
+      '/api/market/financials/${Uri.encodeComponent(clean)}',
+      CvmFinancialsModel.fromJson,
+      query: {'period': period.name},
+      ticker: clean,
+      cancelToken: cancelToken,
+    );
+  }
+
+  @override
+  Future<Reading<FiiInsight>> getFiiInsight(
+    String ticker, {
+    CancelToken? cancelToken,
+  }) {
+    final clean = _clean(ticker);
+    return _reading(
+      '/api/market/fii/${Uri.encodeComponent(clean)}',
+      fiiInsightFromJson,
+      ticker: clean,
+      cancelToken: cancelToken,
+    );
+  }
+
+  @override
+  Future<Reading<ScreenerPage>> searchScreener(
+    ScreenerQuery query, {
+    CancelToken? cancelToken,
+  }) => _reading(
+    '/api/market/screener',
+    (json) => screenerPageFromJson(json, query.market),
+    query: screenerQueryToParameters(query),
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<Reading<TickerFundamentals>> getTickerFundamentals(
+    String ticker, {
+    CancelToken? cancelToken,
+  }) {
+    final clean = _clean(ticker);
+    return _reading(
+      '/api/market/fundamentals/${Uri.encodeComponent(clean)}',
+      tickerFundamentalsFromJson,
+      ticker: clean,
+      cancelToken: cancelToken,
+    );
+  }
+
+  @override
+  Future<Reading<List<PositionFundamentals>>> getPortfolioFundamentals(
+    String ownerId, {
+    CancelToken? cancelToken,
+  }) => readOrGap(() async {
+    const path = '/api/v1/portfolio/fundamentals';
+    final generation = _reads.generation;
+    final response = await _dio.get<List<dynamic>>(
+      path,
+      cancelToken: cancelToken,
+      options: Options(
+        extra: {
+          'expectedOwnerId': ownerId,
+          'sessionGeneration': ?generation,
+          'skipAutomaticRetry': true,
+        },
+      ),
+    );
+    _reads.checkSession(generation, path);
+    return jsonRows(response.data).map(positionFundamentalsFromJson).toList();
+  });
 }
