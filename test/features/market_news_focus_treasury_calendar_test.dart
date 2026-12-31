@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -1127,8 +1128,8 @@ void main() {
     when(() => cubit.state).thenReturn(
       MarketSeriesState(
         treasury: TreasurySnapshotEntity(
-          source: 'reference',
-          updatedAt: '',
+          source: 'brapi',
+          updatedAt: '2026-12-31T12:00:00Z',
           bonds: initial.treasury!.bonds,
         ),
       ),
@@ -1143,13 +1144,91 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Registrar compra'), findsNothing);
-    expect(find.textContaining('Dados ilustrativos'), findsOneWidget);
+    // A reserva tem o mesmo tratamento da fonte oficial.
+    expect(find.text('Registrar compra'), findsOneWidget);
+    expect(find.textContaining('BRAPI · '), findsOneWidget);
+    expect(find.textContaining('Dados ilustrativos'), findsNothing);
     await tester.tap(find.text('Tesouro Selic 2029'));
     await tester.pumpAndSettle();
     expect(find.text('Natureza do preço'), findsOneWidget);
     expect(find.text('01/03/2029'), findsWidgets);
   });
+
+  test('Tesouro: motivo lido e série de referência descartada', () {
+    Map<String, dynamic> body(String source, {String? reason}) => {
+      'source': source,
+      'updatedAt': '2026-12-31T12:00:00Z',
+      'reason': ?reason,
+      'bonds': source == 'unavailable'
+          ? <Object>[]
+          : [
+              {
+                'id': 'selic',
+                'name': 'Tesouro Selic 2029',
+                'category': 'Selic',
+                'provenance': {'source': source, 'referenceDate': '2026-12-30'},
+              },
+            ],
+    };
+    final reserve = TreasurySnapshotModel.fromJson(body('brapi'));
+    expect((reserve.source, reserve.reason), ('brapi', null));
+    expect(reserve.bonds.single.provenance['referenceDate'], '2026-12-30');
+    final off = TreasurySnapshotModel.fromJson(
+      body('unavailable', reason: 'source_disabled'),
+    );
+    expect(off.bonds, isEmpty);
+    expect(off.reason, 'source_disabled');
+    // Uma API ainda não atualizada pode mandar a tabela fixa.
+    expect(TreasurySnapshotModel.fromJson(body('reference')).bonds, isEmpty);
+  });
+
+  for (final (reason, message) in [
+    (
+      'source_unavailable',
+      'As fontes do Tesouro Direto não responderam. Tente de novo em alguns minutos.',
+    ),
+    (
+      'source_disabled',
+      'A coleta do Tesouro Direto está desligada no momento.',
+    ),
+    (null, 'A fonte não trouxe títulos do Tesouro Direto.'),
+  ]) {
+    testWidgets('Tesouro vazio mostra o motivo: $reason', (tester) async {
+      final bloc = _MockMarketSeriesBloc();
+      when(() => bloc.state).thenReturn(
+        MarketSeriesState(
+          treasury: TreasurySnapshotEntity(
+            source: 'unavailable',
+            updatedAt: '2026-12-31T12:00:00Z',
+            bonds: const [],
+            reason: reason,
+          ),
+        ),
+      );
+      when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+      when(() => bloc.close()).thenAnswer((_) async {});
+      await tester.pumpWidget(
+        BlocProvider<MarketSeriesBloc>.value(
+          value: bloc,
+          child: MaterialApp(
+            theme: CntTheme.dark(),
+            home: const Scaffold(
+              body: SingleChildScrollView(child: TreasuryAndInvestorFlowTab()),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Sem títulos agora'), findsOneWidget);
+      expect(find.text(message), findsOneWidget);
+      // Desligada, repetir a consulta não traz títulos.
+      expect(
+        find.text('Tentar de novo'),
+        reason == 'source_disabled' ? findsNothing : findsOneWidget,
+      );
+      expect(find.textContaining('ilustrativos'), findsNothing);
+    });
+  }
 
   testWidgets('calendário da carteira mantém WEGE3 e macro', (tester) async {
     tester.view.physicalSize = const Size(1200, 1400);

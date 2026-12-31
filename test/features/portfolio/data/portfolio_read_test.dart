@@ -186,6 +186,51 @@ void main() {
     },
   );
   test(
+    'sourceNotices: lê o aviso, descarta o que não entende e não o herda',
+    () async {
+      Future<PortfolioSnapshot> load() =>
+          repo.watchPortfolio(ownerId: 'a', isAuthenticated: true).first;
+      Map<String, Object?> notice(Map<String, Object?> change) => {
+        'ticker': 'TESTE3',
+        'reason': 'source_divergence',
+        'count': 2,
+        'lastExDate': '2026-11-23',
+        ...change,
+      };
+      server.addition = {
+        'incomeEvidence': server.evidence,
+        'sourceNotices': [
+          notice({}),
+          notice({'ticker': ''}),
+          notice({'reason': null}),
+          notice({'count': 'x'}),
+          'ruim',
+        ],
+      };
+      final read = await load();
+      expect(read.sourceNotices, const [
+        SourceNotice(
+          ticker: 'TESTE3',
+          reason: 'source_divergence',
+          count: 2,
+          lastExDate: '2026-11-23',
+        ),
+      ]);
+      expect(read.copyWith().sourceNotices, read.sourceNotices);
+      for (final value in <Object?>[null, 'ruim']) {
+        server.addition = {
+          'incomeEvidence': server.evidence,
+          'sourceNotices': value,
+        };
+        expect((await load()).sourceNotices, isEmpty);
+      }
+      server.addition = {'incomeEvidence': server.evidence};
+      final absent = await load();
+      expect(absent.sourceNotices, isEmpty);
+      expect(absent, isNot(read));
+    },
+  );
+  test(
     'leitura parcial não herda blocos nem altera o resultado anterior',
     () async {
       Future<PortfolioSnapshot> load(String id) =>

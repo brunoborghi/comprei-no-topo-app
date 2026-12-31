@@ -1,4 +1,5 @@
 import '../../domain/entities/portfolio_reports.dart';
+import '../../domain/entities/portfolio_snapshot.dart' show SourceNotice;
 import 'management_report_model.dart';
 
 String? _text(Object? value) => value is String ? value : null;
@@ -37,6 +38,26 @@ PaymentHistory? _history(Object? raw) =>
     : null;
 
 IncomeBook? decodeIncomeBook(Object? raw) => _optional(raw, _incomeBook);
+
+/// O aviso é acessório: uma linha fora do formato sai, sem recusar a carteira.
+List<SourceNotice> decodeSourceNotices(Object? raw) => List.unmodifiable([
+  if (raw is List)
+    for (final item in raw)
+      if (item
+          case {
+            'ticker': final String ticker,
+            'reason': final String reason,
+            'count': final int count,
+            'lastExDate': final String lastExDate,
+          }
+          when ticker.isNotEmpty && count > 0)
+        SourceNotice(
+          ticker: ticker,
+          reason: reason,
+          count: count,
+          lastExDate: lastExDate,
+        ),
+]);
 FireReference? decodeFireReference(Object? raw) =>
     _optional(raw, _fireReference);
 RiskReport? decodeRiskReport(Object? raw) => _optional(raw, _riskReport);

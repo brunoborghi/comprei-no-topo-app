@@ -53,8 +53,20 @@ String returnReasonLabel(String code) => switch (code) {
   'unsupported_book' => 'Posição sem movimentações registradas',
   'split_basis' => 'Desdobramento sem preço comparável',
   'unknown_basis' || 'conversion_basis' => 'Posição sem base de cálculo',
+  sourceDivergence => 'Histórico diferente do publicado pela fonte',
   _ => 'Outros dados do cálculo',
 };
+
+/// Código da API para um provento guardado que difere do publicado pela fonte.
+const sourceDivergence = 'source_divergence';
+
+const sourceDivergenceDry =
+    'O histórico conferido difere do publicado pela fonte. O valor mostrado é o conferido.';
+
+/// Sem número, para valer também com os valores ocultos.
+String sourceDivergenceText({bool playful = false}) => playful
+    ? 'A fonte conta outra história. Ficamos com o histórico conferido.'
+    : sourceDivergenceDry;
 
 /// Line under a class name about its declared cumulative return. Null when the rate is
 /// verified or the API gave no reason.
