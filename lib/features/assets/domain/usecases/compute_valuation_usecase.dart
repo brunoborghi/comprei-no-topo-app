@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
@@ -30,8 +31,9 @@ class ComputeValuationUseCase {
   SecurityAssessment assess(
     PortfolioAssetEntity asset,
     DynamicAssetProfileEntity? profile,
-    int desiredDyPct,
-  ) {
+    double desiredDyPct, {
+    double grahamFactor = PlatformDefaults.grahamFactor,
+  }) {
     double? positive(double? v) => v != null && v.isFinite && v > 0 ? v : null;
     final price =
         (!asset.lacksValuation ? positive(asset.currentPrice) : null) ??
@@ -54,7 +56,8 @@ class ComputeValuationUseCase {
             lpa: lpa,
             vpa: vpa,
             avgDps5y: avg,
-            desiredDyPct: desiredDyPct.toDouble(),
+            desiredDyPct: desiredDyPct,
+            grahamFactor: grahamFactor,
           )
         : null;
     final bazin = valuation?.bazinMarginPct,
@@ -95,7 +98,8 @@ class ComputeValuationUseCase {
     double? lpa,
     double? vpa,
     double? avgDps5y,
-    double desiredDyPct = 6.0,
+    double desiredDyPct = PlatformDefaults.desiredDyPct,
+    double grahamFactor = PlatformDefaults.grahamFactor,
   }) {
     return _service.compute(
       currentPrice: currentPrice,
@@ -103,6 +107,7 @@ class ComputeValuationUseCase {
       vpa: vpa,
       avgDps5y: avgDps5y,
       desiredDyPct: desiredDyPct,
+      grahamFactor: grahamFactor,
     );
   }
 }

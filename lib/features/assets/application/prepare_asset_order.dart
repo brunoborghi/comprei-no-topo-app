@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
+
 import '../../portfolio/application/transaction_draft.dart';
 import '../../portfolio/domain/entities/custom_product_entity.dart';
 import '../../portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -42,6 +44,8 @@ final class PrepareAssetOrder {
     required this.institution,
     required this.curveType,
     required this.rateText,
+    this.cdiReferencePct = PlatformDefaults.cdiFallbackPct,
+    this.ipcaReferencePct = PlatformDefaults.ipcaFallbackPct,
   });
   final String owner,
       date,
@@ -55,6 +59,9 @@ final class PrepareAssetOrder {
       category,
       institution,
       rateText;
+
+  /// As referências da curva de um produto sem código.
+  final double cdiReferencePct, ipcaReferencePct;
   final bool authenticated;
   final int? revision;
   final TransactionType type;
@@ -154,7 +161,12 @@ final class PrepareAssetOrder {
       notes: notes.trim(),
       customProductId: id,
       yieldCurve: custom
-          ? YieldCurveConfig(curveType: curveType, rateValue: rate!)
+          ? YieldCurveConfig(
+              curveType: curveType,
+              rateValue: rate!,
+              cdiReferencePct: cdiReferencePct,
+              ipcaReferencePct: ipcaReferencePct,
+            )
           : null,
     );
   }

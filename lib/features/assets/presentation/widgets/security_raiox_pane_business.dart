@@ -10,7 +10,7 @@ class _BusinessView extends StatelessWidget {
 
   final _RaioXData data;
   final CvmFinancialsBloc Function() statements;
-  final ValueChanged<int> onDesiredYield;
+  final ValueChanged<double> onDesiredYield;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +21,8 @@ class _BusinessView extends StatelessWidget {
     final analysis = [
       if (checklist != null) ...[
         _Checklist(checklist),
-        context.watch<AssetAnalysisBuilder>()(asset: asset),
+        if (context.settings.aiEnabled)
+          context.watch<AssetAnalysisBuilder>()(asset: asset),
       ],
     ];
     if (!profile.hasMultiples &&

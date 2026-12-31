@@ -6,8 +6,8 @@ final class YieldCurveConfig extends Equatable {
   const YieldCurveConfig({
     required this.curveType,
     required this.rateValue,
-    this.cdiReferencePct = 11.25,
-    this.ipcaReferencePct = 4.50,
+    required this.cdiReferencePct,
+    required this.ipcaReferencePct,
   });
 
   final YieldCurveType curveType;

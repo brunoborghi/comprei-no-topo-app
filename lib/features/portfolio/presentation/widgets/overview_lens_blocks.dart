@@ -156,7 +156,8 @@ class _Reordered extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gap = context.cntDensity.sectionGap;
-    final order = OverviewBlock.order(lens);
+    // Um bloco desligado na plataforma não vem da página.
+    final order = OverviewBlock.order(lens).where(blocks.containsKey).toList();
     final rows = OverviewBlock.rows(switch (part) {
       OverviewPart.first => order.sublist(0, 1),
       OverviewPart.rest => order.sublist(1),

@@ -50,11 +50,11 @@ Consumo depende da 1B da API. Acesso depende da 1E da API. As abas entram mesmo 
 
 Depende da 1C e da 1D da API. A tarefa 1D.4 depende da 1E.3 da API.
 
-- [ ] 1D.1 Testes e código de D1D.1.
-- [ ] 1D.2 Testes e código de D1D.2.
-- [ ] 1D.3 Testes e código de D1D.3.
-- [ ] 1D.4 Testes e código de D1D.4, depois de ler a medição da API.
-- [ ] 1D.5 Widgetbook dos estados novos. Aceite comum em 375, 1024 e 1440 px, nos dois temas.
+- [x] 1D.1 Testes e código de D1D.1.
+- [ ] 1D.2 Testes e código de D1D.2. Listas ligadas; falta o limite de alertas, em arquivo da 1B (ver "Como ficou" na seção 1D do design).
+- [x] 1D.3 Testes e código de D1D.3.
+- [x] 1D.4 Testes e código de D1D.4, depois de ler a medição da API.
+- [x] 1D.5 Widgetbook dos estados novos. Aceite comum em 375, 1024 e 1440 px, nos dois temas.
 
 ## 2. Onda 2 · Fecho (sozinha, depois de todas as 1)
 

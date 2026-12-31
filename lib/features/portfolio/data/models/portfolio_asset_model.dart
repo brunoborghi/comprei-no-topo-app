@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -229,7 +230,7 @@ final class PortfolioAssetModel {
       customProductId: map['customProductId'] is String
           ? _clamp(map['customProductId'] as String, 64)
           : null,
-      yieldCurve: _parseYieldCurve(map['yieldCurve']),
+      yieldCurve: readYieldCurve(map['yieldCurve']),
       manualBalanceBrl: _readNullableDouble(map['manualBalanceBrl']),
       displayProfile: map['displayProfile'] is Map<String, dynamic>
           ? AssetDisplayProfileEntity.fromJson(
@@ -382,20 +383,25 @@ final class PortfolioAssetModel {
     'ipcaReferencePct': curve.ipcaReferencePct,
   };
 
-  static YieldCurveConfig? _parseYieldCurve(Object? raw) {
+  /// A curva gravada. A referência gravada manda; sem ela, valem
+  /// [cdiFallbackPct] e [ipcaFallbackPct].
+  static YieldCurveConfig? readYieldCurve(
+    Object? raw, {
+    double cdiFallbackPct = PlatformDefaults.cdiFallbackPct,
+    double ipcaFallbackPct = PlatformDefaults.ipcaFallbackPct,
+  }) {
     if (raw is! Map) return null;
-    final curveTypeRaw = raw['curveType'] as String?;
-    final rateRaw = raw['rateValue'];
-    if (curveTypeRaw == null || rateRaw is! num) return null;
+    final curveType = raw['curveType'], rate = raw['rateValue'];
+    if (curveType is! String || rate is! num) return null;
+    double reference(String key, double fallback) => switch (raw[key]) {
+      final num value => value.toDouble(),
+      _ => fallback,
+    };
     return YieldCurveConfig(
-      curveType: YieldCurveType.fromContract(curveTypeRaw),
-      rateValue: rateRaw.toDouble(),
-      cdiReferencePct: (raw['cdiReferencePct'] is num)
-          ? (raw['cdiReferencePct'] as num).toDouble()
-          : 11.25,
-      ipcaReferencePct: (raw['ipcaReferencePct'] is num)
-          ? (raw['ipcaReferencePct'] as num).toDouble()
-          : 4.50,
+      curveType: YieldCurveType.fromContract(curveType),
+      rateValue: rate.toDouble(),
+      cdiReferencePct: reference('cdiReferencePct', cdiFallbackPct),
+      ipcaReferencePct: reference('ipcaReferencePct', ipcaFallbackPct),
     );
   }
 

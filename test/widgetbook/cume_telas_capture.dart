@@ -127,6 +127,13 @@ const _places = <String, (String, String, AppDestination?)>{
     'textos-da-ia',
     AppDestination.noticias,
   ),
+  'Plataforma, manutenção': ('moldura', 'manutencao', null),
+  'Plataforma, recursos desligados': (
+    'moldura',
+    'recursos-desligados',
+    AppDestination.visaoGeral,
+  ),
+  'Plataforma, importação pausada': ('moldura', 'importacao-pausada', null),
   'Barra de comandos': ('moldura', 'barra-de-comandos', null),
   'Página não encontrada': (
     'moldura',

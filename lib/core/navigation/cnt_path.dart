@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 
@@ -93,10 +94,14 @@ class CntPathOpener extends InheritedWidget {
   static CntPathOpener? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CntPathOpener>();
 
-  /// A ação de tocar em [target]. Nula quando não há como abrir: sem ela, não
-  /// mostre o caminho.
+  /// A ação de tocar em [target]. Nula quando não há como abrir, inclusive com a
+  /// tela desligada pelo administrador: sem ela, não mostre o caminho.
   static VoidCallback? actionOf(BuildContext context, CntPathTarget target) {
     if (target is CntHereTarget) return target.onOpen;
+    if (target is CntDestinationTarget &&
+        !target.destination.enabledIn(context.settingsNow)) {
+      return null;
+    }
     final opener = maybeOf(context);
     return opener == null ? null : () => opener.open(target);
   }

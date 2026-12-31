@@ -39,7 +39,11 @@ extension _Layout on _SecurityRaioXPaneState {
     final checks = analysis.checklist, valuation = analysis.valuation;
     final dy = analysis.dy;
     final checklist =
-        !widget.marketOnly && checks != null && valuation != null && dy != null
+        context.settings.fundamentalsEnabled &&
+            !widget.marketOnly &&
+            checks != null &&
+            valuation != null &&
+            dy != null
         ? _buildChecklist(asset, valuation, dy, checks)
         : null;
     final transactions = context
@@ -325,7 +329,9 @@ class _SecurityHeader extends StatelessWidget {
     final low = market?.fiftyTwoWeekLow, high = market?.fiftyTwoWeekHigh;
     final ranged = low != null && high != null && low < high;
     final trend = market?.sparkline ?? const <double>[];
-    final lens = _hasLens(asset);
+    // Sem fundamentos, sobra uma visão só: não há o que trocar.
+    final fundamentals = context.settings.fundamentalsEnabled;
+    final lens = _hasLens(asset) && fundamentals;
     final identity = CntAssetCell(
       ticker: asset.ticker,
       name: asset.name,
@@ -345,7 +351,7 @@ class _SecurityHeader extends StatelessWidget {
           'Nota ${checklist.score} · ${checklist.label}',
           tone: checklist.tone,
         )
-      else if (profile.hasScore && pending && !marketOnly)
+      else if (profile.hasScore && fundamentals && pending && !marketOnly)
         const CntSkeleton(width: _scoreWidth, height: CntSpace.x6),
       if (dividendYield case final dy?
           when profile.hasDividends && asset.dy12m != null)

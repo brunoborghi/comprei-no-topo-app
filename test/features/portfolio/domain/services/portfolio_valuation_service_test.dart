@@ -138,6 +138,8 @@ void main() {
         yieldCurve: const YieldCurveConfig(
           curveType: YieldCurveType.ipcaPlus,
           rateValue: 6.5,
+          cdiReferencePct: 11.25,
+          ipcaReferencePct: 4.5,
         ),
         createdAt: now,
         updatedAt: now,
@@ -200,6 +202,8 @@ void main() {
         yieldCurve: const YieldCurveConfig(
           curveType: YieldCurveType.pctCdi,
           rateValue: 110,
+          cdiReferencePct: 11.25,
+          ipcaReferencePct: 4.5,
         ),
         createdAt: now,
         updatedAt: now,

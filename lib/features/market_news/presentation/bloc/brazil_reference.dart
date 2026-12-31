@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:intl/intl.dart';
 
 /// International benchmarks are quoted in points. Exchange-traded funds
@@ -68,11 +69,14 @@ final class BrazilReference {
     for (final group in groups.values)
       for (final item in group) item.symbol: item,
   };
-  static final sections = {
-    'Destaques': [
-      for (final s in ['^907600-USD-STRD', '^BR20', 'WIBRA.FGI', 'EWZ'])
-        bySymbol[s]!,
-    ],
-    ...groups,
-  };
+  static final sections = sectionsOf(PlatformDefaults.highlights);
+
+  /// Os grupos, com os "Destaques" da configuração na frente. Um símbolo que o
+  /// app não conhece não aparece; sem nenhum conhecido, a seção some.
+  static Map<String, List<BrazilReference>> sectionsOf(
+    List<String> highlights,
+  ) {
+    final known = [for (final symbol in highlights) ?bySymbol[symbol]];
+    return {if (known.isNotEmpty) 'Destaques': known, ...groups};
+  }
 }

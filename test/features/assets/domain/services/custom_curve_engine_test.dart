@@ -12,6 +12,7 @@ void main() {
         curveType: YieldCurveType.ipcaPlus,
         rateValue: 6.5,
         ipcaReferencePct: 4.5,
+        cdiReferencePct: 11.25,
       );
 
       // ((1 + 0.045) * (1 + 0.065) - 1) = 0.112925 -> 11.2925%
@@ -56,6 +57,8 @@ void main() {
           const YieldCurveConfig(
             curveType: YieldCurveType.prefixado,
             rateValue: 12.0,
+            cdiReferencePct: 11.25,
+            ipcaReferencePct: 4.5,
           ),
         ),
         closeTo(0.12, 0.000001),
@@ -67,6 +70,7 @@ void main() {
             curveType: YieldCurveType.pctCdi,
             rateValue: 110.0,
             cdiReferencePct: 10.0,
+            ipcaReferencePct: 4.5,
           ),
         ),
         closeTo(0.11, 0.000001),
@@ -78,6 +82,7 @@ void main() {
             curveType: YieldCurveType.cdiPlus,
             rateValue: 2.0,
             cdiReferencePct: 10.0,
+            ipcaReferencePct: 4.5,
           ),
         ),
         closeTo(0.122, 0.000001),

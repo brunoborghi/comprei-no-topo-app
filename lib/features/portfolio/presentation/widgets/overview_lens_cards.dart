@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
@@ -297,10 +298,13 @@ class OverviewAllocation extends StatelessWidget {
         subtitle: partial
             ? '3 maiores desvios, sem ativos sem preço'
             : '3 maiores desvios',
-        action: CntActionLink(
-          label: 'Ajustar metas',
-          onTap: () => context.go('${AppDestination.risco.path}?tab=metas'),
-        ),
+        action: context.settings.riskEnabled
+            ? CntActionLink(
+                label: 'Ajustar metas',
+                onTap: () =>
+                    context.go('${AppDestination.risco.path}?tab=metas'),
+              )
+            : null,
         child: summary == null
             ? const CntDriftChart(items: [], limit: 3, loading: true)
             : AllocationGaps(summary: summary, targets: targets, limit: 3),

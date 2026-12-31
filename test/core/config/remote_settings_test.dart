@@ -55,7 +55,6 @@ void main() {
     const s = RemoteSettings.defaults;
     expect((s.b3Hours, s.usHours), (MarketHours.b3, MarketHours.us));
     expect(s.priceAlertsLimit, 100);
-    expect((s.cdiFallbackPct, s.ipcaFallbackPct), (11.25, 4.5));
     expect(
       (
         s.fireMonthlyIncome,

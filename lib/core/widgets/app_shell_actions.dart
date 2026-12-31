@@ -108,7 +108,10 @@ class _MoreSections extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.cnt.isDarkPalette;
-    final sections = AppDestination.mobileOverflowFor(isAdmin: shell.isAdmin);
+    final sections = AppDestination.mobileOverflowFor(
+      isAdmin: shell.isAdmin,
+      settings: context.settings,
+    );
     VoidCallback? closing(VoidCallback? action) => action == null
         ? null
         : () {

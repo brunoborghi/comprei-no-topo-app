@@ -7,14 +7,17 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_sliding_mark.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/copy/platform_copy.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -102,6 +105,25 @@ class ShellOverlayScope extends InheritedWidget {
   @override
   bool updateShouldNotify(ShellOverlayScope oldWidget) =>
       covered != oldWidget.covered;
+}
+
+/// O aviso de manutenção, acima da tela. Nada fecha: só o que a API recusar.
+class _MaintenanceNotice extends StatelessWidget {
+  const _MaintenanceNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.settings.maintenance) return const SizedBox.shrink();
+    final margin = CntPageScaffold.marginFor(MediaQuery.sizeOf(context).width);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(margin, CntSpace.x3, margin, 0),
+      child: const CntNotice(
+        type: CntNoticeType.warning,
+        title: PlatformCopy.maintenanceTitle,
+        message: PlatformCopy.maintenance,
+      ),
+    );
+  }
 }
 
 class _AppShellState extends State<AppShell> {
@@ -193,6 +215,7 @@ class _AppShellState extends State<AppShell> {
                 : widget.onToggleTheme ??
                       () => context.read<ThemeCubit>().toggleTheme(),
           ),
+          const _MaintenanceNotice(),
           Expanded(child: branch),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -43,7 +44,17 @@ class SecurityNewsSection extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
+  Widget build(BuildContext context) => context.settings.newsEnabled
+      ? _news()
+      : Padding(
+          padding: EdgeInsets.only(top: context.cntDensity.sectionGap),
+          child: NewsGate(
+            title: 'Notícias',
+            builder: (_) => const SizedBox.shrink(),
+          ),
+        );
+
+  Widget _news() => BlocProvider(
     create: (_) =>
         SecurityNewsBloc(load, ticker)..add(const SecurityNewsRequested()),
     child: BlocBuilder<SecurityNewsBloc, SecurityNewsState>(

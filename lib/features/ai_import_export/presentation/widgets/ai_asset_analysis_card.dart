@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -35,6 +36,7 @@ class AiAssetAnalysisCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.settings.aiEnabled) return const SizedBox.shrink();
     return BlocProvider<AiAnalystBloc>(
       key: ValueKey((
         context.select((PortfolioFeed bloc) => bloc.state.ownerId),

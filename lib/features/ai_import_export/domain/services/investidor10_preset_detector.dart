@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/config/remote_defaults/platform_defaults.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
@@ -327,6 +328,8 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
     return TransactionType.fromContract(rawOp);
   }
 
+  /// Só o tipo e a taxa vão à API. A leitura seguinte da carteira traz a
+  /// referência da configuração.
   static YieldCurveConfig? _extractYieldCurve(String text) {
     final pctCdi = RegExp(
       r'(\d+(?:[.,]\d+)?)\s*%\s*(?:do\s+)?cdi',
@@ -338,6 +341,8 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
         return YieldCurveConfig(
           curveType: YieldCurveType.pctCdi,
           rateValue: val,
+          cdiReferencePct: PlatformDefaults.cdiFallbackPct,
+          ipcaReferencePct: PlatformDefaults.ipcaFallbackPct,
         );
       }
     }
@@ -352,6 +357,8 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
         return YieldCurveConfig(
           curveType: YieldCurveType.ipcaPlus,
           rateValue: val,
+          cdiReferencePct: PlatformDefaults.cdiFallbackPct,
+          ipcaReferencePct: PlatformDefaults.ipcaFallbackPct,
         );
       }
     }

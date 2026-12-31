@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -107,6 +108,8 @@ class FireSimulatorPage extends StatelessWidget {
         ),
       );
     }
+    final settings = context.settings;
+    final goal = state.snapshot.fire.goalOr(FireGoal.initial(settings));
     final balance =
         (state.summary?.totalBalanceBrl ??
                 state.snapshot.assets.fold<double>(
@@ -120,20 +123,22 @@ class FireSimulatorPage extends StatelessWidget {
       create: (_) => simulator()
         ..start(
           balance,
-          state.snapshot.fire.effectiveGoal,
+          goal,
           wallet: state.snapshot,
+          contribution: settings.fireContribution,
+          realReturnPct: settings.fireRealReturnPct,
         ),
       child: _FireSimulatorView(
         snapshot: state.snapshot,
         ownerId: state.ownerId,
         balance: balance,
-        goal: state.snapshot.fire.effectiveGoal,
+        goal: goal,
         loading: empty && busy,
         reached:
             !busy &&
             !failed &&
-            state.snapshot.fire.effectiveGoal.revision != null &&
-            balance >= state.snapshot.fire.effectiveGoal.capital,
+            goal.revision != null &&
+            balance >= goal.capital,
         refreshing: busy && !failed,
         failed: failed,
       ),
@@ -198,9 +203,6 @@ class _FireSimulatorView extends StatefulWidget {
 }
 
 class _FireSimulatorViewState extends State<_FireSimulatorView> {
-  static const _contribution = 3000.0;
-  static const _realReturn = 6.5;
-
   late _FireDraft _draft;
   int _years = 30;
   bool _manual = false, _compareScenarios = true;
@@ -274,15 +276,16 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   }
 
   void _restore() {
+    final settings = context.settingsNow;
     _manual = false;
     _years = 30;
     _compareScenarios = true;
     _apply(
       _FireDraft(
         currentBalanceBrl: widget.balance,
-        monthlyContributionBrl: _contribution,
+        monthlyContributionBrl: settings.fireContribution,
         targetMonthlyIncomeBrl: widget.goal.income,
-        expectedRealReturnPct: _realReturn,
+        expectedRealReturnPct: settings.fireRealReturnPct,
         swrPct: widget.goal.swr,
       ),
     );
