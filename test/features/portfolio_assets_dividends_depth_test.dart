@@ -1293,21 +1293,21 @@ void main() {
 
     await choose('Renda');
     expect(find.text('Aplicar filtros'), findsNothing);
-    expect(find.textContaining('2 movimentações'), findsOneWidget);
+    expect(findLeadContaining('2 movimentações'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'HGLG11');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1 movimentação'), findsOneWidget);
+    expect(findLeadContaining('1 movimentação'), findsOneWidget);
     await choose('Negociação');
     expect(
       find.textContaining('Nenhuma movimentação corresponde'),
       findsOneWidget,
     );
     await choose('Todos');
-    expect(find.textContaining('1 movimentação'), findsOneWidget);
+    expect(findLeadContaining('1 movimentação'), findsOneWidget);
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('47 movimentações'), findsOneWidget);
+    expect(findLeadContaining('47 movimentações'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1582,7 +1582,7 @@ void main() {
         await pumpLedger(tester, dark: dark, openLedger: true);
         await checkRapidClear(
           tester,
-          find.textContaining('47 movimentações', skipOffstage: false),
+          findLeadContaining('47 movimentações', skipOffstage: false),
           find.textContaining('Nenhuma movimentação corresponde'),
         );
       });

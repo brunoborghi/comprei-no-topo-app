@@ -310,7 +310,7 @@ A frase que abre a página, calculada pelos dados dela.
 | Anatomia | Frase em `lead`, o papel da nota da Travessia. Rótulo opcional acima, em `label`, como "Gerado por IA" |
 | Lugar | Primeiro item de `lead` em `CntPageScaffold`. A ordem da abertura é aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo |
 | Texto | Um `CntReadout` de `cnt_leads.dart`. Um texto novo entra lá, com teste |
-| Largura | `readingMax`, com quebra de linha. Um valor não se separa da unidade, nem o dia do mês, e a última linha não fica com uma palavra só. Sem animação |
+| Largura | `readingMax`, com quebra de linha. Um número não se separa da unidade nem do que ele conta ("8 compras", "2 a receber", "9 de 12 meses"), nem o dia do mês. Uma palavra de até duas letras no começo de uma oração vai com a seguinte ("Em travessia"), e a última linha não fica com uma palavra só. Sem animação |
 | Carregando | `CntLeadLine.waiting()`: uma barra na altura de uma linha da frase |
 | Quando aparece | Sempre. Não depende de `CntReadings` |
 | Sem frase | Não ocupa espaço. Numa lista de seções, use `CntLeadLine.optional`, que devolve nulo e evita o intervalo |
