@@ -158,7 +158,7 @@ Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [ass
 | | |
 |---|---|
 | Séries | Patrimônio (linha `primary` de 2 px, com área). Total investido (linha tracejada 6-4 em `textTertiary`, sem área) |
-| Topo | Nível do topo tracejado (4 e 5, 1 px, `textPrimary` a 24%) do maior valor até a borda direita, distância hachurada entre o nível e a série, e o rótulo "TOPO" em `overline` e "R$ 189,4 mil · out 26" em `caption`. Se o maior valor é o último ponto, o rótulo vira "Novo topo" e o ponto do fim da linha é o próprio Topo. Se a série é plana ou tem menos de três pontos, não há Topo |
+| Topo | Nível do topo tracejado (4 e 5, 1 px, `textPrimary` a 24%) do maior valor até a borda direita, distância hachurada entre o nível e a série, e o rótulo "TOPO" em `overline` e "R$ 189,4 mil · out 26" em `caption`. Com uma compra no topo, o rótulo sobe o raio do halo (`pinHalo`), e a escala abre o lugar dele. Se o maior valor é o último ponto, o rótulo vira "Novo topo" e o ponto do fim da linha é o próprio Topo. Se a série é plana ou tem menos de três pontos, não há Topo |
 | Frase | Com a leitura ligada, acima do desenho: "2,7% abaixo do topo de R$ 189,4 mil, há 61 dias.", "No topo desde 12 de dezembro." com o selo "Novo topo", ou "Ainda sem histórico para medir o topo." |
 | Nota do ponto | "X% abaixo do topo" e "Y% acima do investido". `gap` tira a distância do último ponto quando a frase da página já a disse (`exceptLast`, Visão geral) ou tira a nota inteira (`never`, queda máxima em Risco e metas) |
 | Período | Cortar o período corta o desenho, não o topo: a frase é sempre sobre a série inteira. Com o topo fora do período, não há nível, hachura nem fase |

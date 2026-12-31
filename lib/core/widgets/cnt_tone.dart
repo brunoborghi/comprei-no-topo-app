@@ -26,9 +26,9 @@ enum CntTone {
       ? c.textSecondary
       : Color.lerp(ink(c), c.textPrimary, .12)!;
 
-  /// Fundo suave da mesma cor.
+  /// Fundo suave da mesma cor, sempre um véu: aparece sobre qualquer superfície.
   Color soft(CntColors c) => switch (this) {
-    neutral => c.elevated,
+    neutral => c.pressed,
     brand => c.primarySoft,
     positive => c.positiveSoft,
     negative => c.negativeSoft,

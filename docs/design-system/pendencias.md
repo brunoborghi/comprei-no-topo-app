@@ -290,6 +290,9 @@ A onda 4 dela acrescenta um bloco em Risco e metas: conferir a ordem com "Queda 
 
 - Máxima de 52 semanas na frase do Mercado, pela Brapi (T-12). Ver "Para a mudança da Brapi".
 - Rolagem de Risco e metas em 2560: a causa das batidas perdidas continua sem apurar. Ver "Quadros em 2560".
+- Tabela em 1440 por 900: o nono ativo fica cortado pela linha do total (capturas de 31/12/2026).
+- Imposto de Renda: o cartão do mês aberto não tem destaque. Já era assim antes da mudança.
+- Mercado em 1440 por 900: a altura visível do gráfico caiu de 286 para 146 px. Aceito pelo responsável.
 - Capturas no tema claro: em 1440 e 390, `cume_telas_capture.dart` só gera o tema escuro. Falta olhar as doze telas no claro.
 - Conferência com conta real: as frases e os caminhos foram vistos só com dados fictícios, no catálogo e no simulador.
 - Independência no celular: a frase não se repete junto dos parâmetros (T-29). Rever com o uso.
