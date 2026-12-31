@@ -97,6 +97,10 @@ abstract final class PlanStatementCopy {
       title: 'Cota já gravada com outro valor',
       step: 'Uma cota publicada não muda. Confira se o PDF é o oficial e o mais recente.',
     ),
+    'stale_rows' => (
+      title: 'O plano está gravado em outro formato',
+      step: 'A carteira guarda este plano dividido por perfil. Desfaça a migração em "Desfazer migração" e migre de novo com este extrato: o plano passa a ser um ativo só.',
+    ),
     'other_assets_changed' => (
       title: 'A troca mudaria outros ativos',
       step: 'Nada foi gravado. Atualize a carteira e peça uma nova prévia.',
