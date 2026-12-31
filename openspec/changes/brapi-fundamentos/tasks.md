@@ -14,9 +14,9 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 1. Onda 1 · Resultados (em paralelo com 2 a 5)
 
-- [ ] 1.1 Testes de bloco e de widget: anual, trimestral, banco, vazio, falha.
-- [ ] 1.2 Seção, gráfico, `CntPayoutBar` e origem `brapi` no comparador.
-- [ ] 1.3 Widgetbook e aceite comum.
+- [x] 1.1 Testes de bloco e de widget: anual, trimestral, banco, vazio, falha.
+- [x] 1.2 Seção, gráfico, `CntPayoutBar` e origem `brapi` no comparador.
+- [x] 1.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Raio-X de FII
 
@@ -33,9 +33,9 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 4. Onda 4 · Exposição real
 
-- [ ] 4.1 Testes: direta e por fundo, fundo sem composição, carteira sem fundos, valores ocultos.
-- [ ] 4.2 Bloco e tela.
-- [ ] 4.3 Widgetbook e aceite comum.
+- [x] 4.1 Testes: direta e por fundo, fundo sem composição, carteira sem fundos, valores ocultos.
+- [x] 4.2 Bloco e tela.
+- [x] 4.3 Widgetbook e aceite comum.
 
 ## 5. Onda 5 · Indicadores
 

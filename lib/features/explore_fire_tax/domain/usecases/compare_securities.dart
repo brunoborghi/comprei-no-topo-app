@@ -36,11 +36,16 @@ final class CompareSecurities {
       if (read.cancelled ||
           data == null ||
           data.ticker != security.ticker ||
-          !const {'dump', 'dadosdemercado_api'}.contains(data.source)) {
+          !const {
+            'brapi',
+            'dump',
+            'dadosdemercado_api',
+          }.contains(data.source)) {
         return;
       }
       final r = data.ratios;
-      if (r.fiscalYear != null) {
+      // A leitura nova já vem conferida, com o motivo do que falta.
+      if (data.source == 'brapi' || r.fiscalYear != null) {
         ratios[security.ticker] = r;
         return;
       }

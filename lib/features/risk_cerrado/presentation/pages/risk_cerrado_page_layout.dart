@@ -376,27 +376,42 @@ extension _Layout on _RiskCerradoViewState {
           ),
           null => null,
         };
-        final count = first.length + (real == null ? 0 : 1) + 2;
+        // Em duas colunas, a exposição real toma a linha: é mais alta que a
+        // correlação e deixaria um vazio ao lado.
+        final split = columns == 2 && first.length == 2 && real != null;
+        final count = split ? 2 : first.length + (real == null ? 0 : 1) + 2;
+        final pairOfFirst = CntFlowGrid(
+          key: const ValueKey('par'),
+          minItemWidth: pair,
+          children: first,
+        );
+        final rest = [
+          KeyedSubtree(key: const ValueKey('correlacao'), child: correlation),
+          KeyedSubtree(
+            key: const ValueKey('amostras'),
+            // Fechada ao lado da grade, deixaria um card vazio.
+            child: observations(open: columns > 1 && count % columns != 1),
+          ),
+        ];
         return CntFlowGrid(
           minItemWidth: three ? whole : legible,
-          maxColumns: three ? 3 : 2,
+          maxColumns: split ? 1 : (three ? 3 : 2),
           fillLastRow: true,
           children: [
-            if (columns == 1 && first.length == 2)
-              CntFlowGrid(
-                key: const ValueKey('par'),
-                minItemWidth: pair,
-                children: first,
-              )
+            if (split || (columns == 1 && first.length == 2))
+              pairOfFirst
             else
               ...first,
             ?real,
-            KeyedSubtree(key: const ValueKey('correlacao'), child: correlation),
-            KeyedSubtree(
-              key: const ValueKey('amostras'),
-              // Fechada ao lado da grade, deixaria um card vazio.
-              child: observations(open: columns > 1 && count % columns != 1),
-            ),
+            if (split)
+              CntFlowGrid(
+                key: const ValueKey('resto'),
+                minItemWidth: legible,
+                maxColumns: 2,
+                children: rest,
+              )
+            else
+              ...rest,
           ],
         );
       },

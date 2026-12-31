@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -7,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
@@ -50,7 +53,10 @@ ReturnSeries _series(String ticker, double last) => ReturnSeries(
 );
 
 void main() {
-  setUpAll(() => initializeDateFormatting('pt_BR'));
+  setUpAll(() {
+    registerFallbackValue(StatementPeriod.annual);
+    return initializeDateFormatting('pt_BR');
+  });
 
   late PrivacyCubit privacy;
   late HeldMarket market;
@@ -73,8 +79,13 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final bloc = _Portfolio(), statements = _Statements();
-    when(() => statements.watchCvmFinancials(any()))
-        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => statements.getFinancials(
+        any(),
+        period: any(named: 'period'),
+        read: any(named: 'read'),
+      ),
+    ).thenAnswer((_) => Completer<Never>().future);
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.state).thenReturn(
       PortfolioState(
