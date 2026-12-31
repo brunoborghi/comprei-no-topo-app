@@ -83,12 +83,16 @@ final class CntPinMark extends CntChartMark {
 /// Espaço que os rótulos pedem acima do maior valor, em pixels.
 double _headroom(CntChartFrame chart, double textScale) {
   const line = CntSpace.x4;
-  final top = chart.marks.any((m) => m is CntTopMark)
-      ? line + CntSpace.x1_5
-      : 0.0;
+  final mark = chart.marks.whereType<CntTopMark>().firstOrNull;
+  final top = mark == null ? 0.0 : line + CntSpace.x1_5;
   final growth = chart.growth == null ? 0.0 : line * 2 + CntSpace.x1;
-  return math.max(top, growth) * textScale;
+  return math.max(top, growth) * textScale +
+      (mark == null ? 0 : _topLift(chart, mark.high));
 }
+
+/// O que o rótulo do topo sobe para sair do halo de uma compra nele.
+double _topLift(CntChartFrame chart, CntHighWater high) =>
+    chart._pins(high.peak).isEmpty ? 0 : CntSize.pinHalo / 2;
 
 /// Curvas da linha principal, uma por trecho sem lacuna, iguais às que o
 /// `fl_chart` desenha.
@@ -117,9 +121,13 @@ Iterable<({Path path, Offset end})> _curves(
     final start = temp;
     if (previous != null) {
       temp = (next - previous) / 2 * (line.isCurved ? line.curveSmoothness : 0);
-      if (line.preventCurveOverShooting &&
-          ((next - current).dy <= 0 || (current - previous).dy <= 0)) {
-        temp = Offset(temp.dx, 0);
+      if (line.preventCurveOverShooting) {
+        final before = current - previous, after = next - current;
+        // No último ponto não há seguinte: os dois eixos zeram.
+        temp = Offset(
+          before.dx <= 0 || after.dx <= 0 ? 0 : temp.dx,
+          before.dy <= 0 || after.dy <= 0 ? 0 : temp.dy,
+        );
       }
     }
     if (spots[i].x < from) continue;
@@ -377,12 +385,7 @@ Iterable<Widget> _markLabels(
         if (high.peak >= layout.start + layout.count) break;
         final when = shortPeriod(chart.labels[high.peak]);
         yield place(
-          // O halo de uma compra no topo passaria sobre o rótulo.
-          Offset(
-            area.right,
-            scale.y(high.top, area) -
-                (chart._pins(high.peak).isEmpty ? 0 : CntSpace.x2),
-          ),
+          Offset(area.right, scale.y(high.top, area) - _topLift(chart, high)),
           Text.rich(
             TextSpan(
               children: [
