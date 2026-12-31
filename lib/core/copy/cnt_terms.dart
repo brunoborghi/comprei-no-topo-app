@@ -204,6 +204,18 @@ enum CntTerm {
     technical: 'Taxa de vacância',
     help: 'Parte dos imóveis do fundo que está sem inquilino.',
   ),
+  vacanciaFisica(
+    label: 'Vacância física',
+    shortLabel: 'Vac. física',
+    technical: 'Área vaga sobre a área total',
+    help: 'Parte da área dos imóveis do fundo que está sem inquilino. Um imóvel grande pesa mais do que um pequeno.',
+  ),
+  vacanciaFinanceira(
+    label: 'Vacância financeira',
+    shortLabel: 'Vac. financ.',
+    technical: 'Aluguel potencial não recebido',
+    help: 'Parte do aluguel que o fundo deixa de receber por ter espaços vazios. Difere da vacância física porque cada espaço pesa pelo aluguel, e não pela área.',
+  ),
   rendaImoveis(
     label: 'Cap rate',
     shortLabel: 'Cap rate',
