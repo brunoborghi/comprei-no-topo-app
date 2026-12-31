@@ -85,7 +85,7 @@ void main() {
     for (final (text, expected) in [
       (
         r'2,7% abaixo do topo de R$ 440,6 mil, há 61 dias.',
-        r'2,7% abaixo do topo de R$_440,6_mil, há 61_dias.',
+        r'2,7% abaixo do topo de R$_440,6_mil, há_61_dias.',
       ),
       (
         'Ações BR está 9 p.p. acima da meta.',
@@ -93,7 +93,7 @@ void main() {
       ),
       (
         'VALE3 está 4,2% abaixo da máxima de 52 semanas, e é 12,8% da sua carteira.',
-        'VALE3 está 4,2% abaixo da máxima de 52_semanas, e é 12,8% da sua_carteira.',
+        'VALE3 está 4,2% abaixo da máxima de 52_semanas, e_é_12,8% da sua_carteira.',
       ),
       (
         'Sua posição está no topo desde 30 de novembro.',
@@ -105,6 +105,10 @@ void main() {
       ),
       ('Renda em 9 de 12 meses de 2026.', 'Renda em 9 de 12_meses de_2026.'),
       ('Nada a conferir.', 'Nada a_conferir.'),
+      (
+        'Sua posição está 7,9% abaixo do topo, há 92 dias. Em travessia há 3 meses.',
+        'Sua posição está 7,9% abaixo do topo, há_92_dias. Em_travessia há 3_meses.',
+      ),
       // Um par longo demais não caberia no celular.
       ('Juros favorecem investimentos.', 'Juros favorecem investimentos.'),
     ]) {

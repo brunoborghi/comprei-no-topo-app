@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 /// Aparece sempre: não depende de "Mostrar leitura dos gráficos". As frases vêm
 /// de `cnt_leads.dart`.
 ///
-/// A quebra não separa um valor da unidade dele nem deixa uma palavra sozinha na
-/// última linha.
+/// A quebra não separa um valor da unidade dele, não corta uma oração depois da
+/// primeira palavra curta nem deixa uma palavra sozinha na última linha.
 class CntLeadLine extends StatelessWidget {
   const CntLeadLine(this.readout, {super.key, this.label});
 
@@ -66,17 +66,23 @@ final _currency = RegExp(r'(R\$|US\$) (?=\d)');
 final _unit = RegExp(
   r'(\d) (?=(?:mil|milhão|milhões|bilhão|bilhões|p\.p\.|dias?|semanas?|mês|meses|anos?)(?:[^a-zà-ü]|$))',
 );
+/// O começo de uma oração, até a primeira palavra de três letras ou mais: "Em
+/// travessia", "há 61 dias".
+final _opening = RegExp('(?<=[.!?:;,] )(?:[A-Za-zÀ-ü]{1,2} )+');
 final _day = RegExp('(\\d) de (?=(?:${monthNames.join('|')}))');
 
 /// Junta à penúltima palavra a que ficaria sozinha na última linha. Um par mais
 /// longo que isto não caberia inteiro no celular com o texto ampliado.
 const _longestPair = 20;
 
+String _joined(Match match) => match[0]!.replaceAll(' ', _nbsp);
+
 String _bound(String text) {
   final bound = text
       .replaceAllMapped(_currency, (m) => '${m[1]}$_nbsp')
       .replaceAllMapped(_unit, (m) => '${m[1]}$_nbsp')
-      .replaceAllMapped(_day, (m) => '${m[1]}${_nbsp}de$_nbsp');
+      .replaceAllMapped(_day, (m) => '${m[1]}${_nbsp}de$_nbsp')
+      .replaceAllMapped(_opening, _joined);
   final last = bound.lastIndexOf(' ');
   if (last < 0 || bound.indexOf(_nbsp, last) >= 0) return bound;
   final pair = bound.lastIndexOf(' ', last - 1) + 1;
