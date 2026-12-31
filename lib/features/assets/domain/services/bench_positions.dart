@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/position_insights.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/position_returns.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
@@ -30,7 +31,10 @@ enum BenchColumn {
   profitability('Rentabilidade', BenchGroup.position),
   summit.of(CntTerm.distanciaDoPico, BenchGroup.position),
   volatility('Volat.', BenchGroup.position),
+  priceEarnings.of(CntTerm.precoLucro, BenchGroup.business),
+  priceBook.of(CntTerm.precoPatrimonio, BenchGroup.business),
   yield('DY', BenchGroup.business),
+  returnOnEquity.of(CntTerm.retornoPatrimonio, BenchGroup.business),
   costYield('YoC', BenchGroup.business),
   income('Proventos', BenchGroup.business),
   weight('% da carteira', BenchGroup.position),
@@ -62,7 +66,10 @@ enum BenchColumn {
     CntLens.business => const [
       quote,
       average,
+      priceEarnings,
+      priceBook,
       yield,
+      returnOnEquity,
       costYield,
       income,
       balance,
@@ -111,15 +118,22 @@ class BenchReport {
 
 /// Uma posição com os números de cada coluna.
 class BenchRow {
-  BenchRow(this.asset, PositionInsights insights, BenchReport report)
-    : quote = insights.quoteFor(asset)?.price,
-      quoteCurrency =
-          insights.quoteFor(asset)?.currency.toUpperCase() ??
-          asset.currency.code,
-      history = insights.quoteFor(asset)?.sparkline ?? const [],
-      _report = report._byTicker[asset.ticker];
+  BenchRow(
+    this.asset,
+    PositionInsights insights,
+    BenchReport report, {
+    this.indicators,
+  }) : quote = insights.quoteFor(asset)?.price,
+       quoteCurrency =
+           insights.quoteFor(asset)?.currency.toUpperCase() ??
+           asset.currency.code,
+       history = insights.quoteFor(asset)?.sparkline ?? const [],
+       _report = report._byTicker[asset.ticker];
 
   final Asset asset;
+
+  /// Nulos quando a leitura da carteira não chegou ou não traz o ativo.
+  final PositionFundamentals? indicators;
   final double? quote;
   final String quoteCurrency;
 
@@ -129,6 +143,12 @@ class BenchRow {
 
   static double? _finite(double? value) =>
       value?.isFinite == true ? value : null;
+
+  /// Múltiplo negativo não se compara: em ordem crescente, passaria por barato.
+  double? _multiple(FundamentalKey key) => switch (indicators?.values[key]) {
+    final value? when value > 0 => value,
+    _ => null,
+  };
 
   /// Nulo quando não há dado, e nunca zero no lugar dele.
   double? value(BenchColumn column) => _finite(switch (column) {
@@ -150,7 +170,14 @@ class BenchRow {
       final below => -below,
     },
     BenchColumn.volatility => _report?.volatility,
-    BenchColumn.yield => asset.dy12m,
+    BenchColumn.priceEarnings => _multiple(FundamentalKey.pl),
+    BenchColumn.priceBook => _multiple(FundamentalKey.pvp),
+    // A leitura manda no ativo que ela traz. Nos demais, vale o da posição.
+    BenchColumn.yield => switch (indicators) {
+      null => asset.dy12m,
+      final read => read.values[FundamentalKey.dividendYieldPct],
+    },
+    BenchColumn.returnOnEquity => indicators?.values[FundamentalKey.roePct],
     BenchColumn.costYield => asset.yoc12m,
     BenchColumn.income => asset.totalDividendsBrl,
     BenchColumn.weight => asset.lacksValuation ? null : asset.weightPct,
@@ -241,7 +268,10 @@ BenchTotal? benchTotal(List<BenchRow> rows, BenchColumn column) {
         BenchColumn.quantity ||
         BenchColumn.profitability ||
         BenchColumn.summit ||
-        BenchColumn.volatility:
+        BenchColumn.volatility ||
+        BenchColumn.priceEarnings ||
+        BenchColumn.priceBook ||
+        BenchColumn.returnOnEquity:
       return null;
   }
 }

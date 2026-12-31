@@ -13,8 +13,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
@@ -30,6 +32,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../bloc/position_fundamentals_cubit.dart';
 import 'asset_perspectives.dart';
 import 'quick_composer_sheet.dart';
 import 'security_raiox_pane.dart';
@@ -102,6 +105,8 @@ class AssetsBench extends StatefulWidget {
     required this.insights,
     required this.quotes,
     required this.report,
+    required this.indicators,
+    required this.onRetryIndicators,
     required this.masked,
     required this.hydrating,
     required this.loading,
@@ -134,6 +139,8 @@ class AssetsBench extends StatefulWidget {
   final PositionInsights insights;
   final Map<String, LiveQuoteEntity> quotes;
   final ReturnReport? report;
+  final PositionFundamentalsState indicators;
+  final VoidCallback onRetryIndicators;
   final bool masked, loading;
   final Set<String> hydrating;
   final Widget filters, empty;
@@ -166,7 +173,12 @@ class _AssetsBenchState extends State<AssetsBench> {
   List<BenchRow> _read() => orderBench(
     [
       for (final asset in widget.assets)
-        BenchRow(asset, widget.insights, _report),
+        BenchRow(
+          asset,
+          widget.insights,
+          _report,
+          indicators: widget.indicators.byTicker[asset.ticker.toUpperCase()],
+        ),
     ],
     _order,
     descending: _descending,
@@ -182,6 +194,7 @@ class _AssetsBenchState extends State<AssetsBench> {
     if (!_report.covers(widget.report, widget.assets)) {
       _report = BenchReport(widget.report, widget.assets);
     } else if (identical(old.quotes, widget.quotes) &&
+        identical(old.indicators.byTicker, widget.indicators.byTicker) &&
         listEquals(old.assets, widget.assets)) {
       return;
     }
@@ -274,12 +287,30 @@ class _AssetsBenchState extends State<AssetsBench> {
       _visible &&
       (widget.panel != null || widget.onClearFilter != null || cntTyping());
 
+  /// As colunas que a leitura da carteira preenche.
+  static const _fromReading = {
+    BenchColumn.priceEarnings,
+    BenchColumn.priceBook,
+    BenchColumn.yield,
+    BenchColumn.returnOnEquity,
+  };
+
+  /// Um indicador da carteira, com o lugar dele enquanto a primeira leitura não
+  /// chega.
+  bool get _measuring =>
+      widget.indicators.waiting && widget.indicators.byTicker.isEmpty;
+
+  Widget _indicator(Widget child) => _measuring
+      ? const SizedBox(width: CntSpace.x8, child: CntBone(1, CntSpace.x3))
+      : child;
+
   static String _percent(double value, {int decimals = 2}) =>
       CntFormat.percent(value, decimals: decimals);
 
   CntGridColumn<BenchRow> _column(BenchColumn column) {
     final masked = widget.masked;
-    final total = _totals[column];
+    final measuring = _measuring && _fromReading.contains(column);
+    final total = measuring ? null : _totals[column];
     Widget text(String Function(double value) show, BenchRow row) =>
         switch (row.value(column)) {
           null => const CntGridMissing(),
@@ -305,7 +336,7 @@ class _AssetsBenchState extends State<AssetsBench> {
       width: width,
       cell: cell,
       spoken: spoken,
-      bar: bar ? (row) => row.value(column) : null,
+      bar: bar && !measuring ? (row) => row.value(column) : null,
       total: foot,
     );
     CntGridColumn<BenchRow> money({
@@ -370,8 +401,10 @@ class _AssetsBenchState extends State<AssetsBench> {
       width: width,
       help: help,
       bar: bar,
-      cell: (_, row) =>
-          text((value) => _percent(value, decimals: decimals), row),
+      cell: (_, row) {
+        final cell = text((value) => _percent(value, decimals: decimals), row);
+        return _fromReading.contains(column) ? _indicator(cell) : cell;
+      },
       spoken: (row) =>
           said((value) => _percent(value, decimals: decimals), row),
       foot: total == null
@@ -382,6 +415,17 @@ class _AssetsBenchState extends State<AssetsBench> {
               exact: column == BenchColumn.weight,
             ),
     );
+    CntGridColumn<BenchRow> multiple(CntTerm term, double width, int decimals) {
+      String show(double value) =>
+          CntFormat.multiple(value, decimals: decimals);
+      return build(
+        width: width,
+        help: term.help,
+        cell: (_, row) => _indicator(text(show, row)),
+        spoken: (row) => said(show, row),
+      );
+    }
+
     CntCurrency listed(String code) =>
         code == 'USD' ? CntCurrency.usd : CntCurrency.brl;
     String below(double value) {
@@ -460,12 +504,21 @@ class _AssetsBenchState extends State<AssetsBench> {
         help: CntTerm.oscilacao.help,
       ),
       BenchColumn.yield => rate(bar: true, help: CntTerm.rendimento12m.help),
+      BenchColumn.priceEarnings => multiple(CntTerm.precoLucro, 64, 1),
+      BenchColumn.priceBook => multiple(CntTerm.precoPatrimonio, 68, 2),
+      BenchColumn.returnOnEquity => rate(
+        width: 68,
+        decimals: 1,
+        help: CntTerm.retornoPatrimonio.help,
+      ),
       BenchColumn.costYield => rate(
         bar: true,
-        width: 116,
         help: CntTerm.rendimentoSobreCusto.help,
       ),
-      BenchColumn.income => money(help: 'Proventos recebidos até hoje'),
+      BenchColumn.income => money(
+        help: 'Proventos recebidos até hoje',
+        width: 116,
+      ),
       BenchColumn.weight => rate(
         bar: true,
         width: 80,
@@ -718,6 +771,7 @@ class _AssetsBenchState extends State<AssetsBench> {
     final stored = context.select<BenchCubit?, List<String>?>(
       (cubit) => cubit?.state.columns[lens],
     );
+    final columns = BenchColumn.chosen(lens, stored);
     final panel = AssetsBench.panelFits(context) ? widget.panel : null;
     final table = AssetSurface(
       child: Column(
@@ -742,6 +796,20 @@ class _AssetsBenchState extends State<AssetsBench> {
               ),
             ),
           ),
+          if (widget.indicators.failed && columns.any(_fromReading.contains))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                CntSpace.x4,
+                0,
+                CntSpace.x4,
+                CntSpace.x3,
+              ),
+              child: CntLoadFailure(
+                subject: 'os indicadores',
+                size: CntStateSize.inline,
+                onRetry: widget.onRetryIndicators,
+              ),
+            ),
           Expanded(
             child: CntLensFade(
               lens: lens,
@@ -756,10 +824,7 @@ class _AssetsBenchState extends State<AssetsBench> {
                 leadingTotal: Text(
                   CntFormat.plural(_rows.length, 'ativo', 'ativos'),
                 ),
-                columns: [
-                  for (final column in BenchColumn.chosen(lens, stored))
-                    _column(column),
-                ],
+                columns: [for (final column in columns) _column(column)],
                 sortedBy: _order?.name,
                 descending: _descending,
                 onSort: _sort,

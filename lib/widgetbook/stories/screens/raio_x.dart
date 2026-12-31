@@ -24,6 +24,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundame
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
@@ -45,6 +46,9 @@ const raioXScreens = <ScreenStory>[
   ScreenStory('Raio-X', [
     ScreenState('Fundamentos', _business),
     ScreenState('Técnica', _price),
+    ScreenState('Fundo imobiliário', _fund),
+    ScreenState('Indicador divergente e retido', _checked),
+    ScreenState('Falha só nos indicadores', _unmeasured),
     ScreenState('Carregando', _loading),
     ScreenState('Falha', _failed),
     ScreenState('Dado antigo, depois da falha', _outdated),
@@ -63,6 +67,14 @@ Widget _business(BuildContext _) =>
     const RaioXPreview(key: ValueKey('fundamentos'));
 Widget _price(BuildContext _) =>
     const RaioXPreview(key: ValueKey('tecnica'), lens: CntLens.price);
+Widget _fund(BuildContext _) =>
+    const RaioXPreview(key: ValueKey('fundo'), kind: RaioXPreviewKind.fund);
+Widget _checked(BuildContext _) =>
+    const RaioXPreview(key: ValueKey('conferencia'), checked: true);
+Widget _unmeasured(BuildContext _) => const RaioXPreview(
+  key: ValueKey('falha-indicadores'),
+  indicators: RaioXAnswer.failed,
+);
 Widget _loading(BuildContext _) => const RaioXPreview(
   key: ValueKey('carregando'),
   kind: RaioXPreviewKind.unpriced,
@@ -107,6 +119,7 @@ enum RaioXAnswer { ready, loading, failed, empty }
 
 enum RaioXPreviewKind {
   stock,
+  fund,
 
   /// A carteira não tem o preço: ele depende da consulta.
   unpriced,
@@ -136,12 +149,20 @@ class RaioXPreview extends StatefulWidget {
     super.key,
     this.kind = RaioXPreviewKind.stock,
     this.answer = RaioXAnswer.ready,
+    this.indicators,
+    this.checked = false,
     this.lens = CntLens.business,
     this.offline = false,
   });
 
   final RaioXPreviewKind kind;
   final RaioXAnswer answer;
+
+  /// Como a leitura dos indicadores responde. Nula, como as outras.
+  final RaioXAnswer? indicators;
+
+  /// Um indicador divergente e um retido.
+  final bool checked;
   final CntLens lens;
   final bool offline;
 
@@ -171,6 +192,9 @@ class _RaioXPreviewState extends State<RaioXPreview> {
       marketOnly: widget.kind == RaioXPreviewKind.unlisted,
       embedInDrawer: !phone,
       profile: () => LoadSecurityProfile(_Quotes(answer)),
+      fundamentals: () => LoadTickerFundamentals(
+        _Statements(widget.indicators ?? answer, checked: widget.checked),
+      ),
       candles: () => LoadMarketCandles(_Market(answer)),
       statements: () => CvmFinancialsBloc(_Statements(answer)),
       benchmark: () => null,
@@ -305,8 +329,20 @@ class _Market implements LiveMarketRepository {
 }
 
 class _Statements implements MarketIntelligenceRepository {
-  const _Statements(this.answer);
+  const _Statements(this.answer, {this.checked = false});
   final RaioXAnswer answer;
+  final bool checked;
+
+  @override
+  Future<Result<Reading<TickerFundamentals>>> getTickerFundamentals(
+    String ticker, {
+    MarketRead? read,
+  }) => _reply(
+    answer,
+    answer == RaioXAnswer.empty || _isUsd(ticker)
+        ? const ReadingMissing(ReadingGap.notAvailable)
+        : ReadingReady(_indicatorsOf(ticker, checked: checked)),
+  );
 
   @override
   Stream<Result<CvmFinancialsEntity?>> watchCvmFinancials(String ticker) =>
@@ -333,6 +369,7 @@ class _Statements implements MarketIntelligenceRepository {
 final _now = DateTime.now().toUtc();
 final _today = DateTime.utc(_now.year, _now.month, _now.day);
 const _stock = 'CNTA3', _foreign = 'CNTO', _cdb = 'CDB-FICTICIO';
+const _realEstate = 'CNTF11';
 
 bool _isUsd(String ticker) => ticker == _foreign;
 String _day(DateTime at) => at.toIso8601String().substring(0, 10);
@@ -414,13 +451,18 @@ PortfolioAssetEntity _assetOf(RaioXPreviewKind kind) {
   final abroad = kind == RaioXPreviewKind.abroad;
   final unpriced = kind == RaioXPreviewKind.unpriced;
   final outside = kind == RaioXPreviewKind.unlisted;
+  final fund = kind == RaioXPreviewKind.fund;
   final ticker = bond
       ? _cdb
+      : fund
+      ? _realEstate
       : abroad
       ? _foreign
       : _stock;
   final cls = bond
       ? AssetClass.rendaFixa
+      : fund
+      ? AssetClass.fiis
       : abroad
       ? AssetClass.stocksEua
       : AssetClass.acoesBr;
@@ -438,9 +480,17 @@ PortfolioAssetEntity _assetOf(RaioXPreviewKind kind) {
     id: ticker,
     ownerId: 'catalog',
     ticker: ticker,
-    name: bond ? 'CDB fictício 2028' : 'Companhia Fictícia',
+    name: bond
+        ? 'CDB fictício 2028'
+        : fund
+        ? 'Fundo Fictício'
+        : 'Companhia Fictícia',
     assetClass: cls,
-    sector: bond ? '' : 'Indústria',
+    sector: bond
+        ? ''
+        : fund
+        ? 'Logística'
+        : 'Indústria',
     currency: abroad ? CurrencyCode.usd : CurrencyCode.brl,
     quantity: units,
     avgPrice: average,
@@ -585,6 +635,7 @@ PortfolioState _stateOf(PortfolioAssetEntity asset) {
 /// tem nada.
 DynamicAssetProfileEntity _profile(String ticker, {required bool full}) {
   final price = _quote(ticker, _today);
+  final fund = ticker == _realEstate, pvp = fund ? .94 : 1.31;
   final years = [for (var i = 4; i >= 0; i--) _today.year - i];
   double paid(int year) => .8 + .1 * (year - years.first);
   final events = [
@@ -627,12 +678,12 @@ DynamicAssetProfileEntity _profile(String ticker, {required bool full}) {
     ],
     fundamentals: full
         ? AssetFundamentalsEntity(
-            pl: 8.4,
-            pvp: 1.31,
-            lpa: price / 8.4,
-            vpa: price / 1.31,
-            roePct: 15.6,
-            valorMercadoBi: 84.6,
+            pl: fund ? null : 8.4,
+            pvp: pvp,
+            lpa: fund ? null : price / 8.4,
+            vpa: price / pvp,
+            roePct: fund ? null : 15.6,
+            valorMercadoBi: fund ? null : 84.6,
             sessionVolumeUnits: 1845030,
           )
         : const AssetFundamentalsEntity(),
@@ -643,6 +694,47 @@ DynamicAssetProfileEntity _profile(String ticker, {required bool full}) {
     fiftyTwoWeekLow: full ? price * .78 : null,
     fiftyTwoWeekHigh: full ? price * 1.12 : null,
     dy12m: full ? 6.84 : null,
+  );
+}
+
+TickerFundamentals _indicatorsOf(String ticker, {required bool checked}) {
+  final fund = ticker == _realEstate;
+  return TickerFundamentals(
+    ticker: ticker,
+    assetClass: fund ? 'FIIs' : 'Ações BR',
+    source: 'fictícia',
+    collectedAt: _today,
+    stale: false,
+    values: fund
+        ? const {
+            FundamentalKey.pvp: .94,
+            FundamentalKey.dividendYieldPct: 9.2,
+            FundamentalKey.vacancyPct: 4.6,
+          }
+        : {
+            FundamentalKey.pl: 8.4,
+            FundamentalKey.pvp: 1.31,
+            FundamentalKey.dividendYieldPct: 6.84,
+            FundamentalKey.roePct: 15.6,
+            FundamentalKey.roicPct: 13.1,
+            if (!checked) FundamentalKey.evEbitda: 5.6,
+          },
+    origins: checked
+        ? const {
+            FundamentalKey.pl: IndicatorOrigin(
+              source: 'fictícia',
+              agreement: IndicatorAgreement.divergent,
+            ),
+            FundamentalKey.roicPct: IndicatorOrigin(
+              source: 'fictícia',
+              agreement: IndicatorAgreement.divergent,
+            ),
+            FundamentalKey.evEbitda: IndicatorOrigin(
+              source: IndicatorOrigin.withheld,
+              agreement: IndicatorAgreement.unknown,
+            ),
+          }
+        : const {},
   );
 }
 

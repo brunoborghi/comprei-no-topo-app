@@ -40,8 +40,9 @@ As primeiras seções trazem o que a mudança `ds-cume` deixou aberto em 28/12/2
 
 **Campos que a API tem e o app não lê**
 
-- Fundamentos por posição (`/api/v1/portfolio/fundamentals`): P/L, P/VP e rendimento em Maiores posições e na Tabela.
-- EV/EBITDA, vacância e rendimento do FFO no perfil do ativo.
+- ~~Fundamentos por posição (`/api/v1/portfolio/fundamentals`) na Tabela~~: fechado na onda 5 de `brapi-fundamentos`, com P/L, P/VP, DY e ROE. Continuam fora: os mesmos números em Maiores posições, e a marca de divergente nas colunas, que essa rota ainda não manda.
+- ~~EV/EBITDA e vacância no Raio-X~~: fechado na onda 5 de `brapi-fundamentos`, com o ROIC, por `/api/v1/market/fundamentals/{ticker}`. O FFO Yield só aparece quando a API o manda, e a fonte principal não o tem.
+- O checklist do Raio-X ainda usa o DY da posição ou do perfil, e não o da leitura do ativo.
 - Situação, período e publicação de cada indicador (`OfficialIndicators`). `CntProvenance` espera por eles. O único valor visto em `status` é "calculated": falta a lista da API.
 
 **Campos que a API não entrega**
@@ -74,7 +75,7 @@ As primeiras seções trazem o que a mudança `ds-cume` deixou aberto em 28/12/2
 
 - Lista única, sem "Por classe". Coluna "Recente" no lugar de "30 dias".
 - O painel não segue as setas: Enter troca o ativo. Com a barra lateral aberta em 1440 px, sobram três colunas.
-- Rodapé com média ponderada só em hoje, DY e YoC.
+- Rodapé com média ponderada só em hoje, DY e YoC. P/L, P/VP e ROE não têm total.
 - Os títulos que ordenam são paradas de teclado à parte.
 
 **Telas**
@@ -99,7 +100,7 @@ As primeiras seções trazem o que a mudança `ds-cume` deixou aberto em 28/12/2
 - O cartão principal da tela não tem o realce de topo que a assinatura previa.
 - Prazos, datas da Independência e notas do extrato continuam cobertos com valores ocultos. As pendências da carteira passaram a mostrar a estrutura e, desde a onda 16, o histórico de rentabilidade, que só traz percentuais, datas e contagens.
 - Textos novos de ajuda para EV/EBITDA, valor de mercado e rendimento do FFO.
-- A origem dos fundamentos é dita por bloco, e não por indicador. O requisito da mudança foi ajustado a isso.
+- A origem dos fundamentos é dita por bloco, e não por indicador. O requisito da mudança foi ajustado a isso. Desde a onda 5 de `brapi-fundamentos`, o indicador divergente ou retido traz a própria origem.
 
 ## Integração contínua
 
