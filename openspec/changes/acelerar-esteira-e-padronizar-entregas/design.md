@@ -37,6 +37,12 @@ gh run view <id> --json jobs
 
 Comparar execuções com mesma revisão de workflow e identificar cache frio, novas suítes e concorrência. Uma execução verde comprova o funcionamento. Só a série permite concluir sobre tempo. Se houver perda de cobertura, bloquear o merge e corrigir. Se a divisão piorar, reduzir a matriz e manter a descoberta e os relatórios. Reverter via PR, sem tocar em produção, segredos ou banco.
 
+## Primeira medição e ajuste do Android
+
+A [primeira execução do PR](https://github.com/brunoborghi/comprei-no-topo-app/actions/runs/52993582794) foi aprovada em 386 s. O maior grupo de unidade terminou em 267 s. O Android levou 365 s, dos quais 316 s no Gradle e 17 s salvando um cache ausente. Soma de jobs de 2.165 s. Só três referências recentes incluem Android, com mediana da soma de 1.825 s. A diferença de 18,6% pede acompanhamento. A suíte passou com 7.467 testes de unidade e widgets, 312 de imagem, 8 de integração e 4 de navegador, além dos testes Kotlin.
+
+O [isolamento do cache do GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache) impede que um novo PR aproveite o cache salvo por outro. O [workflow Android](../../../.github/workflows/ci-android.yml) continua obrigatório em cada CI e usa execução paralela do Gradle. Também executa em push na main apenas ao mudar sua definição ou o build Gradle, para preparar o cache compartilhado sem credenciais de assinatura. Contabilizar esse custo separado. Nenhuma execução depende de acerto no cache. A segunda execução do mesmo PR pode reutilizar o cache privado. Medir também um PR novo após merge antes de atribuir ganho ao compartilhamento.
+
 ## Limite do controle
 
 Uma regra no próprio repositório também pode ser editada por quem propõe o PR. Nomes de check estáveis não comprovam sozinhos o conteúdo executado. Revisar separadamente alterações em workflows, verificadores, referências, permissões ou exceções. Avaliar verificação gerenciada fora do ramo proposto com o mantenedor, sem impor um segundo revisor no fluxo individual. Um resultado sintético não encerra homologação em conta ou aparelho real.

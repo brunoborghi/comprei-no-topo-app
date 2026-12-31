@@ -23,6 +23,12 @@ A CI MUST distribuir os arquivos de unidade e widgets uma vez por arquivo, inici
 - **THEN** o caso entra em um grupo por padrão
 - **AND** a ausência do relatório desse grupo bloqueia o aceite
 
+#### Scenario: Cache do Android
+- **GIVEN** um PR sem cache ou uma mudança do build Gradle integrada à main
+- **WHEN** o workflow Android é executado
+- **THEN** a verificação do módulo funciona mesmo com cache frio
+- **AND** o preparo do cache da main não assina nem publica APK
+
 #### Scenario: Comparação antes e depois
 - **GIVEN** execuções de PR com o mesmo conjunto de controles
 - **WHEN** há amostras suficientes após a mudança

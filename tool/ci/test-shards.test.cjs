@@ -25,6 +25,7 @@ test('o inventário do Chrome acompanha os arquivos de navegador', () => {
   const browser = testFiles('test', true);
   assert.ok(browser.includes('test/file_drop_web_test.dart'));
   assert.ok(browser.includes('test/tradingview_web_lifecycle_test.dart'));
+  assert.ok(browser.includes('test/web_slow_reply_test.dart'));
   const vm = new Set(testFiles('test'));
   assert.ok(browser.every(file => !vm.has(file)));
 });
