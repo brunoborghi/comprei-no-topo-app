@@ -32,6 +32,10 @@ class NoticesInbox extends StatelessWidget {
 
   final DateTime Function() now;
 
+  /// Completa a margem do painel dentro da rolagem: fora dela, o recorte da
+  /// lista cortaria o realce da linha.
+  static const _margin = EdgeInsets.symmetric(horizontal: CntSpace.x3);
+
   /// O dia do aviso, no fuso do aparelho.
   static String dayLabel(DateTime at, DateTime now) {
     final day = at.toLocal(), today = now.toLocal();
@@ -70,6 +74,7 @@ class NoticesInbox extends StatelessWidget {
       final error = state.loadError;
       if (notices.isEmpty && error != null) {
         return SingleChildScrollView(
+          padding: _margin,
           child: CntLoadFailure(
             subject: 'os avisos',
             retrying: state.loading,
@@ -105,6 +110,7 @@ class NoticesInbox extends StatelessWidget {
         placeholder: const _Waiting(),
         child: notices.isEmpty
             ? SingleChildScrollView(
+                padding: _margin,
                 child: CntEmptyState(
                   title: CntVoice.of(context).noNotices,
                   message:
@@ -113,6 +119,7 @@ class NoticesInbox extends StatelessWidget {
                 ),
               )
             : ListView.builder(
+                padding: _margin,
                 itemCount: notices.length + 1,
                 itemBuilder: (context, i) {
                   if (i == 0) {
@@ -228,6 +235,7 @@ class _Waiting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
+    padding: NoticesInbox._margin,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: CntSpace.x5,

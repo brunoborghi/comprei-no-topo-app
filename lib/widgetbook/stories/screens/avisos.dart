@@ -90,7 +90,7 @@ class _Inbox extends StatelessWidget {
       child: Scaffold(
         backgroundColor: context.cnt.surface,
         body: Padding(
-          padding: const EdgeInsets.all(CntSpace.x4),
+          padding: const EdgeInsets.all(CntSpace.x3),
           child: NoticesInbox(now: () => _now),
         ),
       ),
