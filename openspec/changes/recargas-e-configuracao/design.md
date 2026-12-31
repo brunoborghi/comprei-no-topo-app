@@ -1,0 +1,160 @@
+# Design: Recargas e configuração pela plataforma (app)
+
+Ler `levantamento.md` e `proposal.md` desta pasta e `recargas-e-configuracao/design.md` em `comprei-no-topo-api` (catálogo de chaves em D0.1, rotas em D0.3, mercados em D1A.5). As linhas citadas são de 31/12/2026: confirme antes de editar.
+
+## Regras gerais
+
+- Teste antes do código: domínio, `bloc_test` e widget, no molde dos vizinhos.
+- Nenhum ticker, saldo, valor ou e-mail do titular em código, teste, captura ou PR.
+- A Onda 0 não muda comportamento: os padrões de `RemoteSettings.defaults` são os valores de hoje. Cada onda 1 troca os que são dela.
+- As ondas 1 não mudam `lib/app/app.dart`, `lib/core/di/register_module.dart`, `injection.config.dart`, `openspec/contracts/*` nem `lib/core/config/remote_settings.dart`. O que precisarem desses arquivos entra na Onda 0.
+- Nenhum token visual novo. Fora de `lib/core/theme`, zero cor, tamanho, raio, espaço ou duração escritos à mão. Os intervalos de recarga não são duração de movimento e vêm de `RemoteSettings`.
+- Nenhum cálculo em `build()`. Temporizador e hover isolados, como hoje.
+- Nenhum preço, variação ou notícia de exemplo quando a API não responde.
+
+## Onda 0 · Fundação (sozinha, depois da Onda 0 da API)
+
+### D0.1 Contratos
+
+`openspec/contracts/openapi.yaml`: as oito rotas de D0.3 da API. `openspec/contracts/firestore-contract.json`: `system/config`, `system/config/revisions`, `system/access`, `market/shared/usage/brapi/days` e `market/shared/usage/ai/days`, como documentos que só a API lê e escreve. Captura e SHA-256 como nas mudanças anteriores.
+
+### D0.2 Configuração remota
+
+- `lib/core/config/remote_settings.dart`: `RemoteSettings` (Dart puro, `Equatable`), um campo tipado por chave `client` do catálogo, mais `revision`. `RemoteSettings.defaults` com os valores de hoje:
+
+| Campo | Chave | Onda 0 | Depois |
+|---|---|---|---|
+| `b3Refresh` | `refresh.b3Seconds` | 15 s | 60 s (1A) |
+| `usRefresh` | `refresh.usSeconds` | 15 s | 60 s (1A) |
+| `continuousRefresh` | `refresh.continuousSeconds` | 15 s | 60 s (1A) |
+| `cardsRefresh` | `refresh.cardsSeconds` | 15 s | 300 s (1A) |
+| `closedRefresh` | `refresh.closedSeconds` | 15 s | 0 (1A) |
+| `chartMinRefresh` | `refresh.chartMinSeconds` | 15 s | 15 s |
+| `keepNews`, `keepMacro`, `keepProfile`, `keepHistory`, `keepEvents`, `keepFinancials` | `clientCache.*` | 0 | 300, 900, 600, 3600, 3600, 3600 s (1B) |
+| `defaultStrip`, `highlights` | `lists.*` | listas de hoje | iguais |
+| `priceAlertsLimit` | `limits.priceAlerts` | 100 | 100 |
+| `cdiFallbackPct`, `ipcaFallbackPct` | `finance.*` | 11,25 e 4,50 | 12,15 e 4,50 (1D) |
+| `fireMonthlyIncome`, `fireWithdrawalPct`, `fireContribution`, `fireRealReturnPct` | `finance.fire.*` | 8000, 4, 3000, 6,5 | iguais |
+| `grahamFactor`, `desiredDyPct` | `finance.valuation.*` | 22,5 e 6 | iguais |
+| `maintenance`, `pauseImports`, `pauseTransactions`, `aiEnabled`, `newsEnabled`, `riskEnabled`, `fireEnabled`, `fundamentalsEnabled` | `flags.*` | falso nos três primeiros, verdadeiro nos demais | iguais |
+
+  Enquanto a onda dona não entra, o app ignora o valor da API para as chaves dela e usa o da coluna "Onda 0". Cada onda 1 passa a ler as suas.
+- Valor ausente, de tipo errado ou fora do limite do catálogo cai para o padrão, chave a chave. Chave desconhecida é ignorada.
+- `lib/core/contracts/market/market_kind.dart`: `MarketKind { b3, us, fx, crypto }` e `MarketKind.of(symbol)`, com a mesma regra de D1A.5 da API. `MarketSessions`: por mercado, `open` e `nextChangeAt`. Sem resposta da API, regra local de reserva: B3 e EUA abertos em dia de semana nos horários padrão, câmbio de segunda a sexta, cripto sempre.
+- `lib/core/network/settings_api.dart`: `GET /api/v1/config` com `If-None-Match`. Sem retry automático.
+- `lib/core/presentation/bloc/settings_cubit.dart`: `SettingsCubit`, estado `RemoteSettings` mais `MarketSessions`. Lê depois da entrada validada, a cada 300 s com o app em primeiro plano, na volta do segundo plano se a última leitura tem mais de 60 s, e 5 s depois do `nextChangeAt` mais próximo. Falha mantém o estado. Limpa ao trocar de conta. Provido em `lib/app/app.dart`, acima do shell.
+- Nenhuma tela espera a configuração para abrir.
+
+### D0.3 Faixa padrão de fonte única
+
+`MacroStripPreferences.defaults` passa a ser o único lugar da faixa padrão e lê `RemoteSettings.defaultStrip`. Saem as cópias de `live_market_macro_strip.dart` e `market_indices_bloc.dart`. A seleção gravada pelo usuário continua valendo.
+
+### D0.4 Camada de dados da administração
+
+`lib/features/admin/domain` e `data`: entidades `AdminSetting`, `SettingsRevision`, `UsageDay`, `AiUsageDay`, `AccessLists`; `AdminRepository` com `Result`; datasource `Dio` para as sete rotas de admin; um caso de uso por operação. Erro `422` vira falha com a lista por chave; `409` vira falha de revisão.
+
+## Onda 1 · Quatro trilhas em paralelo (depois da Onda 0)
+
+### Onda 1A · Recarga por mercado
+
+Dono: `lib/core/widgets/visible_refresh.dart`, `lib/core/widgets/cnt_web_refresh.dart`, `lib/shared/portfolio/portfolio_quote_pulse.dart`, `lib/features/portfolio/presentation/bloc/portfolio_quotes.dart`, `market_news/domain/services/quote_session.dart`, `market_news/presentation/bloc/market_indices_bloc.dart`, `market_reference_bloc.dart`, `market_news/presentation/widgets/brazil_market_strip.dart`, `market_news/presentation/pages/live_market_page.dart`, `live_market_page_toolbar.dart`, `live_market_page_panels.dart`, `live_market_page_layout.dart`, `market_news/data/datasources/market_remote_datasource.dart` (só o tamanho do lote de cotações).
+
+- **D1A.1 Temporizador com mercado.** `VisibleRefreshState` ganha `MarketKind? get market`. Com mercado informado e aberto, o intervalo é o da classe. Fechado, com `closedRefresh` zero, o temporizador não recarrega e reagenda para `nextChangeAt`; com `closedRefresh` maior que zero, usa esse intervalo. A primeira leitura ao aparecer (`loadOnFirstAppearance`) acontece sempre. A regra de visibilidade não muda.
+- **D1A.2 Pulso da carteira.** A cada batida, o pulso pede só os tickers de mercados abertos. O intervalo é o menor entre as classes abertas presentes na carteira e nos quatro índices. Sem nenhum mercado aberto, espera o `nextChangeAt` mais próximo. A primeira carga e o botão de atualizar pedem todos.
+- **D1A.3 Um pedido só.** `_quoteChunkSize` passa de 25 para 100, e o corte do datasource, de 35 para 100. A API aceita 105.
+- **D1A.4 Faixa de índices.** `MarketIndicesBloc` usa as cotações que o estado da carteira já tem para os símbolos em comum e pede só os que faltam. O botão "Atualizar índices" pede todos.
+- **D1A.5 Sem preço de reserva.** Saem `fallbackPrice` e `fallbackChangePct`. Índice sem resposta mostra o estado sem dado que o cartão já tem, com "—".
+- **D1A.6 Gráfico do Mercado.** Símbolo da B3: intervalo `b3Refresh`, sem seletor. Demais: seletor com 15, 30 e 60 s, sem as opções abaixo de `chartMinRefresh`, e padrão no intervalo da classe. Mercado fechado segue D1A.1.
+- **D1A.7 Cartões com minigráfico.** `cardsRefresh`, e só com a B3 aberta.
+- **D1A.8 Rótulo de sessão.** `QuoteSessionClock` usa `MarketKind.of` e `MarketSessions`. `^BVSP` passa a seguir a B3.
+- **D1A.9 Puxar para atualizar na Web.** `CntWebRefresh` deixa de recarregar a página. Dispara a mesma releitura do botão: carteira, cotações e a recarga da tela visível, ignorando a guarda de 1B. Um `Listenable` em `lib/core/widgets/visible_refresh.dart` avisa os temporizadores visíveis.
+- Padrões que mudam: `b3Refresh`, `usRefresh` e `continuousRefresh` 60 s; `cardsRefresh` 300 s; `closedRefresh` 0.
+
+Testes (`fakeAsync`): B3 aberta, 5 minutos visível, 5 pedidos de cotação; B3 fechada, 1 pedido ao aparecer e nenhum em 30 minutos; carteira só com B3 num sábado e `BTC-USD` na faixa, o pulso pede só `BTC-USD`; abertura às 10h dispara uma leitura sem ação do usuário; 60 tickers saem em 1 pedido; faixa com os 5 padrões e carteira carregada pede só `BTC-USD`; índice sem resposta mostra "—"; `^BVSP` às 11h de Brasília é "dia"; puxar na Web não chama `window.location.reload`.
+
+### Onda 1B · Guarda de leitura e cargas por aba
+
+Dono: `market_news/data/datasources/market_reads.dart`, `market_remote_datasource.dart` (tudo menos o lote de cotações), `market_news/data/repositories/live_market_repository_impl.dart`, `market_intelligence_repository_impl.dart`, `market_news/presentation/pages/news_focus_page.dart`, `news_focus_bloc.dart`, `market_series_bloc.dart`, `explore_fire_tax/domain/usecases/load_explore_profiles.dart`, `explore_catalog_bloc.dart`.
+
+1A e 1B tocam `market_remote_datasource.dart`: 1A só a constante do lote de cotações, 1B o restante. Quem entrar depois refaz a base.
+
+- **D1B.1 Guarda por sessão.** `MarketReads.get` ganha `keep` (prazo) e `fresh` (ignora e substitui). A chave é a de hoje: sessão, URL e consulta ordenada. Até 200 entradas, a mais antiga sai. Limpa ao trocar de conta. Resposta de erro não é guardada.
+- **D1B.2 Prazo por leitura.**
+
+| Leitura | Prazo |
+|---|---|
+| `news`, `calendar` | `keepNews` |
+| `macro`, `treasury`, `investor-flow` | `keepMacro` |
+| `profile`, `fii`, `ownership`, `options`, `fundamentals`, `catalog`, `screener` | `keepProfile` |
+| `candles` com intervalo `1d` ou `1wk` | `keepHistory` |
+| `events` | `keepEvents` |
+| `financials` | `keepFinancials` |
+| `quotes`, `candles` intraday, busca | sem guarda |
+
+- **D1B.3 Pedido em voo para todas.** `catalog`, `profile`, `events`, `financials`, `news` e `calendar` passam por `MarketReads`. Dois leitores da mesma URL compartilham a resposta mesmo com `CancelToken` diferentes; cancelar um não cancela o outro, como já é com `macro`.
+- **D1B.4 Atualização manual.** Todo botão de atualizar e a releitura de D1A.9 usam `fresh`.
+- **D1B.5 Panorama por aba.** Sai `MarketSeriesRequested.all()` da criação da página. Cada seção (`macro`, `treasury`, `flow`) é pedida quando a aba aparece pela primeira vez. Notícias, agenda e Focus também: só a aba inicial carrega ao abrir. A mudança dos tickers da carteira recarrega só as abas já abertas.
+- **D1B.6 Páginas de notícias e agenda.** Medir, com a carteira de teste, quantas páginas o laço automático pede. Se passar de 2, a lista carrega a página seguinte ao chegar perto do fim, e o laço sai.
+- **D1B.7 Explorar.** As linhas visíveis sem fundamentos são preenchidas primeiro por `GET /api/market/screener`, uma chamada por página. Só as que continuarem sem dado pedem `profile`, 4 em paralelo, com a guarda de D1B.2.
+- Padrões que mudam: os seis `keep*`.
+
+Testes: Visão geral e Panorama abertos em sequência fazem 1 `news`; Raio-X do mesmo ativo aberto duas vezes em 5 minutos faz 1 `profile` e 1 `candles` diário; Proventos e Extrato fazem os lotes de `events` uma vez; `fresh` refaz; troca de conta esvazia; Panorama aberto em Notícias não pede `treasury`; 60 linhas no Explorar com o buscador respondendo fazem 0 `profile`.
+
+### Onda 1C · Administração
+
+Dono: `lib/features/admin/presentation/**`, `lib/app/admin_panel.dart`, as entradas de Widgetbook da administração.
+
+`/admin` ganha abas com `CntSegmentedTabs`, a aba na URL (`/admin?tab=`): `estado` (o cartão de hoje), `config`, `acesso`, `consumo`, `historico`. Cada aba carrega ao ser aberta.
+
+- **D1C.1 Configurações.** Um `CntSectionCard` por grupo do catálogo, na ordem: Tempos, Pregão, Recarga, BRAPI, Chaves, IA, Listas, Limites, Financeiros. Cada linha: nome, valor atual com unidade e um selo de origem ("Plataforma", "Deploy" ou "Padrão").
+  - Editar abre o painel lateral (`showCntRightDrawer`; folha inferior no celular) com `CntFieldWell`, o padrão, o mínimo e o máximo, e "Voltar ao padrão".
+  - As alterações ficam pendentes. Uma barra fixa mostra quantas são, com "Revisar e salvar" e "Descartar".
+  - Revisar lista chave, valor atual e valor novo. Salvar envia um `PUT` com `baseRevision`.
+  - `409`: aviso de que a configuração mudou, recarrega e mantém as pendentes para nova revisão. `422`: o erro aparece na linha, com o limite.
+  - Nome e ajuda de cada chave em `admin_setting_labels.dart`. Chave que o app não conhece aparece com o próprio nome técnico e continua editável pelo tipo.
+  - Com `source = env`, a aba avisa que a plataforma está ignorada pelo deploy e não oferece edição.
+- **D1C.2 Acesso.** Duas listas, Liberados e Administradores. Incluir por e-mail; remover com confirmação. Itens do deploy e o próprio e-mail aparecem travados, com o motivo. Aviso fixo: a saída vale em até 1 minuto e o acesso em curso termina em até 1 hora.
+- **D1C.3 Consumo.** BRAPI: restante do mês, enviados hoje sobre o teto, e barras empilhadas por dia e classe (cotação, histórico, eventos, perfil, detalhe), com 7, 30 ou 90 dias. IA: chamadas por dia e rota, reservas, falhas e tokens. Gráficos de `lib/core/widgets/cnt_analytical_charts.dart`, com as cores de dados do tema, `RepaintBoundary`, leitura em `Semantics` e a tabela dos mesmos números abaixo. As datas são UTC e a tela diz isso.
+- **D1C.4 Histórico.** Revisões, da mais recente: quando, quem e as chaves alteradas com valor anterior e novo. "Carregar mais" de 20 em 20.
+- Estado: `AdminSettingsBloc` (carregar, editar, voltar ao padrão, descartar, salvar), `AdminAccessCubit`, `AdminUsageCubit`, `AdminHistoryCubit`. Estados selados, sem `dynamic`.
+- Nada aqui é dinheiro do titular: a máscara de valores não se aplica.
+
+Testes: lista por grupo; edição pendente e descarte; `422` na linha certa; `409` recarrega e mantém pendentes; chave desconhecida aparece; `source = env` sem edição; próprio e-mail travado; consumo com 0, 1 e 90 dias; investidor comum não abre `/admin?tab=config`.
+
+### Onda 1D · Chaves, listas e padrões financeiros
+
+Dono: `lib/core/widgets/app_shell.dart` (só o aviso de manutenção), as entradas de importação e de lançamento, os cartões de IA (`ai_market_briefing_card.dart`, `ai_asset_analysis_card.dart`), `lib/core/navigation/app_destination.dart`, `market_news/presentation/bloc/brazil_reference.dart`, o repositório de alertas (só o limite), `portfolio/domain/entities/yield_curve_config.dart`, `portfolio/data/models/portfolio_asset_model.dart`, `portfolio_transaction_model.dart`, `assets/presentation/widgets/custom_products_overlay.dart`, `portfolio/domain/entities/fire_goal.dart`, `fire_simulator_cubit.dart`, `security_valuation_service.dart`, `security_profile_bloc.dart`.
+
+`app_shell.dart` é override protegido (Categoria A): só entra o aviso, sem mexer em layout, gestos ou animações.
+
+- **D1D.1 Chaves.**
+
+| Chave | O que a tela faz |
+|---|---|
+| `maintenance` | Aviso no topo do shell, com `CntNotice`. As ações de escrita continuam mostrando a recusa da API, como hoje |
+| `pauseImports` | A entrada de importação mostra o aviso e o botão fica desabilitado |
+| `pauseTransactions` | O lançamento rápido e a edição mostram o aviso e não enviam |
+| `aiEnabled` falso | Os cartões de IA não aparecem |
+| `newsEnabled` falso | As listas de notícias mostram o estado vazio "Notícias desligadas pelo administrador" |
+| `riskEnabled`, `fireEnabled` falso | O destino sai do menu, de Mais e da busca; a rota direta mostra o estado restrito |
+| `fundamentalsEnabled` falso | As seções de fundamentos não aparecem |
+
+- **D1D.2 Listas e limites.** "Destaques" lê `highlights`. O limite de alertas lê `priceAlertsLimit`.
+- **D1D.3 Padrões de tela.** Meta FIRE, simulador e valuation usam os valores da configuração só como valor inicial. O que o usuário gravou não muda.
+- **D1D.4 CDI e IPCA de referência.** Depende da tarefa 1E.3 da API. A referência padrão deixa de ser constante da entidade: o mapeamento em `data/models` recebe `cdiFallbackPct` e `ipcaFallbackPct`, e `YieldCurveConfig` passa a exigir os dois. O texto de `custom_products_overlay.dart` mostra os valores em uso. Padrão do CDI passa a 12,15.
+
+Testes: cada chave ligada e desligada; destino desligado some da busca; meta FIRE gravada não muda com outro padrão; ativo com referência gravada mantém o cálculo; ativo sem referência usa a da configuração; o texto mostra o mesmo número que o cálculo usa.
+
+## Onda 2 · Fecho (sozinha)
+
+- Apagar as constantes que ficaram sem uso e a regra local de pregão que virou reserva duplicada.
+- `docs/arquitetura-e-design.md`: seção curta sobre `RemoteSettings`, a regra de recarga por mercado e a guarda de leitura.
+- `validacao.md`: na Web, pela aba de rede, contar os pedidos a `/api/` em 10 minutos na Visão geral e no Mercado, com o pregão aberto e fechado, antes e depois. Sem valores do titular.
+
+## Retorno
+
+Pela tela de administração: `refresh.*` nos valores antigos (15 s, `closedSeconds` 300) e `clientCache.*` em 60 s devolvem o ritmo anterior sem publicar o app.
+
+## Validação
+
+`flutter analyze` sem avisos, `flutter test` 100% verde, `node tool/contracts/check.cjs`, `node tool/architecture/check.cjs`, `node tool/design/literals_check.cjs` (o inventário não cresce) e `openspec validate recargas-e-configuracao --strict`. `openspec validate --all --strict` já falha em `origin/main` por specs alheias; não corrigir aqui. As ondas 1C e 1D conferidas em 375, 1024 e 1440 px, nos dois temas, com Widgetbook para cada estado novo.
