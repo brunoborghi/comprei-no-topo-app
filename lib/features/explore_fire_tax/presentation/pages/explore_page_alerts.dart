@@ -432,9 +432,9 @@ class _AlertRow extends StatelessWidget {
                   rule.hasTarget
                       ? '${rule.label} ${text(alert.targetValue)}'
                       : rule.label,
-                  if (fired)
+                  if (alert.lastFiredAt case final at?)
                     [
-                      'Disparou em ${CntFormat.dateTimeBr(alert.lastFiredAt!.toLocal())}',
+                      '${fired ? 'Disparou' : 'Último disparo'} em ${CntFormat.dateTimeBr(at)}',
                       if (firedValue != null) text(firedValue),
                     ].join(' · '),
                   if (current != null)

@@ -525,19 +525,22 @@ void main() {
   group('alertas do servidor', () {
     late _Alerts remote;
     late PriceAlertsBloc bloc;
-    PriceAlertEntity alert(String id, {bool active = true}) => PriceAlertEntity(
-      id: id,
-      ownerId: 'guest',
-      ticker: 'TEST3',
-      ruleType: AlertRuleType.dayDownPct,
-      targetValue: 5,
-      note: '',
-      active: active,
-      createdAt: now,
-      updatedAt: now,
-      lastFiredAt: active ? null : now,
-      firedValue: active ? null : -6.5,
-    );
+    PriceAlertEntity alert(String id, {bool active = true, double? fired}) =>
+        PriceAlertEntity(
+          id: id,
+          ownerId: 'guest',
+          ticker: 'TEST3',
+          ruleType: active
+              ? AlertRuleType.dayDownPct
+              : AlertRuleType.belowPrice,
+          targetValue: 5,
+          note: '',
+          active: active,
+          createdAt: now,
+          updatedAt: now,
+          lastFiredAt: active && fired == null ? null : now,
+          firedValue: fired,
+        );
     Future<void> open(WidgetTester tester, List<PriceAlertEntity> list) async {
       final repo = _MockQuotesRepo();
       when(
@@ -606,9 +609,9 @@ void main() {
     });
 
     testWidgets('disparado mostra o valor e reativa', (tester) async {
-      await open(tester, [alert('a', active: false)]);
+      await open(tester, [alert('a', active: false, fired: 4.5)]);
       expect(find.text('Disparado'), findsOneWidget);
-      expect(find.textContaining('· 6,50%'), findsOneWidget);
+      expect(find.textContaining('· ${CntFormat.brl(4.5)}'), findsOneWidget);
       Future<void> again(Result<PriceAlertEntity> answer) async {
         await tester.ensureVisible(find.text('Reativar'));
         await tester.tap(find.text('Reativar'));
@@ -626,6 +629,14 @@ void main() {
       await again(Success(remote.sent.last));
       expect(find.text('Alerta reativado.'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'TEST3'), findsOneWidget);
+    });
+
+    testWidgets('variação do dia dispara e continua vigiando', (tester) async {
+      await open(tester, [alert('a', fired: -6.5)]);
+      expect(find.text('Monitorando'), findsOneWidget);
+      expect(find.textContaining('Último disparo em'), findsOneWidget);
+      expect(find.textContaining('· 6,50%'), findsOneWidget);
+      expect(find.text('Reativar'), findsNothing);
     });
 
     testWidgets('no limite explica e não cria nem reativa', (tester) async {

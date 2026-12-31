@@ -628,6 +628,7 @@ class _AlertsFeed implements LiveMarketRepository {
     double target, {
     String? id,
     double? fired,
+    bool? active,
   }) => PriceAlertEntity(
     id: id ?? ticker,
     ownerId: _owner,
@@ -635,7 +636,7 @@ class _AlertsFeed implements LiveMarketRepository {
     ruleType: rule,
     targetValue: target,
     note: '',
-    active: fired == null,
+    active: active ?? fired == null,
     createdAt: _today,
     updatedAt: _today,
     lastFiredAt: fired == null ? null : _today,
@@ -644,7 +645,7 @@ class _AlertsFeed implements LiveMarketRepository {
 
   static final _firedOnes = [
     _alert('PETR4', AlertRuleType.belowPrice, 37, fired: 36.42),
-    _alert('WEGE3', AlertRuleType.dayUpPct, 2, fired: 2.14),
+    _alert('WEGE3', AlertRuleType.dayUpPct, 2, fired: 2.14, active: true),
     _alert('VALE3', AlertRuleType.dayDownPct, 5),
     _alert('TAEE11', AlertRuleType.dividendAnnounced, 0),
   ];

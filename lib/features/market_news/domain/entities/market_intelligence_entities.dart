@@ -345,7 +345,9 @@ final class PriceAlertEntity extends Equatable {
   final DateTime? lastFiredAt;
   final double? firedValue;
 
-  /// O servidor desliga o alerta ao disparar. Ligado de novo, volta a vigiar.
+  /// Disparou e espera o titular reativar. Só as regras de preço e múltiplo
+  /// descansam: variação do dia e provento disparam e continuam ativos, com
+  /// [lastFiredAt] gravado.
   bool get isFired => !active && lastFiredAt != null;
 
   PriceAlertEntity copyWith({

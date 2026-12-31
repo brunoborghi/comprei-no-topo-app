@@ -91,7 +91,7 @@ Desvios do plano, pelo código de hoje:
 O que o app espera da API:
 
 - `notices`: `title` e `createdAt` (Timestamp) obrigatórios, além de `ownerId`. `body`, `ticker`, `price`, `tradedAt`, `alertId` e `readAt` são opcionais. `readAt` ausente ou nulo é não lido. **`kind` não muda nada na tela**: qualquer valor serve.
-- `priceAlerts`: `active: false` com `lastFiredAt` é o alerta disparado. `firedValue` está na unidade da regra: moeda do ativo em preço e provento, múltiplo em P/VP e pontos percentuais em variação do dia, com ou sem sinal.
+- `priceAlerts`: `lastFiredAt` diz que já disparou. Preço, Bazin, Graham e P/VP descansam com `active: false` e pedem "Reativar". Variação do dia e provento continuam com `active: true`, e a lista mostra o último disparo. `active: false` sem `lastFiredAt` é alerta desligado. `firedValue` está na unidade da regra: moeda do ativo em preço e provento, múltiplo em P/VP e pontos percentuais em variação do dia, com ou sem sinal.
 - Push: `message.token`, com `notification.title` e `notification.body`. O canal do Android é `avisos`, que já é o padrão do app. Nenhum link é necessário.
 
 ### Podem correr juntas?
