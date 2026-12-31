@@ -28,6 +28,11 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
   static const String _alertsLocalKey = 'comprei_no_topo_price_alerts_v1';
   static const int _alertsLimit = 100;
 
+  /// O máximo que a API aceita. Uma página do mesmo tamanho para todos deixa a
+  /// Visão geral e o Panorama dividirem a mesma resposta.
+  static const int _pageSize = 100;
+  static const _feedTimeout = Duration(seconds: 25);
+
   final Dio _dio;
   late final _reads = MarketReads(_dio);
   final FirebaseFirestore _firestore;
@@ -46,11 +51,12 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
     try {
       final response = await withMarketRead(
         read,
-        (token) => _reads.get('/api/market/candles', {
-          'symbol': symbol.trim(),
-          'range': range,
-          'interval': interval,
-        }, cancelToken: token),
+        (token) => _reads.get(
+          '/api/market/candles',
+          {'symbol': symbol.trim(), 'range': range, 'interval': interval},
+          keep: MarketKeep.candles(interval),
+          cancelToken: token,
+        ),
       );
       if (response.data != null) {
         return Success(CandleSeriesModel.fromJson(response.data!).entity);
@@ -120,22 +126,17 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
         }
         final response = await withMarketRead(
           read,
-          (token) => _dio.get<Map<String, dynamic>>(
+          (token) => _reads.get(
             '/api/market/news',
-            cancelToken: token,
-            queryParameters: {
+            {
               if (tickersParam.isNotEmpty) 'tickers': tickersParam,
               'page': page,
               ...parameters,
-              'limit': max != null && max < 50 ? max : 50,
+              'limit': _pageSize,
             },
-            options: Options(
-              receiveTimeout: const Duration(seconds: 25),
-              extra: {
-                'sessionGeneration': ?generation,
-                'skipAutomaticRetry': true,
-              },
-            ),
+            keep: MarketKeep.news,
+            cancelToken: token,
+            receiveTimeout: _feedTimeout,
           ),
         );
         _reads.checkSession(generation, '/api/market/news');
@@ -273,10 +274,9 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
         }
         final response = await withMarketRead(
           read,
-          (token) => _dio.get<Map<String, dynamic>>(
+          (token) => _reads.get(
             '/api/market/calendar',
-            cancelToken: token,
-            queryParameters: {
+            {
               if (tickerParam.isNotEmpty) 'tickers': tickerParam,
               'from': ?from,
               'to': ?to,
@@ -284,15 +284,11 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
               'page': page,
               if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
                 'feedVersion': 2,
-              'limit': 100,
+              'limit': _pageSize,
             },
-            options: Options(
-              receiveTimeout: const Duration(seconds: 25),
-              extra: {
-                'sessionGeneration': ?generation,
-                'skipAutomaticRetry': true,
-              },
-            ),
+            keep: MarketKeep.news,
+            cancelToken: token,
+            receiveTimeout: _feedTimeout,
           ),
         );
         _reads.checkSession(generation, '/api/market/calendar');

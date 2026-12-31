@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
@@ -176,7 +177,11 @@ void runMarketActivity({bool? visibleTab}) {
 
       Future<void> refreshChart() async {
         pending++;
-        final result = await repo.fetchCandles(symbol: 'ITUB4');
+        final result = await repo.fetchCandles(
+          symbol: 'ITUB4',
+          // Como o gráfico aberto: a recarga ignora a guarda.
+          read: MarketRead(fresh: true),
+        );
         final bar = result.dataOrNull!.bars.single;
         if (bar.close != 42.25) throw StateError('Resposta inesperada');
         chartAt = bar.time;

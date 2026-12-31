@@ -1,0 +1,171 @@
+import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _Live extends Mock implements LiveMarketRepository {}
+
+class _Series extends Mock implements MarketIntelligenceRepository {}
+
+class _Portfolio extends Mock implements PortfolioBloc {}
+
+class _Analyst extends Mock implements AiAnalystBloc {}
+
+void main() {
+  late List<(String, bool)> asked;
+  late NewsFocusBloc news;
+  late MarketSeriesBloc series;
+
+  setUpAll(() => registerFallbackValue(const NewsFeedQuery()));
+  setUp(() {
+    asked = [];
+    void note(String name, Invocation call) =>
+        asked.add((name, (call.namedArguments[#read] as MarketRead).fresh));
+    final live = _Live(), data = _Series();
+    when(() => live.fetchNewsFeed(any(), read: any(named: 'read')))
+        .thenAnswer((call) async {
+          note('news', call);
+          return Success(FeedItems(const [], partial: false));
+        });
+    when(() => live.fetchFocusIndicators(read: any(named: 'read')))
+        .thenAnswer((call) async {
+          note('focus', call);
+          return const Success(
+            FocusBulletinEntity(indicators: [], source: '', updatedAt: ''),
+          );
+        });
+    when(
+      () => live.fetchMarketCalendar(
+        tickers: any(named: 'tickers'),
+        read: any(named: 'read'),
+      ),
+    ).thenAnswer((call) async {
+      note('calendar', call);
+      return const Success([]);
+    });
+    when(() => data.getTreasurySnapshot(read: any(named: 'read')))
+        .thenAnswer((call) async {
+          note('treasury', call);
+          return const Success(
+            TreasurySnapshotEntity(source: '', updatedAt: '', bonds: []),
+          );
+        });
+    when(() => data.getMacroSnapshot(read: any(named: 'read')))
+        .thenAnswer((call) async {
+          note('macro', call);
+          return const Err(NetworkFailure());
+        });
+    when(() => data.getInvestorFlow(any(), read: any(named: 'read')))
+        .thenAnswer((call) async {
+          note('flow', call);
+          return const Err(NetworkFailure());
+        });
+    news = NewsFocusBloc(live);
+    series = MarketSeriesBloc(data);
+  });
+
+  testWidgets('cada aba pede só o que mostra, na primeira vez que abre', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(getIt.reset);
+    final portfolio = _Portfolio(), analyst = _Analyst();
+    when(() => portfolio.state)
+        .thenReturn(const PortfolioState(status: PortfolioLoadStatus.ready));
+    when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
+    when(portfolio.close).thenAnswer((_) async {});
+    when(() => analyst.state).thenReturn(const AiAnalystState());
+    when(() => analyst.stream).thenAnswer((_) => const Stream.empty());
+    when(analyst.close).thenAnswer((_) async {});
+    getIt
+      ..registerFactory<NewsFocusBloc>(() => news)
+      ..registerFactory<MarketSeriesBloc>(() => series)
+      ..registerFactory<AiAnalystBloc>(() => analyst);
+    await tester.pumpWidget(
+      AppPortfolioScope.value(
+        value: portfolio,
+        child: MaterialApp(
+          theme: CntTheme.light(),
+          home: const Scaffold(body: AppMarketActions(child: NewsFocusPage())),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    // O resumo do dia, em Notícias, usa as projeções do Focus.
+    expect(asked, unorderedEquals([('news', false), ('focus', false)]));
+
+    Future<void> open(String tab) async {
+      asked.clear();
+      await tester.tap(find.text(tab).first);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await open('Tesouro e B3');
+    expect(asked, unorderedEquals([('treasury', false), ('flow', false)]));
+    await open('Economia');
+    expect(asked, [('macro', false)]);
+    await open('Calendário');
+    expect(asked, [('calendar', false)]);
+    for (final tab in ['Notícias', 'Tesouro e B3', 'Economia', 'Calendário']) {
+      await open(tab);
+      expect(asked, isEmpty, reason: tab);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('a carteira só recarrega o que já foi aberto', () async {
+    addTearDown(news.close);
+    news
+      ..add(const NewsFocusLoaded(portfolioTickers: ['A'], sections: {}))
+      ..add(const NewsSectionOpened(NewsSection.feed));
+    await pumpEventQueue();
+    expect(asked, [('news', false)]);
+    // Quem ainda não abriu continua à espera, e não vazio.
+    expect(news.state.calendarPending, isTrue);
+    news.add(const NewsFocusLoaded(portfolioTickers: ['B'], sections: {}));
+    await pumpEventQueue();
+    expect(asked, [('news', false), ('news', false)]);
+    news.add(const NewsSectionOpened(NewsSection.calendar));
+    await pumpEventQueue();
+    expect(asked.last, ('calendar', false));
+    news.add(const NewsFocusLoaded(portfolioTickers: ['C'], sections: {}));
+    await pumpEventQueue();
+    expect(asked.skip(3), [('calendar', false), ('news', false)]);
+  });
+
+  test('reabrir não repete; só atualizar pede de novo, sem a guarda', () async {
+    addTearDown(news.close);
+    addTearDown(series.close);
+    news
+      ..add(const NewsSectionOpened(NewsSection.focus))
+      ..add(const NewsSectionOpened(NewsSection.focus));
+    series
+      ..add(const MarketSeriesRequested.opened(MarketSection.treasury))
+      ..add(const MarketSeriesRequested.opened(MarketSection.treasury));
+    await pumpEventQueue();
+    expect(asked, unorderedEquals([('focus', false), ('treasury', false)]));
+    asked.clear();
+    news.add(const NewsSectionRequested(NewsSection.focus));
+    series.add(const MarketSeriesRequested(MarketSection.treasury));
+    await pumpEventQueue();
+    expect(asked, unorderedEquals([('focus', true), ('treasury', true)]));
+  });
+}

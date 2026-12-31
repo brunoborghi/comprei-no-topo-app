@@ -1,6 +1,10 @@
 /// Cancellation belongs to one logical read, never to the shared repository.
 /// Unregister completed pages so long searches retain no transport objects.
 final class CancellationSignal {
+  CancellationSignal({this.fresh = false});
+
+  /// O pedido de quem atualiza: a resposta guardada não serve.
+  final bool fresh;
   final _listeners = <void Function()>{};
   bool _cancelled = false;
   bool get cancelled => _cancelled;

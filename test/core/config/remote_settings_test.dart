@@ -62,14 +62,6 @@ void main() {
       s.closedRefresh,
       s.chartMinRefresh,
     ], everyElement(today));
-    expect([
-      s.keepNews,
-      s.keepMacro,
-      s.keepProfile,
-      s.keepHistory,
-      s.keepEvents,
-      s.keepFinancials,
-    ], everyElement(Duration.zero));
     expect((s.b3Hours, s.usHours), (MarketHours.b3, MarketHours.us));
     expect(s.priceAlertsLimit, 100);
     expect((s.cdiFallbackPct, s.ipcaFallbackPct), (11.25, 4.5));
@@ -112,7 +104,11 @@ void main() {
 
   test('nenhuma chave da API vale antes da onda dona', () {
     expect(
-      RemoteSettings.read(_changed, revision: 7),
+      RemoteSettings.read(
+        {..._changed}
+          ..removeWhere((key, _) => RemoteSettings.adoptedKeys.contains(key)),
+        revision: 7,
+      ),
       const RemoteSettings(revision: 7),
     );
   });

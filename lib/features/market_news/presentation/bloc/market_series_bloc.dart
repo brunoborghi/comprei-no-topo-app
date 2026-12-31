@@ -25,11 +25,27 @@ double? macroSelicPctOf(BuildContext context) {
 enum MarketSection { macro, treasury, flow }
 
 final class MarketSeriesRequested {
-  const MarketSeriesRequested.all() : section = null, range = null;
-  const MarketSeriesRequested(this.section) : range = null;
-  const MarketSeriesRequested.flow(this.range) : section = MarketSection.flow;
+  const MarketSeriesRequested.all()
+    : section = null,
+      range = null,
+      opening = false;
+
+  /// Atualizar ou tentar de novo.
+  const MarketSeriesRequested(this.section) : range = null, opening = false;
+  const MarketSeriesRequested.flow(this.range)
+    : section = MarketSection.flow,
+      opening = false;
+
+  /// A aba da seção apareceu. Só a primeira vez faz o pedido.
+  const MarketSeriesRequested.opened(this.section)
+    : range = null,
+      opening = true;
   final MarketSection? section;
   final String? range;
+  final bool opening;
+
+  /// O pedido de quem tocou em atualizar.
+  bool get manual => section != null && range == null && !opening;
 }
 
 final class MarketSeriesState extends Equatable {
@@ -101,6 +117,7 @@ class MarketSeriesBloc extends Bloc<MarketSeriesRequested, MarketSeriesState> {
   final _reads = {
     for (final section in MarketSection.values) section: LatestMarketRead(),
   };
+  final _asked = <MarketSection>{};
 
   Future<void> _request(
     MarketSeriesRequested event,
@@ -113,6 +130,7 @@ class MarketSeriesBloc extends Bloc<MarketSeriesRequested, MarketSeriesState> {
         : [event.section!];
     await Future.wait(
       sections.map((section) async {
+        if (!_asked.add(section) && event.opening) return;
         if (state.waitingFor(section) &&
             (section != MarketSection.flow || state.flowRange == range)) {
           return;
@@ -122,7 +140,7 @@ class MarketSeriesBloc extends Bloc<MarketSeriesRequested, MarketSeriesState> {
             !state.flowFailed) {
           return;
         }
-        final read = _reads[section]!.start();
+        final read = _reads[section]!.start(fresh: event.manual);
         emit(
           state._update(
             section,

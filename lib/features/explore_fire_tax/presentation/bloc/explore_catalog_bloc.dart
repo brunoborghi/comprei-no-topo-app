@@ -277,7 +277,7 @@ class ExploreCatalogBloc extends Bloc<ExploreCatalogEvent, ExploreState> {
         (changed || size != now.pageSize || page != now.page && !event.repeats);
     reads.outdated = reads.outdated || moved;
     if (!append) reads.cursor = null;
-    final read = reads.read.start();
+    final read = reads.read.start(fresh: started && event.repeats);
     final kept = sameItems ? now : null;
     put(
       ExploreList(
@@ -413,7 +413,7 @@ class ExploreCatalogBloc extends Bloc<ExploreCatalogEvent, ExploreState> {
   Future<void> _pool(PoolRequested event, Emitter<ExploreState> emit) async {
     if (isClosed || _poolAsked && !event.reload) return;
     _poolAsked = true;
-    final read = _poolRead.start();
+    final read = _poolRead.start(fresh: event.reload);
     if (event.reload) {
       _profiled.clear();
       emit(state.copyWith(isLoading: true, clearError: true));

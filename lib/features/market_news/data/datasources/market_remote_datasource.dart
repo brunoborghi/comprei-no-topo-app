@@ -234,9 +234,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     String? cursor,
     CancelToken? cancelToken,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
+    final response = await _reads.get(
       '/api/market/catalog',
-      queryParameters: {
+      {
         'market': market,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
         if (sector != null && sector.trim().isNotEmpty) 'sector': sector.trim(),
@@ -244,6 +244,8 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
         'page': page.clamp(1, 251),
         'cursor': ?cursor,
       },
+      keep: MarketKeep.profile,
+      retry: true,
       cancelToken: cancelToken,
     );
 
@@ -258,8 +260,11 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     CancelToken? cancelToken,
   }) async {
     final normalized = ticker.trim().toUpperCase();
-    final response = await _dio.get<Map<String, dynamic>>(
+    final response = await _reads.get(
       '/api/market/profile/${Uri.encodeComponent(normalized)}',
+      const {},
+      keep: MarketKeep.profile,
+      retry: true,
       cancelToken: cancelToken,
     );
 
@@ -292,9 +297,11 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
       );
     }
 
-    final response = await _dio.get<Map<String, dynamic>>(
+    final response = await _reads.get(
       '/api/market/events',
-      queryParameters: {'tickers': cleaned.join(','), 'range': range},
+      {'tickers': cleaned.join(','), 'range': range},
+      keep: MarketKeep.events,
+      retry: true,
       cancelToken: cancelToken,
     );
 
@@ -320,6 +327,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     final response = await _reads.get(
       '/api/market/treasury',
       const {},
+      keep: MarketKeep.macro,
       cancelToken: cancelToken,
     );
     return TreasurySnapshotModel.fromJson(
@@ -335,9 +343,12 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     final normalizedRange = (range == '30d' || range == '12m' || range == '5y')
         ? range
         : '30d';
-    final response = await _reads.get('/api/market/investor-flow', {
-      'range': normalizedRange,
-    }, cancelToken: cancelToken);
+    final response = await _reads.get(
+      '/api/market/investor-flow',
+      {'range': normalizedRange},
+      keep: MarketKeep.macro,
+      cancelToken: cancelToken,
+    );
     return InvestorFlowModel.fromJson(
       response.data ?? const <String, dynamic>{},
     );
@@ -351,8 +362,11 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     final clean = ticker.trim().toUpperCase().replaceAll(RegExp(r'\.SA$'), '');
     if (clean.isEmpty) return null;
     try {
-      final response = await _dio.get<Map<String, dynamic>>(
+      final response = await _reads.get(
         '/api/market/financials/${Uri.encodeComponent(clean)}',
+        const {},
+        keep: MarketKeep.financials,
+        retry: true,
         cancelToken: cancelToken,
       );
       if (response.statusCode == 404 || response.data == null) return null;
@@ -369,9 +383,15 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     T Function(Map<String, dynamic>) decode, {
     Map<String, String> query = const {},
     String? ticker,
+    MarketKeep keep = MarketKeep.profile,
     CancelToken? cancelToken,
   }) => readOrGap(() async {
-    final response = await _reads.get(path, query, cancelToken: cancelToken);
+    final response = await _reads.get(
+      path,
+      query,
+      keep: keep,
+      cancelToken: cancelToken,
+    );
     final body = response.data ?? const <String, dynamic>{};
     if (ticker != null && jsonText(body['ticker'])?.toUpperCase() != ticker) {
       throw const FormatException('Resposta de outro ativo.');
@@ -394,6 +414,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
       CvmFinancialsModel.fromJson,
       query: {'period': period.name},
       ticker: clean,
+      keep: MarketKeep.financials,
       cancelToken: cancelToken,
     );
   }

@@ -100,6 +100,7 @@ void main() {
     await pumpEventQueue();
     selection.cancel();
     selection.cancel();
+    await pumpEventQueue();
     expect(started['/api/market/catalog']!.isCancelled, isFalse);
     expect(started['/api/market/profile/PETR4']!.isCancelled, isTrue);
     expect(started['/api/market/financials/PETR4']!.isCancelled, isTrue);

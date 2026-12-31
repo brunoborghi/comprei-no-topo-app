@@ -73,13 +73,13 @@ class NewsFocusPage extends StatelessWidget {
             if (initialTicker case final ticker?) {
               bloc.add(NewsTickerRequested(ticker));
             }
-            return bloc..add(NewsFocusLoaded(portfolioTickers: tickers));
+            return bloc..add(
+              NewsFocusLoaded(portfolioTickers: tickers, sections: const {}),
+            );
           },
         ),
         BlocProvider<MarketSeriesBloc>(
-          create: (_) =>
-              ScreenFactory.marketSeriesBloc()
-                ..add(const MarketSeriesRequested.all()),
+          create: (_) => ScreenFactory.marketSeriesBloc(),
         ),
       ],
       child: BlocListener<PortfolioFeed, PortfolioView>(
@@ -91,6 +91,7 @@ class NewsFocusPage extends StatelessWidget {
             portfolioTickers: portfolio.snapshot.assets
                 .map((a) => a.ticker)
                 .toList(growable: false),
+            sections: const {},
           ),
         ),
         child: NewsFocusView(
@@ -166,6 +167,30 @@ class _NewsFocusViewState extends State<NewsFocusView> {
     _section = section;
     if (_tab == _NewsMainTab.economia) _economy = section;
     if (_tab == _NewsMainTab.mercados) _market = section;
+    _open(_tab);
+  }
+
+  /// Pede o que a aba mostra. Os blocs ignoram o que já foi aberto.
+  void _open(_NewsMainTab tab) {
+    void news(NewsSection section) =>
+        context.read<NewsFocusBloc>().add(NewsSectionOpened(section));
+    void series(MarketSection section) => context.read<MarketSeriesBloc>().add(
+      MarketSeriesRequested.opened(section),
+    );
+    switch (tab) {
+      case _NewsMainTab.noticias:
+        news(NewsSection.feed);
+        // O resumo do dia, nesta aba, usa as projeções.
+        news(NewsSection.focus);
+      case _NewsMainTab.economia:
+        news(NewsSection.focus);
+        series(MarketSection.macro);
+      case _NewsMainTab.mercados:
+        series(MarketSection.treasury);
+        series(MarketSection.flow);
+      case _NewsMainTab.calendario:
+        news(NewsSection.calendar);
+    }
   }
 
   void _select(PanoramaSection section) {

@@ -105,7 +105,7 @@ class ExploreComparisonBloc extends Bloc<ComparisonEvent, ComparisonState> {
       return;
     }
 
-    final read = _reads.start();
+    final read = _reads.start(fresh: force);
     final retained = {
       if (!state.comparing && !force)
         for (final s in state.compareSecurities) s.identityKey: s,
