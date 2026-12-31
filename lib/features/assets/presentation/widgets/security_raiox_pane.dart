@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/copy/reading_reasons.dart';
 import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
@@ -46,6 +47,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -60,6 +62,8 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/fii_ins
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_summit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/transaction_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
@@ -79,6 +83,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bloc/purchase_reading_cubit.dart';
 import '../bloc/security_profile_bloc.dart';
+import '../bloc/ticker_fundamentals_cubit.dart';
 
 part 'security_raiox_pane_layout.dart';
 part 'security_raiox_pane_lead.dart';
@@ -105,6 +110,7 @@ class SecurityRaioXPane extends StatefulWidget {
     this.marketOnly = false,
     this.valuation = ScreenFactory.computeValuationUseCase,
     this.profile = ScreenFactory.loadSecurityProfile,
+    this.fundamentals = ScreenFactory.loadTickerFundamentals,
     this.candles = ScreenFactory.loadMarketCandles,
     this.statements = ScreenFactory.cvmFinancialsBloc,
     this.benchmark = ScreenFactory.loadBenchmarkHistory,
@@ -114,6 +120,7 @@ class SecurityRaioXPane extends StatefulWidget {
 
   final ComputeValuationUseCase? Function() valuation;
   final LoadSecurityProfile? Function() profile;
+  final LoadTickerFundamentals? Function() fundamentals;
   final LoadMarketCandles? Function() candles;
   final CvmFinancialsBloc Function() statements;
   final LoadBenchmarkHistory? Function() benchmark;
@@ -128,6 +135,7 @@ class SecurityRaioXPane extends StatefulWidget {
 
 class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   late final SecurityProfileBloc _bloc;
+  late final _indicators = TickerFundamentalsCubit(widget.fundamentals());
 
   @override
   void initState() {
@@ -139,6 +147,21 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const ComputeValuationUseCase(SecurityValuationService()),
       widget.profile(),
     );
+    _loadIndicators();
+  }
+
+  void _loadIndicators() {
+    final asset = widget.asset;
+    unawaited(
+      _indicators.load(
+        asset.effectiveDisplayProfile.hasMultiples ? asset.ticker : null,
+      ),
+    );
+  }
+
+  void _retry() {
+    _bloc.add(ProfileRequested(widget.asset));
+    if (_indicators.state.failed) _loadIndicators();
   }
 
   @override
@@ -146,6 +169,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset.ticker != widget.asset.ticker) {
       _bloc.add(ProfileRequested(widget.asset));
+      _loadIndicators();
     } else if (oldWidget.asset != widget.asset) {
       _bloc.add(PositionUpdated(widget.asset));
     }
@@ -154,6 +178,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   @override
   void dispose() {
     _bloc.close();
+    _indicators.close();
     super.dispose();
   }
 
@@ -162,7 +187,11 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       BlocBuilder<SecurityProfileBloc, SecurityProfileState>(
         bloc: _bloc,
         builder: (context, state) => state.asset.ticker == widget.asset.ticker
-            ? _buildPane(context, state)
+            ? BlocBuilder<TickerFundamentalsCubit, TickerFundamentalsState>(
+                bloc: _indicators,
+                builder: (context, indicators) =>
+                    _buildPane(context, state, indicators),
+              )
             : const SizedBox.shrink(),
       );
 }
