@@ -8,6 +8,8 @@ class CntTopHeader extends StatelessWidget {
     required this.isMobile,
     required this.liveQuotesCount,
     required this.quotesLoading,
+    this.unreadNotices = 0,
+    this.onOpenNotices,
     this.onRefreshQuotes,
     this.onOpenComposer,
     this.onOpenCommandSearch,
@@ -18,6 +20,8 @@ class CntTopHeader extends StatelessWidget {
   final bool isMobile;
   final int liveQuotesCount;
   final bool quotesLoading;
+  final int unreadNotices;
+  final VoidCallback? onOpenNotices;
   final VoidCallback? onRefreshQuotes;
   final VoidCallback? onOpenComposer;
   final VoidCallback? onOpenCommandSearch;
@@ -50,7 +54,9 @@ class CntTopHeader extends StatelessWidget {
         final space = box.maxWidth / textScale.clamp(1, 3);
         final showSearchText = !isMobile && space >= 820;
         final showQuotesText = !isMobile && space >= 1080;
-        final stacked = isMobile && (textScale > 1.3 || space < 300);
+        // O sino tira do título a largura de um botão.
+        final titled = onOpenNotices == null ? 300 : 300 + CntSize.touch;
+        final stacked = isMobile && (textScale > 1.3 || space < titled);
 
         final controls = Row(
           children: [
@@ -83,6 +89,17 @@ class CntTopHeader extends StatelessWidget {
               SizedBox(width: showSearchText ? CntSpace.x2 : 0),
               _quotes(showText: showQuotesText),
             ],
+            if (onOpenNotices != null)
+              CntIconButton(
+                icon: LucideIcons.bell,
+                tooltip: unreadNotices == 0
+                    ? 'Avisos'
+                    : 'Avisos, ${CntFormat.plural(unreadNotices, 'não lido', 'não lidos')}',
+                badge: unreadNotices == 0
+                    ? null
+                    : CntCount(unreadNotices, tone: CntCountTone.alert),
+                onPressed: onOpenNotices,
+              ),
             CntIconButton(
               icon: isMasked ? CntIcons.hideValues : CntIcons.showValues,
               tooltip: isMasked

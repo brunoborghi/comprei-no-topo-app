@@ -26,6 +26,8 @@ import 'package:comprei_no_topo_app/core/network/asset_logo_service.dart'
     as _i156;
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart' as _i722;
 import 'package:comprei_no_topo_app/core/network/settings_api.dart' as _i513;
+import 'package:comprei_no_topo_app/core/notifications/push_service.dart'
+    as _i592;
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart'
     as _i510;
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart'
@@ -204,6 +206,10 @@ import 'package:comprei_no_topo_app/features/notices/domain/repositories/push_de
     as _i1024;
 import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart'
     as _i70;
+import 'package:comprei_no_topo_app/features/notices/presentation/bloc/notices_bloc.dart'
+    as _i457;
+import 'package:comprei_no_topo_app/features/notices/presentation/bloc/push_cubit.dart'
+    as _i923;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/plan_statement_api.dart'
     as _i1052;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
@@ -274,6 +280,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i974.FirebaseFirestore>(
       () => registerModule.provideFirestore(),
     );
+    gh.lazySingleton<_i592.PushService>(
+      () => registerModule.providePushService(),
+    );
     gh.lazySingleton<_i771.CustomCurveEngine>(
       () => registerModule.provideCustomCurveEngine(),
     );
@@ -297,9 +306,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i1067.TechnicalIndicatorsService>(
       () => registerModule.provideTechnicalIndicatorsService(),
-    );
-    gh.lazySingleton<_i1067.PriceAlertEvaluatorService>(
-      () => registerModule.providePriceAlertEvaluatorService(),
     );
     gh.lazySingleton<_i211.FireProjectionService>(
       () => registerModule.provideFireProjectionService(),
@@ -383,6 +389,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1024.PushDeviceRepository>(),
       ),
     );
+    gh.lazySingleton<_i70.PushDeviceOwner>(
+      () => registerModule.providePushDeviceOwner(
+        gh<_i1024.PushDeviceRepository>(),
+      ),
+    );
     gh.lazySingleton<_i70.UnregisterPushDevice>(
       () => registerModule.provideUnregisterPushDevice(
         gh<_i1024.PushDeviceRepository>(),
@@ -447,14 +458,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1023.NewsFocusBloc>(
       () => _i1023.NewsFocusBloc(gh<_i277.LiveMarketRepository>()),
     );
+    gh.lazySingleton<_i36.PriceAlertsBloc>(
+      () => _i36.PriceAlertsBloc(gh<_i277.LiveMarketRepository>()),
+    );
     gh.lazySingleton<_i136.RemoteSettingsSource>(
       () => _i513.SettingsApi(gh<_i361.Dio>()),
-    );
-    gh.lazySingleton<_i36.PriceAlertsBloc>(
-      () => _i36.PriceAlertsBloc(
-        gh<_i277.LiveMarketRepository>(),
-        gh<_i1067.PriceAlertEvaluatorService>(),
-      ),
     );
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
@@ -480,6 +488,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i710.LoadNextEarnings>(
       () => registerModule.provideLoadNextEarnings(
         gh<_i277.LiveMarketRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i923.PushCubit>(
+      () => _i923.PushCubit(
+        gh<_i592.PushService>(),
+        gh<_i70.PushDeviceOwner>(),
+        gh<_i70.RegisterPushDevice>(),
+        gh<_i70.UnregisterPushDevice>(),
       ),
     );
     gh.lazySingleton<_i954.PortfolioExposureRepository>(
@@ -512,6 +528,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i18.MarketQuotesRepository>(
       () =>
           _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i457.NoticesBloc>(
+      () => _i457.NoticesBloc(
+        gh<_i70.WatchNotices>(),
+        gh<_i70.MarkNoticesRead>(),
+        gh<_i70.DeleteNotice>(),
+      ),
     );
     gh.factory<_i114.LiveMarketBloc>(
       () => _i114.LiveMarketBloc(gh<_i428.LoadMarketCandles>()),
@@ -655,9 +678,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i186.AuthRepository>(),
       ),
     );
-    gh.lazySingleton<_i630.SignOutUseCase>(
-      () => registerModule.provideSignOutUseCase(gh<_i186.AuthRepository>()),
-    );
     gh.lazySingleton<_i107.UpdateUserPreferencesUseCase>(
       () => registerModule.provideUpdateUserPreferencesUseCase(
         gh<_i186.AuthRepository>(),
@@ -757,6 +777,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i93.QueryExploreCatalog>(),
         gh<_i967.SearchScreener>(),
         gh<_i187.LoadExploreProfiles>(),
+      ),
+    );
+    gh.lazySingleton<_i630.SignOutUseCase>(
+      () => registerModule.provideSignOutUseCase(
+        gh<_i186.AuthRepository>(),
+        gh<_i70.PushDeviceOwner>(),
+        gh<_i70.UnregisterPushDevice>(),
+        gh<_i592.PushService>(),
       ),
     );
     gh.lazySingleton<_i281.CompareSecurities>(

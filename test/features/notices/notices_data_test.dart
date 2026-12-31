@@ -3,11 +3,13 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/notices/data/repositories/notices_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/notices/data/repositories/push_device_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/notices/domain/entities/notice_entity.dart';
 import 'package:comprei_no_topo_app/features/notices/domain/repositories/push_device_repository.dart';
 import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -186,6 +188,40 @@ void main() {
       });
       await UnregisterPushDevice(repository)('dono');
       verify(() => row.delete()).called(1);
+    });
+
+    test('lembra o titular, menos quando o servidor recusa', () async {
+      Future<void> save() =>
+          register('dono', token: 't', platform: DevicePlatform.web);
+      expect(repository.registeredOwner, isNull);
+      await save();
+      expect(repository.registeredOwner, 'dono');
+      await repository.unregister('dono');
+      expect(repository.registeredOwner, isNull);
+      when(() => row.set(any())).thenThrow(
+        FirebaseException(plugin: 'firestore', code: 'permission-denied'),
+      );
+      await save();
+      expect(repository.registeredOwner, isNull);
+    });
+
+    test('sem rede a espera tem prazo, e a saída ainda limpa', () {
+      fakeAsync((clock) {
+        when(() => row.set(any())).thenAnswer((_) => Completer<void>().future);
+        when(() => row.delete()).thenAnswer((_) => Completer<void>().future);
+        final results = <bool>[];
+        void run(Future<Result<void>> write) =>
+            unawaited(write.then((result) => results.add(result.isSuccess)));
+        run(register('dono', token: 't', platform: DevicePlatform.web));
+        clock.elapse(PushDeviceRepositoryImpl.registerLimit);
+        // A gravação ficou na fila: este titular ainda conta como registrado.
+        expect(results, [false]);
+        expect(repository.registeredOwner, 'dono');
+        run(repository.unregister('dono'));
+        clock.elapse(PushDeviceRepositoryImpl.unregisterLimit);
+        expect(results, [false, false]);
+        verify(() => row.delete()).called(1);
+      });
     });
 
     test('sem registro anterior não há o que apagar', () async {

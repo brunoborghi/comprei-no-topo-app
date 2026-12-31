@@ -30,6 +30,10 @@ final class CntVoiceCopy {
   /// O nome do momento no cursor do gráfico do topo. Nulo, o cursor não nomeia.
   String? moment(CntSummitPhase? phase) => playful ? phase?.label : null;
 
+  /// A caixa de avisos vazia.
+  String get noNotices =>
+      playful ? 'Nenhum aviso. Aproveite o silêncio.' : 'Nenhum aviso.';
+
   // Marcos da Travessia. Nenhum cita valor em reais.
   String get journeyStart =>
       playful ? 'Onde tudo começou. Provavelmente no topo' : 'Primeira compra';

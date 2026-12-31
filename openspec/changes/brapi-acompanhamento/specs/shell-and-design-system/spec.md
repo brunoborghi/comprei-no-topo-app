@@ -18,7 +18,21 @@ O cabeçalho SHALL ter um sino com o número de avisos não lidos, que abre a li
 - **THEN** o aviso aparece inteiro, porque não contém saldo nem quantidade
 
 ### Requirement: Permissão de notificação pedida no contexto
-O app SHALL pedir a permissão de notificação só quando o titular cria o primeiro alerta, depois de explicar o motivo, e SHALL NOT repetir o pedido se ela for negada.
+Em Web e Android, o app SHALL oferecer a notificação a quem já tem um alerta, com o motivo, e SHALL pedir a permissão só quando o titular toca em "Ativar notificações". O app SHALL NOT pedir ao abrir nem repetir o pedido se ela for negada.
+
+#### Scenario: Primeiro alerta
+- **WHEN** o titular cria o primeiro alerta em um aparelho que ainda não decidiu
+- **THEN** a tela de alertas explica o motivo e oferece "Ativar notificações"
+- **AND** o sistema só pergunta depois do toque
+
+#### Scenario: Sem suporte
+- **WHEN** o app roda no iOS ou em um navegador sem push
+- **THEN** nenhum pedido é feito e nenhum token é criado
+- **AND** os avisos aparecem na caixa de avisos
+
+#### Scenario: Toque na notificação
+- **WHEN** o titular toca em uma notificação
+- **THEN** o app abre a caixa de avisos
 
 #### Scenario: Permissão negada
 - **WHEN** o titular nega a permissão

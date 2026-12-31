@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/notices.dart';
+import 'package:comprei_no_topo_app/features/notices/presentation/bloc/notices_bloc.dart';
+import 'package:comprei_no_topo_app/features/notices/presentation/widgets/push_card.dart';
 import 'package:comprei_no_topo_app/app/router/destination_gate.dart';
 import 'package:comprei_no_topo_app/app/router/missing_page.dart';
 import 'package:comprei_no_topo_app/app/account_tools.dart';
@@ -87,6 +90,7 @@ final class AppRouter {
                 : '${AppDestination.proventos.path}?$q';
           },
         ),
+        GoRoute(path: noticesPath, redirect: (_, _) => noticesOverview),
         StatefulShellRoute(
           navigatorContainerBuilder: (context, navigationShell, children) {
             return _LazyBranchStack(
@@ -110,7 +114,12 @@ final class AppRouter {
               ),
             );
             final triggeredAlertsCount = context.select(
-              (PriceAlertsBloc b) => b.state.triggeredCount,
+              (PriceAlertsBloc b) => b.state.firedCount,
+            );
+
+            // Fora do app completo não há avisos, e o sino não aparece.
+            final unreadNotices = context.select<NoticesBloc?, int?>(
+              (bloc) => bloc?.state.unread,
             );
 
             final canAdmin = authState.allowed;
@@ -128,6 +137,10 @@ final class AppRouter {
               quotesLoading:
                   portfolioState.status == PortfolioLoadStatus.refreshing,
               triggeredAlertsCount: triggeredAlertsCount,
+              unreadNotices: unreadNotices ?? 0,
+              onOpenNotices: unreadNotices == null
+                  ? null
+                  : () => unawaited(openNotices(context)),
               onSelectDestination: (index) {
                 navigationShell.goBranch(
                   index,
@@ -155,7 +168,10 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.visaoGeral.path,
                   name: AppDestination.visaoGeral.id,
-                  builder: (context, state) => const AppPortfolioOverview(),
+                  builder: (context, state) => AppNoticesLink(
+                    open: state.uri.queryParameters['painel'] == 'avisos',
+                    child: const AppPortfolioOverview(),
+                  ),
                 ),
               ],
             ),
@@ -268,6 +284,7 @@ final class AppRouter {
                   builder: (context, state) => ExplorePage(
                     initialTab: state.uri.queryParameters['tab'],
                     initialTicker: state.uri.queryParameters['ticker'],
+                    alertsNotice: const PushCard(),
                   ),
                 ),
               ],

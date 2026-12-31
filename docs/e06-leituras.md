@@ -32,7 +32,7 @@ O [OpenSpec da atualização](../openspec/changes/archive/2026-12-29-e06-atualiz
 
 - A carteira pede cotações a cada 15 s, com até 25 símbolos por lote. O gráfico e as referências preservam 15 ou 30 s. Cada segundo do contador atualiza apenas o texto. Uma referência nova carrega ao aparecer, desde que a atualização esteja habilitada.
 - [MarketReads](../lib/features/market_news/data/datasources/market_reads.dart) compartilha o GET em andamento por geração, rota, parâmetros e política de cancelamento. O lote preserva a ordem original. O mapa libera a entrada em sucesso ou falha. A próxima tentativa manual pode ir à rede imediatamente. A autenticação mantém a renovação única em 401.
-- O BLoC verifica a sessão entre lotes e antes da hidratação enfileirada. A conta seguinte não espera a consulta da anterior. O fluxo de alertas continua vinculado à sessão, com cancelamento no logout. Um tick de cotação pode atualizar a avaliação local de alertas sem abrir uma assinatura.
+- O BLoC verifica a sessão entre lotes e antes da hidratação enfileirada. A conta seguinte não espera a consulta da anterior. O fluxo de alertas continua vinculado à sessão, com cancelamento no logout. Desde a Onda 3 de `brapi-acompanhamento`, o servidor avalia os alertas, e a cotação não os altera no aparelho.
 - Filtros da lista e do extrato aguardam 300 ms. FIIs e busca de símbolos aguardam 350 ms. Uma busca vencida com a tela oculta aguarda a volta. Limpar ou descartar o campo cancela o trabalho pendente. Uma resposta anterior não repõe sugestões já descartadas.
 
 ### Como reproduzir

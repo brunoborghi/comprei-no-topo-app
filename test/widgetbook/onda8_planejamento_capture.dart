@@ -22,7 +22,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -338,15 +337,7 @@ PriceAlertsBloc _alerts() {
   ];
   final bloc = _Alerts();
   when(() => bloc.state).thenReturn(
-    PriceAlertsState(
-      ownerId: 'uid',
-      isAuthenticated: true,
-      alerts: alerts,
-      evaluated: const PriceAlertEvaluatorService().evaluate(
-        alerts: alerts,
-        livePrices: const {'PETR4': 36.42, 'WEGE3': 51.3},
-      ),
-    ),
+    PriceAlertsState(ownerId: 'uid', isAuthenticated: true, alerts: alerts),
   );
   when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
   when(() => bloc.close()).thenAnswer((_) async {});
