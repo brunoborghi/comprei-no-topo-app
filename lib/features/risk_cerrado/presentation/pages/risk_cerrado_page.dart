@@ -54,6 +54,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/portfolio_exposure_bloc.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/models/risk_drawdown_view.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/models/risk_reading.dart';
@@ -289,10 +290,22 @@ class RiskCerradoPage extends StatelessWidget {
     final session = context.select<PortfolioFeed, (String, bool)>(
       (feed) => (feed.state.ownerId, feed.state.isAuthenticated),
     );
-    return BlocProvider<RiskCerradoBloc>(
+    return MultiBlocProvider(
       key: ValueKey(session),
-      create: (context) => ScreenFactory.riskCerradoBloc()
-        ..add(RiskPortfolioChanged.from(context.read<PortfolioFeed>().state)),
+      providers: [
+        BlocProvider<RiskCerradoBloc>(
+          create: (context) => ScreenFactory.riskCerradoBloc()
+            ..add(
+              RiskPortfolioChanged.from(context.read<PortfolioFeed>().state),
+            ),
+        ),
+        // Acima das abas: voltar à de risco não lê de novo. Só nasce quando o
+        // bloco "Exposição" aparece, e ele pede o caso de uso.
+        BlocProvider<PortfolioExposureBloc>(
+          create: (_) =>
+              PortfolioExposureBloc(ScreenFactory.loadPortfolioExposure()!),
+        ),
+      ],
       child: BlocListener<PortfolioFeed, PortfolioView>(
         listenWhen: (prev, curr) =>
             (curr.ownerId, curr.isAuthenticated) == session &&
