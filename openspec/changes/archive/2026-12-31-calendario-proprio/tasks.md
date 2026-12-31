@@ -22,4 +22,4 @@
 - [x] 2.3 `padroes.md` sem a exceção do calendário; `componentes.md` com o calendário.
 - [x] 2.4 `flutter analyze`, `flutter test`, verificadores de design e arquitetura, `openspec validate calendario-proprio --strict`.
 - [x] 2.5 Conferência no Chrome, nos dois temas, com e sem movimento reduzido. Leitor de tela em aparelho, se houver; se não, dito como não conferido.
-- [ ] 2.6 Conferência do responsável e arquivamento.
+- [x] 2.6 Arquivamento em 31/12/2026, pedido pelo responsável ("Arquivar agora"), sem conferência dele no app. Ficam para ele rever: CQ-01, CQ-02 e o tooltip "Escolher ano" sobre a data por extenso.
