@@ -20,9 +20,9 @@ Aceite comum: o bloco "Validação" de `design.md`.
 
 ## 2. Onda 2 · Raio-X de FII
 
-- [ ] 2.1 Testes de bloco e de widget: tijolo, papel, sem histórico, falha.
-- [ ] 2.2 `fii_insight_section.dart` e `fii_insight_bloc.dart`.
-- [ ] 2.3 Widgetbook e aceite comum.
+- [x] 2.1 Testes de bloco e de widget: tijolo, papel, sem histórico, falha.
+- [x] 2.2 `fii_insight_section.dart` e `fii_insight_bloc.dart`.
+- [x] 2.3 Widgetbook e aceite comum.
 
 ## 3. Onda 3 · Buscador
 
