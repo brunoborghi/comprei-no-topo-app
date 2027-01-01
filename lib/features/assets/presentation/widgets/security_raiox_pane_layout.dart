@@ -126,6 +126,20 @@ extension _Layout on _SecurityRaioXPaneState {
                     onPressed: data.onRetry,
                   ),
                 ),
+              // Fora da carteira, o achado não é desta tela.
+              if (!widget.marketOnly)
+                for (final finding in CntInsightSignals.ofAsset(
+                  context,
+                  asset.ticker,
+                ))
+                  CntNotice(
+                    key: ValueKey(finding.id),
+                    type: finding.attention
+                        ? CntNoticeType.warning
+                        : CntNoticeType.info,
+                    message: finding.textIn(CntVoice.of(context)),
+                    size: CntNoticeSize.sm,
+                  ),
               _actions(context, asset),
               const CntDivider(),
               if (widget.marketOnly)

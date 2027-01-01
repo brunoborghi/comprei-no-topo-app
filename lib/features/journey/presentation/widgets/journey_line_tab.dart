@@ -17,8 +17,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_timeline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_blocks.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,9 +97,16 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
     final JourneyLineView(:points, :marks) = widget.view;
     final voice = CntVoice.of(context);
     final masked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
+    // Sem o gráfico não há onde trocar o filtro: a lista volta inteira.
+    final filtered = JourneyBlocks.shows(
+      context,
+      JourneyTab.line,
+      JourneyBlock.chart,
+    );
+    final group = filtered ? _filter.group : null;
     final shown = [
       for (final mark in marks)
-        if (_filter.group == null || mark.group == _filter.group) mark,
+        if (group == null || mark.group == group) mark,
     ];
     final months = _byMonth(shown);
     // Sem escolha neste filtro, vale o mais recente.
@@ -124,86 +134,88 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
-            child: CntCardSurface(
-              padding: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      inset,
-                      inset,
-                      inset,
-                      CntSpace.x4,
-                    ),
-                    child: wide
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: CntSpace.x6,
-                            children: [
-                              Expanded(child: head),
-                              Flexible(
-                                child: Align(
-                                  alignment: Alignment.topRight,
-                                  heightFactor: 1,
-                                  child: filters,
+            child: JourneyBlocks(JourneyTab.line, {
+              JourneyBlock.chart: CntCardSurface(
+                padding: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        inset,
+                        inset,
+                        inset,
+                        CntSpace.x4,
+                      ),
+                      child: wide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: CntSpace.x6,
+                              children: [
+                                Expanded(child: head),
+                                Flexible(
+                                  child: Align(
+                                    alignment: Alignment.topRight,
+                                    heightFactor: 1,
+                                    child: filters,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: CntSpace.x3,
-                            children: [head, filters],
-                          ),
-                  ),
-                  CntJourneyChart(
-                    data: points,
-                    pins: [
-                      for (final MapEntry(:key, :value) in months.entries)
-                        // A lista vem do mais recente: o primeiro é o último.
-                        (
-                          index: key,
-                          group: value.last.group,
-                          count: value.length,
-                        ),
-                    ],
-                    selected: selected,
-                    onSelected: (i) => setState(() => _picked = i),
-                    reading: _reading,
-                    label: chartSummary(
-                      title: 'Patrimônio',
-                      labels: [for (final p in points) p.label],
-                      value: (i) => points[i].wealth,
-                      format: CntFormat.brlWords,
-                      masked: masked,
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: CntSpace.x3,
+                              children: [head, filters],
+                            ),
                     ),
-                    describe: (i) => [
-                      if (points[i].date case final date?) journeyMonth(date),
-                      switch (points[i].wealth) {
-                        null => 'sem saldo',
-                        _ when masked => maskedValueLabel,
-                        final v => CntFormat.moneySpoken(v),
-                      },
-                      if (_distance(i, today: i == today) case final text
-                          when text.isNotEmpty)
-                        text,
-                    ].join(', '),
-                  ),
-                  const CntDivider(),
-                  _MonthMarks(
-                    month: selected == null ? null : points[selected].date,
-                    marks: months[selected] ?? const [],
-                    inset: inset,
-                    voice: voice,
-                  ),
-                ],
+                    CntJourneyChart(
+                      data: points,
+                      pins: [
+                        for (final MapEntry(:key, :value) in months.entries)
+                          // A lista vem do mais recente: o primeiro é o último.
+                          (
+                            index: key,
+                            group: value.last.group,
+                            count: value.length,
+                          ),
+                      ],
+                      selected: selected,
+                      onSelected: (i) => setState(() => _picked = i),
+                      reading: _reading,
+                      label: chartSummary(
+                        title: 'Patrimônio',
+                        labels: [for (final p in points) p.label],
+                        value: (i) => points[i].wealth,
+                        format: CntFormat.brlWords,
+                        masked: masked,
+                      ),
+                      describe: (i) => [
+                        if (points[i].date case final date?) journeyMonth(date),
+                        switch (points[i].wealth) {
+                          null => 'sem saldo',
+                          _ when masked => maskedValueLabel,
+                          final v => CntFormat.moneySpoken(v),
+                        },
+                        if (_distance(i, today: i == today) case final text
+                            when text.isNotEmpty)
+                          text,
+                      ].join(', '),
+                    ),
+                    const CntDivider(),
+                    _MonthMarks(
+                      month: selected == null ? null : points[selected].date,
+                      marks: months[selected] ?? const [],
+                      inset: inset,
+                      voice: voice,
+                    ),
+                  ],
+                ),
               ),
-            ),
+            }),
           ),
         ),
-        CntJourneyTimeline(_timeline(shown, voice)),
+        JourneyInertSliver(sliver: CntJourneyTimeline(_timeline(shown, voice))),
       ],
     );
   }
