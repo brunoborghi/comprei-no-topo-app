@@ -13,6 +13,14 @@ abstract final class CntFailureCopy {
   static const noPermission = 'Sua conta não pode fazer esta alteração.';
   static const aiLimit =
       'O resumo por IA atingiu o limite por enquanto. Tente mais tarde.';
+  static const aiDailyLimit =
+      'O limite de leituras com IA de hoje foi atingido. Amanhã ele recomeça.';
+  static const aiRejected =
+      'O texto da IA não passou na conferência e não foi exibido.';
+  static const aiInvalidAnswer =
+      'A IA não respondeu como esperado. Tente de novo.';
+  static const tooFast =
+      'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.';
   static const aiTimeout =
       'O resumo por IA demorou mais que o normal. Tente de novo.';
   static const changed =
@@ -79,7 +87,7 @@ abstract final class CntFailureCopy {
       404 => notFound,
       409 || 410 || 412 || 428 => changed,
       408 || 504 => timeout,
-      429 => 'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.',
+      429 => tooFast,
       != null && >= 500 => unavailable,
       _ => unknown,
     };

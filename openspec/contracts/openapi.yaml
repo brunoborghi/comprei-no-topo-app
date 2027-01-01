@@ -857,7 +857,7 @@ paths:
                   usedFallback: { type: boolean }
                   cached: { type: boolean }
         '429':
-          $ref: '#/components/responses/ErrorResponse'
+          $ref: '#/components/responses/AiLimited'
         '503':
           $ref: '#/components/responses/ErrorResponse'
 
@@ -913,7 +913,7 @@ paths:
                   briefing:
                     $ref: '#/components/schemas/AiMarketBriefing'
         '429':
-          $ref: '#/components/responses/ErrorResponse'
+          $ref: '#/components/responses/AiLimited'
         '503':
           $ref: '#/components/responses/ErrorResponse'
 
@@ -968,8 +968,256 @@ paths:
                   generatedAt: { type: string, format: date-time }
         '400':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/AiLimited'
         '503':
           $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/ai/budget:
+    get:
+      x-response-cache-control: private, no-store
+      operationId: getAiBudgetV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Chamadas de IA usadas e teto do dia do titular
+      description: Não chama o modelo e responde com a IA desligada.
+      responses:
+        '200':
+          description: O dia é o UTC e vira às 21h de Brasília
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiBudgetResponse' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/ai/findings/seen:
+    get:
+      x-response-cache-control: private, no-store
+      operationId: getSeenFindingsV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Achados que a conta já viu, do mais recente ao mais antigo
+      description: Não chama o modelo e responde com a IA desligada.
+      responses:
+        '200':
+          description: Até 200 identificadores
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeenFindingsResponse' }
+        '503': { description: Banco de dados indisponível }
+    put:
+      x-response-cache-control: private, no-store
+      operationId: markSeenFindingsV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Une os achados exibidos aos já vistos pela conta
+      description: O identificador fora do formato é descartado sem erro. Não chama o modelo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeenFindingsRequest' }
+      responses:
+        '200':
+          description: A lista depois da união
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeenFindingsResponse' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/ai/letters:
+    get:
+      x-response-cache-control: private, no-store
+      operationId: getLettersV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Cartas guardadas, da mais nova à mais antiga
+      description: Não chama o modelo e responde com a IA desligada.
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 26, default: 26 } }
+      responses:
+        '200':
+          description: Até 26 cartas ficam guardadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LettersResponse' }
+        '400':
+          description: reason invalid_limit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '503': { description: Banco de dados indisponível }
+    post:
+      x-response-cache-control: private, no-store
+      operationId: writeLetterV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Carta da semana. Devolve a guardada ou escreve uma
+      description: >-
+        A semana é a ISO em Brasília, calculada no servidor. O achado ou o número inválido é descartado sem erro.
+        Nenhum campo leva valor em reais, saldo nem quantidade.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WriteLetterRequest' }
+      responses:
+        '200':
+          description: A carta que já existia, ou letter nulo com reason nothing_to_say
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterResponse' }
+        '201':
+          description: Carta escrita agora
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterResponse' }
+        '429': { $ref: '#/components/responses/AiLimited' }
+        '502': { $ref: '#/components/responses/AiRejected' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/ai/explanations:
+    post:
+      x-response-cache-control: private, no-store
+      operationId: explainAnswerV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Explica a resposta calculada de uma pergunta. Uma por pergunta e revisão da carteira
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExplainRequest' }
+      responses:
+        '200':
+          description: A explicação guardada da mesma revisão, ou uma nova
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExplanationResponse' }
+        '409':
+          description: reason stale_revision (a carteira mudou) ou portfolio_conflict (não pôde ser lida inteira)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '422':
+          description: reason unknown_question ou no_facts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '429': { $ref: '#/components/responses/AiLimited' }
+        '502': { $ref: '#/components/responses/AiRejected' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/ai/theses:
+    get:
+      x-response-cache-control: private, no-store
+      operationId: getThesesV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Teses do titular
+      description: Não chama o modelo e responde com a IA desligada.
+      responses:
+        '200':
+          description: Até 60 teses
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ThesesResponse' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/ai/theses/{ticker}:
+    put:
+      x-response-cache-control: private, no-store
+      operationId: saveThesisV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Grava a tese de um ativo
+      description: Mudar o texto apaga a conferência e soma um em version. O mesmo texto não muda nada. Não chama o modelo.
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveThesisRequest' }
+      responses:
+        '200':
+          description: A tese gravada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thesis' }
+        '409':
+          description: reason stale_version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '422':
+          description: reason invalid_ticker, invalid_text ou too_many (limite de 60 teses)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '503': { description: Banco de dados indisponível }
+    delete:
+      operationId: deleteThesisV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Apaga a tese de um ativo
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: 'Apagada, também quando não existia' }
+        '503': { description: Banco de dados indisponível }
+  /api/v1/ai/theses/{ticker}/check:
+    post:
+      x-response-cache-control: private, no-store
+      operationId: checkThesisV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: Confere a tese contra o último dado público do ativo
+      description: Só chama o modelo se o dado é mais novo que o da última conferência, ou com force.
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckThesisRequest' }
+      responses:
+        '200':
+          description: A tese com a situação. verdict unknown quando a classe não tem dado para conferir
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thesis' }
+        '404':
+          description: reason no_thesis ou not_owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '409':
+          description: reason stale_version (a tese mudou durante a conferência) ou portfolio_conflict
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '429': { $ref: '#/components/responses/AiLimited' }
+        '502': { $ref: '#/components/responses/AiRejected' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/ai/earnings-notes/{ticker}:
+    post:
+      x-response-cache-control: private, no-store
+      operationId: readEarningsNoteV1
+      x-policy: AllowlistedInvestor
+      tags: [IA]
+      summary: O último balanço trimestral em linguagem simples
+      description: O mesmo texto para todas as contas. O pedido não leva nada da carteira.
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: A nota guardada do mesmo trimestre, ou uma nova
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EarningsNoteResponse' }
+        '404':
+          description: reason not_available, not_applicable ou unsupported (não é ação brasileira com valores publicados)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsightRefusal' }
+        '429': { $ref: '#/components/responses/AiLimited' }
+        '502': { $ref: '#/components/responses/AiRejected' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
 
   /api/v1/market/fundamentals/{ticker}:
     get:
@@ -2325,6 +2573,26 @@ components:
             properties:
               error: { type: string }
 
+    AiLimited:
+      description: >-
+        reason daily_limit é o teto do dia, com scope owner ou total. Só com error, foi o provedor.
+        Por ritmo, a resposta vem sem corpo.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - { $ref: '#/components/schemas/InsightRefusal' }
+              - { type: object, required: [error], properties: { error: { type: string } } }
+
+    AiRejected:
+      description: reason text_rejected quando o texto reprova na conferência. Só com error, a resposta do modelo veio fora do formato. Nada é guardado.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - { $ref: '#/components/schemas/InsightRefusal' }
+              - { type: object, required: [error], properties: { error: { type: string } } }
+
     ReadingUnavailable:
       description: Sem leitura para mostrar. reason diz se é agora (not_available) ou se não se aplica ao ativo (not_applicable).
       content:
@@ -2968,6 +3236,170 @@ components:
         events: { type: [integer, 'null'] }
         profile: { type: [integer, 'null'] }
         detail: { type: [integer, 'null'] }
+    InsightRefusal:
+      type: object
+      description: 'Por que um pedido da Bússola foi recusado. O app decide por reason e não mostra error.'
+      required: [reason, error]
+      properties:
+        reason:
+          type: string
+          enum: [invalid_limit, no_thesis, not_owned, not_available, not_applicable, unsupported, stale_revision, stale_version, portfolio_conflict, unknown_question, no_facts, invalid_ticker, invalid_text, too_many, daily_limit, text_rejected]
+        error: { type: string }
+        scope: { type: string, enum: [owner, total], description: 'Só com daily_limit' }
+    AiBudgetResponse:
+      type: object
+      required: [day, used, limit, remaining, totalExhausted]
+      properties:
+        day: { type: string, format: date, description: 'Dia UTC' }
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1 }
+        remaining: { type: integer, minimum: 0 }
+        totalExhausted: { type: boolean, description: 'A plataforma atingiu o teto dela, e ninguém pode pedir' }
+    SeenFindingsRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          maxItems: 50
+          items: { type: string, maxLength: 80, description: 'kind:assunto:período, com as três partes preenchidas' }
+    SeenFindingsResponse:
+      type: object
+      required: [ids]
+      properties:
+        ids: { type: array, maxItems: 200, items: { type: string } }
+    WeeklyLetter:
+      type: object
+      required: [week, opening, items, closing, findingIds, model, usedFallback, generatedAt]
+      properties:
+        week: { type: string, example: 2027-S01, description: 'Semana ISO em Brasília' }
+        opening: { type: string, maxLength: 200 }
+        items: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/LetterItem' }, description: 'Vazia quando a carta só tem a Travessia' }
+        closing: { type: string, maxLength: 200 }
+        findingIds: { type: array, items: { type: string }, description: 'Os achados enviados ao modelo' }
+        model: { type: string }
+        usedFallback: { type: boolean }
+        generatedAt: { type: string, format: date-time }
+    LetterItem:
+      type: object
+      required: [findingId, text]
+      properties:
+        findingId: { type: string }
+        text: { type: string, maxLength: 280 }
+    LettersResponse:
+      type: object
+      required: [letters]
+      properties:
+        letters: { type: array, maxItems: 26, items: { $ref: '#/components/schemas/WeeklyLetter' } }
+    WriteLetterRequest:
+      type: object
+      properties:
+        findings: { type: array, maxItems: 8, items: { $ref: '#/components/schemas/LetterFinding' } }
+        journey: { type: object, description: 'O mesmo resumo da Travessia de /api/ai/market-briefing' }
+        playful: { type: boolean, description: Tom descontraído ligado }
+    LetterFinding:
+      type: object
+      description: 'Sem valor em reais, saldo nem quantidade. A primeira medida de cada kind é obrigatória: gapPp em class_drift e behind_cdi, correlation em twin_assets, days em ex_date_soon, nenhuma em thesis_changed e pct nos outros.'
+      required: [id, kind]
+      properties:
+        id: { type: string, maxLength: 80, description: 'kind:assunto:período. Período 2027T1, 2027-01 ou 2027-01-04' }
+        kind:
+          type: string
+          enum: [asset_weight, top_three, sector_weight, class_drift, income_cut, income_raise, income_dependency, twin_assets, below_peak, behind_cdi, ex_date_soon, thesis_changed, vacancy_up]
+        subject: { type: string, description: 'Ticker, ou até 40 letras, espaços, barras e hífens. Ausente no achado da carteira inteira' }
+        otherSubject: { type: string, description: 'Só em twin_assets' }
+        metrics:
+          type: object
+          additionalProperties: false
+          description: De -100 a 1000
+          properties:
+            pct: { type: number }
+            limit: { type: number }
+            targetPct: { type: number }
+            gapPp: { type: number }
+            correlation: { type: number }
+            months: { type: number }
+            days: { type: number }
+    LetterResponse:
+      type: object
+      required: [letter, stored]
+      properties:
+        letter:
+          oneOf:
+            - { type: 'null' }
+            - { $ref: '#/components/schemas/WeeklyLetter' }
+        stored: { type: boolean }
+        reason: { type: string, enum: [nothing_to_say], description: 'Só sem carta' }
+    ExplainRequest:
+      type: object
+      required: [question, revision, facts]
+      properties:
+        question: { type: string, enum: [income_sources, concentration, goal_gap, month_movers, versus_indexes, market_drop] }
+        revision: { type: integer, format: int64, description: 'Revisão da carteira de onde saíram os fatos' }
+        facts:
+          type: object
+          maxProperties: 24
+          description: >-
+            Números de -1000 a 1000 com os nomes fechados de cada pergunta, nomes de classe em class1, class2 e
+            listas de tickers em topAssets, risers e fallers. O número segue a posição do nome, a partir de 1.
+          additionalProperties:
+            oneOf:
+              - { type: number }
+              - { type: string }
+              - { type: array, maxItems: 6, items: { type: [string, 'null'] } }
+    ExplanationResponse:
+      type: object
+      required: [text, stored, model, generatedAt]
+      properties:
+        text: { type: string, maxLength: 400 }
+        stored: { type: boolean }
+        model: { type: string }
+        generatedAt: { type: string, format: date-time }
+    Thesis:
+      type: object
+      required: [ticker, text, version, updatedAt]
+      properties:
+        ticker: { type: string }
+        text: { type: string, maxLength: 240 }
+        version: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+        verdict: { type: [string, 'null'], enum: [standing, doubt, broken, unknown, null], description: 'Nulo até a primeira conferência, como os quatro campos seguintes' }
+        reason: { type: [string, 'null'], maxLength: 280 }
+        reference: { type: [string, 'null'], description: 'Fim do trimestre (2026-09-30) em Ações BR, primeiro dia do mês (2026-12-01) em FIIs' }
+        checkedAt: { type: [string, 'null'], format: date-time }
+        model: { type: [string, 'null'] }
+    ThesesResponse:
+      type: object
+      required: [theses]
+      properties:
+        theses: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/Thesis' } }
+    SaveThesisRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 240, description: 'Em uma linha só' }
+        baseVersion: { type: integer, description: 'Obrigatório na edição e ausente na criação' }
+    CheckThesisRequest:
+      type: object
+      properties:
+        force: { type: boolean, description: 'Confere de novo o mesmo período' }
+    EarningsNote:
+      type: object
+      required: [ticker, endDate, headline, changes, watch, model, generatedAt]
+      properties:
+        ticker: { type: string }
+        endDate: { type: string, format: date, description: 'Fim do trimestre' }
+        headline: { type: string, maxLength: 120 }
+        changes: { type: array, minItems: 3, maxItems: 3, items: { type: string, maxLength: 200 } }
+        watch: { type: string, maxLength: 200, description: 'O ponto de atenção' }
+        model: { type: string }
+        generatedAt: { type: string, format: date-time }
+    EarningsNoteResponse:
+      type: object
+      required: [note, stored]
+      properties:
+        note: { $ref: '#/components/schemas/EarningsNote' }
+        stored: { type: boolean }
     AiUsageResponse:
       type: object
       required: [days, timezone]
@@ -5027,6 +5459,16 @@ components:
         rights: { type: array, items: { $ref: '#/components/schemas/IncomeRight' } }
         rightsTotal: { type: integer, nullable: true, description: 'Quantidade de direitos antes do corte de rights.' }
         unresolved: { type: array, nullable: true, maxItems: 500, items: { $ref: '#/components/schemas/IncomeRight' }, description: 'Direitos em missing_payment, missing_fx ou review do histórico inteiro.' }
+        gaps: { type: [array, 'null'], items: { $ref: '#/components/schemas/IncomeGap' }, description: 'Ativos sem proventos confirmados. Vazia no livro completo e nula no livro gravado antes desta regra.' }
+    IncomeGap:
+      type: object
+      required: [ticker, assetClass, reasons]
+      properties:
+        ticker: { type: string }
+        assetClass: { type: string }
+        reasons:
+          type: array
+          items: { type: string, enum: [source_unavailable, not_covered, invalid_event, unconfirmed_distribution, missing_record_date, missing_payment, missing_fx, review, receipt_mismatch, invalid_receipt] }
     ReturnSeries:
       type: object
       properties:

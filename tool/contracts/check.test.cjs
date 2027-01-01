@@ -78,7 +78,10 @@ test('captura real protege resposta, autoridade e endpoints fiscais',()=>{
     x=>{delete x.schemas.ManagementMonth.properties.evidence;},
     x=>{x.routes['GET /api/v1/portfolio/widget']='no-policy';},
     x=>{delete x.paths['/api/v1/portfolio/widget'].get.responses[304];},
-    x=>{delete x.paths['/api/v1/portfolio/widget'].get.responses[200].content;}
+    x=>{delete x.paths['/api/v1/portfolio/widget'].get.responses[200].content;},
+    x=>{x.routes['POST /api/v1/ai/letters']='no-policy';},
+    x=>{delete x.paths['/api/v1/ai/explanations'].post.responses[409];},
+    x=>{delete x.paths['/api/v1/ai/market-briefing'].post.responses[429].content;}
   ]){
     const candidate=structuredClone(runtime);
     mutate(candidate);
@@ -293,4 +296,15 @@ test('configuração: as oito rotas seguem a captura campo a campo e o banco fic
     mutate(changed);
     assert.throws(()=>verifyRuntime(changed,published));
   }
+});
+
+test('carta e explicação não têm campo para valor em reais nem quantidade',()=>{
+  const [spec]=current(), schemas=spec.components.schemas;
+  const finding=schemas.LetterFinding.properties;
+  assert.deepEqual(Object.keys(finding).sort(),['id','kind','metrics','otherSubject','subject']);
+  assert.equal(finding.metrics.additionalProperties,false);
+  assert.deepEqual(Object.keys(finding.metrics.properties).sort(),
+    ['correlation','days','gapPp','limit','months','pct','targetPct']);
+  assert.deepEqual(Object.keys(schemas.WriteLetterRequest.properties).sort(),['findings','journey','playful']);
+  assert.deepEqual(Object.keys(schemas.ExplainRequest.properties).sort(),['facts','question','revision']);
 });
