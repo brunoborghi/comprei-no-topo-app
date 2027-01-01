@@ -154,6 +154,44 @@ void main() {
     expect(note, findsNothing);
   });
 
+  testWidgets('sem a aba Fundamentos, a tese fica acima das abas', (
+    tester,
+  ) async {
+    for (final kind in [
+      AssetClass.cripto,
+      AssetClass.tesouro,
+      AssetClass.rendaFixa,
+      AssetClass.previdenciaOutros,
+    ]) {
+      final asset = raioxAsset(raioxStock).copyWith(
+        assetClass: kind,
+        displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(kind),
+      );
+      await show(tester, asset);
+      expect(find.text('Fundamentos'), findsNothing, reason: kind.label);
+      expect(thesis, findsOneWidget, reason: kind.label);
+      expect(note, findsNothing, reason: kind.label);
+      expect(
+        tester.getTopLeft(thesis).dy,
+        lessThan(tester.getTopLeft(find.text('Movimentações')).dy),
+        reason: kind.label,
+      );
+      await show(tester, asset, marketOnly: true);
+      expect(thesis, findsNothing, reason: kind.label);
+    }
+  });
+
+  testWidgets('com a aba Fundamentos, a tese fica só nela', (tester) async {
+    await show(tester, raioxAsset(raioxStock));
+    expect(
+      tester.getTopLeft(thesis).dy,
+      greaterThan(tester.getTopLeft(find.text('Movimentações')).dy),
+    );
+    await tester.tap(find.text('Movimentações'));
+    await tester.pumpAndSettle();
+    expect(thesis, findsNothing);
+  });
+
   testWidgets('sem fundamentos, a tese continua', (tester) async {
     await show(
       tester,

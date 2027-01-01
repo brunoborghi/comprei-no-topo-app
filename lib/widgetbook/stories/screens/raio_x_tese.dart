@@ -9,6 +9,9 @@ import 'package:comprei_no_topo_app/features/insights/presentation/models/insigh
 import 'package:comprei_no_topo_app/features/insights/presentation/models/thesis_view.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/widgets/earnings_note_block.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/widgets/thesis_block.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_insights.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -138,22 +141,22 @@ Widget _failure(BuildContext _) => _block(const ThesisViewFailure());
 Widget _earnings(EarningsNoteView view) =>
     RaioXBlockStage(child: EarningsNoteBlock(view, onAsk: () {}));
 
-Widget _note(BuildContext _) => _earnings(
-  EarningsNoteView(
-    weightPct: 8,
-    ai: const InsightAi(remaining: 9),
-    note: EarningsNote(
-      ticker: 'CNTA3',
-      quarter: '3T26',
-      generatedAt: DateTime(2026, 12, 29),
-      headline: 'Lucro maior com receita quase parada',
-      changes: const [
-        'O lucro líquido subiu 12% em um ano.',
-        'A receita cresceu 2%, menos que a inflação do período.',
-        'A dívida líquida caiu de 1,9 para 1,4 vez o EBITDA.',
-      ],
-      attention: 'A margem subiu por corte de despesas, e não por vender mais.',
-    ),
+Widget _note(BuildContext _) => _earnings(_noteView);
+
+final _noteView = EarningsNoteView(
+  weightPct: 8,
+  ai: const InsightAi(remaining: 9),
+  note: EarningsNote(
+    ticker: 'CNTA3',
+    quarter: '3T26',
+    generatedAt: DateTime(2026, 12, 29),
+    headline: 'Lucro maior com receita quase parada',
+    changes: const [
+      'O lucro líquido subiu 12% em um ano.',
+      'A receita cresceu 2%, menos que a inflação do período.',
+      'A dívida líquida caiu de 1,9 para 1,4 vez o EBITDA.',
+    ],
+    attention: 'A margem subiu por corte de despesas, e não por vender mais.',
   ),
 );
 Widget _noteIdle(BuildContext _) => _earnings(const EarningsNoteView());
@@ -169,6 +172,50 @@ Widget _noteOff(BuildContext _) => _earnings(
 Widget _noteLimit(BuildContext _) => _earnings(
   const EarningsNoteView(ai: InsightAi(status: InsightAiStatus.dailyLimit)),
 );
+
+/// Os dois blocos dentro do Raio-X inteiro. Só ação e fundo têm o que conferir.
+const raioXInsights = AssetInsightBuilders(
+  thesis: _paneThesis,
+  earningsNote: _paneNote,
+  purchasePreview: _noPurchase,
+);
+
+Widget? _paneThesis(BuildContext _, {required PortfolioAssetEntity asset}) {
+  final covered =
+      asset.assetClass == AssetClass.acoesBr ||
+      asset.assetClass == AssetClass.fiis;
+  return ThesisBlock(
+    ThesisViewReady(
+      thesis: covered
+          ? _ok
+          : Thesis(
+              ticker: asset.ticker,
+              text: 'Rende acima do CDI e vence antes de eu precisar.',
+              version: 1,
+              updatedAt: DateTime(2026, 10, 2),
+              check: ThesisCheck(
+                status: ThesisStatus.noData,
+                checkedAt: DateTime(2026, 12, 20),
+              ),
+            ),
+    ),
+    onSave: (_) {},
+    onDelete: () {},
+    onCheck: () {},
+    onRetry: () {},
+  );
+}
+
+Widget? _paneNote(BuildContext _, {required PortfolioAssetEntity asset}) =>
+    EarningsNoteBlock(_noteView, onAsk: () {});
+
+Widget? _noPurchase(
+  BuildContext _, {
+  required String ticker,
+  required AssetClass assetClass,
+  required double quantity,
+  required double priceBrl,
+}) => null;
 
 /// Um bloco na largura do painel lateral, encostado na margem direita. No
 /// celular, a tela inteira.

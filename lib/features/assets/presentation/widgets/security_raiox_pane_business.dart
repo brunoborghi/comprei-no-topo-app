@@ -1,5 +1,14 @@
 part of 'security_raiox_pane.dart';
 
+/// O bloco da tese. Nulo fora da carteira, e no catálogo e nos testes sem a
+/// composição do app.
+Widget? _thesisOf(BuildContext context, _RaioXData data) => data.marketOnly
+    ? null
+    : context.watch<AssetInsightBuilders?>()?.thesis(
+        context,
+        asset: data.asset,
+      );
+
 /// O que é o negócio, quanto custa e quanto paga.
 class _BusinessView extends StatelessWidget {
   const _BusinessView(
@@ -23,13 +32,12 @@ class _BusinessView extends StatelessWidget {
         : _data.withFund(fund.data, pending: fund.loading);
     final reported = _isB3Stock(asset);
     final checklist = data.checklist;
-    // Nulos no catálogo e nos testes sem a composição do app.
-    final insights = context.watch<AssetInsightBuilders?>();
-    final thesis = data.marketOnly
-        ? null
-        : insights?.thesis(context, asset: asset);
+    final thesis = _thesisOf(context, data);
     final earningsNote = reported
-        ? insights?.earningsNote(context, asset: asset)
+        ? context.watch<AssetInsightBuilders?>()?.earningsNote(
+            context,
+            asset: asset,
+          )
         : null;
     final analysis = [
       if (checklist != null) ...[
