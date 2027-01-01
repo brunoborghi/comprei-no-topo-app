@@ -109,6 +109,6 @@ A página foi servida no domínio de produção por um commit só com ela no bra
 
 Ajustes pedidos:
 
-1. **A passkey não é biometria.** O sinal de verificação volta ligado também com o PIN do aparelho, e a página não tem como exigir biometria. Na Web, quem sabe o PIN do aparelho abre o app. O limite já estava previsto no `design.md`; a prova o confirmou nos dois navegadores. A tela não pode chamar a passkey de biometria.
+1. **A passkey não é biometria.** O sinal de verificação volta ligado também com o PIN do aparelho, e a página não tem como exigir biometria. Na Web, quem sabe o PIN do aparelho abre o app. O limite já estava previsto no `design.md`; a prova o confirmou nos dois navegadores. A tela não pode chamar a passkey de biometria. Decidido (V-03 do design): a passkey fica, e a aba Segurança avisa que o PIN também confirma.
 2. **Qualquer recusa é cancelamento.** `PasskeyUnlockGate` trata toda falha de `create` e de `get` como "não desbloqueou", sem depender do nome do erro.
 3. **Tempo do primeiro uso.** Criar a passkey no Windows levou um minuto e meio, com o primeiro uso do Windows Hello. A tela de criação não deve ter limite de tempo curto: usar 5 minutos.

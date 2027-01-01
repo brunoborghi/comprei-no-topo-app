@@ -45,6 +45,7 @@ Tomadas pelo responsável em questionário, em 01/01/2027, com o resultado de `p
 |---|---|---|
 | V-01 | No Android, só biometria forte (classe 3), pedida por um canal nativo próprio. O pacote `local_auth` sai do plano | O `local_auth` 3.0.4 pede sempre fraca ou forte e não deixa restringir. Em aparelho cujo rosto é de classe fraca, só a digital abre. A chave de T-06 já exigiria o canal |
 | V-02 | `permission_handler` fixado na versão 12 | A 13 exige compilar contra o Android 37 e o app compila contra o 36 |
+| V-03 | Na Web, a passkey continua sendo o desbloqueio, mesmo aceitando o PIN do aparelho. A aba Segurança diz isso | A prova mostrou que o navegador aceita o PIN e que a página não tem como exigir biometria. Fechar a Web tiraria o app do computador enquanto o modo estivesse ligado |
 
 ## D1. Estados
 
@@ -221,7 +222,7 @@ Textos e componentes do design system; nada de cor, medida ou duração fora de 
 - Abaixo da lista: "Se o seu roteador tem um nome para cada faixa, cadastre as duas."
 - Cartão de pedido pendente: o que foi pedido, contagem regressiva, "Cancelar" e, quando pronto, "Confirmar".
 - Antes do primeiro pedido de permissão: painel "Por que a localização" com o texto "O Android só informa o nome do Wi-Fi a apps com permissão de localização. O app lê só o Wi-Fi conectado e não guarda onde você está."
-- Na Web: sem lista de redes; linha "Passkey deste navegador" com Criar ou Remover.
+- Na Web: sem lista de redes; linha "Passkey deste navegador" com Criar ou Remover, e o texto "No navegador, a passkey pode ser confirmada com a biometria ou com o PIN deste aparelho." (V-03).
 - No iOS: a aba mostra "O modo rua ainda não funciona no iPhone." e, se ligado na conta, "Ligado nos seus outros aparelhos".
 
 Catálogo Widgetbook: tela de bloqueio em cada motivo, e a aba em cada estado (desligado, em casa, na rua, pedido em espera, pedido pronto, Web, iOS).
