@@ -253,9 +253,11 @@ CvmFinancialsEntity raioxStatements(String ticker) => CvmFinancialsEntity(
 );
 
 /// Dezoito meses com a posição. O último é o mês em andamento. Os meses de
-/// [estimated], contados para trás, só têm a taxa estimada.
+/// [estimated], contados para trás, só têm a taxa estimada. Os de [missing] não
+/// têm nenhuma, por falta de preço.
 PortfolioSnapshot raioxSnapshot({
   Set<int> estimated = const {},
+  Set<int> missing = const {},
   RiskMetric metric = const RiskMetric(value: 22.4, n: 16),
   RiskMetric sharpe = const RiskMetric(value: null, n: 8),
 }) {
@@ -302,9 +304,10 @@ PortfolioSnapshot raioxSnapshot({
             (tx) => tx.ticker == ticker && !tx.parsedDate!.isAfter(at),
           );
           return ReturnPoint(
-            returnPct: estimated.contains(months)
+            returnPct: estimated.contains(months) || missing.contains(months)
                 ? null
                 : returnOf(ticker, months),
+            gap: missing.contains(months) ? 'missing_price' : null,
             input: ReturnInput(
               month: _day(month).substring(0, 7),
               balance:

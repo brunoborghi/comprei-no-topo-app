@@ -4,6 +4,9 @@
 //   --dart-define=CAPTURE_DIR=<pasta absoluta>
 // Com `--dart-define=CAPTURE_ONLY=risco` sai só o que tiver o trecho no nome.
 //
+// Com `--dart-define=CAPTURE_FULL=true`, todos os estados saem em 2560, 1440 e
+// 390, nos dois temas.
+//
 // 2560 nos dois temas, em todos os estados, e 1440 e 390 no escuro, só nas
 // telas e abas prontas. A imagem cresce até o fim da página.
 import 'dart:convert';
@@ -15,6 +18,9 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/questions_copy.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_perguntas.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
@@ -32,11 +38,24 @@ const _folder = String.fromEnvironment(
   defaultValue: 'build/cume-telas',
 );
 const _only = String.fromEnvironment('CAPTURE_ONLY');
+const _full = bool.fromEnvironment('CAPTURE_FULL');
 
 /// Pasta, nome da tela e rota de cada história. Sem rota, a tela fica fora da
 /// moldura, ou a história já traz a dela (Visão geral e Pendências).
 const _places = <String, (String, String, AppDestination?)>{
   'Visão geral, tela': ('visao-geral', 'visao-geral', null),
+  'Bússola · Achados': ('bussola', 'bussola-achados', AppDestination.bussola),
+  'Bússola · Carta': ('bussola', 'bussola-carta', AppDestination.bussola),
+  'Bússola · Perguntas': (
+    'bussola',
+    'bussola-perguntas',
+    AppDestination.bussola,
+  ),
+  'Bússola · Espelho': ('bussola', 'bussola-espelho', AppDestination.bussola),
+  'Bússola · E se': ('bussola', 'bussola-e-se', AppDestination.bussola),
+  'Raio-X: tese': ('raio-x', 'tese', null),
+  'Raio-X: último balanço': ('raio-x', 'ultimo-balanco', null),
+  'Antes de comprar': ('registro-e-produtos', 'antes-de-comprar', null),
   'Pendências, tela': ('pendencias', 'pendencias', null),
   'Meus ativos, tela': ('meus-ativos', 'meus-ativos', AppDestination.ativos),
   'Tabela de Meus ativos (a partir de 1200)': (
@@ -145,6 +164,10 @@ const _places = <String, (String, String, AppDestination?)>{
   ),
 };
 
+/// Uma história fora do mapa sai numa pasta com o nome dela, sem moldura.
+(String, String, AppDestination?) _placeOf(ScreenStory story) =>
+    _places[story.name] ?? (_slug(story.name), _slug(story.name), null);
+
 /// Além do primeiro estado, o que também conta como tela pronta.
 const _tabs = {
   'Técnica',
@@ -218,19 +241,28 @@ final _shots = <_Shot>[
   for (final story in screenStories)
     for (final (index, state) in story.states.indexed)
       _shot(
-        _places[story.name]!.$1,
-        _places[story.name]!.$2,
+        _placeOf(story).$1,
+        _placeOf(story).$2,
         switch (_slug(state.name)) {
           'pronto' || 'pronta' || 'com-produtos' => 'principal',
           final name when index == 0 => 'principal-$name',
           final name => name,
         },
         state.builder,
-        at: _places[story.name]!.$3,
+        at: _placeOf(story).$3,
         masked: state.masked,
         main: index == 0 || _tabs.contains(state.name),
       ),
-  // As abas que as histórias não abrem.
+  // As abas e as respostas que as histórias não abrem.
+  for (final question in QuestionId.values.skip(1))
+    _shot(
+      'bussola',
+      'bussola-perguntas',
+      'resposta-${_slug(question.name)}',
+      _story(bussolaPerguntasScreens, 'Bússola · Perguntas', 'Pronto'),
+      at: AppDestination.bussola,
+      taps: [QuestionsCopy.text(question)],
+    ),
   _shot(
     'meus-ativos',
     'meus-ativos',
@@ -304,7 +336,8 @@ final _cases = <_Case>[
     for (final (width, dark) in [
       (2560.0, true),
       (2560.0, false),
-      if (shot.main) ...[(1440.0, true), (390.0, true)],
+      if (shot.main || _full) ...[(1440.0, true), (390.0, true)],
+      if (_full) ...[(1440.0, false), (390.0, false)],
     ])
       // A Tabela só existe a partir de 1200, a barra recolhida é do computador
       // e o "Mais" é do celular.

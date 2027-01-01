@@ -293,6 +293,19 @@ O Comparador de Explorar MUST formatar todo número por `CntFormat` e MUST ofere
 - **WHEN** o Comparador mostra "P/L" pela primeira vez na tela
 - **THEN** o rótulo abre a ajuda do termo
 
+### Requirement: Comparador com os indicadores das listas
+P/L, P/VP, DY, valor de mercado, último provento e liquidez do Comparador MUST ter a mesma origem das listas de Explorar, o buscador da API, nas classes que ele atende. O perfil do ativo MUST completar só o que o buscador não informou. A linha que uma lista já trouxe MUST NOT ser pedida de novo, salvo em "Atualizar indicadores".
+
+#### Scenario: Fundo escolhido na lista
+- **GIVEN** um fundo imobiliário com P/VP e DY em Fundos imobiliários
+- **WHEN** ele entra no Comparador
+- **THEN** o P/VP e o DY são os da lista
+- **AND** não há novo pedido ao buscador
+
+#### Scenario: Buscador fora do ar
+- **WHEN** o buscador não responde
+- **THEN** o Comparador mostra o que o perfil informa, e o restante como travessão
+
 ### Requirement: Explorar, Independência e Imposto na largura toda
 As três telas MUST usar as margens do andaime de página e refluir pela largura da área, com a largura mínima declarada por item. Filtros, cartões de resultado e modalidades MUST ganhar colunas em áreas largas, em vez de esticar.
 

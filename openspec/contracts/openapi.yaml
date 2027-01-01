@@ -443,6 +443,9 @@ paths:
     get:
       operationId: getMarketCorporateEvents
       summary: Histórico real em lote de proventos (dividendos/JCP/rendimentos) e splits/bonificações (até 35 tickers)
+      description: |
+        Ordem das fontes na B3: proventos da BRAPI, depois B3, Yahoo e CVM; eventos de quantidade da BRAPI, depois Yahoo.
+        Ativos de fora da B3 usam só o Yahoo. `source` de cada evento diz a origem. `MARKET_B3_PRIMARY=yahoo` na API volta à ordem anterior.
       parameters:
         - name: tickers
           in: query
@@ -2645,6 +2648,11 @@ components:
         fired: { type: integer }
         pushed: { type: integer }
         failed: { type: integer }
+        considered: { type: [integer, 'null'], description: Alertas ativos na execução }
+        reason:
+          type: [string, 'null']
+          enum: [no_active_alerts, no_session, market_closed, incomes_after_close, null]
+          description: Por que nenhum alerta foi avaliado. Ausente quando algum foi.
     InsiderActivity:
       type: object
       required: [latestReportDate, months]
@@ -3759,7 +3767,9 @@ components:
           type: string
           format: uri
     IndicatorOrigin:
-      description: De onde veio o DY completado pela leitura do fundo. Ausente nos demais casos.
+      description: >-
+        De onde veio o DY completado pela leitura do fundo, ou o da coleta vencida da BRAPI, sem
+        `referenceDate`. Ausente nos demais casos.
       required:
         - source
         - referenceDate
@@ -3777,6 +3787,9 @@ components:
         collectedAt:
           type: string
           format: date-time
+        stale:
+          type: [boolean, 'null']
+          description: Verdadeiro quando a leitura tem mais de um dia. Ausente nos demais casos.
     IndicatorCheck:
       required:
         - selected
@@ -3927,7 +3940,7 @@ components:
           format: int32
         disabled:
           type: array
-          description: Páginas raspadas desligadas na configuração do servidor (fundamentus, investidor10 e statusinvest). Uma posição não conta como pendente por causa delas. Lista vazia quando todas estão ligadas.
+          description: Páginas raspadas desligadas na configuração do servidor (fundamentus e investidor10). Uma posição não conta como pendente por causa delas. Lista vazia quando todas estão ligadas.
           items: { type: string }
     RiskMetric:
       type: object

@@ -100,7 +100,10 @@ class ExplorePage extends StatelessWidget {
         listenWhen: (before, after) =>
             !identical(before.allCatalogItems, after.allCatalogItems),
         listener: (context, state) => context.read<ExploreComparisonBloc>().add(
-          ComparisonCatalogChanged(state.allCatalogItems),
+          ComparisonCatalogChanged(
+            state.allCatalogItems,
+            listed: [...state.search.items, ...state.funds.items],
+          ),
         ),
         child: _ExploreView(
           initialTab: initialTab,

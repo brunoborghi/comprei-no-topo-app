@@ -135,5 +135,5 @@ void main() {
       }
     }
   }
-  test('Matriz completa dos exemplos interativos', () => expect(n, 73));
+  test('Matriz completa dos exemplos interativos', () => expect(n, 74));
 }

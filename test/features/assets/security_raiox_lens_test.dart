@@ -440,6 +440,28 @@ void main() {
     expect(find.text('5 de 14 meses estimados'), findsOneWidget);
   });
 
+  testWidgets('sem o último mês do ativo, o motivo é o do mês, não o índice', (
+    tester,
+  ) async {
+    await lens.setLens(CntLens.price);
+    for (final width in [390.0, 1440.0]) {
+      await show(
+        tester,
+        raioxAsset(raioxStock),
+        width: width,
+        snapshot: raioxSnapshot(missing: {1}),
+      );
+      expect(
+        find.textContaining(
+          RegExp(r'^Sem dado em \w{3}/\d{4}: Sem preço de fechamento$'),
+        ),
+        findsWidgets,
+      );
+      expect(find.textContaining('agora.'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('Preço sem relatório não inventa retorno nem risco', (
     tester,
   ) async {

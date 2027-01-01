@@ -297,20 +297,24 @@ final class AssetFundamentalsEntity extends Equatable {
   ];
 }
 
-/// De onde veio o DY que a API completou com a leitura do fundo. Sem ela, o DY
-/// tem a fonte e a data dos demais indicadores.
+/// De onde veio o DY que a API completou com a leitura do fundo, ou o da coleta
+/// vencida da BRAPI. Sem ela, o DY tem a fonte e a data dos demais indicadores.
 final class YieldOrigin extends Equatable {
   const YieldOrigin({
     required this.source,
     this.referenceDate,
     this.collectedAt,
+    this.stale = false,
   });
 
   final String source;
   final DateTime? referenceDate, collectedAt;
 
+  /// A leitura tem mais de um dia.
+  final bool stale;
+
   @override
-  List<Object?> get props => [source, referenceDate, collectedAt];
+  List<Object?> get props => [source, referenceDate, collectedAt, stale];
 }
 
 /// On-demand asset profile aligned 1:1 with `DynamicAssetProfile` in `openapi.yaml`.

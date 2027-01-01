@@ -219,6 +219,21 @@ void main() {
       }
     });
 
+    testWidgets('oculto não troca a variação em dinheiro por percentual', (
+      tester,
+    ) async {
+      // Com aportes no meio, o percentual do saldo pareceria rentabilidade.
+      await show(tester, _frame(change: CntReadingChange.neutral));
+      expect(find.textContaining('desde Jan'), findsOneWidget);
+      await show(
+        tester,
+        _frame(masked: true, change: CntReadingChange.neutral),
+      );
+      expect(find.byType(CntDelta), findsNothing);
+      expect(find.textContaining('desde Jan'), findsNothing);
+      expect(find.textContaining('%'), findsNothing);
+    });
+
     testWidgets('texto a 200% em 320 px não estoura', (tester) async {
       for (final kind in CntPlotKind.values) {
         await show(

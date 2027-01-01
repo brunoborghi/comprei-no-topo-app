@@ -4,9 +4,11 @@ Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entrega
 
 O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contrato HTTP. O índice diário `ledgerDaysV1` e a [conversão reversível](../../docs/e06-leituras.md#adoção-e-reversão-por-titular) são internos à API. A coleção `transactions` mantém os mesmos campos lógicos para o aplicativo. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
 
-A captura atual classifica 115 rotas e é a da API `04093c0` (`fii-vacancia-e-dy`), com SHA-256 `f5956821e4e2e8aecb26b182f453230f82d0826e3afed8d3634fff34d9d462c6`.
+A captura atual classifica 115 rotas e é a da API `c6384e1`, com SHA-256 `a3a5108b7eac01f868345c75b32ffd990dec884417f918f8b3ddb56125ad0c79`.
 
-Ela traz `financialVacancy` e `dividendYieldOrigin` nos indicadores de um ativo. O mesmo `dividendYieldOrigin` no perfil, os valores de `source` e os de `unavailable` vêm do código da API e estão só no `openapi.yaml`.
+Ela acrescenta três campos opcionais: `dividendYieldOrigin.stale`, que o app lê, e `considered` e `reason` em `POST /api/v1/admin/alerts/evaluate`, sem cliente no app. Os valores de `reason`, a lista de `disabled` e a ordem das fontes de `/api/market/events` vêm do código da API e estão só no `openapi.yaml`.
+
+A mesma captura traz `financialVacancy` e `dividendYieldOrigin` nos indicadores de um ativo. O mesmo `dividendYieldOrigin` no perfil, os valores de `source` e os de `unavailable` vêm do código da API e estão só no `openapi.yaml`.
 
 Da mudança `meses-estimados-do-ativo`, ela traz `estimatedMonths` no resumo de cada ativo, `estimatedN` nas medidas de risco e `disabled` em `sync-fundamentals`, que não tem cliente no app. Os valores de `estimate` e `neutralEstimate`, de `quality` e de `disabled` vêm do código da API e estão só no `openapi.yaml`.
 

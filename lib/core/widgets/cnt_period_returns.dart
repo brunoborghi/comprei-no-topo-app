@@ -32,7 +32,7 @@ class CntPeriodReturn {
   final int? months;
   final double? pct, cdiPct, ibovPct;
 
-  /// Por que falta dado: "Faltam 2 meses fechados".
+  /// Por que falta dado: "Faltam 2 meses fechados", "Sem dado em dez/2026".
   final String? note;
 
   String get label => months == null
@@ -90,7 +90,13 @@ class CntPeriodReturns extends StatelessWidget {
       0.0,
       (top, r) => math.max(top, known(r.gap)?.abs() ?? 0),
     );
-    final missing = [if (!cdi) 'CDI', if (!ibov) 'Ibovespa'];
+    // Sem o retorno do ativo, a janela não tem com o que comparar: o que falta
+    // não é o índice, e o motivo está na nota da linha.
+    final compared = rows.any((r) => known(r.pct) != null);
+    final missing = [
+      if (compared && !cdi) 'CDI',
+      if (compared && !ibov) 'Ibovespa',
+    ];
     final note = t.caption.copyWith(color: c.textSecondary);
 
     Widget value(double? pct) => loading
