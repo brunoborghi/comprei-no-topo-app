@@ -201,6 +201,51 @@ double _textWidth(BuildContext context, String text, TextStyle style) {
   return width;
 }
 
+/// Abas na ordem da pessoa. A aba continua na URL: [surface] só diz a ordem.
+typedef CntTabOrder<T> = ({
+  CntArrangeSurface surface,
+  String Function(T id) idOf,
+});
+
+/// A primeira aba de [order] entre [items], para a tela aberta sem aba na URL.
+T firstArrangedTab<T>(
+  BuildContext context,
+  CntTabOrder<T> order,
+  Iterable<T> items,
+) {
+  final ids = {for (final item in items) order.idOf(item)};
+  final first = context.arranged(order.surface).visible(ids).first;
+  return items.firstWhere((item) => order.idOf(item) == first);
+}
+
+Widget _arrangedTabs<T>(
+  CntTabOrder<T> order,
+  Map<T, String> labels,
+  Widget Function(List<T> ids) tabs,
+) {
+  final byId = {for (final id in labels.keys) order.idOf(id): id};
+  return CntArrangeCells(
+    surface: order.surface,
+    inline: true,
+    cells: {
+      for (final MapEntry(key: id, value: item) in byId.entries)
+        id: Builder(
+          builder: (context) =>
+              Text(labels[item]!, style: context.cntText.bodyStrong),
+        ),
+    },
+    resting: (ids) => tabs([for (final id in ids) byId[id] as T]),
+    arranging: (cells) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: CntSpace.x1),
+      child: Wrap(
+        spacing: CntSpace.x2,
+        runSpacing: CntSpace.x2,
+        children: cells,
+      ),
+    ),
+  );
+}
+
 /// Content navigation, with one rule for every screen. Tabs stay in one line
 /// and scroll when they do not fit. From 768 px they align left, and [expand]
 /// only fills the line below that. Enlarged text wraps, so no tab is hidden.
@@ -214,6 +259,7 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     this.display = false,
     this.iconFor,
     this.disabled = const {},
+    this.order,
   });
 
   factory CntUnderlineTabs.labels({
@@ -225,8 +271,10 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     bool display = false,
     IconData? Function(T)? iconFor,
     Set<T> disabled = const {},
+    CntTabOrder<T>? order,
   }) => CntUnderlineTabs<T>(
     key: key,
+    order: order,
     items: [
       for (final item in items) (id: item.id, label: item.label, count: null),
     ],
@@ -250,9 +298,29 @@ class CntUnderlineTabs<T> extends StatelessWidget {
   /// Abas que existem e não podem ser abertas agora.
   final Set<T> disabled;
 
+  /// Nula, vale a ordem de [items].
+  final CntTabOrder<T>? order;
+
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
+    if (order case final order?) {
+      return _arrangedTabs(
+        order,
+        {for (final item in items) item.id: item.label},
+        (ids) => CntUnderlineTabs<T>(
+          items: [
+            for (final id in ids) items.firstWhere((item) => item.id == id),
+          ],
+          selected: selected,
+          onChanged: onChanged,
+          expand: expand,
+          display: display,
+          iconFor: iconFor,
+          disabled: disabled,
+        ),
+      );
+    }
     final c = context.cnt, t = context.cntText;
     return LayoutBuilder(
       builder: (context, box) {
@@ -489,6 +557,7 @@ class CntSegmentedTabs<T> extends StatelessWidget {
     required this.onChanged,
     this.expand = false,
     this.disabled = const {},
+    this.order,
   });
 
   final List<({T id, String label})> items;
@@ -499,12 +568,30 @@ class CntSegmentedTabs<T> extends StatelessWidget {
   /// Opções que existem e não podem ser escolhidas agora.
   final Set<T> disabled;
 
+  /// Nula, vale a ordem de [items].
+  final CntTabOrder<T>? order;
+
   /// Do trilho ao polegar.
   static const _gap = CntSpace.x0_5;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
+    if (order case final order?) {
+      return _arrangedTabs(
+        order,
+        {for (final item in items) item.id: item.label},
+        (ids) => CntSegmentedTabs<T>(
+          items: [
+            for (final id in ids) items.firstWhere((item) => item.id == id),
+          ],
+          selected: selected,
+          onChanged: onChanged,
+          expand: expand,
+          disabled: disabled,
+        ),
+      );
+    }
     final c = context.cnt, t = context.cntText;
     final strong = t.labelStrong.copyWith(fontFeatures: CntTheme.tabular);
     final regular = t.label.copyWith(fontFeatures: CntTheme.tabular);

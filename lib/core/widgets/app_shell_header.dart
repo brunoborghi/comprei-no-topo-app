@@ -14,6 +14,7 @@ class CntTopHeader extends StatelessWidget {
     this.onOpenComposer,
     this.onOpenCommandSearch,
     this.onToggleTheme,
+    this.onArrange,
   });
 
   final AppDestination destination;
@@ -26,6 +27,11 @@ class CntTopHeader extends StatelessWidget {
   final VoidCallback? onOpenComposer;
   final VoidCallback? onOpenCommandSearch;
   final VoidCallback? onToggleTheme;
+
+  /// Abre o modo Organizar. Nulo numa tela que não se organiza e enquanto o modo
+  /// dura. No celular não há botão: entra-se pela busca ou segurando o título de
+  /// um bloco.
+  final VoidCallback? onArrange;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +88,13 @@ class CntTopHeader extends StatelessWidget {
                       ),
                   ],
                 ),
+              ),
+            // Discreto: o título continua sendo o destaque da linha.
+            if (!isMobile && onArrange != null)
+              CntIconButton(
+                icon: LucideIcons.layoutDashboard,
+                tooltip: 'Organizar esta tela',
+                onPressed: onArrange,
               ),
             SizedBox(width: isMobile ? CntSpace.x1 : CntSpace.x4),
             _SearchTrigger(wide: showSearchText, onTap: onOpenCommandSearch),

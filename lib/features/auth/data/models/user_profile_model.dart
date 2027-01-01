@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 
@@ -21,6 +22,7 @@ final class UserProfileModel {
     this.cerradoNotes = const {},
     this.watchlistIds = const [],
     this.compareTickers = const [],
+    this.layout = const LayoutDocument(),
   });
 
   final String ownerId;
@@ -36,6 +38,9 @@ final class UserProfileModel {
   final Map<String, int> cerradoNotes;
   final List<String> watchlistIds;
   final List<String> compareTickers;
+
+  /// Só leitura aqui: quem grava é `FirestoreLayoutRemote`, por superfície.
+  final LayoutDocument layout;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -54,6 +59,7 @@ final class UserProfileModel {
       cerradoNotes: Map<String, int>.from(entity.cerradoNotes),
       watchlistIds: entity.watchlistIds.take(100).toList(growable: false),
       compareTickers: entity.compareTickers.take(8).toList(growable: false),
+      layout: entity.layout,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     );
@@ -96,6 +102,7 @@ final class UserProfileModel {
       cerradoNotes: _parseIntMap(map['cerradoNotes']),
       watchlistIds: _parseStringList(map['watchlistIds'], maxItems: 100),
       compareTickers: _parseStringList(map['compareTickers'], maxItems: 8),
+      layout: LayoutDocument.fromJson(map['layout']),
       createdAt: _parseDateTime(map['createdAt']),
       updatedAt: _parseDateTime(map['updatedAt']),
     );
@@ -138,6 +145,7 @@ final class UserProfileModel {
       cerradoNotes: cerradoNotes,
       watchlistIds: watchlistIds,
       compareTickers: compareTickers,
+      layout: layout,
       createdAt: createdAt,
       updatedAt: updatedAt,
       isGuest: false,

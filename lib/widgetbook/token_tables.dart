@@ -156,6 +156,16 @@ const sizeTokens = {
   'readingMax': CntSize.readingMax,
 };
 
+const arrangeTokens = {
+  'preview': CntArrange.preview,
+  'previewPhone': CntArrange.previewPhone,
+  'fade': CntArrange.fade,
+  'edge': CntArrange.edge,
+  'edgeSpeed': CntArrange.edgeSpeed,
+  'gripWidth': CntArrange.gripWidth,
+  'gripLength': CntArrange.gripLength,
+};
+
 const layerTokens = {
   'content': CntLayer.content,
   'stickyHeader': CntLayer.stickyHeader,
@@ -238,6 +248,7 @@ final durationTokens = {
   'skeleton': CntMotion.regular.skeleton,
   'debounce': CntMotion.debounce,
   'tooltipWait': CntMotion.tooltipWait,
+  'hold': CntMotion.hold,
   'skeletonDelay': CntMotion.skeletonDelay,
   'skeletonHold': CntMotion.skeletonHold,
   'topProgress': CntMotion.topProgress,

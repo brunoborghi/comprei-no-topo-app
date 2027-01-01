@@ -10,6 +10,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import '../../domain/entities/overview_income.dart';
 import '../../domain/entities/portfolio_snapshot.dart';
 import '../bloc/wealth_daily_bloc.dart';
+import '../portfolio_surfaces.dart';
 import '../widgets/class_colors_note.dart';
 import '../widgets/overview_lens_blocks.dart';
 import '../widgets/overview_lens_cards.dart';
@@ -17,6 +18,7 @@ import '../widgets/overview_lens_data.dart';
 import '../widgets/overview_wealth_card.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
@@ -107,12 +109,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     _wealth?.close();
     super.dispose();
   }
-
-  /// Uma chave por bloco: ele muda de lugar com a visão e com a largura sem
-  /// perder o período escolhido nem consultar de novo.
-  final _blockKeys = {
-    for (final block in OverviewBlock.values) block: GlobalKey(),
-  };
 
   void _choose(OverviewHorizon horizon) {
     setState(() => _horizon = horizon);
@@ -240,14 +236,25 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         .clamp(1, double.infinity);
                 final isDesktop = scaledWidth >= 1040;
                 final isTablet = width >= CntBreakpoint.medium.min;
-                // The scaffold opens the side column from this width on. Large
-                // text needs the whole page.
+                // Com texto ampliado, duas colunas ficariam estreitas.
                 final enlarged =
                     MediaQuery.textScalerOf(context).scale(1) > 1.3;
-                final beside =
-                    MediaQuery.sizeOf(context).width >=
-                        CntBreakpoint.desktop.min &&
-                    !enlarged;
+                // Estes dois blocos também cabem na coluna lateral: a largura
+                // que vale é a do lugar em que a pessoa os deixou.
+                Widget roomy(Widget Function(bool isWide) builder) =>
+                    LayoutBuilder(
+                      builder: (context, slot) {
+                        final margins =
+                            2 *
+                            CntPageScaffold.marginFor(
+                              MediaQuery.sizeOf(context).width,
+                            );
+                        return builder(
+                          (slot.maxWidth + margins) * scaledWidth / width >=
+                              1040,
+                        );
+                      },
+                    );
                 final primarySeries = state.snapshot.managementReturns.primary;
                 final month = primarySeries?.months.lastOrNull;
                 final report = state.snapshot.returnReport;
@@ -277,14 +284,16 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   ),
                 );
                 final priorities = RepaintBoundary(
-                  child: OperationalTriad(
-                    fire: state.snapshot.fire,
-                    summary: summary,
-                    dividends: state.snapshot.dividendsSummary,
-                    activeAlertTickers: widget.activeAlertTickersFor(
-                      state.ownerId,
+                  child: roomy(
+                    (isWide) => OperationalTriad(
+                      fire: state.snapshot.fire,
+                      summary: summary,
+                      dividends: state.snapshot.dividendsSummary,
+                      activeAlertTickers: widget.activeAlertTickersFor(
+                        state.ownerId,
+                      ),
+                      isWide: isWide,
                     ),
-                    isWide: !beside && scaledWidth >= 1040,
                   ),
                 );
                 final positions = MoversAndTopPositionsGrid(
@@ -301,15 +310,16 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 );
                 final market = RepaintBoundary(
                   key: const ValueKey('market'),
-                  child: CntCardSurface(
-                    padding: isTablet
-                        ? null
-                        : const EdgeInsets.all(CntSpace.x4),
-                    child: widget.marketPanel(
-                      state: state,
-                      pendingPortfolio: summary == null,
-                      // Com texto ampliado, as duas colunas ficariam estreitas.
-                      isWide: isDesktop && !beside && !enlarged,
+                  child: roomy(
+                    (isWide) => CntCardSurface(
+                      padding: isTablet
+                          ? null
+                          : const EdgeInsets.all(CntSpace.x4),
+                      child: widget.marketPanel(
+                        state: state,
+                        pendingPortfolio: summary == null,
+                        isWide: isWide && !enlarged,
+                      ),
                     ),
                   ),
                 );
@@ -398,11 +408,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   OverviewBlock.positions: positions,
                   if (riskShown) OverviewBlock.health: health,
                 };
-                Widget blocks(OverviewPart part) => OverviewLensBlocks(
-                  part: part,
-                  blocks: cards,
-                  keys: _blockKeys,
-                );
                 return CntPageScaffold(
                   notice: PortfolioReadNotice(failed: state.readFailed),
                   lead: [
@@ -420,12 +425,15 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     else
                       ?CntLeadLine.optional(data.lead(masked: isMasked)),
                     // Juntos: vazio, o espaço não deixa um vão entre as seções.
-                    RepaintBoundary(
+                    CntArrangeLive(
                       child: widget.recall == null
                           ? strip
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [widget.recall!, strip],
+                              children: [
+                                CntArrangeInert(child: widget.recall!),
+                                strip,
+                              ],
                             ),
                     ),
                     if (summary != null &&
@@ -434,18 +442,14 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         onClose: () => setState(() => _colorsNote = false),
                       ),
                   ],
-                  // Ao lado da coluna lateral fica também o primeiro bloco, que
-                  // completa a altura dela. Os demais usam a largura toda.
-                  body: [
-                    chart,
-                    if (!beside) priorities,
-                    blocks(OverviewPart.first),
-                    if (!beside) blocks(OverviewPart.rest),
-                  ],
-                  // Never empty: it keeps every section mounted, so scrolling
-                  // back does not load the benchmark history again.
-                  aside: [if (beside) priorities, market],
-                  after: [if (beside) blocks(OverviewPart.rest)],
+                  arrange: overviewSurface(context.cntDensity.cardPadding),
+                  blocks: {
+                    OverviewFixed.chart: chart,
+                    OverviewFixed.priorities: priorities,
+                    for (final MapEntry(:key, :value) in cards.entries)
+                      key.id: OverviewLensBlocks(block: key, child: value),
+                    OverviewFixed.market: market,
+                  },
                 );
               },
             ),

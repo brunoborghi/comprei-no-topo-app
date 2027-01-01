@@ -1,5 +1,13 @@
 import 'package:comprei_no_topo_app/widgetbook/stories/action_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/app_stories.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_assets.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_dividends.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_explore_fire_tax.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_issues.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_journey.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_market_news.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_risk_cerrado.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/arrange_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/brand_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/chart_new_a_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/chart_new_b_stories.dart';
@@ -41,4 +49,12 @@ final catalogStories = <CatalogStory>[
   ...incomeStories,
   ...habitStories,
   ...journeyChartStories,
+  ...arrangeStories,
+  ...assetsArrangeStories,
+  ...dividendsArrangeStories,
+  ...exploreFireTaxArrangeStories,
+  ...issuesArrangeStories,
+  ...journeyArrangeStories,
+  ...marketNewsArrangeStories,
+  ...riskCerradoArrangeStories,
 ];

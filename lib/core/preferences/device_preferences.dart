@@ -48,6 +48,9 @@ abstract interface class DevicePreferences {
   /// leva ticker nem valor.
   Set<String> journeySeen(String ownerId);
 
+  /// A organização das telas de [ownerId], em JSON. Nula, vale o padrão.
+  String? layout(String ownerId);
+
   Future<void> setLightTheme(bool light);
   Future<void> setMasked(bool masked);
   Future<void> setPageSize(int size);
@@ -64,4 +67,5 @@ abstract interface class DevicePreferences {
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
   Future<void> markJourneySeen(String ownerId, String id);
+  Future<void> setLayout(String ownerId, String? json);
 }

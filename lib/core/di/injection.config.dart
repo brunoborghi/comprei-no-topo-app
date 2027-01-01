@@ -17,6 +17,8 @@ import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_reposito
     as _i18;
 import 'package:comprei_no_topo_app/core/contracts/remote_settings_source.dart'
     as _i136;
+import 'package:comprei_no_topo_app/core/data/device_layout_store.dart'
+    as _i356;
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart'
     as _i532;
 import 'package:comprei_no_topo_app/core/di/register_module.dart' as _i919;
@@ -30,6 +32,8 @@ import 'package:comprei_no_topo_app/core/notifications/push_service.dart'
     as _i592;
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart'
     as _i510;
+import 'package:comprei_no_topo_app/core/preferences/layout_store.dart'
+    as _i796;
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart'
     as _i388;
 import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart'
@@ -38,8 +42,12 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
     as _i149;
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart'
+    as _i830;
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart'
     as _i241;
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart'
+    as _i171;
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart'
     as _i268;
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart'
@@ -98,6 +106,8 @@ import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_local_da
     as _i327;
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_remote_datasource.dart'
     as _i711;
+import 'package:comprei_no_topo_app/features/auth/data/datasources/firestore_layout_remote.dart'
+    as _i931;
 import 'package:comprei_no_topo_app/features/auth/data/repositories/auth_repository_impl.dart'
     as _i1061;
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart'
@@ -193,7 +203,7 @@ import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_intelligence_repository_impl.dart'
     as _i861;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_quotes_repository_impl.dart'
-    as _i931;
+    as _i932;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart'
     as _i277;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart'
@@ -347,6 +357,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.PortfolioExportService>(
       () => registerModule.providePortfolioExportService(),
     );
+    gh.lazySingleton<_i830.ArrangeHub>(() => _i830.ArrangeHub());
     gh.lazySingleton<_i766.FindingsCubit>(() => _i766.FindingsCubit());
     gh.lazySingleton<_i510.DevicePreferences>(
       () => _i532.SharedDevicePreferences(gh<_i460.SharedPreferences>()),
@@ -359,12 +370,24 @@ extension GetItInjectableX on _i174.GetIt {
           _i233.LocalFileParserAndExporter(gh<_i694.PortfolioExportService>()),
     );
     gh.lazySingleton<_i133.TransferFiles>(() => _i652.DeviceTransferFiles());
+    gh.lazySingleton<_i796.LayoutRemote>(
+      () => _i931.FirestoreLayoutRemote(
+        gh<_i59.FirebaseAuth>(),
+        gh<_i974.FirebaseFirestore>(),
+      ),
+    );
     gh.lazySingleton<_i472.PortfolioDailyAttempts>(
       () => const _i326.DevicePortfolioDailyAttempts(),
     );
     gh.lazySingleton<_i300.ComputeValuationUseCase>(
       () => registerModule.provideComputeValuationUseCase(
         gh<_i618.SecurityValuationService>(),
+      ),
+    );
+    gh.lazySingleton<_i796.LayoutStore>(
+      () => _i356.DeviceLayoutStore(
+        gh<_i510.DevicePreferences>(),
+        gh<_i796.LayoutRemote>(),
       ),
     );
     gh.lazySingleton<_i711.AuthRemoteDataSource>(
@@ -493,6 +516,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i136.RemoteSettingsSource>(
       () => _i513.SettingsApi(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i171.LayoutCubit>(
+      () => _i171.LayoutCubit(gh<_i796.LayoutStore>()),
+    );
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
@@ -559,7 +585,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i18.MarketQuotesRepository>(
       () =>
-          _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
+          _i932.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
     );
     gh.lazySingleton<_i457.NoticesBloc>(
       () => _i457.NoticesBloc(

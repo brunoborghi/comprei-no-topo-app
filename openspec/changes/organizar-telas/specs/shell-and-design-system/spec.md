@@ -3,13 +3,18 @@
 ## ADDED Requirements
 
 ### Requirement: Modo Organizar
-Toda tela do investidor MUST oferecer o modo Organizar, aberto por um botão no cabeçalho da página, por um comando na barra de comandos e, em aparelho de toque, por toque longo no título de um bloco. Fora do modo, nenhum bloco MUST mudar de lugar por gesto. As mudanças MUST ficar em rascunho até "Concluir". O modo MUST oferecer "Desfazer", "Restaurar padrão" e "Cancelar". A Administração MUST NOT oferecer o modo.
+Toda tela do investidor MUST oferecer o modo Organizar, aberto por um botão no cabeçalho da página a partir de `768px`, por um comando na barra de comandos e, em aparelho de toque, por toque longo no título de um bloco. Fora do modo, nenhum bloco MUST mudar de lugar por gesto. As mudanças MUST ficar em rascunho até "Concluir". O modo MUST oferecer "Desfazer", "Restaurar padrão" e "Cancelar". A Administração MUST NOT oferecer o modo.
 
 #### Scenario: Botão discreto
-- **WHEN** uma tela é exibida fora do modo Organizar, em qualquer largura
+- **WHEN** uma tela é exibida fora do modo Organizar, a partir de `768px`
 - **THEN** o botão "Organizar" é um ícone sem rótulo e sem moldura, na linha do título
 - **AND** o título da página continua sendo o elemento de maior destaque do cabeçalho
 - **AND** o botão tem nome acessível e alvo de pelo menos 44×44
+
+#### Scenario: Celular sem botão
+- **WHEN** uma tela é exibida fora do modo Organizar, abaixo de `768px`
+- **THEN** o cabeçalho não mostra o botão "Organizar" e fica igual ao de antes do modo
+- **AND** a pessoa entra no modo segurando o título de um bloco ou por "Organizar esta tela" na busca
 
 #### Scenario: Entrar e concluir
 - **GIVEN** a Visão geral aberta
