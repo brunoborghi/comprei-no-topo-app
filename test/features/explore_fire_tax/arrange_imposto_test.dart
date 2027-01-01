@@ -154,7 +154,7 @@ void main() {
   ) async {
     for (final (order, indented) in [
       (['period', 'paths', 'steps', 'resources'], true),
-      (['period', 'steps', 'paths', 'resources'], false),
+      (['steps', 'period', 'paths', 'resources'], false),
       (['resources', 'period', 'paths', 'steps'], false),
     ]) {
       final page = ArrangedPage(tester, mine: mine(order: order));
