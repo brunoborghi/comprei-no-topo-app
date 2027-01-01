@@ -282,8 +282,11 @@ class _TaxLoading extends StatelessWidget {
 }
 
 class _Resources extends StatelessWidget {
-  const _Resources({required this.notice});
+  const _Resources({required this.notice, required this.underSteps});
   final String? notice;
+
+  /// Logo depois dos passos, começa na borda dos cards deles.
+  final bool underSteps;
   static const links = {
     'Manual do ReVar': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual',
     'Calcular com o ReVar':
@@ -294,9 +297,8 @@ class _Resources extends StatelessWidget {
   };
   @override
   Widget build(BuildContext context) => Padding(
-    // Na mesma borda dos cards dos passos.
     padding: EdgeInsetsDirectional.only(
-      start: CntStepHeading.indentOf(context),
+      start: underSteps ? CntStepHeading.indentOf(context) : 0,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
