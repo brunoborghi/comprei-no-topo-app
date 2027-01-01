@@ -300,7 +300,7 @@ final class QuestionCubit extends Cubit<QuestionState> {
 
 /// A releitura da carteira pedida por uma explicação.
 final class _Reread {
-  _Reread(this.revision, {required bool began}) : _began = began;
+  _Reread(this.revision, {required this._began});
 
   /// A revisão recusada.
   final int revision;
