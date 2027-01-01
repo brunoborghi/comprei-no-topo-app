@@ -65,10 +65,10 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1F · Travessia
 
-- [ ] 1F.1 Inventário das cinco abas da Travessia e de Pendências.
-- [ ] 1F.2 Testes e código: `travessia.abas` e as superfícies das abas, com `slivers`.
-- [ ] 1F.3 Testes e código: `pendencias`, itens em sequência.
-- [ ] 1F.4 Widgetbook e aceite comum.
+- [x] 1F.1 Inventário das cinco abas da Travessia e de Pendências.
+- [x] 1F.2 Testes e código: `travessia.abas` e as superfícies das abas, com `slivers`.
+- [x] 1F.3 Testes e código: `pendencias`, itens em sequência.
+- [x] 1F.4 Widgetbook e aceite comum.
 
 ### 1G · Navegação
 
