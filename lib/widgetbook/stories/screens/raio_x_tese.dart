@@ -210,7 +210,10 @@ Widget? _paneThesis(BuildContext _, {required PortfolioAssetEntity asset}) {
 }
 
 Widget? _paneNote(BuildContext _, {required PortfolioAssetEntity asset}) =>
-    EarningsNoteBlock(_noteView, onAsk: () {});
+    EarningsNoteBlock(
+      EarningsNoteView(note: _noteView.note, weightPct: asset.weightPct),
+      onAsk: () {},
+    );
 
 Widget? _noPurchase(
   BuildContext _, {
