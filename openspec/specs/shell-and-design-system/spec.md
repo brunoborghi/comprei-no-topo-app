@@ -984,7 +984,7 @@ Abas de conteúdo MUST permanecer em uma linha com texto a 100% e rolar horizont
 - **THEN** elas ocupam uma única linha
 
 ### Requirement: Largura total da área útil
-O conteúdo de toda tela MUST ocupar a largura inteira da área útil, da margem esquerda à margem direita, em qualquer largura de janela. A área útil é a janela menos a moldura. Nenhuma tela MUST limitar o conteúdo a uma largura máxima fixa. O texto corrido MUST continuar limitado à largura de leitura do tema (`readingMax`). Diálogos, folhas, o painel lateral direito e os estados de vazio MUST manter os tamanhos atuais.
+O conteúdo de toda tela MUST ocupar a largura inteira da área útil, da margem esquerda à margem direita, em qualquer largura de janela. A área útil é a janela menos a moldura. Nenhuma tela MUST limitar o conteúdo a uma largura máxima fixa. Aviso, ajuda, nota, explicação e frase de abertura MUST usar a largura toda da área que os contém. Só a leitura longa, de vários parágrafos, MUST parar na largura de leitura do tema (`readingMax`): análise e resumo da IA, carta, tese e resumo de notícia. Lista de caminhos, linha de marco e formulário de coluna única também param nela. Uma lista de rótulo e valor MUST alinhar os valores à mesma borda do cabeçalho que a abre. Diálogos, folhas, o painel lateral direito e os estados de vazio MUST manter os tamanhos atuais.
 
 #### Scenario: Janela de 2560 com a barra lateral aberta
 - **WHEN** uma tela é exibida numa janela de 2560 px com a barra lateral de 252 px
@@ -996,8 +996,12 @@ O conteúdo de toda tela MUST ocupar a largura inteira da área útil, da margem
 - **THEN** o conteúdo passa a ocupar os 176 px liberados
 - **AND** nenhum bloco perde o estado que tinha
 
-#### Scenario: Texto corrido em tela larga
-- **WHEN** um parágrafo de ajuda, aviso ou análise é exibido numa área de 2244 px
+#### Scenario: Aviso ou ajuda em tela larga
+- **WHEN** um aviso, uma nota ou um texto de ajuda que cabe em uma linha é exibido numa área de 2244 px
+- **THEN** ele ocupa uma linha só, sem quebra
+
+#### Scenario: Leitura longa em tela larga
+- **WHEN** a análise da IA é exibida numa área de 2244 px
 - **THEN** a linha do texto não passa de 680 px
 
 #### Scenario: Painel lateral em tela larga
@@ -1061,7 +1065,7 @@ Quando o app percebe que está sem conexão, toda tela MUST mostrar um aviso no 
 - **THEN** ele é anunciado uma vez, como região viva
 
 ### Requirement: Telas conferidas em seis larguras
-Toda tela com rota MUST ter teste de montagem em 390, 768, 1200, 1440, 1920 e 2560 px, nos temas escuro e claro, com valores visíveis e ocultos. O teste MUST falhar se houver estouro de layout, se o conteúdo não alcançar a margem direita da área útil ou se um texto corrido passar da largura de leitura.
+Toda tela com rota MUST ter teste de montagem em 390, 768, 1200, 1440, 1920 e 2560 px, nos temas escuro e claro, com valores visíveis e ocultos. O teste MUST falhar se houver estouro de layout, se o conteúdo não alcançar a margem direita da área útil ou se um aviso, uma ajuda ou uma nota ficar preso na largura de leitura.
 
 #### Scenario: Tela com largura fixa
 - **WHEN** uma tela limita o conteúdo a uma largura fixa e o teste a monta em 2560 px
