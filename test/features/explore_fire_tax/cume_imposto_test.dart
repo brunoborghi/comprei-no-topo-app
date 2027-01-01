@@ -1,7 +1,10 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -189,6 +192,76 @@ void main() {
       findsNothing,
     );
     expect(find.bySemanticsLabel(RegExp(r'R\$\s?\d')), findsNothing);
+  });
+
+  testWidgets('em 2560 os valores da conta terminam na borda do cabeçalho', (
+    tester,
+  ) async {
+    await open(tester, 2560);
+    final mode = disclosure(_modes.first);
+    final rows = find.descendant(of: mode, matching: find.byType(CntKeyValue));
+    expect(rows, findsWidgets);
+    for (final row in rows.evaluate()) {
+      expect(
+        tester.getRect(find.byElementPredicate((e) => e == row)).right,
+        tester.getRect(mode).right,
+      );
+    }
+  });
+
+  testWidgets('avisos e notas não ficam presos na largura de leitura', (
+    tester,
+  ) async {
+    await open(tester, 2560);
+    for (final start in ['O imposto estimado ainda', 'Os prejuízos passam']) {
+      final line = tester.renderObject<RenderParagraph>(
+        find.textContaining(start),
+      );
+      expect(line.size.height, line.getMaxIntrinsicHeight(double.infinity));
+    }
+  });
+
+  testWidgets('o resumo tem duas colunas em tela larga e uma no celular', (
+    tester,
+  ) async {
+    final intro = find.textContaining('O PDF reúne');
+    final facts = find.text('Meses calculados');
+    final note = find.textContaining('Antes de declarar');
+    final pdf = find.text('Gerar PDF');
+    await open(tester, 2560);
+    expect(
+      tester.getTopLeft(facts).dx,
+      greaterThan(tester.getRect(intro).right),
+    );
+    expect(tester.getTopLeft(note).dx, tester.getTopLeft(intro).dx);
+    expect(
+      tester.getBottomLeft(pdf).dy - tester.getTopLeft(intro).dy,
+      lessThan(320),
+    );
+    await open(tester, 390, height: 12000);
+    expect(
+      tester.getTopLeft(facts).dy,
+      greaterThan(tester.getBottomLeft(intro).dy),
+    );
+    expect(
+      tester.getBottomLeft(facts).dy,
+      lessThan(tester.getTopLeft(note).dy),
+    );
+  });
+
+  testWidgets('a marca de conferido fica na altura da seta do registro', (
+    tester,
+  ) async {
+    await open(tester, 1440);
+    final row = find
+        .ancestor(
+          of: record('VALE3').first,
+          matching: find.byType(CntDisclosure),
+        )
+        .first;
+    Offset center(Type type) =>
+        tester.getCenter(find.descendant(of: row, matching: find.byType(type)));
+    expect(center(CntCheckbox).dy, closeTo(center(CntDisclosureArrow).dy, 1));
   });
 
   testWidgets('a falha ao trocar de ano segue no alto, com o seletor', (

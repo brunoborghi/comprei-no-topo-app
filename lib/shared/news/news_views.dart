@@ -225,11 +225,9 @@ class NewsDetails extends StatelessWidget {
         // Com fontes, cada uma já leva à sua matéria.
         if (!cited)
           link == null
-              ? CntReadingWidth(
-                  child: Text(
-                    'Link da publicação indisponível.',
-                    style: t.body.copyWith(color: context.cnt.textSecondary),
-                  ),
+              ? Text(
+                  'Link da publicação indisponível.',
+                  style: t.body.copyWith(color: context.cnt.textSecondary),
                 )
               : CntButton(
                   label: 'Ler na fonte',

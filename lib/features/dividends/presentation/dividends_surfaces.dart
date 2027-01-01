@@ -166,6 +166,23 @@ CntArrangeSurface incomeSurface(IncomeGrid grid) {
   );
 }
 
+/// O Mapa anual é um card só, que não se oculta: ali só a ordem das abas muda.
+final incomeMapSurface = CntArrangeSurface(
+  id: '${AppDestination.proventos.id}.mapa',
+  title: AppDestination.proventos.label,
+  specs: const [
+    BlockSpec(
+      id: incomeMapBlock,
+      title: 'Proventos por ativo e mês',
+      hideable: false,
+    ),
+  ],
+  defaults: (_, _) => const [incomeMapBlock],
+  parts: [incomeTabs],
+);
+
+const incomeMapBlock = 'map';
+
 /// O Extrato. Com [beside], o que falta receber fica ao lado do resumo.
 CntArrangeSurface statementSurface({required bool beside}) {
   final specs = [
@@ -199,6 +216,7 @@ final dividendsScreens = <ArrangedScreen>[
     // Sem a aba, abriria a primeira da ordem da pessoa.
     path: incomeTabPath('analise'),
   ),
+  ArrangedScreen(surface: incomeMapSurface, path: incomeTabPath('mapa')),
   ArrangedScreen(
     surface: statementSurface(beside: false),
     path: AppDestination.extrato.path,

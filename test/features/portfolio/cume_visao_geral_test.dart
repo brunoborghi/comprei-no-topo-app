@@ -25,6 +25,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/visao_geral.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -537,7 +538,7 @@ void main() {
       expect(find.text(IssueKind.paymentReview.title), findsOneWidget);
     });
 
-    testWidgets('em 2560 o texto para em 680 e o card vai até a margem', (
+    testWidgets('em 2560 o texto da pendência cabe em uma linha', (
       tester,
     ) async {
       await showCume(tester, _app(const PortfolioIssuesPage()), (
@@ -549,10 +550,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final kind = IssueKind.paymentReview;
       for (final text in [kind.effect, kind.step, kind.secondStep!]) {
-        expect(
-          tester.getSize(find.text(text)).width,
-          lessThanOrEqualTo(CntSize.readingMax),
-        );
+        final line = tester.renderObject<RenderParagraph>(find.text(text));
+        expect(line.size.height, line.getMaxIntrinsicHeight(double.infinity));
       }
     });
   });

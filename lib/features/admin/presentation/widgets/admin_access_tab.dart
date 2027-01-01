@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
@@ -118,31 +117,29 @@ class _AdminAccessTabState extends State<AdminAccessTab> {
     );
     return AdminSections(
       children: [
-        CntReadingWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x3,
-            children: [
-              if (ready.readOnly)
-                const CntNotice(
-                  type: CntNoticeType.info,
-                  title: 'O deploy está no comando',
-                  message: 'A API usa só as listas do deploy. Aqui elas ficam para leitura.',
-                ),
-              CntNotice(
-                type: CntNoticeType.info,
-                title: 'Quando a mudança vale',
-                message:
-                    'A retirada vale em até ${_time(lists.takesEffect)}. '
-                    'O acesso já em curso termina em até ${_time(lists.tokenLifetime)}.',
-              ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x3,
+          children: [
+            if (ready.readOnly)
               const CntNotice(
-                type: CntNoticeType.warning,
-                title: 'A carteira ainda depende do deploy',
-                message: 'Quem for liberado só por aqui entra no app, mas ainda não lê a própria carteira direto do banco. As regras do banco são publicadas com o deploy.',
+                type: CntNoticeType.info,
+                title: 'O deploy está no comando',
+                message: 'A API usa só as listas do deploy. Aqui elas ficam para leitura.',
               ),
-            ],
-          ),
+            CntNotice(
+              type: CntNoticeType.info,
+              title: 'Quando a mudança vale',
+              message:
+                  'A retirada vale em até ${_time(lists.takesEffect)}. '
+                  'O acesso já em curso termina em até ${_time(lists.tokenLifetime)}.',
+            ),
+            const CntNotice(
+              type: CntNoticeType.warning,
+              title: 'A carteira ainda depende do deploy',
+              message: 'Quem for liberado só por aqui entra no app, mas ainda não lê a própria carteira direto do banco. As regras do banco são publicadas com o deploy.',
+            ),
+          ],
         ),
         if (ready.staleFailure case final failure?)
           CntLoadFailure(

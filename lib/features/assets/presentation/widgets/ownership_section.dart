@@ -451,12 +451,10 @@ class _InsidersState extends State<_Insiders> {
           else
             InsiderTradesChart(trades: trades, unit: unit),
           if (notes.isNotEmpty)
-            CntReadingWidth(
-              child: Text(
-                notes.join(' '),
-                style: context.cntText.caption.copyWith(
-                  color: context.cnt.textSecondary,
-                ),
+            Text(
+              notes.join(' '),
+              style: context.cntText.caption.copyWith(
+                color: context.cnt.textSecondary,
               ),
             ),
         ],

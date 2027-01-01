@@ -313,7 +313,7 @@ A frase que abre a página, calculada pelos dados dela.
 | Anatomia | Frase em `lead`, o papel da nota da Travessia. Rótulo opcional acima, em `label`, como "Gerado por IA" |
 | Lugar | Primeiro item de `lead` em `CntPageScaffold`. A ordem da abertura é aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo |
 | Texto | Um `CntReadout` de `cnt_leads.dart`. Um texto novo entra lá, com teste |
-| Largura | `readingMax`, com quebra de linha. Um número não se separa da unidade nem do que ele conta ("8 compras", "2 a receber", "9 de 12 meses"), nem o dia do mês. Uma palavra de até duas letras no começo de uma oração vai com a seguinte ("Em travessia"), e a última linha não fica com uma palavra só. Sem animação |
+| Largura | A da área, com quebra de linha só quando não cabe. Um número não se separa da unidade nem do que ele conta ("8 compras", "2 a receber", "9 de 12 meses"), nem o dia do mês. Uma palavra de até duas letras no começo de uma oração vai com a seguinte ("Em travessia"), e a última linha não fica com uma palavra só. Sem animação |
 | Carregando | `CntLeadLine.waiting()`: uma barra na altura de uma linha da frase |
 | Quando aparece | Sempre. Não depende de `CntReadings` |
 | Sem frase | Não ocupa espaço. Numa lista de seções, use `CntLeadLine.optional`, que devolve nulo e evita o intervalo |
@@ -637,6 +637,7 @@ Sanfona. Feita à mão seis vezes (`portfolio_issues_page.dart:427`, `account_po
 | Estado | Controlado ou não. Pode lembrar o estado por chave |
 | Acessibilidade | Botão com estado expandido. O conteúdo fechado sai da árvore de leitura |
 | Grupo | `CntDisclosureGroup` com `single: true` fecha os outros |
+| Antes do botão | `leading`, da largura de um alvo e no meio da altura do cabeçalho, como a marca de conferido. O conteúdo aberto começa depois dele |
 
 ### CntDivider — Novo
 
@@ -657,9 +658,9 @@ Há 80 `Divider` com alturas 22, 26, 29, 30, 32, 36, 40, 41 e 48. Passa a existi
 | | |
 |---|---|
 | Margens | 16 abaixo de 680, 24 de 680 a 1439, 32 a partir de 1440 |
-| Largura | De margem a margem, em qualquer largura. Texto corrido limitado a `readingMax` |
+| Largura | De margem a margem, em qualquer largura. Só a leitura longa para em `readingMax` |
 | Ritmo | `sectionGap` entre filhos diretos. Nenhuma tela escreve `SizedBox` entre seções |
-| Regiões | `lead` (o valor principal e os indicadores, sem card), `body`, `aside` opcional (coluna lateral de 320 a 392 a partir de 1200; com texto acima de 130%, desce), `after` (seções na largura toda depois das duas colunas), `notice` (`CntOfflineNotice` ou `PortfolioReadNotice`, no topo) |
+| Regiões | `lead` (o valor principal e os indicadores, sem card), `arrange` e `blocks` (os blocos da tela, na ordem da pessoa; os de região lateral formam uma coluna de 320 a 392 a partir de 1200 e, com texto acima de 130%, descem), `body` (o conteúdo de uma tela sem blocos), `tail` (a lista fixa no fim), `notice` (`CntOfflineNotice` ou `PortfolioReadNotice`, no topo) |
 | Rodapé | `footer`, opcional: preso ao pé, fora da rolagem, com divisor. Para o que se confere e confirma durante uma edição. Toma no máximo 40% da altura e rola por dentro quando passa disso. Some quando um estado troca as seções |
 | Rolagem | Uma só por página. Cabeçalho de abas da página fica preso ao topo |
 | Estados da página | `loading`, `empty`, `error`, `masked`: recebe o widget de cada estado e garante que ocupam a mesma área, sem salto |

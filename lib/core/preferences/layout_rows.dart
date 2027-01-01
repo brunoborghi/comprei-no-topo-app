@@ -32,21 +32,36 @@ double cellWidth(
   required int peers,
 }) => (width - gap * (peers - 1)) * columns / _grid;
 
+/// Quantos dividem a linha na conta das calhas. A sobra vale como mais um: dois
+/// terços mede o mesmo com e sem um terço ao lado.
+int rowPeers(List<PackCell> row) =>
+    row.fold(0, (sum, cell) => sum + cell.columns) < _grid
+    ? row.length + 1
+    : row.length;
+
+/// A largura em que [span] aparece numa área de [columns] colunas.
+CntSpan shownSpan(CntSpan span, int columns) => switch (columns) {
+  1 => CntSpan.full,
+  2 => span.columns <= CntSpan.half.columns ? CntSpan.half : CntSpan.full,
+  _ => span,
+};
+
 /// Acomoda os blocos em linhas de 12 colunas, na ordem de leitura. Uma linha que
 /// soma menos cresce na proporção, e um bloco que ficaria mais estreito que o
 /// mínimo manda o último da linha para a seguinte.
+///
+/// Os de [exact] têm a largura escolhida pela pessoa e não crescem: os outros
+/// absorvem a sobra ou, sem outros, ela fica vazia no fim da linha. Sozinho e
+/// abaixo do mínimo, o bloco ocupa a linha toda.
 List<List<PackCell>> packRows(
   List<PackItem> items, {
   required double width,
   required double gap,
   int columns = _grid,
   double scale = 1,
+  Set<String> exact = const {},
 }) {
-  int wanted(CntSpan span) => switch (columns) {
-    1 => _grid,
-    2 => span.columns <= CntSpan.half.columns ? CntSpan.half.columns : _grid,
-    _ => span.columns,
-  };
+  int wanted(CntSpan span) => shownSpan(span, columns).columns;
 
   final rows = <List<PackCell>>[];
   var start = 0;
@@ -57,18 +72,22 @@ List<List<PackCell>> packRows(
     }
     while (true) {
       final row = items.sublist(start, end);
-      final sizes = _grow([for (final item in row) wanted(item.span)]);
+      final sizes = _close(
+        [for (final item in row) wanted(item.span)],
+        [for (final item in row) exact.contains(item.id)],
+      );
+      final cells = [
+        for (final (i, item) in row.indexed) (id: item.id, columns: sizes[i]),
+      ];
+      final peers = rowPeers(cells);
       final fits = [
         for (final (i, item) in row.indexed)
           // A folga absorve o arredondamento da conta da calha.
-          cellWidth(sizes[i], width: width, gap: gap, peers: row.length) +
-                  .01 >=
+          cellWidth(sizes[i], width: width, gap: gap, peers: peers) + .01 >=
               item.minWidth * scale,
       ].every((fit) => fit);
       if (fits || row.length == 1) {
-        rows.add([
-          for (final (i, item) in row.indexed) (id: item.id, columns: sizes[i]),
-        ]);
+        rows.add(fits ? cells : [(id: row.single.id, columns: _grid)]);
         start = end;
         break;
       }
@@ -78,13 +97,31 @@ List<List<PackCell>> packRows(
   return rows;
 }
 
-/// Leva a soma a 12 mantendo a proporção. O resto do arredondamento vai para
+/// Fecha a linha com os blocos que podem crescer.
+List<int> _close(List<int> sizes, List<bool> exact) {
+  final free = [
+    for (final (i, size) in sizes.indexed)
+      if (!exact[i]) size,
+  ];
+  if (free.isEmpty) return sizes;
+  final taken = [
+    for (final (i, size) in sizes.indexed)
+      if (exact[i]) size,
+  ].fold(0, (sum, size) => sum + size);
+  final grown = _grow(free, _grid - taken).iterator;
+  return [
+    for (final (i, size) in sizes.indexed)
+      exact[i] ? size : (grown..moveNext()).current,
+  ];
+}
+
+/// Leva a soma a [room] mantendo a proporção. O resto do arredondamento vai para
 /// quem perdeu mais.
-List<int> _grow(List<int> sizes) {
+List<int> _grow(List<int> sizes, int room) {
   final total = sizes.fold(0, (sum, size) => sum + size);
-  final exact = [for (final size in sizes) size * _grid / total];
+  final exact = [for (final size in sizes) size * room / total];
   final grown = [for (final size in exact) size.floor()];
-  var left = _grid - grown.fold(0, (sum, size) => sum + size);
+  var left = room - grown.fold(0, (sum, size) => sum + size);
   final byLoss = [for (var i = 0; i < sizes.length; i++) i]
     ..sort((a, b) {
       final loss = (exact[b] - grown[b]).compareTo(exact[a] - grown[a]);

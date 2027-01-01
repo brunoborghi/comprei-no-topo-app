@@ -185,6 +185,7 @@ class CntPopover extends StatefulWidget {
     this.anchorOf,
     this.arrow = false,
     this.announce = false,
+    this.auto = false,
     this.maxWidth = 320,
     this.onOpenChanged,
   });
@@ -199,6 +200,10 @@ class CntPopover extends StatefulWidget {
 
   /// Lê o conteúdo ao abrir. Para texto, onde o foco não entra.
   final bool announce;
+
+  /// Aberto sem ninguém pedir, e sem tirar o foco de onde está. Ao voltar a
+  /// falso, fecha.
+  final bool auto;
   final double maxWidth;
   final ValueChanged<bool>? onOpenChanged;
 
@@ -225,7 +230,19 @@ class _CntPopoverState extends State<CntPopover>
       curve: CntMotion.enter,
       reverseCurve: CntMotion.exit.flipped,
     );
+    if (widget.auto) _later(_show);
   }
+
+  @override
+  void didUpdateWidget(CntPopover old) {
+    super.didUpdateWidget(old);
+    if (widget.auto != old.auto) _later(widget.auto ? _show : _close);
+  }
+
+  void _later(VoidCallback act) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) act();
+      });
 
   @override
   void dispose() {
@@ -238,9 +255,10 @@ class _CntPopoverState extends State<CntPopover>
   void _toggle() => _open ? _close() : _show();
 
   void _show() {
+    if (_open) return;
     final target = _target.currentContext;
     _anchor = target == null ? null : widget.anchorOf?.call(target);
-    _node.requestFocus();
+    if (!widget.auto) _node.requestFocus();
     final CntMotion(:base, :fast) = CntMotion.of(context);
     _motion
       ..duration = base

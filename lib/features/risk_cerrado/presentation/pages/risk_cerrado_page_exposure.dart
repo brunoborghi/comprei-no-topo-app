@@ -127,11 +127,9 @@ extension _Exposure on _RiskCerradoViewState {
                   ),
                 ),
                 if (left.isNotEmpty)
-                  CntReadingWidth(
-                    child: Text(
-                      'Sem 12 meses em comum com outra classe: ${left.join(', ')}.',
-                      style: context.cntText.caption,
-                    ),
+                  Text(
+                    'Sem 12 meses em comum com outra classe: ${left.join(', ')}.',
+                    style: context.cntText.caption,
                   ),
               ],
             ),

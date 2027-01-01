@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_settings.dart';
@@ -149,12 +148,10 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
 
   Widget? _notice(AdminSettingsReady ready) {
     if (ready.data.fromDeploy) {
-      return const CntReadingWidth(
-        child: CntNotice(
-          type: CntNoticeType.info,
-          title: 'O deploy está no comando',
-          message: 'A API ignora os valores gravados aqui e usa só os do deploy. As chaves ficam para leitura.',
-        ),
+      return const CntNotice(
+        type: CntNoticeType.info,
+        title: 'O deploy está no comando',
+        message: 'A API ignora os valores gravados aqui e usa só os do deploy. As chaves ficam para leitura.',
       );
     }
     final (type, title, message) = switch (ready.outcome) {
@@ -186,9 +183,7 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
       _ => (CntNoticeType.info, '', ''),
     };
     if (title.isEmpty) return null;
-    return CntReadingWidth(
-      child: CntNotice(type: type, title: title, message: message),
-    );
+    return CntNotice(type: type, title: title, message: message);
   }
 
   static String _refusedKeys(AdminSettingsReady ready) {
@@ -247,7 +242,7 @@ class _SettingRow extends StatelessWidget {
       spacing: CntSpace.x0_5,
       children: [
         Text(settingName(setting.key), style: t.bodyStrong),
-        if (help != null) CntReadingWidth(child: Text(help, style: quiet)),
+        if (help != null) Text(help, style: quiet),
       ],
     );
     Widget value(CrossAxisAlignment side, TextAlign align) => Column(

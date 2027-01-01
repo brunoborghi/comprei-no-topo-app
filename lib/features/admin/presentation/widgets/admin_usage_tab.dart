@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/entities/platform_usage.dart';
@@ -288,12 +287,11 @@ class _Beginning extends StatelessWidget {
   const _Beginning();
 
   @override
-  Widget build(BuildContext context) => const CntReadingWidth(
-    child: CntNotice(
-      type: CntNoticeType.info,
-      size: CntNoticeSize.sm,
-      message: 'O registro por dia começa neste dia. Os próximos entram ao lado dele.',
-    ),
+  Widget build(BuildContext context) => const CntNotice(
+    type: CntNoticeType.info,
+    size: CntNoticeSize.sm,
+    message:
+        'O registro por dia começa neste dia. Os próximos entram ao lado dele.',
   );
 }
 

@@ -199,11 +199,9 @@ class _AiMarketBriefingBodyState extends State<_AiMarketBriefingBody> {
                     headlineShown: widget.headlineShown,
                   )
                 else if (error == null)
-                  CntReadingWidth(
-                    child: Text(
-                      'Uma IA resume as manchetes do dia e o que elas podem mudar na sua carteira. $_sentToAi',
-                      style: t.body.copyWith(color: context.cnt.textSecondary),
-                    ),
+                  Text(
+                    'Uma IA resume as manchetes do dia e o que elas podem mudar na sua carteira. $_sentToAi',
+                    style: t.body.copyWith(color: context.cnt.textSecondary),
                   ),
               ],
             ],

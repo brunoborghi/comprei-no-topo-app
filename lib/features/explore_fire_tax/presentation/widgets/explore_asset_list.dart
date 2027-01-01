@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -391,7 +390,7 @@ class ExploreAssetList extends StatelessWidget {
             ),
           ),
           const SizedBox(height: CntSpace.x2),
-          CntReadingWidth(child: Text(note, style: context.cntText.caption)),
+          Text(note, style: context.cntText.caption),
         ],
       );
     },

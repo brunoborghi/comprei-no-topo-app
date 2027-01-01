@@ -30,6 +30,13 @@ Esta mudança deixa a pessoa organizar qualquer tela: mover blocos, ocultar os q
 - **API, mudança de mesmo nome (`organizar-telas` em `comprei-no-topo-api`):** as regras do Firestore recusam campo novo em `/users/{uid}` (`hasOnly`). A Onda 0 da API libera o campo `layout`, e a Onda 0 do app só vai para produção depois de as regras serem publicadas. O que o app precisa saber dela está em `api.md`.
 - Mudanças ativas que mexem nas mesmas telas (`brapi-acompanhamento`, `brapi-fundamentos`, `patrimonio-diario`, `pendencias-da-carteira`, `recargas-e-configuracao`, `meses-estimados-do-ativo`): cada trilha da Onda 1 confere `origin/main` antes de começar e declara os blocos que existirem naquele dia.
 
+## Medição
+
+A regra `.agents/rules/10-product-analytics.md` entrou em 01/01/2027, com esta mudança já em andamento, e o código de medição só nasce na onda 1 de `medicao-de-produto`. Por isso nada é medido aqui.
+
+- **Pergunta:** quantas pessoas organizam uma tela, em quais telas, e quantas voltam ao padrão?
+- **A acrescentar ao catálogo de `medicao-de-produto`, que ainda não cita o modo Organizar:** abrir, concluir e descartar o modo, com a tela; restaurar na Conta; e a dica vista. Os nomes saem do catálogo. `ArrangeTipCubit`, `ArrangeCubit` e `LayoutCubit` entram em `coverage.json`.
+
 ## Riscos
 
 | Risco | Como tratamos |

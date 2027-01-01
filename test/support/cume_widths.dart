@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
@@ -27,7 +28,6 @@ import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/travessia.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/visao_geral.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,7 +183,8 @@ void expectPageFailure(WidgetTester tester, String reason) {
 }
 
 /// O que a tela aberta descumpre: algum bloco chega à margem direita, nenhum
-/// passa dela e a prosa para em [CntSize.readingMax]. Vazio, está tudo certo.
+/// passa dela e nenhum texto curto fica preso em [CntSize.readingMax]. Vazio,
+/// está tudo certo.
 List<String> cumeProblems(WidgetTester tester, CumeCase at) {
   final page = find.byKey(_page);
   final edge = tester.getRect(page).right - CntPageScaffold.marginFor(at.width);
@@ -196,13 +197,16 @@ List<String> cumeProblems(WidgetTester tester, CumeCase at) {
       tester.getRect(find.byElementPredicate((e) => e == element)).right,
   ];
   final last = blocks.fold(0.0, (a, b) => a > b ? a : b);
+  // Aviso e texto de apoio usam a largura da área. Só a leitura longa, em corpo
+  // de texto, para na largura de leitura.
+  final body = tester.element(page).cntText.body.fontSize!;
   final prose = {
-    for (final element in inside((w) => w is RichText).evaluate())
-      if (element.renderObject case final RenderParagraph paragraph
-          when paragraph.hasSize &&
-              paragraph.text.toPlainText().length >= 80 &&
-              paragraph.textSize.width > CntSize.readingMax)
-        paragraph.text.toPlainText(),
+    for (final element in inside((w) => w is CntReadingWidth).evaluate())
+      if ((element.widget as CntReadingWidth).child case final Widget child)
+        if (child is CntNotice)
+          child.message
+        else if (child is Text && (child.style?.fontSize ?? body) < body)
+          child.data ?? child.textSpan!.toPlainText(),
   };
   return [
     if (blocks.isEmpty)
@@ -213,6 +217,6 @@ List<String> cumeProblems(WidgetTester tester, CumeCase at) {
     else if (last > edge + 1)
       'o conteúdo passa da margem direita: ${last.round()} de ${edge.round()}',
     for (final text in prose)
-      'prosa com mais de ${CntSize.readingMax.round()}: $text',
+      'prosa curta presa em ${CntSize.readingMax.round()}: $text',
   ];
 }

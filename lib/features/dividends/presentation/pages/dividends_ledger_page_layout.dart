@@ -131,9 +131,13 @@ extension _Layout on _DividendsLedgerViewState {
                   : sections;
               final analysis = _subTab == _DividendsSubTab.analise;
               final page = CntPageScaffold(
-                arrange: analysis
-                    ? incomeSurface(IncomeGrid.forArea(area))
-                    : null,
+                arrange: switch (_subTab) {
+                  _DividendsSubTab.analise => incomeSurface(
+                    IncomeGrid.forArea(area),
+                  ),
+                  _DividendsSubTab.mapa => incomeMapSurface,
+                  _DividendsSubTab.extrato => null,
+                },
                 notice: PortfolioReadNotice(failed: unavailable),
                 controller: _scroll,
                 tabs: statement
@@ -201,70 +205,77 @@ extension _Layout on _DividendsLedgerViewState {
                   ] else if (_subTab == _DividendsSubTab.mapa)
                     ..._mapLead(summary, assets, state),
                 ]),
-                blocks: !analysis
-                    ? const {}
-                    : {
-                        IncomeBlock.paths: ?_wayOut(
-                          income
-                              ? CntPathList.optional(context, [
-                                  ?incomeInsightPath(
-                                    CntInsightSignals.of(context),
-                                  ),
-                                  ...incomePaths(
-                                    report,
-                                    onClasses: () => _revealBlock(
-                                      incomeSurface(IncomeGrid.single).id,
-                                      IncomeBlock.classes,
-                                      _classesKey,
-                                    ),
-                                  ),
-                                ])
-                              : null,
-                        ),
-                        IncomeBlock.monthly: _MonthlyIncomeChart(
-                          year: _year,
-                          selectedMonth: _selectedMonthIdx,
-                          onMonthTapped: (idx) => _openLedger(monthIndex: idx),
-                          loading: loading,
-                          monthlyBars: monthlyBars,
-                          averageBrl: summary?.averagePerMonthBrl,
-                          currentMonth: _year == _today.year
-                              ? _today.month - 1
-                              : null,
-                          isMasked: isMasked,
-                        ),
-                        IncomeBlock.annual: _annualCard(
-                          context,
-                          summary: summary,
-                          monthlyBars: monthlyBars,
-                          isMasked: isMasked,
-                        ),
-                        IncomeBlock.classes: KeyedSubtree(
-                          key: _classesKey,
-                          child: _buildClassIncomeCard(context, summary),
-                        ),
-                        IncomeBlock.payers: _payersCard(
-                          context,
-                          summary: summary,
-                          assets: assets,
-                        ),
-                        if (report != null && report.lines.isNotEmpty)
-                          IncomeBlock.reconciliation: PaymentReconciliationCard(
-                            key: ValueKey(_year),
-                            lines: report.lines,
-                            year: _year,
-                            through: report.through,
-                            masked: isMasked,
-                          ),
-                        if (report?.stock case final stock?)
-                          IncomeBlock.stocks: StockIncomeCard(
-                            summary: stock,
-                            masked: isMasked,
-                          ),
-                      },
-                body: switch (_subTab) {
-                  _DividendsSubTab.analise => const [],
-                  _DividendsSubTab.extrato => [
+                blocks: switch (_subTab) {
+                  _DividendsSubTab.extrato => const {},
+                  _DividendsSubTab.mapa => {
+                    incomeMapBlock: _buildHeatmapTab(
+                      context,
+                      summary: summary,
+                      assets: assets,
+                      coverage: state.coverage,
+                      isMasked: isMasked,
+                    ),
+                  },
+                  _DividendsSubTab.analise => {
+                    IncomeBlock.paths: ?_wayOut(
+                      income
+                          ? CntPathList.optional(context, [
+                              ?incomeInsightPath(CntInsightSignals.of(context)),
+                              ...incomePaths(
+                                report,
+                                onClasses: () => _revealBlock(
+                                  incomeSurface(IncomeGrid.single).id,
+                                  IncomeBlock.classes,
+                                  _classesKey,
+                                ),
+                              ),
+                            ])
+                          : null,
+                    ),
+                    IncomeBlock.monthly: _MonthlyIncomeChart(
+                      year: _year,
+                      selectedMonth: _selectedMonthIdx,
+                      onMonthTapped: (idx) => _openLedger(monthIndex: idx),
+                      loading: loading,
+                      monthlyBars: monthlyBars,
+                      averageBrl: summary?.averagePerMonthBrl,
+                      currentMonth: _year == _today.year
+                          ? _today.month - 1
+                          : null,
+                      isMasked: isMasked,
+                    ),
+                    IncomeBlock.annual: _annualCard(
+                      context,
+                      summary: summary,
+                      monthlyBars: monthlyBars,
+                      isMasked: isMasked,
+                    ),
+                    IncomeBlock.classes: KeyedSubtree(
+                      key: _classesKey,
+                      child: _buildClassIncomeCard(context, summary),
+                    ),
+                    IncomeBlock.payers: _payersCard(
+                      context,
+                      summary: summary,
+                      assets: assets,
+                    ),
+                    if (report != null && report.lines.isNotEmpty)
+                      IncomeBlock.reconciliation: PaymentReconciliationCard(
+                        key: ValueKey(_year),
+                        lines: report.lines,
+                        year: _year,
+                        through: report.through,
+                        masked: isMasked,
+                      ),
+                    if (report?.stock case final stock?)
+                      IncomeBlock.stocks: StockIncomeCard(
+                        summary: stock,
+                        masked: isMasked,
+                      ),
+                  },
+                },
+                body: [
+                  if (statement)
                     _buildExtratoTab(
                       context,
                       surface: arranged,
@@ -274,17 +285,7 @@ extension _Layout on _DividendsLedgerViewState {
                       totals: statementTotals,
                       loading: waiting,
                     ),
-                  ],
-                  _DividendsSubTab.mapa => [
-                    _buildHeatmapTab(
-                      context,
-                      summary: summary,
-                      assets: assets,
-                      coverage: state.coverage,
-                      isMasked: isMasked,
-                    ),
-                  ],
-                },
+                ],
               );
               return statement
                   ? CntArrangeHost(surface: arranged, child: page)

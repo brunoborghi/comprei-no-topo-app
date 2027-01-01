@@ -5,7 +5,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/findings_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/findings_view.dart';
@@ -42,14 +41,9 @@ class FindingCard extends StatelessWidget {
               style: t.sectionTitle,
             ),
           ),
-          CntReadingWidth(
-            child: Text(
-              FindingsCopy.phrase(
-                insight,
-                playful: CntVoice.of(context).playful,
-              ),
-              style: t.body,
-            ),
+          Text(
+            FindingsCopy.phrase(insight, playful: CntVoice.of(context).playful),
+            style: t.body,
           ),
           if (open != null)
             CntActionLink(label: FindingsCopy.path(insight), onTap: open),
