@@ -1,25 +1,17 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 
-/// Qual vacância é. A física pesa pela área, e a financeira, pelo aluguel: o
-/// mesmo fundo pode ter 10% de uma e 1% da outra.
-enum VacancyKind {
-  physical,
-  financial,
-
-  /// A leitura não diz de onde o número veio.
-  unspecified,
-}
-
-/// O DY e a vacância de um ativo que abrem os fundamentos. Junta a leitura por
-/// ativo com a do fundo, que a mesma tela mostra mais abaixo, para as duas não
-/// se contradizerem.
+/// O DY e as vacâncias de um ativo que abrem os fundamentos. Junta a leitura por
+/// ativo com a do fundo, que a mesma tela mostra mais abaixo, para o que falta
+/// na primeira.
 final class FundValuation {
   const FundValuation._({
     this.vacancyPct,
-    this.vacancyKind = VacancyKind.unspecified,
     this.vacancyFromFund = false,
+    this.financialVacancy,
     this.dividendYieldPct,
     this.yieldFromFund = false,
+    this.yieldOrigin,
   });
 
   /// [profileYieldPct] só vale sem [reading]: ela manda no que traz e no que
@@ -28,15 +20,15 @@ final class FundValuation {
     required TickerFundamentals? reading,
     required FiiInsight? fund,
     required double? profileYieldPct,
+    required DateTime now,
+    YieldOrigin? profileYieldOrigin,
   }) {
     double? read(FundamentalKey key) =>
         reading == null || reading.withheld(key) ? null : reading.values[key];
 
     final informed = read(FundamentalKey.vacancyPct);
-    final kind = _kindOf(reading);
-    final physical = fund?.vacancy?.vacancyPct;
-    final useFund =
-        physical != null && (informed == null || kind != VacancyKind.financial);
+    final reserve = informed == null ? fund?.vacancy?.vacancyPct : null;
+    final declared = reading?.financialVacancy;
 
     const yieldKey = FundamentalKey.dividendYieldPct;
     final known = reading == null ? profileYieldPct : read(yieldKey);
@@ -47,28 +39,31 @@ final class FundValuation {
         !(reading?.withheld(yieldKey) ?? false);
 
     return FundValuation._(
-      vacancyPct: useFund ? physical : informed,
-      vacancyKind: useFund ? VacancyKind.physical : kind,
-      vacancyFromFund: useFund,
+      vacancyPct: informed ?? reserve,
+      vacancyFromFund: reserve != null,
+      financialVacancy: declared != null && declared.validAt(now)
+          ? declared
+          : null,
       dividendYieldPct: fillYield ? monthly : known,
       yieldFromFund: fillYield,
+      yieldOrigin: known == null
+          ? null
+          : reading == null
+          ? profileYieldOrigin
+          : reading.yieldOrigin,
     );
   }
 
-  /// Em porcento, como [dividendYieldPct].
+  /// A física, em porcento, como [dividendYieldPct].
   final double? vacancyPct;
-  final VacancyKind vacancyKind;
+
+  /// Nula depois da validade.
+  final FinancialVacancy? financialVacancy;
 
   /// O número é o da leitura do fundo, com a data de referência dela.
   final bool vacancyFromFund, yieldFromFund;
   final double? dividendYieldPct;
 
-  /// A BRAPI traz a do informe trimestral, ponderada pela área. A única outra
-  /// origem de vacância na API é o relatório do gestor, que é a financeira.
-  static VacancyKind _kindOf(TickerFundamentals? reading) =>
-      switch (reading?.origins[FundamentalKey.vacancyPct]?.source) {
-        null || '' || IndicatorOrigin.withheld => VacancyKind.unspecified,
-        IndicatorOrigin.provider => VacancyKind.physical,
-        _ => VacancyKind.financial,
-      };
+  /// A fonte e a data do DY, quando diferem das dos demais indicadores.
+  final YieldOrigin? yieldOrigin;
 }

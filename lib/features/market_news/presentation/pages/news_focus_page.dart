@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -442,7 +443,8 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
   }
 }
 
-void _openInMarket(BuildContext context, String ticker) => context.go(
+void _openInMarket(BuildContext context, String ticker) => leaveTo(
+  GoRouter.of(context),
   '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
 );
 
@@ -483,10 +485,7 @@ void _details(
             CntButton.secondary(
               label: 'Ver ${CntFormat.friendlyTicker(ticker)} no mercado',
               expand: true,
-              onPressed: () {
-                Navigator.pop(sheet);
-                _openInMarket(context, ticker);
-              },
+              onPressed: () => _openInMarket(context, ticker),
             ),
         ],
       ),

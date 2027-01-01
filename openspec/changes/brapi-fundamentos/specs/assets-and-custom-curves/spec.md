@@ -30,14 +30,6 @@ O Raio-X de um FII SHALL mostrar os indicadores do fundo, o histórico mensal de
 - **THEN** os blocos Vacância física e Imóveis não aparecem
 - **AND** os demais blocos aparecem
 
-#### Scenario: Vacância do gestor e do informe
-- **WHEN** a leitura por ativo traz a vacância do relatório do gestor e a leitura do fundo traz a do informe trimestral
-- **THEN** Valuation mostra "Vacância financeira", com "Relatório do gestor", e a seção mostra "Vacância física", com a data de referência
-
-#### Scenario: Mesma vacância nas duas leituras
-- **WHEN** a leitura por ativo traz a vacância da BRAPI, retém o indicador ou não o traz, e a leitura do fundo tem a taxa
-- **THEN** Valuation repete o número da seção, como "Vacância física", com a data de referência dele
-
 #### Scenario: DY só na leitura do fundo
 - **WHEN** a leitura por ativo não traz o DY e a leitura do fundo traz
 - **THEN** Valuation, Dividendos e Magic Number usam o DY do fundo, e Valuation mostra a data de referência dele

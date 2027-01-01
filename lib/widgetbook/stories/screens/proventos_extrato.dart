@@ -446,7 +446,12 @@ PortfolioSnapshot _snapshot(DateTime now) {
     ('VALE3', AssetClass.acoesBr, 6, 300.0, 2.09),
   ]) {
     for (var back = 0; back < 24; back++) {
-      final day = DateTime(now.year, now.month - back, 14);
+      // O mês atual já pagou, senão o ano começa vazio até 14 de janeiro.
+      final day = DateTime(
+        now.year,
+        now.month - back,
+        back == 0 && now.day < 14 ? now.day : 14,
+      );
       if (day.isAfter(now) || day.month % months != 0) continue;
       add(
         day,

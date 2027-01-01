@@ -180,21 +180,12 @@ internal class WidgetDrawing(private val colours: WidgetColours, private val fon
         level.pathEffect = DashPathEffect(floatArrayOf(3f, 3f), 0f)
         canvas.drawLine(x, top, x + width, top, level)
 
-        // Neighbour stretches share a point, so the line never breaks.
-        val paint = stroke(colours.primary, WidgetTokens.LINE)
-        var from = 0
-        while (from < series.lastIndex) {
-            val estimated = series[from + 1].estimated
-            var until = from + 1
-            while (until < series.lastIndex && series[until + 1].estimated == estimated) until++
-            val path = Path().apply {
-                moveTo(px(from), py(from))
-                for (i in from + 1..until) lineTo(px(i), py(i))
-            }
-            paint.pathEffect = if (estimated) DashPathEffect(floatArrayOf(4f, 4f), 0f) else null
-            canvas.drawPath(path, paint)
-            from = until
+        // Solid on estimated days too: the app explains the estimate, and there is no room for it here.
+        val path = Path().apply {
+            moveTo(px(0), py(0))
+            for (i in 1..series.lastIndex) lineTo(px(i), py(i))
         }
+        canvas.drawPath(path, stroke(colours.primary, WidgetTokens.LINE))
 
         val peak = series.indexOfLast { it.brl == high }
         // The name goes to the side the pin leaves free.

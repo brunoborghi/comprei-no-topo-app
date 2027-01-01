@@ -23,7 +23,7 @@ internal data class WidgetSnapshot(
     data class Move(val date: LocalDate, val pct: Double, val brl: Double, val partial: Boolean)
     data class Week(val pct: Double, val brl: Double, val incomeBrl: Double)
     data class Wealth(val series: List<Point>, val peak: Peak?, val fromPeakPct: Double?)
-    data class Point(val brl: Double, val estimated: Boolean)
+    data class Point(val brl: Double)
     data class Peak(val date: LocalDate, val brl: Double)
     data class Ticker(val name: String, val pct: Double)
     data class Event(val ticker: String, val payment: Boolean, val date: LocalDate, val netBrl: Double?)
@@ -51,7 +51,7 @@ internal data class WidgetSnapshot(
                 },
                 wealth = json.child("wealth")?.let { wealth ->
                     Wealth(
-                        wealth.getJSONArray("series").each { Point(it.getDouble("brl"), it.getBoolean("estimated")) },
+                        wealth.getJSONArray("series").each { Point(it.getDouble("brl")) },
                         wealth.child("peak")?.let { Peak(it.date("date"), it.getDouble("brl")) },
                         wealth.number("fromPeakPct"),
                     )
