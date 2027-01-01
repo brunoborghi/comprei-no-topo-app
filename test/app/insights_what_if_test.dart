@@ -278,6 +278,22 @@ void main() {
     handle.dispose();
   });
 
+  test('o cenário interrompido diz o período em que vale', () {
+    final scenario = WhatIf(
+      id: WhatIfId.ibov,
+      months: [
+        for (final month in [7, 8])
+          (month: DateTime(2025, month), portfolioBrl: 1, scenarioBrl: 1),
+      ],
+      differencePct: 0,
+      partial: true,
+    );
+    expect(
+      WhatIfCopy.since(scenario),
+      'Vale de jul/2025 a ago/2025, depois do mês sem dado completo.',
+    );
+  });
+
   test('as duas vozes trazem os mesmos números e não aconselham', () {
     final advice = RegExp(
       r'\b(compre|venda|vender|deveria|recomend\w+|aproveite|evite)\b',

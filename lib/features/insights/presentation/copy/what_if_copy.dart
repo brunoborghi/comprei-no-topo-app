@@ -48,8 +48,7 @@ abstract final class WhatIfCopy {
     final from = CntFormat.month(scenario.months.first.month);
     final until = CntFormat.month(scenario.months.last.month);
     return scenario.partial
-        ? 'A comparação vale desde $from, depois do último mês sem dado '
-              'completo, até $until.'
+        ? 'Vale de $from a $until, depois do mês sem dado completo.'
         : 'Desde $from, até $until.';
   }
 }
