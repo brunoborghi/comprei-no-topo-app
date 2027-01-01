@@ -14,6 +14,7 @@ class CntTopHeader extends StatelessWidget {
     this.onOpenComposer,
     this.onOpenCommandSearch,
     this.onToggleTheme,
+    this.onArrange,
   });
 
   final AppDestination destination;
@@ -26,6 +27,28 @@ class CntTopHeader extends StatelessWidget {
   final VoidCallback? onOpenComposer;
   final VoidCallback? onOpenCommandSearch;
   final VoidCallback? onToggleTheme;
+
+  /// Abre o modo Organizar. Nulo numa tela que não se organiza e enquanto o modo
+  /// dura.
+  final VoidCallback? onArrange;
+
+  /// O que sobra para o título na menor largura em que ele fica na linha dos
+  /// botões.
+  static const _titleRoom = 96.0;
+
+  double _longestWord(BuildContext context) {
+    final words = TextPainter(
+      text: TextSpan(
+        text: destination.titleFor(compact: isMobile).replaceAll(' ', '\n'),
+        style: context.cntText.pageTitle,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = words.maxIntrinsicWidth;
+    words.dispose();
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +79,22 @@ class CntTopHeader extends StatelessWidget {
         final showQuotesText = !isMobile && space >= 1080;
         // O sino tira do título a largura de um botão.
         final titled = onOpenNotices == null ? 300 : 300 + CntSize.touch;
-        final stacked = isMobile && (textScale > 1.3 || space < titled);
+        final stacked =
+            isMobile &&
+            (textScale > 1.3 ||
+                space < titled ||
+                // O botão de organizar não parte uma palavra do título.
+                onArrange != null &&
+                    !destination.titleInPage &&
+                    _longestWord(context) >
+                        space - titled - CntSize.touch + _titleRoom);
+
+        // Discreto: o título continua sendo o destaque da linha.
+        final arrange = CntIconButton(
+          icon: LucideIcons.layoutDashboard,
+          tooltip: 'Organizar esta tela',
+          onPressed: onArrange,
+        );
 
         final controls = Row(
           children: [
@@ -83,6 +121,7 @@ class CntTopHeader extends StatelessWidget {
                   ],
                 ),
               ),
+            if (onArrange != null && !stacked) arrange,
             SizedBox(width: isMobile ? CntSpace.x1 : CntSpace.x4),
             _SearchTrigger(wide: showSearchText, onTap: onOpenCommandSearch),
             if (!isMobile) ...[
@@ -151,7 +190,15 @@ class CntTopHeader extends StatelessWidget {
                   children: [
                     controls,
                     const SizedBox(height: CntSpace.x1_5),
-                    title,
+                    if (onArrange == null)
+                      title
+                    else
+                      Row(
+                        children: [
+                          Expanded(child: title),
+                          arrange,
+                        ],
+                      ),
                   ],
                 )
               : controls,

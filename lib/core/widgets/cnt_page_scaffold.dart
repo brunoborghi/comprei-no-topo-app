@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,10 +18,13 @@ class CntPageScaffold extends StatefulWidget {
     super.key,
     this.notice,
     this.lead = const [],
-    required this.body,
+    this.body = const [],
     this.slivers = const [],
     this.aside = const [],
     this.after = const [],
+    this.arrange,
+    this.blocks = const {},
+    this.tail,
     this.tabs,
     this.controls,
     this.footer,
@@ -47,6 +53,17 @@ class CntPageScaffold extends StatefulWidget {
   /// Seções na largura toda, depois do par [body] e [aside]. Um bloco largo aqui
   /// não deixa faixa vazia abaixo da coluna lateral.
   final List<Widget> after;
+
+  /// A tela se organiza: [blocks] e [tail] no lugar de [body], [aside], [after]
+  /// e [slivers]. [lead] fica fixo no topo.
+  final CntArrangeSurface? arrange;
+
+  /// Os blocos que a tela tem agora, por id de [arrange].
+  final Map<String, Widget> blocks;
+
+  /// A lista ou tabela que ocupa o resto da tela, já em sliver. Sempre por
+  /// último e na largura toda.
+  final Widget? tail;
 
   /// Abas da página, presas ao topo.
   final Widget? tabs;
@@ -102,6 +119,15 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      widget.arrange == null
+          ? widget.blocks.isEmpty && widget.tail == null
+          : widget.body.isEmpty &&
+                widget.aside.isEmpty &&
+                widget.after.isEmpty &&
+                widget.slivers.isEmpty,
+      'Uma tela organizável tem blocos e cauda, e as outras, seções',
+    );
     final window = MediaQuery.sizeOf(context).width;
     final margin = CntPageScaffold.marginFor(window);
     final gap = context.cntDensity.sectionGap;
@@ -112,7 +138,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
       CntPageStatus.error => widget.error,
       CntPageStatus.masked => widget.masked,
     };
-    return LayoutBuilder(
+    final page = LayoutBuilder(
       builder: (context, box) {
         final side = EdgeInsets.symmetric(horizontal: margin);
         final page = side.copyWith(top: gap, bottom: gap);
@@ -161,7 +187,10 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                           MediaQuery.textScalerOf(context).scale(1) <= 1.3,
                     ),
                   ),
-                  for (final sliver in widget.slivers)
+                  for (final sliver in [
+                    ...widget.slivers,
+                    if (widget.tail case final tail?) _InertTail(child: tail),
+                  ])
                     SliverPadding(
                       padding: side.copyWith(bottom: gap),
                       sliver: sliver,
@@ -187,6 +216,10 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
         );
       },
     );
+    final arrange = widget.arrange;
+    return arrange == null
+        ? page
+        : CntArrangeHost(surface: arrange, child: page);
   }
 
   Widget _footer(BuildContext context, EdgeInsets side, Widget footer) =>
@@ -246,8 +279,8 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
   }
 
   Widget _sections(double gap, double width, {required bool wide}) {
-    final CntPageScaffold(:lead, :body, :aside, :after) = widget;
-    if (aside.isEmpty) {
+    final CntPageScaffold(:lead, :body, :aside, :after, :arrange) = widget;
+    if (arrange == null && aside.isEmpty) {
       final sections = [...lead, ...body, ...after];
       return SliverList.separated(
         itemCount: sections.length,
@@ -257,12 +290,15 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     }
     // Esta árvore não é preguiçosa e não ganha as camadas da lista. Sem uma
     // por seção, rolar pintaria a página inteira de novo.
-    List<Widget> layers(List<Widget> sections) {
+    List<Widget> layers(
+      List<Widget> sections, {
+      Widget Function(Widget section)? wrap,
+    }) {
       final seen = <(Type, Key?), int>{};
       return [
         for (final section in sections)
           if (section is RepaintBoundary)
-            section
+            wrap?.call(section) ?? section
           else
             RepaintBoundary(
               // A seção continua a mesma quando outra entra ou sai.
@@ -275,7 +311,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                   ifAbsent: () => 0,
                 ),
               )),
-              child: section,
+              child: wrap?.call(section) ?? section,
             ),
       ];
     }
@@ -286,6 +322,19 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
       spacing: gap,
       children: children,
     );
+    if (arrange != null) {
+      return SliverToBoxAdapter(
+        child: column([
+          ...layers(
+            lead,
+            wrap: (section) => section is CntArrangeLive
+                ? section
+                : CntArrangeInert(child: section),
+          ),
+          CntArrangeBlocks(surface: arrange, blocks: widget.blocks),
+        ]),
+      );
+    }
     final sideWidth = CntPageScaffold.asideFor(width);
     return SliverToBoxAdapter(
       child: column([
@@ -313,6 +362,21 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
         ),
         ...layers(after),
       ]),
+    );
+  }
+}
+
+/// A cauda não recebe toque nem foco no modo Organizar.
+class _InertTail extends StatelessWidget {
+  const _InertTail({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final inert = context.arranging;
+    return ExcludeFocus(
+      excluding: inert,
+      child: SliverIgnorePointer(ignoring: inert, sliver: child),
     );
   }
 }

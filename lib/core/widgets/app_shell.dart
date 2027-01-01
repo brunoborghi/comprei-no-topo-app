@@ -16,6 +16,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_sliding_mark.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/platform_copy.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
@@ -126,6 +127,13 @@ class _AppShellState extends State<AppShell> {
     widget.onSidebarCollapsedChanged?.call(_sidebarCollapsed);
   }
 
+  /// Com uma organização não concluída, pergunta antes de sair da tela.
+  Future<void> _select(int index) async {
+    final hub = context.read<ArrangeHub?>();
+    if (hub != null && hub.state.active && !await hub.leave()) return;
+    if (mounted) widget.onSelectDestination(index);
+  }
+
   AppDestination get _activeDestination =>
       AppDestination.values[widget.currentIndex.clamp(
         0,
@@ -141,6 +149,10 @@ class _AppShellState extends State<AppShell> {
         width < AppLayoutTokens.desktopMinWidth;
     final showRailOnly = isTablet || _sidebarCollapsed;
     final c = context.cnt;
+
+    final arrange = context.select<ArrangeHub?, ArrangeHubState>(
+      (hub) => hub?.state ?? const ArrangeHubState(),
+    );
 
     final branch = ShellOverlayScope(
       covered: ModalRoute.isCurrentOf(context) == false,
@@ -189,7 +201,7 @@ class _AppShellState extends State<AppShell> {
               isAdmin: widget.isAdmin,
               triggeredAlertsCount: widget.triggeredAlertsCount,
               onToggleCollapsed: _toggleSidebar,
-              onSelectDestination: widget.onSelectDestination,
+              onSelectDestination: _select,
               onOpenAccountSheet: widget.onOpenAccountSheet,
             ),
       child: Column(
@@ -200,6 +212,7 @@ class _AppShellState extends State<AppShell> {
             liveQuotesCount: widget.liveQuotesCount,
             quotesLoading: widget.quotesLoading,
             onRefreshQuotes: widget.onRefreshQuotes,
+            onArrange: arrange.active ? null : arrange.host?.start,
             unreadNotices: widget.unreadNotices,
             onOpenNotices: widget.onOpenNotices,
             onOpenComposer: widget.onOpenComposer,
@@ -229,11 +242,12 @@ class _AppShellState extends State<AppShell> {
         child: Scaffold(
           backgroundColor: c.canvas,
           body: isMobile ? SafeArea(bottom: false, child: surface) : surface,
-          bottomNavigationBar: isMobile
+          // No modo Organizar, "Cancelar" e "Concluir" ocupam este lugar.
+          bottomNavigationBar: isMobile && !arrange.active
               ? CntMobileBottomBar(
                   activeDestination: _activeDestination,
                   triggeredAlertsCount: widget.triggeredAlertsCount,
-                  onSelectDestination: widget.onSelectDestination,
+                  onSelectDestination: _select,
                   onOpenMoreSheet: () => _showMoreSheet(context),
                 )
               : null,
