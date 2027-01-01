@@ -56,6 +56,17 @@ enum AppDestination {
     icon: LucideIcons.layoutDashboard,
     isMobilePrimary: true,
   ),
+  bussola(
+    id: 'bussola',
+    path: '/bussola',
+    label: 'Bússola',
+    mobileLabel: 'Bússola',
+    subtitle: 'O que mudou e merece atenção',
+    searchTerms: ['achados', 'carta', 'ia', 'insights'],
+    group: AppNavGroup.carteira,
+    icon: LucideIcons.compass,
+    isMobilePrimary: false,
+  ),
   ativos(
     id: 'ativos',
     path: '/ativos',
@@ -199,7 +210,7 @@ enum AppDestination {
       CntTerm.liquidezDiaria,
     ],
     group: AppNavGroup.mercadoENoticias,
-    icon: LucideIcons.compass,
+    icon: LucideIcons.telescope,
     isMobilePrimary: false,
   ),
   fire(
@@ -342,6 +353,7 @@ enum AppDestination {
 
   /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
+    AppDestination.bussola,
     AppDestination.extrato,
     AppDestination.pendencias,
     AppDestination.risco,

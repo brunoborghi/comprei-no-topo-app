@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_achados.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
@@ -34,6 +35,7 @@ import '../../support/cume_widths.dart';
 WidgetBuilder _offlineStory(AppDestination at) {
   final (List<ScreenStory> area, String title) = switch (at) {
     AppDestination.visaoGeral => (visaoGeralScreens, 'Visão geral'),
+    AppDestination.bussola => (bussolaAchadosScreens, 'Bússola'),
     AppDestination.ativos => (ativosScreens, 'Meus ativos'),
     AppDestination.proventos => (proventosExtratoScreens, 'Proventos'),
     AppDestination.extrato => (proventosExtratoScreens, 'Extrato'),

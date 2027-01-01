@@ -138,6 +138,20 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
     as _i36;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
     as _i566;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/earnings_note_cubit.dart'
+    as _i902;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart'
+    as _i766;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart'
+    as _i10;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/mirror_cubit.dart'
+    as _i325;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/question_cubit.dart'
+    as _i968;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/thesis_cubit.dart'
+    as _i118;
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/what_if_cubit.dart'
+    as _i695;
 import 'package:comprei_no_topo_app/features/journey/data/datasources/journey_settings_store.dart'
     as _i14;
 import 'package:comprei_no_topo_app/features/journey/data/repositories/journey_settings_repository_impl.dart'
@@ -215,7 +229,7 @@ import 'package:comprei_no_topo_app/features/portfolio/data/datasources/plan_sta
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
     as _i941;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_daily_attempts.dart'
-    as _i325;
+    as _i326;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart'
     as _i312;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart'
@@ -270,6 +284,12 @@ extension GetItInjectableX on _i174.GetIt {
   }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
+    gh.factory<_i902.EarningsNoteCubit>(() => _i902.EarningsNoteCubit());
+    gh.factory<_i10.LetterCubit>(() => _i10.LetterCubit());
+    gh.factory<_i325.MirrorCubit>(() => _i325.MirrorCubit());
+    gh.factory<_i968.QuestionCubit>(() => _i968.QuestionCubit());
+    gh.factory<_i118.ThesisCubit>(() => _i118.ThesisCubit());
+    gh.factory<_i695.WhatIfCubit>(() => _i695.WhatIfCubit());
     await gh.lazySingletonAsync<_i460.SharedPreferences>(
       () => registerModule.provideSharedPreferences(),
       preResolve: true,
@@ -319,6 +339,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.PortfolioExportService>(
       () => registerModule.providePortfolioExportService(),
     );
+    gh.lazySingleton<_i766.FindingsCubit>(() => _i766.FindingsCubit());
     gh.lazySingleton<_i510.DevicePreferences>(
       () => _i532.SharedDevicePreferences(gh<_i460.SharedPreferences>()),
     );
@@ -331,7 +352,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i133.TransferFiles>(() => _i652.DeviceTransferFiles());
     gh.lazySingleton<_i472.PortfolioDailyAttempts>(
-      () => const _i325.DevicePortfolioDailyAttempts(),
+      () => const _i326.DevicePortfolioDailyAttempts(),
     );
     gh.lazySingleton<_i300.ComputeValuationUseCase>(
       () => registerModule.provideComputeValuationUseCase(

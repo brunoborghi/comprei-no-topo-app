@@ -139,7 +139,7 @@ class CntEmptyPortfolioState extends StatelessWidget {
                   open((ctx) => PortfolioEntryActions.of(ctx).importData(ctx)),
             ),
             _EmptyAction(
-              icon: LucideIcons.compass,
+              icon: LucideIcons.telescope,
               label: 'Explorar',
               description:
                   'Pesquise e compare ativos sem alterar sua carteira.',

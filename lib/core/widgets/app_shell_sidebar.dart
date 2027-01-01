@@ -13,6 +13,7 @@ class CntDesktopSidebar extends StatefulWidget {
     required this.isAccountConnected,
     this.isAdmin = false,
     required this.triggeredAlertsCount,
+    this.hasNewFindings = false,
     required this.onToggleCollapsed,
     required this.onSelectDestination,
     this.onOpenAccountSheet,
@@ -27,6 +28,7 @@ class CntDesktopSidebar extends StatefulWidget {
   final bool isAccountConnected;
   final bool isAdmin;
   final int triggeredAlertsCount;
+  final bool hasNewFindings;
   final VoidCallback onToggleCollapsed;
   final ValueChanged<int> onSelectDestination;
   final VoidCallback? onOpenAccountSheet;
@@ -177,9 +179,14 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
                         rail: rail,
                         labels: labels,
                         closed: closed,
-                        alerts: item == AppDestination.explorar
-                            ? widget.triggeredAlertsCount
-                            : 0,
+                        mark: switch (item) {
+                          AppDestination.explorar => _MenuMark.alerts(
+                            widget.triggeredAlertsCount,
+                          ),
+                          AppDestination.bussola when widget.hasNewFindings =>
+                            _MenuMark.findings,
+                          _ => null,
+                        },
                         onTap: () => widget.onSelectDestination(item.index),
                       ),
                   ],
