@@ -43,6 +43,8 @@ abstract interface class AuthRemoteDataSource {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   });
 }
 
@@ -183,6 +185,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   }) async {
     final access = SessionAccess.forAuth(_firebaseAuth);
     final generation = access.generation;
@@ -203,6 +207,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       'textScale': ?textScale,
       'highContrast': ?highContrast,
       'reduceMotion': ?reduceMotion,
+      'analyticsEnabled': ?analyticsEnabled,
+      'analyticsNoticeSeen': ?analyticsNoticeSeen,
     };
 
     await docRef.set(updates, SetOptions(merge: true));

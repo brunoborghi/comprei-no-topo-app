@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "f41b2ab5f604f6a0c68f008f3f958612a0e23ee18bdd771501f0b63c72c23adf",
+    "fieldsDigest": "eea8227a403d42e641d0e42123bbd1a6384ce42a3ac0e68eeb514b31b67bfee3",
     "routes": {
       "DELETE /api/v1/ai/theses/{ticker}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
@@ -623,7 +623,7 @@
   },
   "collections": {
     "taxInputs": "9aae086031b593110b822055dee26cffb2a2a18523a9df82014fee488fa195ba",
-    "users": "9b75aab70912dd8f1748b0b2107c79373dd913cd9e3b73345a22d918d9b7b5a0",
+    "users": "0319cda2163a6481bb5c249faae4aff6b62d0b62be1eb98a45ecba4f83e0664e",
     "assets": "ac45cd417915e71026419ff9c09b6b2fbd70674a59baea42d15a54fae5565d82",
     "transactions": "9b50c2ee8a8be6c7b0087eeb2039f9310e580ea45a79f5a63218eb1660061701",
     "customProducts": "dcb69d80f0391303eaadfdccc186b2e2c9011a24c3dad7e7321b5924df74d4ea",
@@ -655,6 +655,6 @@
     "marketBrapiUsageDays": "71dabc9c2dd40bc770a1020a5ed75a4d05f1686d107b6536b334c6edc901af48",
     "marketAiUsageDays": "6f0f937c8a3da09c84eea9e082dbe0ff32df35b92d9accfff485f59dbc2e9e1f"
   },
-  "store": "1249b02220ff235b38e310ec52ba95057309c64ceff4518013abd7f245594fc0",
+  "store": "c87b2936bc26710fd95b04c44c74f05a0a518622ffdf9f343d22d5618e3da3fd",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }

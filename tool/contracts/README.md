@@ -6,7 +6,7 @@ O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contr
 
 A captura atual classifica 126 rotas e é a da API `9a13968`, com SHA-256 `691190c9a1f413d3a17ab164b5d668352d44ed2dfe72fa0b2832b08d804ca52c`.
 
-O contrato Firestore está na versão 1.10.0, com `layout` em `/users/{uid}` (mudança `organizar-telas`). Essa mudança não altera rota nem captura.
+O contrato Firestore está na versão 1.11.0. A 1.10.0 trouxe `layout` em `/users/{uid}` (mudança `organizar-telas`) e a 1.11.0, `analyticsEnabled` e `analyticsNoticeSeen` (mudança `medicao-de-produto`). Nenhuma das duas altera rota ou captura.
 
 Onze rotas são da mudança `jornada-de-ia`, todas em `/api/v1/ai`: teto do dia, achados vistos (ler e marcar), cartas (ler e pedir), explicação, teses (ler, gravar, apagar e conferir) e balanço. O cliente delas é `insights_api.dart`. Os motivos de `404`, `409`, `422`, `429` e `502`, os valores de `kind`, `question` e `verdict`, as medidas de `metrics`, os fatos de `facts` e os limites de tamanho vêm do código da API e estão só no `openapi.yaml`. Nenhum corpo enviado tem campo para valor em reais nem quantidade, e um teste do verificador cobra isso.
 

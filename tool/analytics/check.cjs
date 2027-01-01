@@ -1,5 +1,5 @@
 'use strict';
-// Medição de produto: regras V1 a V11 de `design.md`, seção 10, da mudança
+// Medição de produto: regras V1 a V12 de `design.md`, seção 10, da mudança
 // `medicao-de-produto`.
 //
 //   node tool/analytics/check.cjs             confere
@@ -43,6 +43,9 @@ const tabEnums = [
 const routerFile = 'lib/app/router/app_router.dart';
 const destinationFile = 'lib/core/navigation/app_destination.dart';
 const analytics = 'lib/core/analytics/';
+// V12. Só os builds de produção medem.
+const production = ['deploy-web-render.yml', 'build-android-apk.yml'];
+const simulation = 'tool/ux_sim/main.dart', widgetbook = 'widgetbook/main.dart';
 
 /// Apaga comentários e mantém os textos entre aspas.
 function clean(source) {
@@ -91,7 +94,7 @@ const blocFiles = lib => [...lib].filter(([file, source]) => !file.startsWith('l
 const count = (files, pattern) => files.reduce((sum, code) => sum + (code.match(pattern) || []).length, 0);
 
 /// O que está errado, uma linha por achado, começando pelo número da regra.
-function check({catalog, lib, kotlin = new Map(), tests = new Map(), coverage, baseline, changes, late = [], open = openWaves}) {
+function check({catalog, lib, kotlin = new Map(), tests = new Map(), coverage, baseline, changes, builds, late = [], open = openWaves}) {
   const findings = [];
   const note = (rule, text) => findings.push(`${rule} ${text}`);
   const {limits, params, events, screens, surfaces, userProperties} = catalog;
@@ -208,7 +211,10 @@ function check({catalog, lib, kotlin = new Map(), tests = new Map(), coverage, b
   const text = files => [...files].filter(([file]) => !generated.has(file)).map(([, source]) => clean(source)).join('\n');
   const app = text([...lib].filter(([file]) => !file.startsWith('lib/widgetbook/'))), native = text(kotlin);
   // O nome solto só prova algo num teste de medição: 'login' aparece em outros.
-  const proof = text([...tests].filter(([file, source]) => file.endsWith('.kt') || /\bcore\/analytics\//.test(source)));
+  // Os da própria fundação citam um evento qualquer, e também não provam.
+  const foundation = /^test\/(?:core\/analytics\/|app\/analytics\/analytics_gate_test)/;
+  const proof = text([...tests].filter(([file, source]) =>
+    file.endsWith('.kt') || /\bcore\/analytics\//.test(source) && !foundation.test(file)));
   for (const event of events) {
     if (event.status === 'planned' && !open.planned) note('V8', `${event.name} continua planejado`);
     if (event.status !== 'active' || event.origin === 'server') continue;
@@ -243,6 +249,19 @@ function check({catalog, lib, kotlin = new Map(), tests = new Map(), coverage, b
 
   // V11. Evento não some do catálogo.
   for (const name of baseline.events) if (!byName.has(name)) note('V11', `${name} sumiu do catálogo. Use "status": "retired"`);
+
+  // V12. A medição só liga nos builds de produção.
+  for (const [file, source] of builds.workflows) {
+    const passes = /\bANALYTICS\s*[=:]/.test(source.replace(/^\s*#.*$/gm, ''));
+    if (production.includes(file) ? !/--dart-define=ANALYTICS=on\b/.test(source) : passes)
+      note('V12', `${file} ${passes ? 'liga a medição e não é de produção' : 'não passa --dart-define=ANALYTICS=on'}`);
+  }
+  for (const file of production) if (!builds.workflows.has(file)) note('V12', `${file} não foi encontrado`);
+  if (!/\bregisterSingleton<Analytics>\(\s*const NoopAnalytics\(\)/.test(clean(builds.simulation)))
+    note('V12', `${simulation} não troca a medição por NoopAnalytics`);
+  for (const [file, source] of [[widgetbook, builds.widgetbook], ...[...lib].filter(([file]) => file.startsWith('lib/widgetbook/'))])
+    if (/\bFirebaseAnalyticsSink\b|\bconfigureDependencies\b|\bFirebase\.initializeApp\b/.test(clean(source)))
+      note('V12', `${file} abre o Firebase no catálogo`);
   return findings;
 }
 
@@ -268,6 +287,10 @@ function repository() {
   return {
     catalog, changes, lib: sources('lib', '.dart'), kotlin: sources('android/app/src/main/kotlin', '.kt'),
     tests: new Map([...sources('test', '.dart'), ...sources('android/app/src/test', '.kt')]),
+    builds: {
+      workflows: new Map(fs.readdirSync(path.join(root, '.github/workflows')).map(file => [file, read(`.github/workflows/${file}`)])),
+      simulation: read(simulation), widgetbook: read(widgetbook),
+    },
     coverage: json('tool/analytics/coverage.json'), baseline: json(baselineFile), late: stale(catalog),
   };
 }

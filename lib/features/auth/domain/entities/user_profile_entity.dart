@@ -37,6 +37,8 @@ final class UserProfileEntity extends Equatable {
     this.watchlistIds = const [],
     this.compareTickers = const [],
     this.layout = const LayoutDocument(),
+    this.analyticsEnabled = true,
+    this.analyticsNoticeSeen = false,
     this.isGuest = false,
   });
 
@@ -83,6 +85,12 @@ final class UserProfileEntity extends Equatable {
 
   /// A organização das telas.
   final LayoutDocument layout;
+
+  /// "Ajudar a melhorar o app". Vale pela conta, em todos os aparelhos.
+  final bool analyticsEnabled;
+
+  /// A conta já viu o aviso único de medição.
+  final bool analyticsNoticeSeen;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isGuest;
@@ -103,6 +111,8 @@ final class UserProfileEntity extends Equatable {
     List<String>? watchlistIds,
     List<String>? compareTickers,
     LayoutDocument? layout,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isGuest,
@@ -123,6 +133,8 @@ final class UserProfileEntity extends Equatable {
       watchlistIds: watchlistIds ?? this.watchlistIds,
       compareTickers: compareTickers ?? this.compareTickers,
       layout: layout ?? this.layout,
+      analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
+      analyticsNoticeSeen: analyticsNoticeSeen ?? this.analyticsNoticeSeen,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isGuest: isGuest ?? this.isGuest,
@@ -146,6 +158,8 @@ final class UserProfileEntity extends Equatable {
     watchlistIds,
     compareTickers,
     layout,
+    analyticsEnabled,
+    analyticsNoticeSeen,
     createdAt,
     updatedAt,
     isGuest,

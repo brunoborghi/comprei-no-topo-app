@@ -20,3 +20,34 @@ final class CntEvent extends Equatable {
   @override
   List<Object?> get props => [name, params, mark];
 }
+
+/// O que sai num `screen_view`: o nome da tela e os parâmetros do catálogo.
+final class CntScreenHit extends Equatable {
+  const CntScreenHit._(this.name, this.params);
+
+  /// Aba fora do catálogo e texto sem forma de ticker não entram.
+  factory CntScreenHit(
+    CntScreen screen, {
+    String? tab,
+    String? ticker,
+    AssetClassTag? assetClass,
+    bool unavailable = false,
+  }) {
+    final known = !unavailable && screen.tabs.contains(tab) ? tab : null;
+    return CntScreenHit._(
+      unavailable ? screen.unavailable : screen.named(known),
+      {
+        CntScreenView.area: screen.id,
+        CntScreenView.tab: ?known,
+        CntScreenView.ticker: ?_ticker(ticker),
+        CntScreenView.assetClass: ?assetClass?.id,
+      },
+    );
+  }
+
+  final String name;
+  final Map<String, Object> params;
+
+  @override
+  List<Object?> get props => [name, params];
+}

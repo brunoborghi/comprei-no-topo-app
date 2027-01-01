@@ -10,7 +10,8 @@ function changed(change) {
   const input = {
     ...real, catalog: structuredClone(real.catalog), coverage: structuredClone(real.coverage),
     baseline: structuredClone(real.baseline), lib: new Map(real.lib), kotlin: new Map(real.kotlin),
-    tests: new Map(real.tests), changes: [...real.changes], late: [], open: {planned: true, pending: true},
+    tests: new Map(real.tests), changes: [...real.changes],
+    builds: {...real.builds, workflows: new Map(real.builds.workflows)}, late: [], open: {planned: true, pending: true},
   };
   change(input);
   return check(input);
@@ -145,6 +146,18 @@ test('V10: proposta sem medição', () => {
 test('V11: evento que sumiu do catálogo', () => {
   fails(changed(input => { input.catalog.events = input.catalog.events.filter(({name}) => name !== 'logout'); }), 'V11', 'logout');
   assert.deepEqual(changed(input => { event(input, 'logout').status = 'retired'; }), []);
+});
+
+test('V12: medição ligada fora dos builds de produção', () => {
+  const workflow = (file, edit) => changed(input =>
+    input.builds.workflows.set(file, edit(input.builds.workflows.get(file) ?? '')));
+  fails(workflow('ci-pr.yml', source => source + '\n        run: flutter build web --dart-define=ANALYTICS=on\n'), 'V12', 'ci-pr.yml liga');
+  fails(workflow('ci-pr.yml', source => source + '\n          ANALYTICS: on\n'), 'V12', 'ci-pr.yml liga');
+  fails(workflow('novo.yml', () => 'run: flutter build apk --dart-define=ANALYTICS=on'), 'V12', 'novo.yml liga');
+  for (const file of ['deploy-web-render.yml', 'build-android-apk.yml'])
+    fails(workflow(file, source => source.replace('ANALYTICS=on', '')), 'V12', `${file} não passa`);
+  fails(changed(input => { input.builds.simulation = 'void main() {}'; }), 'V12', 'ux_sim');
+  fails(changed(input => { input.builds.widgetbook = 'await configureDependencies();'; }), 'V12', 'widgetbook/main.dart');
 });
 
 test('evento retirado e de servidor não geram código no app', () => {

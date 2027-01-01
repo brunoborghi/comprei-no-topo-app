@@ -40,9 +40,12 @@ const String _googleMarkSvg = '''
 /// Mandatory Login Gate & Allowlist Forbidden Screen aligned 1:1 with
 /// `openspec/specs/auth-and-security/spec.md` (Zero Acesso Visitante).
 class AuthLoginGate extends StatefulWidget {
-  const AuthLoginGate({super.key, required this.child});
+  const AuthLoginGate({super.key, required this.child, this.onEntered});
 
   final Widget child;
+
+  /// A primeira tela da conta está à vista, já sem as boas-vindas por cima.
+  final VoidCallback? onEntered;
 
   @override
   State<AuthLoginGate> createState() => _AuthLoginGateState();
@@ -83,6 +86,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
   void _endWelcome() {
     if (!mounted) return;
     setState(() => _welcome = false);
+    _announceEntry();
     if (!_skipped) return;
     _skipped = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -100,6 +104,13 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
       if (first != _workspace) first?.requestFocus();
     });
   }
+
+  void _announceEntry() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || _welcome || !_inside(context.read<AuthBloc>().state)) {
+      return;
+    }
+    widget.onEntered?.call();
+  });
 
   static String? _firstName(AuthState state) {
     final name = state.session.profile.displayName.trim();
@@ -123,6 +134,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
       },
       listener: (context, state) {
         final greet = _inside(state) && _fromSignIn && !reduceMotion;
+        if (_inside(state) && !greet) _announceEntry();
         if (greet == _welcome) return;
         setState(() {
           _welcome = greet;

@@ -72,7 +72,8 @@ jobs:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
           flutter build web --release \
-            --dart-define=API_BASE_URL="${API_BASE_URL}"
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=ANALYTICS=on
 
       - name: Publish build/web to deploy/web branch (Render Static Site)
         uses: peaceiris/actions-gh-pages@v4

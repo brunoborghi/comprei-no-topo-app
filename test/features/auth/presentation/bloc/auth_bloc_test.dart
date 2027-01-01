@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -208,5 +210,119 @@ void main() {
         expect(order, ['uid_42', 'saiu']);
       });
     }
+
+    group('medição', () {
+      Future<Result<UserProfileEntity>> save({bool? enabled, bool? seen}) =>
+          repository.updatePreferences(
+            analyticsEnabled: enabled,
+            analyticsNoticeSeen: seen,
+          );
+      AuthState signedIn({bool measured = true}) => AuthState(
+        status: AuthStatus.authenticated,
+        session: AuthSessionEntity(
+          mode: AuthSessionMode.authenticated,
+          profile: cloudProfile.copyWith(analyticsEnabled: measured),
+        ),
+      );
+      const refused = Err<UserProfileEntity>(FirestoreFailure(message: 'não'));
+      AuthBloc open({bool measured = true}) {
+        final bloc = buildBloc()..emit(signedIn(measured: measured));
+        addTearDown(bloc.close);
+        return bloc;
+      }
+
+      bool measured(AuthBloc bloc) =>
+          bloc.state.session.profile.analyticsEnabled;
+
+      test(
+        'desligar vale antes da gravação, mesmo com outra à espera',
+        () async {
+          final slow = Completer<Result<UserProfileEntity>>();
+          when(() => repository.updatePreferences(textScale: 150))
+              .thenAnswer((_) => slow.future);
+          when(() => save(enabled: false)).thenAnswer(
+            (_) async =>
+                Success(cloudProfile.copyWith(analyticsEnabled: false)),
+          );
+          final bloc = open()
+            ..add(const AuthPreferencesRequested(textScale: 150));
+          await pumpEventQueue();
+          bloc.add(
+            const AuthMeasurementChosen(ownerId: 'uid_42', enabled: false),
+          );
+          await pumpEventQueue();
+          expect(measured(bloc), isFalse);
+          verifyNever(() => save(enabled: false));
+          slow.complete(Success(cloudProfile.copyWith(textScale: 150)));
+          await pumpEventQueue();
+          expect(measured(bloc), isFalse);
+          verify(() => save(enabled: false)).called(1);
+          expect(bloc.state.preferenceStatus, 'confirmed');
+        },
+      );
+
+      test('sem gravar, continua desligada e diz que falhou', () async {
+        when(() => save(enabled: false)).thenAnswer((_) async => refused);
+        final bloc = open()
+          ..add(const AuthMeasurementChosen(ownerId: 'uid_42', enabled: false));
+        await pumpEventQueue();
+        expect(measured(bloc), isFalse);
+        expect(bloc.state.preferenceStatus, 'failed');
+      });
+
+      test('ligar espera a conta confirmar', () async {
+        final answer = Completer<Result<UserProfileEntity>>();
+        when(() => save(enabled: true)).thenAnswer((_) => answer.future);
+        final bloc = open(measured: false)
+          ..add(const AuthMeasurementChosen(ownerId: 'uid_42', enabled: true));
+        await pumpEventQueue();
+        expect(measured(bloc), isFalse);
+        answer.complete(Success(cloudProfile));
+        await pumpEventQueue();
+        expect(measured(bloc), isTrue);
+      });
+
+      test('ligar e desligar em seguida não liga no meio', () async {
+        final on = Completer<Result<UserProfileEntity>>();
+        when(() => save(enabled: true)).thenAnswer((_) => on.future);
+        when(() => save(enabled: false)).thenAnswer((_) async => refused);
+        final bloc = open(measured: false);
+        final seen = <bool>[];
+        final states = bloc.stream.listen((_) => seen.add(measured(bloc)));
+        addTearDown(states.cancel);
+        bloc
+          ..add(const AuthMeasurementChosen(ownerId: 'uid_42', enabled: true))
+          ..add(const AuthMeasurementChosen(ownerId: 'uid_42', enabled: false));
+        await pumpEventQueue();
+        on.complete(Success(cloudProfile));
+        await pumpEventQueue();
+        expect(seen, isNot(contains(true)));
+      });
+
+      test('a escolha de outra conta é ignorada', () async {
+        final bloc = open()
+          ..add(const AuthMeasurementChosen(ownerId: 'outra', enabled: false))
+          ..add(const AuthMeasurementNoticeSeen('outra'));
+        await pumpEventQueue();
+        expect(measured(bloc), isTrue);
+        verifyZeroInteractions(repository);
+      });
+
+      test('o visto grava em silêncio, e a falha não aparece', () async {
+        when(() => save(seen: true)).thenAnswer((_) async => refused);
+        final bloc = open();
+        final before = bloc.state;
+        bloc.add(const AuthMeasurementNoticeSeen('uid_42'));
+        await pumpEventQueue();
+        expect(bloc.state, before);
+
+        when(() => save(seen: true))
+            .thenAnswer((_) async => Success(cloudProfile));
+        bloc.add(const AuthMeasurementNoticeSeen('uid_42'));
+        await pumpEventQueue();
+        expect(bloc.state.session.profile.analyticsNoticeSeen, isTrue);
+        expect(bloc.state.preferenceStatus, before.preferenceStatus);
+      });
+    });
   });
 }

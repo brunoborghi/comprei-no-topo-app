@@ -320,6 +320,7 @@ A API envia eventos pelo Measurement Protocol do GA4. O desenho e as tarefas est
 | V9 | Usos de `CntSurface.confirm` e `CntTrack.none` iguais a `baseline.json` |
 | V10 | Toda pasta de `openspec/changes/` (fora `archive/`) tem `## Medição` em `proposal.md`, com lista de eventos ou a frase "Sem medição nova:" seguida do motivo |
 | V11 | Evento removido do catálogo fica com `status: retired`, nunca some: o histórico do GA continua legível |
+| V12 | `ANALYTICS=on` só em `deploy-web-render.yml` e `build-android-apk.yml`; `tool/ux_sim` registra `NoopAnalytics`; o Widgetbook não abre o Firebase |
 
 Enquanto esta mudança estiver aberta, eventos `planned` passam em V8 e entradas `pending` passam em V7. A onda 9 remove as duas exceções do verificador.
 

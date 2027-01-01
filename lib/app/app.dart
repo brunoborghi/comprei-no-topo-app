@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/analytics/analytics_gate.dart';
+import 'package:comprei_no_topo_app/app/analytics/measurement_notice.dart';
+import 'package:comprei_no_topo_app/core/analytics/analytics.dart';
+import 'package:comprei_no_topo_app/core/analytics/noop_analytics.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/home_widget_sync.dart';
@@ -65,6 +69,7 @@ class CompreiNoTopoApp extends StatefulWidget {
 class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
   late final GoRouter _router;
   late final ConnectionSignal _connection;
+  late final AnalyticsGate _analytics;
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
@@ -74,14 +79,29 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
     _router = AppRouter.createRouter();
     // Antes da primeira consulta, para que a falha dela já conte.
     _connection = getIt<ConnectionSignal>();
+    // Antes da sessão, para a medição saber de quem ela é.
+    _analytics = AnalyticsGate(getIt<Analytics>(), getIt<AuthBloc>());
     getIt<AuthBloc>().add(const AuthStarted());
     getIt<ApiHealthCubit>().checkHealth();
   }
 
   void _openPath(CntPathTarget target) => openPath(_router, target);
 
+  /// Só onde há medição: sem ela, não há do que avisar.
+  void _entered() {
+    final screen = _router.routerDelegate.navigatorKey.currentContext;
+    final preferences = ScreenFactory.devicePreferences();
+    if (screen == null ||
+        preferences == null ||
+        getIt<Analytics>() is NoopAnalytics) {
+      return;
+    }
+    showMeasurementNotice(screen, preferences: preferences);
+  }
+
   @override
   void dispose() {
+    unawaited(_analytics.close());
     _router.dispose();
     super.dispose();
   }
@@ -325,6 +345,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                             child: ConnectionScope(
                               signal: _connection,
                               child: AuthLoginGate(
+                                onEntered: _entered,
                                 child:
                                     BlocSelector<AuthBloc, AuthState, String?>(
                                       selector: (state) => state.isAuthenticated

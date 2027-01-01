@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -101,6 +101,8 @@
         "textScale": { "dart": "int", "required": false, "enumValues": [100, 115, 130, 150, 200], "default": 100 },
         "highContrast": { "dart": "bool", "required": false, "default": false },
         "reduceMotion": { "dart": "bool", "required": false, "default": false },
+        "analyticsEnabled": { "dart": "bool", "required": false, "default": true, "notes": "Ajudar a melhorar o app. Ausente, a medição está ligada. Só entra na gravação quando a pessoa muda a chave. As regras do banco nomeado ficam no repositório da API: ver docs/medicao.md." },
+        "analyticsNoticeSeen": { "dart": "bool", "required": false, "default": false, "notes": "O aviso único de medição já apareceu para a conta. Só entra na gravação quando o aviso aparece." },
         "fireTarget": { "dart": "Map<String, dynamic>", "required": false },
         "targetRevision": { "dart": "int", "required": false, "default": 0 },
         "classTargets": { "dart": "Map<String, double>", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },

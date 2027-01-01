@@ -12,6 +12,8 @@ import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_useca
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/copy/measurement_copy.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
@@ -43,6 +45,8 @@ const entradaScreens = <ScreenStory>[
     ScreenState('Falha ao carregar', _accountFailed),
     ScreenState('Sem conexão', _accountOffline),
     ScreenState('Desconectada', _accountSignedOut),
+    ScreenState('Medição ligada', _accountMeasured),
+    ScreenState('Medição desligada', _accountUnmeasured),
   ]),
 ];
 
@@ -110,6 +114,18 @@ Widget _forbidden(BuildContext _) => EntrancePreview(
 Widget _welcome(BuildContext _) => const CatalogWelcomePreview();
 
 Widget _account(BuildContext _) => AccountPreview(_signedIn);
+Widget _accountMeasured(BuildContext _) =>
+    AccountPreview(_signedIn, toMeasurement: true);
+Widget _accountUnmeasured(BuildContext _) => AccountPreview(
+  _signedIn.copyWith(
+    session: AuthSessionEntity(
+      mode: AuthSessionMode.authenticated,
+      hasExistingCloudProfile: true,
+      profile: _signedIn.session.profile.copyWith(analyticsEnabled: false),
+    ),
+  ),
+  toMeasurement: true,
+);
 Widget _accountLoading(BuildContext _) =>
     AccountPreview(_signedIn, portfolio: _loading);
 Widget _accountFailed(BuildContext _) =>
@@ -140,15 +156,19 @@ class AccountPreview extends StatelessWidget {
     super.key,
     this.portfolio = _ready,
     this.health = HealthLoadStatus.online,
+    this.toMeasurement = false,
   });
 
   final AuthState auth;
   final PortfolioState portfolio;
   final HealthLoadStatus health;
 
+  /// Abre já rolado até "Ajudar a melhorar o app".
+  final bool toMeasurement;
+
   @override
   Widget build(BuildContext context) => MultiProvider(
-    key: ValueKey((auth, portfolio, health)),
+    key: ValueKey((auth, portfolio, health, toMeasurement)),
     providers: [
       BlocProvider<AuthBloc>(create: (_) => _StillAuth(auth)),
       BlocProvider<ApiHealthCubit>(create: (_) => _StillHealth(health)),
@@ -162,15 +182,17 @@ class AccountPreview extends StatelessWidget {
     // O painel abre neste navegador para enxergar os provedores acima.
     child: HeroControllerScope.none(
       child: Navigator(
-        onGenerateRoute: (_) =>
-            MaterialPageRoute<void>(builder: (_) => const _OpenAccount()),
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (_) => _OpenAccount(toMeasurement: toMeasurement),
+        ),
       ),
     ),
   );
 }
 
 class _OpenAccount extends StatefulWidget {
-  const _OpenAccount();
+  const _OpenAccount({required this.toMeasurement});
+  final bool toMeasurement;
 
   @override
   State<_OpenAccount> createState() => _OpenAccountState();
@@ -181,8 +203,28 @@ class _OpenAccountState extends State<_OpenAccount> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AuthControlSheet.show(context, useRootNavigator: false);
+      if (!mounted) return;
+      AuthControlSheet.show(context, useRootNavigator: false);
+      if (widget.toMeasurement) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+      }
     });
+  }
+
+  /// O painel é outra rota: a chave é achada a partir do navegador.
+  void _reveal() {
+    if (!mounted) return;
+    void visit(Element element) {
+      if (element.widget case CntPreferenceSwitch(
+        title: MeasurementCopy.title,
+      )) {
+        Scrollable.ensureVisible(element, alignment: .5);
+      } else {
+        element.visitChildren(visit);
+      }
+    }
+
+    (Navigator.of(context).context as Element).visitChildren(visit);
   }
 
   @override

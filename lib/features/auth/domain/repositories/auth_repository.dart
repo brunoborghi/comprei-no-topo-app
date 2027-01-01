@@ -27,5 +27,7 @@ abstract interface class AuthRepository {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   });
 }
