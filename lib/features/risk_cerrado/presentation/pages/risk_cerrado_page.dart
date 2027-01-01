@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/navigation/cnt_insight_signals.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
@@ -358,6 +359,20 @@ class RiskCerradoPage extends StatelessWidget {
           create: (_) =>
               PortfolioExposureBloc(ScreenFactory.loadPortfolioExposure()!),
         ),
+        // Os achados citam o peso por setor que esta tela já leu.
+        if (ScreenFactory.loadPortfolioExposure() != null)
+          BlocListener<PortfolioExposureBloc, PortfolioExposureState>(
+            listenWhen: (_, now) => !now.loading && now.failure == null,
+            listener: (context, now) =>
+                CntInsightSignals.reportSectors(context, (
+                  ownerId: now.request!.$1,
+                  revision: now.request!.$2,
+                  sectors: [
+                    for (final sector in now.data?.sectors ?? const [])
+                      (name: sector.name, weightPct: sector.weightPct),
+                  ],
+                )),
+          ),
       ],
       child: BlocListener<PortfolioFeed, PortfolioView>(
         listenWhen: (prev, curr) =>

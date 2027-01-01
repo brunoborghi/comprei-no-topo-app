@@ -21,6 +21,8 @@ abstract final class ThesisCopy {
   static const checkSubject = 'a conferência';
   static const saveFailed =
       'Não foi possível gravar a tese. O texto continua aqui.';
+  static const deleteFailed =
+      'Não foi possível apagar a tese. Ela continua na sua conta.';
   static const conflict =
       'A tese mudou em outro aparelho. Confira a versão atual antes de gravar a '
       'sua.';
@@ -28,6 +30,8 @@ abstract final class ThesisCopy {
   static const tooMany =
       'A conta chegou a 60 teses. Apague uma para gravar esta.';
   static const empty = 'Escreva a tese antes de gravar.';
+  static const tooLong =
+      'A tese passa de ${Thesis.maxLength} caracteres. Encurte para gravar.';
 
   static String status(ThesisStatus status) => switch (status) {
     ThesisStatus.standing => 'De pé',
@@ -52,6 +56,12 @@ abstract final class EarningsCopy {
   static const loading = 'Resumindo o balanço';
   static const subject = 'o resumo do balanço';
 
-  static String weight(double pct) =>
-      'Pesa ${insightPct(pct)} da sua carteira.';
+  /// Nula sem peso conhecido. O peso que arredondaria para zero é dito como tal,
+  /// e não como "0%".
+  static String? weight(double? pct) => switch (pct) {
+    null => null,
+    _ when !pct.isFinite || pct <= 0 => null,
+    < .05 => 'Pesa menos de 0,1% da sua carteira.',
+    _ => 'Pesa ${insightPct(pct)} da sua carteira.',
+  };
 }

@@ -12,6 +12,7 @@ abstract final class FindingsCopy {
   static const emptyTitle = 'Nada fora do lugar';
   static const emptyMessage =
       'Nenhum peso, meta ou provento passou dos limites que o app acompanha.';
+  static const openCompass = 'Ver na Bússola';
   static const emptyAction = 'Ver Visão geral';
   static const partialTitle = 'Histórico parcial';
   static const partial =
@@ -69,6 +70,32 @@ abstract final class FindingsCopy {
     InsightTarget.journeyLine => 'Ver Travessia',
     InsightTarget.overview => 'Ver Visão geral',
   };
+
+  /// O texto curto de um caminho em outra tela: "VALE3 paga 32% menos".
+  static String short(Insight insight) {
+    final name = insight.subject;
+    num of(String key) => insight.metrics[key] ?? 0;
+    String whole(num value) =>
+        CntFormat.percent(value.abs().toDouble(), decimals: 0);
+    final share = whole(of(InsightMetric.pct));
+    return switch (insight.kind) {
+      InsightKind.assetWeight ||
+      InsightKind.sectorWeight => '$name é $share da carteira',
+      InsightKind.topThree => 'Três posições somam $share da carteira',
+      InsightKind.incomeCut => '$name paga $share menos',
+      InsightKind.incomeRaise => '$name paga $share mais',
+      InsightKind.incomeDependency => '$name paga $share da renda',
+      InsightKind.exDateSoon =>
+        '$name tem data-com em '
+            '${CntFormat.dateBr(insight.date)}',
+      InsightKind.twinAssets => '$name e ${insight.otherSubject} andam juntos',
+      InsightKind.classDrift ||
+      InsightKind.belowPeak ||
+      InsightKind.behindCdi ||
+      InsightKind.thesisChanged ||
+      InsightKind.vacancyUp => title(insight.kind),
+    };
+  }
 
   static String phrase(Insight insight, {bool playful = false}) {
     final name = insight.subject;
@@ -139,7 +166,7 @@ abstract final class FindingsCopy {
                   'acompanha é $least.';
       case InsightKind.belowPeak:
         return playful
-            ? 'O topo ficou $share acima de onde a carteira está.'
+            ? 'O topo ficou para trás: a carteira está $share abaixo dele.'
             : 'A carteira está $share abaixo do maior patrimônio.';
       case InsightKind.behindCdi:
         return playful
