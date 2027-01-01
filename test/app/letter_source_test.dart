@@ -1,0 +1,297 @@
+import 'package:comprei_no_topo_app/app/insights/letter.dart';
+import 'package:comprei_no_topo_app/app/journey_narration.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/ai_budget.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_digest.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/letter.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/letter_copy.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/findings_view.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/pages/compass_page.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/widgets/finding_card.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/fake_insights_repository.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/cnt_app.dart';
+import '../support/journey_fixture.dart';
+
+class _Portfolio extends Cubit<PortfolioState> {
+  _Portfolio(super.initialState);
+  void set(PortfolioState state) => emit(state);
+}
+
+final _id = insightId(
+  InsightKind.assetWeight,
+  subject: 'ITSA4',
+  period: '2026T4',
+);
+final _finding = FindingView(
+  Insight(
+    id: _id,
+    kind: InsightKind.assetWeight,
+    level: InsightLevel.attention,
+    subject: 'ITSA4',
+    metrics: const {InsightMetric.pct: 31, InsightMetric.limit: 25},
+    target: InsightTarget.asset,
+  ),
+);
+
+List<InsightDigestItem> _digest(List<Insight> findings) => [
+  for (final finding in findings)
+    InsightDigestItem(
+      id: finding.id,
+      kind: finding.kind,
+      subject: finding.subject,
+      metrics: finding.metrics,
+    ),
+];
+
+Letter _letter(String week, DateTime monday) => Letter(
+  week: week,
+  weekStart: monday,
+  generatedAt: monday,
+  opening: 'A carteira mudou pouco.',
+  items: [LetterItem(findingId: _id, text: 'ITSA4 chegou a 31% da carteira.')],
+  findingIds: [_id],
+  closing: 'Até a próxima semana.',
+);
+
+void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
+
+  late FakeInsightsRepository api;
+  late _Portfolio portfolio;
+  late GoRouter router;
+  late ValueNotifier<List<FindingView>?> findings;
+
+  setUp(() {
+    api = FakeInsightsRepository(
+      newLetter: _letter('2026-S53', DateTime(2026, 12, 28)),
+    )..letters = [_letter('2026-S52', DateTime(2026, 12, 21))];
+    findings = ValueNotifier([_finding]);
+    addTearDown(findings.dispose);
+  });
+
+  PortfolioState wallet({String owner = 'uid', int? revision = 1}) =>
+      journeyPortfolio(
+        ownerId: owner,
+        PortfolioSnapshot(
+          revision: revision,
+          transactions: [journeyTx('2026-12-10')],
+        ),
+      );
+
+  Future<void> open(
+    WidgetTester tester, {
+    InsightTab tab = InsightTab.carta,
+    PortfolioState? state,
+    LetterFindings? link,
+  }) async {
+    tester.view
+      ..physicalSize = const Size(1440, 2000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final privacy = await testPrivacy();
+    addTearDown(privacy.close);
+    portfolio = _Portfolio(state ?? wallet());
+    addTearDown(portfolio.close);
+    final feed = PortfolioFeed(portfolio);
+    final narration = JourneyNarration(feed, now: () => journeyNow);
+    addTearDown(narration.close);
+    router = GoRouter(
+      initialLocation: tab.path,
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Text('outra página')),
+        GoRoute(
+          path: '/bussola',
+          builder: (context, state) => LetterHost(
+            create: () => LetterCubit(
+              load: LoadLetters(api),
+              write: WriteLetter(api),
+              budget: LoadAiBudget(api),
+              now: () => journeyNow,
+            ),
+            findings:
+                link ??
+                LetterFindings(
+                  read: (context) => context
+                      .dependOnInheritedWidgetOfExactType<_Findings>()!
+                      .notifier!
+                      .value,
+                  digest: _digest,
+                ),
+            child: CompassPage(
+              tab:
+                  InsightTab.parse(state.uri.queryParameters['tab']) ??
+                  InsightTab.achados,
+              onTabChanged: (tab) => context.go(tab.path),
+              sources: const InsightSources(
+                letter: letterSource,
+                onWriteLetter: writeLetter,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<PrivacyCubit>.value(value: privacy),
+          BlocProvider<JourneyNarration>.value(value: narration),
+          RepositoryProvider<PortfolioFeed>.value(value: feed),
+        ],
+        child: _Findings(
+          notifier: findings,
+          child: MaterialApp.router(
+            theme: CntTheme.dark(),
+            routerConfig: router,
+            builder: (context, app) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: Scaffold(body: app),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  int count(String call) => api.calls.where((c) => c == call).length;
+
+  testWidgets('a carta da semana, com o cartão do achado e o arquivo', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('Carta desta semana'), findsOneWidget);
+    expect(find.text('ITSA4 chegou a 31% da carteira.'), findsOneWidget);
+    expect(find.byType(FindingCard), findsOneWidget);
+    expect(find.text('Semana de 21/12/2026'), findsOneWidget);
+    expect([for (final item in api.sentFindings!) item.id], [_id]);
+    // A Travessia vai com o que já tem, e só com o código que o pedido cita.
+    expect(api.sentJourney, isNotNull);
+    expect(
+      api.sentJourney!.pins.map((pin) => pin.ticker).nonNulls.toSet(),
+      everyElement('ITSA4'),
+    );
+  });
+
+  testWidgets('sem o achado, o texto fica e o cartão some', (tester) async {
+    await open(tester);
+    findings.value = const [];
+    await tester.pumpAndSettle();
+    expect(find.text('ITSA4 chegou a 31% da carteira.'), findsOneWidget);
+    expect(find.byType(FindingCard), findsNothing);
+    expect(count('writeLetter'), 1);
+  });
+
+  testWidgets('a carta espera os achados', (tester) async {
+    findings.value = null;
+    await open(tester);
+    expect(count('writeLetter'), 0);
+    findings.value = [_finding];
+    await tester.pumpAndSettle();
+    expect(count('writeLetter'), 1);
+    expect(api.sentFindings, hasLength(1));
+  });
+
+  testWidgets('sem a aba Achados ligada, sai só com a Travessia', (
+    tester,
+  ) async {
+    api.newLetter = Letter(
+      week: '2026-S53',
+      weekStart: DateTime(2026, 12, 28),
+      generatedAt: DateTime(2026, 12, 28),
+      opening: 'Um mês com aporte.',
+      items: const [],
+      findingIds: const [],
+      closing: 'Até a próxima semana.',
+    );
+    await open(
+      tester,
+      link: LetterFindings(read: (_) => const [], digest: _digest),
+    );
+    expect(api.sentFindings, isEmpty);
+    expect(api.sentJourney, isNotNull);
+    expect(find.text('Um mês com aporte.'), findsOneWidget);
+  });
+
+  testWidgets('só a aba Carta lê e pede', (tester) async {
+    await open(tester, tab: InsightTab.achados);
+    expect(api.calls, isEmpty);
+    router.go(InsightTab.carta.path);
+    await tester.pumpAndSettle();
+    expect(count('writeLetter'), 1);
+    router.go(InsightTab.achados.path);
+    await tester.pumpAndSettle();
+    router.go(InsightTab.carta.path);
+    await tester.pumpAndSettle();
+    expect(count('writeLetter'), 1);
+    expect(count('loadLetters'), 1);
+  });
+
+  testWidgets('poucas chamadas restantes aparecem', (tester) async {
+    api.budget = const AiBudget(used: 10, limit: 12);
+    await open(tester);
+    expect(find.textContaining('Restam 2 leituras'), findsOneWidget);
+  });
+
+  testWidgets('a troca de conta tira a carta da tela', (tester) async {
+    await open(tester);
+    api
+      ..letters = const []
+      ..newLetter = null;
+    portfolio.set(wallet(owner: 'outro'));
+    await tester.pumpAndSettle();
+    expect(find.text('ITSA4 chegou a 31% da carteira.'), findsNothing);
+    expect(find.text('Semana de 21/12/2026'), findsNothing);
+    expect(find.text(LetterCopy.nothingNew), findsOneWidget);
+  });
+
+  testWidgets('sem a releitura, "Escrever agora" lê as cartas e pede', (
+    tester,
+  ) async {
+    // No teto, a carta não sai. No dia seguinte a releitura falha.
+    api.budget = const AiBudget(used: 12, limit: 12);
+    await open(tester);
+    expect(count('writeLetter'), 0);
+    router.go(InsightTab.achados.path);
+    await tester.pumpAndSettle();
+    api
+      ..budget = const AiBudget(used: 0, limit: 12)
+      ..failure = InsightFailure(InsightRefusal.unavailable);
+    router.go(InsightTab.carta.path);
+    await tester.pumpAndSettle();
+    expect(find.text('Semana de 21/12/2026'), findsOneWidget);
+    expect(count('writeLetter'), 0);
+    api.failure = null;
+    await tester.tap(find.text(LetterCopy.write));
+    await tester.pumpAndSettle();
+    expect(count('writeLetter'), 1);
+    expect(find.text('Carta desta semana'), findsOneWidget);
+  });
+
+  testWidgets('sem a história inteira, nenhum pedido', (tester) async {
+    await open(tester, state: wallet(revision: null));
+    expect(count('writeLetter'), 0);
+    expect(find.text('Tentar de novo'), findsOneWidget);
+    expect(find.text('Semana de 21/12/2026'), findsOneWidget);
+  });
+}
+
+class _Findings extends InheritedNotifier<ValueNotifier<List<FindingView>?>> {
+  const _Findings({required super.notifier, required super.child});
+}

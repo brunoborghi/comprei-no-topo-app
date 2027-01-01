@@ -1,11 +1,199 @@
+import 'package:comprei_no_topo_app/app/journey_narration.dart';
+import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_digest.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/findings_view.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/letter_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
-/// A fonte da aba Carta. Nula enquanto não está ligada.
-const InsightSource<LetterView>? letterSource = null;
+/// O que a carta usa dos achados da carteira.
+final class LetterFindings {
+  const LetterFindings({required this.read, required this.digest});
+
+  /// Os achados de agora, na ordem de prioridade, observados no `build`. Nulo
+  /// enquanto não se sabe: a carta espera por eles.
+  final List<FindingView>? Function(BuildContext context) read;
+
+  /// O resumo que vai à IA.
+  final List<InsightDigestItem> Function(List<Insight> findings) digest;
+}
+
+/// Ponto único de ligação com a aba Achados. Até ela estar ligada, não há achado,
+/// e a carta sai só com a Travessia.
+const letterFindings = LetterFindings(read: _noFindings, digest: _noDigest);
+
+List<FindingView>? _noFindings(BuildContext _) => const [];
+List<InsightDigestItem> _noDigest(List<Insight> _) => const [];
+
+/// A fonte da aba Carta.
+InsightTabState<LetterView> letterSource(BuildContext context) {
+  final findings = LetterHost.findingsOf(context);
+  void retry() => _retry(context);
+  bool pending() => context.select((PortfolioFeed feed) => feed.state.pending);
+  return switch (context.select((LetterCubit cubit) => cubit.state)) {
+    LetterLoading() => const InsightTabLoading(),
+    LetterPartial() => InsightTabPartial(onRetry: retry, retrying: pending()),
+    LetterFailure(:final retrying) => InsightTabFailure(
+      onRetry: retry,
+      retrying: retrying || pending(),
+    ),
+    final LetterReady ready => InsightTabReady(
+      LetterView(
+        current: ready.current,
+        archive: ready.archive,
+        findings: {for (final finding in findings) finding.insight.id: finding},
+        ai: ready.ai,
+        nothingNew: ready.nothingNew,
+      ),
+      onRetry: ready.stale ? retry : null,
+      retrying: ready.stale && (ready.retrying || pending()),
+    ),
+  };
+}
 
 /// O dono do que a aba lê, acima da página.
-Widget letterHost(Widget child) => child;
+Widget letterHost(Widget child) => LetterHost(child: child);
 
-void writeLetter(BuildContext context) {}
+/// Sem a carteira inteira não há resumo a enviar, e sem as cartas não se sabe se a
+/// da semana já existe: nesses casos o toque lê de novo.
+void writeLetter(BuildContext context) =>
+    switch (context.read<LetterCubit>().state) {
+      LetterReady(stale: true) => _retry(context),
+      _ => context.read<LetterCubit>().write(),
+    };
+
+void _retry(BuildContext context) {
+  final view = context.read<PortfolioFeed>().state;
+  if (view.unavailable || view.snapshot.revision == null) {
+    context.read<PortfolioRefresh>().retry(view);
+  }
+  context.read<LetterCubit>().reload();
+}
+
+/// Cria, alimenta e encerra o [LetterCubit]. As cartas só são lidas, e a da
+/// semana só é pedida, com a aba Carta à vista. Sem timer.
+class LetterHost extends StatefulWidget {
+  const LetterHost({
+    super.key,
+    required this.child,
+    this.create = _create,
+    this.findings = letterFindings,
+  });
+
+  final Widget child;
+  final LetterCubit Function() create;
+  final LetterFindings findings;
+
+  static LetterCubit _create() => LetterCubit(
+    load: ScreenFactory.loadLetters(),
+    write: ScreenFactory.writeLetter(),
+    budget: ScreenFactory.loadAiBudget(),
+  );
+
+  /// Os achados que ainda existem, para o cartão de cada item.
+  static List<FindingView> findingsOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LetterFindings>()?.findings ??
+      const [];
+
+  @override
+  State<LetterHost> createState() => _LetterHostState();
+}
+
+class _LetterHostState extends VisibleScreenState<LetterHost> {
+  late final _cubit = widget.create();
+  List<FindingView>? _findings;
+  bool _aiEnabled = true, _playful = false, _open = false;
+
+  @override
+  void didChangeDependencies() {
+    final tab = GoRouterState.of(context).uri.queryParameters['tab'];
+    _open = InsightTab.parse(tab) == InsightTab.carta;
+    _findings = widget.findings.read(context);
+    _aiEnabled = context.settings.aiEnabled;
+    _playful = context.watch<A11yCubit?>()?.state.playfulTone ?? false;
+    _show(context.read<PortfolioFeed>().state);
+    super.didChangeDependencies();
+    _cubit.setVisible(screenVisible && _open);
+  }
+
+  @override
+  void visibilityChanged() => _cubit.setVisible(screenVisible && _open);
+
+  void _show(PortfolioView view) {
+    final findings = _findings;
+    final digest = widget.findings.digest([
+      for (final finding in findings ?? const <FindingView>[]) finding.insight,
+    ]);
+    _cubit.show((
+      ownerId: view.ownerId,
+      authenticated: view.isAuthenticated,
+      aiEnabled: _aiEnabled,
+      basis: _basis(view, findings != null),
+      findings: digest,
+      playful: _playful,
+      journey: () => _journey(digest),
+    ));
+  }
+
+  static LetterBasis _basis(PortfolioView view, bool findingsKnown) =>
+      view.summary != null && view.snapshot.revision != null
+      ? findingsKnown
+            ? LetterBasis.ready
+            : LetterBasis.waiting
+      : view.pending
+      ? LetterBasis.waiting
+      : view.unavailable
+      ? LetterBasis.failed
+      : LetterBasis.partial;
+
+  /// O que a Travessia já tem em memória. Um marco só leva o código de um ativo
+  /// que o pedido já cita.
+  JourneyDigest? _journey(List<InsightDigestItem> digest) => mounted
+      ? context.read<JourneyNarration?>()?.begin([
+          for (final item in digest) ...[item.subject, ?item.otherSubject],
+        ], playful: _playful).digest
+      : null;
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocListener<PortfolioFeed, PortfolioView>(
+        listenWhen: (before, after) =>
+            journeyFields(before) != journeyFields(after),
+        listener: (_, view) => _show(view),
+        child: BlocProvider.value(
+          value: _cubit,
+          child: _LetterFindings(
+            findings: _findings ?? const [],
+            child: widget.child,
+          ),
+        ),
+      );
+}
+
+class _LetterFindings extends InheritedWidget {
+  const _LetterFindings({required this.findings, required super.child});
+
+  final List<FindingView> findings;
+
+  @override
+  bool updateShouldNotify(_LetterFindings old) =>
+      !identical(findings, old.findings);
+}
