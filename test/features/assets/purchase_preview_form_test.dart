@@ -84,6 +84,8 @@ Widget? _noPreview(
   required AssetClass assetClass,
   required double quantity,
   required double priceBrl,
+  required double price,
+  required CurrencyCode currency,
 }) => null;
 
 void main() {
@@ -333,6 +335,33 @@ void main() {
     await tester.pump();
     expect(inPanel('0% → 4,8%'), findsNWidgets(2));
     expect(inPanel(CntFormat.brl(1000)), findsOneWidget);
+  });
+
+  testWidgets('em dólar, compara o preço da nota com a máxima em dólar', (
+    tester,
+  ) async {
+    for (final currency in ['USD', 'BRL']) {
+      market.asked.clear();
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, ticker: 'AAPL', assetClass: AssetClass.stocksEua);
+      await fill(tester, '2', '200');
+      await tester.enterText(field('Total da operação'), '2000');
+      await tester.pump();
+      market.asked.single.answer.complete(
+        _profile('AAPL', 250, currency: currency),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(panel, findsOneWidget);
+      expect(
+        inPanel('20% abaixo'),
+        currency == 'USD' ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.textContaining('52 semanas'),
+        currency == 'USD' ? findsOneWidget : findsNothing,
+      );
+    }
   });
 
   testWidgets('carteira não lida não vira 0%', (tester) async {

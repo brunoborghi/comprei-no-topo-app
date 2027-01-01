@@ -34,14 +34,16 @@ Widget? _purchasePreview(
   required AssetClass assetClass,
   required double quantity,
   required double priceBrl,
+  required double price,
+  required CurrencyCode currency,
 }) => PurchasePreviewService.covers(assetClass)
     ? _PurchasePreviewHost((
         ticker: ticker,
         assetClass: assetClass,
         quantity: quantity,
         priceBrl: priceBrl,
-        price: priceBrl,
-        currency: CurrencyCode.brl,
+        price: price,
+        currency: currency,
       ))
     : null;
 

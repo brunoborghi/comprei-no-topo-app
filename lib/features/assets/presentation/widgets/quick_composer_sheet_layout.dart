@@ -456,6 +456,8 @@ extension _Layout on _QuickComposerSheetState {
             assetClass: order.assetClass,
             quantity: order.quantity ?? 0,
             priceBrl: _unitPriceBrl(order),
+            price: order.price ?? 0,
+            currency: order.currency,
           ) ??
           const SizedBox.shrink();
     },
