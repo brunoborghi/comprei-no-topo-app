@@ -3,6 +3,33 @@ part of 'app_shell.dart';
 String _alertLabel(int count) =>
     count == 1 ? '1 alerta de preço' : '$count alertas de preço';
 
+/// O ponto de um item do menu: por que ele está aceso e em que tom.
+typedef _Mark = ({String label, CntCountTone tone});
+
+abstract final class _MenuMark {
+  /// Novidade não é erro: o tom é o da marca.
+  static const findings = (label: _findings, tone: CntCountTone.brand);
+  static const _findings = 'há achados novos';
+
+  /// Nulo sem alerta.
+  static _Mark? alerts(int count) =>
+      count <= 0 ? null : (label: _alertLabel(count), tone: CntCountTone.alert);
+
+  /// A aba "Mais" tem um ponto só. O nome diz tudo que há dentro, e o alerta de
+  /// preço decide o tom.
+  static _Mark? more({required int alerts, required bool findings}) =>
+      alerts <= 0 && !findings
+      ? null
+      : (
+          label: [
+            if (alerts > 0)
+              '${_alertLabel(alerts)} em ${AppDestination.explorar.label}',
+            if (findings) '$_findings na ${AppDestination.bussola.label}',
+          ].join(', '),
+          tone: alerts > 0 ? CntCountTone.alert : CntCountTone.brand,
+        );
+}
+
 /// Uma seção na barra lateral. O desenho tem 40 px de altura e o alvo, 44.
 class _SidebarNavItem extends StatelessWidget {
   const _SidebarNavItem({
@@ -12,7 +39,7 @@ class _SidebarNavItem extends StatelessWidget {
     required this.rail,
     required this.labels,
     required this.closed,
-    required this.alerts,
+    required this.mark,
     required this.onTap,
   });
 
@@ -25,7 +52,7 @@ class _SidebarNavItem extends StatelessWidget {
 
   /// De 0, aberta, a 1, recolhida: leva o ícone ao meio da barra.
   final double closed;
-  final int alerts;
+  final _Mark? mark;
   final VoidCallback onTap;
 
   @override
@@ -33,9 +60,10 @@ class _SidebarNavItem extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final name = alerts > 0
-        ? '${destination.label}, ${_alertLabel(alerts)}'
-        : destination.label;
+    final mark = this.mark;
+    final name = mark == null
+        ? destination.label
+        : '${destination.label}, ${mark.label}';
 
     // Recolhida, o ícone fica no meio. No caminho, anda da margem até lá.
     final still = closed == 1;
@@ -80,7 +108,7 @@ class _SidebarNavItem extends StatelessWidget {
                 icon: destination.icon,
                 size: CntSize.iconMd,
                 color: active ? c.chromeActiveBar : ink,
-                showDot: rail && alerts > 0,
+                dot: rail ? mark?.tone : null,
               ),
               if (!rail)
                 Expanded(
@@ -100,7 +128,7 @@ class _SidebarNavItem extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (!rail && alerts > 0) const CntCount.dot(),
+              if (!rail && mark != null) CntCount.dot(tone: mark.tone),
             ],
           ),
         ),
@@ -135,7 +163,7 @@ class _MobileBarTab extends StatelessWidget {
     required this.active,
     required this.height,
     required this.onTap,
-    this.alertCount = 0,
+    this.mark,
   });
 
   /// Onde a barra apoia o traço.
@@ -145,7 +173,7 @@ class _MobileBarTab extends StatelessWidget {
   final bool active;
   final double height;
   final VoidCallback onTap;
-  final int alertCount;
+  final _Mark? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +195,7 @@ class _MobileBarTab extends StatelessWidget {
               icon: icon,
               size: _MobileMark.icon,
               color: ink,
-              showDot: alertCount > 0,
+              dot: mark?.tone,
             ),
             const SizedBox(height: CntSpace.x1),
             Padding(
@@ -175,9 +203,7 @@ class _MobileBarTab extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Semantics(
-                  hint: alertCount > 0
-                      ? '${_alertLabel(alertCount)} em Explorar ativos'
-                      : null,
+                  hint: mark?.label,
                   child: Text(
                     label,
                     maxLines: 1,
@@ -226,24 +252,26 @@ class _MenuIcon extends StatelessWidget {
     required this.icon,
     required this.size,
     required this.color,
-    required this.showDot,
+    this.dot,
   });
 
   final IconData icon;
   final double size;
   final Color color;
-  final bool showDot;
+
+  /// O tom do ponto. Nulo, não há um.
+  final CntCountTone? dot;
 
   @override
   Widget build(BuildContext context) => Stack(
     clipBehavior: Clip.none,
     children: [
       Icon(icon, size: size, color: color),
-      if (showDot)
-        const Positioned(
+      if (dot case final tone?)
+        Positioned(
           top: -CntSpace.x0_5,
           right: -CntSpace.x1,
-          child: CntCount.dot(),
+          child: CntCount.dot(tone: tone),
         ),
     ],
   );

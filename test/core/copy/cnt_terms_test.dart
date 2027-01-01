@@ -140,6 +140,7 @@ void main() {
         .label;
     expect(find('Mercado ao Vivo'), 'Mercado');
     expect(find('HHI'), 'Risco e metas');
+    expect(find('achados'), 'Bússola');
     expect(find('YoC'), 'Proventos');
     expect(find('Simulador FIRE'), 'Independência financeira');
   });

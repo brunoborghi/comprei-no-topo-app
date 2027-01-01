@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/insights/asset.dart';
 import 'package:comprei_no_topo_app/app/position_chart.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/core/contracts/screen_reload.dart';
@@ -16,6 +17,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_cur
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_insights.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +42,7 @@ class AppPortfolioScope extends MultiProvider {
            ),
            Provider<AssetAnalysisBuilder>.value(value: AiAssetAnalysisCard.new),
            Provider<PositionChartBuilder>.value(value: positionChart),
+           Provider<AssetInsightBuilders>.value(value: assetInsights),
            InheritedProvider<PortfolioFeed>.value(
              value: PortfolioFeed(value),
              startListening: (element, feed) {

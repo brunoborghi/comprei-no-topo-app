@@ -181,7 +181,7 @@ final surfaceStories = <CatalogStory>[
                   onTap: storyNoop,
                 ),
               const CntLinkCard(
-                icon: LucideIcons.compass,
+                icon: LucideIcons.telescope,
                 title: 'Explorar ativos',
                 subtitle: 'A seção aberta',
                 flat: true,

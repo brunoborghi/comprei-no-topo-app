@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/insights.dart';
+import 'package:comprei_no_topo_app/app/insights/findings.dart';
 import 'package:comprei_no_topo_app/app/notices.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/bloc/notices_bloc.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/widgets/push_card.dart';
 import 'package:comprei_no_topo_app/app/router/destination_gate.dart';
@@ -137,6 +140,7 @@ final class AppRouter {
               quotesLoading:
                   portfolioState.status == PortfolioLoadStatus.refreshing,
               triggeredAlertsCount: triggeredAlertsCount,
+              hasNewFindings: hasNewFindings(context),
               unreadNotices: unreadNotices ?? 0,
               onOpenNotices: unreadNotices == null
                   ? null
@@ -171,6 +175,17 @@ final class AppRouter {
                   builder: (context, state) => AppNoticesLink(
                     open: state.uri.queryParameters['painel'] == 'avisos',
                     child: const AppPortfolioOverview(),
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.bussola.path,
+                  name: AppDestination.bussola.id,
+                  builder: (context, state) => AppCompassPage(
+                    tab: InsightTab.parse(state.uri.queryParameters['tab']),
                   ),
                 ),
               ],

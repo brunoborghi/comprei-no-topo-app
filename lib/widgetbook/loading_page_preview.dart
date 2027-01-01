@@ -1,5 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/widgets/insight_skeleton.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_skeleton.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -35,6 +37,9 @@ class LoadingPagePreview extends StatelessWidget {
       body: switch (destination) {
         AppDestination.visaoGeral => section(
           const ExecutiveKpiStrip(summary: null, assetCount: 0),
+        ),
+        AppDestination.bussola => section(
+          const InsightSkeleton(InsightTab.achados),
         ),
         AppDestination.ativos => section(const AssetPositionRow(byClass: true)),
         AppDestination.extrato || AppDestination.proventos => section(

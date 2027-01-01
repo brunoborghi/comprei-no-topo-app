@@ -6,6 +6,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_achados.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_carta.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_e_se.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_espelho.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_perguntas.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
@@ -15,7 +20,9 @@ import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/proventos_extrato.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_tese.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/registro.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/registro_antes.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/travessia.dart';
@@ -100,6 +107,16 @@ const _areas = <int, List<ScreenStory>>{
   13: travessiaScreens,
   14: entradaScreens,
   15: molduraScreens,
+  // A Bússola veio depois, em `jornada-de-ia`.
+  16: [
+    ...bussolaAchadosScreens,
+    ...bussolaCartaScreens,
+    ...bussolaPerguntasScreens,
+    ...bussolaEspelhoScreens,
+    ...bussolaESeScreens,
+    ...raioXTeseScreens,
+    ...registroAntesScreens,
+  ],
 };
 
 Future<void> showCume(
