@@ -10,6 +10,8 @@ class _Plan {
     required this.beside,
     required this.columns,
     required this.gap,
+    required this.rowGap,
+    required this.sideWidth,
     required this.scale,
   });
 
@@ -17,7 +19,10 @@ class _Plan {
   final bool openSide;
   final int? beside;
   final int columns;
-  final double gap, scale;
+  final double gap, rowGap, scale;
+
+  /// Nula, a do andaime.
+  final double? sideWidth;
 
   bool get hasSide => side.isNotEmpty || openSide;
 
@@ -30,6 +35,8 @@ class _Plan {
       other.beside == beside &&
       other.columns == columns &&
       other.gap == gap &&
+      other.rowGap == rowGap &&
+      other.sideWidth == sideWidth &&
       other.scale == scale;
 
   @override
@@ -40,6 +47,8 @@ class _Plan {
     beside,
     columns,
     gap,
+    rowGap,
+    sideWidth,
     scale,
   );
 }
@@ -253,7 +262,8 @@ class _RenderBoard extends RenderBox
 
   @override
   void performLayout() {
-    final width = constraints.maxWidth, gap = _plan.gap;
+    final width = constraints.maxWidth;
+    final _Plan(:gap, :rowGap) = _plan;
     final byId = _byId;
 
     double stack(
@@ -264,7 +274,7 @@ class _RenderBoard extends RenderBox
     ) {
       var y = top;
       for (final row in rows) {
-        if (y > top) y += gap;
+        if (y > top) y += rowGap;
         y += _layoutRow(row, byId, Offset(left, y), width);
       }
       return y;
@@ -284,7 +294,7 @@ class _RenderBoard extends RenderBox
     sideArea = null;
     _mainWidth = width;
     if (_plan.hasSide) {
-      final side = CntPageScaffold.asideFor(width);
+      final side = _plan.sideWidth ?? CntPageScaffold.asideFor(width);
       final beside = _plan.beside ?? _plan.main.length;
       _mainWidth = width - side - gap;
       rest = _plan.main.skip(beside).toList();
@@ -307,7 +317,7 @@ class _RenderBoard extends RenderBox
       sideArea = Rect.fromLTRB(_mainWidth + gap / 2, 0, width, y);
     }
     if (rest.isNotEmpty) {
-      y = stack(pack(rest, width), 0, y > 0 ? y + gap : 0, width);
+      y = stack(pack(rest, width), 0, y > 0 ? y + rowGap : 0, width);
     }
     size = constraints.constrain(Size(width, y));
   }
@@ -324,7 +334,12 @@ class _RenderBoard extends RenderBox
       for (final cell in row)
         row.length == 1
             ? width
-            : columnWidth(cell.columns, width: width, gap: gap),
+            : cellWidth(
+                cell.columns,
+                width: width,
+                gap: gap,
+                peers: row.length,
+              ),
     ];
     // Só o bloco que mudou é medido de novo. Os outros mantêm a medida, e uma
     // mudança num deles não repinta a linha de outro.
