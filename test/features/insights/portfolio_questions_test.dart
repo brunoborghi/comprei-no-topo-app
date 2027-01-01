@@ -109,6 +109,46 @@ void main() {
       expect(answer.unpriced, 0);
     });
 
+    test('em carteira de renda fixa, o maior setor é um setor de verdade', () {
+      Concentration of(List<ExposureSlice> sectors) => solve<Concentration>(
+        id,
+        questionInput(
+          questionSnapshot(
+            assets: [
+              questionAsset('CDB1', AssetClass.rendaFixa, 700),
+              questionAsset('HGLG11', AssetClass.fiis, 180),
+              questionAsset('PETR4', AssetClass.acoesBr, 120),
+            ],
+          ),
+          sectors: sectors,
+        ),
+      );
+      const groups = [
+        ExposureSlice('Renda Fixa', 70),
+        ExposureSlice('FIIs', 18),
+        ExposureSlice('Caixa', 13),
+        ExposureSlice('Sem classificação', 12.5),
+      ];
+
+      final answer = of(const [...groups, ExposureSlice('Petróleo', 12)]);
+      expect(answer.byClass.first, (name: 'Renda Fixa', pct: 70.0));
+      expect(answer.sector, (name: 'Petróleo', pct: 12.0));
+      // O que vai à explicação é o setor filtrado, com o peso dele.
+      final payload = questionFactsPayload(id, answer.facts);
+      expect(payload['sectorPct'], 12);
+      expect(
+        answer.facts.singleWhere((fact) => fact.id == 'sectorPct').subject,
+        'Petróleo',
+      );
+
+      final none = of(groups);
+      expect(none.sector, isNull);
+      expect(
+        questionFactsPayload(id, none.facts),
+        isNot(contains('sectorPct')),
+      );
+    });
+
     test('sem setor, responde sem ele; posição sem preço é contada', () {
       final answer = solve<Concentration>(
         id,
