@@ -1,12 +1,18 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/fund_valuation.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+final _now = DateTime.utc(2027, 1, 1, 12);
+
+const _origin = YieldOrigin(source: 'brapi');
+
 TickerFundamentals _reading({
   double? vacancy,
   double? dividendYield,
-  String? vacancySource,
-  String? yieldSource,
+  Set<FundamentalKey> withheld = const {},
+  FinancialVacancy? financial,
+  YieldOrigin? yieldOrigin,
 }) => TickerFundamentals(
   ticker: 'CNTF11',
   assetClass: 'FIIs',
@@ -18,17 +24,21 @@ TickerFundamentals _reading({
     FundamentalKey.dividendYieldPct: ?dividendYield,
   },
   origins: {
-    if (vacancySource != null)
-      FundamentalKey.vacancyPct: IndicatorOrigin(
-        source: vacancySource,
-        agreement: IndicatorAgreement.single,
-      ),
-    if (yieldSource != null)
-      FundamentalKey.dividendYieldPct: IndicatorOrigin(
-        source: yieldSource,
+    for (final key in withheld)
+      key: const IndicatorOrigin(
+        source: IndicatorOrigin.withheld,
         agreement: IndicatorAgreement.single,
       ),
   },
+  financialVacancy: financial,
+  yieldOrigin: yieldOrigin,
+);
+
+FinancialVacancy _financial(DateTime until) => FinancialVacancy(
+  valuePct: 1.1,
+  referenceMonth: DateTime(2026, 11),
+  validUntil: until,
+  source: 'manager_report',
 );
 
 FiiInsight _fund({double? vacancy = 10.1, double? dividendYield = 9.9}) =>
@@ -51,92 +61,99 @@ void main() {
     TickerFundamentals? reading,
     FiiInsight? fund, [
     double? profileYield,
+    YieldOrigin? profileOrigin,
   ]) => FundValuation.of(
     reading: reading,
     fund: fund,
     profileYieldPct: profileYield,
+    profileYieldOrigin: profileOrigin,
+    now: _now,
   );
 
-  group('vacância', () {
-    test('a do gestor é a financeira, e não troca de número', () {
-      final value = of(
-        _reading(vacancy: 1.1, vacancySource: 'CVM+B3'),
-        _fund(),
-      );
-      expect(
-        (value.vacancyPct, value.vacancyKind),
-        (1.1, VacancyKind.financial),
-      );
-      expect(value.vacancyFromFund, isFalse);
-    });
-
-    test('a física é a mesma da seção', () {
-      final value = of(_reading(vacancy: 9.8, vacancySource: 'brapi'), _fund());
-      expect(
-        (value.vacancyPct, value.vacancyKind),
-        (10.1, VacancyKind.physical),
-      );
-      expect(value.vacancyFromFund, isTrue);
-    });
-
-    test('sem a seção, a da leitura diz qual é', () {
-      final physical = _reading(vacancy: 9.8, vacancySource: 'brapi');
-      expect(of(physical, null).vacancyPct, 9.8);
-      expect(of(physical, null).vacancyKind, VacancyKind.physical);
-      expect(
-        of(_reading(vacancy: 9.8), null).vacancyKind,
-        VacancyKind.unspecified,
-      );
+  group('vacância física', () {
+    test('a da leitura vem antes da seção, e zero é valor', () {
+      for (final number in [9.8, 0.0]) {
+        final value = of(_reading(vacancy: number), _fund());
+        expect((value.vacancyPct, value.vacancyFromFund), (number, false));
+      }
     });
 
     test('retida ou ausente na leitura, vale a da seção', () {
       for (final reading in [
         null,
         _reading(),
-        _reading(vacancySource: IndicatorOrigin.withheld),
+        _reading(vacancy: 9.8, withheld: {FundamentalKey.vacancyPct}),
       ]) {
         final value = of(reading, _fund());
-        expect(
-          (value.vacancyPct, value.vacancyKind),
-          (10.1, VacancyKind.physical),
-        );
+        expect((value.vacancyPct, value.vacancyFromFund), (10.1, true));
       }
     });
 
     test('retida e sem a seção, não sai número nenhum', () {
       final kept = _reading(
-        vacancy: 1.1,
-        vacancySource: IndicatorOrigin.withheld,
+        vacancy: 9.8,
+        withheld: {FundamentalKey.vacancyPct},
       );
-      expect(of(kept, null).vacancyPct, isNull);
-      expect(of(kept, _fund(vacancy: null)).vacancyPct, isNull);
+      for (final fund in [null, _fund(vacancy: null)]) {
+        final value = of(kept, fund);
+        expect((value.vacancyPct, value.vacancyFromFund), (null, false));
+      }
+    });
+  });
+
+  group('vacância financeira', () {
+    test('vale até o último dia, sem trocar a física', () {
+      final declared = _financial(DateTime(2027));
+      final value = of(_reading(vacancy: 10.1, financial: declared), null);
+      expect(value.financialVacancy, declared);
+      expect(value.vacancyPct, 10.1);
     });
 
-    test('zero é valor', () {
-      final value = of(_reading(vacancy: 0, vacancySource: 'CVM+B3'), _fund());
-      expect((value.vacancyPct, value.vacancyKind), (0, VacancyKind.financial));
+    test('vencida, some', () {
+      final old = _financial(DateTime(2026, 12, 31));
+      expect(of(_reading(financial: old), _fund()).financialVacancy, isNull);
+    });
+
+    test('não ocupa o lugar da física que falta', () {
+      final declared = _financial(DateTime(2027, 2, 28));
+      final value = of(_reading(financial: declared), null);
+      expect(value.vacancyPct, isNull);
+      expect(value.financialVacancy, declared);
     });
   });
 
   group('DY', () {
     test('o da leitura vem antes do da seção', () {
-      final value = of(_reading(dividendYield: 9.4), _fund(), 8);
+      final value = of(_reading(dividendYield: 9.4), _fund(), 8, _origin);
       expect((value.dividendYieldPct, value.yieldFromFund), (9.4, false));
+      expect(value.yieldOrigin, isNull);
+    });
+
+    test('completado pela API, leva a origem dela', () {
+      final reading = _reading(dividendYield: 9.9, yieldOrigin: _origin);
+      final value = of(reading, _fund());
+      expect((value.yieldFromFund, value.yieldOrigin), (false, _origin));
     });
 
     test('ausente na leitura, vale o da seção, e não o do perfil', () {
-      final value = of(_reading(), _fund(), 8);
+      final value = of(_reading(), _fund(), 8, _origin);
       expect((value.dividendYieldPct, value.yieldFromFund), (9.9, true));
+      expect(value.yieldOrigin, isNull);
     });
 
-    test('sem leitura, o do perfil e depois o da seção', () {
-      expect(of(null, _fund(), 8).dividendYieldPct, 8);
+    test('sem leitura, o do perfil, com a origem, e depois o da seção', () {
+      final profile = of(null, _fund(), 8, _origin);
+      expect((profile.dividendYieldPct, profile.yieldOrigin), (8, _origin));
       expect(of(null, _fund()).dividendYieldPct, 9.9);
     });
 
     test('retido continua retido', () {
-      final kept = _reading(yieldSource: IndicatorOrigin.withheld);
-      expect(of(kept, _fund(), 8).dividendYieldPct, isNull);
+      final kept = _reading(
+        withheld: {FundamentalKey.dividendYieldPct},
+        yieldOrigin: _origin,
+      );
+      final value = of(kept, _fund(), 8);
+      expect((value.dividendYieldPct, value.yieldOrigin), (null, null));
     });
 
     test('sem fonte nenhuma, falta', () {

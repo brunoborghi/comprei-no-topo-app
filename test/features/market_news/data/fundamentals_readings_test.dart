@@ -1,7 +1,9 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_intelligence_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
@@ -113,9 +115,21 @@ Map<String, Object?> _ticker() => {
   'stale': true,
   'fundamentals': {'pl': 7.5, 'roePct': 0, 'evEbitda': null, 'lpa': 1.4},
   'checks': {
-    'pl': {'selected': 'brapi', 'status': 'divergent', 'values': <String, Object?>{}},
-    'evEbitda': {'selected': 'withheld', 'status': 'single', 'values': <String, Object?>{}},
-    'roePct': {'selected': 'brapi', 'status': 'novo', 'values': <String, Object?>{}},
+    'pl': {
+      'selected': 'brapi',
+      'status': 'divergent',
+      'values': <String, Object?>{},
+    },
+    'evEbitda': {
+      'selected': 'withheld',
+      'status': 'single',
+      'values': <String, Object?>{},
+    },
+    'roePct': {
+      'selected': 'brapi',
+      'status': 'novo',
+      'values': <String, Object?>{},
+    },
   },
 };
 
@@ -298,6 +312,162 @@ void main() {
     );
     expect(data.origins, isNot(contains(FundamentalKey.pvp)));
     expect(data.stale, isTrue);
+  });
+
+  group('FII: vacância financeira, origem do DY e falta da BRAPI', () {
+    const vacancy = {
+      'valuePct': 1.1,
+      'referenceMonth': '2026-11',
+      'validUntil': '2027-02-28',
+      'source': 'manager_report',
+      'document': 'https://example.com/relatorio.pdf',
+    };
+    Future<TickerFundamentals> read(Map<String, Object?> extra) async {
+      // A fonte guarda a resposta: cada leitura usa uma nova.
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.com'))
+        ..httpClientAdapter = (JsonAdapter()..body = {..._ticker(), ...extra});
+      return ready(
+        await LoadTickerFundamentals(
+          MarketIntelligenceRepositoryImpl(MarketRemoteDataSourceImpl(dio)),
+        )('CNTA3'),
+      );
+    }
+
+    test('presentes', () async {
+      final data = await read({
+        'financialVacancy': vacancy,
+        'dividendYieldOrigin': {
+          'source': 'brapi',
+          'referenceDate': '2026-12-30',
+          'collectedAt': '2026-12-31T12:00:00+00:00',
+        },
+      });
+      expect(
+        data.financialVacancy,
+        FinancialVacancy(
+          valuePct: 1.1,
+          referenceMonth: DateTime(2026, 11),
+          validUntil: DateTime(2027, 2, 28),
+          source: 'manager_report',
+          document: 'https://example.com/relatorio.pdf',
+        ),
+      );
+      expect(data.financialVacancy!.fromManager, isTrue);
+      expect(
+        data.yieldOrigin,
+        YieldOrigin(
+          source: 'brapi',
+          referenceDate: DateTime(2026, 12, 30),
+          collectedAt: DateTime.utc(2026, 12, 31, 12),
+        ),
+      );
+    });
+
+    test('ausentes ou nulos', () async {
+      for (final extra in <Map<String, Object?>>[
+        {},
+        {
+          'financialVacancy': null,
+          'dividendYieldOrigin': null,
+          'unavailable': null,
+        },
+      ]) {
+        final data = await read(extra);
+        expect(data.financialVacancy, isNull);
+        expect(data.yieldOrigin, isNull);
+        expect(data.providerGap, isNull);
+      }
+    });
+
+    test('vacância sem número, mês ou validade não entra', () async {
+      for (final broken in <Map<String, Object?>>[
+        {...vacancy}..remove('valuePct'),
+        {...vacancy}..remove('referenceMonth'),
+        {...vacancy}..remove('validUntil'),
+        {...vacancy, 'valuePct': 101},
+        {...vacancy, 'valuePct': -1},
+        {...vacancy, 'referenceMonth': '2026-13'},
+        {...vacancy, 'validUntil': 'fevereiro'},
+      ]) {
+        final data = await read({'financialVacancy': broken});
+        expect(data.financialVacancy, isNull, reason: '$broken');
+      }
+    });
+
+    test(
+      'vacância sem documento ou com link impróprio fica sem link',
+      () async {
+        for (final document in [
+          null,
+          '',
+          'relatorio.pdf',
+          'javascript:alert(1)',
+        ]) {
+          final data = await read({
+            'financialVacancy': {
+              ...vacancy,
+              'document': document,
+              'valuePct': 0,
+            },
+          });
+          expect(data.financialVacancy!.valuePct, 0);
+          expect(data.financialVacancy!.document, isNull, reason: '$document');
+        }
+      },
+    );
+
+    test('vale até o último dia da validade, em São Paulo', () async {
+      final data = await read({'financialVacancy': vacancy});
+      bool valid(DateTime now) => data.financialVacancy!.validAt(now);
+      expect(valid(DateTime.utc(2026, 12, 31)), isTrue);
+      // 28/02, 23h59 em São Paulo.
+      expect(valid(DateTime.utc(2027, 3, 1, 2, 59)), isTrue);
+      expect(valid(DateTime.utc(2027, 3, 1, 3)), isFalse);
+    });
+
+    test('origem do DY sem data de referência vale; sem fonte, não', () async {
+      final partial = await read({
+        'dividendYieldOrigin': {'source': 'brapi', 'referenceDate': null},
+      });
+      expect(partial.yieldOrigin, const YieldOrigin(source: 'brapi'));
+      final broken = await read({
+        'dividendYieldOrigin': {'referenceDate': '2026-12-30'},
+      });
+      expect(broken.yieldOrigin, isNull);
+    });
+
+    test('o motivo da falta é o específico; código novo é ignorado', () async {
+      for (final (codes, gap) in [
+        (['brapi', 'brapi_not_collected'], ProviderGap.notCollected),
+        (['brapi', 'brapi_not_listed'], ProviderGap.notListed),
+        (['brapi_stale'], ProviderGap.stale),
+        (['brapi'], null),
+        (['outro_motivo'], null),
+        (<String>[], null),
+      ]) {
+        final data = await read({'unavailable': codes});
+        expect(data.providerGap, gap, reason: '$codes');
+      }
+    });
+
+    test('o perfil traz a mesma origem do DY', () {
+      DynamicAssetProfileEntity profile(Map<String, Object?> extra) =>
+          DynamicAssetProfileModel.fromJson({
+            'ticker': 'CNTF11',
+            'dy12m': 9.9,
+            ...extra,
+          }).entity;
+      expect(profile({}).yieldOrigin, isNull);
+      expect(
+        profile({
+          'dividendYieldOrigin': {
+            'source': 'brapi',
+            'referenceDate': '2026-12-30',
+          },
+        }).yieldOrigin,
+        YieldOrigin(source: 'brapi', referenceDate: DateTime(2026, 12, 30)),
+      );
+    });
   });
 
   test('indicadores das posições não leem saldo da pessoa', () async {

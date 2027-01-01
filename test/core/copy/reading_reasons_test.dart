@@ -1,12 +1,13 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/reading_reasons.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('todo motivo da API tem texto, e o desconhecido não expõe o código', () {
     final texts = <String>{
-      for (final code in const [
+      for (final code in [
         'not_available',
         'not_applicable',
         'financial_institution',
@@ -21,10 +22,11 @@ void main() {
         'holdings_partial',
         'holdings_stale',
         'positions_unpriced',
+        for (final gap in ProviderGap.values) gap.code,
       ])
         readingReasonLabel(code),
     };
-    expect(texts, hasLength(14));
+    expect(texts, hasLength(17));
     expect(texts, isNot(contains(readingReasonLabel('codigo_novo'))));
     expect(readingReasonLabel('codigo_novo'), isNot(contains('codigo')));
   });

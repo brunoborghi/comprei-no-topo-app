@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:equatable/equatable.dart';
 
@@ -418,6 +419,62 @@ final class IndicatorOrigin extends Equatable {
   List<Object?> get props => [source, agreement];
 }
 
+/// A vacância que o gestor do fundo informa, pelo aluguel. A física é
+/// [FundamentalKey.vacancyPct].
+final class FinancialVacancy extends Equatable {
+  const FinancialVacancy({
+    required this.valuePct,
+    required this.referenceMonth,
+    required this.validUntil,
+    this.source,
+    this.document,
+  });
+
+  final double valuePct;
+  final DateTime referenceMonth;
+
+  /// O último dia em que ela vale, no horário de São Paulo.
+  final DateTime validUntil;
+  final String? source;
+
+  /// O endereço do relatório.
+  final String? document;
+
+  bool get fromManager => source == 'manager_report';
+
+  /// A API já não manda a vencida. A conferência cobre a resposta guardada.
+  bool validAt(DateTime now) {
+    final local = now.toUtc().subtract(const Duration(hours: 3));
+    return !DateTime(local.year, local.month, local.day).isAfter(validUntil);
+  }
+
+  @override
+  List<Object?> get props => [
+    valuePct,
+    referenceMonth,
+    validUntil,
+    source,
+    document,
+  ];
+}
+
+/// Por que a BRAPI não trouxe os indicadores de um ativo.
+enum ProviderGap {
+  /// Não há coleta do mercado.
+  notCollected('brapi_not_collected'),
+
+  /// A coleta não tem o ativo.
+  notListed('brapi_not_listed'),
+
+  /// A coleta tem mais de um dia.
+  stale('brapi_stale');
+
+  const ProviderGap(this.code);
+
+  /// O nome na API.
+  final String code;
+}
+
 /// Indicadores de um ativo, com a origem de cada um.
 final class TickerFundamentals extends Equatable {
   const TickerFundamentals({
@@ -429,6 +486,9 @@ final class TickerFundamentals extends Equatable {
     this.name,
     this.values = const {},
     this.origins = const {},
+    this.financialVacancy,
+    this.yieldOrigin,
+    this.providerGap,
   });
 
   final String ticker, assetClass, source;
@@ -441,6 +501,11 @@ final class TickerFundamentals extends Equatable {
 
   /// Vazia fora da B3: a API não confere esses indicadores.
   final Map<FundamentalKey, IndicatorOrigin> origins;
+  final FinancialVacancy? financialVacancy;
+
+  /// Só quando o DY veio da leitura do fundo.
+  final YieldOrigin? yieldOrigin;
+  final ProviderGap? providerGap;
 
   /// A conferência interna difere. O valor é o da API assim mesmo.
   bool divergent(FundamentalKey key) =>
@@ -460,6 +525,9 @@ final class TickerFundamentals extends Equatable {
     stale,
     values,
     origins,
+    financialVacancy,
+    yieldOrigin,
+    providerGap,
   ];
 }
 

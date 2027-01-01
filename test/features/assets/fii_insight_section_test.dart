@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/contracts/reading.dart';
@@ -319,6 +322,7 @@ void main() {
       WidgetTester tester,
       String ticker, {
       Future<Result<Reading<TickerFundamentals>>>? indicators,
+      CumeCase view = _wide,
     }) async {
       final checks = _Funds();
       when(() => checks.getTickerFundamentals(any(), read: any(named: 'read')))
@@ -351,7 +355,7 @@ void main() {
             ),
           ),
         ),
-        _wide,
+        view,
         height: 6000,
       );
       await tester.pump(const Duration(seconds: 2));
@@ -376,7 +380,9 @@ void main() {
 
     Future<Result<Reading<TickerFundamentals>>> reading(
       Map<FundamentalKey, double> values, [
-      Map<FundamentalKey, String> sources = const {},
+      FinancialVacancy? financial,
+      YieldOrigin? yieldOrigin,
+      ProviderGap? gap,
     ]) => Future.value(
       Success(
         ReadingReady(
@@ -387,13 +393,9 @@ void main() {
             collectedAt: DateTime(2026, 12, 31),
             stale: false,
             values: values,
-            origins: {
-              for (final MapEntry(:key, :value) in sources.entries)
-                key: IndicatorOrigin(
-                  source: value,
-                  agreement: IndicatorAgreement.single,
-                ),
-            },
+            financialVacancy: financial,
+            yieldOrigin: yieldOrigin,
+            providerGap: gap,
           ),
         ),
       ),
@@ -403,39 +405,142 @@ void main() {
       matching: find.text(text),
     );
 
-    testWidgets('vacância do gestor e da seção: cada uma diz qual é', (
-      tester,
-    ) async {
+    FinancialVacancy declared(DateTime until) => FinancialVacancy(
+      valuePct: 1.1,
+      referenceMonth: DateTime(2026, 11),
+      validUntil: until,
+      source: 'manager_report',
+      document: 'https://example.com/relatorio.pdf',
+    );
+    const both = {FundamentalKey.pvp: .96, FundamentalKey.vacancyPct: 2.5};
+
+    for (final view in <CumeCase>[
+      for (final width in [390.0, 1024.0, 1440.0])
+        for (final dark in [true, false])
+          (width: width, dark: dark, scale: 1, masked: dark),
+    ]) {
+      testWidgets('as duas vacâncias, cada uma com o nome · $view', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          raioxFund,
+          view: view,
+          indicators: reading(both, declared(DateTime(2999))),
+        );
+        // Em coluna estreita, o rótulo é o curto.
+        for (final (term, text) in [
+          (CntTerm.vacanciaFisica, '2,5%'),
+          (CntTerm.vacanciaFinanceira, '1,1%'),
+        ]) {
+          final metric = find.descendant(
+            of: find.byType(CntValuationStrip),
+            matching: find.byWidgetPredicate(
+              (w) => w is CntMetric && w.term == term,
+            ),
+          );
+          expect(
+            find.descendant(of: metric, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        expect(cost('Relatório do gestor · nov/2026'), findsOneWidget);
+        expect(find.text('Vacância'), findsNothing);
+      });
+    }
+
+    testWidgets('a ajuda da financeira abre o relatório', (tester) async {
       await open(
         tester,
         raioxFund,
-        indicators: reading(
-          const {FundamentalKey.pvp: .96, FundamentalKey.vacancyPct: 1.1},
-          const {FundamentalKey.vacancyPct: 'CVM+B3'},
-        ),
+        indicators: reading(both, declared(DateTime(2999))),
       );
-      expect(cost('Vacância financeira'), findsOneWidget);
-      expect(cost('1,1%'), findsOneWidget);
-      expect(cost('Relatório do gestor'), findsOneWidget);
-      expect(card(tester, 'Vacância física').subtitle, 'Referência: set/2026');
-      expect(find.text('Vacância'), findsNothing);
+      await tester.tap(cost('1,1%'));
+      await tester.pumpAndSettle();
+      expect(find.text('Relatório do gestor'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is CntKeyValue && w.label == 'Período',
+          ),
+          matching: find.text('nov/2026'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Abrir relatório'), findsOneWidget);
+      expect(find.text('Abrir documento da CVM'), findsNothing);
     });
 
-    testWidgets('mesma vacância: o topo repete a leitura da seção', (
+    testWidgets('vencida, a financeira não aparece', (tester) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(both, declared(DateTime(2020))),
+      );
+      expect(cost('Vacância física'), findsOneWidget);
+      expect(cost('Vacância financeira'), findsNothing);
+      expect(find.textContaining('Relatório do gestor'), findsNothing);
+    });
+
+    testWidgets('sem a física na leitura, vale a da seção, com a data', (
       tester,
     ) async {
       await open(
         tester,
         raioxFund,
-        indicators: reading(
-          const {FundamentalKey.pvp: .96, FundamentalKey.vacancyPct: 3.4},
-          const {FundamentalKey.vacancyPct: 'brapi'},
-        ),
+        indicators: reading(const {FundamentalKey.pvp: .96}),
       );
       expect(cost('Vacância física'), findsOneWidget);
       expect(cost('2,5%'), findsOneWidget);
       expect(cost('Referência: set/2026'), findsOneWidget);
-      expect(find.text('3,4%'), findsNothing);
+    });
+
+    testWidgets('DY completado pela API diz a fonte e a data', (tester) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(
+          const {FundamentalKey.pvp: .96, FundamentalKey.dividendYieldPct: 9.9},
+          null,
+          YieldOrigin(
+            source: 'brapi',
+            referenceDate: DateTime(2026, 12, 30),
+            collectedAt: DateTime(2026, 12, 31),
+          ),
+        ),
+      );
+      expect(cost('Referência: dez/2026'), findsOneWidget);
+      await tester.tap(cost('9,9%'));
+      await tester.pumpAndSettle();
+      for (final text in ['BRAPI', '30/12/2026', '31/12/2026']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+    });
+
+    testWidgets('a ajuda do que falta diz o motivo', (tester) async {
+      answer = () => const Err(NetworkFailure());
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(
+          const {FundamentalKey.pvp: .96},
+          null,
+          null,
+          ProviderGap.stale,
+        ),
+      );
+      final dy = find.descendant(
+        of: find.byType(CntValuationStrip),
+        matching: find.byWidgetPredicate(
+          (w) => w is CntMetric && w.term == CntTerm.rendimento12m,
+        ),
+      );
+      await tester.tap(dy);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('A última coleta da BRAPI tem mais de um dia'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('DY ausente no topo vem da seção, com a data dele', (

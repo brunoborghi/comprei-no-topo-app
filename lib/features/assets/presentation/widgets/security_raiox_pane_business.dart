@@ -134,7 +134,13 @@ class _Cost extends StatelessWidget {
     FundamentalKey.evEbitda: CntTerm.valorSobreEbitda,
     FundamentalKey.dividendYieldPct: CntTerm.rendimento12m,
     FundamentalKey.ffoYieldPct: CntTerm.rendimentoFfo,
+    FundamentalKey.vacancyPct: CntTerm.vacanciaFisica,
   };
+
+  static const _managerReport = 'Relatório do gestor';
+
+  static String _sourceName(String source) =>
+      source == IndicatorOrigin.provider ? 'BRAPI' : source;
 
   CntKeyValue _rate(FundamentalKey key, CntTerm term, double? value) {
     final label = reported ? '${term.label} do perfil de mercado' : term.label;
@@ -180,25 +186,58 @@ class _Cost extends StatelessWidget {
     final answered = data.indicators.answered || data.indicators.loading;
     final valuation = data.valuation, fund = data.fund;
     final vacancy = valuation.vacancyPct;
-    final vacancyTerm = switch (valuation.vacancyKind) {
-      VacancyKind.physical => CntTerm.vacanciaFisica,
-      VacancyKind.financial => CntTerm.vacanciaFinanceira,
-      VacancyKind.unspecified => CntTerm.vacancia,
-    };
+    final financial = valuation.financialVacancy;
+    final declared = valuation.yieldOrigin;
     // O que veio da leitura do fundo tem outra fonte e outra data.
     final borrowed = {
-      if (valuation.vacancyFromFund) vacancyTerm: fund?.vacancy?.referenceDate,
+      if (valuation.vacancyFromFund)
+        CntTerm.vacanciaFisica: fund?.vacancy?.referenceDate,
       if (valuation.yieldFromFund) CntTerm.rendimento12m: fund?.asOfDate,
     };
+    final gap = isFii ? reading?.providerGap : null;
+    final gapOrigin = gap == null
+        ? null
+        : CntOrigin(
+            status: CntOriginStatus.unavailable,
+            reason: readingReasonLabel(gap.code),
+          );
+    final pvp = data.indicator(FundamentalKey.pvp, fundamentals?.pvp);
     final origins = {
+      if (gapOrigin != null) ...{
+        if (pvp == null) CntTerm.precoPatrimonio: gapOrigin,
+        // Sem imóveis, não há vacância a informar.
+        if (vacancy == null && !(fund?.hasNoProperties ?? false))
+          CntTerm.vacanciaFisica: gapOrigin,
+        if (data.dividendYield == null) CntTerm.rendimento12m: gapOrigin,
+      },
+      if (declared != null)
+        CntTerm.rendimento12m: CntOrigin(
+          status: CntOriginStatus.current,
+          source: _sourceName(declared.source),
+          period: switch (declared.referenceDate) {
+            final at? => CntFormat.dateBr(at),
+            null => null,
+          },
+          collected: declared.collectedAt,
+        ),
       for (final MapEntry(:key, :value) in _terms.entries)
         value: ?data.originOf(key),
-      vacancyTerm: ?data.originOf(FundamentalKey.vacancyPct),
+      if (financial != null)
+        CntTerm.vacanciaFinanceira: CntOrigin(
+          status: CntOriginStatus.current,
+          source: financial.fromManager ? _managerReport : null,
+          period: CntFormat.month(financial.referenceMonth),
+          onOpenDocument: switch (financial.document) {
+            final url? => () => openExternalArticle(context, url),
+            null => null,
+          },
+          documentLabel: 'Abrir relatório',
+        ),
       if (fund != null)
         for (final MapEntry(key: term, value: at) in borrowed.entries)
           term: CntOrigin(
             status: CntOriginStatus.current,
-            source: fund.source,
+            source: _sourceName(fund.source),
             period: at == null ? null : CntFormat.month(at),
             collected: fund.fetchedAt,
           ),
@@ -208,20 +247,26 @@ class _Cost extends StatelessWidget {
         : _collectedAt(reading.collectedAt, reading.source);
     final strip = isFii
         ? CntValuationStrip.fund(
-            priceBook: data.indicator(FundamentalKey.pvp, fundamentals?.pvp),
+            priceBook: pvp,
             vacancyPct: vacancy,
-            vacancyTerm: vacancyTerm,
+            financialVacancyPct: financial?.valuePct,
             ffoYieldPct: ffo,
             dividendYieldPct: data.dividendYield,
             origins: origins,
             captions: {
-              if (valuation.vacancyKind == VacancyKind.financial)
-                vacancyTerm: 'Relatório do gestor',
-              for (final MapEntry(key: term, value: at) in borrowed.entries)
+              if (financial != null)
+                CntTerm.vacanciaFinanceira: [
+                  if (financial.fromManager) _managerReport,
+                  CntFormat.month(financial.referenceMonth),
+                ].join(' · '),
+              for (final MapEntry(key: term, value: at) in {
+                CntTerm.rendimento12m: declared?.referenceDate,
+                ...borrowed,
+              }.entries)
                 if (at != null) term: 'Referência: ${CntFormat.month(at)}',
             },
             without: {
-              if (!answered && vacancy == null) vacancyTerm,
+              if (!answered && vacancy == null) CntTerm.vacanciaFisica,
               // A fonte principal não tem o FFO: só aparece quando vem.
               if (ffo == null) CntTerm.rendimentoFfo,
             },
@@ -230,7 +275,7 @@ class _Cost extends StatelessWidget {
           )
         : CntValuationStrip(
             priceEarnings: pl,
-            priceBook: data.indicator(FundamentalKey.pvp, fundamentals?.pvp),
+            priceBook: pvp,
             evEbitda: data.indicator(FundamentalKey.evEbitda, null),
             dividendYieldPct: data.dividendYield,
             marketCap: cap == null || cap <= 0 ? null : cap * 1e9,

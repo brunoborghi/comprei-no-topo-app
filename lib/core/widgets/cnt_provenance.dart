@@ -41,6 +41,7 @@ class CntOrigin {
     this.formula,
     this.reason,
     this.onOpenDocument,
+    this.documentLabel = 'Abrir documento da CVM',
   }) : assert(
          status != CntOriginStatus.unavailable || reason != null,
          'Indisponível precisa do motivo',
@@ -62,8 +63,9 @@ class CntOrigin {
   /// Por que está defasado, estimado ou indisponível.
   final String? reason;
 
-  /// Abre o documento da CVM.
+  /// Abre o documento de onde o número saiu.
   final VoidCallback? onOpenDocument;
+  final String documentLabel;
 
   /// A mesma origem, quando o número não veio. Se ela já era indisponível, fica
   /// o motivo que trazia.
@@ -76,6 +78,7 @@ class CntOrigin {
     formula: formula,
     reason: status == CntOriginStatus.unavailable ? this.reason : reason,
     onOpenDocument: onOpenDocument,
+    documentLabel: documentLabel,
   );
 }
 
@@ -162,7 +165,7 @@ class CntProvenance extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: CntButton.secondary(
-              label: 'Abrir documento da CVM',
+              label: origin.documentLabel,
               size: CntControlSize.sm,
               onPressed: open,
             ),
