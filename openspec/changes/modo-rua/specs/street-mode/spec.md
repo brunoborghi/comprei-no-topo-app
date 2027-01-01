@@ -67,6 +67,16 @@ Fora de uma rede segura, o app SHALL liberar o acesso só depois da biometria do
 - **WHEN** o app abre
 - **THEN** a tela de bloqueio explica que falta biometria, oferece os ajustes do sistema e não oferece desbloqueio
 
+#### Scenario: Só biometria de classe fraca
+- **GIVEN** um aparelho Android cujo único método cadastrado é um rosto de classe fraca
+- **WHEN** o app abre fora de uma rede segura
+- **THEN** a tela de bloqueio explica que falta biometria, oferece os ajustes do sistema e não oferece desbloqueio
+
+#### Scenario: Tela de biometria cancelada
+- **GIVEN** a tela de bloqueio
+- **WHEN** o investidor toca em "Desbloquear" e fecha a tela de biometria do sistema
+- **THEN** o app continua bloqueado, com o mesmo motivo e o botão "Desbloquear"
+
 #### Scenario: Biometria do aparelho mudou
 - **GIVEN** uma biometria cadastrada no aparelho depois da ativação do modo
 - **WHEN** o app abre fora de uma rede segura
