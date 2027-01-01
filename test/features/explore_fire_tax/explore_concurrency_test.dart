@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundame
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/screener_stub.dart';
@@ -160,7 +161,7 @@ void main() {
   late ScreenerStub api;
   late ExploreCatalogBloc catalog;
   late ExploreComparisonBloc comparison;
-  setUp(() async {
+  void open() {
     market = Market();
     financials = Financials();
     final profiles = LoadExploreProfiles(market);
@@ -171,14 +172,23 @@ void main() {
       profiles,
     )..add(const PoolRequested());
     comparison = ExploreComparisonBloc(CompareSecurities(profiles, financials));
+  }
+
+  void answerPool() => market.pages.single.answer.complete(
+    Success(pageOf([item('PETR4'), item('VALE3')])),
+  );
+
+  void shareCatalog() =>
+      comparison.add(ComparisonCatalogChanged(catalog.state.allCatalogItems));
+
+  setUp(() async {
+    open();
     addTearDown(comparison.close);
     addTearDown(catalog.close);
     await pumpEventQueue();
-    market.pages.single.answer.complete(
-      Success(pageOf([item('PETR4'), item('VALE3')])),
-    );
+    answerPool();
     await pumpEventQueue();
-    comparison.add(ComparisonCatalogChanged(catalog.state.allCatalogItems));
+    shareCatalog();
     await pumpEventQueue();
   });
   test('perfil pedido antes não substitui o do catálogo atual', () async {
@@ -234,38 +244,54 @@ void main() {
       expect(comparison.state.compareSecurities.single.roePct, 12);
     },
   );
-  test('troca de busca cancela a página anterior sem interromper FIIs e comparação', () async {
-    final funds = Completer<ScreenerResult>();
-    api.answer = (_) => funds.future;
-    catalog
-      ..add(_search('antiga'))
-      ..add(const CatalogRequested(funds: true));
-    comparison.add(const ComparisonToggled('PETR4'));
-    await pumpEventQueue();
-    catalog.add(_search('nova'));
-    await Future<void>.delayed(const Duration(milliseconds: 440));
-    expect(market.pages.length, 3);
-    expect(market.pageReads[1].cancelled, isTrue);
-    expect(api.reads.single!.cancelled, isFalse);
-    expect(market.profileReads.single.cancelled, isFalse);
-    market.pages[2].answer.complete(Success(pageOf([item('NOVA3')])));
-    funds.complete(
-      screenerPage(api.asked.single, items: [screenerRow('ALFA11')]),
-    );
-    market.profiles.single.answer.complete(Success(profile('PETR4', 21)));
-    await pumpEventQueue();
-    market.pages[1].answer.complete(
-      Success(pageOf([item('OLD3')], status: 'continue', next: 'old')),
-    );
-    await pumpEventQueue();
-    expect(catalog.state.search.items.single.ticker, 'NOVA3');
-    expect(catalog.state.search.hasMore, isFalse);
-    expect(
-      catalog.state.allCatalogItems.map((s) => s.ticker),
-      isNot(contains('OLD3')),
-    );
-    expect(catalog.state.funds.items.single.ticker, 'ALFA11');
-    expect(comparison.state.compareSecurities.single.roePct, 21);
+  test('troca de busca cancela a página anterior sem interromper FIIs e comparação', () {
+    // A espera da busca é contada no relógio do teste. Os blocos nascem nele.
+    fakeAsync((time) {
+      void settle() => time.elapse(Duration.zero);
+      open();
+      settle();
+      answerPool();
+      settle();
+      shareCatalog();
+      settle();
+      final funds = Completer<ScreenerResult>();
+      api.answer = (_) => funds.future;
+      catalog
+        ..add(_search('antiga'))
+        ..add(const CatalogRequested(funds: true));
+      comparison.add(const ComparisonToggled('PETR4'));
+      settle();
+      catalog.add(_search('nova'));
+      time.elapse(const Duration(milliseconds: 399));
+      expect(market.pages.length, 2);
+      time.elapse(const Duration(milliseconds: 1));
+      expect(market.pages.length, 3);
+      expect(market.pageReads[1].cancelled, isTrue);
+      expect(api.reads.single!.cancelled, isFalse);
+      expect(market.profileReads.single.cancelled, isFalse);
+      market.pages[2].answer.complete(Success(pageOf([item('NOVA3')])));
+      funds.complete(
+        screenerPage(api.asked.single, items: [screenerRow('ALFA11')]),
+      );
+      market.profiles.single.answer.complete(Success(profile('PETR4', 21)));
+      settle();
+      market.pages[1].answer.complete(
+        Success(pageOf([item('OLD3')], status: 'continue', next: 'old')),
+      );
+      settle();
+      expect(catalog.state.search.items.single.ticker, 'NOVA3');
+      expect(catalog.state.search.hasMore, isFalse);
+      expect(
+        catalog.state.allCatalogItems.map((s) => s.ticker),
+        isNot(contains('OLD3')),
+      );
+      expect(catalog.state.funds.items.single.ticker, 'ALFA11');
+      expect(comparison.state.compareSecurities.single.roePct, 21);
+      unawaited(comparison.close());
+      unawaited(catalog.close());
+      settle();
+      expect(time.pendingTimers, isEmpty);
+    });
   });
   for (final status in ['expired', 'continue']) {
     test(
