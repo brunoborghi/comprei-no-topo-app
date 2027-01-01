@@ -170,11 +170,9 @@ class TaxPeriodCard extends StatelessWidget {
         if (report != null &&
             report['calendar'] == null &&
             report['notice'] != null)
-          CntReadingWidth(
-            child: CntNotice(
-              type: CntNoticeType.info,
-              message: report['notice'] as String,
-            ),
+          CntNotice(
+            type: CntNoticeType.info,
+            message: report['notice'] as String,
           ),
       ],
     );
@@ -653,16 +651,14 @@ class _HiddenValuesNotice extends StatelessWidget {
   const _HiddenValuesNotice();
 
   @override
-  Widget build(BuildContext context) => CntReadingWidth(
-    child: CntNotice(
-      type: CntNoticeType.info,
-      title: 'Valores ocultos',
-      message: 'Mostre os valores para editar, copiar textos e gerar arquivos.',
-      action: CntButton.ghost(
-        label: 'Mostrar valores',
-        size: CntControlSize.sm,
-        onPressed: () => context.read<PrivacyCubit>().setMasked(false),
-      ),
+  Widget build(BuildContext context) => CntNotice(
+    type: CntNoticeType.info,
+    title: 'Valores ocultos',
+    message: 'Mostre os valores para editar, copiar textos e gerar arquivos.',
+    action: CntButton.ghost(
+      label: 'Mostrar valores',
+      size: CntControlSize.sm,
+      onPressed: () => context.read<PrivacyCubit>().setMasked(false),
     ),
   );
 }

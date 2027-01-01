@@ -58,7 +58,7 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | [B. Entrada](#b-entrada) | `CntTextField`, `CntNumberField`, `CntSearchField`, `CntCombobox`, `CntSelectField`, `CntDateField`, `CntDateRange`, `CntSliderField`, `CntCheckbox`, `CntRadio`, `CntSwitch`, `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar`, `CntFileDrop` |
 | [C. Navegação](#c-navegação) | `CntUnderlineTabs`, `CntSegmentedTabs`, `CntPager`, `CntStepHeading`, `CntBreadcrumbs`, `CntPathList`, item da barra lateral, item da barra inferior, barra de comandos |
 | [D. Dados](#d-dados) | `CntLeadLine`, `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntPeriodReturns`, `CntValuationStrip`, `CntPayoutBar`, `CntMagicNumber`, `CntProvenance`, `CntDataGrid`, `CntPurchaseLabel`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
-| [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
+| [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntStage`, `CntJourneyScope`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
 | [F. Retorno](#f-retorno) | `CntNotice`, `CntOfflineNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
 | [G. Camadas](#g-camadas) | painel lateral, `showCntDialog`, folha inferior, `CntTooltip`, `CntPopover`, calendário |
 | [H. Marca](#h-marca) | `CntPin`, `CntEndDot`, `CntPinArt`, `CntPinChart`, `CntBrandMark`, `CntIcon` |
@@ -313,7 +313,7 @@ A frase que abre a página, calculada pelos dados dela.
 | Anatomia | Frase em `lead`, o papel da nota da Travessia. Rótulo opcional acima, em `label`, como "Gerado por IA" |
 | Lugar | Primeiro item de `lead` em `CntPageScaffold`. A ordem da abertura é aviso, abas, frase, número principal e indicadores, busca e filtros, conteúdo |
 | Texto | Um `CntReadout` de `cnt_leads.dart`. Um texto novo entra lá, com teste |
-| Largura | `readingMax`, com quebra de linha. Um número não se separa da unidade nem do que ele conta ("8 compras", "2 a receber", "9 de 12 meses"), nem o dia do mês. Uma palavra de até duas letras no começo de uma oração vai com a seguinte ("Em travessia"), e a última linha não fica com uma palavra só. Sem animação |
+| Largura | A da área, com quebra de linha só quando não cabe. Um número não se separa da unidade nem do que ele conta ("8 compras", "2 a receber", "9 de 12 meses"), nem o dia do mês. Uma palavra de até duas letras no começo de uma oração vai com a seguinte ("Em travessia"), e a última linha não fica com uma palavra só. Sem animação |
 | Carregando | `CntLeadLine.waiting()`: uma barra na altura de uma linha da frase |
 | Quando aparece | Sempre. Não depende de `CntReadings` |
 | Sem frase | Não ocupa espaço. Numa lista de seções, use `CntLeadLine.optional`, que devolve nulo e evita o intervalo |
@@ -622,6 +622,16 @@ Ganha `onTap` e `selected`: card clicável com hover (borda `borderStrong`), pre
 | Carregando | O cabeçalho aparece e o conteúdo é o esqueleto da forma certa |
 | Substitui | `heading()` em `focus_charts.dart:102`, `_SectionHeading` em `portfolio_issues_page.dart:253`, `_RiskDetails` em `risk_cerrado_page_holdings.dart:52` |
 
+### CntStage e CntJourneyScope — Novo (travessia-imersao)
+
+| | |
+|---|---|
+| `CntStage` | O palco: o bloco principal de uma aba da Travessia, em gradiente violeta nos dois temas. Raio `card`, margem de card |
+| `CntJourneyScope` | Dá à página e ao cabeçalho as cores da Travessia. `ground` pinta o fundo |
+| Regras | Só na Travessia. Um palco por aba. Lista e bloco de apoio são cards comuns |
+| Cores dentro do palco | De `context.cnt`, no contexto recebido por `builder`. `primary` é branco |
+| Alto contraste | O escopo não muda nada, e o palco é um `CntCardSurface` |
+
 ### CntLinkCard — Novo
 
 Card ou linha que leva a outro lugar: ícone num quadrado de 32 (`elevated`, raio `control`), título `bodyStrong`, apoio `caption`, valor opcional à direita e seta. Substitui `_TriadCard` (`overview_sections_operations.dart:264`), `_ToolRow` (`account_portfolio.dart:238`), `_DestinationRow` da folha "Mais", a telha de alerta (`explore_page_alerts.dart:259`) e `_DetailAction` (`returns_audit.dart:324`).
@@ -637,6 +647,7 @@ Sanfona. Feita à mão seis vezes (`portfolio_issues_page.dart:427`, `account_po
 | Estado | Controlado ou não. Pode lembrar o estado por chave |
 | Acessibilidade | Botão com estado expandido. O conteúdo fechado sai da árvore de leitura |
 | Grupo | `CntDisclosureGroup` com `single: true` fecha os outros |
+| Antes do botão | `leading`, da largura de um alvo e no meio da altura do cabeçalho, como a marca de conferido. O conteúdo aberto começa depois dele |
 
 ### CntDivider — Novo
 
@@ -657,7 +668,7 @@ Há 80 `Divider` com alturas 22, 26, 29, 30, 32, 36, 40, 41 e 48. Passa a existi
 | | |
 |---|---|
 | Margens | 16 abaixo de 680, 24 de 680 a 1439, 32 a partir de 1440 |
-| Largura | De margem a margem, em qualquer largura. Texto corrido limitado a `readingMax` |
+| Largura | De margem a margem, em qualquer largura. Só a leitura longa para em `readingMax` |
 | Ritmo | `sectionGap` entre filhos diretos. Nenhuma tela escreve `SizedBox` entre seções |
 | Regiões | `lead` (o valor principal e os indicadores, sem card), `arrange` e `blocks` (os blocos da tela, na ordem da pessoa; os de região lateral formam uma coluna de 320 a 392 a partir de 1200 e, com texto acima de 130%, descem), `body` (o conteúdo de uma tela sem blocos), `tail` (a lista fixa no fim), `notice` (`CntOfflineNotice` ou `PortfolioReadNotice`, no topo) |
 | Rodapé | `footer`, opcional: preso ao pé, fora da rolagem, com divisor. Para o que se confere e confirma durante uma edição. Toma no máximo 40% da altura e rola por dentro quando passa disso. Some quando um estado troca as seções |

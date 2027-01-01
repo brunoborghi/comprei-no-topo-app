@@ -170,6 +170,44 @@ List<PaletteIssue> _theme(String name, CntColors c) {
   ];
 }
 
+/// O palco é um gradiente: os textos e as marcas passam em cada parada, também
+/// sob a área do gráfico e a faixa do ano.
+List<PaletteIssue> _stage() {
+  final c = CntColors.stage;
+  final band = CntChartTheme.fromColors(c).readBand;
+  final grounds = {
+    for (final (i, color) in CntColors.stageGround.indexed) ...{
+      'parada ${i + 1}': color,
+      'parada ${i + 1} sob a área': Color.alphaBlend(
+        c.primary.withValues(alpha: CntChartTheme.zoneFill),
+        Color.alphaBlend(band, color),
+      ),
+    },
+  };
+  return [
+    ...checkContrast(
+      'palco',
+      _argb({
+        'textPrimary': c.textPrimary,
+        'textSecondary': c.textSecondary,
+        'primary': c.primary,
+      }),
+      _argb(grounds),
+      minimum: textContrast,
+    ),
+    ...checkContrast(
+      'palco',
+      _argb({
+        'textTertiary': c.textTertiary,
+        'positive': c.positive,
+        'warning': c.warning,
+      }),
+      _argb(grounds),
+      minimum: markContrast,
+    ),
+  ];
+}
+
 /// Texto sobre o passo 7 de cada rampa, pela regra de tokens.md 2.
 List<PaletteIssue> _solids() {
   const inkInDark = {'amber', 'yellow', 'cyan', 'orange', 'lime'};
@@ -291,6 +329,10 @@ void main() {
       ..._theme('claro', CntColors.light),
       ..._theme('escuro AC', CntColors.darkHighContrast),
       ..._theme('claro AC', CntColors.lightHighContrast),
+      ..._theme('Travessia escuro', CntColors.journeyDark),
+      ..._theme('Travessia claro', CntColors.journeyLight),
+      ..._theme('palco', CntColors.stage),
+      ..._stage(),
       ..._solids(),
     ];
     String line(PaletteIssue i) =>

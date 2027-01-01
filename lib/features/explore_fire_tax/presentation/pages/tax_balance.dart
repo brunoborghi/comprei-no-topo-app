@@ -64,19 +64,17 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
   }
 
   Widget _rows(TaxData values, Map<String, String> labels, String total) =>
-      CntReadingWidth(
-        child: CntKeyValueList(
-          children: [
-            for (final MapEntry(:key, value: label) in labels.entries)
-              CntKeyValue(
-                label: label,
-                value: _amount(values[key]),
-                kind: key == total
-                    ? CntKeyValueKind.emphasis
-                    : CntKeyValueKind.row,
-              ),
-          ],
-        ),
+      CntKeyValueList(
+        children: [
+          for (final MapEntry(:key, value: label) in labels.entries)
+            CntKeyValue(
+              label: label,
+              value: _amount(values[key]),
+              kind: key == total
+                  ? CntKeyValueKind.emphasis
+                  : CntKeyValueKind.row,
+            ),
+        ],
       );
 
   /// A conta de cada modalidade: alíquota e prejuízo são de cada uma. Quando
@@ -177,32 +175,28 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x2,
         children: [
-          CntReadingWidth(
-            child: CntKeyValueList(
-              children: [
-                for (final (key, value) in [
-                  ('sales', fund.sales),
-                  ('cost', fund.cost),
-                  ('fees', fund.fees),
-                  ('result', fund.result),
-                  if (exempt) ('exempt', fund.exempt),
-                ])
-                  CntKeyValue(label: _balanceRows[key]!, value: _amount(value)),
-                CntKeyValue(
-                  label: 'Imposto',
-                  value: Text(exempt ? 'Sem imposto' : 'A conferir'),
-                  kind: CntKeyValueKind.emphasis,
-                ),
-              ],
-            ),
+          CntKeyValueList(
+            children: [
+              for (final (key, value) in [
+                ('sales', fund.sales),
+                ('cost', fund.cost),
+                ('fees', fund.fees),
+                ('result', fund.result),
+                if (exempt) ('exempt', fund.exempt),
+              ])
+                CntKeyValue(label: _balanceRows[key]!, value: _amount(value)),
+              CntKeyValue(
+                label: 'Imposto',
+                value: Text(exempt ? 'Sem imposto' : 'A conferir'),
+                kind: CntKeyValueKind.emphasis,
+              ),
+            ],
           ),
-          CntReadingWidth(
-            child: Text(
-              exempt
-                  ? 'O prejuízo não compensa outros ganhos.'
-                  : 'Venda fora do cálculo e do total do mês.',
-              style: t.label,
-            ),
+          Text(
+            exempt
+                ? 'O prejuízo não compensa outros ganhos.'
+                : 'Venda fora do cálculo e do total do mês.',
+            style: t.label,
           ),
         ],
       ),
@@ -321,16 +315,14 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
               ),
             ],
           ),
-          CntReadingWidth(
-            child: Text(
-              [
-                'O imposto estimado ainda não desconta o que foi retido nem o que você pagou.',
-                if (provisional)
-                  'Prejuízos anteriores não informados entram como zero.',
-                if (estimated) 'Inclui taxas estimadas.',
-              ].join(' '),
-              style: t.label,
-            ),
+          Text(
+            [
+              'O imposto estimado ainda não desconta o que foi retido nem o que você pagou.',
+              if (provisional)
+                'Prejuízos anteriores não informados entram como zero.',
+              if (estimated) 'Inclui taxas estimadas.',
+            ].join(' '),
+            style: t.label,
           ),
           // Um gráfico só divide a linha com o que vem depois dele, na mesma
           // ordem de leitura.
@@ -358,48 +350,42 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                     spacing: CntSpace.x4,
                     children: [
                       for (final (:label, :value) in exempt)
-                        CntReadingWidth(
-                          child: CntNotice(
-                            type: CntNoticeType.info,
-                            size: CntNoticeSize.sm,
-                            message:
-                                '$label: ${_money(value, masked: masked)} de ganho isento neste mês.',
-                          ),
+                        CntNotice(
+                          type: CntNoticeType.info,
+                          size: CntNoticeSize.sm,
+                          message:
+                              '$label: ${_money(value, masked: masked)} de ganho isento neste mês.',
                         ),
                       if (warnings.isNotEmpty)
-                        CntReadingWidth(
-                          child: CntNotice(
-                            type: CntNoticeType.warning,
-                            title: 'Confira este mês',
-                            // O texto vem da API e pode citar valores.
-                            message: masked
-                                ? '${CntFormat.plural(warnings.length, 'aviso', 'avisos')} neste mês. Mostre os valores para ler.'
-                                : shown.join('\n'),
-                            action: masked || warnings.length <= 2
-                                ? null
-                                : CntButton.ghost(
-                                    label: allWarnings
-                                        ? 'Ver menos'
-                                        : 'Ver todos os ${warnings.length} avisos',
-                                    size: CntControlSize.sm,
-                                    onPressed: () => setState(
-                                      () => allWarnings = !allWarnings,
-                                    ),
+                        CntNotice(
+                          type: CntNoticeType.warning,
+                          title: 'Confira este mês',
+                          // O texto vem da API e pode citar valores.
+                          message: masked
+                              ? '${CntFormat.plural(warnings.length, 'aviso', 'avisos')} neste mês. Mostre os valores para ler.'
+                              : shown.join('\n'),
+                          action: masked || warnings.length <= 2
+                              ? null
+                              : CntButton.ghost(
+                                  label: allWarnings
+                                      ? 'Ver menos'
+                                      : 'Ver todos os ${warnings.length} avisos',
+                                  size: CntControlSize.sm,
+                                  onPressed: () => setState(
+                                    () => allWarnings = !allWarnings,
                                   ),
-                          ),
+                                ),
                         ),
                       if (suggest != null &&
                           (widget.month == 0 || widget.month == 3))
-                        CntReadingWidth(
-                          child: CntNotice(
-                            type: CntNoticeType.info,
-                            message:
-                                'VAMO1 · ${masked ? '' : '$suggest '}direitos previstos em março. Confira a nota.',
-                            action: CntButton.ghost(
-                              label: 'Conferir direitos',
-                              size: CntControlSize.sm,
-                              onPressed: edit == null ? null : () => edit(2),
-                            ),
+                        CntNotice(
+                          type: CntNoticeType.info,
+                          message:
+                              'VAMO1 · ${masked ? '' : '$suggest '}direitos previstos em março. Confira a nota.',
+                          action: CntButton.ghost(
+                            label: 'Conferir direitos',
+                            size: CntControlSize.sm,
+                            onPressed: edit == null ? null : () => edit(2),
                           ),
                         ),
                       if (widget.month == 0 && pending.isNotEmpty)
@@ -470,15 +456,13 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                                   _settlementRows,
                                   'outstanding',
                                 ),
-                                CntReadingWidth(
-                                  child: Text(
-                                    settlement['principal'] == null && toCheck
-                                        ? 'Há venda de Fundos Listados a conferir. O mês fica sem total e sem valor de guia.'
-                                        : settlement['principal'] == null
-                                        ? 'Falta informação para fechar o mês. Confira o imposto retido e os meses anteriores.'
-                                        : 'Sem juros e multas. Valores abaixo de R\$ 10 somam-se até atingir o mínimo da guia. Confira os comprovantes antes de pagar.',
-                                    style: t.label,
-                                  ),
+                                Text(
+                                  settlement['principal'] == null && toCheck
+                                      ? 'Há venda de Fundos Listados a conferir. O mês fica sem total e sem valor de guia.'
+                                      : settlement['principal'] == null
+                                      ? 'Falta informação para fechar o mês. Confira o imposto retido e os meses anteriores.'
+                                      : 'Sem juros e multas. Valores abaixo de R\$ 10 somam-se até atingir o mínimo da guia. Confira os comprovantes antes de pagar.',
+                                  style: t.label,
                                 ),
                                 Align(
                                   alignment: Alignment.centerLeft,
@@ -500,11 +484,9 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
               );
             },
           ),
-          CntReadingWidth(
-            child: Text(
-              'Os prejuízos passam aos meses seguintes, separados por tipo de operação. As operações comuns incluem direitos de subscrição.',
-              style: t.label,
-            ),
+          Text(
+            'Os prejuízos passam aos meses seguintes, separados por tipo de operação. As operações comuns incluem direitos de subscrição.',
+            style: t.label,
           ),
         ],
       ),

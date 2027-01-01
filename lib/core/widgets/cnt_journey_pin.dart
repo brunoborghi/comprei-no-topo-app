@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Grupo de um marco. A forma do glifo diz o mesmo que a cor.
 enum CntJourneyGroup {
-  /// Triângulo, no acento.
+  /// Triângulo dourado: o topo superado é o destaque da página.
   tops('Topos'),
 
   /// Círculo, na cor do texto.
@@ -17,7 +17,7 @@ enum CntJourneyGroup {
   final String label;
 
   Color color(CntColors c) => switch (this) {
-    tops => c.primary,
+    tops => c.warning,
     marks => c.textPrimary,
     habits => c.positive,
   };

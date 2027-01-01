@@ -8,9 +8,9 @@ import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
@@ -112,13 +112,11 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (crossing.isNotEmpty || overcome.isNotEmpty)
-                  CntReadingWidth(
-                    child: Text(
-                      'A linha tracejada é o preço pago e o alfinete marca o '
-                      'dia da compra. A área abaixo dela é o vale atravessado. '
-                      'Só entram compras feitas perto da máxima.',
-                      style: t.label,
-                    ),
+                  Text(
+                    'A linha tracejada é o preço pago e o alfinete marca o '
+                    'dia da compra. A área abaixo dela é o vale atravessado. '
+                    'Só entram compras feitas perto da máxima.',
+                    style: t.label,
                   ),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -197,7 +195,16 @@ class _Lead extends StatelessWidget {
   final JourneyTopsView view;
 
   @override
-  Widget build(BuildContext context) => JourneyLead(
+  Widget build(BuildContext context) => CntStage(
+    padding: EdgeInsets.all(
+      MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min
+          ? CntSpace.x8
+          : CntSpace.x5,
+    ),
+    builder: _content,
+  );
+
+  Widget _content(BuildContext context) => JourneyLead(
     titleMax: CntSize.readingMax,
     title: Semantics(
       header: true,

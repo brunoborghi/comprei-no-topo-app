@@ -146,11 +146,9 @@ class _RiskObservations extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x3,
         children: [
-          CntReadingWidth(
-            child: Text(
-              'Sharpe contra o CDI e Beta contra o Ibovespa, com 12 meses em comum ou mais.',
-              style: t.label,
-            ),
+          Text(
+            'Sharpe contra o CDI e Beta contra o Ibovespa, com 12 meses em comum ou mais.',
+            style: t.label,
           ),
           LayoutBuilder(builder: list),
           if ((report.omittedInstruments ?? 0) > 0)
@@ -334,20 +332,18 @@ class _StressTestCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x5,
       children: [
-        CntReadingWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x1_5,
-            children: [
-              Text('Metodologia', style: t.bodyStrong),
-              Text(
-                fixed
-                    ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'
-                    : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, fundos listados, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
-                style: t.label,
-              ),
-            ],
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x1_5,
+          children: [
+            Text('Metodologia', style: t.bodyStrong),
+            Text(
+              fixed
+                  ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'
+                  : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, fundos listados, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
+              style: t.label,
+            ),
+          ],
         ),
         if (fixed && exposed)
           CntKeyValueList(

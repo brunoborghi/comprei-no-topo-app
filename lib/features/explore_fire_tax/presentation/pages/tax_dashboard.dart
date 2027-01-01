@@ -178,19 +178,17 @@ class _ClassNotice extends StatelessWidget {
       context,
       CntPathTarget.asset(notice.ticker),
     );
-    return CntReadingWidth(
-      child: CntNotice(
-        type: CntNoticeType.warning,
-        title: 'Classe a conferir',
-        message: notice.message,
-        action: open == null
-            ? null
-            : CntButton.ghost(
-                label: 'Abrir Raio-X',
-                size: CntControlSize.sm,
-                onPressed: open,
-              ),
-      ),
+    return CntNotice(
+      type: CntNoticeType.warning,
+      title: 'Classe a conferir',
+      message: notice.message,
+      action: open == null
+          ? null
+          : CntButton.ghost(
+              label: 'Abrir Raio-X',
+              size: CntControlSize.sm,
+              onPressed: open,
+            ),
     );
   }
 }
@@ -225,17 +223,15 @@ class _ReviewProgress extends StatelessWidget {
           style: context.cntText.label,
         ),
       if (issues > 0)
-        CntReadingWidth(
-          child: CntNotice(
-            type: CntNoticeType.warning,
-            size: CntNoticeSize.sm,
-            message:
-                '${CntFormat.plural(issues, 'item precisa', 'itens precisam')} de ajuste.',
-            action: CntButton.ghost(
-              label: 'Resolver pendências',
-              size: CntControlSize.sm,
-              onPressed: onIssues,
-            ),
+        CntNotice(
+          type: CntNoticeType.warning,
+          size: CntNoticeSize.sm,
+          message:
+              '${CntFormat.plural(issues, 'item precisa', 'itens precisam')} de ajuste.',
+          action: CntButton.ghost(
+            label: 'Resolver pendências',
+            size: CntControlSize.sm,
+            onPressed: onIssues,
           ),
         ),
     ],
@@ -301,10 +297,7 @@ class _Resources extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: CntSpace.x3,
     children: [
-      if (notice != null)
-        CntReadingWidth(
-          child: CntNotice(type: CntNoticeType.info, message: notice!),
-        ),
+      if (notice != null) CntNotice(type: CntNoticeType.info, message: notice!),
       Wrap(
         spacing: CntSpace.x2,
         children: [

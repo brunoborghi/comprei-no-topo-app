@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress_ring.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
@@ -56,10 +57,9 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final inset = _wide(context) ? CntSpace.x8 : CntSpace.x5;
     return _stack(spacing: context.cntDensity.sectionGap, [
-      CntCardSurface(
+      CntStage(
         padding: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: _stack([
+        builder: (_) => _stack([
           Padding(
             padding: EdgeInsets.fromLTRB(inset, inset, inset, 0),
             child: _stack(spacing: CntSpace.x2, const [
@@ -97,7 +97,10 @@ class _Tops extends StatelessWidget {
         ),
       );
       return _stack(spacing: context.cntDensity.sectionGap, [
-        const CntBone(.4, CntSpace.x12),
+        CntStage(
+          padding: EdgeInsets.all(_wide(context) ? CntSpace.x8 : CntSpace.x5),
+          builder: (_) => const CntBone(.4, CntSpace.x12),
+        ),
         CntEqualHeightRow(
           gap: CntSpace.x4,
           children: List.filled(
@@ -121,31 +124,34 @@ class _Income extends StatelessWidget {
   static const _ring = CntProgressRingSize.lg;
 
   @override
-  Widget build(BuildContext context) =>
-      _stack(spacing: context.cntDensity.sectionGap, [
-        _stack(spacing: CntSpace.x2, const [
-          CntBone(.25, CntSpace.x3),
-          CntBone(.4, CntSpace.x16),
-        ]),
-        const CntCardSurface(
-          child: CntShapedSkeleton.columns(height: CntChartTheme.heightMedium),
-        ),
-        CntFlowGrid(
-          minItemWidth: _ring.diameter + CntSpace.x6,
-          maxColumns: 4,
-          gap: CntSpace.x4,
-          rowGap: CntSpace.x4,
-          children: [
-            for (var i = 0; i < 4; i++)
-              CntCardSurface(
-                child: _stack(spacing: CntSpace.x3, [
-                  CntShapedSkeleton.ring(height: _ring.diameter),
-                  const CntBone(.8, CntSpace.x3),
-                ]),
-              ),
-          ],
-        ),
-      ]);
+  Widget build(BuildContext context) => _stack(
+    spacing: context.cntDensity.sectionGap,
+    [
+      _stack(spacing: CntSpace.x2, const [
+        CntBone(.25, CntSpace.x3),
+        CntBone(.4, CntSpace.x16),
+      ]),
+      CntStage(
+        builder: (_) =>
+            const CntShapedSkeleton.columns(height: CntChartTheme.heightMedium),
+      ),
+      CntFlowGrid(
+        minItemWidth: _ring.diameter + CntSpace.x6,
+        maxColumns: 4,
+        gap: CntSpace.x4,
+        rowGap: CntSpace.x4,
+        children: [
+          for (var i = 0; i < 4; i++)
+            CntCardSurface(
+              child: _stack(spacing: CntSpace.x3, [
+                CntShapedSkeleton.ring(height: _ring.diameter),
+                const CntBone(.8, CntSpace.x3),
+              ]),
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// Os anéis, o fechamento do mês e as três sequências.
@@ -155,8 +161,8 @@ class _Habits extends StatelessWidget {
   @override
   Widget build(BuildContext context) => JourneyHabitsLayout(
     main: [
-      CntCardSurface(
-        child: _stack(spacing: CntSpace.x6, const [
+      CntStage(
+        builder: (_) => _stack(spacing: CntSpace.x6, const [
           CntBone(.4, CntSpace.x12),
           CntShapedSkeleton.ring(height: CntYearRings.maxSize),
         ]),
@@ -199,9 +205,9 @@ class _Retrospective extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: CntSkeleton(width: CntSpace.x16 * 2, height: CntSpace.x12),
       ),
-      CntCardSurface(
+      CntStage(
         padding: EdgeInsets.all(wide ? CntSpace.x10 : CntSpace.x5),
-        child: _stack(spacing: CntSpace.x5, const [
+        builder: (_) => _stack(spacing: CntSpace.x5, const [
           CntBone(1, CntSpace.x1),
           CntBone(.2, CntSpace.x3),
           CntBone(.5, CntSpace.x16),

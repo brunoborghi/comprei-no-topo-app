@@ -15,6 +15,7 @@ class CntDisclosure extends StatefulWidget {
     this.subtitle,
     this.count,
     this.summary,
+    this.leading,
     this.action,
     this.expanded,
     this.initiallyExpanded = false,
@@ -31,6 +32,10 @@ class CntDisclosure extends StatefulWidget {
 
   /// Total ou situação, à direita. Continua à vista com a sanfona fechada.
   final Widget? summary;
+
+  /// Antes do botão que abre e no meio da altura dele, com o próprio toque. Tem
+  /// a largura de um alvo, e o conteúdo começa depois dela.
+  final Widget? leading;
 
   /// Fora do botão que abre, para ter o próprio toque.
   final Widget? action;
@@ -176,20 +181,28 @@ class _CntDisclosureState extends State<CntDisclosure> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.action == null)
+        if (widget.action == null && widget.leading == null)
           header
         else
           Row(
-            spacing: CntSpace.x3,
             children: [
+              if (widget.leading case final leading?)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: CntSpace.x1),
+                  child: SizedBox(width: CntSize.touch, child: leading),
+                ),
               Expanded(child: header),
-              widget.action!,
+              if (widget.action case final action?) ...[
+                const SizedBox(width: CntSpace.x3),
+                action,
+              ],
             ],
           ),
         CntDisclosureBody(
           expanded: _open,
           child: Padding(
-            padding: EdgeInsets.only(
+            padding: EdgeInsetsDirectional.only(
+              start: widget.leading == null ? 0 : CntSize.touch + CntSpace.x1,
               top: widget.heading ? context.cntDensity.labelGap : 0,
               bottom: widget.heading ? 0 : CntSpace.x3,
             ),

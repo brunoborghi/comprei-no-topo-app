@@ -22,7 +22,8 @@ Divisões permitidas num `CntEqualHeightRow`: 12, 8 + 4, 7 + 5, 6 + 6, 4 + 4 + 4
 
 - Blocos entram em `CntFlowGrid`, com a largura mínima em que cada um ainda se lê. A conta usa a área, e não a janela: acerta com a barra recolhida ou um painel aberto.
 - Indicadores param em 392 cada (`CntStatStrip.itemMax`) e ficam à esquerda. Na primeira dobra, dividem a linha com o valor principal quando cabem.
-- Texto corrido para em 680 (`readingMax`), com `CntReadingWidth`.
+- Aviso, ajuda, nota e frase de abertura usam a largura toda da área. Não envolva `CntNotice` nem texto de apoio em `CntReadingWidth`.
+- Leitura longa, de vários parágrafos, para em 680 (`readingMax`), com `CntReadingWidth`: análise da IA, carta, tese e resumo de notícia. Lista de caminhos, linha de marco e formulário de coluna única também.
 - Mudar de coluna não perde o que foi escrito, aberto ou rolado.
 
 Não há largura máxima de página nem outro modo: a largura total é o único comportamento de `CntPageScaffold`. Cada tela é conferida em 390, 768, 1200, 1440, 1920 e 2560 com `test/support/cume_widths.dart`.
@@ -170,6 +171,8 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | O halo do ponto de hoje da escada da renda pulsa em laço | Princípio 4 | `CntIncomeStairs` |
 | Ao trocar de aba, o conteúdo sobe `x3` e esmaece, em `slow` | "Conteúdo troca direto" (5.2) | `journey_content.dart` |
 | Na Linha, os alfinetes caem em sequência, uma vez | "Sem escalonamento" (5.2). Só os alfinetes: as linhas aparecem juntas | `CntJourneyTimeline` |
+
+A Travessia também tem cor própria: fundo violeta na página e no cabeçalho, e um palco em gradiente por aba. Ver [tokens, 3.5](tokens.md#35-travessia). Nenhuma outra tela usa fundo violeta nem gradiente.
 
 Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
 

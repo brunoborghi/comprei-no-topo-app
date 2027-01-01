@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_rail.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
@@ -160,8 +161,8 @@ class _ConstancyState extends State<_Constancy> {
 
   @override
   Widget build(BuildContext context) {
-    return CntCardSurface(
-      child: LayoutBuilder(
+    return CntStage(
+      builder: (_) => LayoutBuilder(
         builder: (context, box) {
           final beside = _room(context, box) >= JourneyHabitsLayout._constancy;
           final list =
@@ -266,12 +267,7 @@ class _ConstancyState extends State<_Constancy> {
             '${CntFormat.plural(widget.view.longest, 'mês', 'meses')}',
             style: t.bodyStrong,
           ),
-        CntReadingWidth(
-          child: Text(
-            _explain(shown),
-            style: t.body.copyWith(color: c.textSecondary),
-          ),
-        ),
+        Text(_explain(shown), style: t.body.copyWith(color: c.textSecondary)),
         CntLegend(
           items: [
             CntLegendItem(
