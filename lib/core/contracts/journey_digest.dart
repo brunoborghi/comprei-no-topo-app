@@ -78,3 +78,22 @@ final class JourneyDigestPin extends Equatable {
   @override
   List<Object?> get props => [kind, date, ticker, pct, count];
 }
+
+/// `journey` dos pedidos do boletim e da carta. O que não se sabe não vai.
+Map<String, dynamic> journeyDigestJson(JourneyDigest digest) => {
+  'pins': [
+    for (final pin in digest.pins)
+      {
+        'kind': pin.kind,
+        'date': pin.date.toIso8601String().substring(0, 10),
+        'ticker': ?pin.ticker,
+        'pct': ?pin.pct,
+        'count': ?pin.count,
+      },
+  ],
+  'crossing': ?digest.crossing,
+  'overcome': ?digest.overcome,
+  'streakMonths': ?digest.streakMonths,
+  'nextStepPct': ?digest.nextStepPct,
+  'playful': digest.playful,
+};

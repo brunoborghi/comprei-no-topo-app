@@ -313,6 +313,7 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
             specs: surface.specsFor(context.arrangeLens, context.arrangeForm),
             layout: shown,
             beside: surface.beside,
+            grid: surface.grid,
             arranging: arranging,
             blocks: {
               for (final MapEntry(:key, :value) in blocks.entries)
