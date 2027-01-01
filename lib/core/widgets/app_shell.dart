@@ -10,13 +10,17 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_nav_arrange.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_sliding_mark.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/platform_copy.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/nav_arrangement.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
@@ -265,6 +269,32 @@ class _AppShellState extends State<AppShell> {
   Future<void> _showMoreSheet(BuildContext context) => showCntSheet<void>(
     context: context,
     title: 'Mais seções',
-    body: _MoreSections(shell: widget, active: _activeDestination),
+    body: _MoreSections(
+      shell: widget,
+      active: _activeDestination,
+      onArrange: switch (context.read<ArrangeHub?>()?.state) {
+        ArrangeHubState(host: final host?, active: false) => host.start,
+        _ => null,
+      },
+      onArrangeMenu: _arrangeMenuIn(context),
+    ),
   );
 }
+
+/// A navegação na ordem da pessoa. Sem [LayoutCubit] acima, a de sempre.
+NavArrangement _navOf(BuildContext context) => NavArrangement(
+  context.select<LayoutCubit?, NavLayout?>(
+        (cubit) => cubit?.state.document.nav,
+      ) ??
+      const NavLayout(),
+);
+
+/// Abre "Organizar menu". Nulo onde não há onde guardar.
+VoidCallback? _arrangeMenuIn(BuildContext context) =>
+    context.read<LayoutCubit?>() == null
+    ? null
+    : () {
+        if (context.mounted) CntNavArrange.show(context);
+      };
+
+const _arrangeMenuLabel = 'Organizar menu';

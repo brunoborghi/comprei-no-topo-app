@@ -221,12 +221,8 @@ class CntMobileBottomBar extends StatefulWidget {
 }
 
 class _CntMobileBottomBarState extends State<CntMobileBottomBar> {
-  static final _primary = AppDestination.mobilePrimary;
-
   /// Uma por destino e a última de "Mais".
-  final _icons = [
-    for (var i = 0; i <= AppDestination.mobilePrimary.length; i++) GlobalKey(),
-  ];
+  final _icons = [for (var i = 0; i <= NavLayout.barLength; i++) GlobalKey()];
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +231,8 @@ class _CntMobileBottomBarState extends State<CntMobileBottomBar> {
     final bottomInset = mq.viewPadding.bottom > mq.padding.bottom
         ? mq.viewPadding.bottom
         : mq.padding.bottom;
-    final active = _primary.indexOf(widget.activeDestination);
+    final primary = _navOf(context).bar(settings: context.settings);
+    final active = primary.indexOf(widget.activeDestination);
     final textScale = mq.textScaler.scale(1);
     final split = mq.size.width < 310 * textScale;
     final height =
@@ -243,12 +240,17 @@ class _CntMobileBottomBarState extends State<CntMobileBottomBar> {
         (textScale > 1.15 ? textScale.clamp(1.0, 1.4) : 1.0);
 
     final tabs = <Widget>[
-      for (final (i, tab) in _primary.indexed)
+      for (final (i, tab) in primary.indexed)
         Expanded(
           child: _MobileBarTab(
             iconKey: _icons[i],
             icon: tab.icon,
             label: tab.mobileLabel,
+            mark: _MenuMark.of(
+              tab,
+              alerts: widget.triggeredAlertsCount,
+              findings: widget.hasNewFindings,
+            ),
             active: i == active,
             height: height,
             onTap: () => widget.onSelectDestination(tab.index),
@@ -260,8 +262,12 @@ class _CntMobileBottomBarState extends State<CntMobileBottomBar> {
           icon: LucideIcons.menu,
           label: 'Mais',
           mark: _MenuMark.more(
-            alerts: widget.triggeredAlertsCount,
-            findings: widget.hasNewFindings,
+            alerts: primary.contains(AppDestination.explorar)
+                ? 0
+                : widget.triggeredAlertsCount,
+            findings:
+                widget.hasNewFindings &&
+                !primary.contains(AppDestination.bussola),
           ),
           active: active < 0,
           height: height,

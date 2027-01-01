@@ -72,9 +72,9 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1G · Navegação
 
-- [ ] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
-- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
-- [ ] 1G.3 Widgetbook e aceite comum.
+- [x] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
+- [x] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
+- [x] 1G.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Fecho (sozinha, depois das sete trilhas)
 
