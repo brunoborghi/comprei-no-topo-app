@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_insight_signals.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,5 +102,36 @@ void main() {
     // O mês à vista não leva a lugar nenhum. Outro, sim.
     expect(taxDuePath([12, 3], shown: 3, onOpen: (_) {}), isNull);
     expect(taxDuePath([12, 3], shown: 12, onOpen: (_) {}), isNotNull);
+  });
+
+  test('o achado da área, na aba Achados', () {
+    CntInsightSignal finding(String path, CntInsightArea? area) =>
+        CntInsightSignal(
+          id: path,
+          path: path,
+          text: path,
+          playfulText: path,
+          area: area,
+        );
+    final findings = [
+      finding('VALE3 é 31% da carteira', null),
+      finding('ITUB4 e BBDC4 andam juntos', CntInsightArea.risk),
+      finding('TAEE11 paga 35% menos', CntInsightArea.income),
+      finding('ITUB4 paga 22% mais', CntInsightArea.income),
+    ];
+    const compass = CntPathTarget.destination(
+      AppDestination.bussola,
+      tab: 'achados',
+    );
+    expect(incomeInsightPath(findings), (
+      text: 'TAEE11 paga 35% menos',
+      target: compass,
+    ));
+    expect(riskInsightPath(findings), (
+      text: 'ITUB4 e BBDC4 andam juntos',
+      target: compass,
+    ));
+    expect(incomeInsightPath(const []), isNull);
+    expect(riskInsightPath([findings.first]), isNull);
   });
 }

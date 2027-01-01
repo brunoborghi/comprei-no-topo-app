@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/navigation/cnt_insight_signals.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_journey_signals.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
