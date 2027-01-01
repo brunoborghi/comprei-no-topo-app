@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/copy/platform_copy.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 
@@ -5,8 +6,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 abstract final class InsightAiCopy {
   static const label = 'Gerado por IA';
   static const off = PlatformCopy.aiOff;
-  static const dailyLimit =
-      'O limite de leituras com IA de hoje foi atingido. Amanhã ele recomeça.';
+  static const dailyLimit = CntFailureCopy.aiDailyLimit;
 
   /// [subject] com artigo: "a explicação".
   static String failed(String subject) => 'Não foi possível gerar $subject';
