@@ -68,37 +68,55 @@ void main() {
         revision: '1',
         through: '2026-12-28',
         legacy: false,
-        management: const ManagementReport.empty(),
+        // Com retorno diário, os pontos da carteira não trazem o retorno.
+        management: ManagementReport(
+          ManagementWindow(
+            revision: '1',
+            through: '2026-12-28',
+            daily: true,
+            fromOrigin: true,
+            rdbSource: null,
+            lastQuoteDate: null,
+            lastCdiDate: null,
+            lastPtaxDate: null,
+            referencePaymentsThrough: null,
+            months: [
+              ManagementMonth(
+                month: '2026-09',
+                quality: 'verified',
+                returnPct: 2,
+              ),
+              ManagementMonth(
+                month: '2026-10',
+                quality: 'verified',
+                returnPct: -1,
+              ),
+              ManagementMonth(
+                month: '2026-11',
+                quality: 'verified',
+                returnPct: 1,
+              ),
+            ],
+          ),
+          null,
+          true,
+        ),
         portfolio: ReturnSeries(
           scope: 'portfolio',
-          points: const [
-            ReturnPoint(
-              input: ReturnInput(
-                month: '2026-09',
-                balance: 1000,
-                capital: 1000,
-                flow: 0,
+          points: [
+            for (final (month, balance, flow) in const [
+              ('2026-09', 1000.0, 0.0),
+              ('2026-10', 1500.0, 500.0),
+              ('2026-11', 2000.0, 500.0),
+            ])
+              ReturnPoint(
+                input: ReturnInput(
+                  month: month,
+                  balance: balance,
+                  capital: balance,
+                  flow: flow,
+                ),
               ),
-              returnPct: 2,
-            ),
-            ReturnPoint(
-              input: ReturnInput(
-                month: '2026-10',
-                balance: 1500,
-                capital: 1500,
-                flow: 500,
-              ),
-              returnPct: -1,
-            ),
-            ReturnPoint(
-              input: ReturnInput(
-                month: '2026-11',
-                balance: 2000,
-                capital: 2000,
-                flow: 500,
-              ),
-              returnPct: 1,
-            ),
           ],
         ),
       ),
@@ -273,6 +291,13 @@ void main() {
       ..succeed(1 - failed, overcomeCloses);
     await tester.pumpAndSettle();
     expect(find.text('9 de 10 compras'), findsOneWidget);
+    expect(
+      find.text(
+        'Não foi possível carregar os preços de 1 ativo. As compras dele não '
+        'entraram em "Compras perto da máxima".',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Tentar de novo'));
     await tester.pump();
     await tester.pump();

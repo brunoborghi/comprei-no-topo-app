@@ -1,4 +1,6 @@
+import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_input.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/insight_engine.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
@@ -51,7 +53,8 @@ String _month(int index) =>
     '${index ~/ 12}-${'${index % 12 + 1}'.padLeft(2, '0')}';
 
 /// Quatorze meses até janeiro de 2027, que está em curso.
-ReturnReport _report({bool provisional = false}) {
+/// Os [cdiUntil] últimos meses fechados ainda estão sem o CDI.
+ReturnReport _report({bool provisional = false, int cdiUntil = 0}) {
   final last = 2027 * 12;
   return ReturnReport(
     through: '2027-01-14',
@@ -84,7 +87,12 @@ ReturnReport _report({bool provisional = false}) {
       scope: 'portfolio',
       points: [
         for (var i = last - 13; i <= last; i++)
-          ReturnPoint(input: ReturnInput(month: _month(i), cdiPct: 1)),
+          ReturnPoint(
+            input: ReturnInput(
+              month: _month(i),
+              cdiPct: cdiUntil > 0 && i >= last - cdiUntil ? null : 1,
+            ),
+          ),
       ],
     ),
     risk: RiskReport(
@@ -204,6 +212,36 @@ void main() {
       expect(gap.months.last.month, '2026-11');
     },
   );
+
+  test('sem o CDI do último mês, vale a janela que já fechou', () {
+    final input = read(
+      PortfolioSnapshot(revision: 1, returnReport: _report(cdiUntil: 1)),
+    );
+    expect(input.months, hasLength(12));
+    expect(input.months.first.month, '2025-12');
+    expect(input.months.last.month, '2026-11');
+    expect(input.months.every((month) => month.cdiPct == 1), isTrue);
+  });
+
+  test('só a meta da pessoa vira achado', () {
+    PortfolioSnapshot wallet(int targetRevision) => PortfolioSnapshot(
+      revision: 1,
+      targetRevision: targetRevision,
+      assets: [incomeAsset('AAAA11', balance: 100)],
+    );
+    expect(read(wallet(0)).classes, isEmpty);
+    expect(
+      InsightEngine.findings(read(wallet(0)))
+          .where((item) => item.kind == InsightKind.classDrift),
+      isEmpty,
+    );
+    // Gravadas pela pessoa, as mesmas metas valem.
+    expect(
+      InsightEngine.findings(read(wallet(1)))
+          .where((item) => item.kind == InsightKind.classDrift),
+      isNotEmpty,
+    );
+  });
 
   test('a vacância publicada, por mês', () {
     expect(vacancyReading(null), isEmpty);

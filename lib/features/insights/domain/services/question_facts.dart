@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/market_code.dart';
 
 /// Os números que a explicação de cada pergunta pode citar, pelo nome. Um fato
 /// fora da lista, como um valor em reais, nunca sai do aparelho.
@@ -30,11 +31,15 @@ const _maxEntries = 24, _maxValue = 1000;
 /// ticker ou a classe em [QuestionFact.subject]: `asset1Pct` de PETR4,
 /// `class2TargetPct` de FIIs. O nome de cada posição sai daí. Passado o limite de
 /// 24 entradas da API, o resto não vai: mande primeiro o que importa.
+///
+/// O nome de um título ou produto próprio não sai do aparelho. A lista dele acaba
+/// ali: sem ele, o seguinte passaria por maior.
 Map<String, Object> questionFactsPayload(
   QuestionId question,
   Iterable<QuestionFact> facts,
 ) {
   final body = <String, Object>{};
+  final closed = <String>{};
   for (final fact in facts) {
     if (!_allowed[question]!.hasMatch(fact.id) ||
         !fact.value.isFinite ||
@@ -51,6 +56,11 @@ Map<String, Object> questionFactsPayload(
     if (subject.isEmpty) continue;
     final position = int.parse(item[2]!);
     final list = _lists[item[1]];
+    if (closed.contains(list)) continue;
+    if (list != null && !isMarketCode(subject)) {
+      closed.add(list);
+      continue;
+    }
     final name = list ?? '${item[1]}$position';
     if (body.length + (body.containsKey(name) ? 1 : 2) > _maxEntries) break;
     if (list == null) {

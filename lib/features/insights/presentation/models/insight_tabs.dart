@@ -55,6 +55,10 @@ final class InsightTabPartial<T> extends InsightTabState<T> {
   List<Object?> get props => [retrying];
 }
 
+/// O que não veio e o que isso muda na tela, cada um em uma frase. [title] vai sem
+/// o ponto final.
+typedef InsightMissing = ({String title, String note});
+
 /// Nada pôde ser lido. Quando há o que manter na tela, é [InsightTabReady] com
 /// [InsightTabReady.onRetry].
 final class InsightTabFailure<T> extends InsightTabState<T> {
@@ -68,7 +72,12 @@ final class InsightTabFailure<T> extends InsightTabState<T> {
 }
 
 final class InsightTabReady<T> extends InsightTabState<T> {
-  const InsightTabReady(this.view, {this.onRetry, this.retrying = false});
+  const InsightTabReady(
+    this.view, {
+    this.onRetry,
+    this.retrying = false,
+    this.missing,
+  });
 
   /// Passe a mesma instância enquanto o dado não mudar.
   final T view;
@@ -77,8 +86,12 @@ final class InsightTabReady<T> extends InsightTabState<T> {
   final VoidCallback? onRetry;
   final bool retrying;
 
+  /// O que não veio, quando a carteira está em dia e falta só uma parte. Nulo, o
+  /// aviso fala da aba inteira.
+  final InsightMissing? missing;
+
   @override
-  List<Object?> get props => [view, onRetry != null, retrying];
+  List<Object?> get props => [view, onRetry != null, retrying, missing];
 }
 
 /// Lê o estado de uma aba no `build` dela, com `context.select` ou

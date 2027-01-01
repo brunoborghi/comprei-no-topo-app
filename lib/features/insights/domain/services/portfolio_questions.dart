@@ -386,7 +386,7 @@ abstract final class PortfolioQuestions {
             targetPct: row.targetPct,
           ),
     ]..sort((a, b) => GoalGap.gapOf(b).compareTo(GoalGap.gapOf(a)));
-    if (classes.isEmpty || !_hasOwnGoals(snapshot)) {
+    if (classes.isEmpty || !snapshot.hasOwnTargets) {
       return SolvedQuestion.missing(QuestionId.goalGap, QuestionGap.noGoals);
     }
     return SolvedQuestion(
@@ -399,15 +399,6 @@ abstract final class PortfolioQuestions {
       ),
     );
   }
-
-  /// Quem nunca gravou metas recebe as sugeridas, que não são dela.
-  static bool _hasOwnGoals(PortfolioSnapshot snapshot) =>
-      snapshot.targetRevision > 0 ||
-      AssetClass.values.any(
-        (item) =>
-            (snapshot.classTargets[item] ?? 0) !=
-            (PortfolioSnapshot.defaultClassTargets[item] ?? 0),
-      );
 
   static SolvedQuestion _monthMovers(QuestionInput input) {
     final report = input.snapshot.returnReport, month = _lastClosed(input);

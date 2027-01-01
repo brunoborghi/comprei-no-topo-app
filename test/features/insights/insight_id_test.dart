@@ -83,6 +83,22 @@ void main() {
   });
 
   group('fatos da explicação', () {
+    test('o nome de um produto próprio não sai, e a lista acaba nele', () {
+      Map<String, Object> facts(List<String> names) =>
+          questionFactsPayload(QuestionId.concentration, [
+            for (final (i, name) in names.indexed)
+              QuestionFact('asset${i + 1}Pct', 30.0 - i, subject: name),
+            const QuestionFact('topThreePct', 87),
+          ]);
+      expect(facts(['PETR4', 'RDB Banco X', 'HGLG11']), {
+        'topAssets': ['PETR4'],
+        'asset1Pct': 30,
+        'topThreePct': 87,
+      });
+      // Sem o maior, o segundo passaria por maior.
+      expect(facts(['Previdência da Ana', 'PETR4']), {'topThreePct': 87});
+    });
+
     test('o nome sai da posição, e o que não é da pergunta fica', () {
       expect(
         questionFactsPayload(QuestionId.incomeSources, const [
