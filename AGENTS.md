@@ -121,6 +121,12 @@ features/<feature>/
    - Zero `dynamic` não justificado em `domain/` e `presentation/bloc/`.
    - Zero lógica de negócio ou cálculo financeiro dentro de `Widget.build()`.
    - Toda alteração deve passar por `flutter analyze` (0 erros/warnings) e `flutter test` (100% verde).
+8. **Medição de produto obrigatória (desde 01/01/2027):**
+   - Toda entrega que cria ou muda tela, camada, ação da pessoa ou Bloc traz a medição dela. Toda `proposal.md` tem a seção `## Medição`, com os eventos ou com `Sem medição nova:` e o motivo.
+   - A fonte é `openspec/contracts/analytics-events.json`; o Dart dos eventos é gerado dele. Zero nome de evento, parâmetro ou tela escrito à mão, e `package:firebase_analytics` só em `lib/core/analytics/data/`.
+   - Nunca sai do aparelho: valor em dinheiro, quantidade, preço, peso da posição, rentabilidade, texto digitado, mensagem de erro, URL, e-mail ou nome. Ticker e classe do ativo podem sair.
+   - Só builds de produção medem (`--dart-define=ANALYTICS=on`), e a pessoa desliga em Minha conta.
+   - Regra completa em `.agents/rules/10-product-analytics.md`. O plano e o catálogo inicial estão em `openspec/changes/medicao-de-produto/`; o bloqueio no CI entra na onda 1 dela.
 
 ---
 
@@ -136,6 +142,7 @@ Consulte as regras detalhadas em `.agents/rules/`:
 - `07-performance-and-functional-parity.md` — 6 Leis de Performance 60 FPS (Web + Mobile), tabelas full-width alinhadas à esquerda e matriz funcional completa sem botões mortos.
 - `08-ux-motion-logos-and-deeplinks.md` — `CntPressable` isolado (sem vazamento de clique), `CntHaptics`, formulários editoriais (`CntFieldWell`), logos via `/api/market/logo/:ticker`, favicon, gráficos magnéticos, tempo da vela no candlestick, Heatmap & Comparador full-width, links cruzados `GoRouter` e abertura de notícias (`url_launcher`).
 - `09-universal-search-and-corporate-events.md` — Busca universal B3/EUA/Cripto (`/api/market/catalog`, `/api/market/search`, `/api/market/profile/:ticker`), motor determinístico de proventos + splits/bonificações (`/api/market/events`), ajustes manuais (`corporateEventOverrides`) e importação apenas por transações.
+- `10-product-analytics.md` — Medição de produto com Google Analytics 4: seção "Medição" em toda proposta, catálogo de eventos como contrato, o que nunca é enviado e os verificadores.
 
 Referências prontas em `openspec/antigravity/`:
 - `VISUAL_BLUEPRINT.md` — Anatomia pixel-a-pixel do Shell, Header, Cards, Gráficos e Telas.

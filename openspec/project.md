@@ -15,6 +15,7 @@ Esta pasta `openspec/` é a do **app** (`comprei-no-topo-app`): Flutter para And
 - `openspec/specs/<capability>/spec.md`: Especificações consolidadas (fonte de verdade atual). Toda regra normativa usa `MUST`, `SHOULD` ou `MAY`, sempre acompanhada de cenários testáveis `#### Scenario:` no formato `GIVEN / WHEN / THEN`.
 - `openspec/changes/<change-id>/`: Mudanças do app. Contém `proposal.md`, `design.md` (opcional), `tasks.md` e `specs/<capability>/spec.md` usando seções `## ADDED Requirements`, `## MODIFIED Requirements` e `## REMOVED Requirements`.
 - `openspec/contracts/`: Contratos legíveis por máquina (`openapi.yaml`, `firestore-contract.json`, `design-tokens.json`).
+- **Medição obrigatória (desde 01/01/2027):** toda `proposal.md` tem a seção `## Medição`, com os eventos, telas e propriedades que a entrega acrescenta ao Google Analytics, ou `Sem medição nova:` e o motivo. Os eventos entram em `openspec/contracts/analytics-events.json` na mesma mudança. Regra em `.agents/rules/10-product-analytics.md`.
 - `openspec/antigravity/`: Constituição (`AGENTS.md`), regras modulares (`.agents/rules/`) e workflows executáveis (`.agents/workflows/`) prontos para o Google Antigravity IDE.
 
 ### Um OpenSpec por repositório

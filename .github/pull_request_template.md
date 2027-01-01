@@ -6,6 +6,13 @@
 - [ ] Referencia uma change OpenSpec (se aplicável): `openspec/changes/<id>`
 - [ ] Impacto em `openapi.yaml`, `firestore-contract.json` ou `design-tokens.json` revisado (ou N/A)
 
+## Medição
+
+<!-- Obrigatório. Regra: .agents/rules/10-product-analytics.md -->
+- [ ] A proposta tem a seção "Medição" e os eventos estão em `analytics-events.json` (ou: sem medição nova, com o motivo no resumo)
+- [ ] Tela, camada e Bloc novos têm nome de tela, `surface` e entrada em `coverage.json`
+- [ ] Cada evento novo tem teste, e nenhum carrega valor, quantidade, texto digitado ou mensagem de erro
+
 ## Checklist de Validação
 - [ ] `flutter analyze` com 0 erros/warnings
 - [ ] `flutter test` 100% verde
