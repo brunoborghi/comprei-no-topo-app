@@ -34,7 +34,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_lens_blocks.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_wealth_card.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
