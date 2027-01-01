@@ -21,6 +21,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import '../../domain/entities/ledger.dart';
 import '../../domain/services/dividend_ledger_service.dart';
 
+import '../dividends_surfaces.dart';
 import '../models/dividends_opening.dart';
 import 'ledger_panel.dart';
 import '../widgets/payment_reconciliation_card.dart';
@@ -31,6 +32,8 @@ import '../widgets/monthly_income_summary.dart';
 import '../widgets/position_income_summary.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -38,8 +41,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart'
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -190,6 +194,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   final _classesKey = GlobalKey(), _receivablesKey = GlobalKey();
 
+  /// Trocar de aba troca o andaime. As abas são as mesmas e guardam o foco.
+  final _tabsKey = GlobalKey();
+
   /// O endereço pediu a seção A receber, e o extrato ainda não a mostrou.
   late bool _receivablesPending = widget.openReceivables;
 
@@ -198,6 +205,12 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   /// Quantas vezes ela foi pedida: recolhida, o caminho a abre de novo.
   int _receivablesAsked = 0;
+
+  /// Mostra [block] e rola até ele, mesmo oculto na organização da pessoa.
+  Future<void> _revealBlock(String surface, String block, GlobalKey section) {
+    context.read<ArrangeHub?>()?.want(surface, block);
+    return _reveal(section);
+  }
 
   /// Rola até [section]. A lista só monta o que está perto da tela: o que está
   /// longe é alcançado uma tela por vez.
@@ -291,8 +304,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   void _changeMapQuery(String query) {
     setState(_resetMapPage);
     if (widget.initialTicker != null && query.isEmpty) {
-      GoRouter.maybeOf(context)
-          ?.go('${AppDestination.proventos.path}?tab=mapa');
+      GoRouter.maybeOf(context)?.go(incomeTabPath(_DividendsSubTab.mapa.name));
     }
   }
 
@@ -304,7 +316,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         ? _DividendsSubTab.extrato
         : widget.showMap || _mapSearch.text.isNotEmpty
         ? _DividendsSubTab.mapa
-        : _DividendsSubTab.analise;
+        : _addressTab == _DividendsSubTab.analise.name
+        ? _DividendsSubTab.analise
+        : _firstTab;
     _applyInitialMonth(widget.initialMonth);
     context.read<DividendsLedgerBloc>().add(
       DividendYearsChanged(_year, _compareYear),
@@ -321,7 +335,26 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     }
   }
 
+  /// A aba que o endereço nomeia. Nula, vale a primeira da ordem da pessoa.
+  String? _addressTab;
+
+  /// Com outra tela à vista, o endereço não é desta: vale o último.
+  String? _readAddressTab() {
+    final uri = GoRouter.maybeOf(context)?.state.uri;
+    return uri?.path == AppDestination.proventos.path
+        ? uri!.queryParameters['tab']
+        : _addressTab;
+  }
+
+  /// A primeira aba na ordem da pessoa, lida fora da montagem.
+  _DividendsSubTab get _firstTab {
+    final form = CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width);
+    final order = context.arrangeOrigin(incomeTabs, form).values.single.base;
+    return _DividendsSubTab.values.byName(order.order.first);
+  }
+
   _DividendsSubTab _subTab = _DividendsSubTab.analise;
+  bool _placed = false;
   _YoyChartMode _yoyMode = _YoyChartMode.anual;
   final _today = DateTime.now();
   int _year = DateTime.now().year;
@@ -391,8 +424,11 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   int _heatmapLots = 1;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_placed) return;
+    _placed = true;
+    _addressTab = _readAddressTab();
     _applyDestination();
   }
 
@@ -409,7 +445,11 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           ..add(const DividendSearchChanged(''));
       }
     }
-    if (widget.openLedger != oldWidget.openLedger ||
+    final addressTab = _readAddressTab();
+    final newTab = !widget.openLedger && addressTab != _addressTab;
+    _addressTab = addressTab;
+    if (newTab ||
+        widget.openLedger != oldWidget.openLedger ||
         widget.initialMonth != oldWidget.initialMonth ||
         widget.initialTicker != oldWidget.initialTicker ||
         widget.initialSearch != oldWidget.initialSearch ||
