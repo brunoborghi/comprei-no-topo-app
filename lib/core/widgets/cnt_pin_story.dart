@@ -9,7 +9,13 @@ abstract final class CntPinStory {
 
   /// As sete paradas da entrada, na série: Partida, Euforia, Topo,
   /// Arrependimento, Paciência, Novo topo e Chegada.
-  static const stops = [.03, .17, peakX, troughX, .73, .93, .985];
+  static const stops = [.03, .17, peakX, troughX, campX, .93, .985];
+
+  /// O acampamento da Paciência, na entrada.
+  static const campX = .73;
+
+  /// O caminhante chegou ao topo: o alfinete sai da mão dele e fica fincado.
+  static bool planted(double x) => x >= peakX - .001;
 
   /// Faixa de valores que ocupa a altura do desenho.
   static const low = .13, high = .97;
@@ -102,20 +108,6 @@ abstract final class CntPinStory {
       index + 1 < moments.length ? moments[index + 1].from : 1;
 
   static String moment(double x) => moments[momentAt(x)].name;
-
-  /// Em que ponto da revelação a linha chega a [x] da série.
-  static double reached(double x) {
-    var from = 0.0, to = 1.0;
-    for (var i = 0; i < 24; i++) {
-      final mid = (from + to) / 2;
-      if (drawn(mid) < x) {
-        from = mid;
-      } else {
-        to = mid;
-      }
-    }
-    return to;
-  }
 
   /// Onde a linha volta a passar pelo topo antigo: o fim do vale.
   static final double recross = () {

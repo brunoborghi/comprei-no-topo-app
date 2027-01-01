@@ -89,6 +89,12 @@ As paradas ficam em `CntPinStory.stops`, na série de 0 a 1:
 
 `CntTrekScene` (`lib/core/widgets/cnt_trek_scene.dart`) é um `CustomPainter` com `repaint` no progresso e no ponteiro, dentro de `RepaintBoundary`. O fundo (D2.1) é pintado antes das camadas abaixo. Usa a série e `place` de `CntPinStory` e as marcas de `cnt_pin_marks.dart` e `paintHatchLines`, sem redesenhar o que `CntPinChart` já desenha. Cores só do tema (`context.cnt.graphite`, os papéis `pin`, `primary`, `positive`, `warning`, `topLevel` e os tokens novos de `CntAurora`).
 
+**Forma usada (onda 2A).** `CntTrekScene` é um widget que traz o pintor, a `RepaintBoundary` e a leitura do movimento reduzido. O celular sai da largura dele, não de um parâmetro. Depois do fundo, tudo é desenhado nas coordenadas do mundo, para a hachura e os pontilhados andarem com a linha. Três diferenças do protótipo, vistas ao renderizar a entrada:
+
+- **Alfinete fincado** na altura do cajado (1,1 × a do caminhante), e não a 40 px. A 40 px ele ficava atrás do corpo de quem o fincou, justamente na parada do Topo. Usa `paintPin`, com a bola do tamanho da do cajado.
+- **"TOPO"** em `chromeText`, com sombra em `chrome`: em `chromeMuted` o rótulo sumia no laranja da Chegada.
+- **Marcos** também na Partida e na Chegada, como diz o item 7. O protótipo os omitia.
+
 Em ordem de pintura:
 
 1. **O que falta andar:** a linha à frente do caminhante, pontilhada, em `chromeText` a 16%.
@@ -137,6 +143,8 @@ Perfil: `0,58 × (1 − |sen(u + s)|) + 0,30 × (1 − |sen(2,13u + 2,7s)|) + 0,
 
 **Véus de leitura.** Um degradê horizontal de `chrome` a 62% até transparente, em 75% da largura, sobre a área dos painéis; e um vertical de transparente a 92% nos 130 px de baixo, sob a faixa de paradas. O texto dos painéis MUST manter contraste AA em todas as posições do céu: conferir no rosa da Euforia e no laranja da Chegada.
 
+**Véu dos painéis, como ficou na onda 2A.** O degradê horizontal terminava num corte reto na altura da linha, visível em todas as paradas. Passou a ser uma elipse com centro no canto de cima à esquerda, com os mesmos 62% de `chrome` até 40% do raio e transparente na borda. Raios: a largura da janela (1,5 vez no celular) por 1,2 vez a distância até a linha. `landing_scene_test.dart` mede o contraste do texto real nas sete paradas e em seis janelas; sem o véu, falha no Novo topo e na Chegada.
+
 **Tokens.** (Feito na onda 1. As opacidades de `sunGlow`, `sunRim` e `euphoriaGlow` já estão na cor: o pintor não as aplica de novo. O contrato passou a 5.1.0.) As cores do céu, do sol e do clarão não existem no tema. Entram em `lib/core/theme` como `CntAurora` (os cinco pares do céu, `sunDisc`, `sunGlow`, `sunRim`, `euphoriaGlow`), iguais nos dois temas. O contrato `design-tokens.json` é regenerado (`flutter test tool/design/publish_tokens.dart`) e `node tool/design/widget_tokens.cjs --update` é conferido.
 
 **Movimento reduzido:** sem paralaxe do ponteiro. O céu continua seguindo a rolagem.
@@ -159,6 +167,8 @@ Continua proibido: animação em laço (estrela piscando, nuvem passando, sol pu
 | Sentado | A menos de `0,012` do vale e do acampamento | Quadril baixa, pernas para a frente |
 | Cabisbaixo | Só no vale | Sentado, com ombro e cabeça para a frente |
 | Feliz | `alegria = clamp((x − 0,962) / 0,02)` | Os dois braços sobem até 2,5 rad da vertical, as pernas abrem 0,32 rad, o passo para e um sorriso (arco em `chrome`) aparece na cabeça a partir de `alegria = 0,3` |
+
+**Movimento reduzido:** a fase do passo é zero. As poses que pertencem a uma parada (sentado, cabisbaixo, feliz) continuam, porque são o lugar em que ele está, e não movimento.
 
 O alfinete some da mão no mesmo quadro em que aparece fincado.
 
@@ -221,7 +231,7 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 
 ## D9 · O que cai de `auth_login_gate.dart`
 
-`_SignInGateScreen`, `_GateLayout`, `_features`, `_PhoneStack`, `_FillOrScroll`, `_Pitch`, `_MomentStrip` e `_FeaturePill` saem. `_Signature`, `_AccessPanel` (vira o cartão da Chegada) e `_ForbiddenGateScreen` ficam; os dois primeiros mudam para `landing/`. `CntPinChart` continua em uso nas boas-vindas, sem mudança; a tela de acesso restrito usa `CntPinArt`. Depois da onda 1, `CntPinChart.moments`, `CntPinChart.scrub` e `CntPinStory.reached` não têm mais quem os use no app: ficam até a 2A decidir se aproveita algum, e saem na onda 3 se não.
+`_SignInGateScreen`, `_GateLayout`, `_features`, `_PhoneStack`, `_FillOrScroll`, `_Pitch`, `_MomentStrip` e `_FeaturePill` saem. `_Signature`, `_AccessPanel` (vira o cartão da Chegada) e `_ForbiddenGateScreen` ficam; os dois primeiros mudam para `landing/`. `CntPinChart` continua em uso nas boas-vindas, sem mudança; a tela de acesso restrito usa `CntPinArt`. Depois da onda 1, `CntPinChart.moments`, `CntPinChart.scrub` e `CntPinStory.reached` não têm mais quem os use no app: ficam até a 2A decidir se aproveita algum, e saem na onda 3 se não. **Decisão da 2A:** a cena não aproveita nenhum, porque o momento da parada e o cursor não existem nela. `reached` já saiu. `moments` e `scrub` saem na onda 3, com a história "Entrada larga, com os cinco momentos" de `brand_stories.dart`, a imagem de referência dela e as linhas "Momentos" e "Cursor" de `componentes.md`: o arquivo da história é da 2B no trecho paralelo.
 
 **Durante o acesso a página não pode ser remontada.** O portão tirava a tela de dentro de `CntWebRefresh` enquanto o acesso estava ocupado, e isso perderia a posição da rolagem de quem toca em "Entrar" no meio da história. A onda 1 mantém a mesma árvore e, nessa hora, puxar a página não atualiza nada.
 
