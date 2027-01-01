@@ -10,7 +10,7 @@ Esta mudança deixa a pessoa organizar qualquer tela: mover blocos, ocultar os q
 
 ## O que muda
 
-1. **Modo Organizar em todas as telas.** Ícone discreto "Organizar" na linha do título, comando na barra de comandos e, no celular, toque longo no título de um bloco. No modo, cada bloco ganha alça, menu e alça de largura. A tela mostra Desfazer, Restaurar padrão, Cancelar e Concluir.
+1. **Modo Organizar em todas as telas.** Ícone discreto "Organizar" na linha do título a partir de 768 px, comando na barra de comandos e, no celular, toque longo no título de um bloco. No modo, cada bloco ganha alça, menu e alça de largura. A tela mostra Desfazer, Restaurar padrão, Cancelar e Concluir.
 2. **Mover, ocultar e mudar largura.** Larguras: terço, meia, dois terços e inteira, numa grade de 12 colunas. Terços só a partir de 1200 px. No celular todo bloco ocupa a largura toda.
 3. **Além dos blocos:** ordem das abas, ordem dos indicadores da faixa de KPIs, ordem das colunas da Tabela de Meus ativos e a navegação (ordem dos itens e quais telas ficam na barra inferior do celular).
 4. **Guardado na conta, por tamanho de tela.** Um arranjo para celular (menos de 768 px) e outro para tela larga. Fica no perfil do Firestore e acompanha a pessoa entre aparelhos.

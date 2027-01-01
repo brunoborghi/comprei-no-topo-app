@@ -6,6 +6,10 @@ O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contr
 
 A captura atual classifica 115 rotas e é a da API `c6384e1`, com SHA-256 `a3a5108b7eac01f868345c75b32ffd990dec884417f918f8b3ddb56125ad0c79`.
 
+O contrato Firestore está na versão 1.10.0, com `layout` em `/users/{uid}` (mudança `organizar-telas`). Nenhuma rota mudou, e a captura é a mesma.
+
+Ela traz `financialVacancy` e `dividendYieldOrigin` nos indicadores de um ativo. O mesmo `dividendYieldOrigin` no perfil, os valores de `source` e os de `unavailable` vêm do código da API e estão só no `openapi.yaml`.
+
 Ela acrescenta três campos opcionais: `dividendYieldOrigin.stale`, que o app lê, e `considered` e `reason` em `POST /api/v1/admin/alerts/evaluate`, sem cliente no app. Os valores de `reason`, a lista de `disabled` e a ordem das fontes de `/api/market/events` vêm do código da API e estão só no `openapi.yaml`.
 
 A mesma captura traz `financialVacancy` e `dividendYieldOrigin` nos indicadores de um ativo. O mesmo `dividendYieldOrigin` no perfil, os valores de `source` e os de `unavailable` vêm do código da API e estão só no `openapi.yaml`.

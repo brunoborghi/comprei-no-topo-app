@@ -428,6 +428,7 @@ List<(String, Widget)> _space(BuildContext context) => [
       }),
     ),
   ('Tamanhos', _bars(context, sizeTokens)),
+  ('Modo Organizar', _bars(context, arrangeTokens)),
 ];
 
 List<(String, Widget)> _shape(BuildContext context) {

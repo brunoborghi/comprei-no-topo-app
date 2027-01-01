@@ -25,6 +25,8 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _moments = 'comprei_no_topo_moments';
   static const _journey = 'comprei_no_topo_journey_seen';
 
+  static String _layout(String ownerId) => 'comprei_no_topo_layout_$ownerId';
+
   /// Os mais recentes bastam: um evento antigo não volta a ser disparado.
   static const _seenLimit = 200;
 
@@ -164,4 +166,12 @@ final class SharedDevicePreferences implements DevicePreferences {
   @override
   Future<void> markJourneySeen(String ownerId, String id) =>
       _remember(_journey, '$ownerId/$id');
+
+  @override
+  String? layout(String ownerId) => _value<String>(_layout(ownerId));
+
+  @override
+  Future<void> setLayout(String ownerId, String? json) => json == null
+      ? _store.remove(_layout(ownerId))
+      : _store.setString(_layout(ownerId), json);
 }

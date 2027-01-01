@@ -6,21 +6,22 @@ Aceite comum: o bloco "Validação" de `design.md`. Em cada item, os testes vêm
 
 ## 0. Onda 0 · Fundação e Visão geral (sozinha; vai para produção só depois da tarefa 0.5 da API)
 
-- [ ] 0.1 D0.1: protótipo de `CntArrangeBoard` no Widgetbook e os três critérios. Registrar o resultado em `validacao.md`. Se falhar, parar e levar a alternativa ao titular.
-- [ ] 0.2 D0.2: `firestore-contract.json` 1.10.0 com `layout`; captura e SHA-256.
-- [ ] 0.3 Testes e código de D2 e D3: `BlockSpec`, `ScreenLayout`, `resolve` (oito regras), serialização e versão desconhecida.
-- [ ] 0.4 Testes e código de D4 e D5: `pack` (seis regras, seis larguras, quatro escalas de texto) e a coluna lateral.
-- [ ] 0.5 Testes e código de D6 e D7: `LayoutStore`, adaptador local e de perfil, escrita por caminho de campo com `layout.v`, os sete pontos de `api.md`, `LayoutCubit`, cópia por titular, sobreposição na entrada, falha de escrita. Registro na DI e provimento em `lib/app/app.dart`.
-- [ ] 0.6 `CntArrange` em `lib/core/theme` e republicação do contrato visual (`flutter test tool/design/publish_tokens.dart`).
-- [ ] 0.7 Testes e código de D8 a D10: `ArrangeCubit` (rascunho, desfazer, restaurar, cancelar, concluir), `CntArrangeBoard`, barra do modo, confirmação ao sair com rascunho, arraste, marcador, rolagem nas bordas, alça de largura, háptica.
-- [ ] 0.8 Testes e código de D11: menu do bloco, teclado, `Semantics` e anúncios.
-- [ ] 0.9 Testes e código de D12: lista e linha de ocultos, bloco oculto alcançado por caminho, todos ocultos.
-- [ ] 0.10 Testes e código de D13 e D14: `order` nas abas e na faixa de KPIs, com o modo.
-- [ ] 0.11 `CntPageScaffold` com `arrange`, `blocks` e `tail`, mantendo `body`/`aside`/`after`.
-- [ ] 0.12 Encaixes: `lib/app/arrange.dart`, os `<feature>_surfaces.dart` vazios e as histórias `arrange_<feature>.dart` vazias.
-- [ ] 0.13 D0.5: Visão geral sobre o andaime novo, com `visao-geral` e `visao-geral.kpis`. Testes de ordem e de pares existentes passam sem mudar expectativa; imagens de referência iguais.
-- [ ] 0.14 D0.6: comando "Organizar esta tela" e resultado "Mostrar bloco".
+- [x] 0.1 D0.1: protótipo de `CntArrangeBoard` no Widgetbook e os três critérios. Registrar o resultado em `validacao.md`. Se falhar, parar e levar a alternativa ao titular.
+- [x] 0.2 D0.2: `firestore-contract.json` 1.10.0 com `layout`; captura e SHA-256.
+- [x] 0.3 Testes e código de D2 e D3: `BlockSpec`, `ScreenLayout`, `resolve` (oito regras), serialização e versão desconhecida.
+- [x] 0.4 Testes e código de D4 e D5: `pack` (seis regras, seis larguras, quatro escalas de texto) e a coluna lateral.
+- [x] 0.5 Testes e código de D6 e D7: `LayoutStore`, adaptador local e de perfil, escrita por caminho de campo com `layout.v`, os sete pontos de `api.md`, `LayoutCubit`, cópia por titular, sobreposição na entrada, falha de escrita. Registro na DI e provimento em `lib/app/app.dart`.
+- [x] 0.6 `CntArrange` em `lib/core/theme` e republicação do contrato visual (`flutter test tool/design/publish_tokens.dart`).
+- [x] 0.7 Testes e código de D8 a D10: `ArrangeCubit` (rascunho, desfazer, restaurar, cancelar, concluir), `CntArrangeBoard`, barra do modo, confirmação ao sair com rascunho, arraste, marcador, rolagem nas bordas, alça de largura, háptica.
+- [x] 0.8 Testes e código de D11: menu do bloco, teclado, `Semantics` e anúncios.
+- [x] 0.9 Testes e código de D12: lista e linha de ocultos, bloco oculto alcançado por caminho, todos ocultos.
+- [x] 0.10 Testes e código de D13 e D14: `order` nas abas e na faixa de KPIs, com o modo.
+- [x] 0.11 `CntPageScaffold` com `arrange`, `blocks` e `tail`, mantendo `body`/`aside`/`after`.
+- [x] 0.12 Encaixes: `lib/app/arrange.dart`, os `<feature>_surfaces.dart` vazios e as histórias `arrange_<feature>.dart` vazias.
+- [x] 0.13 D0.5: Visão geral sobre o andaime novo, com `visao-geral` e `visao-geral.kpis`. Testes de ordem e de pares existentes passam sem mudar expectativa; imagens de referência iguais.
+- [x] 0.14 D0.6: comando "Organizar esta tela" e resultado "Mostrar bloco".
 - [ ] 0.15 Widgetbook de D0.4, nos dois temas. Aceite comum, com TalkBack e VoiceOver.
+  Falta só TalkBack e VoiceOver, em aparelho. O resto está feito (`validacao.md`).
 
 ## 1. Onda 1 · Sete PRs em paralelo (depois da Onda 0)
 
@@ -72,7 +73,7 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 ### 1G · Navegação
 
 - [ ] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
-- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu".
+- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
 - [ ] 1G.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Fecho (sozinha, depois das sete trilhas)
@@ -83,4 +84,5 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 - [ ] 2.4 Documentos listados em `design.md`, Onda 2, item 4.
 - [ ] 2.5 Limpeza: parâmetros e funções sem uso.
 - [ ] 2.6 Roteiro manual completo: troca de titular, reabertura sem rede, dois aparelhos (celular e desktop) com arranjos diferentes, teclado e leitor de tela.
-- [ ] 2.7 `openspec validate organizar-telas --strict`, aceite comum e arquivamento.
+- [ ] 2.7 Testes e código: saída no roteador que pergunta antes de sair, com rascunho, no voltar do navegador e nos links da página (`design.md`, Onda 2, item 7).
+- [ ] 2.8 `openspec validate organizar-telas --strict`, aceite comum e arquivamento.

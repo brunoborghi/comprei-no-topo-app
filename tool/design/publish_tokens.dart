@@ -82,6 +82,7 @@ Map<String, Object> designTokens() {
       ...sizeTokens,
       'drawerFraction': AppLayoutTokens.drawerFraction,
     }),
+    'arrange': {..._numbers(arrangeTokens), 'dash': CntArrange.dash},
     'breakpoint': {
       for (final item in CntBreakpoint.values) item.name: _number(item.min),
     },

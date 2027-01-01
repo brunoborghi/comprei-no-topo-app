@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_volatility.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -44,6 +45,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'overview_lens_blocks.dart';
+
+import '../portfolio_surfaces.dart';
 
 part 'overview_sections_risk.dart';
 part 'overview_sections_ranking.dart';
@@ -93,7 +96,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
     this.estimated = false,
     this.yieldOnCostPct,
     this.volatility,
-    this.peak = const [],
+    this.peak = const {},
   });
 
   final PortfolioSummaryEntity? summary;
@@ -125,7 +128,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
   /// O maior patrimônio e a distância até ele, da série diária do servidor. Com
   /// eles, a distância pelos fechamentos mensais sai: seriam dois números para a
   /// mesma pergunta.
-  final List<Widget> peak;
+  final Map<String, Widget> peak;
 
   int get _count => summary?.costBasis?.count ?? (partial ? 0 : assetCount);
 
@@ -290,65 +293,69 @@ class ExecutiveKpiStrip extends StatelessWidget {
         : '$assetCount ativos · avaliação parcial';
     final router = GoRouter.maybeOf(context);
 
-    final hero = CntMetric.hero(
-      loadingArea: SkeletonArea.overview,
-      label: partial
-          ? '${CntTerm.patrimonio.label} parcial'
-          : CntTerm.patrimonio.label,
-      value: summary == null
-          ? null
-          : CntAmount(summary.totalBalanceBrl, rolling: true),
-      caption: summary == null
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CntSpace.x1,
-              children: [
-                Wrap(
-                  spacing: CntSpace.x3,
-                  runSpacing: CntSpace.x1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      missing ??
-                          '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
-                    ),
-                    CntFreshness.delayed(
-                      quotedAt == null
-                          ? 'Cotações sem horário informado'
-                          : 'Cotações de $quotedAt',
-                    ),
-                    if (router != null &&
-                        (unpricedCount > 0 || (partial && uncosted > 0)))
-                      CntActionLink(
-                        label: 'Ver quais',
-                        onTap: () => router.go(AppDestination.pendencias.path),
+    final hero = CntArrangeInert(
+      child: CntMetric.hero(
+        loadingArea: SkeletonArea.overview,
+        label: partial
+            ? '${CntTerm.patrimonio.label} parcial'
+            : CntTerm.patrimonio.label,
+        value: summary == null
+            ? null
+            : CntAmount(summary.totalBalanceBrl, rolling: true),
+        caption: summary == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CntSpace.x1,
+                children: [
+                  Wrap(
+                    spacing: CntSpace.x3,
+                    runSpacing: CntSpace.x1,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        missing ??
+                            '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
                       ),
-                  ],
-                ),
-              ],
-            ),
+                      CntFreshness.delayed(
+                        quotedAt == null
+                            ? 'Cotações sem horário informado'
+                            : 'Cotações de $quotedAt',
+                      ),
+                      if (router != null &&
+                          (unpricedCount > 0 || (partial && uncosted > 0)))
+                        CntActionLink(
+                          label: 'Ver quais',
+                          onTap: () =>
+                              router.go(AppDestination.pendencias.path),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+      ),
     );
     // Só a faixa acompanha a visão. O valor principal é o mesmo nas duas.
     final strip = Builder(
-      builder: (context) => CntStatStrip(
+      builder: (context) => CntArrangedStrip(
+        surface: overviewKpis,
         maxItemWidth: CntStatStrip.itemMax,
-        children: switch (overviewLens(context)) {
-          CntLens.price => [
-            returnMetric,
-            _volatilityMetric,
-            if (peak.isEmpty) _summitMetric else ...peak,
-          ],
-          CntLens.business => [
-            investedMetric,
-            resultMetric,
-            incomeMetric,
-            yieldOnCostMetric,
-          ],
+        items: switch (overviewLens(context)) {
+          CntLens.price => {
+            'return': returnMetric,
+            'volatility': _volatilityMetric,
+            if (peak.isEmpty) 'from-peak': _summitMetric else ...peak,
+          },
+          CntLens.business => {
+            'invested': investedMetric,
+            'result': resultMetric,
+            'income': incomeMetric,
+            'yield-on-cost': yieldOnCostMetric,
+          },
         },
       ),
     );
-    const lens = CntLensSwitch();
+    const lens = CntArrangeInert(child: CntLensSwitch());
     final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, box) {
