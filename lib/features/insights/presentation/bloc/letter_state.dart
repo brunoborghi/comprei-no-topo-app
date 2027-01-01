@@ -12,8 +12,19 @@ final class LetterLoading extends LetterState {
   const LetterLoading();
 }
 
+/// Nada pôde ser lido.
 final class LetterFailure extends LetterState {
-  const LetterFailure();
+  const LetterFailure({this.retrying = false});
+
+  final bool retrying;
+
+  @override
+  List<Object?> get props => [retrying];
+}
+
+/// Falta parte da história da carteira, e não há carta guardada para mostrar.
+final class LetterPartial extends LetterState {
+  const LetterPartial();
 }
 
 final class LetterReady extends LetterState {
@@ -23,6 +34,7 @@ final class LetterReady extends LetterState {
     this.ai = const InsightAi(),
     this.nothingNew = false,
     this.stale = false,
+    this.retrying = false,
   });
 
   /// A desta semana. Nula enquanto não foi escrita.
@@ -33,9 +45,18 @@ final class LetterReady extends LetterState {
   final InsightAi ai;
   final bool nothingNew;
 
-  /// A releitura falhou. Valem as cartas anteriores.
+  /// A releitura das cartas falhou, ou a carteira não está inteira para pedir a
+  /// da semana. Valem as cartas anteriores.
   final bool stale;
+  final bool retrying;
 
   @override
-  List<Object?> get props => [current, archive, ai, nothingNew, stale];
+  List<Object?> get props => [
+    current,
+    archive,
+    ai,
+    nothingNew,
+    stale,
+    retrying,
+  ];
 }
