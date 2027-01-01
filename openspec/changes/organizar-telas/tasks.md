@@ -37,10 +37,10 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1B · Proventos
 
-- [ ] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
-- [ ] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
-- [ ] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
-- [ ] 1B.4 Widgetbook e aceite comum.
+- [x] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
+- [x] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
+- [x] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
+- [x] 1B.4 Widgetbook e aceite comum.
 
 ### 1C · Risco
 

@@ -212,6 +212,13 @@ A barra do modo fica presa no topo do conteúdo: "Organizando {tela} · {visão}
 
 O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px com o modo aberto sai do modo como Cancelar, depois da confirmação.
 
+**Painel ao lado ou por cima de uma tela** (decisão do titular em 01/01/2027: cada um com o seu). `CntArrangeHost(panel: true)` diz que o anfitrião é um painel.
+
+- O botão do cabeçalho e o comando da busca organizam sempre a tela de trás (`ArrangeHubState.host`). O painel traz a própria entrada, que chama `ArrangeHubState.panel`.
+- Um modo por vez. Com um deles aberto, as entradas do cabeçalho e da busca somem. Entrar no outro tira o primeiro do modo, com a confirmação se houver mudança, e o toque longo no outro não ergue bloco.
+- Sair da tela pelo menu lateral ou pela busca pergunta a quem estiver no modo. Quando a sessão termina, os dois rascunhos são descartados sem pergunta, como antes: não há mais conta onde gravar.
+- "Mostrar bloco" vale para qualquer superfície à vista, tela ou painel.
+
 ### D9 O bloco no modo
 
 - Conteúdo inerte: não recebe toque nem foco, e o leitor de tela lê só o título e os controles do modo.
@@ -417,6 +424,30 @@ Perguntas abertas da 1E:
 
 1. Independência: separar os blocos compostos em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição")? Hoje eles têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". `CntArrangeGrid` resolve a calha de 24 px, mas o respiro entre linhas é um só por tela (aqui há 24 e 32) e uma coluna com dois blocos não cabe em linhas. Separar muda o padrão ou pede mais do núcleo.
 2. Imposto de Renda: o bloco dos passos deve perder a alça? Precisa de `BlockSpec.movable` no núcleo. Sem isso, nada muda no que a pessoa consegue montar.
+### 1B · Proventos: o que foi feito e o que ficou aberto
+
+Larguras padrão por área, medida no tamanho do texto: abaixo de 1040, de 1040 a 1559 e a partir de 1560.
+
+| Superfície | Bloco | Padrão | Aceita | `minWidth` |
+|---|---|---|---|---|
+| `proventos.analise` | `paths` Caminhos | inteira | inteira | 0 |
+| | `monthly` Proventos mensais | inteira / inteira / meia | meia, ⅔, inteira | 460 |
+| | `annual` Proventos anuais | inteira / ⅔ / meia | meia, ⅔, inteira | 460 |
+| | `classes` Proventos por classe | inteira / ⅓ / ⅓ | todas | 320 |
+| | `payers` Maiores pagadores | inteira / inteira / ⅔ | ⅔, inteira | 1024 |
+| | `reconciliation` Conferência com o arquivo | meia | meia, ⅔, inteira | 560 |
+| | `stocks` Proventos de stocks | meia | meia, ⅔, inteira | 560 |
+| `extrato` | `summary` Resumo do extrato | inteira; ⅔ a partir de 1200 | meia, ⅔, inteira | 320 |
+| | `receivables` A receber | inteira; ⅓ a partir de 1200 | todas | 320 |
+
+Fixos: avisos, frase de abertura, "Recebido no ano", próximo passo da Travessia e, no Extrato, busca e filtros. Os realizados são a cauda. `proventos.abas` ordena Análise e Mapa anual; `proventos.kpis`, A receber, Média mensal e Rendimento sobre o custo.
+
+Perguntas abertas:
+
+1. **Mapa anual sem modo.** A tabela de telas não dá superfície a essa aba, que é um card só. Nela "Organizar" não aparece; a ordem das abas muda pela Análise. Fica assim?
+2. **Cenário "Primeira aba".** A especificação cita uma aba "Extrato" em Proventos. Extrato é uma tela à parte desde antes desta mudança; o teste usa "Mapa anual". Corrigir o texto do cenário no fecho.
+3. **Abertura da Análise a 390 px: resolvida.** O quadro montava os sete blocos de uma vez, e a abertura passava de 31 ms para 84 a 88 ms. Com `lazy` na Análise (D4, "Montagem ao rolar"), o maior quadro da abertura é de 25 ms, igual ao da `main` na mesma sessão de medição. O Extrato não precisa: são dois blocos. Falta medir em celular.
+
 ### 1C · Risco: o que a trilha definiu
 
 Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são as larguras permitidas.
@@ -440,6 +471,7 @@ Decisões do titular (01/01/2027):
 
 1. **Indicadores: mover só dentro do grupo.** Os títulos de grupo ficam.
 2. **Organizar em Metas, Notas e Simulações: manter**, mesmo que ali só a ordem das abas mude.
+
 ### 1D · Mercado e Panorama: inventário e perguntas abertas
 
 Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é a padrão. Entre parênteses, o `minWidth`.
@@ -491,6 +523,7 @@ Perguntas abertas:
 5. **Limpeza:** remover `body`/`aside` de `CntPageScaffold` se nenhuma tela usar; remover `rows`, `isChart`, `isStrip` se sobrarem.
 6. `openspec validate organizar-telas --strict` e arquivamento.
 7. **Saída no roteador:** com rascunho alterado, o voltar do navegador e os links dentro da página perguntam antes de sair, com a mesma confirmação de D8.
+8. **Saída da conta:** avaliar se "Sair" pergunta antes quando há rascunho alterado, na tela ou no painel. Hoje ele é descartado sem pergunta, porque o aviso chega com a sessão já terminada.
 
 ## Retorno
 
