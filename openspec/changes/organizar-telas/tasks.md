@@ -37,10 +37,10 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1B · Proventos
 
-- [ ] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
-- [ ] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
-- [ ] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
-- [ ] 1B.4 Widgetbook e aceite comum.
+- [x] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
+- [x] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
+- [x] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
+- [x] 1B.4 Widgetbook e aceite comum.
 
 ### 1C · Risco
 
@@ -80,7 +80,7 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 - [ ] 2.1 Testes e código: seção "Organização das telas" em Conta, com "Restaurar" por tela e "Restaurar tudo".
 - [ ] 2.2 Dica única do botão "Organizar".
-- [ ] 2.3 Medição de quadros e `validacao.md`.
+- [ ] 2.3 Medição de quadros e `validacao.md`. Inclui abertura e rolagem a 390 px: o quadro monta todos os blocos de uma vez, e a medição decide se ele passa a montar só o que está perto da tela.
 - [ ] 2.4 Documentos listados em `design.md`, Onda 2, item 4.
 - [ ] 2.5 Limpeza: parâmetros e funções sem uso.
 - [ ] 2.6 Roteiro manual completo: troca de titular, reabertura sem rede, dois aparelhos (celular e desktop) com arranjos diferentes, teclado e leitor de tela.
