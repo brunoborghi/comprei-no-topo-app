@@ -124,6 +124,19 @@ Regras de `resolve`, cada uma com teste:
 5. Se, depois de 4, um bloco fica mais estreito que o `minWidth` dele, o último bloco da linha desce para a seguinte e a regra 4 se repete.
 6. Blocos da mesma linha têm a mesma altura (requisito "Equal-Height Side-by-Side Card Rows").
 
+**Largura na linha.** Descontadas as calhas, a linha é repartida na proporção das colunas: 8+4 é 2:1, como os `flexes` de `CntEqualHeightRow`. A metade tem a mesma medida da grade de 12, e o padrão da Visão geral não muda.
+
+**Grade da tela (`CntArrangeSurface.grid`).** As regras 1 e 2, a calha `sectionGap` e a coluna lateral do andaime não reproduzem telas que já dividiam as linhas de outro jeito. Nelas, quem nunca organizou veria outra tela. `CntArrangeGrid` diz o que difere; o que fica nulo segue a regra geral, e sem `grid` nada muda:
+
+| Campo | Nulo | Quem usa |
+|---|---|---|
+| `gap`: calha na linha e até a coluna lateral | `sectionGap` | Proventos, Extrato e Risco (24), Hábitos (16) |
+| `rowGap`: respiro entre linhas | `sectionGap` | Hábitos (16) |
+| `columns`: 1, 2 ou 12 | regras 1 e 2 | Proventos e Extrato (8+4 em 1920 px com texto a 150% e em 2560 px a 200%), Risco (duas colunas em 2560 px a 200%) |
+| `side`: largura da coluna lateral; zero, sem coluna agora | regra do andaime (D5) | Hábitos, que decide pela área e pelo texto |
+
+A página resolve os valores na área em que está. O `minWidth` continua valendo, e um bloco da lateral sem coluna não perde a região gravada.
+
 O par "Renda passiva" e "Risco" da Visão geral é o caso de teste da regra 5: `minWidth` de 840 px (Fundamentos) e 1072 px (Técnica), hoje em `OverviewBlock.threeWide` e `fourWide`. O cenário "sem espaço lado a lado" da especificação continua passando.
 
 ### D5 Coluna lateral (P4)
