@@ -21,6 +21,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/securit
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_tese.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -62,6 +63,12 @@ void main() {
     'Raio-X de renda fixa',
     build: (_) => const RaioXPreview(kind: RaioXPreviewKind.bond),
   );
+  for (final kind in [RaioXPreviewKind.stock, RaioXPreviewKind.bond]) {
+    testCume(
+      'Raio-X com tese, ${kind.name}',
+      build: (_) => RaioXPreview(kind: kind, insights: raioXInsights),
+    );
+  }
   testCume(
     'Raio-X de previdência em cotas',
     build: (_) => const RaioXPreview(

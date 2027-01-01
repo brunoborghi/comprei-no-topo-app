@@ -76,10 +76,10 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/behavior_mirror.dart`; a vista e o cubit do espelho; `presentation/copy/mirror_copy.dart`; `lib/app/insights/mirror.dart`; `bussola_espelho.dart`.
 - **Requisitos:** "Espelho do histórico de compras", "Velas do Espelho sem requisição repetida".
 
-- [ ] 6.1 Testes das quatro leituras, do histórico curto e das compras não avaliadas.
-- [ ] 6.2 `BehaviorMirror.read`, sobre `readPurchases`. Textos das leituras nas duas vozes, com o mesmo teste de números iguais e sem qualificar o comportamento em nenhuma delas.
-- [ ] 6.3 Fonte em `lib/app/insights/mirror.dart`, reaproveitando `LoadJourneyCandles` e a memória por sessão dele, com cancelamento ao sair e na troca de titular. Teste de que a segunda visita não faz requisição.
-- [ ] 6.4 Aba ligada e história atualizada.
+- [x] 6.1 Testes das quatro leituras, do histórico curto e das compras não avaliadas.
+- [x] 6.2 `BehaviorMirror.read`, sobre `readPurchases`. Textos das leituras nas duas vozes, com o mesmo teste de números iguais e sem qualificar o comportamento em nenhuma delas.
+- [x] 6.3 Fonte em `lib/app/insights/mirror.dart`, reaproveitando `LoadJourneyCandles` e a memória por sessão dele, com cancelamento ao sair e na troca de titular. Teste de que a segunda visita não faz requisição.
+- [x] 6.4 Aba ligada e história atualizada.
 
 ## Onda 7. E se
 
@@ -106,10 +106,10 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** os cubits e blocos de tese e de balanço; `presentation/copy/thesis_copy.dart`; `lib/app/insights/asset.dart` (só `ThesisBuilder` e `EarningsNoteBuilder`); `security_raiox_pane_business.dart`; `raio_x.dart`.
 - **Requisitos:** "Tese do ativo", "Conferência da tese a cada balanço", "Balanço em linguagem simples" (delta de `assets-and-custom-curves`).
 
-- [ ] 9.1 Testes dos cubits: gravar, editar, apagar, falha preservando o texto, conflito, conferência com e sem chamada, "Conferir de novo", classe sem dado, troca de conta.
-- [ ] 9.2 Bloco da tese no Raio-X de ativo da carteira, com o aviso de envio à IA.
-- [ ] 9.3 Bloco do balanço: automático para ativo da carteira, por botão para os outros, com a frase calculada do peso.
-- [ ] 9.4 História atualizada.
+- [x] 9.1 Testes dos cubits: gravar, editar, apagar, falha preservando o texto, conflito, conferência com e sem chamada, "Conferir de novo", classe sem dado, troca de conta.
+- [x] 9.2 Bloco da tese no Raio-X de ativo da carteira, com o aviso de envio à IA.
+- [x] 9.3 Bloco do balanço: automático para ativo da carteira, por botão para os outros, com a frase calculada do peso.
+- [x] 9.4 História atualizada.
 
 ## Onda 10. Conferência do Cume e aceite (sozinha)
 
