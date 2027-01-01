@@ -305,7 +305,7 @@ class _RaioXTabsState extends State<_RaioXTabs> {
             statements: widget.statements,
             onDesiredYield: widget.onDesiredYield,
           ),
-          _RaioXTab.income => RaioXBlocks(
+          _RaioXTab.income => CntArrangeBlocks(
             surface: surface,
             blocks: {
               RaioXBlock.dividends: _Dividends(data),
@@ -313,7 +313,7 @@ class _RaioXTabsState extends State<_RaioXTabs> {
                 RaioXBlock.received: _Movements.income(data),
             },
           ),
-          _RaioXTab.movements => RaioXBlocks(
+          _RaioXTab.movements => CntArrangeBlocks(
             surface: surface,
             blocks: {RaioXBlock.movements: _Movements(data)},
           ),

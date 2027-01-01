@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/arranged_screen.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/bench_positions.dart';
 
 const _pairable = {CntSpan.half, CntSpan.full};
@@ -165,6 +166,10 @@ abstract final class RaioXSurfaces {
   /// A largura em que um bloco de texto e números fica como no celular.
   static const _narrow = 320.0;
 
+  /// O Raio-X é um card só: as seções dele têm o mesmo espaço nas duas
+  /// densidades.
+  static const _grid = CntArrangeGrid(gap: CntSpace.x6, rowGap: CntSpace.x6);
+
   static CntArrangeSurface tabs({required bool lens}) => CntArrangeSurface(
     id: '$_id.abas',
     title: _title,
@@ -197,6 +202,7 @@ abstract final class RaioXSurfaces {
       byLens: lens,
       specs: specs,
       defaults: (_, _) => [for (final spec in specs) spec.id],
+      grid: _grid,
       parts: [tabs(lens: lens)],
     );
   }

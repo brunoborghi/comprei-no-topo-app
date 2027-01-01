@@ -16,64 +16,64 @@ import 'package:material_ui/material_ui.dart';
 /// Meus ativos, Tabela e Raio-X no modo Organizar.
 final assetsArrangeStories = <CatalogStory>[
   CatalogStory(
-    'ArrangingAssets',
+    'CntArrangingAssets',
     StoryFamily.surface,
     'Meus ativos no modo Organizar.\n'
         'O resumo é fixo e a lista fica por último, inteira.',
     (_) => const [
-      ('Computador', ArrangingAssets(Size(1200, 900))),
-      ('Celular', ArrangingAssets(Size(390, 900))),
+      ('Computador', CntArrangingAssets(Size(1200, 900))),
+      ('Celular', CntArrangingAssets(Size(390, 900))),
     ],
   ),
   CatalogStory(
-    'ArrangingBench',
+    'CntArrangingBench',
     StoryFamily.surface,
     'Tabela no modo Organizar.\n'
         'As colunas mudam de ordem numa faixa acima dela.',
-    (_) => const [('A partir de 1200 px', ArrangingBench())],
+    (_) => const [('A partir de 1200 px', CntArrangingBench())],
   ),
   CatalogStory(
-    'ArrangingRaioX',
+    'CntArrangingRaioX',
     StoryFamily.surface,
     'Raio-X no modo Organizar, no painel e no celular.\n'
         'O arranjo é por aba. Um bloco que o ativo não tem fica fora da tela.',
     (_) => const [
-      ('Fundamentos', ArrangingRaioX(Size(1440, 3500))),
+      ('Fundamentos', CntArrangingRaioX(Size(1440, 3500))),
       (
         'Fundamentos, em meia largura',
-        ArrangingRaioX(Size(1440, 2900), half: true),
+        CntArrangingRaioX(Size(1440, 2900), half: true),
       ),
-      ('Técnica', ArrangingRaioX(Size(1440, 3250), lens: CntLens.price)),
+      ('Técnica', CntArrangingRaioX(Size(1440, 3250), lens: CntLens.price)),
       (
         'Técnica, em meia largura',
-        ArrangingRaioX(Size(1920, 2550), lens: CntLens.price, half: true),
+        CntArrangingRaioX(Size(1920, 2550), lens: CntLens.price, half: true),
       ),
       (
         'Fundo imobiliário',
-        ArrangingRaioX(Size(1440, 2450), kind: RaioXPreviewKind.fund),
+        CntArrangingRaioX(Size(1440, 2450), kind: RaioXPreviewKind.fund),
       ),
       (
         'Renda fixa, sem visão',
-        ArrangingRaioX(Size(1440, 1400), kind: RaioXPreviewKind.bond),
+        CntArrangingRaioX(Size(1440, 1400), kind: RaioXPreviewKind.bond),
       ),
-      ('Celular', ArrangingRaioX(Size(390, 3150))),
+      ('Celular', CntArrangingRaioX(Size(390, 3150))),
     ],
   ),
   CatalogStory(
-    'ArrangingColumns',
+    'CntArrangingColumns',
     StoryFamily.navigation,
     'Colunas da Tabela com alça, na faixa do modo e no seletor.\n'
         'A coluna Ativo é fixa e fica fora.',
     (_) => const [
-      ('Na faixa do modo', ArrangingColumns()),
-      ('No seletor de colunas', ArrangingColumns(list: true)),
+      ('Na faixa do modo', CntArrangingColumns()),
+      ('No seletor de colunas', CntArrangingColumns(list: true)),
     ],
   ),
 ];
 
 /// Meus ativos no modo Organizar.
-class ArrangingAssets extends StatelessWidget {
-  const ArrangingAssets(this.size, {super.key});
+class CntArrangingAssets extends StatelessWidget {
+  const CntArrangingAssets(this.size, {super.key});
   final Size size;
 
   @override
@@ -82,8 +82,8 @@ class ArrangingAssets extends StatelessWidget {
 }
 
 /// A Tabela no modo Organizar.
-class ArrangingBench extends StatelessWidget {
-  const ArrangingBench({super.key});
+class CntArrangingBench extends StatelessWidget {
+  const CntArrangingBench({super.key});
 
   @override
   Widget build(BuildContext context) =>
@@ -92,8 +92,8 @@ class ArrangingBench extends StatelessWidget {
 
 /// O Raio-X no modo Organizar. Com [half], cada bloco que pode fica em meia
 /// largura.
-class ArrangingRaioX extends StatelessWidget {
-  const ArrangingRaioX(
+class CntArrangingRaioX extends StatelessWidget {
+  const CntArrangingRaioX(
     this.size, {
     super.key,
     this.kind = RaioXPreviewKind.stock,
@@ -192,15 +192,15 @@ class _ArrangingState extends State<_Arranging> {
 }
 
 /// As colunas da Tabela, na faixa do modo ou na lista do seletor.
-class ArrangingColumns extends StatefulWidget {
-  const ArrangingColumns({super.key, this.list = false});
+class CntArrangingColumns extends StatefulWidget {
+  const CntArrangingColumns({super.key, this.list = false});
   final bool list;
 
   @override
-  State<ArrangingColumns> createState() => _ColumnsState();
+  State<CntArrangingColumns> createState() => _ColumnsState();
 }
 
-class _ColumnsState extends State<ArrangingColumns> {
+class _ColumnsState extends State<CntArrangingColumns> {
   ScreenLayout _layout = BenchLayout.standard(CntLens.business);
 
   @override

@@ -55,7 +55,7 @@ class _BusinessView extends StatelessWidget {
         context.select<OwnershipBloc?, bool>(
           (bloc) => bloc?.state.gap != ReadingGap.notApplicable,
         );
-    Widget blocks(Map<String, Widget> statements) => RaioXBlocks(
+    Widget blocks(Map<String, Widget> statements) => CntArrangeBlocks(
       surface: surface,
       blocks: {
         if (profile.hasMultiples)

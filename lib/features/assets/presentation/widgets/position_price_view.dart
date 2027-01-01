@@ -18,6 +18,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +26,6 @@ import 'package:material_ui/material_ui.dart';
 import '../bloc/benchmark_months_cubit.dart';
 import 'position_candles.dart';
 import 'position_summit.dart';
-import 'raiox_blocks.dart';
 
 /// Como o preço se comportou, quando eu comprei e quanto risco carrego.
 class PositionPriceView extends StatefulWidget {
@@ -210,7 +210,7 @@ class _PositionPriceViewState extends State<PositionPriceView> {
           subtitle: subtitle,
           child: child,
         );
-    return RaioXBlocks(
+    return CntArrangeBlocks(
       surface: widget.surface,
       blocks: {
         RaioXBlock.candles: asset.effectiveDisplayProfile.hasLiveChart

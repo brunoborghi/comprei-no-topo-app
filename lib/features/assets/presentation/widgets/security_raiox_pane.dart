@@ -94,7 +94,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/options_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/ownership_bloc.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/raiox_blocks.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
