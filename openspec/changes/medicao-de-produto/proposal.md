@@ -12,7 +12,7 @@ As próximas entregas (Bússola, hiperpersonalização, previdência) são apost
 2. **Um catálogo de eventos como contrato**, em `openspec/contracts/analytics-events.json`: telas, camadas, eventos, parâmetros e propriedades do usuário. O código Dart dos eventos é gerado dele. Nada é enviado por nome escrito à mão.
 3. **Tagueamento do que já existe**: 14 rotas e suas abas, as camadas (Raio-X, registro, arquivos, busca, conta, avisos), as ações de valor de cada área com sucesso e falha, as preferências, os erros mostrados e os tempos de carga. A lista está em [catalogo.md](catalogo.md).
 4. **Controle da pessoa**: medição ligada por padrão, aviso único na primeira entrada e a chave "Ajudar a melhorar o app" em Minha conta, valendo para a conta em todos os aparelhos.
-5. **Painel no GA4**: uma coleção de relatórios "Produto" e seis Explorações (funil de ativação, retenção, adoção de recursos, aviso até a abertura, caminhos, qualidade), mais a exportação diária para o BigQuery (sandbox) com consultas guardadas no repositório. O roteiro está em [painel.md](painel.md).
+5. **Painel no GA4**: uma coleção de relatórios "Produto" e seis Explorações (funil de ativação, retenção, adoção de recursos, aviso até a abertura, caminhos, qualidade), mais a exportação diária para o BigQuery com consultas guardadas no repositório. O roteiro está em [painel.md](painel.md).
 6. **Crashlytics** em Android e iOS, para o rastro completo dos erros, ligado e desligado pela mesma chave. O relatório leva o tipo do erro e o rastro, nunca a mensagem.
 7. **Eventos do servidor**: a API envia ao mesmo GA o que acontece sem o app aberto (aviso enviado, rotinas), pela mudança de mesmo nome em `comprei-no-topo-api`.
 8. **Disciplina obrigatória**: toda entrega nova traz a seção "Medição" na proposta e os eventos no catálogo. O CI do PR falha quando há rota sem nome de tela, camada sem identificador, Bloc sem decisão de medição, evento fora do catálogo ou parâmetro proibido.
@@ -20,7 +20,7 @@ As próximas entregas (Bússola, hiperpersonalização, previdência) são apost
 ## O que não muda
 
 - Nenhum valor em dinheiro, quantidade, preço médio, e-mail, nome ou texto digitado sai do aparelho para o GA. O verificador barra.
-- Custo zero: GA4 padrão e BigQuery sandbox, sem conta de faturamento.
+- Custo zero no volume esperado: GA4 padrão e BigQuery dentro da cota gratuita (10 GB guardados e 1 TB de consulta por mês). O projeto já tem faturamento (plano Blaze), então passar da cota gera cobrança.
 - Sem publicidade: Google Signals e personalização de anúncios desligados, sem identificador de publicidade.
 - Desenvolvimento, Widgetbook, testes e simulação não enviam nada.
 - Nenhuma rota da API muda. O domínio (`domain/`) não conhece medição.
