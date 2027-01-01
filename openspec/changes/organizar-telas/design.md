@@ -407,6 +407,29 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### 1C · Risco: o que a trilha definiu
+
+Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são as larguras permitidas.
+
+| Aba | Bloco | Larguras | Menor largura útil |
+|---|---|---|---|
+| Risco | `queda`, `indicadores` | meia, dois terços, inteira | 438 |
+| Risco | `caminhos` | todas | 320 |
+| Risco | `exposicoes`, `desvio`, `exposicao-real`, `amostras` | todas | 438 |
+| Risco | `correlacao` | todas | a da matriz, pelo número de classes |
+| Metas | `metas` | inteira | não se oculta |
+| Notas | `notas` | inteira | não se oculta |
+| Simulações | `simulador` | inteira | não se oculta |
+
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
+- `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. Cada indicador só muda de lugar dentro do próprio grupo, e os grupos não mudam de ordem. Retorno ajustado ao risco tem um indicador só e não entra na faixa. Um arranjo gravado que misture grupos é lido grupo a grupo. A concentração é o valor principal e não muda de lugar.
+- Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
+- `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.
+
+Decisões do titular (01/01/2027):
+
+1. **Indicadores: mover só dentro do grupo.** Os títulos de grupo ficam.
+2. **Organizar em Metas, Notas e Simulações: manter**, mesmo que ali só a ordem das abas mude.
 ### 1D · Mercado e Panorama: inventário e perguntas abertas
 
 Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é a padrão. Entre parênteses, o `minWidth`.
