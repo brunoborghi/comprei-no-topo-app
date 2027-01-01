@@ -172,6 +172,8 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | Ao trocar de aba, o conteúdo sobe `x3` e esmaece, em `slow` | "Conteúdo troca direto" (5.2) | `journey_content.dart` |
 | Na Linha, os alfinetes caem em sequência, uma vez | "Sem escalonamento" (5.2). Só os alfinetes: as linhas aparecem juntas | `CntJourneyTimeline` |
 
+A Travessia também tem cor própria: fundo violeta na página e no cabeçalho, e um palco em gradiente por aba. Ver [tokens, 3.5](tokens.md#35-travessia). Nenhuma outra tela usa fundo violeta nem gradiente.
+
 Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
 
 ### 5.2 Coreografia
