@@ -57,10 +57,10 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1E · Explorar
 
-- [ ] 1E.1 Inventário de Explorar, Independência e Imposto de Renda.
-- [ ] 1E.2 Testes e código: `explorar.abas` e as superfícies das abas.
-- [ ] 1E.3 Testes e código: `fire` sobre `_FireFrame`.
-- [ ] 1E.4 Testes e código: `ir`, com os passos em sequência. Teste: conferência em andamento não se perde.
+- [x] 1E.1 Inventário de Explorar, Independência e Imposto de Renda.
+- [x] 1E.2 Testes e código: `explorar.abas` e as superfícies das abas.
+- [x] 1E.3 Testes e código: `fire` sobre `_FireFrame`.
+- [x] 1E.4 Testes e código: `ir`, com os passos em sequência. Teste: conferência em andamento não se perde.
 - [ ] 1E.5 Widgetbook e aceite comum.
 
 ### 1F · Travessia
