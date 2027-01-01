@@ -194,13 +194,13 @@ extension _Layout on _DividendsLedgerViewState {
                       context,
                       area: area,
                       paths: income
-                          ? CntPathList.optional(
-                              context,
-                              incomePaths(
+                          ? CntPathList.optional(context, [
+                              ?incomeInsightPath(CntInsightSignals.of(context)),
+                              ...incomePaths(
                                 report,
                                 onClasses: () => _reveal(_classesKey),
                               ),
-                            )
+                            ])
                           : null,
                       monthly: _MonthlyIncomeChart(
                         year: _year,
