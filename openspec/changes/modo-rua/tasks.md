@@ -47,10 +47,10 @@ Dona de `lib/app/app.dart`, `lib/app/notices.dart`, `presentation/widgets/street
 
 Dona de `lib/features/auth/presentation/widgets/auth_account_button.dart`, `presentation/widgets/street_settings.dart` e `presentation/widgets/street_pending_card.dart`.
 
-- [ ] 2B.1 `_AccountTab.security` com o rótulo "Segurança", entre "Preferências" e "Carteira".
-- [ ] 2B.2 Testes de widget e D8: chave, linha de estado, lista de redes com Renomear e Remover.
-- [ ] 2B.3 Testes e D5: primeira ativação (painel da localização, permissão, apelido, biometria); "Cadastrar esta rede" e "Incluir este ponto" com o cartão de pedido, a contagem, Cancelar e Confirmar.
-- [ ] 2B.4 Variações da Web (passkey deste navegador) e do iOS (texto informativo), de D8.
+- [x] 2B.1 `_AccountTab.security` com o rótulo "Segurança", entre "Preferências" e "Carteira".
+- [x] 2B.2 Testes de widget e D8: chave, linha de estado, lista de redes com Renomear e Remover.
+- [x] 2B.3 Testes e D5: primeira ativação (painel da localização, permissão, apelido, biometria); "Cadastrar esta rede" e "Incluir este ponto" com o cartão de pedido, a contagem, Cancelar e Confirmar.
+- [x] 2B.4 Variações da Web (passkey deste navegador) e do iOS (texto informativo), de D8.
 
 ### 2C. Widget do Android
 
