@@ -175,6 +175,7 @@ void main() {
     test('Comparação usa somente fundamentos confiáveis de $source', () async {
       final repo = _MockQuotesRepo();
       final financials = _MockFinancials();
+      stubScreenerDown(financials);
       when(
         () => repo.fetchCatalog(
           read: any(named: 'read'),
@@ -248,6 +249,7 @@ void main() {
       await getIt.unregister<ExploreComparisonBloc>();
     }
     final metrics = _MockFinancials();
+    stubScreenerDown(metrics);
     when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
         .thenAnswer((_) async => const Success(null));
     getIt.registerFactory<ExploreComparisonBloc>(
@@ -607,6 +609,32 @@ void main() {
       remote.pending.single.complete(Success(remote.sent.single));
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'só o ativo: o exemplo não parece valor e o erro fica à vista',
+      (tester) async {
+        await open(tester, const []);
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        final price = find.byType(TextField).last;
+        expect(tester.widget<TextField>(price).decoration!.hintText, '0,00');
+        await tester.ensureVisible(find.text('Criar alerta'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Criar alerta'));
+        await tester.pump();
+        // O teclado sobe depois do foco.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+        await tester.pumpAndSettle();
+        final error = tester.getRect(
+          find.text('Informe um preço maior que zero, como 30,50.'),
+        );
+        expect(error.top, greaterThanOrEqualTo(0));
+        expect(error.bottom, lessThanOrEqualTo(844 - 336));
+        expect(tester.getRect(price).top, greaterThanOrEqualTo(0));
+        expect(remote.sent, isEmpty);
+      },
+    );
 
     testWidgets('disparado mostra o valor e reativa', (tester) async {
       await open(tester, [alert('a', active: false, fired: 4.5)]);

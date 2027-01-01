@@ -227,7 +227,22 @@ void main() {
         find.textContaining(RegExp(r'R\$\s?[0-9]'), findRichText: true),
         findsNothing,
       );
-      expect(find.textContaining(year, findRichText: true), findsNothing);
+      // O eixo do gráfico marca anos redondos, e um deles pode ser o da resposta.
+      final axis = find
+          .descendant(
+            of: find.byType(CntFireProjectionChart),
+            matching: find.text(year, findRichText: true),
+          )
+          .evaluate()
+          .toSet();
+      expect(
+        find
+            .textContaining(year, findRichText: true)
+            .evaluate()
+            .toSet()
+            .difference(axis),
+        isEmpty,
+      );
       expect(find.textContaining(RegExp(r'\d cotas?$')), findsNothing);
       expect(find.text('Alcançado'), findsNothing);
       expect(spoken(), findsNothing);

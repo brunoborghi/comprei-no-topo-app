@@ -126,6 +126,7 @@ void main() {
       await getIt.unregister<ExploreComparisonBloc>();
     }
     final metrics = _MockFinancials();
+    stubScreenerDown(metrics);
     when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
         .thenAnswer((_) async => const Success(null));
     getIt.registerFactory<ExploreComparisonBloc>(

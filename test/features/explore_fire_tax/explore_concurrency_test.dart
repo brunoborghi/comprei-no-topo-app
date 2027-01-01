@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/lo
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
@@ -21,6 +22,12 @@ import '../../support/screener_stub.dart';
 class Financials extends Fake implements MarketIntelligenceRepository {
   bool deferred = false;
   final answers = <Completer<Result<CvmFinancialsEntity?>>>[];
+  final screener = ScreenerStub((_) => const Err(NetworkFailure()));
+  @override
+  Future<ScreenerResult> searchScreener(
+    ScreenerQuery query, {
+    MarketRead? read,
+  }) => screener.searchScreener(query, read: read);
   @override
   Future<Result<CvmFinancialsEntity?>> getCvmFinancials(
     String ticker, {

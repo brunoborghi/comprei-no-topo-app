@@ -211,6 +211,61 @@ abstract final class ExploreListings {
     );
   }
 
+  /// O que o buscador informou vale sobre o perfil, que não traz P/VP de fundo e
+  /// calcula o DY de outro jeito: o comparador mostra o mesmo que a lista.
+  static ScreenerSecurityEntity withIndicators(
+    ScreenerSecurityEntity item,
+    Map<ScreenerKey, double> indicators,
+  ) {
+    if (indicators.isEmpty) return item;
+    return ScreenerSecurityEntity(
+      ticker: item.ticker,
+      catalogTrace: item.catalogTrace,
+      listingKey: item.listingKey,
+      name: item.name,
+      assetClass: item.assetClass,
+      currency: item.currency,
+      indicators: indicators,
+      sector: item.sector,
+      price: item.price,
+      change: item.change,
+      low52: item.low52,
+      high52: item.high52,
+      lpa: item.lpa,
+      vpa: item.vpa,
+      marketCapBi: indicators[ScreenerKey.marketCapBn] ?? item.marketCapBi,
+      unavailable: {
+        ...item.unavailable.where(
+          (metric) => switch (metric) {
+            ScreenerMetric.price => true,
+            ScreenerMetric.pl => !indicators.containsKey(ScreenerKey.pl),
+            ScreenerMetric.pvp => !indicators.containsKey(ScreenerKey.pvp),
+            ScreenerMetric.dy => !indicators.containsKey(
+              ScreenerKey.dividendYieldPct,
+            ),
+            ScreenerMetric.roe => !indicators.containsKey(ScreenerKey.roePct),
+          },
+        ),
+      },
+      pl: indicators[ScreenerKey.pl] ?? item.pl,
+      pvp: indicators[ScreenerKey.pvp] ?? item.pvp,
+      dyPct: indicators[ScreenerKey.dividendYieldPct] ?? item.dyPct,
+      roePct: indicators[ScreenerKey.roePct] ?? item.roePct,
+      evEbitda: item.evEbitda,
+      roicPct: item.roicPct,
+      netMarginPct: item.netMarginPct,
+      debtEbitda: item.debtEbitda,
+      cagrRev5yPct: item.cagrRev5yPct,
+      cagrNet5yPct: item.cagrNet5yPct,
+      annualVolatilityPct: item.annualVolatilityPct,
+      beta: item.beta,
+      lastDividendBrl:
+          indicators[ScreenerKey.lastDividend] ?? item.lastDividendBrl,
+      dailyLiquidityM:
+          indicators[ScreenerKey.dailyTradedValueMn] ?? item.dailyLiquidityM,
+    );
+  }
+
   static List<ScreenerSecurityEntity> merge(
     List<ScreenerSecurityEntity> existing,
     List<ScreenerSecurityEntity> incoming,
