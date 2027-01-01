@@ -10,7 +10,7 @@ Aceite comum: o bloco "Validação" de `design.md`. Em cada item, os testes vêm
 - [x] 0.2 D0.2: `firestore-contract.json` 1.10.0 com `layout`; captura e SHA-256.
 - [x] 0.3 Testes e código de D2 e D3: `BlockSpec`, `ScreenLayout`, `resolve` (oito regras), serialização e versão desconhecida.
 - [x] 0.4 Testes e código de D4 e D5: `pack` (seis regras, seis larguras, quatro escalas de texto) e a coluna lateral.
-- [ ] 0.5 Testes e código de D6 e D7: `LayoutStore`, adaptador local e de perfil, escrita por caminho de campo com `layout.v`, os sete pontos de `api.md`, `LayoutCubit`, cópia por titular, sobreposição na entrada, falha de escrita. Registro na DI e provimento em `lib/app/app.dart`.
+- [x] 0.5 Testes e código de D6 e D7: `LayoutStore`, adaptador local e de perfil, escrita por caminho de campo com `layout.v`, os sete pontos de `api.md`, `LayoutCubit`, cópia por titular, sobreposição na entrada, falha de escrita. Registro na DI e provimento em `lib/app/app.dart`.
 - [x] 0.6 `CntArrange` em `lib/core/theme` e republicação do contrato visual (`flutter test tool/design/publish_tokens.dart`).
 - [ ] 0.7 Testes e código de D8 a D10: `ArrangeCubit` (rascunho, desfazer, restaurar, cancelar, concluir), `CntArrangeBoard`, barra do modo, confirmação ao sair com rascunho, arraste, marcador, rolagem nas bordas, alça de largura, háptica.
 - [ ] 0.8 Testes e código de D11: menu do bloco, teclado, `Semantics` e anúncios.

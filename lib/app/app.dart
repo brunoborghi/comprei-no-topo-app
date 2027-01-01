@@ -25,6 +25,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
@@ -90,6 +91,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
         BlocProvider<LensCubit>.value(value: getIt<LensCubit>()),
         BlocProvider<BenchCubit>.value(value: getIt<BenchCubit>()),
+        BlocProvider<LayoutCubit>.value(value: getIt<LayoutCubit>()),
         BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         AppPortfolioScope.value(value: getIt<PortfolioBloc>()),
@@ -117,6 +119,12 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 reduceMotion: profile.reduceMotion,
                 density: profile.density,
               );
+              unawaited(
+                context.read<LayoutCubit>().adopt(
+                  profile.ownerId,
+                  profile.layout,
+                ),
+              );
               context.read<PortfolioBloc>().add(
                 PortfolioSubscriptionRequested(
                   ownerId: profile.ownerId,
@@ -137,6 +145,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             listener: (context, state) {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
               getIt<AssetLogos>().clear();
+              context.read<LayoutCubit>().signedOut();
               context.read<PriceAlertsBloc>().add(
                 const PriceAlertsSubscriptionRequested(
                   ownerId: 'guest',
@@ -176,6 +185,15 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 ..showSnackBar(cntSnackBar(error, type: CntNoticeType.error));
               context.read<AuthBloc>().add(const AuthErrorDismissed());
             },
+          ),
+          BlocListener<LayoutCubit, LayoutState>(
+            listenWhen: (previous, current) =>
+                previous.failures != current.failures,
+            listener: (context, state) => _scaffoldMessengerKey.currentState
+              ?..hideCurrentSnackBar()
+              ..showSnackBar(
+                cntSnackBar(state.failure!, type: CntNoticeType.error),
+              ),
           ),
           BlocListener<PortfolioBloc, PortfolioState>(
             listenWhen: (previous, current) =>

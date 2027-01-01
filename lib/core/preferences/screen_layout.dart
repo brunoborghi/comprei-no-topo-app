@@ -389,6 +389,8 @@ final class LayoutDocument extends Equatable {
   /// não escreve por cima.
   final bool foreign;
 
+  bool get isEmpty => forms.isEmpty && nav.isEmpty;
+
   ScreenLayout? read(String key, CntLayoutForm form) => forms[form]?[key];
 
   /// Nulo em [changes] volta a superfície ao padrão.

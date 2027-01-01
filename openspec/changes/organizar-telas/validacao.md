@@ -30,3 +30,20 @@ Chrome do Windows, build `--profile` (dart2js), tela de 60 Hz, com eventos de po
 
 - Mover muda a posição, e não o lugar na árvore. Um objeto de desenho próprio posiciona os blocos, que ficam sempre na mesma ordem na árvore.
 - O recorte do bloco existe também fora do modo, folgado. Se ele entrasse e saísse, o número de recortes em volta do quadro embutido mudaria, e o navegador poderia recriá-lo.
+
+## Gravação no perfil (tarefa 0.5)
+
+Em 01/01/2027, no emulador do Firestore 1.23.0, com as regras da PR 156 de `comprei-no-topo-api` (commit `7217f9e`). Nada foi gravado no banco de produção.
+
+O formato de cada gravação de `FirestoreLayoutRemote` é conferido em teste com dublês. As mesmas gravações foram repetidas no emulador pelo SDK de JavaScript, e não pelo app:
+
+| Gravação | Regras |
+|---|---|
+| Criação do perfil, sem `layout` | aceita |
+| Primeira superfície sem `layout.v` | recusada |
+| Primeira superfície com `layout.v`, tela larga | aceita |
+| Outra superfície, celular | aceita, e as duas convivem |
+| `nav` só com `order`, e com `bar` de quatro telas | aceita |
+| Voltar uma superfície ou `nav` ao padrão (apaga a chave) | aceita |
+| Tema do perfil depois de `layout` | aceita |
+| Restaurar tudo (apaga `layout`) | aceita |
