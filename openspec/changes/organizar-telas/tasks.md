@@ -37,23 +37,23 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1B · Proventos
 
-- [ ] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
-- [ ] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
-- [ ] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
-- [ ] 1B.4 Widgetbook e aceite comum.
+- [x] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
+- [x] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
+- [x] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
+- [x] 1B.4 Widgetbook e aceite comum.
 
 ### 1C · Risco
 
-- [ ] 1C.1 Inventário das quatro abas.
-- [ ] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto.
-- [ ] 1C.3 Widgetbook e aceite comum.
+- [x] 1C.1 Inventário das quatro abas.
+- [x] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto. Indicador só se move dentro do grupo (decisão de 01/01/2027).
+- [x] 1C.3 Widgetbook e aceite comum.
 
 ### 1D · Mercado
 
-- [ ] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
-- [ ] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
-- [ ] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
-- [ ] 1D.4 Widgetbook e aceite comum.
+- [x] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
+- [x] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
+- [x] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
+- [x] 1D.4 Widgetbook e aceite comum.
 
 ### 1E · Explorar
 

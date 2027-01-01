@@ -281,7 +281,7 @@ class _BothEdits extends StatelessWidget {
   const _BothEdits({required this.edits});
 
   /// A edição da aba aberta vem primeiro.
-  final List<({_Tab tab, Widget actions})> edits;
+  final List<({RiskTab tab, Widget actions})> edits;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -299,10 +299,7 @@ class _BothEdits extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x2,
             children: [
-              Text(
-                _riskTabs.firstWhere((tab) => tab.id == edit.tab).label,
-                style: context.cntText.labelStrong,
-              ),
+              Text(edit.tab.label, style: context.cntText.labelStrong),
               edit.actions,
             ],
           ),

@@ -414,6 +414,76 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### 1B · Proventos: o que foi feito e o que ficou aberto
+
+Larguras padrão por área, medida no tamanho do texto: abaixo de 1040, de 1040 a 1559 e a partir de 1560.
+
+| Superfície | Bloco | Padrão | Aceita | `minWidth` |
+|---|---|---|---|---|
+| `proventos.analise` | `paths` Caminhos | inteira | inteira | 0 |
+| | `monthly` Proventos mensais | inteira / inteira / meia | meia, ⅔, inteira | 460 |
+| | `annual` Proventos anuais | inteira / ⅔ / meia | meia, ⅔, inteira | 460 |
+| | `classes` Proventos por classe | inteira / ⅓ / ⅓ | todas | 320 |
+| | `payers` Maiores pagadores | inteira / inteira / ⅔ | ⅔, inteira | 1024 |
+| | `reconciliation` Conferência com o arquivo | meia | meia, ⅔, inteira | 560 |
+| | `stocks` Proventos de stocks | meia | meia, ⅔, inteira | 560 |
+| `extrato` | `summary` Resumo do extrato | inteira; ⅔ a partir de 1200 | meia, ⅔, inteira | 320 |
+| | `receivables` A receber | inteira; ⅓ a partir de 1200 | todas | 320 |
+
+Fixos: avisos, frase de abertura, "Recebido no ano", próximo passo da Travessia e, no Extrato, busca e filtros. Os realizados são a cauda. `proventos.abas` ordena Análise e Mapa anual; `proventos.kpis`, A receber, Média mensal e Rendimento sobre o custo.
+
+Perguntas abertas:
+
+1. **Mapa anual sem modo.** A tabela de telas não dá superfície a essa aba, que é um card só. Nela "Organizar" não aparece; a ordem das abas muda pela Análise. Fica assim?
+2. **Cenário "Primeira aba".** A especificação cita uma aba "Extrato" em Proventos. Extrato é uma tela à parte desde antes desta mudança; o teste usa "Mapa anual". Corrigir o texto do cenário no fecho.
+3. **Abertura da Análise a 390 px: resolvida.** O quadro montava os sete blocos de uma vez, e a abertura passava de 31 ms para 84 a 88 ms. Com `lazy` na Análise (D4, "Montagem ao rolar"), o maior quadro da abertura é de 25 ms, igual ao da `main` na mesma sessão de medição. O Extrato não precisa: são dois blocos. Falta medir em celular.
+
+### 1C · Risco: o que a trilha definiu
+
+Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são as larguras permitidas.
+
+| Aba | Bloco | Larguras | Menor largura útil |
+|---|---|---|---|
+| Risco | `queda`, `indicadores` | meia, dois terços, inteira | 438 |
+| Risco | `caminhos` | todas | 320 |
+| Risco | `exposicoes`, `desvio`, `exposicao-real`, `amostras` | todas | 438 |
+| Risco | `correlacao` | todas | a da matriz, pelo número de classes |
+| Metas | `metas` | inteira | não se oculta |
+| Notas | `notas` | inteira | não se oculta |
+| Simulações | `simulador` | inteira | não se oculta |
+
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
+- `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. Cada indicador só muda de lugar dentro do próprio grupo, e os grupos não mudam de ordem. Retorno ajustado ao risco tem um indicador só e não entra na faixa. Um arranjo gravado que misture grupos é lido grupo a grupo. A concentração é o valor principal e não muda de lugar.
+- Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
+- `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.
+
+Decisões do titular (01/01/2027):
+
+1. **Indicadores: mover só dentro do grupo.** Os títulos de grupo ficam.
+2. **Organizar em Metas, Notas e Simulações: manter**, mesmo que ali só a ordem das abas mude.
+
+### 1D · Mercado e Panorama: inventário e perguntas abertas
+
+Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é a padrão. Entre parênteses, o `minWidth`.
+
+| Superfície | Blocos (`id`), na ordem padrão | Fixo |
+|---|---|---|
+| `mercado`, celular | `chart` (inteira), `search`, `watchlist`, `references`, `paths`, `abroad` | frase de abertura |
+| `mercado`, tela larga | `references` (inteira, 1/2, 2/3; 440), `paths` (todas; 272), `search` (inteira, 1/2, 2/3; 400), `chart` com a carteira (inteira), `abroad` (inteira, 1/2, 2/3; 440) | frase de abertura |
+| `noticias.abas` | `noticias`, `economia`, `mercados`, `calendario` | não se ocultam |
+| `noticias.noticias` | `list` (2/3, 1/2, inteira; 440), `briefing` (1/3, as demais; 272), ausente com a IA desligada | frase de abertura |
+| `noticias.focus` | `projections` (1/3, as demais; a largura da tabela), `charts` (2/3, 1/2, inteira; `mediumWidth`) | sub-abas e frase |
+| `noticias.indicadores` | `rates` (1/3, as demais; 272), `curve` (2/3, 1/2, inteira; `mediumWidth`) | sub-abas e frase |
+| `noticias.tesouro`, `noticias.fluxo`, `noticias.calendario` | `treasury`, `flow`, `agenda` (inteira), não se ocultam | sub-abas e frase |
+
+`paths` só existe quando há caminho e ele não cabe ao lado da busca. As velas vão até o fim da janela enquanto só "Brasil no exterior" vier depois delas; senão ficam com 380 px. A linha entre a busca e as velas só aparece com as duas vizinhas. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com Notícias fora do começo, o endereço dela é `/noticias?tab=noticias`.
+
+Perguntas abertas:
+
+1. **A carteira anda com as velas na tela larga.** Ali ela é a coluna ao lado do gráfico e acompanha a altura dele. A grade só tem coluna lateral no alto da página. Recomendação: manter. A alternativa é a grade aceitar uma coluna lateral por linha.
+2. **O par do Panorama muda poucos pixels ao ser organizado.** No padrão de hoje o apoio tem no mínimo 320 px e o principal cede a diferença. A grade reparte 1/3 e 2/3, com a mesma calha de 24 px (`grid.gap`). Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter.
+3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página. Recomendação: manter.
+4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto. Recomendação: manter.
 ### 1F · Travessia e Pendências: inventário e perguntas abertas
 
 | Superfície | Blocos (`id`) e larguras | Fixo |
