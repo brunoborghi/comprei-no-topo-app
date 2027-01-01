@@ -19,6 +19,7 @@ final class Letter extends Equatable {
     required this.generatedAt,
     required this.opening,
     required this.items,
+    required this.findingIds,
     required this.closing,
   });
 
@@ -30,8 +31,11 @@ final class Letter extends Equatable {
   final DateTime generatedAt;
   final String opening;
 
-  /// De um a três.
+  /// De um a três. Vazia quando a carta só tem a Travessia.
   final List<LetterItem> items;
+
+  /// Os achados enviados no pedido. O item só pode falar de um deles.
+  final List<String> findingIds;
   final String closing;
 
   @override
@@ -41,6 +45,7 @@ final class Letter extends Equatable {
     generatedAt,
     opening,
     items,
+    findingIds,
     closing,
   ];
 }

@@ -30,12 +30,12 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Requisitos:** "Texto da IA conferido antes de exibir", "Resposta da IA restrita à sessão", "Teto do dia informado".
 - **Depende de:** ondas 1 e 2 da API na `main` dela.
 
-- [ ] 2.1 Copiar a captura e o SHA-256 da API. Atualizar `openapi.yaml` com as rotas de `design.md`, seção 12. `node tool/contracts/check.cjs --api` verde.
-- [ ] 2.2 `InsightsApi` (Dio, tempo de IA), modelos com `fromJson` e `toJson`, `InsightsRepositoryImpl` devolvendo `Result<T, Failure>`. Mapear `429 daily_limit`, `503`, `502` e `409` em falhas distintas. Teste de cada campo ausente e malformado.
-- [ ] 2.3 Um caso de uso por operação: ler cartas, pedir carta, explicar pergunta, ler teses, gravar tese, apagar tese, conferir tese, pedir balanço, ler teto, ler achados vistos, marcar achados vistos.
-- [ ] 2.4 `ai_text_check.dart`: vazio, tamanho, valor monetário, recomendação e percentual fora dos enviados. As duas expressões de dinheiro e de recomendação são as de `ai_journey_note_check.dart`: extrair para um lugar comum de `lib/core` e usar nos dois, sem mudar o comportamento da nota da Travessia. Teste com os mesmos casos da API.
-- [ ] 2.5 Sessão: todo pedido guarda o titular e a geração da sessão de origem e descarta a resposta se mudaram, como `JourneyNarration`. Teste de troca de conta durante cada pedido.
-- [ ] 2.6 Registrar repositório e casos de uso na DI, com um repositório falso para o Widgetbook e os testes.
+- [x] 2.1 Copiar a captura e o SHA-256 da API. Atualizar `openapi.yaml` com as rotas de `design.md`, seção 12. `node tool/contracts/check.cjs --api` verde.
+- [x] 2.2 `InsightsApi` (Dio, tempo de IA), modelos com `fromJson` e `toJson`, `InsightsRepositoryImpl` devolvendo `Result<T, Failure>`. Mapear `429 daily_limit`, `503`, `502` e `409` em falhas distintas. Teste de cada campo ausente e malformado.
+- [x] 2.3 Um caso de uso por operação: ler cartas, pedir carta, explicar pergunta, ler teses, gravar tese, apagar tese, conferir tese, pedir balanço, ler teto, ler achados vistos, marcar achados vistos.
+- [x] 2.4 `ai_text_check.dart`: vazio, tamanho, valor monetário, recomendação e percentual fora dos enviados. As duas expressões de dinheiro e de recomendação são as de `ai_journey_note_check.dart`: extrair para um lugar comum de `lib/core` e usar nos dois, sem mudar o comportamento da nota da Travessia. Teste com os mesmos casos da API.
+- [x] 2.5 Sessão: todo pedido guarda o titular e a geração da sessão de origem e descarta a resposta se mudaram, como `JourneyNarration`. Teste de troca de conta durante cada pedido.
+- [x] 2.6 Registrar repositório e casos de uso na DI, com um repositório falso para o Widgetbook e os testes.
 
 ## Onda 3. Achados
 

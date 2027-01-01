@@ -51,6 +51,47 @@ abstract final class InsightMetric {
   static const correlation = 'correlation';
   static const months = 'months';
   static const days = 'days';
+
+  /// A lista fechada do que pode ir no resumo enviado à IA.
+  static const all = {pct, limit, targetPct, gapPp, correlation, months, days};
+}
+
+/// O assunto de um achado da carteira inteira, no identificador.
+const wholePortfolioSubject = 'carteira';
+
+final _code = RegExp(r'^[A-Z0-9^][A-Z0-9.=^-]*$');
+final _notInName = RegExp(r'[^\p{L} /-]+', unicode: true);
+final _spaces = RegExp(r' {2,}');
+
+/// O nome como a API o aceita: código de ativo, ou até 40 letras, espaços,
+/// barras e hífens. Fora disso ela descarta o achado sem avisar.
+String insightSubject(String name) {
+  final text = name.trim();
+  if (_code.hasMatch(text)) return text;
+  final clean = text
+      .replaceAll(_notInName, ' ')
+      .replaceAll(_spaces, ' ')
+      .trim();
+  return clean.length <= 40 ? clean : clean.substring(0, 40).trim();
+}
+
+/// O único lugar que monta o identificador `tipo:assunto:período`. As três
+/// partes ficam preenchidas e sem `:`. [period] é `2027T1`, `2027-01` ou
+/// `2027-01-04`.
+String insightId(
+  InsightKind kind, {
+  required String subject,
+  String? otherSubject,
+  required String period,
+}) {
+  assert(RegExp(r'^\d{4}(T[1-4]|-\d{2}(-\d{2})?)$').hasMatch(period), period);
+  final first = insightSubject(subject);
+  final about = first.isEmpty
+      ? wholePortfolioSubject
+      : otherSubject == null
+      ? first
+      : '$first-${insightSubject(otherSubject)}';
+  return '${kind.id}:$about:$period';
 }
 
 /// Um fato da carteira que merece atenção. A mesma carteira produz os mesmos
@@ -67,7 +108,7 @@ final class Insight extends Equatable {
     this.date,
   });
 
-  /// `tipo:assunto:período`, como `asset_weight:PETR4:2027T1`.
+  /// De [insightId], como `asset_weight:PETR4:2027T1`.
   final String id;
   final InsightKind kind;
   final InsightLevel level;
