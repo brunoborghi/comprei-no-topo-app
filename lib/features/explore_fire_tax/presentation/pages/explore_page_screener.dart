@@ -3,7 +3,8 @@ part of 'explore_page.dart';
 extension _Screener on _ExploreViewState {
   void _openChart(Security asset) => _openTickerChart(asset.ticker);
 
-  void _openTickerChart(String ticker) => context.go(
+  void _openTickerChart(String ticker) => leaveTo(
+    GoRouter.of(context),
     '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
   );
 
