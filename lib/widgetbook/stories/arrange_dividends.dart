@@ -44,7 +44,7 @@ final dividendsArrangeStories = <CatalogStory>[
       (
         'Meia, e terço com dois terços · 1920 px',
         CntArrangedIncome(
-          size: Size(1920, 2250),
+          size: Size(1920, 1700),
           spans: {
             IncomeBlock.monthly: _half,
             IncomeBlock.annual: _half,
@@ -56,32 +56,104 @@ final dividendsArrangeStories = <CatalogStory>[
         ),
       ),
       (
-        'Dois terços, meia e inteira · 1920 px',
+        'Mensais em dois terços, classes em um terço · 1920 px',
         CntArrangedIncome(
-          size: Size(1920, 3350),
+          size: Size(1920, 1000),
           order: [
             IncomeBlock.monthly,
+            IncomeBlock.classes,
+            IncomeBlock.annual,
+            IncomeBlock.payers,
+            IncomeBlock.reconciliation,
+            IncomeBlock.stocks,
+            IncomeBlock.paths,
+          ],
+          spans: {IncomeBlock.monthly: _twoThirds, IncomeBlock.classes: _third},
+          hidden: {
+            IncomeBlock.annual,
+            IncomeBlock.payers,
+            IncomeBlock.reconciliation,
+            IncomeBlock.stocks,
+            IncomeBlock.paths,
+          },
+        ),
+      ),
+      (
+        'Anuais e classes em metades · 1920 px',
+        CntArrangedIncome(
+          size: Size(1920, 1000),
+          order: [
             IncomeBlock.annual,
             IncomeBlock.classes,
+            IncomeBlock.monthly,
+            IncomeBlock.payers,
             IncomeBlock.reconciliation,
+            IncomeBlock.stocks,
+            IncomeBlock.paths,
+          ],
+          spans: {IncomeBlock.annual: _half, IncomeBlock.classes: _half},
+          hidden: {
+            IncomeBlock.monthly,
+            IncomeBlock.payers,
+            IncomeBlock.reconciliation,
+            IncomeBlock.stocks,
+            IncomeBlock.paths,
+          },
+        ),
+      ),
+      (
+        'Conferência em dois terços · 1920 px',
+        CntArrangedIncome(
+          size: Size(1920, 900),
+          order: [
+            IncomeBlock.reconciliation,
+            IncomeBlock.classes,
+            IncomeBlock.monthly,
+            IncomeBlock.annual,
             IncomeBlock.payers,
             IncomeBlock.stocks,
             IncomeBlock.paths,
           ],
           spans: {
-            IncomeBlock.monthly: _twoThirds,
-            IncomeBlock.annual: _half,
-            IncomeBlock.classes: _half,
             IncomeBlock.reconciliation: _twoThirds,
-            IncomeBlock.payers: _full,
-            IncomeBlock.stocks: _twoThirds,
+            IncomeBlock.classes: _third,
+          },
+          hidden: {
+            IncomeBlock.monthly,
+            IncomeBlock.annual,
+            IncomeBlock.payers,
+            IncomeBlock.stocks,
+            IncomeBlock.paths,
+          },
+        ),
+      ),
+      (
+        'Stocks em dois terços · 1920 px',
+        CntArrangedIncome(
+          size: Size(1920, 900),
+          order: [
+            IncomeBlock.classes,
+            IncomeBlock.stocks,
+            IncomeBlock.monthly,
+            IncomeBlock.annual,
+            IncomeBlock.payers,
+            IncomeBlock.reconciliation,
+            IncomeBlock.paths,
+          ],
+          spans: {IncomeBlock.classes: _third, IncomeBlock.stocks: _twoThirds},
+          hidden: {
+            IncomeBlock.monthly,
+            IncomeBlock.annual,
+            IncomeBlock.payers,
+            IncomeBlock.reconciliation,
+            IncomeBlock.paths,
           },
         ),
       ),
       (
         'Dois terços ao lado de um terço · 1440 px',
         CntArrangedIncome(
-          size: Size(1440, 3050),
+          size: Size(1440, 2320),
           order: [
             IncomeBlock.annual,
             IncomeBlock.classes,
