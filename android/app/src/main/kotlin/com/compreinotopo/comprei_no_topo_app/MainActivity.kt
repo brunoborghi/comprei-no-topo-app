@@ -13,6 +13,7 @@ import io.flutter.embedding.engine.FlutterEngine
 /** The biometric prompt of the street mode needs a FragmentActivity. */
 class MainActivity : FlutterFragmentActivity() {
     private var homeWidget: HomeWidgetChannel? = null
+    private var street: StreetChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +31,13 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         homeWidget = HomeWidgetChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        street = StreetChannel(this, flutterEngine.dartExecutor.binaryMessenger, StrongBiometrics(this))
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        street?.dispose()
+        street = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     /** A cold start already opens on the overview. */
