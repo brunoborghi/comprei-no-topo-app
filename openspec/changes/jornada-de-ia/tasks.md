@@ -56,10 +56,10 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** a vista e o cubit da carta; `presentation/copy/letter_copy.dart`; `lib/app/insights/letter.dart`; `bussola_carta.dart`.
 - **Requisitos:** "Carta da semana", "Carta ligada aos achados", "Arquivo de cartas", "Carta sem IA", "Texto da IA com limite de leitura".
 
-- [ ] 4.1 Testes do cubit: carta guardada; semana sem carta com achados; sem nada a dizer; falha; IA desligada; teto do dia; troca de conta; item com `findingId` desconhecido.
-- [ ] 4.2 Cubit e fonte: lê as cartas, decide se pede a da semana, envia o resumo dos achados e, se houver, o da Travessia, sem esperar por ela. A semana ISO é calculada no fuso de Brasília.
-- [ ] 4.3 Aba ligada: carta da semana com o cartão do achado em cada item, arquivo, chamadas restantes quando três ou menos.
-- [ ] 4.4 História atualizada.
+- [x] 4.1 Testes do cubit: carta guardada; semana sem carta com achados; sem nada a dizer; falha; IA desligada; teto do dia; troca de conta; item com `findingId` desconhecido.
+- [x] 4.2 Cubit e fonte: lê as cartas, decide se pede a da semana, envia o resumo dos achados e, se houver, o da Travessia, sem esperar por ela. A semana ISO é calculada no fuso de Brasília.
+- [x] 4.3 Aba ligada: carta da semana com o cartão do achado em cada item, arquivo, chamadas restantes quando três ou menos.
+- [x] 4.4 História atualizada.
 
 ## Onda 5. Perguntas
 
