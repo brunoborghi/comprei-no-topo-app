@@ -182,6 +182,7 @@ extension _Layout on _RiskCerradoViewState {
                   paths: summary == null
                       ? null
                       : CntPathList.optional(context, [
+                          ?riskInsightPath(CntInsightSignals.of(context)),
                           ?portfolio.goalPath,
                           ?crossingsPath(
                             CntJourneySignals.crossingsOf(context),

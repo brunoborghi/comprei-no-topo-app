@@ -132,6 +132,22 @@ extension _Layout on _SecurityRaioXPaneState {
                     ),
                   ),
                 ),
+              // Fora da carteira, o achado não é desta tela.
+              if (!widget.marketOnly)
+                for (final finding in CntInsightSignals.ofAsset(
+                  context,
+                  asset.ticker,
+                ))
+                  CntArrangeInert(
+                    key: ValueKey(finding.id),
+                    child: CntNotice(
+                      type: finding.attention
+                          ? CntNoticeType.warning
+                          : CntNoticeType.info,
+                      message: finding.textIn(CntVoice.of(context)),
+                      size: CntNoticeSize.sm,
+                    ),
+                  ),
               CntArrangeInert(child: _actions(context, asset)),
               const CntDivider(),
               if (widget.marketOnly)
