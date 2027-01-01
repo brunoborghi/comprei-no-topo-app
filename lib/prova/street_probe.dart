@@ -50,9 +50,10 @@ class _ProbePageState extends State<_ProbePage> {
 
   // Sal da sessão: deixa comparar duas leituras sem o registro carregar o
   // nome nem o identificador da rede.
-  final String _salt = List.generate(16, (_) => Random.secure().nextInt(256))
-      .map((b) => b.toRadixString(16).padLeft(2, '0'))
-      .join();
+  final String _salt = List.generate(
+    16,
+    (_) => Random.secure().nextInt(256),
+  ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
   String _screenName = '—';
   String _screenPoint = '—';
@@ -95,10 +96,7 @@ class _ProbePageState extends State<_ProbePage> {
     }
   }
 
-  Future<void> _readNetwork({
-    required String label,
-    bool sinceStart = false,
-  }) {
+  Future<void> _readNetwork({required String label, bool sinceStart = false}) {
     return _run(() async {
       final permission = await Permission.locationWhenInUse.status;
       final service = await Permission.locationWhenInUse.serviceStatus;
@@ -185,7 +183,7 @@ class _ProbePageState extends State<_ProbePage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('0.1 Rede', style: TextStyle(fontSize: 18)),
+          Text('0.1 Rede', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Text('Na tela, só para conferir: $_screenName · $_screenPoint'),
           const SizedBox(height: 8),
@@ -208,7 +206,7 @@ class _ProbePageState extends State<_ProbePage> {
             ],
           ),
           const Divider(height: 32),
-          const Text('0.2 Biometria', style: TextStyle(fontSize: 18)),
+          Text('0.2 Biometria', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -219,19 +217,24 @@ class _ProbePageState extends State<_ProbePage> {
                 child: const Text('Estado'),
               ),
               FilledButton(
-                onPressed:
-                    _busy ? null : () => _authenticate(biometricOnly: true),
+                onPressed: _busy
+                    ? null
+                    : () => _authenticate(biometricOnly: true),
                 child: const Text('Pedir só biometria'),
               ),
               OutlinedButton(
-                onPressed:
-                    _busy ? null : () => _authenticate(biometricOnly: false),
+                onPressed: _busy
+                    ? null
+                    : () => _authenticate(biometricOnly: false),
                 child: const Text('Pedir com senha (comparação)'),
               ),
             ],
           ),
           const Divider(height: 32),
-          const Text('0.3 App normal', style: TextStyle(fontSize: 18)),
+          Text(
+            '0.3 App normal',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           FilledButton.tonal(
             onPressed: widget.onOpenApp,
@@ -240,8 +243,11 @@ class _ProbePageState extends State<_ProbePage> {
           const Divider(height: 32),
           Row(
             children: [
-              const Expanded(
-                child: Text('Registro', style: TextStyle(fontSize: 18)),
+              Expanded(
+                child: Text(
+                  'Registro',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
               TextButton(onPressed: _copy, child: const Text('Copiar')),
               TextButton(
@@ -255,7 +261,7 @@ class _ProbePageState extends State<_ProbePage> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: SelectableText(
                 line,
-                style: const TextStyle(fontSize: 12),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
         ],
