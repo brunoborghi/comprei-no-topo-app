@@ -15,7 +15,7 @@ A validação prática do aplicativo na Web e no emulador Android (`Pixel_9`) re
 - **Sliders editoriais refinados (`CntSlider`)**: substituir o `Slider` padrão Material 3 (bolão e pontinhos grosseiros) por um componente fino e preciso (`3px` de trilho, thumb compacto com borda sutil e `CntHaptics.selection()`).
 - **Boletim Focus BCB full-width (Mobile e Desktop)**: corrigir o `Container` do Focus em `overview_sections.dart` para ocupar 100% da largura alinhado aos cards de índice acima em qualquer viewport.
 - **Alinhamento global de altura em linhas de cards (`CntEqualHeightRow`)**: garantir em toda a plataforma que cards exibidos lado a lado na mesma linha (ex.: Visão Geral, Proventos, Risco/Cerrado, FIRE, Notícias e Explorar) sempre estiquem para igualar a altura do card mais alto da linha, eliminando bordas inferiores desalinhadas.
-- **Limpeza do filtro `Pagadores` & Carteira agrupada por Classe de Ativo (estilo Status Invest)**:
+- **Limpeza do filtro `Pagadores` & Carteira agrupada por Classe de Ativo**:
   - Remover o `CntSegmentedTabs` (`Carteira / Pagadores`) do topo da aba Carteira, movendo o filtro opcional "Somente pagadores de proventos" para dentro do painel `Filtros`.
   - Agrupar os ativos da Carteira por **Classe de Ativo** (100% client-side a partir de `PortfolioSnapshotEntity`, sem novo backend) com cabeçalho resumido expansível por classe: cor da classe, nome, contagem de ativos, total da classe, `% da carteira`, valor investido e rentabilidade (`R$` e `%`), mantendo alternador rápido `Por Classe` / `Lista`.
 
@@ -24,7 +24,7 @@ A validação prática do aplicativo na Web e no emulador Android (`Pixel_9`) re
 ### Modified Capabilities
 - `shell-and-design-system`: Nova paleta de gráficos calibrada para Dark e Light, correção de reatividade de tema em `showCntRightDrawer`, novo componente `CntSlider`, nomenclaturas amigáveis (*Outros Ativos*, *Conexão & Nuvem*) e cards KPI responsivos no mobile sem truncamento de valores.
 - `portfolio-overview`: Boletim Focus BCB em largura total no mobile e cards 2x2 com leitura confortável.
-- `assets-and-custom-curves`: Remoção do switcher `Pagadores` do topo da Carteira e introdução da visualização agrupada por Classe de Ativo com resumo consolidado por classe (estilo Status Invest).
+- `assets-and-custom-curves`: Remoção do switcher `Pagadores` do topo da Carteira e introdução da visualização agrupada por Classe de Ativo com resumo consolidado por classe.
 
 ## Impact
 

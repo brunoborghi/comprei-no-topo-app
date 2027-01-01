@@ -274,6 +274,66 @@ void main() {
       expect(positionWindows([month(1, 1, open: true)]), isEmpty);
     });
 
+    test('o mês que falta diz o motivo do servidor, com ou sem o índice', () {
+      ReturnPoint point(String month, double? pct, [String? gap]) =>
+          ReturnPoint(
+            returnPct: pct,
+            gap: gap,
+            input: ReturnInput(month: month, cdiPct: 1),
+          );
+      final months = positionMonths(
+        ReturnReport(
+          through: '2026-12-31',
+          management: const ManagementReport.empty(),
+          legacy: false,
+          instruments: [
+            ReturnSeries(
+              key: 'ITUB4',
+              points: [
+                point('2026-09', null),
+                point('2026-10', null, 'missing_fx'),
+                point('2026-11', 2),
+                point('2026-12', null, 'missing_price'),
+              ],
+            ),
+          ],
+        ),
+        'ITUB4',
+      );
+      const reason = 'Sem preço de fechamento';
+      expect(
+        [for (final m in months) m.gap],
+        [null, 'Cotação de câmbio indisponível', null, reason],
+      );
+      for (final ibov in [
+        const {'2026-11': 1.0, '2026-12': 1.0},
+        const <String, double>{},
+      ]) {
+        // Falta o mês mais recente: nenhuma janela tem retorno nem índice.
+        final windows = positionWindows(
+          months,
+          firstPurchase: DateTime(2026, 11, 3),
+          ibov: ibov,
+        );
+        for (final window in [windows[0], windows[1], windows[4]]) {
+          expect(window.gap?.kind, WindowGapKind.hole);
+          expect((window.pct, window.ibovPct), (null, null));
+          expect(window.missing, (month: DateTime(2026, 12), reason: reason));
+        }
+        expect(windows[2].missing, isNull);
+      }
+      // Sem motivo do servidor, só o mês.
+      expect(positionWindows([month(1, 1), month(3, 1)])[1].missing, (
+        month: DateTime(2025, 2),
+        reason: null,
+      ));
+      // Falta o índice: a janela tem o retorno, sem motivo.
+      final window = positionWindows([month(1, 1)]).first;
+      expect(window.pct, closeTo(1, 1e-9));
+      expect(window.ibovPct, isNull);
+      expect((window.gap, window.missing), (null, null));
+    });
+
     test('a pior queda é do retorno, na sequência sem lacuna', () {
       final (:water, :months, :estimated) = returnHighWater([
         month(1, -90),

@@ -93,7 +93,7 @@ As de `test/golden` são as do Linux do CI; em Windows 83 delas diferem por suav
 
 ## 6. Referências indicadas pelo responsável
 
-Investing, Investidor10 e Status Invest. O que se toma delas, de memória do planejador (o executor não precisa abrir os sites; se abrir e encontrar forma diferente, a dos sites vale e vai para Desvios):
+Investing e Investidor10. O que se toma delas, de memória do planejador (o executor não precisa abrir os sites; se abrir e encontrar forma diferente, a dos sites vale e vai para Desvios):
 
 - **Indicador é sigla com valor grande e rótulo curto**, em grade: `P/L`, `P/VP`, `DY`, `EV/EBITDA`, `ROE`, `LPA`, `VPA`, `Margem líquida`, `Dív. líq./EBITDA`. Sem frase ao lado.
 - **Grupos de indicadores com nome de categoria:** "Valuation", "Endividamento", "Eficiência", "Rentabilidade", "Crescimento". No Raio-X, os quadros de indicadores seguem esses nomes quando os dados que já existem couberem neles.

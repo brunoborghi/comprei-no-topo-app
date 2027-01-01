@@ -436,6 +436,24 @@ void main() {
       expect(broken.yieldOrigin, isNull);
     });
 
+    test('DY vencido só com stale verdadeiro', () async {
+      for (final (raw, stale) in [
+        (true, true),
+        (false, false),
+        (null, false),
+        ('true', false),
+      ]) {
+        final data = await read({
+          'dividendYieldOrigin': {
+            'source': 'brapi',
+            'referenceDate': null,
+            'stale': ?raw,
+          },
+        });
+        expect(data.yieldOrigin?.stale, stale, reason: '$raw');
+      }
+    });
+
     test('o motivo da falta é o específico; código novo é ignorado', () async {
       for (final (codes, gap) in [
         (['brapi', 'brapi_not_collected'], ProviderGap.notCollected),

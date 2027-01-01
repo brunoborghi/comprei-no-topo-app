@@ -10,7 +10,7 @@ Veja `proposal.md` para o levantamento completo originado da validação na Web 
 - Harmonizar a paleta de gráficos com o Obsidian Violet tanto no Dark quanto no Light, com contraste WCAG AA.
 - Corrigir o bug de tema reativo em `showCntRightDrawer` e o alinhamento do Boletim Focus na Visão Geral mobile.
 - Eliminar truncamento de números financeiros nos cards 2x2 mobile e substituir sliders grosseiros por `CntSlider`.
-- Reorganizar a Carteira em seções agrupadas por Classe de Ativo com resumo consolidado estilo Status Invest (100% client-side a partir de `PortfolioSnapshotEntity`).
+- Reorganizar a Carteira em seções agrupadas por Classe de Ativo com resumo consolidado (100% client-side a partir de `PortfolioSnapshotEntity`).
 
 **Non-Goals:**
 - Não alterar contratos HTTP ou Firestore para o agrupamento por classe (todos os dados já existem em `PortfolioSnapshotEntity`).
@@ -27,7 +27,7 @@ Veja `proposal.md` para o levantamento completo originado da validação na Web 
 2. **Reatividade de tema em `showCntRightDrawer`**
    - *Escolha*: mover `final c = sheetCtx.cnt;` e `final t = sheetCtx.cntText;` para dentro de `buildContent(BuildContext sheetCtx)` em `lib/core/widgets/cnt_primitives.dart`, garantindo que `AnimatedTheme` / `ThemeCubit` atualize simultaneamente o container externo, cabeçalho, bordas e conteúdo ao alternar Dark/Light dentro do sheet.
 
-3. **Carteira agrupada por Classe de Ativo (estilo Status Invest)**
+3. **Carteira agrupada por Classe de Ativo**
    - *Escolha*: criar um serviço puro `AssetClassSummaryService` (ou método em `domain/services/`) que agrupa a lista filtrada de `AssetEntity` por `AssetClass` (ordenado por valor total decrescente) e calcula: `totalValue`, `investedCost`, `profitLoss`, `profitLossPct`, `portfolioWeightPct`, `weightedDividendYield` e `assetCount`.
    - *UI*: remover o `CntSegmentedTabs` (`Carteira / Pagadores`) do topo de `assets_page.dart` (movendo "Somente pagadores de proventos" para um toggle opcional no painel `Filtros`) e renderizar cabeçalhos de classe expansíveis (expandidos por padrão) com resumo financeiro + barra de participação sutil, além de um alternador discreto `Por Classe` / `Lista`.
 

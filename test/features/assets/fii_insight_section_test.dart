@@ -517,6 +517,32 @@ void main() {
       }
     });
 
+    testWidgets('DY vencido da BRAPI diz que está defasado', (tester) async {
+      await open(
+        tester,
+        raioxFund,
+        indicators: reading(
+          const {FundamentalKey.pvp: .96, FundamentalKey.dividendYieldPct: 9.9},
+          null,
+          YieldOrigin(
+            source: 'brapi',
+            collectedAt: DateTime(2026, 12, 28),
+            stale: true,
+          ),
+        ),
+      );
+      await tester.tap(cost('9,9%'));
+      await tester.pumpAndSettle();
+      for (final text in [
+        'Dado defasado',
+        'A última coleta da BRAPI tem mais de um dia',
+        'BRAPI',
+        '28/12/2026',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+    });
+
     testWidgets('a ajuda do que falta diz o motivo', (tester) async {
       answer = () => const Err(NetworkFailure());
       await open(

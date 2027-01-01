@@ -272,6 +272,42 @@ void main() {
       expect(find.text('CDI e Ibovespa indisponíveis agora.'), findsOneWidget);
     });
 
+    for (final (name, rows, notice) in [
+      (
+        'falta só um índice',
+        const [CntPeriodReturn(1, pct: 1, cdiPct: .9), CntPeriodReturn(3)],
+        'Ibovespa indisponível agora.',
+      ),
+      (
+        'falta o mês do ativo',
+        const [
+          CntPeriodReturn(1, note: 'Sem dado em dez/2026'),
+          CntPeriodReturn(3, pct: 2, cdiPct: 3, ibovPct: 1),
+        ],
+        null,
+      ),
+      (
+        'faltam o mês do ativo e os índices',
+        const [CntPeriodReturn(1, note: 'Sem dado em dez/2026')],
+        null,
+      ),
+    ]) {
+      testWidgets('o rodapé só culpa o índice quando há o retorno: $name', (
+        tester,
+      ) async {
+        await show(tester, CntPeriodReturns(name: 'ITSA4', rows: rows));
+        expect(
+          find.textContaining('agora.'),
+          notice == null ? findsNothing : findsOneWidget,
+        );
+        if (notice != null) {
+          expect(find.text(notice), findsOneWidget);
+        } else {
+          expect(find.text('Sem dado em dez/2026'), findsOneWidget);
+        }
+      });
+    }
+
     testWidgets('na carga, as janelas já estão escritas', (tester) async {
       await show(
         tester,
