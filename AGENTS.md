@@ -38,6 +38,7 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 | Importação / Exportação & Links | `file_picker`, `excel_community`, CSV local, `share_plus`, `url_launcher`, `web` |
 | Tipografia & Ícones | Fontes embarcadas em `assets/fonts`, com estilos em cache em `CntTextStyles`: **`Bricolage Grotesque`** (display, a partir de `16px`; arquivo recortado de 239 KB, eixos `wght` 400–800, `wdth` 96–100, `opsz` 12–96) e **`IBM Plex Sans` + `FontFeature.tabularFigures()`** em todo o restante. `IBM Plex Mono` APENAS no badge `⌘K` e no eixo interno do TradingView. Sem `google_fonts` e sem busca de fonte em execução + `lucide_icons_flutter` |
 | Widget da tela inicial (Android) | Kotlin em `android/app/src/main/kotlin/.../widget/`: `WorkManager`, sessão nativa do Firebase e `Canvas`. Ponte em `lib/app/home_widget_sync.dart`. Cores e medidas geradas por `node tool/design/widget_tokens.cjs --update` |
+| Modo rua (rede e biometria) | `network_info_plus` 8 e `permission_handler` **12** (a 13 exige compilar contra o Android 37) para ler o Wi-Fi no Android. Biometria forte pelo canal próprio `comprei_no_topo/street`, com `androidx.biometric` 1.1.0. Sem `local_auth`. Ver `openspec/changes/modo-rua/design.md` |
 | Internacionalização / Moeda | `intl` (`pt_BR`, `R$ #,##0.00`, `fontFeatures: [FontFeature.tabularFigures()]`) |
 | Testes | `flutter_test`, `bloc_test`, `mocktail`. Contrato visual, paleta e literais: `design_tokens_publication_test.dart`, `palette_check_test.dart` e `tool/design/literals_check.cjs` |
 
@@ -65,6 +66,7 @@ lib/
     ├── market_news/             # Cotações live, TradingView v5 local, Buscador, Notícias, Focus BCB
     ├── insights/                # Bússola: achados, carta, perguntas, Espelho, E se, tese e painel de compra
     ├── journey/                 # Travessia: marcos da carteira, abas e retrospectiva do ano
+    ├── street_mode/             # Modo rua: rede segura, estado do portão, biometria e pedidos com espera
     ├── explore_fire_tax/        # Explorar Mercado, Simulador FIRE, Calculadora IR (DARF / Isenções)
     └── ai_import_export/        # Análise IA (Ativo + Briefing), Importador IA (JSON/CSV/XLSX), Exportador
 ```

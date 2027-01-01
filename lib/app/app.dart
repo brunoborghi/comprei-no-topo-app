@@ -52,6 +52,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,6 +67,7 @@ class CompreiNoTopoApp extends StatefulWidget {
 class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
   late final GoRouter _router;
   late final ConnectionSignal _connection;
+  late final AppLifecycleListener _streetLifecycle;
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
@@ -75,6 +77,11 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
     _router = AppRouter.createRouter();
     // Antes da primeira consulta, para que a falha dela já conte.
     _connection = getIt<ConnectionSignal>();
+    final street = getIt<StreetCubit>();
+    _streetLifecycle = AppLifecycleListener(
+      onHide: street.leftScreen,
+      onShow: () => unawaited(street.returnedToScreen()),
+    );
     getIt<AuthBloc>().add(const AuthStarted());
     getIt<ApiHealthCubit>().checkHealth();
   }
@@ -83,6 +90,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
 
   @override
   void dispose() {
+    _streetLifecycle.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -101,6 +109,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<ArrangeTipCubit>.value(value: getIt<ArrangeTipCubit>()),
         BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
+        BlocProvider<StreetCubit>.value(value: getIt<StreetCubit>()),
         AppPortfolioScope.value(value: getIt<PortfolioBloc>()),
         BlocProvider<ApiHealthCubit>.value(value: getIt<ApiHealthCubit>()),
         BlocProvider<SettingsCubit>.value(value: getIt<SettingsCubit>()),
@@ -128,6 +137,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 density: profile.density,
               );
               unawaited(
+                context.read<StreetCubit>().sessionStarted(profile.ownerId),
+              );
+              unawaited(
                 context.read<LayoutCubit>().adopt(
                   profile.ownerId,
                   profile.layout,
@@ -153,6 +165,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             listener: (context, state) {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
               getIt<AssetLogos>().clear();
+              context.read<StreetCubit>().sessionEnded();
               context.read<ArrangeHub>().signedOut();
               context.read<LayoutCubit>().signedOut();
               context.read<PriceAlertsBloc>().add(

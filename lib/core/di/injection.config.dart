@@ -263,7 +263,7 @@ import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfol
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/plan_statement_repository.dart'
     as _i749;
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
-    as _i15;
+    as _i16;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart'
     as _i771;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart'
@@ -292,6 +292,20 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_p
     as _i696;
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart'
     as _i5;
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_local_datasource.dart'
+    as _i957;
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_remote_datasource.dart'
+    as _i565;
+import 'package:comprei_no_topo_app/features/street_mode/data/repositories/street_repository_impl.dart'
+    as _i250;
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart'
+    as _i167;
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart'
+    as _i15;
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart'
+    as _i854;
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart'
+    as _i899;
 import 'package:dio/dio.dart' as _i361;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
@@ -361,6 +375,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.PortfolioExportService>(
       () => registerModule.providePortfolioExportService(),
     );
+    gh.lazySingleton<_i167.NetworkReader>(
+      () => registerModule.provideNetworkReader(),
+    );
     gh.lazySingleton<_i830.ArrangeHub>(() => _i830.ArrangeHub());
     gh.lazySingleton<_i766.FindingsCubit>(() => _i766.FindingsCubit());
     gh.lazySingleton<_i510.DevicePreferences>(
@@ -414,6 +431,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i866.JourneyBloc>(
       () => _i866.JourneyBloc(gh<_i401.BuildJourney>()),
     );
+    gh.lazySingleton<_i957.StreetLocalDataSource>(
+      () => _i957.StreetLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i1064.DividendLedgerService>(
       () => registerModule.provideDividendLedgerService(
         gh<_i58.DividendsAnalyticsService>(),
@@ -427,6 +447,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i133.ExportEncoder>(
       () => _i298.LocalExportEncoder(gh<_i233.LocalFileParserAndExporter>()),
+    );
+    gh.lazySingleton<_i854.UnlockGate>(
+      () => registerModule.provideUnlockGate(
+        gh<_i59.FirebaseAuth>(),
+        gh<_i460.SharedPreferences>(),
+      ),
     );
     gh.lazySingleton<_i1022.A11yCubit>(
       () => _i1022.A11yCubit(gh<_i510.DevicePreferences>()),
@@ -489,6 +515,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i415.CerradoNotesStore>(
       () => _i415.CerradoNotesStore(gh<_i974.FirebaseFirestore>()),
+    );
+    gh.lazySingleton<_i565.StreetRemoteDataSource>(
+      () => _i565.StreetRemoteDataSource(gh<_i974.FirebaseFirestore>()),
     );
     gh.lazySingleton<_i277.LiveMarketRepository>(
       () => _i313.LiveMarketRepositoryImpl(
@@ -582,6 +611,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1065.ApiHealthProbe>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i15.StreetRepository>(
+      () => _i250.StreetRepositoryImpl(
+        gh<_i565.StreetRemoteDataSource>(),
+        gh<_i957.StreetLocalDataSource>(),
+        gh<_i59.FirebaseAuth>(),
+      ),
+    );
     gh.lazySingleton<_i941.PortfolioApiDataSource>(
       () => _i941.PortfolioApiDataSourceImpl(
         gh<_i361.Dio>(),
@@ -626,6 +662,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i954.PortfolioExposureRepository>(),
       ),
     );
+    gh.lazySingleton<_i899.StreetCubit>(
+      () => registerModule.provideStreetCubit(
+        gh<_i15.StreetRepository>(),
+        gh<_i167.NetworkReader>(),
+        gh<_i854.UnlockGate>(),
+      ),
+    );
     gh.factory<_i562.MarketIndicesBloc>(
       () => _i562.MarketIndicesBloc(
         gh<_i18.MarketQuotesRepository>(),
@@ -665,7 +708,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i569.MarketReferenceBloc>(
       () => _i569.MarketReferenceBloc(gh<_i428.LoadMarketCandles>()),
     );
-    gh.lazySingleton<_i15.PortfolioRepository>(
+    gh.lazySingleton<_i16.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
         gh<_i312.PortfolioLocalDataSource>(),
         gh<_i941.PortfolioApiDataSource>(),
@@ -775,7 +818,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i990.SaveClassTargetsUseCase>(
       () => registerModule.provideSaveClassTargetsUseCase(
-        gh<_i15.PortfolioRepository>(),
+        gh<_i16.PortfolioRepository>(),
       ),
     );
     gh.lazySingleton<_i100.SignInWithGoogleUseCase>(
@@ -838,7 +881,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i816.RecordTransactionUseCase>(
       () => registerModule.provideRecordTransactionUseCase(
-        gh<_i15.PortfolioRepository>(),
+        gh<_i16.PortfolioRepository>(),
         gh<_i1057.PortfolioValuationService>(),
         gh<_i771.CustomCurveEngine>(),
       ),
@@ -867,7 +910,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i595.AiImportExportRepository>(),
         gh<_i579.ImportDeduplicationService>(),
         gh<_i816.RecordTransactionUseCase>(),
-        gh<_i15.PortfolioRepository>(),
+        gh<_i16.PortfolioRepository>(),
         gh<_i472.PortfolioCommandCoordinator>(),
         gh<_i133.TransferFiles>(),
         gh<_i633.ImportPresetRegistry>(),
@@ -905,7 +948,7 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i22.PortfolioBloc>(
       () => _i22.PortfolioBloc(
-        gh<_i15.PortfolioRepository>(),
+        gh<_i16.PortfolioRepository>(),
         gh<_i18.MarketQuotesRepository>(),
         gh<_i1057.PortfolioValuationService>(),
         gh<_i816.RecordTransactionUseCase>(),
