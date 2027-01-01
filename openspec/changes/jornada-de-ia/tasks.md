@@ -106,10 +106,10 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** os cubits e blocos de tese e de balanço; `presentation/copy/thesis_copy.dart`; `lib/app/insights/asset.dart` (só `ThesisBuilder` e `EarningsNoteBuilder`); `security_raiox_pane_business.dart`; `raio_x.dart`.
 - **Requisitos:** "Tese do ativo", "Conferência da tese a cada balanço", "Balanço em linguagem simples" (delta de `assets-and-custom-curves`).
 
-- [ ] 9.1 Testes dos cubits: gravar, editar, apagar, falha preservando o texto, conflito, conferência com e sem chamada, "Conferir de novo", classe sem dado, troca de conta.
-- [ ] 9.2 Bloco da tese no Raio-X de ativo da carteira, com o aviso de envio à IA.
-- [ ] 9.3 Bloco do balanço: automático para ativo da carteira, por botão para os outros, com a frase calculada do peso.
-- [ ] 9.4 História atualizada.
+- [x] 9.1 Testes dos cubits: gravar, editar, apagar, falha preservando o texto, conflito, conferência com e sem chamada, "Conferir de novo", classe sem dado, troca de conta.
+- [x] 9.2 Bloco da tese no Raio-X de ativo da carteira, com o aviso de envio à IA.
+- [x] 9.3 Bloco do balanço: automático para ativo da carteira, por botão para os outros, com a frase calculada do peso.
+- [x] 9.4 História atualizada.
 
 ## Onda 10. Conferência do Cume e aceite (sozinha)
 

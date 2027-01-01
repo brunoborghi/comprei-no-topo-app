@@ -13,6 +13,8 @@ enum ThesisSave {
 
   /// A conta já tem o máximo de teses.
   tooMany,
+  deleting,
+  deleteFailed,
 }
 
 /// O bloco da tese no Raio-X de um ativo da carteira.
