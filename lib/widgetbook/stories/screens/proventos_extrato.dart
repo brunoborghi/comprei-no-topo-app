@@ -437,9 +437,6 @@ PortfolioSnapshot _snapshot(DateTime now) {
       notes: i.isEven ? 'Compra na corretora' : '',
     );
   }
-  // Até 13 de janeiro, o pagamento do mês cai no dia 1º: sem ele, o ano atual
-  // abriria sem renda.
-  final opening = now.month == 1 && now.day < 14;
   for (final (ticker, kind, months, quantity, unit) in [
     ('HGLG11', AssetClass.fiis, 1, 120.0, 1.1),
     ('KNRI11', AssetClass.fiis, 1, 90.0, 1.0),
@@ -449,10 +446,11 @@ PortfolioSnapshot _snapshot(DateTime now) {
     ('VALE3', AssetClass.acoesBr, 6, 300.0, 2.09),
   ]) {
     for (var back = 0; back < 24; back++) {
+      // O mês atual já pagou, senão o ano começa vazio até 14 de janeiro.
       final day = DateTime(
         now.year,
         now.month - back,
-        back == 0 && opening ? 1 : 14,
+        back == 0 && now.day < 14 ? now.day : 14,
       );
       if (day.isAfter(now) || day.month % months != 0) continue;
       add(

@@ -56,7 +56,7 @@ class WidgetDrawingTest {
 
     @Test fun partial() = check("parcial", Samples.face(Samples.snapshot { getJSONObject("day").put("partial", true) }))
 
-    @Test fun newTopAndEstimatedDays() = check(
+    @Test fun newTopWithSolidEstimatedDays() = check(
         "novo-topo",
         Samples.face(
             Samples.afterClose {

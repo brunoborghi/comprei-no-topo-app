@@ -227,10 +227,11 @@ void main() {
         find.textContaining(RegExp(r'R\$\s?[0-9]'), findRichText: true),
         findsNothing,
       );
-      // O eixo do gráfico marca anos redondos, e um deles pode ser o da resposta.
+      // O eixo conta os anos de hoje ao fim do prazo, e um deles pode ser o da
+      // chegada. Fora dele, o ano não aparece.
       final axis = find
           .descendant(
-            of: find.byType(CntFireProjectionChart),
+            of: find.byType(CntChartFrame),
             matching: find.text(year, findRichText: true),
           )
           .evaluate()
@@ -239,8 +240,7 @@ void main() {
         find
             .textContaining(year, findRichText: true)
             .evaluate()
-            .toSet()
-            .difference(axis),
+            .where((element) => !axis.contains(element)),
         isEmpty,
       );
       expect(find.textContaining(RegExp(r'\d cotas?$')), findsNothing);
