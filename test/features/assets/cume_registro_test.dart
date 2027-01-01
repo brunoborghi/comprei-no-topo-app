@@ -138,7 +138,8 @@ void main() {
         final action = find.descendant(
           of: find.byType(CntActionBar),
           matching: find.text(switch (layer) {
-            RegistroLayer.purchase => 'Registrar compra',
+            RegistroLayer.purchase ||
+            RegistroLayer.preview => 'Registrar compra',
             RegistroLayer.sale => 'Revisar venda',
             RegistroLayer.pension => 'Registrar aporte',
             RegistroLayer.products => 'Salvar produto',
