@@ -7,6 +7,10 @@ import 'package:material_ui/material_ui.dart';
 abstract final class CntPinStory {
   static const peakX = .34, troughX = .56;
 
+  /// As sete paradas da entrada, na série: Partida, Euforia, Topo,
+  /// Arrependimento, Paciência, Novo topo e Chegada.
+  static const stops = [.03, .17, peakX, troughX, .73, .93, .985];
+
   /// Faixa de valores que ocupa a altura do desenho.
   static const low = .13, high = .97;
   static const padTop = 44.0, padBottom = 10.0;

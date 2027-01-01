@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_scene.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
 import 'package:flutter/rendering.dart';
@@ -87,34 +87,25 @@ void main() {
         dark: true,
         masked: false,
       ));
-      final chart = tester.getRect(find.byType(CntPinChart));
-      final action = tester.getRect(find.text('Continuar com Google'));
-      expect(chart.left, 0);
-      expect(action.bottom, lessThanOrEqualTo(1000));
-      if (width < 768) {
-        expect(chart.right, width);
-        expect(action.top, greaterThan(chart.bottom));
-        return;
-      }
-      // A história vai de ponta a ponta, e o acesso fica acima dela, à
-      // direita, na margem da página.
-      expect(chart.right, width);
-      expect(action.bottom, lessThan(chart.top));
-      final card = tester.getRect(find.byType(CntCardSurface));
-      expect(card.width, 400);
-      expect(card.right, width - CntSpace.x12);
-      // Os cinco momentos ficam sob a ilustração, na largura de cada um.
-      final strip = tester.getRect(find.text('Novo topo'));
-      expect(strip.top, greaterThanOrEqualTo(chart.bottom));
+      // A cena vai de ponta a ponta, da altura da janela.
       expect(
-        strip.left,
-        closeTo(
-          CntPinStory.moments.last.from *
-                  (width - CntPinChart.defaultEndInset) +
-              CntSpace.x3,
-          1,
-        ),
+        tester.getRect(find.byType(LandingScene)),
+        Rect.fromLTWH(0, 0, width, 1000),
       );
+      final enter = tester.getRect(find.widgetWithText(CntButton, 'Entrar'));
+      final gutter = width < 768 ? CntSpace.x5 : CntSpace.x12;
+      expect(enter.right, width - gutter);
+      expect(enter.bottom, lessThanOrEqualTo(width < 768 ? 56 : 64));
+
+      // O cartão fica na Chegada, na margem direita, acima da linha.
+      if (width >= 768) {
+        await tester.tap(find.text('Chegada'));
+        await tester.pump();
+      }
+      final card = tester.getRect(find.byType(CntCardSurface));
+      expect(card.right, width - gutter);
+      expect(card.width, width < 768 ? width - 2 * gutter : 440);
+      expect(card.bottom, lessThanOrEqualTo(1000 * (width < 768 ? .6 : .54)));
     });
   }
 }

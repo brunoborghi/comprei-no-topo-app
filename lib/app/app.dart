@@ -45,6 +45,7 @@ import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_e
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -325,6 +326,10 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                             child: ConnectionScope(
                               signal: _connection,
                               child: AuthLoginGate(
+                                // As miniaturas entram na onda 3 de
+                                // `entrada-travessia`.
+                                showcase: const LandingShowcase.empty(),
+                                preferences: getIt<DevicePreferences>(),
                                 child:
                                     BlocSelector<AuthBloc, AuthState, String?>(
                                       selector: (state) => state.isAuthenticated
