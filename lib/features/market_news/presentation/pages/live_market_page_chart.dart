@@ -174,17 +174,25 @@ extension _Chart on _LiveMarketViewState {
       _panelsMinHeight = 540.0,
       _mobileHeight = 380.0;
 
-  Widget _buildTradingViewCanvas(BuildContext context, LiveMarketState state) {
+  /// [fixed] é a altura do celular também na tela larga, para as velas que não
+  /// fecham a primeira dobra. [covered] tira delas o ponteiro.
+  Widget _buildTradingViewCanvas(
+    BuildContext context,
+    LiveMarketState state, {
+    bool covered = false,
+    bool fixed = false,
+  }) {
     final c = context.cnt;
     final bloc = context.read<LiveMarketBloc>();
     final series = _visibleSeries(state);
-    final least = _isMobile(context)
+    final least = fixed || _isMobile(context)
         ? _mobileHeight
         : state.indicators.rsi || state.indicators.macd
         ? _panelsMinHeight
         : _minHeight;
     // Nada do Flutter sobre o quadro recebe o ponteiro na Web.
-    final covered =
+    final blocked =
+        covered ||
         _searchOpen ||
         _modalOverlayOpen ||
         ShellOverlayScope.coveredOf(context) ||
@@ -226,7 +234,7 @@ extension _Chart on _LiveMarketViewState {
                   _amount(state.symbol, value, usd: series.currency == 'USD'),
               controller: _chartController,
               drawings: state.activeDrawings,
-              disablePointerEvents: covered,
+              disablePointerEvents: blocked,
               onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
               onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
               onEscape: () => _setFullscreen(false),
