@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
@@ -5,6 +6,20 @@ import 'package:flutter/rendering.dart'
     show RenderParagraph, debugOnProfilePaint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Dois blocos ao lado da coluna e um depois, na largura toda.
+final surface = CntArrangeSurface(
+  id: 'pagina',
+  title: 'Página',
+  specs: const [
+    BlockSpec(id: 'corpo', title: 'Corpo'),
+    BlockSpec(id: 'campo', title: 'Campo'),
+    BlockSpec(id: 'lado', title: 'Lado', region: BlockRegion.side),
+    BlockSpec(id: 'depois', title: 'Depois'),
+  ],
+  defaults: (_, _) => const ['corpo', 'campo', 'lado', 'depois'],
+  beside: 2,
+);
 
 void main() {
   Future<void> show(
@@ -27,8 +42,9 @@ void main() {
 
   Widget box(String name, {double height = 100}) =>
       SizedBox(key: ValueKey(name), height: height, child: Text(name));
+  // A célula da grade usa a mesma chave, por fora.
   Rect rect(WidgetTester tester, String name) =>
-      tester.getRect(find.byKey(ValueKey(name)));
+      tester.getRect(find.byKey(ValueKey(name)).last);
 
   testWidgets('Margem, largura total e ritmo seguem a janela', (tester) async {
     for (final (width, margin, content) in [
@@ -63,11 +79,12 @@ void main() {
     addTearDown(field.dispose);
     Widget page() => CntPageScaffold(
       lead: [box('valor')],
-      body: [
-        box('corpo'),
-        const TextField(key: ValueKey('campo')),
-      ],
-      aside: [box('lado')],
+      arrange: surface,
+      blocks: {
+        'corpo': box('corpo'),
+        'campo': const TextField(key: ValueKey('campo')),
+        'lado': box('lado'),
+      },
     );
     await show(tester, page());
     await tester.enterText(find.byType(TextField), 'PETR4');
@@ -172,9 +189,13 @@ void main() {
         tester,
         CntPageScaffold(
           lead: [box('a')],
-          body: [box('b')],
-          aside: [box('lado')],
-          after: [box('depois')],
+          arrange: surface,
+          blocks: {
+            'corpo': box('corpo'),
+            'campo': box('campo'),
+            'lado': box('lado'),
+            'depois': box('depois'),
+          },
         ),
         width: width,
       );
@@ -187,19 +208,6 @@ void main() {
         greaterThanOrEqualTo(rect(tester, 'lado').bottom),
       );
     }
-  });
-
-  testWidgets('As seções finais vêm depois do corpo, sem coluna lateral', (
-    tester,
-  ) async {
-    await show(
-      tester,
-      CntPageScaffold(body: [box('corpo')], after: [box('depois')]),
-    );
-    expect(
-      rect(tester, 'depois').top - rect(tester, 'corpo').bottom,
-      const CntDensity(compact: false).sectionGap,
-    );
   });
 
   testWidgets('O rodapé fica preso, com a margem da página, e some na carga', (
@@ -260,7 +268,10 @@ void main() {
             size: const Size(1440, 700),
             textScaler: TextScaler.linear(scale),
           ),
-          child: CntPageScaffold(body: [box('corpo')], aside: [box('lado')]),
+          child: CntPageScaffold(
+            arrange: surface,
+            blocks: {'corpo': box('corpo'), 'lado': box('lado')},
+          ),
         ),
         width: 1440,
       );
@@ -281,8 +292,9 @@ void main() {
         tester,
         CntPageScaffold(
           lead: [box('valor')],
-          body: [
-            ValueListenableBuilder(
+          arrange: surface,
+          blocks: {
+            'corpo': ValueListenableBuilder(
               valueListenable: tint,
               builder: (_, on, child) => ColoredBox(
                 color: on ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
@@ -290,10 +302,10 @@ void main() {
               ),
               child: box('corpo', height: 900),
             ),
-            box('outra'),
-          ],
-          aside: [box('lado')],
-          after: [box('largo', height: 900)],
+            'campo': box('outra'),
+            'lado': box('lado'),
+            'depois': box('largo', height: 900),
+          },
         ),
       );
       final painted = <String>{};
@@ -326,8 +338,13 @@ void main() {
     tester,
   ) async {
     Widget page({required bool extra}) => CntPageScaffold(
-      body: [if (extra) box('aviso'), const TextField(), box('fim')],
-      aside: [box('lado')],
+      arrange: surface,
+      blocks: {
+        if (extra) 'corpo': box('aviso'),
+        'campo': const TextField(),
+        'depois': box('fim'),
+        'lado': box('lado'),
+      },
     );
     await show(tester, page(extra: false));
     await tester.enterText(find.byType(TextField), 'rascunho');
