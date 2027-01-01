@@ -14,7 +14,7 @@ extension _Statement on _DividendsLedgerViewState {
     required List<PortfolioTransactionEntity> allTransactions,
     required List<PortfolioTransactionEntity> filteredTransactions,
     required StatementTotals totals,
-    required double area,
+    required CntArrangeSurface surface,
     bool loading = false,
   }) {
     final bloc = context.read<DividendsLedgerBloc>();
@@ -50,7 +50,7 @@ extension _Statement on _DividendsLedgerViewState {
         _receivablesFilter = filterKey;
         _receivablesAsked++;
       });
-      _reveal(_receivablesKey);
+      _revealBlock(surface.id, StatementBlock.receivables, _receivablesKey);
     }
 
     if (_receivablesPending &&
@@ -65,16 +65,20 @@ extension _Statement on _DividendsLedgerViewState {
         _clearReceivablesAddress();
       });
     }
-    final receivables = forecasts == null
-        ? null
-        : KeyedSubtree(key: _receivablesKey, child: forecasts);
-    // Sem realizados, a lista do que falta receber é o conteúdo da tela.
-    final beside =
-        receivables != null &&
-        totals.settled.isNotEmpty &&
-        area >= _Reflow.statement;
-    return CntSearchRegion(
-      query: ledgerState.searchQuery,
+    final blocks = {
+      if (loading || filteredTransactions.isNotEmpty)
+        StatementBlock.summary: statement,
+      // Recolhido ao lado do resumo, ele não estica até a altura da linha.
+      if (forecasts != null)
+        StatementBlock.receivables: Column(
+          key: _receivablesKey,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [forecasts],
+        ),
+    };
+    final filters = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         StatementFilters(
           controller: _searchCtrl,
@@ -117,67 +121,65 @@ extension _Statement on _DividendsLedgerViewState {
               ],
             ),
           ),
-        if (loading || filteredTransactions.isNotEmpty) ...[
+      ],
+    );
+    return CntSearchRegion(
+      query: ledgerState.searchQuery,
+      children: [
+        CntArrangeInert(child: filters),
+        if (blocks.isNotEmpty) ...[
           const SizedBox(height: CntSpace.x6),
-          if (beside)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CntSpace.x6,
-              children: [
-                Expanded(flex: 2, child: statement),
-                Expanded(child: receivables),
-              ],
-            )
-          else
-            statement,
+          CntArrangeBlocks(surface: surface, blocks: blocks),
         ],
-        gap,
-        CntPending(
-          loading: loading,
-          area: SkeletonArea.ledger,
-          label: 'Carregando extrato',
-          placeholder: const CntSectionCard(
-            child: CntShapedSkeleton.table(columns: [3, 3, 2, 2], rows: 6),
+        // Com a linha de baixo vazia, o espaço dela não sobra.
+        if (loading ||
+            filteredTransactions.isEmpty ||
+            totals.settled.isNotEmpty)
+          gap,
+        CntArrangeInert(
+          child: CntPending(
+            loading: loading,
+            area: SkeletonArea.ledger,
+            label: 'Carregando extrato',
+            placeholder: const CntSectionCard(
+              child: CntShapedSkeleton.table(columns: [3, 3, 2, 2], rows: 6),
+            ),
+            child: loading
+                ? const SizedBox.shrink()
+                : filteredTransactions.isEmpty
+                ? filtered && allTransactions.isNotEmpty
+                      ? CntEmptyState(
+                          kind: CntEmptyKind.filtered,
+                          title: 'Nenhuma movimentação corresponde aos filtros',
+                          message:
+                              'Confira a busca, o grupo e o mês escolhidos.',
+                          actionLabel: 'Mostrar todas',
+                          onAction: clear,
+                        )
+                      : CntEmptyState(
+                          title: 'Seu extrato ainda não tem movimentações',
+                          message: 'Registre uma compra ou importe seu histórico para começar.',
+                          actionLabel: 'Registrar movimentação',
+                          onAction: () =>
+                              PortfolioEntryActions.of(context)
+                                  .compose(context),
+                          secondaryLabel: 'Importar histórico',
+                          onSecondary: () =>
+                              PortfolioEntryActions.of(context)
+                                  .importData(context),
+                        )
+                : totals.settled.isEmpty
+                ? const SizedBox.shrink()
+                : CntSectionCard(
+                    title: 'Realizados',
+                    child: StatementList(
+                      items: totals.settled,
+                      filterKey: filterKey,
+                      footer: statementTotal(totals),
+                      onOpen: (tx) => _transactionDetail(context, tx),
+                    ),
+                  ),
           ),
-          child: loading
-              ? const SizedBox.shrink()
-              : filteredTransactions.isEmpty
-              ? filtered && allTransactions.isNotEmpty
-                    ? CntEmptyState(
-                        kind: CntEmptyKind.filtered,
-                        title: 'Nenhuma movimentação corresponde aos filtros',
-                        message: 'Confira a busca, o grupo e o mês escolhidos.',
-                        actionLabel: 'Mostrar todas',
-                        onAction: clear,
-                      )
-                    : CntEmptyState(
-                        title: 'Seu extrato ainda não tem movimentações',
-                        message: 'Registre uma compra ou importe seu histórico para começar.',
-                        actionLabel: 'Registrar movimentação',
-                        onAction: () =>
-                            PortfolioEntryActions.of(context).compose(context),
-                        secondaryLabel: 'Importar histórico',
-                        onSecondary: () =>
-                            PortfolioEntryActions.of(context)
-                                .importData(context),
-                      )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: context.cntDensity.sectionGap,
-                  children: [
-                    if (!beside) ?receivables,
-                    if (totals.settled.isNotEmpty)
-                      CntSectionCard(
-                        title: 'Realizados',
-                        child: StatementList(
-                          items: totals.settled,
-                          filterKey: filterKey,
-                          footer: statementTotal(totals),
-                          onOpen: (tx) => _transactionDetail(context, tx),
-                        ),
-                      ),
-                  ],
-                ),
         ),
       ],
     );
