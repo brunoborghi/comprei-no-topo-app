@@ -47,6 +47,13 @@ abstract final class RiskKpi {
   static const volatility = 'volatilidade', beta = 'beta', sharpe = 'sharpe';
 }
 
+/// Os assuntos da faixa, sempre nesta ordem. Um indicador só muda de lugar entre
+/// os do próprio assunto.
+const riskKpiGroups = [
+  (title: 'Volatilidade', ids: {RiskKpi.volatility, RiskKpi.beta}),
+  (title: 'Retorno ajustado ao risco', ids: {RiskKpi.sharpe}),
+];
+
 final _title = AppDestination.risco.label;
 String _id(String part) => '${AppDestination.risco.id}.$part';
 

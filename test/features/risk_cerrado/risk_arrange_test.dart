@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_handle.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_hidden.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -12,6 +13,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/risk_cerrado_surfaces.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/risco.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -371,48 +373,146 @@ void main() {
   });
 
   group('Indicadores', () {
-    testWidgets('mudam de ordem no modo, e a concentração é fixa', (
+    final order = find.textContaining('Ordem dos indicadores');
+    Finder handle(String title) => find.byWidgetPredicate(
+      (w) => w is CntArrangeHandle && w.label == title,
+    );
+    Rect metric(WidgetTester tester, CntTerm term) => tester.getRect(
+      find.byWidgetPredicate((w) => w is CntMetric && w.term == term).last,
+    );
+    const volatility = 'Volatilidade anual';
+    const swapped = [RiskKpi.beta, RiskKpi.volatility, RiskKpi.sharpe];
+
+    testWidgets('mudam de ordem no grupo, e a concentração é fixa', (
       tester,
     ) async {
       final app = await _open(tester);
-      expect(find.text('Ordem dos indicadores'), findsNothing);
+      expect(order, findsNothing);
       await _start(tester, app);
+      expect(order, findsOneWidget);
       expect(find.byTooltip('Opções de Concentração'), findsNothing);
-      await _menu(tester, 'Índice de Sharpe', 'Mover para o início');
+      // Sozinho no grupo, o Sharpe não tem para onde ir.
+      expect(find.byTooltip('Opções de Índice de Sharpe'), findsNothing);
+      expect(handle('Índice de Sharpe'), findsNothing);
+      await _menu(tester, 'Beta', 'Mover para o início');
       await _tap(tester, find.text('Concluir'));
-      expect(app.saved(_kpis)!.order, [
-        RiskKpi.sharpe,
-        RiskKpi.volatility,
-        RiskKpi.beta,
-      ]);
-      expect(find.text('Ordem dos indicadores'), findsNothing);
-      // Cada assunto leva o próprio título.
+      expect(app.saved(_kpis)!.order, swapped);
+      expect(order, findsNothing);
       expect(
-        tester.getTopLeft(find.text('Retorno ajustado ao risco')).dy,
-        lessThan(tester.getTopLeft(find.text('Volatilidade')).dy),
+        metric(tester, CntTerm.reacaoBolsa).left,
+        lessThan(metric(tester, CntTerm.oscilacao).left),
+      );
+      // Os títulos ficam, na mesma ordem.
+      expect(
+        tester.getTopLeft(find.text('Volatilidade')).dy,
+        lessThan(tester.getTopLeft(find.text('Retorno ajustado ao risco')).dy),
       );
     });
 
-    testWidgets('intercalados, ficam numa faixa só, sem título', (
-      tester,
-    ) async {
-      await _open(tester, mine: _mine);
-      expect(find.text('Retorno ajustado ao risco'), findsNothing);
-      expect(find.text('Volatilidade'), findsNothing);
-      final at = [
-        for (final term in [
-          CntTerm.oscilacao,
-          CntTerm.retornoPeloRisco,
-          CntTerm.reacaoBolsa,
-        ])
-          tester.getTopLeft(
-            find.byWidgetPredicate((w) => w is CntMetric && w.term == term),
-          ),
-      ];
-      int place(Offset a, Offset b) =>
-          a.dy == b.dy ? a.dx.compareTo(b.dx) : a.dy.compareTo(b.dy);
-      expect([...at]..sort(place), at);
+    testWidgets('o menu para no fim do grupo', (tester) async {
+      final app = await _open(tester);
+      await _start(tester, app);
+      await _tap(tester, find.byTooltip('Opções de Beta'));
+      final ahead = find.ancestor(
+        of: find.text('Mover para a direita'),
+        matching: find.byType(CntPressable),
+      );
+      expect(tester.widget<CntPressable>(ahead.first).enabled, isFalse);
     });
+
+    testWidgets('o teclado e o anúncio não passam do grupo', (tester) async {
+      final app = await _open(tester);
+      await _start(tester, app);
+      final label = find.bySemanticsLabel(RegExp('^$volatility, posição'));
+      expect(
+        tester.getSemantics(label).label,
+        contains('$volatility, posição 1 de 2'),
+      );
+      Focus.of(
+        tester.element(
+          find
+              .descendant(
+                of: handle(volatility),
+                matching: find.byType(MouseRegion),
+              )
+              .last,
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(label).label,
+        contains('$volatility, posição 2 de 2'),
+      );
+      await _tap(tester, find.text('Concluir'));
+      expect(app.saved(_kpis)!.order, swapped);
+    });
+
+    testWidgets('o arraste só troca com os do grupo', (tester) async {
+      final app = await _open(tester);
+      await _start(tester, app);
+      Future<void> drag(Offset to) async {
+        final finger = await tester.startGesture(
+          tester.getCenter(handle(volatility)),
+          kind: PointerDeviceKind.mouse,
+        );
+        await finger.moveBy(const Offset(20, 0));
+        await tester.pump();
+        await finger.moveTo(to);
+        await tester.pump();
+        await finger.up();
+        await tester.pumpAndSettle();
+      }
+
+      // Sobre o Sharpe do bloco, embaixo, nada muda.
+      await drag(metric(tester, CntTerm.retornoPeloRisco).center);
+      expect(
+        find.bySemanticsLabel(RegExp('$volatility, posição 1 de 2')),
+        findsOneWidget,
+      );
+      await drag(tester.getCenter(find.byTooltip('Opções de Beta')));
+      await _tap(tester, find.text('Concluir'));
+      expect(app.saved(_kpis)!.order, swapped);
+    });
+
+    for (final (mixed, first, second) in [
+      (
+        const [RiskKpi.volatility, RiskKpi.sharpe, RiskKpi.beta],
+        CntTerm.oscilacao,
+        CntTerm.reacaoBolsa,
+      ),
+      (
+        const [RiskKpi.sharpe, RiskKpi.beta, RiskKpi.volatility],
+        CntTerm.reacaoBolsa,
+        CntTerm.oscilacao,
+      ),
+    ]) {
+      testWidgets('arranjo gravado que mistura é lido por grupo · $mixed', (
+        tester,
+      ) async {
+        await _open(tester, mine: {_kpis: ScreenLayout(order: mixed)});
+        expect(
+          tester.getTopLeft(find.text('Volatilidade')).dy,
+          lessThan(
+            tester.getTopLeft(find.text('Retorno ajustado ao risco')).dy,
+          ),
+        );
+        expect(
+          metric(tester, first).left,
+          lessThan(metric(tester, second).left),
+        );
+        expect(
+          metric(tester, CntTerm.retornoPeloRisco).top,
+          greaterThan(metric(tester, second).bottom),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('Abas', () {

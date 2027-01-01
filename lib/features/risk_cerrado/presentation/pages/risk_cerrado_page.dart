@@ -208,26 +208,14 @@ class RiskKpiStrip extends StatelessWidget {
               ),
       ),
     );
-    // Na ordem da pessoa, cada assunto com o próprio título. Com os dois
-    // intercalados, uma faixa só, sem título que não valha para todos.
-    final groups = <({String? title, List<String> ids})>[];
-    for (final id in context.arranged(riskKpis).visible(metrics.keys.toSet())) {
-      final title = id == RiskKpi.sharpe
-          ? 'Retorno ajustado ao risco'
-          : 'Volatilidade';
-      if (groups.lastOrNull?.title == title) {
-        groups.last.ids.add(id);
-      } else {
-        groups.add((title: title, ids: [id]));
-      }
-    }
-    final shown = groups.length > 2
-        ? [
-            (title: null, ids: [for (final group in groups) ...group.ids]),
-          ]
-        : groups;
+    // A ordem da pessoa vale dentro de cada assunto.
+    final layout = context.arranged(riskKpis);
+    final groups = [
+      for (final group in riskKpiGroups)
+        (title: group.title, ids: layout.visible(group.ids)),
+    ];
     final cards = [
-      for (final group in shown)
+      for (final group in groups)
         CntSectionCard(
           embedded: true,
           title: group.title,
@@ -247,7 +235,7 @@ class RiskKpiStrip extends StatelessWidget {
                 box.maxWidth >= MediaQuery.textScalerOf(context).scale(660)
             ? CntEqualHeightRow(
                 gap: CntSpace.x8,
-                flexes: [for (final group in shown) group.ids.length],
+                flexes: [for (final group in groups) group.ids.length],
                 children: cards,
               )
             : Column(
@@ -283,21 +271,35 @@ class RiskKpiStrip extends StatelessWidget {
 }
 
 /// A faixa de indicadores no modo Organizar. O bloco fica inerte e recortado: a
-/// ordem muda aqui, no topo.
+/// ordem muda aqui, no topo, dentro de cada assunto. Um assunto de um indicador
+/// só não tem o que mover.
 class _KpiOrder extends StatelessWidget {
   const _KpiOrder(this.strip);
   final RiskKpiStrip strip;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: CntSpace.x2,
-    children: [
-      Text('Ordem dos indicadores', style: context.cntText.labelStrong),
-      CntArrangedStrip(surface: riskKpis, items: strip._metrics()),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final metrics = strip._metrics();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        for (final group in riskKpiGroups)
+          if (group.ids.length > 1) ...[
+            Text(
+              'Ordem dos indicadores · ${group.title}',
+              style: context.cntText.labelStrong,
+            ),
+            CntArrangedStrip(
+              key: ValueKey(group.title),
+              surface: riskKpis,
+              items: {for (final id in group.ids) id: metrics[id]!},
+            ),
+          ],
+      ],
+    );
+  }
 }
 
 /// Portfolio-owned panels supplied by the app. Risk retains its tabs,
