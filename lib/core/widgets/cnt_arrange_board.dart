@@ -25,8 +25,8 @@ part 'cnt_arrange_frame.dart';
 /// Os blocos de uma tela em linhas de 12 colunas, na ordem de [layout].
 ///
 /// Com [arranging], cada bloco ganha alça, menu e largura, e mostra só o começo
-/// do conteúdo. Fora dele, um bloco só é montado quando a rolagem chega perto, e
-/// continua montado depois. Mover muda a posição e não o lugar na árvore: o bloco guarda o
+/// do conteúdo. Fora dele, e com [lazy], um bloco só é montado quando a rolagem
+/// chega perto, e continua montado depois. Mover muda a posição e não o lugar na árvore: o bloco guarda o
 /// estado, e um quadro embutido não recarrega.
 class CntArrangeBoard extends StatefulWidget {
   const CntArrangeBoard({
@@ -38,6 +38,7 @@ class CntArrangeBoard extends StatefulWidget {
     this.arranging = false,
     this.beside,
     this.grid,
+    this.lazy = false,
     this.onHold,
     this.onHolding,
     this.lifted,
@@ -61,6 +62,9 @@ class CntArrangeBoard extends StatefulWidget {
 
   /// Ver [CntArrangeSurface.grid].
   final CntArrangeGrid? grid;
+
+  /// Ver [CntArrangeSurface.lazy].
+  final bool lazy;
 
   /// Toque longo no título de um bloco, fora do modo. Quem recebe liga
   /// [arranging], e o bloco continua erguido sob o dedo.
@@ -599,7 +603,9 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
         (id: id, span: _span(id), minWidth: _spec(id).minWidth);
     final held = _held;
     final c = context.cnt;
-    final scroll = Scrollable.maybeOf(context)?.position;
+    final scroll = widget.lazy && !arranging
+        ? Scrollable.maybeOf(context)?.position
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -631,7 +637,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
           float: _float,
           settle: _settle,
           colors: c,
-          view: arranging || scroll == null || scroll.axis != Axis.vertical
+          view: scroll == null || scroll.axis != Axis.vertical
               ? null
               : (scroll: scroll, height: MediaQuery.heightOf(context)),
           children: [

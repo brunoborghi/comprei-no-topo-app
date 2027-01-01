@@ -40,7 +40,8 @@ class _BlockState extends State<_Block> {
 }
 
 class _Page extends StatefulWidget {
-  const _Page({this.start = 0, this.height = 400});
+  const _Page({this.start = 0, this.height = 400, this.lazy = true});
+  final bool lazy;
   final double start, height;
 
   @override
@@ -76,6 +77,7 @@ class _PageState extends State<_Page> {
               specs: _specs,
               layout: layout,
               arranging: arranging,
+              lazy: widget.lazy,
               onHold: () => change(() => arranging = true),
               onChanged: (next) => change(() => layout = next),
               blocks: {
@@ -120,6 +122,11 @@ void main() {
     expect(find.text('h 0', skipOffstage: false), findsNothing);
     // A página já tem tamanho para rolar até o fim.
     expect(page.scroll.position.maxScrollExtent, greaterThan(2000));
+  });
+
+  testWidgets('sem pedir, monta todos ao abrir', (tester) async {
+    await _pump(tester, page: const _Page(lazy: false));
+    expect(_Block.mounts.keys, containsAll(_ids));
   });
 
   testWidgets('ao rolar, o bloco aparece no mesmo quadro', (tester) async {
@@ -230,6 +237,7 @@ void main() {
           body: CntArrangeBoard(
             specs: _specs,
             layout: resolveLayout(_specs, _ids, null),
+            lazy: true,
             onChanged: (_) {},
             blocks: {for (final id in _ids) id: _Block(id, 40)},
           ),
@@ -257,6 +265,7 @@ void main() {
               title: 'Teste',
               specs: _specs,
               defaults: (_, _) => _ids,
+              lazy: true,
             ),
             lead: const [SizedBox(height: 300)],
             blocks: {for (final id in _ids) id: _Block(id, 400)},

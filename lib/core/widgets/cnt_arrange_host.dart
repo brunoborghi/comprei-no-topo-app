@@ -249,11 +249,13 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
   Future<void> _goTo(Iterable<String> ids) async {
     final key = _keys[ids.firstOrNull], frames = WidgetsBinding.instance;
     await frames.endOfFrame;
-    while (mounted && key != null && key.currentContext == null) {
+    if (!mounted) return;
+    while (key != null && key.currentContext == null) {
       final at = Scrollable.maybeOf(context)?.position;
       if (at == null || at.pixels >= at.maxScrollExtent) return;
       at.jumpTo(math.min(at.pixels + at.viewportDimension, at.maxScrollExtent));
       await frames.endOfFrame;
+      if (!mounted) return;
     }
     final block = key?.currentContext;
     if (block == null || !block.mounted) return;
@@ -324,6 +326,7 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
             layout: shown,
             beside: surface.beside,
             grid: surface.grid,
+            lazy: surface.lazy,
             arranging: arranging,
             blocks: {
               for (final MapEntry(:key, :value) in blocks.entries)
