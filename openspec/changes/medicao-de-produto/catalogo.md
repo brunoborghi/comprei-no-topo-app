@@ -31,14 +31,14 @@ Convenções: nomes em inglês e `snake_case` (T1); sucesso e falha separados (T
 | `job` | enum | Rotina do servidor, seção 4.10 |
 | `group` | enum | `actions`, `portfolio`, `sections`, `market` |
 | `method` | enum | `google` |
-| `path_id` | id | Identificador do caminho em `cnt_paths.dart` |
+| `path_id` | id | Identificador do caminho. `CntPath` (`lib/core/navigation/cnt_path.dart`) ainda não tem um: a onda 2 o cria. O texto do caminho traz ticker e percentual e não serve |
 | `term` | id | Identificador de `CntTerm` |
 | `domain` | domain | Domínio do link externo |
 | `timing` | enum | `app_start`, `auth_check`, `portfolio_load`, `raiox_load`, `market_chart_load` |
 | `endpoint` | id | Caminho normalizado (design.md, seção 7) |
 | `status_code` | int | Código HTTP |
 | `type` | id | `runtimeType` da exceção |
-| `card` | enum | Cartões do widget Android |
+| `card` | enum | `agenda`, `movers`, `income`, `week`, `peak` (`WidgetCard` do contrato) |
 | `items_bucket` | bucket | `0`, `1`, `2-5`, `6-20`, `21-100`, `101+` |
 | `used_ai`, `used_fallback`, `refresh`, `fatal`, `duplicates`, `conflicts` | bool | |
 | `duration_ms` | int, métrica | Milissegundos |
@@ -116,7 +116,7 @@ Parâmetros: `surface`, `area`, `ticker` quando houver.
 | `layer_page` | Notícias ou Explorar abertos por cima pela busca | `cnt_command_bar.dart` |
 | `confirm` | Confirmações. Não envia | vários |
 
-O Raio-X não está aqui: é tela (seção 2).
+O Raio-X não está nesta tabela: é tela (seção 2). O contrato o traz como `raio_x`, com `kind: screen`, porque ele abre pelas mesmas primitivas. Não envia `surface_open`.
 
 ## 4. Eventos
 
@@ -157,7 +157,7 @@ Sessão restaurada (`AuthStarted`) não gera `login`. O GA conta a sessão sozin
 | `valuation_updated` | `PortfolioAssetValuationUpdated` com sucesso | `asset_class`, `kind`: `balance`, `curve` |
 | `portfolio_reset` | `PortfolioResetRequested` com sucesso | `kind`: `reset`, `restore` |
 | `portfolio_reconciled` | `PortfolioReconcileRequested` não silencioso | – |
-| `portfolio_action_failed` | Falha em qualquer das cinco acima | `action`, `failure` |
+| `portfolio_action_failed` | Falha em qualquer das cinco acima | `action`: `class_targets`, `custom_product`, `valuation`, `reset`, `reconcile`; `failure` |
 
 `desfazer` é `transaction_saved` com `op: undo`. Evento corporativo manual é `transaction_saved` com `tx_type` de desdobramento, grupamento ou bonificação.
 
@@ -212,7 +212,7 @@ Estilo, intervalo, indicador e ferramenta de desenho do gráfico têm cada um o 
 | `tax_settings_saved` | `save()` com sucesso | – |
 | `tax_simulated` | `simulate()` com sucesso | – |
 | `tax_action_failed` | `save()` ou `simulate()` com falha | `action`: `save`, `simulate`; `failure` |
-| `tax_text_copied` | Cópia de um texto da declaração | `kind` (seção do texto, lista fechada de `tax_copy_drawer.dart`) |
+| `tax_text_copied` | Cópia de um texto da declaração | `kind`, o modelo do texto em `TaxCopyTemplate.catalog` (`tax_copy.dart`): `acoes-br`, `units`, `fiis`, `etfs`, `bdrs`, `tesouro`, `renda-fixa`, `isento`, `stocks-eua`, `reits`, `etfs-internacionais`, `cripto`, `previdencia-outros`, `pgbl`, `vgbl`, `direitos`, `creditos`, `proventos` |
 | `cerrado_notes_saved` | `CerradoWriteStatus.saved` | – |
 | `contribution_simulated` | `CerradoContributionChanged`, medido no fim da edição | – |
 
@@ -224,7 +224,7 @@ Estilo, intervalo, indicador e ferramenta de desenho do gráfico têm cada um o 
 | `month_close_failed` | → `failure` | `failure` |
 | `income_steps_saved` | `JourneyIncomeCubit.saveSteps` sem falha | `items_bucket` |
 | `journey_recall_dismissed` | `JourneyRecallCubit.dismiss` | `kind` (`JourneyKind`, sem o identificador do marco) |
-| `moment_shown` | `showCntMoment` | `kind`: `primeiro-registro`, `importacao`, `novo-topo`, `independencia`, `nota` |
+| `moment_shown` | `showCntMoment`, ou o momento da importação (`smart_import_tab.dart`) | `kind`: `primeiro-registro`, `importacao`, `novo-topo`, `independencia`, `nota` |
 | `push_enabled` | `PushStatus.on` depois de `enable()` | – |
 | `push_blocked` | `PushStatus.denied` ou erro depois de `enable()` | `reason`: `denied`, `error`, `unsupported` |
 | `push_disabled` | `PushStatus.off` depois de `disable()` | – |
@@ -245,7 +245,7 @@ Regra da Travessia respeitada: não há evento de "marco atingido" (os marcos s�
 | `api_failed` | `ConnectionMonitor`, depois das novas tentativas | `endpoint`, `status_code`, `kind`: `timeout`, `offline`, `http` |
 | `app_exception` | Erro não tratado, até 5 por sessão | `fatal`, `type` |
 | `load_timing` | Pontos da lista `timing` | `timing`, `duration_ms` |
-| `admin_action` | Salvar configuração, incluir ou retirar acesso | `action`: `settings_save`, `access_include`, `access_remove`; `result` |
+| `admin_action` | Salvar configuração, incluir ou retirar acesso | `action`: `settings_save`, `access_include`, `access_remove`; `result`: `ok`, `failed` |
 
 ### 4.10 Servidor (origem `server`, decisão T9)
 
@@ -272,26 +272,26 @@ Decisão T8. Cada controle tem o próprio evento, `<controle>_change`, com um ú
 | `wealth_period_change` | Visão geral | `m1`, `m3`, `m6`, `m12`, `m24`, `m60`, `all` |
 | `ranking_view_change` | Visão geral | `lists`, `map` |
 | `assets_view_change` | Meus ativos | `byClass`, `flat` |
-| `assets_order_change` | Meus ativos | Valores de `PositionOrder` |
-| `bench_columns_change` | Tabela | Identificador da coluna ligada ou desligada |
+| `assets_order_change` | Meus ativos | `ticker`, `session`, `cost`, `result`, `variation`, `profitability`, `balance` (`PositionOrder`) |
+| `bench_columns_change` | Tabela | Identificador da coluna ligada ou desligada (`BenchColumn.id`) |
 | `cvm_statement_change` | Raio-X | `dre`, `balanco`, `dfc` |
 | `cvm_period_change` | Raio-X | `annual`, `quarterly` |
-| `quote_span_change` | Raio-X | Valores de `_Span` |
+| `quote_span_change` | Raio-X | `month`, `half`, `year`, `all` (`_Span`) |
 | `composer_movement_change` | Registro | `buy`, `sell`, `other` |
 | `composer_mode_change` | Registro | `standard`, `custom` |
 | `dividends_year_change` | Proventos | Ano |
-| `dividends_grain_change` | Proventos | `annual`, `monthly` |
-| `dividends_scale_change` | Mapa anual | Valores da escala |
-| `payers_order_change` | Proventos | Valores de `PayerSort` |
-| `ledger_order_change` | Extrato | Valores de `_Order` |
+| `dividends_grain_change` | Proventos | `anual`, `mensal` (`_YoyChartMode`) |
+| `dividends_scale_change` | Mapa anual | `global`, `row` (`_HeatmapScale`) |
+| `payers_order_change` | Proventos | `valor`, `participacao`, `meses`, `dy`, `yoc` (`PayerSort`) |
+| `ledger_order_change` | Extrato | `date`, `amount` (`_Order`) |
 | `journey_filter_change` | Travessia, Linha | `all`, `tops`, `marks`, `habits` |
 | `journey_year_change` | Travessia | Ano |
 | `fire_horizon_change` | FIRE | `10`, `20`, `30`, `40` |
 | `tax_year_change` | IR | Ano |
 | `chart_timeframe_change` | Mercado | `d1`, `d5`, `m1`, `m3`, `m6`, `y1`, `y5` |
-| `chart_style_change` | Mercado | Estilos de `LiveMarketStyleChanged` |
-| `chart_indicator_change` | Mercado | Identificador do indicador |
-| `chart_draw_tool_change` | Mercado | Identificador da ferramenta |
+| `chart_style_change` | Mercado | `candlestick`, `line`, `area` (`CntTvChartStyle`) |
+| `chart_indicator_change` | Mercado | `volume`, `ema9`, `ema21`, `sma50`, `sma200`, `bollinger`, `rsi`, `macd` |
+| `chart_draw_tool_change` | Mercado | `cursor`, `horizontal`, `trendline` (`CntTvDrawTool`) |
 | `macro_strip_change` | Mercado | Identificador do índice ligado ou desligado |
 | `flow_period_change` | Notícias, Fluxo | `30d`, `12m`, `5y` |
 | `account_tab_change` | Minha conta | `preferences`, `portfolio` |

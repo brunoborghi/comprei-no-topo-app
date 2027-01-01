@@ -33,6 +33,9 @@ jobs:
           node tool/design/catalog_check.cjs
           node tool/design/material_check.cjs
           node tool/design/widget_tokens.cjs
+          node tool/analytics/generate.cjs
+          node tool/analytics/check.cjs
+          node --test tool/analytics/check.test.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
           node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs

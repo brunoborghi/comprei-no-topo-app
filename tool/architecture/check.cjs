@@ -218,9 +218,30 @@ function repositoryRules(file,source) {
   assert.doesNotMatch(code, /^\s*Future\s*<(?!\s*Result\s*<)/m, file+' deve devolver Result');
 }
 assert.throws(()=>repositoryRules('lib/features/x/domain/repositories/r.dart','  Future<String?> get();'));
+// Only the sink talks to the measurement SDKs, and the domain does not know about it.
+function analyticsRules(file,source) {
+  for (const [,directive] of source.matchAll(/(?:^|(?<=;))\s*(?:import|export)\s+([^;]+);/gm)) {
+    if (!file.startsWith('lib/core/analytics/data/'))
+      assert.doesNotMatch(directive,/['"]package:firebase_(?:analytics|crashlytics)\//,
+        file+' deve medir pela porta Analytics');
+    if (/^lib\/features\/[^/]+\/domain\//.test(file))
+      assert.doesNotMatch(directive,/\bcore\/analytics\//,file+' é domínio e não pode conhecer a medição');
+  }
+}
+for (const name of ['analytics','crashlytics']) {
+  const sdk = `import 'package:firebase_${name}/firebase_${name}.dart';`;
+  for (const file of ['lib/main.dart','lib/core/analytics/analytics.dart','lib/features/x/presentation/widget.dart'])
+    assert.throws(()=>analyticsRules(file,sdk));
+  analyticsRules('lib/core/analytics/data/sink.dart',sdk);
+}
+for (const uri of ['package:comprei_no_topo_app/core/analytics/cnt_event.dart','../../../core/analytics/cnt_event.dart']) {
+  assert.throws(()=>analyticsRules(featureFile('x'),`import '${uri}';`));
+  analyticsRules('lib/features/x/presentation/analytics/x_measures.dart',`import '${uri}';`);
+}
 for (const [file,source] of files) {
   presentationRules(file,source);
   repositoryRules(file,source);
+  analyticsRules(file,source);
   assert.doesNotMatch(source, /(?:import|export)\s+['"]package:widgetbook\//,file);
 }
 const yaml = require('js-yaml');
