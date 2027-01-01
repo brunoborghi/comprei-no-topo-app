@@ -33,9 +33,14 @@ test('V1: limites e nomes do GA4', () => {
   }), 'V1', 'logout: mais de 25');
   for (const name of ['Logout', 'ga_logout', '1logout', 'l'.repeat(41)])
     fails(changed(input => input.catalog.events.push({...event(input, 'logout'), name})), 'V1', name);
-  // Planejado passa, para ser renomeado antes de alguém o enviar.
-  const active = changed(input => { event(input, 'app_exception').status = 'active'; });
-  assert.ok(active.some(line => line.startsWith('V1 ') && line.includes('app_exception: nome reservado')));
+  // Recusado em qualquer situação, antes de alguém escrever o código.
+  for (const status of ['planned', 'active', 'retired']) {
+    const findings = changed(input => input.catalog.events.push({...event(input, 'logout'), name: 'app_exception', status}));
+    assert.ok(findings.includes('V1 evento app_exception: nome reservado pelo GA4'), status);
+  }
+  fails(changed(input => { input.catalog.params.session_id = {type: 'id'}; }), 'V1', 'parâmetro session_id: nome reservado');
+  fails(changed(input => { input.catalog.params._origin = {type: 'id'}; }), 'V1', 'parâmetro _origin: prefixo reservado');
+  fails(changed(input => { input.catalog.userProperties[0].name = 'first_open_time'; }), 'V1', 'propriedade first_open_time: nome reservado');
 });
 
 test('V2: parâmetro desconhecido, proibido ou de tipo aberto', () => {

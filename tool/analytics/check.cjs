@@ -27,6 +27,12 @@ const reserved = new Set(['ad_activeview', 'ad_click', 'ad_exposure', 'ad_impres
   'notification_dismiss', 'notification_foreground', 'notification_open', 'notification_receive', 'notification_send',
   'os_update', 'page_view', 'scroll', 'session_start', 'session_start_with_rollout', 'user_engagement',
   'video_progress', 'video_start', 'view_complete', 'view_search_results']);
+const reservedParams = new Set(['cid', 'currency', 'customer_id', 'customerid', 'dclid', 'gclid', 'session_id', 'sessionid',
+  'sfmc_id', 'sid', 'srsltid', 'uid', 'user_id', 'userid', 'firebase_conversion']);
+const reservedProperties = new Set(['cid', 'customer_id', 'customerid', 'first_open_after_install', 'first_open_time',
+  'first_visit_time', 'google_allow_ad_personalization_signals', 'last_advertising_id_reset', 'last_deep_link_referrer',
+  'last_gclid', 'lifetime_user_engagement', 'non_personalized_ads', 'session_id', 'session_number', 'sessionid', 'sfmc_id',
+  'sid', 'uid', 'user_id', 'userid']);
 
 // Os enums que dão nome às abas das telas. `by` diz o que vai no nome enviado.
 const tabEnums = [
@@ -102,27 +108,26 @@ function check({catalog, lib, kotlin = new Map(), tests = new Map(), coverage, b
   const code = new Map([...lib].map(([file, source]) => [file, clean(source)]));
 
   // V1. Limites e nomes do GA4.
-  const named = (kind, name, max) => {
+  const named = (kind, name, max, taken) => {
     if (!/^[a-z][a-z0-9_]*$/.test(name)) note('V1', `${kind} ${name}: use snake_case, começando por letra`);
     if (name.length > max) note('V1', `${kind} ${name}: passa de ${max} caracteres`);
-    if (/^(?:firebase_|google_|ga_)/.test(name)) note('V1', `${kind} ${name}: prefixo reservado`);
+    if (/^(?:_|firebase_|google_|ga_)/.test(name)) note('V1', `${kind} ${name}: prefixo reservado`);
+    if (taken.has(name)) note('V1', `${kind} ${name}: nome reservado pelo GA4`);
   };
   if (byName.size > limits.distinctEvents) note('V1', `mais de ${limits.distinctEvents} eventos`);
   if (byName.size < events.length) note('V1', 'evento repetido no catálogo');
   for (const event of events) {
-    named('evento', event.name, limits.eventName);
+    named('evento', event.name, limits.eventName, reserved);
     if (event.params.length > limits.paramsPerEvent) note('V1', `evento ${event.name}: mais de ${limits.paramsPerEvent} parâmetros`);
     if (!['planned', 'active', 'retired'].includes(event.status)) note('V1', `evento ${event.name}: situação ${event.status}`);
     if (!['app', 'android', 'server'].includes(event.origin)) note('V1', `evento ${event.name}: origem ${event.origin}`);
     for (const key of ['capability', 'since', 'when']) if (!event[key]) note('V1', `evento ${event.name}: falta ${key}`);
-    // O SDK recusa o envio. Planejado passa, para o nome ser trocado antes do código.
-    if (event.status === 'active' && reserved.has(event.name)) note('V1', `evento ${event.name}: nome reservado pelo GA4`);
   }
-  for (const name of Object.keys(params)) named('parâmetro', name, limits.paramName);
+  for (const name of Object.keys(params)) named('parâmetro', name, limits.paramName, reservedParams);
   const long = (where, values, max) => values.filter(value => value.length > max)
     .forEach(value => note('V1', `${where}: ${value} passa de ${max} caracteres`));
   for (const {name, values} of userProperties) {
-    named('propriedade', name, limits.userPropertyName);
+    named('propriedade', name, limits.userPropertyName, reservedProperties);
     long(`propriedade ${name}`, values, limits.userPropertyValue);
   }
   long('tela', screens.flatMap(({screen, tabs}) => [screen, ...tabs.map(tab => `${screen}/${tab}`)]), limits.paramValue);

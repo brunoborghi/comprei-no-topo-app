@@ -100,6 +100,7 @@ O app grava cada campo só quando ele muda: `analyticsEnabled` quando a pessoa m
 
 Conferido em 01/01/2027, com `firebase_analytics` 13.2.0.
 
+- **Nomes reservados** ([ajuda do GA4](https://support.google.com/analytics/answer/13316687), [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference?client_type=firebase)): o GA4 guarda para si nomes de evento, de parâmetro e de propriedade e os prefixos `_`, `firebase_`, `ga_` e `google_`. A regra V1 de `check.cjs` traz as listas e recusa em qualquer situação. Por isso a exceção não tratada se chama `app_failure`.
 - **Plataformas:** Android, iOS, macOS e Web ([pub.dev](https://pub.dev/packages/firebase_analytics)).
 - **Android**, `<meta-data>` no manifesto ([coleta](https://firebase.google.com/docs/analytics/android/configure-data-collection), [telas](https://firebase.google.com/docs/analytics/screenviews)):
   - `firebase_analytics_collection_enabled` = `false`: coleta desligada até `setAnalyticsCollectionEnabled(true)`. `firebase_analytics_collection_deactivated` desliga para sempre e não é usada.

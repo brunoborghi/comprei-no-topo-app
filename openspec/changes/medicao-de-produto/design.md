@@ -35,7 +35,7 @@ lib/app/analytics/
 ├── measure_observer.dart     # BlocObserver; entrega transições aos tradutores
 ├── measures.dart             # lista dos tradutores de todas as áreas
 ├── user_properties.dart      # ouve os cubits de preferência e a carteira; grava propriedades
-└── error_reporter.dart       # FlutterError.onError e PlatformDispatcher.onError -> app_exception e Crashlytics
+└── error_reporter.dart       # FlutterError.onError e PlatformDispatcher.onError -> app_failure e Crashlytics
 
 lib/core/analytics/data/crash_sink.dart   # ÚNICO arquivo que importa package:firebase_crashlytics
 
@@ -157,16 +157,18 @@ Abas lidas da URL mas trocadas localmente (Explorar, Risco) passam a enviar pela
 
 `CntSurface.confirm` serve para diálogos de confirmação ("Descartar alterações?", "Excluir…"): não envia nada. O verificador conta os usos de `confirm` contra `tool/analytics/baseline.json`, e a contagem só aumenta com o arquivo alterado no mesmo PR, à vista da revisão.
 
-`openCntMenu` e `CntPopover` não são medidos, exceto a ajuda de termo (`showCntTermHelp` envia `term_help_open`).
+`openCntMenu` e `CntPopover` não são medidos, exceto a ajuda de termo (`showCntTermHelp` envia `term_help_open`, no popover e na camada). No celular a ajuda abre como camada e envia também `surface_open` com `term_help`. A lista de `showCntTermsHelp` envia só `surface_open` com `terms_help`, porque não trata de um termo.
 
 ### 4.3 Abas e controles locais
 
 `CntSegmentedTabs` ganha `required CntTrack track`:
 
-- `CntTrack.tab(screen)`: a troca envia `screen_view` com `<screen>/<aba>`. Para abas que são o conteúdo principal (Explorar, Risco, Raio-X, Conta).
+- `CntTrack.tab(screen)`: a troca envia `screen_view` com `<screen>/<aba>`. Para abas que são o conteúdo principal (Explorar, Risco, Raio-X). Minha conta é uma camada, não uma tela: as abas dela enviam `account_tab_change`, por `CntTrack.option`.
 - `CntTrack.option(CntOption.x)`: a troca envia o evento daquele controle (`<controle>_change`) com `value`. Para período, escala, modo de lista. `CntOption` é um enum gerado do catálogo, um valor por controle (T8).
 - `CntTrack.url`: a aba já está na URL, o tracker cuida.
 - `CntTrack.none`: não mede. Mesma contagem em `baseline.json` que `CntSurface.confirm`.
+
+Vale também para `CntUnderlineTabs` e `CntChartTabs`: as abas de Explorar, Risco, Raio-X, Minha conta e Arquivos usam a primeira, e os períodos dos gráficos, a segunda.
 
 Controles que não são `CntSegmentedTabs` (seletor de ano, ordenação, horizonte do FIRE) enviam o evento do controle (`CntEvents.taxYearChange(value: ...)`) no próprio `onChanged`. Controle novo é evento novo no catálogo, com o nome `<controle>_change` e só o parâmetro `value`. Sliders medem em `onChangeEnd`. Hover e `LiveMarketHoverBarChanged` nunca são medidos.
 
@@ -253,13 +255,13 @@ Gravadas por `user_properties.dart` a cada mudança, inclusive as vindas de `syn
 
 - `error_shown`: `CntLoadFailure` ganha `required String area` (ou lê a tela do tracker) e o tipo da falha. Emite uma vez por montagem com falha, não a cada rebuild: em `initState` / `didUpdateWidget` quando a falha muda.
 - `api_failed`: no `ConnectionMonitor`, com `endpoint` normalizado, `status_code` e `kind` (`timeout`, `offline`, `http`, `cancelled` não é enviado). Normalização do caminho: tira a query; troca por `{}` todo segmento com dígito, letra maiúscula ou mais de 24 caracteres; corta em 100.
-- `app_exception`: `fatal` e `type` (o `runtimeType` da exceção, nunca a mensagem nem o rastro). No máximo 5 por sessão, para um laço de erro não gastar a cota.
+- `app_failure`: `fatal` e `type` (o `runtimeType` da exceção, nunca a mensagem nem o rastro). No máximo 5 por sessão, para um laço de erro não gastar a cota.
 - `load_timing`: `name` de uma lista fechada (`app_start`, `auth_check`, `portfolio_load`, `raiox_load`, `market_chart_load`) e `duration_ms`. `app_start` vai do `main()` ao primeiro quadro da primeira tela autenticada.
 - Duração de IA e de importação vai no próprio evento de conclusão.
 
 ### 7.1 Crashlytics (T10)
 
-- Pacote `firebase_crashlytics`, em Android e iOS. Na Web ele não existe: a Web fica com `app_exception`. Conferir na documentação atual do pacote, na onda 7, as plataformas e as chaves nativas.
+- Pacote `firebase_crashlytics`, em Android e iOS. Na Web ele não existe: a Web fica com `app_failure`. Conferir na documentação atual do pacote, na onda 7, as plataformas e as chaves nativas.
 - Coleta desligada por padrão no nativo (`firebase_crashlytics_collection_enabled=false` no manifesto e a chave equivalente no `Info.plist`, a conferir). O `AnalyticsGate` liga e desliga o Crashlytics junto com o Analytics, pela mesma tabela da seção 6.2: mesma flag de build, mesma chave da conta. Não há chave separada para a pessoa.
 - **O relatório leva o tipo do erro e o rastro, nunca a mensagem.** `error_reporter.dart` não usa `recordFlutterFatalError`. Ele registra `recordError(CntCrash(type), stack, fatal: ...)`, em que `CntCrash` é uma exceção própria cujo texto é só o `runtimeType` do erro original. Mensagens de exceção do Dart podem repetir a entrada (`FormatException` com o texto lido, por exemplo), e a entrada pode ser um valor.
 - Sem `log()` com texto livre e sem chaves personalizadas com valor. Chaves permitidas: a tela atual (nome do catálogo) e `layout`.
@@ -267,7 +269,7 @@ Gravadas por `user_properties.dart` a cada mudança, inclusive as vindas de `syn
 - O Crashlytics mostra os últimos eventos do Analytics como trilha antes do erro. Eles já obedecem à seção 8.
 - Erro nativo (Kotlin do widget, motor do Flutter) vai pelo SDK nativo, com a mensagem que o código nativo escreveu. Regra para o módulo do widget: nenhuma mensagem de exceção com valor, quantidade ou ticker.
 - Android: plugin Gradle do Crashlytics. Como os builds usam ofuscação ou `--split-debug-info` (conferir em `build-android-apk.yml`), o workflow envia os símbolos, senão o rastro chega ilegível. iOS: envio de dSYM no passo de build, quando houver build de iOS.
-- `app_exception` continua sendo enviado nas três plataformas: é ele que alimenta o relatório "Qualidade por versão" do GA4, e o Crashlytics é o lugar do detalhe.
+- `app_failure` continua sendo enviado nas três plataformas: é ele que alimenta o relatório "Qualidade por versão" do GA4, e o Crashlytics é o lugar do detalhe.
 
 ## 8. Privacidade e LGPD
 
@@ -309,7 +311,7 @@ A API envia eventos pelo Measurement Protocol do GA4. O desenho e as tarefas est
 
 | # | Regra |
 |---|---|
-| V1 | Catálogo dentro dos limites do GA4 (`limits`), nomes em `snake_case` começando por letra, sem os prefixos reservados `firebase_`, `google_`, `ga_` |
+| V1 | Catálogo dentro dos limites do GA4 (`limits`), nomes em `snake_case` começando por letra, sem os prefixos reservados `firebase_`, `google_`, `ga_`. Nenhum evento, parâmetro ou propriedade do usuário com nome reservado pelo GA4, em qualquer situação, inclusive `planned` |
 | V2 | Todo parâmetro de evento existe em `params`; nenhum nome proibido (seção 3); nenhum tipo fora da tabela |
 | V3 | Dimensões (`dimension: true`) ≤ 50, métricas ≤ 50, propriedades do usuário ≤ 25 |
 | V4 | Toda rota nomeada do roteador e todo valor de `AppDestination` têm entrada em `screens`; todo valor dos enums de aba de URL está em `tabs` |
@@ -351,7 +353,7 @@ O texto normativo está em `.agents/rules/10-product-analytics.md`.
 | Rastro do Crashlytics carregar dado da tela | Só tipo e rastro, nunca a mensagem (seção 7.1); teste de que a mensagem não sai |
 | Rastro ilegível no Android por ofuscação | Envio de símbolos no workflow do APK, conferido com um erro de teste na tarefa 7.8 |
 | Evento de servidor inflar a contagem de usuários ativos | A API não envia tempo de engajamento; conferir no GA4 na onda 10 que rotinas não viram usuário ativo |
-| Um evento por controle encher o catálogo | 27 hoje, de 500 nomes possíveis por app. Todos com o mesmo parâmetro, então as dimensões não crescem |
+| Um evento por controle encher o catálogo | 78 hoje, de 500 nomes possíveis por app. Todos com o mesmo parâmetro, então as dimensões não crescem |
 
 ## 13. Paralelismo
 

@@ -45,12 +45,12 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - **Saída:** `screen_view`, `surface_open`, os eventos `_change` dos controles, `path_open`, `search_select`, `search_empty`, `term_help_open`, `external_link_open`, `empty_state_view`, `empty_state_action`, `moment_shown`, `preference_change` e as 16 propriedades do usuário. O observador instalado, com os seis tradutores registrados e vazios.
 
 - [ ] 2.1 `ScreenTracker` (`design.md`, seção 4.1). Testes: cada rota; cada aba de URL; entrada e acesso restrito sobrepõem a rota; rota fechada; rota desconhecida; mesmo nome não repete; `q` e `month` nunca saem; `ticker` e `symbol` saem como `ticker`.
-- [ ] 2.2 `required CntSurface surface` em `showCntRightDrawer`, `showCntSheet`, `showCntDialog`, `showCntAdaptivePanel` e `CntPageRoute`. Preencher todos os pontos de chamada com os identificadores de [catalogo.md](catalogo.md), seção 3. Confirmações recebem `CntSurface.confirm`; gravar a contagem em `baseline.json`.
-- [ ] 2.3 Raio-X como tela: `openPortfolioPosition` e as três entradas próprias enviam `raio-x/<aba>` com `ticker` e `asset_class`; ao fechar, a tela de baixo é reenviada.
-- [ ] 2.4 `required CntTrack track` em `CntSegmentedTabs`. Preencher todos os pontos de chamada conforme [catalogo.md](catalogo.md), seções 2 e 5. Abas de Explorar e Risco passam a enviar `screen_view` pela troca local.
+- [ ] 2.2 `required CntSurface surface` em `showCntRightDrawer`, `showCntSheet`, `showCntDialog`, `showCntAdaptivePanel` e `CntPageRoute`. Preencher todos os pontos de chamada com os identificadores de [catalogo.md](catalogo.md), seção 3. `showTransferPanel` e o `_openPanel` do Mercado só repassam: recebem a camada de quem os chama. Confirmações recebem `CntSurface.confirm`; gravar a contagem em `baseline.json`.
+- [ ] 2.3 Raio-X como tela: `openPortfolioPosition` e as três entradas próprias enviam `raio-x/<aba>` com `ticker` e `asset_class`; ao fechar, a tela de baixo é reenviada. Na Tabela, a partir de 1440px, o Raio-X abre ao lado sem camada: medir também essa entrada.
+- [ ] 2.4 `required CntTrack track` em `CntSegmentedTabs`, `CntUnderlineTabs` e `CntChartTabs`. Preencher todos os pontos de chamada conforme [catalogo.md](catalogo.md), seções 2 e 5. Abas de Explorar e Risco passam a enviar `screen_view` pela troca local.
 - [ ] 2.5 Controles que não são `CntSegmentedTabs` (ano, ordenação, horizonte, período do patrimônio, colunas da Tabela, opções do gráfico): o evento do controle (`<controle>_change`, com `value`) no `onChanged`, sliders em `onChangeEnd`. Um teste por controle da seção 5 de [catalogo.md](catalogo.md). Teste de que hover e `LiveMarketHoverBarChanged` não geram evento.
 - [ ] 2.6 Busca ⌘K: `search_select` e `search_empty`, sem o texto. `MarketSearchBloc`: `asset_search_select` no ponto em que a escolha é aplicada.
-- [ ] 2.7 `path_open` em `CntPathList`; `term_help_open`; `external_link_open` (só o domínio); `empty_state_view` e `empty_state_action`; `moment_shown`.
+- [ ] 2.7 Criar o identificador de `CntPath` (`lib/core/navigation/cnt_path.dart`), que hoje não tem nenhum: fixo por caminho, em `cnt_paths.dart` e em cada `CntPath` montado fora dele, sem ticker, percentual nem texto da tela. `path_open` em `CntPathList`, com ele em `path_id`; `term_help_open`; `external_link_open` (só o domínio); `empty_state_view` e `empty_state_action`; `moment_shown`.
 - [ ] 2.8 `MeasureObserver` e a interface `Measure` (`design.md`, seção 5), com marcas de tempo por instância. `measures.dart` registra um tradutor por área: `portfolio_assets`, `files_ai`, `dividends_journey_notices`, `market_explore`, `fire_tax_risk`, `core`. Os seis arquivos nascem devolvendo vazio.
 - [ ] 2.9 `user_properties.dart` e `preference_change`. Teste: `syncFromProfile` no login muda a propriedade e não gera `preference_change`.
 - [ ] 2.10 Conferir no DebugView um passeio por todas as telas em 390 e 1440.
@@ -96,9 +96,9 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 
 - **Arquivos:** `pubspec.yaml`; `lib/core/analytics/data/crash_sink.dart`; `lib/app/analytics/analytics_gate.dart` (só a ligação do Crashlytics); `android/` (plugin Gradle e manifesto); `ios/` (`Info.plist` e passo de dSYM); `.github/workflows/build-android-apk.yml`; `lib/app/analytics/error_reporter.dart`; `lib/core/network/connection_monitor.dart`; `lib/core/widgets/cnt_loading.dart` (`CntLoadFailure`), `CntOfflineNotice`, `PortfolioReadNotice`, o aviso de manutenção de `app_shell.dart`; `lib/features/admin/presentation/analytics/**`; pontos de `load_timing` em `lib/app/`; testes; as linhas `wave: 7`.
 - **Requisitos:** "Erros, exceções e tempos", "Relatório de erro com rastro".
-- **Eventos:** [catalogo.md](catalogo.md), seção 4.9, menos `preference_change`.
+- **Eventos:** [catalogo.md](catalogo.md), seção 4.9, menos `preference_change`, e seção 4.1 (`login`, `login_failed`, `access_denied`, `logout`, `analytics_opt_out`): o `AuthBloc` está em `coverage.json` com `wave: 7`.
 
-- [ ] 7.1 `error_reporter.dart`: `FlutterError.onError` e `PlatformDispatcher.onError` preservando o comportamento anterior; no máximo 5 `app_exception` por sessão; só o tipo. Teste de que a mensagem e o rastro não saem.
+- [ ] 7.1 `error_reporter.dart`: `FlutterError.onError` e `PlatformDispatcher.onError` preservando o comportamento anterior; no máximo 5 `app_failure` por sessão; só o tipo. Teste de que a mensagem e o rastro não saem.
 - [ ] 7.2 `api_failed` no `ConnectionMonitor`, com a normalização de `design.md`, seção 7. Testes da normalização: query removida, identificador e UID trocados por `{}`, cancelamento não enviado.
 - [ ] 7.3 `error_shown` uma vez por exibição. Se `CntLoadFailure` precisar de parâmetro novo, é opcional e lê a tela do tracker por padrão, para não tocar nos cerca de 40 pontos de chamada que as outras ondas também editam.
 - [ ] 7.4 `load_timing`: `app_start`, `auth_check`, `portfolio_load`, `market_chart_load`.
@@ -106,6 +106,7 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - [ ] 7.6 Crashlytics (`design.md`, seção 7.1): `flutter pub add firebase_crashlytics`; conferir na documentação atual as plataformas e as chaves nativas; coleta desligada por padrão no manifesto e no `Info.plist`; `crash_sink.dart` atrás da porta; o `AnalyticsGate` liga e desliga junto com o Analytics. Teste de cada linha da tabela da seção 6.2 também para o Crashlytics.
 - [ ] 7.7 `error_reporter.dart` registra `CntCrash(type)` com o rastro, nunca o erro original. Testes: uma `FormatException` com um valor na mensagem gera um relatório cujo texto é só `FormatException`; nenhum `log()` nem chave com texto livre; na Web nada do Crashlytics é chamado.
 - [ ] 7.8 Plugin Gradle do Crashlytics e envio de símbolos em `build-android-apk.yml`. Conferir com um erro de teste disparado num APK de produção: o rastro aparece legível no console, com o tipo e sem mensagem, e nada chega quando a chave da conta está desligada. Remover o gatilho de teste antes do merge.
+- [ ] 7.9 Entrada e conta ([catalogo.md](catalogo.md), seção 4.1): tradutor do `AuthBloc`, e `analytics_opt_out` enviado antes de desligar a coleta. Testes: sessão restaurada não gera `login`; `login_failed` sem a mensagem; `access_denied` só com o motivo da lista.
 
 ## Onda 8. Widget do Android
 

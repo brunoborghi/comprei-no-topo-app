@@ -102,6 +102,13 @@
     { "id": "treemap_group", "kind": "layer" },
     { "id": "admin_setting", "kind": "layer" },
     { "id": "layer_page", "kind": "layer" },
+    { "id": "calendar", "kind": "layer" },
+    { "id": "nav_arrange", "kind": "layer" },
+    { "id": "data_origin", "kind": "layer" },
+    { "id": "term_help", "kind": "layer" },
+    { "id": "terms_help", "kind": "layer" },
+    { "id": "cvm_period", "kind": "layer" },
+    { "id": "admin_review", "kind": "layer" },
     { "id": "confirm", "kind": "confirm" }
   ],
   "events": [
@@ -772,7 +779,7 @@
       "values": { "kind": ["timeout", "offline", "http"] }
     },
     {
-      "name": "app_exception",
+      "name": "app_failure",
       "capability": "product-analytics",
       "since": "medicao-de-produto",
       "status": "planned",
@@ -852,6 +859,56 @@
       "values": { "value": ["lists", "map"] }
     },
     {
+      "name": "treemap_mode_change",
+      "capability": "portfolio-overview",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Visão geral, Mapa de posições",
+      "params": ["value"],
+      "values": { "value": ["change", "assetClass"] }
+    },
+    {
+      "name": "returns_period_change",
+      "capability": "portfolio-overview",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Visão geral, Rentabilidade contra índices",
+      "params": ["value"],
+      "values": { "value": ["m1", "m3", "m6", "m12", "m24", "m60", "all"] }
+    },
+    {
+      "name": "benchmark_series_change",
+      "capability": "portfolio-overview",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Gráficos de rentabilidade e patrimônio",
+      "params": ["value"],
+      "values": { "value": ["cdi", "ipca", "ibov", "ifix", "idiv", "smll", "sp500", "nasdaq", "dow", "ftse", "nikkei", "dax"] }
+    },
+    {
+      "name": "risk_return_view_change",
+      "capability": "portfolio-overview",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Visão geral, Risco e retorno",
+      "params": ["value"],
+      "values": { "value": ["class", "asset"] }
+    },
+    {
+      "name": "returns_grain_change",
+      "capability": "portfolio-overview",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Pendências, Rentabilidade",
+      "params": ["value"],
+      "values": { "value": ["monthly", "annual"] }
+    },
+    {
       "name": "assets_view_change",
       "capability": "assets-and-custom-curves",
       "since": "medicao-de-produto",
@@ -872,6 +929,16 @@
       "values": { "value": ["ticker", "session", "cost", "result", "variation", "profitability", "balance"] }
     },
     {
+      "name": "assets_filter_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Meus ativos",
+      "params": ["value"],
+      "values": { "value": ["all", "acoesBr", "fiis", "etfs", "fundosListados", "bdrs", "stocksEua", "cripto", "tesouro", "rendaFixa", "previdenciaOutros", "margin", "payers", "pricingGap"] }
+    },
+    {
       "name": "bench_columns_change",
       "capability": "assets-and-custom-curves",
       "since": "medicao-de-produto",
@@ -880,6 +947,16 @@
       "when": "A pessoa troca o controle em: Tabela",
       "params": ["value"],
       "values": { "value": ["quote", "session", "trend", "average", "quantity", "cost", "result", "variation", "profitability", "summit", "volatility", "price-earnings", "price-book", "yield", "return-on-equity", "cost-yield", "income", "weight", "balance"] }
+    },
+    {
+      "name": "bench_order_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Tabela",
+      "params": ["value"],
+      "values": { "value": ["ticker", "quote", "session", "trend", "average", "quantity", "cost", "result", "variation", "profitability", "summit", "volatility", "price-earnings", "price-book", "yield", "return-on-equity", "cost-yield", "income", "weight", "balance"] }
     },
     {
       "name": "cvm_statement_change",
@@ -912,6 +989,56 @@
       "values": { "value": ["month", "half", "year", "all"] }
     },
     {
+      "name": "option_side_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Cadeia de opções",
+      "params": ["value"],
+      "values": { "value": ["call", "put"] }
+    },
+    {
+      "name": "option_expiration_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Cadeia de opções",
+      "params": ["value"],
+      "values": { "value": "id" }
+    },
+    {
+      "name": "fii_period_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Raio-X, FII",
+      "params": ["value"],
+      "values": { "value": ["year", "threeYears", "fiveYears"] }
+    },
+    {
+      "name": "insider_unit_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Raio-X, Negociações de administradores",
+      "params": ["value"],
+      "values": { "value": ["value", "quantity"] }
+    },
+    {
+      "name": "valuation_input_change",
+      "capability": "assets-and-custom-curves",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Raio-X, Preço-teto",
+      "params": ["value"],
+      "values": { "value": ["desired_yield"] }
+    },
+    {
       "name": "composer_movement_change",
       "capability": "assets-and-custom-curves",
       "since": "medicao-de-produto",
@@ -932,12 +1059,32 @@
       "values": { "value": ["standard", "custom"] }
     },
     {
+      "name": "import_review_filter_change",
+      "capability": "ai-and-smart-import-export",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Arquivos, revisão",
+      "params": ["value"],
+      "values": { "value": ["all", "novo", "duplicado", "conflito"] }
+    },
+    {
       "name": "dividends_year_change",
       "capability": "dividends-and-ledger",
       "since": "medicao-de-produto",
       "status": "planned",
       "origin": "app",
       "when": "A pessoa troca o controle em: Proventos",
+      "params": ["value"],
+      "values": { "value": "id" }
+    },
+    {
+      "name": "dividends_compare_year_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Proventos, ano comparado",
       "params": ["value"],
       "values": { "value": "id" }
     },
@@ -972,6 +1119,56 @@
       "values": { "value": ["valor", "participacao", "meses", "dy", "yoc"] }
     },
     {
+      "name": "payers_status_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Proventos, Pagadores",
+      "params": ["value"],
+      "values": { "value": ["received", "announced"] }
+    },
+    {
+      "name": "payers_class_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Proventos, Pagadores",
+      "params": ["value"],
+      "values": { "value": ["all", "acoesBr", "fiis", "etfs", "fundosListados", "bdrs", "stocksEua", "cripto", "tesouro", "rendaFixa", "previdenciaOutros"] }
+    },
+    {
+      "name": "income_map_positions_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Proventos, Mapa de meses",
+      "params": ["value"],
+      "values": { "value": ["all", "held"] }
+    },
+    {
+      "name": "income_map_order_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Proventos, Mapa de meses",
+      "params": ["value"],
+      "values": { "value": ["amount", "frequency"] }
+    },
+    {
+      "name": "payments_filter_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Proventos, Conferência",
+      "params": ["value"],
+      "values": { "value": ["all", "matched", "included", "outside", "adjusted", "paired", "principal", "different", "wallet", "nearby", "review"] }
+    },
+    {
       "name": "ledger_order_change",
       "capability": "dividends-and-ledger",
       "since": "medicao-de-produto",
@@ -980,6 +1177,56 @@
       "when": "A pessoa troca o controle em: Extrato",
       "params": ["value"],
       "values": { "value": ["date", "amount"] }
+    },
+    {
+      "name": "ledger_group_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Extrato",
+      "params": ["value"],
+      "values": { "value": ["all", "negociacao", "conversao", "fluxoExterno", "renda", "custo", "eventoCorporativo"] }
+    },
+    {
+      "name": "ledger_period_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Extrato",
+      "params": ["value"],
+      "values": { "value": ["this_month", "previous_month", "year", "all", "custom"] }
+    },
+    {
+      "name": "ledger_history_view_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Histórico da carteira",
+      "params": ["value"],
+      "values": { "value": ["transactions", "income", "rights"] }
+    },
+    {
+      "name": "ledger_history_grain_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Histórico da carteira",
+      "params": ["value"],
+      "values": { "value": ["records", "months"] }
+    },
+    {
+      "name": "ledger_history_filter_change",
+      "capability": "dividends-and-ledger",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Histórico da carteira",
+      "params": ["value"],
+      "values": { "value": ["assetClass", "instrument", "source", "status"] }
     },
     {
       "name": "journey_filter_change",
@@ -1002,6 +1249,26 @@
       "values": { "value": "id" }
     },
     {
+      "name": "constancy_view_change",
+      "capability": "journey-and-milestones",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Travessia, Hábitos",
+      "params": ["value"],
+      "values": { "value": ["rings", "list"] }
+    },
+    {
+      "name": "what_if_scenario_change",
+      "capability": "compass-and-insights",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Bússola, E se",
+      "params": ["value"],
+      "values": { "value": ["cdi", "ibov"] }
+    },
+    {
       "name": "fire_horizon_change",
       "capability": "explore-fire-and-tax",
       "since": "medicao-de-produto",
@@ -1012,6 +1279,26 @@
       "values": { "value": ["10", "20", "30", "40"] }
     },
     {
+      "name": "fire_input_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: FIRE",
+      "params": ["value"],
+      "values": { "value": ["contribution", "income", "return", "withdrawal"] }
+    },
+    {
+      "name": "fire_scenarios_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: FIRE",
+      "params": ["value"],
+      "values": { "value": ["on", "off"] }
+    },
+    {
       "name": "tax_year_change",
       "capability": "explore-fire-and-tax",
       "since": "medicao-de-produto",
@@ -1020,6 +1307,136 @@
       "when": "A pessoa troca o controle em: IR",
       "params": ["value"],
       "values": { "value": "id" }
+    },
+    {
+      "name": "tax_base_view_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: IR, Composição da base",
+      "params": ["value"],
+      "values": { "value": ["common", "day_trade", "fii"] }
+    },
+    {
+      "name": "tax_month_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: IR",
+      "params": ["value"],
+      "values": { "value": ["all", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] }
+    },
+    {
+      "name": "tax_section_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: IR, revisão",
+      "params": ["value"],
+      "values": { "value": ["apuracao", "renda-variavel", "bens-e-direitos", "rendimentos", "negocios", "eventos", "saldos", "operacoes", "creditos", "pendencias", "resumo-mensal"] }
+    },
+    {
+      "name": "tax_filter_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: IR, revisão",
+      "params": ["value"],
+      "values": { "value": ["product", "kind", "status"] }
+    },
+    {
+      "name": "tax_order_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: IR, revisão",
+      "params": ["value"],
+      "values": { "value": ["original", "alphabetical"] }
+    },
+    {
+      "name": "tax_copy_tab_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Textos para a declaração",
+      "params": ["value"],
+      "values": { "value": ["portfolio", "templates"] }
+    },
+    {
+      "name": "tax_copy_class_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Textos para a declaração",
+      "params": ["value"],
+      "values": { "value": ["all", "acoes-br", "units", "fiis", "etfs", "bdrs", "tesouro", "renda-fixa", "isento", "stocks-eua", "reits", "etfs-internacionais", "cripto", "previdencia-outros", "pgbl", "vgbl", "direitos", "creditos", "proventos"] }
+    },
+    {
+      "name": "tax_forms_tab_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Conferir informes",
+      "params": ["value"],
+      "values": { "value": ["balances", "notes", "losses"] }
+    },
+    {
+      "name": "tax_settings_tab_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Ajustes fiscais",
+      "params": ["value"],
+      "values": { "value": ["losses", "fees", "rights", "receipts"] }
+    },
+    {
+      "name": "explore_class_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Explorar, buscador",
+      "params": ["value"],
+      "values": { "value": ["all", "acoesBr", "fiis", "fundosListados", "stocksEua"] }
+    },
+    {
+      "name": "explore_order_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Explorar",
+      "params": ["value"],
+      "values": { "value": ["ticker", "price", "change", "marketCap", "pl", "pvp", "dy", "roe", "netMargin", "netDebt", "evEbitda", "revenueGrowth", "lastDividend", "liquidity", "equity", "investors"] }
+    },
+    {
+      "name": "explore_filter_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Explorar",
+      "params": ["value"],
+      "values": { "value": ["dy", "pvp", "pl", "roe", "netMargin", "netDebt", "evEbitda", "revenueGrowth", "marketCap", "liquidity", "equity", "investors", "sector"] }
+    },
+    {
+      "name": "comparison_metric_change",
+      "capability": "explore-fire-and-tax",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Explorar, comparador",
+      "params": ["value"],
+      "values": { "value": ["day_change", "market_cap", "liquidity", "last_dividend", "low_52_weeks", "high_52_weeks", "earnings_per_share", "book_per_share", "ebitda_margin", "current_ratio", "fundamental_score", "graham_margin", "price_earnings", "price_book", "ev_ebitda", "dividend_yield", "roe", "roic", "net_margin", "net_debt_ebitda", "revenue_growth", "profit_growth", "volatility", "beta"] }
     },
     {
       "name": "chart_timeframe_change",
@@ -1062,6 +1479,16 @@
       "values": { "value": ["cursor", "horizontal", "trendline"] }
     },
     {
+      "name": "chart_refresh_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Mercado",
+      "params": ["value"],
+      "values": { "value": "id" }
+    },
+    {
       "name": "macro_strip_change",
       "capability": "live-market-and-news-focus",
       "since": "medicao-de-produto",
@@ -1072,6 +1499,26 @@
       "values": { "value": "id" }
     },
     {
+      "name": "watchlist_class_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Mercado, ativos da carteira",
+      "params": ["value"],
+      "values": { "value": ["all", "acoesBr", "fiis", "etfs", "fundosListados", "bdrs", "stocksEua", "cripto", "tesouro", "rendaFixa", "previdenciaOutros"] }
+    },
+    {
+      "name": "brazil_strip_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Mercado, referências do Brasil",
+      "params": ["value"],
+      "values": { "value": ["destaques", "mercado-amplo", "adrs", "porte", "setores", "estilos", "etfs"] }
+    },
+    {
       "name": "flow_period_change",
       "capability": "live-market-and-news-focus",
       "since": "medicao-de-produto",
@@ -1080,6 +1527,76 @@
       "when": "A pessoa troca o controle em: Notícias, Fluxo",
       "params": ["value"],
       "values": { "value": ["30d", "12m", "5y"] }
+    },
+    {
+      "name": "focus_indicator_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Notícias, Focus",
+      "params": ["value"],
+      "values": { "value": ["ipca", "selic", "pib", "cambio"] }
+    },
+    {
+      "name": "focus_year_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Notícias, Focus",
+      "params": ["value"],
+      "values": { "value": "id" }
+    },
+    {
+      "name": "treasury_category_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Notícias, Tesouro",
+      "params": ["value"],
+      "values": { "value": ["all", "selic", "ipca", "prefixado", "renda", "educa"] }
+    },
+    {
+      "name": "news_filter_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Notícias",
+      "params": ["value"],
+      "values": { "value": ["all", "earnings", "dividends", "guidance", "mna", "financing", "buyback", "rating", "analyst", "management", "legal_regulatory", "operations", "market_move", "macro", "other", "mine", "relevant"] }
+    },
+    {
+      "name": "calendar_filter_change",
+      "capability": "live-market-and-news-focus",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Notícias, Calendário",
+      "params": ["value"],
+      "values": { "value": ["all", "balancos", "copom", "fed", "datas-com", "subscricoes", "mine"] }
+    },
+    {
+      "name": "stress_scenario_change",
+      "capability": "risk-and-cerrado",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Risco, Estresse",
+      "params": ["value"],
+      "values": { "value": ["mild", "moderate", "severe", "selicShock"] }
+    },
+    {
+      "name": "stress_input_change",
+      "capability": "risk-and-cerrado",
+      "since": "medicao-de-produto",
+      "status": "planned",
+      "origin": "app",
+      "when": "A pessoa troca o controle em: Risco, Estresse",
+      "params": ["value"],
+      "values": { "value": ["duration"] }
     },
     {
       "name": "account_tab_change",
