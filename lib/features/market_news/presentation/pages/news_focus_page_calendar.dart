@@ -173,24 +173,20 @@ extension _Calendar on _NewsFocusViewState {
                           spacing: CntSpace.x0_5,
                           children: [
                             Text(title, style: t.bodyStrong),
-                            CntReadingWidth(
-                              child: Text(
-                                [
-                                  if (_parseDate(e.date) == null)
-                                    'Data a confirmar',
-                                  if (e.ticker?.isNotEmpty == true)
-                                    CntFormat.friendlyTicker(e.ticker!),
-                                  calendarCategoryLabel(e.category),
-                                  ...eventSituation(e),
-                                  if (before != null) 'Antes em $before',
-                                  ?_tradingPeriod(e),
-                                  if (e.priceUnit != null)
-                                    CntFormat.brl(e.priceUnit!),
-                                ].join(' · '),
-                                style: t.caption.copyWith(
-                                  color: c.textSecondary,
-                                ),
-                              ),
+                            Text(
+                              [
+                                if (_parseDate(e.date) == null)
+                                  'Data a confirmar',
+                                if (e.ticker?.isNotEmpty == true)
+                                  CntFormat.friendlyTicker(e.ticker!),
+                                calendarCategoryLabel(e.category),
+                                ...eventSituation(e),
+                                if (before != null) 'Antes em $before',
+                                ?_tradingPeriod(e),
+                                if (e.priceUnit != null)
+                                  CntFormat.brl(e.priceUnit!),
+                              ].join(' · '),
+                              style: t.caption.copyWith(color: c.textSecondary),
                             ),
                           ],
                         ),

@@ -6,7 +6,6 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/what_if.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/insight_number.dart';
@@ -61,11 +60,9 @@ class WhatIfTab extends StatelessWidget {
                 selected: scenario.id,
                 onChanged: onSelect,
               ),
-        footer: CntReadingWidth(
-          child: Text(
-            WhatIfCopy.method,
-            style: context.cntText.caption.copyWith(color: c.textSecondary),
-          ),
+        footer: Text(
+          WhatIfCopy.method,
+          style: context.cntText.caption.copyWith(color: c.textSecondary),
         ),
         child: CntChartFrame(
           title: WhatIfCopy.chart,

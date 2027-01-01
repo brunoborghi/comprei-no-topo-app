@@ -317,7 +317,9 @@ class _InertTail extends StatelessWidget {
   }
 }
 
-/// Texto corrido na largura confortável de leitura.
+/// Leitura longa, de vários parágrafos, na largura confortável: análise da IA,
+/// carta, tese e resumo de notícia. Aviso, ajuda, nota e frase de abertura usam
+/// a largura toda da área.
 class CntReadingWidth extends StatelessWidget {
   const CntReadingWidth({super.key, required this.child});
   final Widget child;

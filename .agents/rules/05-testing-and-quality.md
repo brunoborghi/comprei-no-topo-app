@@ -25,7 +25,7 @@ Toda nova feature ou delta OpenSpec aplicado no Flutter deve incluir testes nas 
 4. **Testes de Widget (`test/features/<feature>/presentation/widgets/`):**
    - Validar modo privacidade (`PrivacyMaskText` mascarando valores).
    - Validar ausência de `RenderFlex overflow` em viewports simulados de `360x800` (Mobile), `834x1194` (Tablet) e `1440x900` (Desktop).
-   - Toda tela é conferida em seis larguras (390, 768, 1200, 1440, 1920 e 2560) com `testCume`, de `test/support/cume_widths.dart`: sem estouro, conteúdo até a margem direita e prosa até 680, nos dois temas, com e sem valores ocultos, mais 1920 a 150% e 2560 a 200%.
+   - Toda tela é conferida em seis larguras (390, 768, 1200, 1440, 1920 e 2560) com `testCume`, de `test/support/cume_widths.dart`: sem estouro, conteúdo até a margem direita e nenhum aviso ou texto de apoio preso em 680, nos dois temas, com e sem valores ocultos, mais 1920 a 150% e 2560 a 200%.
 
 5. **Contrato visual (`test/core/theme/`, `test/tool/` e `tool/design/`):**
    - `design_tokens_publication_test.dart` compara `design-tokens.json` com o tema. Para publicar uma mudança: `flutter test tool/design/publish_tokens.dart`.

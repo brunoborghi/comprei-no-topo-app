@@ -340,7 +340,7 @@ Raio interno = raio externo menos o preenchimento, com piso em `tag`. Um control
 | `bottomBar` | 64 | Barra inferior |
 | `drawerMin` / `drawerMax` | 560 / 960 | Painel lateral, 50% da janela |
 | `dialog` / `dialogWide` | 440 / 580 | Diálogo e barra de comandos |
-| `readingMax` | 680 | Largura máxima de texto corrido |
+| `readingMax` | 680 | Largura máxima da leitura longa |
 
 Pontos de quebra (`CntBreakpoint`): `compact` < 600, `medium` 600 a 767, `tablet` 768 a 1199, `desktop` 1200 a 1440, `wide` > 1440. Os limiares por componente que dividem a largura pela escala de texto continuam: são comportamento, não token.
 

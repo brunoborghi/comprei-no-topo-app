@@ -282,12 +282,7 @@ Widget _review(
       const SizedBox(height: CntSpace.x2),
       Semantics(header: true, child: Text(kind.title, style: t.sectionTitle)),
       const SizedBox(height: CntSpace.x1),
-      CntReadingWidth(
-        child: Text(
-          kind.effect,
-          style: t.body.copyWith(color: c.textSecondary),
-        ),
-      ),
+      Text(kind.effect, style: t.body.copyWith(color: c.textSecondary)),
       const SizedBox(height: CntSpace.x3),
       CntDisclosure(
         title: 'Conferência',
@@ -305,7 +300,7 @@ Widget _review(
                     : 'Depois',
                 state: CntStepState.pending,
                 last: i == steps.length - 1,
-                child: CntReadingWidth(child: Text(step, style: t.body)),
+                child: Text(step, style: t.body),
               ),
           ],
         ),
@@ -336,19 +331,15 @@ Widget _update(BuildContext context, IssueKind kind, List<IssueDetail> items) {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
-        CntReadingWidth(
-          child: Text(
-            kind == IssueKind.sourceDivergence
-                ? sourceDivergenceText(playful: CntVoice.of(context).playful)
-                : kind.effect,
-            style: t.body,
-          ),
+        Text(
+          kind == IssueKind.sourceDivergence
+              ? sourceDivergenceText(playful: CntVoice.of(context).playful)
+              : kind.effect,
+          style: t.body,
         ),
-        CntReadingWidth(
-          child: Text(
-            kind.step,
-            style: t.label.copyWith(color: context.cnt.textSecondary),
-          ),
+        Text(
+          kind.step,
+          style: t.label.copyWith(color: context.cnt.textSecondary),
         ),
         if (!single)
           IssueDetails(kind: kind, items: items)

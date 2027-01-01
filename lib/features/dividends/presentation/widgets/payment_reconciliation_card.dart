@@ -1,6 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
@@ -96,18 +95,14 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x3,
           children: [
-            CntReadingWidth(
-              child: Text(
-                'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o valor líquido do arquivo importado. O extrato original fica preservado.',
-                style: t.label,
-              ),
+            Text(
+              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o valor líquido do arquivo importado. O extrato original fica preservado.',
+              style: t.label,
             ),
             if (adjusted.isNotEmpty)
-              CntReadingWidth(
-                child: Text(
-                  'Ajuste líquido de ${_money(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
-                  style: t.label,
-                ),
+              Text(
+                'Ajuste líquido de ${_money(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
+                style: t.label,
               ),
             Wrap(
               spacing: CntSpace.x2,
@@ -140,8 +135,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
               selected?.label ?? 'Para conferir no extrato',
               style: t.bodyStrong,
             ),
-            if (note != null)
-              CntReadingWidth(child: Text(note, style: t.label)),
+            if (note != null) Text(note, style: t.label),
             if (show.isEmpty)
               const CntEmptyState(
                 kind: CntEmptyKind.done,

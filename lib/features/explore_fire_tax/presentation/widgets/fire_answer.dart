@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_leads.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/opening_line.dart';
@@ -132,23 +131,21 @@ class FireAnswerPanel extends StatelessWidget {
         // Oculta, a frase sai inteira: nem alcançar a meta ela conta. A linha
         // dela fica, para nada mudar de lugar.
         if (masked) const BlankLead() else SpokenLead(answer.lead),
-        CntReadingWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: CntSpace.x2,
-            children: [
-              CntMaskedValue(
-                answer.headline,
-                placeholder: r'Patrimônio alvo R$ ••• · aporte R$ ••• por mês',
-                style: t.body,
-                maxLines: null,
-              ),
-              if (!masked)
-                if (answer.advice case final advice?)
-                  Text(advice, style: t.bodyStrong),
-              Text(answer.premises, style: t.caption),
-            ],
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CntSpace.x2,
+          children: [
+            CntMaskedValue(
+              answer.headline,
+              placeholder: r'Patrimônio alvo R$ ••• · aporte R$ ••• por mês',
+              style: t.body,
+              maxLines: null,
+            ),
+            if (!masked)
+              if (answer.advice case final advice?)
+                Text(advice, style: t.bodyStrong),
+            Text(answer.premises, style: t.caption),
+          ],
         ),
         const SizedBox(height: CntSpace.x2),
         CntProgress(

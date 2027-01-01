@@ -115,13 +115,11 @@ extension _Heatmap on _DividendsLedgerViewState {
                           coverage: coverage,
                         ),
                       ),
-                      CntReadingWidth(
-                        child: Text(
-                          isMasked
-                              ? 'Valores ocultos. A intensidade das cores também está oculta.'
-                              : 'Valores em reais, arredondados. Selecione um mês para ver os registros. ${coverage.canConfirmAbsence ? 'O traço indica um mês sem registros.' : 'O traço indica um mês sem registros ou com cobertura incompleta.'}',
-                          style: t.caption,
-                        ),
+                      Text(
+                        isMasked
+                            ? 'Valores ocultos. A intensidade das cores também está oculta.'
+                            : 'Valores em reais, arredondados. Selecione um mês para ver os registros. ${coverage.canConfirmAbsence ? 'O traço indica um mês sem registros.' : 'O traço indica um mês sem registros ou com cobertura incompleta.'}',
+                        style: t.caption,
                       ),
                       if (usePager && totalPages > 0)
                         CntPager(

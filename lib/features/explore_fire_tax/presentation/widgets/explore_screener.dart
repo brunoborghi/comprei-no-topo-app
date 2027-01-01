@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
@@ -245,11 +244,9 @@ class _ExploreScreenerState extends State<ExploreScreener> {
           ],
         ),
         if (market == null)
-          CntReadingWidth(
-            child: Text(
-              'Filtros por indicador: em Ações BR, FIIs e Fundos Listados.',
-              style: context.cntText.caption,
-            ),
+          Text(
+            'Filtros por indicador: em Ações BR, FIIs e Fundos Listados.',
+            style: context.cntText.caption,
           ),
         if (list.gap != ExploreGap.none)
           CntNotice(
