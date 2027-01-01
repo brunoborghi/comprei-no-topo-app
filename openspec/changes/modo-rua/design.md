@@ -1,0 +1,252 @@
+# Design: Modo rua (app)
+
+## Decisões do responsável
+
+Respondidas em questionário, em 01/01/2027.
+
+| # | Pergunta | Resposta |
+|---|---|---|
+| P-01 | Contra o que protege | Celular na mão errada. A checagem fica no aparelho |
+| P-02 | Fora de uma rede segura | Tela de bloqueio inteira; nada da carteira é carregado antes |
+| P-03 | Sinal de rede | Wi-Fi no celular; a Web é sempre rua |
+| P-04 | Desbloqueio | Biometria do aparelho, sem aceitar a senha da tela |
+| P-05 | Onde ficam a chave e as redes | Na conta, em todos os aparelhos. Redes como hash |
+| P-06 | Widget do Android | Sempre a face bloqueada enquanto o modo estiver ligado |
+| P-07 | Push | Texto genérico enquanto o modo estiver ligado |
+| P-08 | iOS | Fora desta mudança |
+| P-09 | Afrouxar na rua | Biometria, espera de 1 hora e biometria de novo |
+| P-10 | Validade do desbloqueio | Enquanto o app está na tela e até 1 minuto fora dele |
+| P-11 | Sem biometria ou com ela travada | Só abre em rede segura |
+| P-12 | Reconhecer a rede | Nome e identificador do ponto de acesso |
+| P-13 | Web | Passkey em toda abertura, com a mesma regra de 1 minuto |
+| P-14 | Lugar na tela | Aba nova "Segurança" na gaveta Minha conta |
+| P-15 | Nome | "Modo rua" |
+
+## Decisões técnicas confirmadas
+
+Propostas no plano e confirmadas pelo responsável em questionário, em 01/01/2027, todas na opção recomendada.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| T-01 | O apelido da rede é digitado ("Casa", "Trabalho"). O nome real do Wi-Fi nunca vai para o servidor | Senão o hash não serviria de nada |
+| T-02 | Até 10 redes, cada uma com até 12 pontos de acesso | Cabe mesh grande; limita o documento |
+| T-03 | Na rua e desbloqueado, o Android bloqueia captura de tela e esconde o app no seletor de apps | A miniatura do seletor guardaria a carteira |
+| T-04 | Um pedido de afrouxar pendente por vez; pronto depois de 1 hora, vale por 24 horas | Igual ao desenho da Apple; evita pedido esquecido |
+| T-05 | A API também bloqueia a rota do widget quando o modo está ligado | Cobre o aparelho em que o app ainda não abriu depois de o modo ser ligado em outro |
+| T-06 | Chave do Android Keystore invalidada quando a biometria do aparelho muda; nesse caso o aparelho só abre em rede segura até o responsável confirmar lá | Sem isso, quem sabe a senha da tela cadastra a própria digital |
+| T-07 | A passkey da Web é conferida só no navegador (verificação do usuário feita e credencial conhecida) | Quem consegue forjar a resposta também consegue pular o portão; a ameaça é o aparelho na mão errada |
+| T-08 | Sem leitura do Wi-Fi em segundo plano | Exigiria localização "o tempo todo" |
+
+## D1. Estados
+
+`StreetPolicy` é Dart puro, em `lib/features/street_mode/domain/services/street_policy.dart`. Recebe a configuração da conta, a leitura da rede, o estado da biometria e o relógio, e devolve um estado.
+
+| Estado | Quando | O que o app faz |
+|---|---|---|
+| `off` | Modo desligado na conta | Abre como hoje |
+| `home` | Modo ligado e rede reconhecida | Abre como hoje |
+| `locked` | Modo ligado, rede não reconhecida, sem desbloqueio válido | Tela de bloqueio; nada da carteira carrega |
+| `unlocked` | `locked` depois da biometria, dentro da validade | Abre, com T-03 ativo |
+| `unknown` | Configuração da conta ainda não lida | Tela de espera do portão; nada da carteira carrega |
+
+Motivo do bloqueio, mostrado na tela (`StreetReason`):
+
+| Motivo | Situação | Ação oferecida |
+|---|---|---|
+| `street` | Dados móveis, sem Wi-Fi ou Wi-Fi não cadastrado | Desbloquear com biometria |
+| `newPoint` | Nome cadastrado, ponto de acesso não visto | Desbloquear com biometria; depois, incluir o ponto (D5) |
+| `noPermission` | Permissão de localização negada | Desbloquear com biometria; abrir a permissão |
+| `locationOff` | Localização do aparelho desligada | Desbloquear com biometria; abrir os ajustes |
+| `noBiometrics` | Sem biometria cadastrada ou sem sensor | Abrir os ajustes do sistema. Sem desbloqueio (P-11) |
+| `biometricsLocked` | Biometria travada pelo sistema | Tentar de novo depois. Sem desbloqueio |
+| `biometricsChanged` | T-06: a biometria mudou desde a ativação | Sem desbloqueio até abrir em rede segura e confirmar |
+| `web` | Plataforma Web | Desbloquear com passkey |
+
+Regras:
+
+- **Na dúvida, é rua.** Qualquer leitura que falhe, demore mais de 3 segundos ou volte vazia dá `locked`. O Android devolve `02:00:00:00:00:00` como identificador quando não há permissão: esse valor conta como vazio.
+- **Validade (P-10).** O desbloqueio guarda a hora em memória, nunca em disco. Ao voltar do segundo plano, vale se passou 1 minuto ou menos. Processo encerrado pelo sistema perde o desbloqueio.
+- **Rede muda com o app aberto.** De `home` para rede não reconhecida: `locked` na hora. De `locked` ou `unlocked` para rede reconhecida: `home`.
+- **A rede é lida** na entrada, na volta ao primeiro plano e a cada mudança de conectividade informada pelo `network_info_plus`/sistema. Sem sondagem por tempo.
+
+## D2. Portão na sessão
+
+O portão é estado de sessão, não só uma tela. Lido em `origin/main` em 01/01/2027:
+
+- `lib/app/app.dart`: o ouvinte com `listenWhen: shouldHydrateAuthenticatedProfile` dispara `PortfolioSubscriptionRequested` e `PriceAlertsSubscriptionRequested` assim que a conta autentica. `AppNotices`, `AppSettingsSync` e `AppHomeWidgetSync` ficam acima do `AuthLoginGate`.
+- `lib/features/auth/presentation/widgets/auth_login_gate.dart`: `_inside` decide quando o app abre.
+- O roteador não tem `redirect` global; a sessão fica acima do Navigator.
+
+Desenho:
+
+1. `StreetCubit` (`lib/features/street_mode/presentation/bloc/`) é global, fornecido em `app.dart`. Estado: o de D1, mais o motivo e o pedido pendente.
+2. Depois de `GET /api/auth/me` aprovar e do perfil lido, o cubit lê `/users/{uid}/safety/street` e `/users/{uid}/trustedNetworks` (no máximo 11 documentos) e a rede atual. Só então sai de `unknown`.
+3. **A hidratação espera.** As duas assinaturas do ouvinte de `app.dart` passam a disparar quando a conta está autenticada **e** o estado é `off`, `home` ou `unlocked`. Tema e acessibilidade continuam sendo aplicados na autenticação: a tela de bloqueio precisa deles.
+4. **Ao bloquear com o app aberto,** `PortfolioBloc` e `PriceAlertsBloc` recebem os mesmos eventos de assinatura com `isAuthenticated: false` que a saída da conta dispara em `app.dart`, e `SessionAccess.invalidate` cancela as requisições em curso. Ao desbloquear, a hidratação roda de novo.
+5. **`StreetGate`** é um widget novo, filho direto de `AuthLoginGate` e pai de `AssetLogoScope`. Em `locked` e `unknown`, constrói só a tela de bloqueio; o Navigator e as rotas não são montados.
+6. `AppNotices` e `AppHomeWidgetSync` leem o `StreetCubit`: avisos só assinam em estado aberto; o widget recebe `locked` (D7).
+7. **Cópia local para decidir rápido:** `shared_preferences` guarda se o modo está ligado, o sal e os hashes, por titular. Se a leitura da conta falhar e a cópia disser "ligado", o estado é `locked`. Sem cópia e sem leitura, `unknown` com "Tentar de novo".
+
+Arquivos com um dono só por onda: ver `tasks.md`.
+
+## D3. Rede segura
+
+- **Leitura:** `NetworkReader` (interface em `domain/repositories/`), com implementação Android sobre `network_info_plus` e implementação Web que devolve sempre "sem leitura".
+- **Impressão da rede:** `SHA-256(sal + "\n" + nome)` para o nome e `SHA-256(sal + "\n" + nome + "\n" + identificador)` para o ponto, em hexadecimal. O identificador é normalizado em minúsculas. O pacote `crypto` já está no projeto.
+- **Sal:** 32 caracteres hexadecimais aleatórios, criado na primeira ativação, guardado em `/users/{uid}/safety/street`. É da conta, para que o mesmo Wi-Fi dê o mesmo hash em todos os aparelhos.
+- **Reconhecida** quer dizer: o hash do ponto atual está em `points` de alguma rede cadastrada.
+- **Nome certo, ponto novo** (`newPoint`): o hash do nome bate com `nameHash` e o do ponto não está na lista. Conta como rua.
+- O hash não resiste a quem tem acesso à conta e tenta adivinhar nomes de rede. Serve para o nome do Wi-Fi de casa não ficar legível no banco.
+
+## D4. Dados na conta
+
+Banco nomeado do Firestore. As regras são da API (`tools/firestore/named.rules`); o contrato fica aqui, em `openspec/contracts/firestore-contract.json`.
+
+`/users/{userId}/safety/street` (um documento):
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `ownerId` | String | Igual ao titular |
+| `enabled` | bool | Modo ligado |
+| `salt` | String | 32 hexadecimais; não muda depois de criado |
+| `pendingKind` | String? | `disable` ou `network` |
+| `pendingNameHash` | String? | Só com `network`: 64 hexadecimais |
+| `pendingPointHash` | String? | Só com `network`: 64 hexadecimais |
+| `pendingLabel` | String? | Só com `network`: apelido, até 40 caracteres |
+| `pendingNetworkId` | String? | Só com `network`: rede existente que ganha o ponto, ou ausente para rede nova |
+| `pendingAt` | Timestamp? | Hora do servidor no pedido |
+| `updatedAt` | Timestamp | Hora do servidor |
+
+`/users/{userId}/trustedNetworks/{networkId}` (até 10):
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `ownerId` | String | Igual ao titular |
+| `label` | String | Apelido, de 1 a 40 caracteres |
+| `nameHash` | String | 64 hexadecimais |
+| `points` | List<String> | De 1 a 12 hashes de 64 hexadecimais |
+| `createdAt` | Timestamp | Hora do servidor na criação |
+| `updatedAt` | Timestamp | Hora do servidor |
+
+O perfil `/users/{userId}` não ganha campo: a regra dele está perto do limite de 1000 expressões.
+
+## D5. Afrouxar e apertar
+
+| Ação | Em rede segura | Na rua |
+|---|---|---|
+| Ligar o modo | Biometria, imediato | Biometria, imediato |
+| Remover rede ou ponto | Imediato | Imediato |
+| Cancelar pedido pendente | Imediato | Imediato |
+| Desligar o modo | Biometria, imediato | Biometria, 1 hora, biometria |
+| Cadastrar a rede atual | Não se aplica (já é segura) | Biometria, 1 hora, biometria |
+| Incluir ponto novo de rede cadastrada | Não se aplica | Biometria, 1 hora, biometria |
+| Renomear apelido | Imediato | Imediato |
+
+- **Primeira ativação:** ligar o modo e cadastrar a rede atual na mesma tela é imediato, com uma biometria. O modo não pode ser ligado no Android sem pelo menos uma rede cadastrada, nem sem biometria disponível. Na Web, ligar exige criar a passkey.
+- **Pedido pendente:** gravado em `safety/street` com `pendingAt` pela hora do servidor. A contagem usa a hora do servidor lida de volta, não o relógio do aparelho. Fica pronto depois de 1 hora e vale por 24 horas. Um pedido novo substitui o anterior.
+- **Confirmar:** quando pronto, a aba Segurança e a tela de bloqueio mostram "Confirmar". A confirmação pede biometria e grava a mudança. Confirmar o cadastro de rede não exige estar de novo na mesma rede.
+- **Enquanto espera,** o app continua abrindo com biometria.
+- **Na Web** não há rede para cadastrar. Desligar o modo pela Web sempre segue a espera de 1 hora.
+- As regras do banco não conseguem saber onde o aparelho está, então a espera é cumprida no app. Ver "Limites".
+
+## D6. Biometria e passkey
+
+`UnlockGate` é a interface em `domain/repositories/`: `availability()` e `unlock(reason)`.
+
+**Android** (`local_auth`):
+
+- `biometricOnly: true`, sem botão de senha da tela. Só biometria forte (classe 3).
+- `MainActivity` passa a estender `FlutterFragmentActivity`.
+- T-06: uma chave no Android Keystore criada na ativação, com `setUserAuthenticationRequired(true)` e `setInvalidatedByBiometricEnrollment(true)`. Se a chave estiver invalidada, o motivo é `biometricsChanged`. Em rede segura, o app oferece "Confirmar nova biometria", que recria a chave. Código em Kotlin, ao lado de `MainActivity.kt`, por um canal `comprei_no_topo/street`.
+
+**Web** (WebAuthn direto por `package:web`):
+
+- Criar: `navigator.credentials.create` com autenticador de plataforma, `residentKey: required`, `userVerification: required`, `user.id` derivado do titular. O identificador da credencial vai para `shared_preferences` do navegador.
+- Desbloquear: `navigator.credentials.get` com `userVerification: required`. Vale se o sinal de verificação do usuário veio ligado e o `userHandle` é o do titular.
+- Navegador sem passkey registrada: a tela de bloqueio oferece "Criar passkey neste navegador". O navegador decide o método de verificação e pode aceitar a senha do aparelho: ver "Limites".
+- Navegador sem WebAuthn: motivo `noBiometrics`, sem desbloqueio.
+
+## D7. Widget do Android
+
+- `HomeWidgetChannel` (`android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widget/`) ganha `locked` no método `look`. `lib/app/home_widget_sync.dart` envia `locked: true` sempre que o modo está ligado na conta, em casa ou na rua (P-06).
+- `WidgetStore` guarda `locked`. Ao receber `locked: true`, apaga o retrato guardado (`home_widget.json`).
+- `WidgetFace` ganha a face bloqueada: `CntBrandMark` no peso do cabeçalho, o texto "Modo rua" em `label` e "Toque para abrir" em `caption`. Sem número, ticker, data, linha ou hora do dado. Descrição para o leitor de tela: "Comprei no Topo. Modo rua ligado. Toque para abrir."
+- `WidgetWorker` com `locked` não chama a rota. Pela T-05, a rota também responde `locked: true` sem dados; o widget que receber isso grava `locked` e desenha a face bloqueada.
+- Toque em qualquer ponto abre o app.
+- Imagens de referência novas em `android/app/src/test/golden`: bloqueada no claro, no escuro e em alto contraste.
+
+## D8. Telas
+
+Textos e componentes do design system; nada de cor, medida ou duração fora de `lib/core/theme`.
+
+**Tela de bloqueio** (`StreetLockPage`, em `lib/features/street_mode/presentation/pages/`):
+
+- `CntBrandMark`, título em display "Modo rua", e a frase do motivo em `IBM Plex Sans`.
+- Frases por motivo, em `lib/features/street_mode/presentation/street_texts.dart`:
+  - `street`: "Você está fora de uma rede segura."
+  - `newPoint`: "Esta rede tem o nome de uma rede segura, mas o ponto de acesso é novo."
+  - `noPermission`: "Sem a permissão de localização, o app não consegue ler o Wi-Fi."
+  - `locationOff`: "Com a localização desligada, o app não consegue ler o Wi-Fi."
+  - `noBiometrics`: "Este aparelho não tem biometria cadastrada. Fora de uma rede segura, o app fica fechado."
+  - `biometricsLocked`: "A biometria está travada pelo sistema. Tente de novo em instantes."
+  - `biometricsChanged`: "A biometria deste aparelho mudou. Abra o app em uma rede segura para confirmar."
+  - `web`: "No navegador, o modo rua pede a passkey em toda abertura."
+- Botão primário "Desbloquear" (ou "Usar passkey" na Web). Ações secundárias conforme D1. "Sair da conta" sempre disponível.
+- Com pedido pronto: linha "Seu pedido está pronto" e botão "Confirmar".
+- Nunca mostra apelido de rede, e-mail, foto ou qualquer dado da carteira.
+- Sem tom descontraído e sem animação além da do botão.
+
+**Aba Segurança** (`lib/features/auth/presentation/widgets/auth_account_button.dart` ganha `_AccountTab.security`; o conteúdo fica em `lib/features/street_mode/presentation/widgets/street_settings.dart`):
+
+- `CntPreferenceSwitch` "Modo rua", subtítulo "Fora de uma rede segura, o app só abre com biometria. Vale em todos os seus aparelhos."
+- Linha de estado: "Você está em: Casa" ou "Você está fora de uma rede segura".
+- Lista "Redes seguras": apelido, número de pontos, ações Renomear e Remover.
+- Botão "Cadastrar esta rede" (Android, conectado a um Wi-Fi não cadastrado) ou "Incluir este ponto em Casa" (`newPoint`).
+- Cartão de pedido pendente: o que foi pedido, contagem regressiva, "Cancelar" e, quando pronto, "Confirmar".
+- Antes do primeiro pedido de permissão: painel "Por que a localização" com o texto "O Android só informa o nome do Wi-Fi a apps com permissão de localização. O app lê só o Wi-Fi conectado e não guarda onde você está."
+- Na Web: sem lista de redes; linha "Passkey deste navegador" com Criar ou Remover.
+- No iOS: a aba mostra "O modo rua ainda não funciona no iPhone." e, se ligado na conta, "Ligado nos seus outros aparelhos".
+
+Catálogo Widgetbook: tela de bloqueio em cada motivo, e a aba em cada estado (desligado, em casa, na rua, pedido em espera, pedido pronto, Web, iOS).
+
+## D9. Camadas
+
+```text
+lib/features/street_mode/
+├── domain/
+│   ├── entities/       street_settings.dart, trusted_network.dart, network_reading.dart, street_state.dart
+│   ├── repositories/   street_repository.dart, network_reader.dart, unlock_gate.dart
+│   └── services/       street_policy.dart, network_fingerprint.dart
+├── data/
+│   ├── models/         street_settings_model.dart, trusted_network_model.dart
+│   ├── datasources/    street_remote_datasource.dart, street_local_datasource.dart,
+│   │                   wifi_network_reader.dart, local_auth_unlock_gate.dart, passkey_unlock_gate.dart (Web)
+│   └── repositories/   street_repository_impl.dart
+└── presentation/
+    ├── bloc/           street_cubit.dart, street_state_view.dart
+    ├── pages/          street_lock_page.dart
+    └── widgets/        street_gate.dart, street_settings.dart, street_pending_card.dart
+```
+
+`domain/` não importa Flutter, Firebase nem plugin. A ligação das implementações por plataforma fica em `lib/core/di/`.
+
+## Limites
+
+Escritos para não prometer mais do que o desenho entrega.
+
+- **Barreira no aparelho.** Um token válido continua lendo a API e o Firestore em qualquer rede. Quem extrai o token, altera o app ou usa um aparelho com root passa.
+- **A espera de 1 hora é cumprida pelo app.** Com o token em mãos, dá para gravar direto no banco.
+- **Rede clonada.** Quem conhece o nome e o identificador do ponto de acesso de casa monta um ponto igual.
+- **Dados em disco.** O cache offline do Firestore e as preferências não são cifrados pelo app.
+- **Passkey na Web.** O navegador escolhe como verificar o usuário e pode aceitar a senha do aparelho. Quem sabe essa senha cria uma passkey em navegador novo.
+- **iOS.** Fora desta mudança: o iPhone abre como hoje mesmo com o modo ligado.
+- **Aparelho sem abrir o app.** O widget de um aparelho que não abriu o app depois da ativação só bloqueia na próxima atualização em segundo plano, quando a rota responder `locked`.
+
+## Perguntas abertas
+
+| # | Pergunta | Onde se responde |
+|---|---|---|
+| Q-01 | O `network_info_plus` entrega nome e identificador no aparelho do responsável com a permissão "durante o uso"? Em quanto tempo na entrada a frio? | Tarefa 0.1 |
+| Q-02 | `biometricOnly` recusa mesmo a senha da tela no aparelho do responsável? | Tarefa 0.2 |
+| Q-03 | A troca para `FlutterFragmentActivity` mantém o canal do widget, o push e o login do Google? | Tarefa 0.3 |
+| Q-04 | A passkey com verificação obrigatória funciona no Chrome do computador e do Android, no domínio de produção? | Tarefa 0.4 |

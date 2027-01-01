@@ -1,0 +1,81 @@
+# Tarefas: Modo rua (app)
+
+Ler `proposal.md` e `design.md` desta pasta antes de começar. As tarefas A.x são da API e estão na mudança de mesmo nome em `comprei-no-topo-api`. Nenhum nome de rede, identificador de ponto de acesso, ticker ou valor do titular entra em arquivo versionado, teste ou log.
+
+Aceite comum do app: `flutter analyze` com 0 problemas, `flutter test` verde, `node tool/contracts/check.cjs`, `node tool/architecture/check.cjs` e `node tool/design/literals_check.cjs` sem aumento.
+
+Ordem: a Onda 0 e a Onda 1 rodam sozinhas. As quatro frentes da Onda 2 rodam em paralelo, cada uma com os seus arquivos. A Onda 3 roda sozinha, no fim.
+
+## 0. Onda 0 · Prova em aparelho
+
+Não depende da API. Nada desta onda vai para a `main` além de `prova.md`. Se 0.1, 0.2 ou 0.3 falhar, a mudança para e vira pergunta.
+
+- [ ] 0.1 Q-01: app de prova com `network_info_plus` e `permission_handler` no aparelho do responsável. Registrar o que volta com a permissão "durante o uso" concedida, negada, e com a localização desligada; em Wi-Fi, em dados móveis e trocando de faixa do roteador. Medir o tempo da leitura na entrada a frio.
+- [ ] 0.2 Q-02: `local_auth` com `biometricOnly: true`. Confirmar que a tela do sistema não oferece senha, PIN nem padrão, e o que volta sem biometria cadastrada e depois de cinco tentativas erradas.
+- [ ] 0.3 Q-03: `MainActivity` como `FlutterFragmentActivity` num branch de prova. Conferir o canal `comprei_no_topo/home_widget`, o toque em push e o login do Google.
+- [ ] 0.4 Q-04: página de prova com `navigator.credentials.create` e `get` (D6) no domínio de produção, no Chrome do computador e do Android. Registrar se a verificação do usuário volta ligada e se o navegador aceita a senha do aparelho.
+- [ ] 0.5 Escrever `prova.md` com as quatro respostas e os ajustes que elas pedem no `design.md`.
+
+## 1. Onda 1 · Base
+
+Depende da Onda 0 aprovada e da tarefa A.1.3 da API (regras publicadas). Dono único de `pubspec.yaml`, `AGENTS.md`, `android/app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `lib/core/di/` e `openspec/contracts/firestore-contract.json`.
+
+- [ ] 1.1 Pacotes `network_info_plus`, `local_auth` e `permission_handler` na versão estável corrente; tabela de stack de `AGENTS.md`. Permissões `ACCESS_FINE_LOCATION` e `ACCESS_WIFI_STATE` no manifesto. `MainActivity` como `FlutterFragmentActivity`.
+- [ ] 1.2 Contrato: `safety` e `trustedNetworks` em `firestore-contract.json`, com os campos de D4, iguais às regras publicadas pela API (D1 de lá). `node tool/contracts/check.cjs` verde.
+- [ ] 1.3 Testes e D1: entidades e `StreetPolicy`. Uma linha de teste por estado e por motivo; a validade de 1 minuto com `clock`; rede que muda com o app aberto; leitura vazia, lenta e com `02:00:00:00:00:00`.
+- [ ] 1.4 Testes e D3: `NetworkFingerprint`. Mesmo sal e mesma rede dão o mesmo hash; identificador em maiúsculas e minúsculas dá o mesmo hash; nome certo com ponto novo é `newPoint`.
+- [ ] 1.5 Testes e D4, D5: `StreetRepository` sobre o Firestore nomeado, com a cópia local por titular. Pedido pendente com a hora do servidor; pronto depois de 1 hora; vencido depois de 24 horas; pedido novo substitui o anterior.
+- [ ] 1.6 D6: interface `UnlockGate` e `NetworkReader`; implementação Android (`local_auth`, `network_info_plus`); implementação Web de `NetworkReader` que devolve "sem leitura"; `passkey_unlock_gate.dart` criado devolvendo "indisponível" (a frente 2D preenche). Registro por plataforma em `lib/core/di/`.
+- [ ] 1.7 Testes (`bloc_test`) e D2: `StreetCubit` completo, com leitura da conta, leitura da rede, desbloqueio, volta do segundo plano, pedido, confirmação e cancelamento. Fornecido em `lib/app/app.dart` sem mudar o comportamento ainda: com o modo desligado, nada muda.
+- [ ] 1.8 Aceite comum do app.
+
+## 2. Onda 2 · Quatro frentes em paralelo
+
+Dependem da Onda 1 na `main`. Nenhuma frente edita arquivo de outra.
+
+### 2A. Portão e tela de bloqueio
+
+Dona de `lib/app/app.dart`, `lib/app/notices.dart`, `presentation/widgets/street_gate.dart`, `presentation/pages/street_lock_page.dart` e `presentation/street_texts.dart`.
+
+- [ ] 2A.1 Testes de widget e D2: `StreetGate` entre `AuthLoginGate` e `AssetLogoScope`. Em `locked` e `unknown`, nenhuma rota é montada.
+- [ ] 2A.2 Testes e D2, itens 3 e 4: a hidratação de `app.dart` só dispara em `off`, `home` ou `unlocked`. Ao bloquear com o app aberto, carteira e alertas são limpos e as requisições em curso canceladas; ao desbloquear, recarregam. Teste que prova que nenhuma chamada a `/api/*` de carteira nem assinatura de alertas acontece em `locked`.
+- [ ] 2A.3 D2, item 6: `AppNotices` só assina em estado aberto.
+- [ ] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor.
+- [ ] 2A.5 Leitor de tela, teclado na Web e os três breakpoints.
+
+### 2B. Aba Segurança
+
+Dona de `lib/features/auth/presentation/widgets/auth_account_button.dart`, `presentation/widgets/street_settings.dart` e `presentation/widgets/street_pending_card.dart`.
+
+- [ ] 2B.1 `_AccountTab.security` com o rótulo "Segurança", entre "Preferências" e "Carteira".
+- [ ] 2B.2 Testes de widget e D8: chave, linha de estado, lista de redes com Renomear e Remover.
+- [ ] 2B.3 Testes e D5: primeira ativação (painel da localização, permissão, apelido, biometria); "Cadastrar esta rede" e "Incluir este ponto" com o cartão de pedido, a contagem, Cancelar e Confirmar.
+- [ ] 2B.4 Variações da Web (passkey deste navegador) e do iOS (texto informativo), de D8.
+
+### 2C. Widget do Android
+
+Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widget/`, `android/app/src/test/` e `lib/app/home_widget_sync.dart`.
+
+- [ ] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
+- [ ] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
+- [ ] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
+- [ ] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
+
+### 2D. Passkey na Web
+
+Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
+
+- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`.
+- [ ] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
+
+## 3. Onda 3 · Endurecimento e aceite
+
+Depende das quatro frentes na `main` e da Onda 2 da API publicada.
+
+- [ ] 3.1 T-03: em `unlocked`, `FLAG_SECURE` ligado por um canal `comprei_no_topo/street`; desligado em `off` e `home`. Teste em Kotlin.
+- [ ] 3.2 T-06: chave do Keystore invalidada por mudança de biometria, motivo `biometricsChanged` e "Confirmar nova biometria" em rede segura. Testes em Kotlin e de `StreetPolicy`.
+- [ ] 3.3 Catálogo Widgetbook: tela de bloqueio em cada motivo e a aba em cada estado de D8.
+- [ ] 3.4 Ajuda e busca: "modo rua", "bloqueio", "biometria" e "rede segura" levam à aba Segurança.
+- [ ] 3.5 Aceite comum do app.
+- [ ] 3.6 No aparelho do responsável: ligar em casa; sair para dados móveis com o app aberto; abrir na rua; 1 minuto fora do app; pedir para desligar na rua e confirmar depois de 1 hora; trocar de faixa do roteador; negar a permissão; desligar a localização; widget bloqueado; push genérico; Chrome do computador e do celular.
+- [ ] 3.7 `validacao.md` com o que foi observado em 3.6 e uma semana de uso. Arquivar a mudança.
