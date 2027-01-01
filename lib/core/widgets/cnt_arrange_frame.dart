@@ -115,7 +115,14 @@ class _WidthGrip extends StatefulWidget {
 }
 
 class _WidthGripState extends State<_WidthGrip> {
+  final _node = FocusNode(debugLabel: 'Alça de largura');
   bool _focused = false, _hovered = false;
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,9 +131,12 @@ class _WidthGripState extends State<_WidthGrip> {
       slider: true,
       focusable: true,
       focused: _focused,
+      onFocus: _node.requestFocus,
       label: widget.label,
       value: widget.value,
       child: Focus(
+        focusNode: _node,
+        includeSemantics: false,
         onKeyEvent: (_, event) => widget.onKey(event),
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: MouseRegion(

@@ -101,22 +101,64 @@ class CntArrangeHandle extends StatefulWidget {
 }
 
 class _CntArrangeHandleState extends State<CntArrangeHandle> {
+  final _node = FocusNode(debugLabel: 'Alça');
   bool _focused = false, _hovered = false;
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  /// O item acabou de ser solto ou devolvido.
+  bool _settling = false;
+
+  @override
+  void didUpdateWidget(CntArrangeHandle old) {
+    super.didUpdateWidget(old);
+    if (old.lifted && !widget.lifted) _settling = _node.hasFocus;
+  }
+
+  /// Com o leitor de tela na Web, mover o item tira o foco dele sem o dar a
+  /// ninguém. Nesse caso o foco volta, e o item erguido continua erguido.
+  void _onFocus(bool focused) {
+    if (!focused &&
+        (widget.lifted || _settling) &&
+        FocusManager.instance.primaryFocus is FocusScopeNode &&
+        ModalRoute.isCurrentOf(context) != false) {
+      _settling = false;
+      // O navegador só devolve o foco se vir que ele saiu e voltou.
+      setState(() => _focused = false);
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) _node.requestFocus();
+        })
+        ..scheduleFrame();
+      return;
+    }
+    setState(() => _focused = focused);
+    widget.onFocus?.call(focused);
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return Semantics(
+      // Um nó só, com nome e foco. Com o do Focus, o leitor pararia num
+      // elemento sem nome.
       button: true,
       focusable: true,
       focused: _focused,
+      onFocus: _node.requestFocus,
       label: 'Mover ${widget.label}',
       child: Focus(
-        onKeyEvent: (_, event) => widget.onKey(event),
-        onFocusChange: (focused) {
-          setState(() => _focused = focused);
-          widget.onFocus?.call(focused);
+        onKeyEvent: (_, event) {
+          _settling = false;
+          return widget.onKey(event);
         },
+        focusNode: _node,
+        includeSemantics: false,
+        onFocusChange: _onFocus,
         child: Builder(
           builder: (context) => MouseRegion(
             cursor: widget.lifted

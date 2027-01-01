@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_board.dart';
@@ -246,6 +248,45 @@ void main() {
       'Alfa, posição 2 de 4, largura inteira',
       'Alfa, posição 2 de 4, largura inteira',
     ]);
+  });
+
+  testWidgets('a alça em foco tem nome para o leitor', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester);
+    for (final (finder, label) in [
+      (_handle('Alfa'), 'Mover Alfa'),
+      (find.bySemanticsLabel(RegExp('^Largura de Alfa')), 'Largura de Alfa'),
+    ]) {
+      final node = tester.getSemantics(finder);
+      expect(node.label, startsWith(label));
+      expect(node.flagsCollection.isFocused, isNot(Tristate.none));
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('foco perdido para ninguém não solta o bloco erguido', (
+    tester,
+  ) async {
+    final host = await _pump(tester);
+    final node = Focus.of(
+      tester.element(
+        find.descendant(of: _handle('Alfa'), matching: find.byType(Icon)),
+      ),
+    )..requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    for (var i = 0; i < 2; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      // O que o navegador faz ao mudar o elemento de lugar.
+      node.unfocus();
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+    }
+    expect(host.changes, 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(host.layout.order, ['b', 'c', 'a', 'd']);
   });
 
   testWidgets('sem anúncio do sistema, o bloco movido é região viva', (

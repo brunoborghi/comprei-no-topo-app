@@ -79,17 +79,19 @@ Widget _board({
   Set<String> hidden = const {},
   String? lifted,
   String? resizing,
-}) => CntArrangeBoard(
-  specs: _specs,
-  layout: ScreenLayout(
-    order: [for (final spec in _specs) spec.id],
-    hidden: hidden,
+}) => SingleChildScrollView(
+  child: CntArrangeBoard(
+    specs: _specs,
+    layout: ScreenLayout(
+      order: [for (final spec in _specs) spec.id],
+      hidden: hidden,
+    ),
+    blocks: _blocks,
+    arranging: true,
+    lifted: lifted,
+    resizing: resizing,
+    onChanged: (_) {},
   ),
-  blocks: _blocks,
-  arranging: true,
-  lifted: lifted,
-  resizing: resizing,
-  onChanged: (_) {},
 );
 
 Widget _phone(Widget child) => Builder(
@@ -111,14 +113,16 @@ class _Arranging extends StatelessWidget {
   );
 }
 
-Widget _bar({bool changed = false}) => CntArrangeBar(
-  screen: 'Visão geral',
-  form: CntLayoutForm.large,
-  lens: CntLens.business,
-  onUndo: changed ? () {} : null,
-  onRestore: changed ? () {} : null,
-  onCancel: () {},
-  onConclude: () {},
+Widget _bar({bool changed = false}) => SingleChildScrollView(
+  child: CntArrangeBar(
+    screen: 'Visão geral',
+    form: CntLayoutForm.large,
+    lens: CntLens.business,
+    onUndo: changed ? () {} : null,
+    onRestore: changed ? () {} : null,
+    onCancel: () {},
+    onConclude: () {},
+  ),
 );
 
 final arrangeStories = <CatalogStory>[
@@ -186,20 +190,22 @@ final arrangeStories = <CatalogStory>[
         StoryStage(
           size: const Size(390, 170),
           child: _phone(
-            Column(
-              spacing: CntSpace.x4,
-              children: [
-                CntArrangeBar(
-                  screen: 'Visão geral',
-                  form: CntLayoutForm.phone,
-                  lens: CntLens.business,
-                  onUndo: () {},
-                  onRestore: () {},
-                  onCancel: () {},
-                  onConclude: () {},
-                ),
-                CntArrangeActions(onCancel: () {}, onConclude: () {}),
-              ],
+            SingleChildScrollView(
+              child: Column(
+                spacing: CntSpace.x4,
+                children: [
+                  CntArrangeBar(
+                    screen: 'Visão geral',
+                    form: CntLayoutForm.phone,
+                    lens: CntLens.business,
+                    onUndo: () {},
+                    onRestore: () {},
+                    onCancel: () {},
+                    onConclude: () {},
+                  ),
+                  CntArrangeActions(onCancel: () {}, onConclude: () {}),
+                ],
+              ),
             ),
           ),
         ),
