@@ -7,7 +7,9 @@ A tela de entrada e o painel de primeiro acesso MUST usar a fonte de display nos
 
 A entrada MUST contar a história em sete paradas, nesta ordem: Partida, Euforia, Topo, Arrependimento, Paciência, Novo topo e Chegada. A cena MUST ficar presa na tela enquanto a pessoa rola, e um caminhante MUST percorrer a linha conforme a rolagem. Cada parada entre Euforia e Novo topo MUST dizer o que o app oferece naquele momento.
 
-O caminhante MUST ser uma figura sem rosto, desenhada com as cores do tema. Ele MUST levar o alfinete até o topo e fincá-lo ali. A posição e a pose dele MUST depender só da posição da rolagem.
+O fundo da cena MUST ter céu, três cadeias de montanhas e um sol, e os três MUST depender só da posição da rolagem e do ponteiro: o céu escurece no vale e amanhece na Chegada. As cadeias MUST se mover em velocidades diferentes. As cores do fundo MUST vir de tokens do tema.
+
+O caminhante MUST ser uma figura a traço, desenhada com as cores do tema. Ele MUST levar o alfinete até o topo e fincá-lo ali. A posição e a pose dele MUST depender só da posição da rolagem.
 
 #### Scenario: Primeira pintura na Web
 - **WHEN** a página carrega antes do Flutter
@@ -25,7 +27,7 @@ O caminhante MUST ser uma figura sem rosto, desenhada com as cores do tema. Ele 
 #### Scenario: Marca sobre o painel grafite
 - **GIVEN** o tema claro
 - **WHEN** a tela de entrada é exibida
-- **THEN** a cena é grafite e a marca usa as cores do tema escuro
+- **THEN** a cena é a mesma do tema escuro, e a marca usa as cores do tema escuro
 - **AND** o cartão de acesso usa as cores do tema claro
 
 #### Scenario: A travessia pela rolagem
@@ -36,26 +38,37 @@ O caminhante MUST ser uma figura sem rosto, desenhada com as cores do tema. Ele 
 - **AND** o alfinete aparece fincado quando ele chega ao topo, com "Você comprou aqui"
 - **AND** o vale é hachurado do topo até a linha voltar a cruzá-lo
 
-#### Scenario: Nada se move sem a rolagem
+#### Scenario: Nada se move sozinho
 - **GIVEN** a entrada em qualquer parada
-- **WHEN** a pessoa não rola nem toca
+- **WHEN** a pessoa não rola, não toca e não move o ponteiro
 - **THEN** nenhum quadro novo é pintado
+
+#### Scenario: O céu acompanha a história
+- **WHEN** o caminhante vai da Partida à Chegada
+- **THEN** o céu fica quase preto no vale e amanhece na Chegada, com o sol acima do horizonte
+- **AND** o texto dos painéis mantém contraste AA em todas as paradas
+
+#### Scenario: Paralaxe
+- **WHEN** a pessoa rola
+- **THEN** a cadeia de montanhas da frente se desloca mais que a do fundo
 
 #### Scenario: Ir a uma parada
 - **WHEN** a pessoa escolhe uma parada na faixa de paradas
 - **THEN** a rolagem vai até ela
 - **AND** o leitor de tela anuncia o número e o nome da parada
 
-#### Scenario: Chegada sem comemoração
+#### Scenario: Chegada feliz
 - **WHEN** o caminhante chega à última parada
-- **THEN** a cena mostra o ponto de chegada do logotipo
-- **AND** não há confete, brilho nem valor em dinheiro
+- **THEN** ele levanta os braços e sorri, e a cena mostra o ponto de chegada do logotipo e faíscas em volta dele
+- **AND** não há confete, modal nem valor em dinheiro
+- **AND** as faíscas não se movem com a rolagem parada
 
 #### Scenario: Movimento reduzido
 - **GIVEN** a preferência de movimento reduzido
 - **WHEN** a pessoa rola a entrada
 - **THEN** o caminhante aparece na pose parada em qualquer posição
 - **AND** os painéis trocam sem deslocamento
+- **AND** o ponteiro não desloca o fundo
 
 ## ADDED Requirements
 

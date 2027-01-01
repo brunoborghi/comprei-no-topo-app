@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Fintech Showcase Login Gate Experience
-The unauthenticated Login Gate SHALL present a scrolling landing page whose scene is graphite in both themes. A sign-in action labelled "Entrar", carrying the official Google mark, MUST stay visible at every scroll position of the page and MUST start Google Sign-In directly. The full access card, with the "Entrar com Google" button and the official Google mark, MUST be the last stop of the page. The access card and the feature detail panel follow the active theme. The page MUST state that access is by invitation.
+The unauthenticated Login Gate SHALL present a scrolling landing page whose scene is the same in both themes. A sign-in action labelled "Entrar", carrying the official Google mark, MUST stay visible at every scroll position of the page and MUST start Google Sign-In directly. The full access card, with the "Entrar com Google" button and the official Google mark, MUST be the last stop of the page. The access card and the feature detail panel follow the active theme. The page MUST state that access is by invitation.
 
 The brand scene MUST NOT show an axis, an axis value, or any number. The gate MAY show live previews of app components, and every preview MUST be fed only by fixed sample data, carry the label "Carteira de exemplo", and use invented asset codes. The gate MUST NOT show a real asset code next to a result, a promised or implied return, or a violet wash outside the identity tokens.
 

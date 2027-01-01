@@ -32,6 +32,9 @@
   .brand svg { width: 34px; height: 34px; }
   .bar-right { display: flex; align-items: center; gap: 14px; }
   .proto { font-size: 12px; color: var(--faint); border: 1px solid var(--border2); border-radius: 999px; padding: 3px 10px; }
+  .dirs { display: flex; border: 1px solid var(--border2); border-radius: 999px; padding: 3px; background: rgba(8,8,11,.6); }
+  .dirs button { font-size: 12px; color: var(--faint); padding: 4px 11px; border-radius: 999px; }
+  .dirs button.on { background: var(--soft); color: var(--text); font-weight: 600; }
   .enter { height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border3); font-weight: 600; font-size: 14px; }
   .enter:hover { background: rgba(255,255,255,.05); }
 
@@ -109,7 +112,8 @@
 
   @media (max-width: 899px) {
     .bar { height: 56px; padding: 0 16px; }
-    .proto { display: none; }
+    .brand { font-size: 0; gap: 0; }
+    .dirs button { padding: 4px 8px; }
     .panels { top: 56px; bottom: 40vh; }
     .panel { grid-template-columns: minmax(0, 1fr); padding: 12px 20px 0; gap: 14px; }
     .panel .mini:not(.access) { display: none; }
@@ -136,7 +140,7 @@
         Comprei no Topo
       </div>
       <div class="bar-right">
-        <span class="proto">Protótipo · dados de exemplo</span>
+        <div class="dirs" id="dirs" role="group" aria-label="Direção visual"><button data-style="aurora" class="on">Aurora</button><button data-style="noite">Noite</button><button data-style="contorno">Contorno</button><button data-style="sobrio">Sóbrio</button></div>
         <button class="enter" id="enter">Entrar</button>
       </div>
     </header>
@@ -404,6 +408,8 @@ function draw(hx) {
 
   ctx.clearRect(0, 0, W, H);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  backdrop(hx, cam, worldW, top, hh);
+  const glow = STYLE === 'sobrio' ? 0 : STYLE === 'contorno' ? 7 : 18;
 
   // O que ainda não foi andado.
   trace(hx, 1); ctx.setLineDash([2, 8]); ctx.strokeStyle = 'rgba(241,241,244,.16)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
@@ -430,7 +436,8 @@ function draw(hx) {
   const fill = ctx.createLinearGradient(0, top, 0, floor);
   fill.addColorStop(0, 'rgba(175,151,255,.18)'); fill.addColorStop(1, 'rgba(175,151,255,0)');
   ctx.fillStyle = fill; ctx.fill();
-  trace(0, hx); ctx.strokeStyle = '#AF97FF'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.save(); ctx.shadowColor = 'rgba(175,151,255,.85)'; ctx.shadowBlur = glow;
+  trace(0, hx); ctx.strokeStyle = '#AF97FF'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
 
   // Proventos que chegam durante a espera.
   for (let x = .60; x <= .86; x += .026) {
@@ -463,7 +470,8 @@ function draw(hx) {
     const px = sx(PEAK), py = topY;
     ctx.beginPath(); ctx.arc(px, py - 40, 15, 0, 7); ctx.fillStyle = 'rgba(255,118,134,.18)'; ctx.fill();
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 40); ctx.strokeStyle = '#FF7686'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.beginPath(); ctx.arc(px, py - 40, 7.5, 0, 7); ctx.fillStyle = '#FF7686'; ctx.fill();
+    ctx.save(); ctx.shadowColor = '#FF7686'; ctx.shadowBlur = glow;
+    ctx.beginPath(); ctx.arc(px, py - 40, 7.5, 0, 7); ctx.fillStyle = '#FF7686'; ctx.fill(); ctx.restore();
     ctx.font = '600 12px "IBM Plex Sans", sans-serif';
     const label = 'Você comprou aqui', w = ctx.measureText(label).width + 20;
     pill(px - w / 2, py - 88, w, 26, 13); ctx.fillStyle = '#19191E'; ctx.fill(); ctx.strokeStyle = 'rgba(255,118,134,.5)'; ctx.lineWidth = 1; ctx.stroke();
@@ -474,7 +482,16 @@ function draw(hx) {
   if (hx >= .975) {
     const px = sx(hx) + 34, py = sy(at(hx)) - 6;
     ctx.beginPath(); ctx.arc(px, py, 12, 0, 7); ctx.strokeStyle = 'rgba(175,151,255,.45)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = '#AF97FF'; ctx.fill();
+    ctx.save(); ctx.shadowColor = '#AF97FF'; ctx.shadowBlur = glow * 1.4;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = '#AF97FF'; ctx.fill(); ctx.restore();
+  }
+  const joy = STYLE === 'sobrio' ? 0 : clamp((hx - .962) / .02);
+  if (joy > 0) {
+    const cx = sx(hx), cy = sy(at(hx)) - (phone ? 44 : 58);
+    [[-34, -18, 5, '#F7C243'], [30, -30, 6, '#AF97FF'], [-14, -44, 4, '#AF97FF'], [44, 2, 4, '#F7C243'], [-46, 10, 3.5, '#4BDBA0'], [10, -58, 3.5, '#4BDBA0']].forEach(([dx, dy, r, c]) => {
+      ctx.save(); ctx.globalAlpha = joy; ctx.translate(cx + dx * (.6 + .4 * joy), cy + dy * (.6 + .4 * joy)); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 10;
+      ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? r * .35 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.restore();
+    });
   }
 
   hiker(sx(hx), sy(at(hx)), {
@@ -484,7 +501,8 @@ function draw(hx) {
     sit: Math.max(near(hx, TROUGH), near(hx, CAMP)),
     droop: near(hx, TROUGH),
     staff: !planted,
-    back: hx >= .98,
+    back: STYLE === 'sobrio' && hx >= .98,
+    joy,
   });
 }
 
@@ -500,15 +518,17 @@ function hiker(x, y, o) {
   if (o.back) ctx.scale(-1, 1);
   ctx.rotate(clamp(-o.slope * .3, -.22, .22) * (1 - sit));
   ctx.strokeStyle = '#F1F1F4'; ctx.fillStyle = '#F1F1F4'; ctx.lineWidth = S * .055; ctx.lineCap = 'round';
-  const swing = Math.sin(o.phase) * .55 * (1 - sit);
+  const joy = o.joy || 0;
+  const swing = Math.sin(o.phase) * .55 * (1 - sit) * (1 - joy);
   const hipY = -lerp(.45, .20, sit) * S, hipX = -sit * .08 * S;
   const leg = a => { ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX + Math.sin(a) * .45 * S, hipY + Math.cos(a) * .45 * S); ctx.stroke(); };
-  leg(lerp(swing, 1.25, sit)); leg(lerp(-swing, 1.0, sit));
+  leg(lerp(swing, 1.25, sit) + joy * .32); leg(lerp(-swing, 1.0, sit) - joy * .32);
   const shX = hipX + (.04 + o.droop * .08) * S, shY = hipY - .36 * S;
   // Mochila.
   ctx.save(); ctx.fillStyle = '#7B3AEC'; pill(shX - .22 * S, shY + .02 * S, .17 * S, .26 * S, .05 * S); ctx.fill(); ctx.restore();
   ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
   ctx.beginPath(); ctx.arc(shX + (.03 + o.droop * .06) * S, shY - (.13 - o.droop * .03) * S, .09 * S, 0, 7); ctx.fill();
+  if (joy > .3) { ctx.save(); ctx.strokeStyle = '#08080B'; ctx.lineWidth = S * .028; ctx.beginPath(); ctx.arc(shX + .03 * S, shY - .135 * S, .05 * S, .18 * Math.PI, .82 * Math.PI); ctx.stroke(); ctx.restore(); }
   // Braços.
   const arm = (a, len) => { ctx.beginPath(); ctx.moveTo(shX, shY + .04 * S); ctx.lineTo(shX + Math.sin(a) * len * S, shY + .04 * S + Math.cos(a) * len * S); ctx.stroke(); };
   if (o.staff) {
@@ -517,12 +537,98 @@ function hiker(x, y, o) {
     ctx.save(); ctx.strokeStyle = '#FF7686'; ctx.fillStyle = '#FF7686'; ctx.lineWidth = S * .04;
     ctx.beginPath(); ctx.moveTo(hx + .06 * S, 0); ctx.lineTo(hx - .02 * S, -1.08 * S); ctx.stroke();
     ctx.beginPath(); ctx.arc(hx - .02 * S, -1.1 * S, .075 * S, 0, 7); ctx.fill(); ctx.restore();
-  } else arm(lerp(-swing * .8, .9, sit), .3);
-  arm(lerp(swing * .8, .7, sit), .28);
+  } else arm(lerp(lerp(-swing * .8, .9, sit), 2.5, joy), .3 + joy * .04);
+  arm(lerp(lerp(swing * .8, .7, sit), -2.5, joy), .28 + joy * .06);
   ctx.restore();
 }
 
+// ---------- Direções visuais: céu, montanhas, brilho e paralaxe ----------
+let STYLE = 'aurora', MX = 0;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixA = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const CHROME = [8, 8, 11];
+// Céu por posição da travessia: [posição, alto, horizonte].
+const SKY = {
+  noite: [[0, '#0A0912', '#2A1A4E'], [.34, '#0D0A18', '#45215C'], [.56, '#040406', '#0C0C15'], [.73, '#07070F', '#171736'], [1, '#0C0A1E', '#4A3396']],
+  aurora: [[0, '#140C2A', '#53308A'], [.34, '#1D0F33', '#A04474'], [.56, '#040406', '#0F0F1B'], [.73, '#0B0B20', '#2A2F6A'], [1, '#221851', '#E07C5C']],
+  contorno: [[0, '#08080B', '#0F0F14'], [1, '#08080B', '#14131C']],
+};
+function sky(x) {
+  const fr = SKY[STYLE]; let i = 0;
+  while (i < fr.length - 2 && x > fr[i + 1][0]) i++;
+  const a = fr[i], b = fr[i + 1], t = clamp((x - a[0]) / (b[0] - a[0]));
+  return [mixA(hex(a[1]), hex(b[1]), t), mixA(hex(a[2]), hex(b[2]), t)];
+}
+const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+const ridge = (u, seed) => .58 * (1 - Math.abs(Math.sin(u + seed))) + .30 * (1 - Math.abs(Math.sin(u * 2.13 + seed * 2.7))) + .12 * (1 - Math.abs(Math.sin(u * 4.7 + seed)));
+
+function backdrop(hx, cam, worldW, top, hh) {
+  if (STYLE === 'sobrio') return;
+  const [cTop, cHor] = sky(hx), hor = top + hh * .5, line = STYLE === 'contorno';
+  const g = ctx.createLinearGradient(0, 0, 0, hor + 90);
+  g.addColorStop(0, css(cTop)); g.addColorStop(1, css(cHor));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const night = clamp((hx - .28) / .24) * (1 - clamp((hx - .88) / .1) * .75);
+  const rise = clamp((hx - .62) / .36), left = worldW - W - cam;
+
+  if (line) {
+    for (let y = 18; y < hor; y += 30) for (let x = -30; x < W + 30; x += 30) {
+      ctx.fillStyle = 'rgba(241,241,244,.07)'; ctx.fillRect(x - ((cam * .03 + MX * 3) % 30), y, 1.5, 1.5);
+    }
+    const cx = W * .72 + left * .06 - MX * 6, cy = hor - 30 - rise * 70;
+    for (let r = 28; r < 190; r += 26) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = `rgba(175,151,255,${.06 + .16 * rise * (1 - r / 220)})`; ctx.lineWidth = 1.2; ctx.stroke(); }
+  } else {
+    for (let i = 0; i < 120; i++) {
+      const x = ((rnd(i) * W * 1.4 - cam * .04 - MX * 5) % W + W) % W, y = rnd(i + 500) * hor * .92, r = .5 + rnd(i + 900) * 1.1;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = `rgba(241,241,244,${(.15 + rnd(i + 70) * .65) * (STYLE === 'aurora' ? .25 + .5 * night : .3 + .7 * night)})`; ctx.fill();
+    }
+    if (STYLE === 'noite') {
+      const mx = W * .55 + left * .02 - MX * 4, my = H * .15, a = clamp((hx - .42) / .16);
+      const m = ctx.createRadialGradient(mx, my, 0, mx, my, 150); m.addColorStop(0, `rgba(198,185,254,${.30 * a})`); m.addColorStop(1, 'rgba(198,185,254,0)');
+      ctx.fillStyle = m; ctx.fillRect(mx - 150, my - 150, 300, 300);
+      ctx.beginPath(); ctx.arc(mx, my, 20, 0, 7); ctx.fillStyle = `rgba(233,230,255,${.92 * a})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + 8, my - 5, 17, 0, 7); ctx.fillStyle = css(mixA(cTop, cHor, .2), a); ctx.fill();
+      const dx = W * .74 + left * .08, d = ctx.createRadialGradient(dx, hor, 0, dx, hor, 340);
+      d.addColorStop(0, `rgba(175,151,255,${.42 * rise})`); d.addColorStop(1, 'rgba(175,151,255,0)'); ctx.fillStyle = d; ctx.fillRect(0, 0, W, H);
+    } else {
+      const sxn = W * .70 + left * .08 - MX * 6, syn = hor + 70 - rise * 170;
+      const s = ctx.createRadialGradient(sxn, syn, 0, sxn, syn, 420);
+      s.addColorStop(0, `rgba(255,214,150,${.75 * rise})`); s.addColorStop(.25, `rgba(247,140,110,${.40 * rise})`); s.addColorStop(1, 'rgba(175,151,255,0)');
+      ctx.fillStyle = s; ctx.fillRect(0, 0, W, H);
+      ctx.beginPath(); ctx.arc(sxn, syn, 30, 0, 7); ctx.fillStyle = `rgba(255,236,200,${rise})`; ctx.fill();
+      const e = ctx.createRadialGradient(W * .3 - cam * .05, hor - 20, 0, W * .3 - cam * .05, hor - 20, 360), ea = 1 - clamp(hx / .45);
+      e.addColorStop(0, `rgba(255,118,180,${.28 * ea})`); e.addColorStop(1, 'rgba(255,118,180,0)'); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Três cadeias de montanhas, cada uma mais devagar que a da frente.
+  [[.10, .30, 520, 1.3, .42], [.22, .22, 380, 4.1, .66], [.42, .15, 300, 7.7, .86]].forEach(([par, amp, scale, seed, dark], n) => {
+    const base = hor + 30 + n * 34, ys = [];
+    for (let x = -10; x <= W + 10; x += 6) ys.push([x, base - H * amp * ridge((x + cam * par + MX * par * 40) / scale, seed)]);
+    ctx.beginPath(); ctx.moveTo(-10, H); ys.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(W + 10, H); ctx.closePath();
+    ctx.fillStyle = line ? css(CHROME) : css(mixA(cHor, CHROME, dark)); ctx.fill();
+    if (line) {
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ys.forEach(([x, y], i) => i ? ctx.lineTo(x, y + k * 13) : ctx.moveTo(x, y + k * 13)); ctx.strokeStyle = `rgba(241,241,244,${(.20 - k * .035) * (.55 + n * .25)})`; ctx.lineWidth = k ? 1 : 1.4; ctx.stroke(); }
+    } else {
+      ctx.beginPath(); ys.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = css(mixA(cHor, [255, 255, 255], .35), .10 + .14 * rise); ctx.lineWidth = 1; ctx.stroke();
+    }
+  });
+
+  // O texto e a faixa continuam legíveis.
+  const t = ctx.createLinearGradient(0, 0, W * .75, 0); t.addColorStop(0, 'rgba(8,8,11,.62)'); t.addColorStop(1, 'rgba(8,8,11,0)');
+  ctx.fillStyle = t; ctx.fillRect(0, 0, W, top);
+  const b = ctx.createLinearGradient(0, H - 130, 0, H); b.addColorStop(0, 'rgba(8,8,11,0)'); b.addColorStop(1, 'rgba(8,8,11,.92)');
+  ctx.fillStyle = b; ctx.fillRect(0, H - 130, W, 130);
+}
+dirs.onclick = e => {
+  const b = e.target.closest('[data-style]'); if (!b) return;
+  STYLE = b.dataset.style; [...dirs.children].forEach(x => x.classList.toggle('on', x === b)); frame();
+};
+
 let queued = false;
+addEventListener('pointermove', e => { MX = (e.clientX / innerWidth - .5) * 2; if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } }, { passive: true });
 addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } }, { passive: true });
 addEventListener('resize', resize);
 document.fonts?.ready.then(resize);

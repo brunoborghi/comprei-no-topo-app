@@ -14,6 +14,10 @@ Referência visual e de comportamento: [prototipo/index.html](prototipo/index.ht
 | B6 | Identidade | O caminhante é "você": sem nome, texto em segunda pessoa |
 | B7 | Acesso | "Entrar" fixo no cabeçalho e cartão na Chegada |
 | B8 | Profundidade | Paradas, índice e painel de detalhe |
+| B9 | Direção visual | Aurora: céu que muda por parada, três cadeias de montanhas em paralaxe, brilho na linha e sol nascendo na Chegada. Escolhida no protótipo entre Noite, Aurora, Contorno e a versão sóbria |
+| B10 | Chegada | O caminhante fica feliz: braços para o alto, sorriso e faíscas |
+
+B9 e B10 revogam, só para a entrada, o descarte de montanhas, brilho, paralaxe e céu feito em `entrada-paisagem` (D2 de lá). O resto do app continua sem eles.
 
 ## Decisões do plano, confirmadas pelo Bruno em questionário (01/01/2027)
 
@@ -77,28 +81,67 @@ As paradas ficam em `CntPinStory.stops`, na série de 0 a 1:
 
 ## D2 · A cena
 
-`CntTrekScene` (`lib/core/widgets/cnt_trek_scene.dart`) é um `CustomPainter` com `repaint` no progresso, dentro de `RepaintBoundary`. Usa a série e `place` de `CntPinStory` e as marcas de `cnt_pin_marks.dart` e `paintHatchLines`, sem redesenhar o que `CntPinChart` já desenha. Cores só do tema (`context.cnt.graphite` e os papéis `pin`, `primary`, `positive`, `warning`, `topLevel`).
+`CntTrekScene` (`lib/core/widgets/cnt_trek_scene.dart`) é um `CustomPainter` com `repaint` no progresso e no ponteiro, dentro de `RepaintBoundary`. O fundo (D2.1) é pintado antes das camadas abaixo. Usa a série e `place` de `CntPinStory` e as marcas de `cnt_pin_marks.dart` e `paintHatchLines`, sem redesenhar o que `CntPinChart` já desenha. Cores só do tema (`context.cnt.graphite`, os papéis `pin`, `primary`, `positive`, `warning`, `topLevel` e os tokens novos de `CntAurora`).
 
 Em ordem de pintura:
 
 1. **O que falta andar:** a linha à frente do caminhante, pontilhada, em `chromeText` a 16%.
 2. **Nível do topo:** depois do Topo, tracejado em `topLevel` do alfinete até o fim do mundo, com o rótulo "TOPO". O rótulo acompanha a borda esquerda da janela quando o alfinete sai de vista.
 3. **Vale:** hachura na cor do alfinete, do topo até o caminhante, parando onde a linha volta a cruzar o topo (`CntPinStory.recross`).
-4. **A linha andada:** `primary`, 3 px, com a área sob ela em degradê até transparente. O patrimônio é o rastro do caminhante.
+4. **A linha andada:** `primary`, 3 px, com halo de 18 px na mesma cor a 85% e a área sob ela em degradê até transparente. O patrimônio é o rastro do caminhante.
 5. **Proventos:** pontos em `positive` 16 px acima da linha, a cada `0,026` de `0,60` a `0,86`, conforme o caminhante passa.
 6. **Acampamento:** barraca a traço em `0,748` e fogueira em `0,718`, com a chama em `warning`. A 35% de opacidade até o caminhante chegar a `0,67`.
 7. **Marcos:** um losango de 8 px sob a linha em cada parada, exceto o Topo. Vazado antes, cheio em `primary` depois.
-8. **Alfinete:** fincado no topo quando o caminhante chega, com halo e a etiqueta "Você comprou aqui".
-9. **Ponto de chegada:** o ponto e o anel do logotipo, 34 px à frente do caminhante, a partir de `0,975`.
-10. **Caminhante.**
+8. **Alfinete:** fincado no topo quando o caminhante chega, com halo de 18 px e a etiqueta "Você comprou aqui".
+9. **Ponto de chegada:** o ponto e o anel do logotipo, 34 px à frente do caminhante, a partir de `0,975`, com halo de 25 px.
+10. **Faíscas da chegada** (D3).
+11. **Caminhante.**
 
-Descartado: montanhas ao fundo, brilho, paralaxe e céu. A regra de `entrada-paisagem` continua: nada fora dos tokens, nenhum banho violeta.
+### D2.1 · O fundo Aurora
+
+Tudo é função da posição do caminhante (`x`, de 0 a 1) e do ponteiro. Nada depende do relógio.
+
+**Céu.** Degradê vertical do alto até 90 px abaixo do horizonte, que fica no meio da faixa da linha. As cores são interpoladas entre estes pontos:
+
+| `x` | Alto | Horizonte | Leitura |
+|---|---|---|---|
+| `0` | `#140C2A` | `#53308A` | Fim de tarde |
+| `0,34` | `#1D0F33` | `#A04474` | Euforia: rosa |
+| `0,56` | `#040406` | `#0F0F1B` | Vale: quase preto |
+| `0,73` | `#0B0B20` | `#2A2F6A` | Paciência: noite azul |
+| `1` | `#221851` | `#E07C5C` | Chegada: amanhecer |
+
+**Estrelas.** 120 pontos em posições fixas, de raio 0,5 a 1,6 px, em `chromeText`. A opacidade de cada uma é multiplicada por `0,25 + 0,5 × noite`, com `noite = clamp((x − 0,28) / 0,24) × (1 − 0,75 × clamp((x − 0,88) / 0,1))`: acendem na queda e se apagam no amanhecer.
+
+**Clarão da euforia.** Degradê radial rosa (`#FF76B4` a 28%), de 360 px, a 30% da largura, no horizonte. Some até `x = 0,45`.
+
+**Sol.** `nascer = clamp((x − 0,62) / 0,36)`. Disco de 30 px (`#FFECC8`) a 70% da largura, que sobe de 70 px abaixo do horizonte a 100 px acima. Clarão radial de 420 px: `#FFD696` a 75% no centro, `#F78C6E` a 40% em um quarto do raio, transparente na borda. Disco e clarão têm opacidade `nascer`.
+
+**Montanhas.** Três cadeias pintadas de trás para a frente, cada uma preenchida com a cor do horizonte misturada a `chrome` e com o cume riscado em 1 px (horizonte clareado em 35%, opacidade `0,10 + 0,14 × nascer`):
+
+| Cadeia | Paralaxe | Altura (parte da janela) | Escala (px) | Semente | Mistura com `chrome` | Base abaixo do horizonte |
+|---|---|---|---|---|---|---|
+| Fundo | `0,10` | `0,30` | 520 | 1,3 | 42% | 30 px |
+| Meio | `0,22` | `0,22` | 380 | 4,1 | 66% | 64 px |
+| Frente | `0,42` | `0,15` | 300 | 7,7 | 86% | 98 px |
+
+Perfil: `0,58 × (1 − |sen(u + s)|) + 0,30 × (1 − |sen(2,13u + 2,7s)|) + 0,12 × (1 − |sen(4,7u + s)|)`, com `u = (x da tela + câmera × paralaxe + ponteiro × paralaxe × 40) / escala`.
+
+**Paralaxe do ponteiro.** `ponteiro` vai de −1 a 1 pela largura da janela. Desloca as montanhas (acima), as estrelas em 5 px e o sol em 6 px. Só existe com mouse; no toque é zero.
+
+**Véus de leitura.** Um degradê horizontal de `chrome` a 62% até transparente, em 75% da largura, sobre a área dos painéis; e um vertical de transparente a 92% nos 130 px de baixo, sob a faixa de paradas. O texto dos painéis MUST manter contraste AA em todas as posições do céu: conferir no rosa da Euforia e no laranja da Chegada.
+
+**Tokens.** As cores do céu, do sol e do clarão não existem no tema. Entram em `lib/core/theme` como `CntAurora` (os cinco pares do céu, `sunDisc`, `sunGlow`, `sunRim`, `euphoriaGlow`), iguais nos dois temas. O contrato `design-tokens.json` é regenerado (`flutter test tool/design/publish_tokens.dart`) e `node tool/design/widget_tokens.cjs --update` é conferido.
+
+**Movimento reduzido:** sem paralaxe do ponteiro. O céu continua seguindo a rolagem.
+
+Continua proibido: animação em laço (estrela piscando, nuvem passando, sol pulsando) e banho de cor sobre os painéis.
 
 ## D3 · O caminhante
 
 `CntHiker` (`lib/core/widgets/cnt_hiker.dart`): função de pintura que recebe o pé, a altura, a inclinação do terreno e a pose. História no catálogo com as seis poses e imagem de referência.
 
-- **Desenho:** a traço, em `chromeText`, pontas redondas, espessura de 5,5% da altura. Cabeça cheia, tronco, duas pernas, dois braços e mochila em `primaryButtonBg`. Sem rosto, sem cabelo, sem roupa. Altura: 58 px (celular 44 px).
+- **Desenho:** a traço, em `chromeText`, pontas redondas, espessura de 5,5% da altura. Cabeça cheia, tronco, duas pernas, dois braços e mochila em `primaryButtonBg`. Sem rosto até a Chegada (lá ganha o sorriso), sem cabelo, sem roupa. Altura: 58 px (celular 44 px).
 - **Passo pela distância, não pelo relógio:** a fase do passo é `x no mundo / 11`. Parado na rolagem, parado na tela. É isso que mantém a regra de não ter animação em laço.
 - **Inclinação:** o corpo gira `−0,3 ×` o ângulo do terreno, limitado a ±0,22 rad.
 - **Poses:**
@@ -109,17 +152,22 @@ Descartado: montanhas ao fundo, brilho, paralaxe e céu. A regra de `entrada-pai
 | Sem o cajado | Depois de fincar | Os dois braços balançam com o passo |
 | Sentado | A menos de `0,012` do vale e do acampamento | Quadril baixa, pernas para a frente |
 | Cabisbaixo | Só no vale | Sentado, com ombro e cabeça para a frente |
-| Olhando para trás | A partir de `0,98` | A figura espelhada: olha o topo antigo |
+| Feliz | `alegria = clamp((x − 0,962) / 0,02)` | Os dois braços sobem até 2,5 rad da vertical, as pernas abrem 0,32 rad, o passo para e um sorriso (arco em `chrome`) aparece na cabeça a partir de `alegria = 0,3` |
 
-O alfinete some da mão no mesmo quadro em que aparece fincado. A Chegada não tem braços para cima nem efeito: a Travessia não comemora.
+O alfinete some da mão no mesmo quadro em que aparece fincado.
+
+**Faíscas da chegada.** Seis estrelas de quatro pontas em volta da cabeça, com opacidade `alegria` e halo de 10 px, que se afastam 40% conforme a alegria cresce. Posições (px, a partir do topo da cabeça), raio e cor: `(−34, −18)` 5 `warning`; `(30, −30)` 6 `primary`; `(−14, −44)` 4 `primary`; `(44, 2)` 4 `warning`; `(−46, 10)` 3,5 `positive`; `(10, −58)` 3,5 `positive`.
+
+**Exceção à regra da Travessia.** Dentro do app, a Travessia não comemora. Na entrada, o caminhante comemora ter chegado, não um resultado: a cena não tem valor em dinheiro, as faíscas são estáticas (função da rolagem) e não há confete nem modal. A regra do app não muda.
 
 ## D4 · Movimento, teclado e leitura
 
-- **Nada anima sem a pessoa rolar.** Não há revelação na abertura nem laço. Os painéis não têm transição própria: a opacidade é função do progresso.
+- **Nada anima sem a pessoa rolar ou mover o ponteiro.** Não há revelação na abertura nem laço. Os painéis não têm transição própria: a opacidade é função do progresso.
 - **Faixa de paradas e "Entrar":** tocar numa parada leva a rolagem até ela com `CntMotion.deliberate`. Com movimento reduzido, salta.
 - **Movimento reduzido:** o caminhante usa a pose parada (fase 0) em qualquer posição, e os painéis trocam sem deslocamento vertical. A cena continua seguindo a rolagem, porque é a pessoa que a move.
 - **Teclado:** `PageDown`, `Espaço` e `↓` avançam uma parada; `PageUp` e `↑` voltam; `Home` e `End` vão às pontas. A ordem do foco é: "Entrar", o painel ativo, a faixa de paradas, o índice. Um atalho "Pular para o acesso", visível só com foco, é o primeiro item.
 - **Leitor de tela:** a cena é uma ilustração com uma descrição só. Cada painel é um contêiner com o título como cabeçalho; só o ativo entra na árvore de semântica. A faixa anuncia "Parada 3 de 7, Topo".
+- **Desempenho do fundo:** as montanhas são calculadas a cada 6 px de largura. Se a rolagem cair de 60 quadros por segundo no Android intermediário, a cadeia do fundo e as estrelas passam a ser pintadas em uma imagem guardada, refeita só quando o céu muda mais de um tom.
 - **Desempenho:** a miniatura só é montada para a parada ativa (opacidade acima de zero), dentro de `RepaintBoundary`. A cena pinta só os pontos da série que estão na janela.
 
 ## D5 · Texto

@@ -13,6 +13,7 @@ Ler antes: `proposal.md`, `design.md`, os deltas em `specs/` e abrir `prototipo/
 | `lib/core/copy/cnt_landing.dart` | Onda 1 cria com os textos das paradas; a 2C acrescenta os do painel, em bloco próprio no fim do arquivo |
 | `lib/core/widgets/cnt_trek*.dart`, `cnt_hiker.dart`, `cnt_pin_story.dart` | Onda 1 cria `cnt_trek.dart` e altera `cnt_pin_story.dart`; a 2A é dona dos pintores |
 | `lib/shared/showcase/`, `lib/app/landing.dart`, `lib/widgetbook/` | Onda 2B |
+| `lib/core/theme/` (`CntAurora`), `openspec/contracts/design-tokens.json` | Onda 1: contrato gerado não muda no trecho paralelo |
 | `openspec/contracts/analytics-events.json`, `tool/analytics/coverage.json` | Onda 1 (entradas) e onda 3 (ligação) |
 
 ## Onda 0 · Pré-requisito
@@ -30,6 +31,7 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 - [ ] 1.5 `landing/landing_access_card.dart` a partir de `_AccessPanel`. Regra de abertura na Chegada e "Conhecer o app" (D8), com a chave `landing.returning`.
 - [ ] 1.6 `auth_login_gate.dart`: trocar `_SignInGateScreen` por `LandingPage`; remover o que D9 lista; `AuthLoginGate(showcase:)`. `lib/app/app.dart` passa uma vitrine vazia.
 - [ ] 1.7 Cena provisória: a linha inteira e um ponto na posição do caminhante, para a onda poder ser conferida.
+- [ ] 1.7a `CntAurora` em `lib/core/theme` com os valores de D2.1; regenerar `design-tokens.json` e conferir `widget_tokens.cjs` e `palette_check_test.dart`.
 - [ ] 1.8 Medição: entradas dos eventos da proposta no catálogo e em `coverage.json`, como `planned`, se os arquivos existirem.
 - [ ] 1.9 Reescrever `test/features/auth/presentation/widgets/auth_login_gate_and_avatar_test.dart` no que toca a entrada: "Entrar" visível em todas as paradas; cartão na Chegada; erro de acesso leva à Chegada; acesso restrito e boas-vindas inalterados.
 
@@ -37,13 +39,14 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 
 ## Onda 2A · Cena e caminhante (paralela)
 
-- [ ] 2A.1 `CntTrekScene` com as dez camadas de D2, na ordem.
-- [ ] 2A.2 `CntHiker` com as poses de D3. Teste: a mesma posição desenha a mesma pose (nenhuma dependência de tempo).
+- [ ] 2A.1 `CntTrekScene` com as onze camadas de D2, na ordem.
+- [ ] 2A.1a Fundo Aurora (D2.1): céu, estrelas, clarão da euforia, sol, três cadeias, paralaxe da rolagem e do ponteiro, véus de leitura. Testes: o mesmo progresso e o mesmo ponteiro pintam a mesma imagem; a cadeia da frente anda mais que a do fundo; contraste AA do título e do texto nas sete paradas.
+- [ ] 2A.2 `CntHiker` com as poses de D3, inclusive a feliz, e as faíscas da chegada. Teste: a mesma posição desenha a mesma pose (nenhuma dependência de tempo).
 - [ ] 2A.3 Histórias no catálogo: "CntHiker" (as seis poses) e "CntTrekScene" (as sete paradas e três posições de meio de trecho).
 - [ ] 2A.4 Imagens de referência em `test/golden/marca/cnt_trek_scene` e `cnt_hiker`, nos dois temas, geradas no CI Linux.
 - [ ] 2A.5 `docs/design-system/componentes.md`: os dois componentes.
 
-**Aceite:** comparar com o protótipo nas sete paradas; nenhuma cor fora do tema; o pintor não repinta com a rolagem parada.
+**Aceite:** comparar com o protótipo (direção Aurora) nas sete paradas; nenhuma cor fora do tema; o pintor não repinta com a rolagem parada.
 
 ## Onda 2B · Miniaturas e carteira de exemplo (paralela)
 
@@ -73,7 +76,7 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 - [ ] 3.5 Medição: tradutor em `lib/features/auth/presentation/analytics/` e teste com `RecordingAnalytics`; tirar o `planned`. Se a onda 1 de `medicao-de-produto` não estiver entregue, deixar a tarefa aberta e anotar aqui.
 - [ ] 3.6 História "Entrada" do catálogo com as sete paradas, o celular na Chegada e o acesso ocupado e com erro.
 - [ ] 3.7 `web/index.html`: `meta description` e imagem de compartilhamento (a cena na Partida, 1200 × 630).
-- [ ] 3.8 Desempenho: tempo até o primeiro quadro na Web antes e depois; rolagem a 60 quadros por segundo em perfil no Chrome e em um Android intermediário. Anotar os números aqui.
+- [ ] 3.8 Desempenho: tempo até o primeiro quadro na Web antes e depois; rolagem a 60 quadros por segundo em perfil no Chrome e em um Android intermediário, com o fundo Aurora; se cair, aplicar a imagem guardada de D4. Anotar os números aqui.
 - [ ] 3.9 `docs/design-system/padroes.md`, seção 5: a entrada como o lugar em que o movimento é guiado pela rolagem.
 - [ ] 3.10 Conferir em aparelho: celular baixo, tablet, Web em 1366 × 650, e o app instalado abrindo na Chegada.
 - [ ] 3.11 Depois de publicado: aplicar os deltas em `openspec/specs/` e arquivar.
