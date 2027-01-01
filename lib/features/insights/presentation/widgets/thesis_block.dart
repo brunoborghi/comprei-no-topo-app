@@ -59,14 +59,26 @@ class _ThesisBlockState extends State<ThesisBlock> {
   late bool _editing = widget.draft != null;
   String? _error;
 
+  /// O texto foi enviado, e a resposta ainda não chegou.
+  bool _sent = false;
+
   @override
   void didUpdateWidget(ThesisBlock old) {
     super.didUpdateWidget(old);
-    // Só a gravação confirmada fecha o campo. Recusada, o texto continua.
-    if (old.view case ThesisViewReady(save: ThesisSave.saving)) {
-      if (widget.view case ThesisViewReady(save: ThesisSave.idle, thesis: _?)) {
-        _editing = false;
+    // Só a gravação confirmada fecha o campo. Recusada, o texto continua. A
+    // resposta pode chegar antes de um quadro mostrar a gravação em curso.
+    if (_sent) {
+      if (widget.view case ThesisViewReady(:final save, :final thesis)
+          when save != ThesisSave.saving) {
+        _sent = false;
+        if (save == ThesisSave.idle && thesis != null) _editing = false;
       }
+    }
+    // Apagada, o campo volta vazio. O texto em edição nunca some.
+    if (!_editing &&
+        old.view is ThesisViewReady &&
+        (old.view as ThesisViewReady).thesis != null) {
+      if (widget.view case ThesisViewReady(thesis: null)) _text.clear();
     }
   }
 
@@ -90,7 +102,12 @@ class _ThesisBlockState extends State<ThesisBlock> {
         : text.length > Thesis.maxLength
         ? ThesisCopy.tooLong
         : null;
-    setState(() => _error = error);
+    setState(() {
+      _error = error;
+      // Só a gravação confirmada fecha o campo, também na primeira: no conflito
+      // passa a haver uma tese, e o texto digitado tem de continuar.
+      if (error == null) _editing = _sent = true;
+    });
     if (error == null) widget.onSave(text);
   }
 
@@ -209,6 +226,7 @@ class _ThesisBlockState extends State<ThesisBlock> {
   Widget _saved(ThesisViewReady view, Thesis thesis) {
     final t = context.cntText, check = thesis.check, ai = view.ai;
     final checking = ai.status == InsightAiStatus.loading;
+    final deleting = view.save == ThesisSave.deleting;
     return CntSectionCard(
       embedded: true,
       title: ThesisCopy.title,
@@ -231,6 +249,11 @@ class _ThesisBlockState extends State<ThesisBlock> {
           subject: ThesisCopy.checkSubject,
           onRetry: widget.onCheck,
         ),
+        if (view.save == ThesisSave.deleteFailed)
+          const CntNotice(
+            type: CntNoticeType.error,
+            message: ThesisCopy.deleteFailed,
+          ),
         Wrap(
           spacing: CntSpace.x2,
           runSpacing: CntSpace.x1,
@@ -242,18 +265,19 @@ class _ThesisBlockState extends State<ThesisBlock> {
                 icon: CntIcons.refresh,
                 loading: checking,
                 loadingLabel: ThesisCopy.checking,
-                onPressed: widget.onCheck,
+                onPressed: deleting ? null : widget.onCheck,
               ),
             CntButton.quiet(
               label: ThesisCopy.edit,
               size: CntControlSize.sm,
               icon: CntIcons.edit,
-              onPressed: () => _edit(thesis),
+              onPressed: deleting ? null : () => _edit(thesis),
             ),
             CntButton.quiet(
               label: ThesisCopy.delete,
               size: CntControlSize.sm,
               icon: CntIcons.delete,
+              loading: deleting,
               onPressed: _delete,
             ),
           ],

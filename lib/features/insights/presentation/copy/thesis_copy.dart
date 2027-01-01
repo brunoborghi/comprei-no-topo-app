@@ -21,6 +21,8 @@ abstract final class ThesisCopy {
   static const checkSubject = 'a conferência';
   static const saveFailed =
       'Não foi possível gravar a tese. O texto continua aqui.';
+  static const deleteFailed =
+      'Não foi possível apagar a tese. Ela continua na sua conta.';
   static const conflict =
       'A tese mudou em outro aparelho. Confira a versão atual antes de gravar a '
       'sua.';

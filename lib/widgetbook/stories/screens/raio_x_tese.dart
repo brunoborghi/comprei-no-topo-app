@@ -27,6 +27,7 @@ const raioXTeseScreens = <ScreenStory>[
     ScreenState('Falha ao gravar', _saveFailed),
     ScreenState('Mudou em outro aparelho', _conflict),
     ScreenState('Limite de teses', _tooMany),
+    ScreenState('Falha ao apagar', _deleteFailed),
     ScreenState('Falha da conferência', _checkFailed),
     ScreenState('IA desligada', _off),
     ScreenState('Teto do dia', _limit),
@@ -117,6 +118,8 @@ Widget _conflict(BuildContext _) => _block(
 );
 Widget _tooMany(BuildContext _) =>
     _block(const ThesisViewReady(save: ThesisSave.tooMany), draft: _sentence);
+Widget _deleteFailed(BuildContext _) =>
+    _block(ThesisViewReady(thesis: _ok, save: ThesisSave.deleteFailed));
 Widget _checkFailed(BuildContext _) => _block(
   ThesisViewReady(
     thesis: _ok,
