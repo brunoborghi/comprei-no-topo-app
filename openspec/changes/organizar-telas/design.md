@@ -418,7 +418,7 @@ Perguntas abertas:
 
 1. **Mapa anual sem modo.** A tabela de telas não dá superfície a essa aba, que é um card só. Nela "Organizar" não aparece; a ordem das abas muda pela Análise. Fica assim?
 2. **Cenário "Primeira aba".** A especificação cita uma aba "Extrato" em Proventos. Extrato é uma tela à parte desde antes desta mudança; o teste usa "Mapa anual". Corrigir o texto do cenário no fecho.
-3. **Abertura da Análise a 390 px.** O quadro monta os sete blocos de uma vez, e antes a tela os montava ao rolar. No Chrome de mesa, em compilação de perfil, o maior quadro da abertura foi de 31 ms para 84 a 88 ms, e o maior quadro ao rolar caiu de 25 ms para 15 a 18 ms. O Extrato não mudou (17 ms na abertura). Num celular a diferença na abertura tende a ser maior, e não foi medida. O quadro passa a montar só o que está perto da tela agora ou na Onda 2?
+3. **Abertura da Análise a 390 px.** O quadro monta os sete blocos de uma vez, e antes a tela os montava ao rolar. No Chrome de mesa, em compilação de perfil, o maior quadro da abertura foi de 31 ms para 84 a 88 ms, e o maior quadro ao rolar caiu de 25 ms para 15 a 18 ms. O Extrato não mudou (17 ms na abertura). Num celular a diferença na abertura tende a ser maior, e não foi medida. Decidido: o quadro passa a montar só o que está perto da tela, num PR de núcleo, antes de a 1B ser integrada.
 
 ## Onda 2 · Fecho (sozinha)
 
