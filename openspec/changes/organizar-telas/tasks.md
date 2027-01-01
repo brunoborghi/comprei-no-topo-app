@@ -29,11 +29,11 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1A · Ativos
 
-- [ ] 1A.1 Inventário de blocos de Meus ativos e das quatro abas do Raio-X, por tipo de ativo, com `id`, título, larguras e `minWidth`. Registrar na descrição do PR.
-- [ ] 1A.2 Testes e código: superfície `ativos`, com a lista como cauda.
-- [ ] 1A.3 Testes e código de D15: ordem das colunas, arraste no cabeçalho, seletor com alças, migração das chaves locais, coluna do ativo fixa.
-- [ ] 1A.4 Testes e código: `raio-x.abas` e as superfícies das abas, dentro do painel e na página; ativo sem visão; bloco ausente para o ativo.
-- [ ] 1A.5 Widgetbook e aceite comum.
+- [x] 1A.1 Inventário de blocos de Meus ativos e das quatro abas do Raio-X, por tipo de ativo, com `id`, título, larguras e `minWidth`. Registrar na descrição do PR.
+- [x] 1A.2 Testes e código: superfície `ativos`, com a lista como cauda.
+- [x] 1A.3 Testes e código de D15: ordem das colunas, arraste no cabeçalho, seletor com alças, migração das chaves locais, coluna do ativo fixa.
+- [x] 1A.4 Testes e código: `raio-x.abas` e as superfícies das abas, dentro do painel e na página; ativo sem visão; bloco ausente para o ativo.
+- [x] 1A.5 Widgetbook e aceite comum.
 
 ### 1B · Proventos
 

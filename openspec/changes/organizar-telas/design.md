@@ -383,6 +383,16 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### Trilha 1A: desvios e perguntas abertas
+
+Enquanto não houver resposta, vale o que está escrito em cada item.
+
+1. **Resumo de Meus ativos.** Saldo, "Alocação por classe" e "Último pregão" são hoje um bloco só. Ficou fixo inteiro (T7), e o único bloco da tela é "Caminhos". Separar os dois últimos para poder mover e ocultar?
+2. **Alças das colunas da Tabela (D15).** As colunas têm de 64 a 132 px, e duas ações de 44 px não cabem no cabeçalho junto do nome. No modo, as colunas à vista aparecem numa faixa acima do cabeçalho, com alça e menu, e a tabela acompanha o rascunho. Serve, ou o arraste deve ser no próprio cabeçalho?
+3. **Busca e blocos ocultos do Raio-X.** O Raio-X não é rota, e a busca só abre rotas. Um bloco oculto dele é mostrado pela linha "1 bloco oculto", e não por "Mostrar bloco" na busca. Basta?
+4. **Entrada do modo no Raio-X.** O painel cobre o cabeçalho do app. Ele ganhou um ícone próprio no cabeçalho dele, a partir de 768 px. Aparece para todos, também para quem nunca organizou, como o do cabeçalho do app. Confirmar.
+5. **Raio-X ao lado da Tabela (a partir de 1440 px).** Com os dois à vista, o botão do cabeçalho do app organiza o Raio-X, que é o último a abrir. Para organizar a Tabela, fecha-se o painel.
+
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
