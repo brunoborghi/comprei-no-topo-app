@@ -247,10 +247,15 @@ class _RaioXTabsState extends State<_RaioXTabs> {
     final data = widget.data;
     final tabs = _tabs(fundamentals: context.settings.fundamentalsEnabled);
     final tab = tabs.contains(_picked) ? _picked! : tabs.first;
+    // Sem a aba Fundamentos, a tese não tem outro lugar.
+    final thesis = tabs.contains(_RaioXTab.business)
+        ? null
+        : _thesisOf(context, data);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x5,
       children: [
+        ?thesis,
         CntUnderlineTabs<_RaioXTab>(
           selected: tab,
           onChanged: (tab) => setState(() => _picked = tab),
