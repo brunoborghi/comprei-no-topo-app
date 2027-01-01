@@ -66,10 +66,10 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/portfolio_questions.dart`; a vista e o cubit das perguntas; `presentation/copy/questions_copy.dart`; `lib/app/insights/questions.dart`; `bussola_perguntas.dart`.
 - **Requisitos:** "Perguntas prontas respondidas por cálculo", "Explicação sob demanda".
 
-- [ ] 5.1 Testes dos seis cálculos, com dado completo, parcial e ausente.
-- [ ] 5.2 Os seis cálculos e os fatos fechados de cada pergunta. `market_drop` usa `RiskCerradoService.simulate` com as mesmas entradas da página de estresse (`risk_cerrado_page_stress.dart`).
-- [ ] 5.3 Aba ligada: lista, resposta com gráfico e números, "Explicar", explicação conferida e rotulada.
-- [ ] 5.4 História atualizada.
+- [x] 5.1 Testes dos seis cálculos, com dado completo, parcial e ausente.
+- [x] 5.2 Os seis cálculos e os fatos fechados de cada pergunta. `market_drop` usa `RiskCerradoService.simulate` com as mesmas entradas da página de estresse (`risk_cerrado_page_stress.dart`).
+- [x] 5.3 Aba ligada: lista, resposta com gráfico e números, "Explicar", explicação conferida e rotulada.
+- [x] 5.4 História atualizada.
 
 ## Onda 6. Espelho
 
@@ -86,9 +86,9 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/what_if_service.dart`; a vista e o cubit; `presentation/copy/what_if_copy.dart`; `lib/app/insights/what_if.dart`; `bussola_e_se.dart`.
 - **Requisitos:** "Cenários com os mesmos aportes".
 
-- [ ] 7.1 Testes: conta de um cenário com números pequenos; mês sem índice; carteira sem aporte; máscara.
-- [ ] 7.2 `WhatIfService` com os dois cenários (CDI e Ibovespa), e os textos nas duas vozes.
-- [ ] 7.3 Aba ligada, com o gráfico de linha do sistema, a leitura para leitor de tela e a história atualizada.
+- [x] 7.1 Testes: conta de um cenário com números pequenos; mês sem índice; carteira sem aporte; máscara.
+- [x] 7.2 `WhatIfService` com os dois cenários (CDI e Ibovespa), e os textos nas duas vozes.
+- [x] 7.3 Aba ligada, com o gráfico de linha do sistema, a leitura para leitor de tela e a história atualizada.
 
 ## Onda 8. Antes de comprar
 
