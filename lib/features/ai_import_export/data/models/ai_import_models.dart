@@ -1,4 +1,3 @@
-import 'package:comprei_no_topo_app/core/contracts/journey_digest.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/ai_journey_note_check.dart';
 
@@ -81,25 +80,6 @@ final class AiAssetAnalysisModel {
     );
   }
 }
-
-/// `journey` do pedido do boletim. O que não se sabe não vai.
-Map<String, dynamic> journeyDigestJson(JourneyDigest digest) => {
-  'pins': [
-    for (final pin in digest.pins)
-      {
-        'kind': pin.kind,
-        'date': pin.date.toIso8601String().substring(0, 10),
-        'ticker': ?pin.ticker,
-        'pct': ?pin.pct,
-        'count': ?pin.count,
-      },
-  ],
-  'crossing': ?digest.crossing,
-  'overcome': ?digest.overcome,
-  'streakMonths': ?digest.streakMonths,
-  'nextStepPct': ?digest.nextStepPct,
-  'playful': digest.playful,
-};
 
 final class AiMarketBriefingModel {
   const AiMarketBriefingModel({required this.entity, this.noteIssue});

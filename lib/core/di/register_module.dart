@@ -8,6 +8,8 @@ import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_repository.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/repositories/insights_repository.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/prepare_month_closing.dart';
@@ -330,6 +332,51 @@ abstract class RegisterModule {
   UnregisterPushDevice provideUnregisterPushDevice(
     PushDeviceRepository repository,
   ) => UnregisterPushDevice(repository);
+
+  // Textos da IA na Bússola, da mudança jornada-de-ia.
+  @lazySingleton
+  LoadAiBudget provideLoadAiBudget(InsightsRepository repository) =>
+      LoadAiBudget(repository);
+
+  @lazySingleton
+  LoadSeenFindings provideLoadSeenFindings(InsightsRepository repository) =>
+      LoadSeenFindings(repository);
+
+  @lazySingleton
+  MarkFindingsSeen provideMarkFindingsSeen(InsightsRepository repository) =>
+      MarkFindingsSeen(repository);
+
+  @lazySingleton
+  LoadLetters provideLoadLetters(InsightsRepository repository) =>
+      LoadLetters(repository);
+
+  @lazySingleton
+  WriteLetter provideWriteLetter(InsightsRepository repository) =>
+      WriteLetter(repository);
+
+  @lazySingleton
+  ExplainAnswer provideExplainAnswer(InsightsRepository repository) =>
+      ExplainAnswer(repository);
+
+  @lazySingleton
+  LoadTheses provideLoadTheses(InsightsRepository repository) =>
+      LoadTheses(repository);
+
+  @lazySingleton
+  SaveThesis provideSaveThesis(InsightsRepository repository) =>
+      SaveThesis(repository);
+
+  @lazySingleton
+  DeleteThesis provideDeleteThesis(InsightsRepository repository) =>
+      DeleteThesis(repository);
+
+  @lazySingleton
+  CheckThesis provideCheckThesis(InsightsRepository repository) =>
+      CheckThesis(repository);
+
+  @lazySingleton
+  LoadEarningsNote provideLoadEarningsNote(InsightsRepository repository) =>
+      LoadEarningsNote(repository);
 
   // Administração da mudança recargas-e-configuracao.
   @lazySingleton
