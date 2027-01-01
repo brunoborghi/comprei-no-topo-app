@@ -38,9 +38,12 @@ class WhatIfTab extends StatelessWidget {
         view.scenarios.first;
     final c = context.cnt, months = scenario.months;
     final masked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
-    final playful = CntVoice.of(context).playful;
+    final lead = WhatIfCopy.lead(
+      scenario,
+      playful: CntVoice.of(context).playful,
+    );
     return insightStack(spacing: context.cntDensity.sectionGap, [
-      CntLeadLine(WhatIfCopy.lead(scenario, playful: playful)),
+      CntLeadLine(lead),
       CntMetric.hero(
         label: WhatIfCopy.difference(scenario.id),
         value: Text(insightSignedPct(scenario.differencePct)),
@@ -66,6 +69,9 @@ class WhatIfTab extends StatelessWidget {
         ),
         child: CntChartFrame(
           title: WhatIfCopy.chart,
+          // A frase já abre a aba: aqui ela serve só ao leitor de tela.
+          readout: lead,
+          showReadout: false,
           labels: [for (final item in months) CntFormat.month(item.month)],
           series: [
             CntSeries(
