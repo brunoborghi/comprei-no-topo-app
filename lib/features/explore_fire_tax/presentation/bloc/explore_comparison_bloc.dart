@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
@@ -14,9 +15,16 @@ sealed class ComparisonEvent {
 }
 
 final class ComparisonCatalogChanged extends ComparisonEvent {
-  ComparisonCatalogChanged(Iterable<ScreenerSecurityEntity> items)
-    : items = List.unmodifiable(items);
+  ComparisonCatalogChanged(
+    Iterable<ScreenerSecurityEntity> items, {
+    Iterable<ScreenerSecurityEntity> listed = const [],
+  }) : items = List.unmodifiable(items),
+       listed = List.unmodifiable(listed);
   final List<ScreenerSecurityEntity> items;
+
+  /// As linhas à vista nas listas. O catálogo tem os mesmos ativos, mas sem os
+  /// indicadores do buscador.
+  final List<ScreenerSecurityEntity> listed;
 }
 
 final class ComparisonToggled extends ComparisonEvent {
@@ -64,6 +72,9 @@ class ExploreComparisonBloc extends Bloc<ComparisonEvent, ComparisonState> {
   final _reads = LatestMarketRead();
   Map<String, ScreenerSecurityEntity> _listings = const {};
 
+  /// O que o buscador já informou de cada ativo, em qualquer página.
+  final _indicators = <String, Map<ScreenerKey, double>>{};
+
   Future<void> _handle(
     ComparisonEvent event,
     Emitter<ComparisonState> emit,
@@ -73,6 +84,9 @@ class ExploreComparisonBloc extends Bloc<ComparisonEvent, ComparisonState> {
     switch (event) {
       case ComparisonCatalogChanged():
         _listings = ExploreListings.unique(event.items);
+        for (final s in event.listed) {
+          if (s.indicators.isNotEmpty) _indicators[s.ticker] = s.indicators;
+        }
       case ComparisonToggled():
         final ticker = event.ticker.trim().toUpperCase();
         if (ticker.isEmpty) return;
@@ -93,7 +107,14 @@ class ExploreComparisonBloc extends Bloc<ComparisonEvent, ComparisonState> {
       case ComparisonRefreshed():
         break;
     }
-    final resolved = [for (final ticker in selection) ?_listings[ticker]];
+    final resolved = [
+      for (final ticker in selection)
+        if (_listings[ticker] case final listing?)
+          ExploreListings.withIndicators(
+            listing,
+            _indicators[ticker] ?? const {},
+          ),
+    ];
     final force = event is ComparisonRefreshed;
     // A different page or a visible profile alone must not restart the comparison.
     if (!force &&

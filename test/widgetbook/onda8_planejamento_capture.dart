@@ -300,6 +300,7 @@ MarketQuotesRepository _quotes({bool empty = false}) {
 void _explore({bool empty = false}) {
   final repo = _quotes(empty: empty);
   final financials = _Financials();
+  stubScreenerDown(financials);
   when(() => financials.getCvmFinancials(any(), read: any(named: 'read')))
       .thenAnswer((_) async => const Success(null));
   _swap(

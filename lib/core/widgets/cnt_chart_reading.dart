@@ -153,10 +153,10 @@ extension on _CntChartFrameState {
     final period = span == null && roomy
         ? 'desde ${widget.labels[from]}'
         : null;
-    if (widget.masked) {
-      return CntDelta(change.percent, neutral: neutral, period: period);
-    }
     if (widget._isMoney) {
+      // Oculto, o dinheiro não vira percentual: com aportes no meio, ele
+      // pareceria rentabilidade.
+      if (widget.masked) return null;
       return CntDelta.money(
         change.amount,
         neutral: neutral,

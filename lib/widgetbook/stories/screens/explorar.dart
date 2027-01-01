@@ -279,7 +279,10 @@ class _ExploreStoryState extends State<_ExploreStory> {
             initialTab: widget.tab,
             createCatalog: _catalog,
             createComparison: () => ExploreComparisonBloc(
-              CompareSecurities(LoadExploreProfiles(_quotes), const _Reports()),
+              CompareSecurities(
+                LoadExploreProfiles(_quotes),
+                _Reports(_screener),
+              ),
             )..add(ComparisonSelectionChanged(widget.compared)),
           ),
         ),
@@ -602,9 +605,16 @@ class _Screener extends SampleScreener {
   }
 }
 
-/// Sem balanços: o comparador usa só os dados do catálogo.
+/// Sem balanços: o comparador usa o perfil e a linha do buscador.
 class _Reports implements MarketIntelligenceRepository {
-  const _Reports();
+  const _Reports(this.screener);
+  final _Screener screener;
+
+  @override
+  Future<Result<Reading<ScreenerPage>>> searchScreener(
+    ScreenerQuery query, {
+    MarketRead? read,
+  }) => screener.searchScreener(query, read: read);
 
   @override
   Future<Result<CvmFinancialsEntity?>> getCvmFinancials(

@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -99,7 +100,10 @@ class ExplorePage extends StatelessWidget {
         listenWhen: (before, after) =>
             !identical(before.allCatalogItems, after.allCatalogItems),
         listener: (context, state) => context.read<ExploreComparisonBloc>().add(
-          ComparisonCatalogChanged(state.allCatalogItems),
+          ComparisonCatalogChanged(
+            state.allCatalogItems,
+            listed: [...state.search.items, ...state.funds.items],
+          ),
         ),
         child: _ExploreView(
           initialTab: initialTab,
@@ -273,12 +277,7 @@ class _ExploreViewState extends State<_ExploreView> {
           Navigator.pop(inner);
           _prepareAlert(s.ticker);
         },
-        onChart: () {
-          Navigator.pop(inner);
-          context.go(
-            '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(s.ticker)}',
-          );
-        },
+        onChart: () => _openTickerChart(s.ticker),
       ),
     );
     if (desktop) {
