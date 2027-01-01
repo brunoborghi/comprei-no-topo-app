@@ -602,6 +602,11 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     PackItem item(String id) =>
         (id: id, span: _span(id), minWidth: _spec(id).minWidth);
     final held = _held;
+    final openSide = sided && held != null && _spec(held).sideable;
+    // Sem bloco na área principal, os da coluna ocupam a largura toda. Erguido,
+    // um deles encontra as duas áreas.
+    final alone = sided && !openSide && visible.every(layout.inSide);
+    final split = sided && !alone;
     final c = context.cnt;
     final scroll = widget.lazy && !arranging
         ? Scrollable.maybeOf(context)?.position
@@ -615,15 +620,18 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
           plan: _Plan(
             main: [
               for (final id in visible)
-                if (!sided || !layout.inSide(id)) item(id),
+                if (alone)
+                  (id: id, span: CntSpan.full, minWidth: 0)
+                else if (!split || !layout.inSide(id))
+                  item(id),
             ],
             side: [
-              if (sided)
+              if (split)
                 for (final id in visible)
                   if (layout.inSide(id)) item(id),
             ],
             // Vazia, a coluna só abre enquanto um bloco pode cair nela.
-            openSide: sided && held != null && _spec(held).sideable,
+            openSide: openSide,
             beside: widget.beside,
             columns: columns,
             gap: grid?.gap ?? sectionGap,

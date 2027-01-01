@@ -147,6 +147,8 @@ A região `side` existe só onde `CntPageScaffold` recebe `aside` hoje, a partir
 
 No modo, a pessoa arrasta um bloco `sideable` para dentro ou para fora da coluna, ou usa "Mover para a coluna lateral" e "Mover para a área principal" no menu. Se a coluna ficar vazia, a área principal ocupa a largura toda.
 
+O inverso também vale (decisão do titular, 01/01/2027): sem bloco visível na área principal, os da coluna ocupam a largura toda, um por linha. A região gravada não muda: quando um bloco principal volta, a coluna volta. No modo, um bloco da coluna erguido abre as duas áreas de novo.
+
 ### D6 Onde fica guardado
 
 Perfil `/users/{uid}`, campo novo `layout` (contrato em `api.md`):
