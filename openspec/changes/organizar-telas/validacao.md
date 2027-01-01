@@ -85,3 +85,5 @@ O Tab alterna entre a barra lateral e o conteúdo, pela posição na tela. Não 
 ## Aceite comum
 
 Em 01/01/2027, no Windows: 8.004 testes passaram, sem falhas, fora os de integração e os de imagem. As 12 imagens novas conferem no Windows. `flutter analyze` e os verificadores de arquitetura, literais, catálogo, componentes, widget e contratos passaram.
+
+Na CI, em Linux, sobre a junção com `main`: nenhuma imagem de referência que já existia mudou. Das 12 novas, cinco diferiam de 8 a 33 pixels das geradas no Windows e foram trocadas pelas da CI.
