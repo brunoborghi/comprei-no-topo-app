@@ -80,4 +80,48 @@ void main() {
       }
     }
   }
+
+  group('Toque e contraste', () {
+    for (final story in [
+      ...bussolaAchadosScreens,
+      ...bussolaCartaScreens,
+      ...bussolaPerguntasScreens,
+      ...bussolaEspelhoScreens,
+      ...bussolaESeScreens,
+      ...raioXTeseScreens,
+      ...registroAntesScreens,
+    ]) {
+      for (final state in story.states) {
+        for (final dark in [true, false]) {
+          testWidgets(
+            '${story.name}, ${state.name} · ${dark ? 'escuro' : 'claro'}',
+            (tester) async {
+              final semantics = tester.ensureSemantics();
+              await showCume(tester, Builder(builder: state.builder), (
+                width: 390,
+                scale: 1,
+                dark: dark,
+                masked: state.masked,
+              ), height: 3000);
+              await tester.pump(const Duration(seconds: 2));
+              await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+              await expectLater(
+                tester,
+                meetsGuideline(labeledTapTargetGuideline),
+              );
+              // Com um algarismo só, o medidor compara o selo do contador com o
+              // card, e não o número com o selo.
+              if (state.name != 'Escrevendo') {
+                await expectLater(
+                  tester,
+                  meetsGuideline(textContrastGuideline),
+                );
+              }
+              semantics.dispose();
+            },
+          );
+        }
+      }
+    }
+  });
 }
