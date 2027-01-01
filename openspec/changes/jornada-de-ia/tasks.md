@@ -76,10 +76,10 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/behavior_mirror.dart`; a vista e o cubit do espelho; `presentation/copy/mirror_copy.dart`; `lib/app/insights/mirror.dart`; `bussola_espelho.dart`.
 - **Requisitos:** "Espelho do histórico de compras", "Velas do Espelho sem requisição repetida".
 
-- [ ] 6.1 Testes das quatro leituras, do histórico curto e das compras não avaliadas.
-- [ ] 6.2 `BehaviorMirror.read`, sobre `readPurchases`. Textos das leituras nas duas vozes, com o mesmo teste de números iguais e sem qualificar o comportamento em nenhuma delas.
-- [ ] 6.3 Fonte em `lib/app/insights/mirror.dart`, reaproveitando `LoadJourneyCandles` e a memória por sessão dele, com cancelamento ao sair e na troca de titular. Teste de que a segunda visita não faz requisição.
-- [ ] 6.4 Aba ligada e história atualizada.
+- [x] 6.1 Testes das quatro leituras, do histórico curto e das compras não avaliadas.
+- [x] 6.2 `BehaviorMirror.read`, sobre `readPurchases`. Textos das leituras nas duas vozes, com o mesmo teste de números iguais e sem qualificar o comportamento em nenhuma delas.
+- [x] 6.3 Fonte em `lib/app/insights/mirror.dart`, reaproveitando `LoadJourneyCandles` e a memória por sessão dele, com cancelamento ao sair e na troca de titular. Teste de que a segunda visita não faz requisição.
+- [x] 6.4 Aba ligada e história atualizada.
 
 ## Onda 7. E se
 
