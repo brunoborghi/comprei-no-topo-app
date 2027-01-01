@@ -1,16 +1,19 @@
 import 'package:comprei_no_topo_app/app/arrange.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
+import 'package:comprei_no_topo_app/app/router/arrange_exit.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/data/device_layout_store.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/layout_store.dart';
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_tip_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -21,6 +24,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_board.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
@@ -30,6 +34,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_lens_blocks.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_wealth_card.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -51,11 +56,20 @@ const _desktop = Size(1440, 1000), _phone = Size(390, 844);
 const _business = 'visao-geral--business';
 
 class _App {
-  _App(this.layouts, this.lens, this.settings, this.remote);
+  _App(
+    this.layouts,
+    this.lens,
+    this.settings,
+    this.remote,
+    this.router,
+    this.tip,
+  );
   final LayoutCubit layouts;
   final LensCubit lens;
   final CatalogRemoteSettings settings;
   final _Remote remote;
+  final GoRouter router;
+  final ArrangeTipCubit tip;
 }
 
 Future<_App> _open(
@@ -64,6 +78,7 @@ Future<_App> _open(
   ScreenLayout? mine,
   String key = _business,
   bool panel = false,
+  bool tip = false,
 }) async {
   tester.view
     ..physicalSize = size
@@ -101,7 +116,11 @@ Future<_App> _open(
   final alerts = _Alerts();
   when(() => alerts.state).thenReturn(const PriceAlertsState());
   when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
-  final router = GoRouter(
+  final once = ArrangeTipCubit(prefs);
+  if (!tip) once.dismiss();
+  late final GoRouter router;
+  router = GoRouter(
+    redirect: arrangeExit(() => router),
     initialLocation: AppDestination.visaoGeral.path,
     routes: [
       StatefulShellRoute.indexedStack(
@@ -140,7 +159,13 @@ Future<_App> _open(
       ),
     ],
   );
-  for (final close in [layouts.close, lens.close, settings.close, hub.close]) {
+  for (final close in [
+    layouts.close,
+    lens.close,
+    settings.close,
+    hub.close,
+    once.close,
+  ]) {
     addTearDown(close);
   }
   addTearDown(router.dispose);
@@ -154,13 +179,14 @@ Future<_App> _open(
         BlocProvider<LensCubit>.value(value: lens),
         BlocProvider<LayoutCubit>.value(value: layouts),
         BlocProvider<ArrangeHub>.value(value: hub),
+        BlocProvider<ArrangeTipCubit>.value(value: once),
         BlocProvider<SettingsCubit>.value(value: settings),
       ],
       child: MaterialApp.router(theme: CntTheme.dark(), routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
-  return _App(layouts, lens, settings, remote);
+  return _App(layouts, lens, settings, remote, router, once);
 }
 
 /// Um painel aberto ao lado da tela, com a entrada dele.
@@ -276,6 +302,174 @@ void main() {
       lessThan(_top(tester, OverviewBlock.allocation)),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('saída no roteador', () {
+    /// O voltar e o avançar do navegador chegam como um endereço.
+    Future<void> browse(WidgetTester tester, _App app, String path) async {
+      await app.router.routeInformationProvider.didPushRouteInformation(
+        RouteInformation(uri: Uri.parse(path)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    String at(_App app) =>
+        app.router.routerDelegate.currentConfiguration.uri.toString();
+
+    testWidgets('com mudança, o voltar do navegador pergunta', (tester) async {
+      final app = await _open(tester);
+      await _tap(tester, _enter);
+      await _menu(tester, 'Alocação por classe', 'Mover para cima');
+      await browse(tester, app, '/ativos');
+      expect(find.text('Descartar organização?'), findsOneWidget);
+      // Voltar de novo, com a pergunta aberta, não abre outra nem sai.
+      await browse(tester, app, '/ativos');
+      expect(find.text('Descartar organização?'), findsOneWidget);
+      await _tap(tester, find.text('Continuar organizando'));
+      expect(find.byType(CntArrangeBar), findsOneWidget);
+      expect(at(app), '/visao-geral');
+      expect(app.router.routeInformationProvider.value.uri.path, at(app));
+      await browse(tester, app, '/ativos');
+      await _tap(tester, find.text('Descartar'));
+      expect(find.text('Tela de ativos'), findsOneWidget);
+      expect(app.layouts.state.document.isEmpty, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('um link da página pergunta, e sem mudança só sai', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      await _tap(tester, _enter);
+      await _menu(tester, 'Alocação por classe', 'Mover para cima');
+      final page = tester.element(find.byType(AppPortfolioOverview));
+      for (final go in [
+        () => page.go('/ativos'),
+        () => leaveTo(app.router, '/ativos'),
+      ]) {
+        go();
+        await tester.pumpAndSettle();
+        expect(find.text('Descartar organização?'), findsOneWidget);
+        await _tap(tester, find.text('Continuar organizando'));
+        expect(at(app), '/visao-geral');
+      }
+      await _tap(tester, find.text('Desfazer'));
+      page.go('/ativos');
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar organização?'), findsNothing);
+      expect(at(app), '/ativos');
+    });
+
+    testWidgets('a mesma tela com outro parâmetro não pergunta', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      await _tap(tester, _enter);
+      await _menu(tester, 'Alocação por classe', 'Mover para cima');
+      await browse(tester, app, '/visao-geral?periodo=ano');
+      expect(find.text('Descartar organização?'), findsNothing);
+      expect(find.byType(CntArrangeBar), findsOneWidget);
+    });
+  });
+
+  testWidgets('num painel estreito, as ações ficam juntas na mesma linha', (
+    tester,
+  ) async {
+    await _open(tester, panel: true);
+    await _tap(tester, find.text('Organizar o painel'));
+    final bar = find.byType(CntArrangeBar);
+    Finder action(Finder what) => find.descendant(of: bar, matching: what);
+    final line = tester.getCenter(action(find.text('Concluir'))).dy;
+    for (final what in [
+      find.text('Cancelar'),
+      find.byTooltip('Desfazer'),
+      find.byTooltip('Restaurar padrão'),
+    ]) {
+      expect(tester.getCenter(action(what)).dy, closeTo(line, 1));
+    }
+    // Na tela inteira os nomes continuam.
+    await _tap(tester, find.text('Cancelar'));
+    await _tap(tester, _enter);
+    expect(find.text('Restaurar padrão'), findsOneWidget);
+  });
+
+  group('dica única', () {
+    const balloon =
+        'Mude a ordem dos blocos desta tela, ou oculte o que não usa.';
+    const line = 'Segure o título para organizar';
+
+    testWidgets('aponta o botão, sem tirar o foco, e não volta', (
+      tester,
+    ) async {
+      final app = await _open(tester, tip: true);
+      expect(find.text(balloon), findsOneWidget);
+      expect(find.text(line), findsNothing);
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<CntPopover>(),
+        isNull,
+      );
+      expect(app.tip.state, isTrue);
+      await tester.tapAt(const Offset(700, 600));
+      await tester.pumpAndSettle();
+      expect(find.text(balloon), findsNothing);
+      expect(app.tip.state, isFalse);
+      final prefs = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      );
+      expect(prefs.momentSeen(ArrangeTipCubit.event), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('some ao entrar no modo', (tester) async {
+      await _open(tester, tip: true);
+      await _tap(tester, _enter);
+      expect(find.byType(CntArrangeBar), findsOneWidget);
+      expect(find.text(balloon), findsNothing);
+      await _tap(tester, find.text('Cancelar'));
+      expect(find.text(balloon), findsNothing);
+    });
+
+    testWidgets('quem já organizou não a vê', (tester) async {
+      await _open(tester, tip: true, mine: _hiding({'contribution'}));
+      expect(find.text(balloon), findsNothing);
+    });
+
+    testWidgets(
+      'no celular é uma linha acima do primeiro bloco, até trocar de tela',
+      (tester) async {
+        final app = await _open(tester, tip: true, size: _phone);
+        expect(find.text(balloon), findsNothing);
+        expect(find.text(line), findsOneWidget);
+        expect(
+          tester.getBottomLeft(find.text(line)).dy,
+          lessThan(tester.getTopLeft(find.byType(CntArrangeBoard)).dy),
+        );
+        await tester.ensureVisible(find.text(line));
+        await tester.pumpAndSettle();
+        final prefs = SharedDevicePreferences(
+          await SharedPreferences.getInstance(),
+        );
+        expect(prefs.momentSeen(ArrangeTipCubit.event), isTrue);
+        expect(find.text(line), findsOneWidget);
+        app.router.go('/ativos');
+        await tester.pumpAndSettle();
+        app.router.go('/visao-geral');
+        await tester.pumpAndSettle();
+        expect(find.text(line), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('no celular, sem tela de toque, não há linha', (tester) async {
+      final app = await _open(tester, tip: true, size: _phone);
+      expect(find.text(line), findsNothing);
+      expect(app.tip.state, isTrue);
+    }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
   });
 
   testWidgets('desfazer, restaurar e cancelar', (tester) async {
