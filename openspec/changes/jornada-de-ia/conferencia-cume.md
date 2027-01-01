@@ -145,13 +145,10 @@ Chamadas ao modelo feitas com a conta do titular nesta conferência: uma carta, 
 
 ### Três decisões do titular
 
-Nada abaixo foi implementado.
+Esta onda preparou as três e não implementou nenhuma. A primeira foi decidida e entregue em paralelo.
 
-**A. E se: descontar as retiradas.** Hoje o cenário repete os aportes e não repete as retiradas, e a tela diz isso. Quem retirou dinheiro aparece mais abaixo do índice do que ficou de fato.
+**A. E se: descontar as retiradas. Decidida em 01/01/2027 e entregue em [comprei-no-topo-app#203](https://github.com/brunoborghi/comprei-no-topo-app/pull/203).** O cenário passou a usar o fluxo do mês, compras menos vendas. A passada com dados reais desta conferência é anterior a essa mudança, e a aba precisa ser vista de novo depois do deploy.
 
-- **O que muda:** o cenário passa a usar o fluxo líquido do mês, com a retirada diminuindo o saldo simulado. Muda também a frase do rodapé do gráfico. Falta definir o que mostrar se a retirada deixar o cenário negativo.
-- **Arquivos:** `wealth_history.dart` (o mês ganha o fluxo líquido, sem mexer em `contribution`, que a Travessia usa), `what_if_service.dart`, `what_if_copy.dart`, os testes e o requisito "Cenários com os mesmos aportes".
-- **Tamanho:** pequeno, um PR.
 - **Estado atual:** [1440 claro](conferencia/bussola-e-se-1440-claro.webp) · [390 escuro](conferencia/bussola-e-se-390-escuro.webp)
 
 **B. Antes de comprar: painel abaixo de "Resumo" no computador.** Hoje o painel fica depois do último campo, na coluna do formulário. Em 1440 é preciso rolar para vê-lo, com espaço livre ao lado.
@@ -175,5 +172,6 @@ Nada abaixo foi implementado.
 - [ ] **Repetir os desvios 1 a 5 com dados reais,** depois do deploy.
 - [ ] **Uma semana de uso real dentro do teto (10.4).** Conferir `GET /api/v1/admin/usage/ai` e que nenhuma chamada foi a modelo pago.
 - [ ] **Cota gratuita do Gemini no AI Studio.** Comparar com os tetos de 12 chamadas por titular e 100 no total, por dia.
-- [ ] **As três decisões acima.**
+- [ ] **E se com as retiradas descontadas,** com dados reais, depois do deploy.
+- [ ] **As decisões B e C.**
 - [ ] **Aprovação final e arquivamento (10.6).**
