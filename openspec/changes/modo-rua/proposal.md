@@ -33,7 +33,7 @@ O estudo de 01/01/2027 comparou o Modo Rua do Nubank, o Modo Protegido do Itaú,
 ## Dependências
 
 - `modo-rua` em `comprei-no-topo-api`: regras das coleções novas (Onda 1 de lá) antes da Onda 1 daqui; push e widget (Onda 2 de lá) antes da validação final.
-- Pacotes novos no Android: `network_info_plus` (nome e identificador do Wi-Fi), `local_auth` (biometria) e `permission_handler` (permissão de localização). Versão estável corrente do pub.dev, fixada na tarefa 1.1. Entram na tabela de stack de `AGENTS.md`.
+- Pacotes novos no Android: `network_info_plus` (nome e identificador do Wi-Fi) e `permission_handler` na versão 12 (permissão de localização; a 13 exige o Android 37). A biometria usa o `androidx.biometric` por um canal nativo próprio, sem pacote do pub.dev (V-01 do design). Versões fixadas na tarefa 1.1. Entram na tabela de stack de `AGENTS.md`.
 - Permissões novas no Android: localização precisa, só com o app em uso, e estado do Wi-Fi.
 - Na Web não entra pacote: a passkey usa `package:web`, que já está no projeto.
 
@@ -43,7 +43,7 @@ O estudo de 01/01/2027 comparou o Modo Rua do Nubank, o Modo Protegido do Itaú,
 - **Ficar de fora.** Localização desligada, permissão negada ou biometria travada viram rua ou bloqueio. A tela de bloqueio diz o motivo e leva ao ajuste do sistema.
 - **Faixas e mesh.** Um roteador tem um identificador por faixa e uma rede mesh tem um por ponto. Nos primeiros dias, o app vai pedir biometria em pontos ainda não vistos da própria casa e oferecer incluí-los.
 - **Digital nova no aparelho.** Quem sabe a senha da tela cadastra a própria digital nos ajustes do sistema. A tarefa 3.2 trata isso com uma chave do Android que se invalida quando a biometria muda.
-- **`MainActivity` muda de base.** O `local_auth` exige `FlutterFragmentActivity`. A Onda 0 prova que o canal do widget e o push continuam funcionando.
+- **`MainActivity` muda de base.** O `BiometricPrompt` exige `FlutterFragmentActivity`. A Onda 0 confirmou o widget e o login do Google; o toque em notificação é conferido na tarefa 1.8.
 - **Passkey presa ao domínio.** A passkey vale para o domínio em que foi criada. A mudança `login-oauth-dominio-proprio` da API pode trocar o domínio; nesse caso a passkey é recriada.
 - **iOS sem barreira.** A chave é da conta, mas o iPhone fica fora desta mudança: com o modo ligado, ele continua abrindo como hoje.
 

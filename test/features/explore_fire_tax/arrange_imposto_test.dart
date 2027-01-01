@@ -2,8 +2,10 @@ import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_handle.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/explore_fire_tax_surfaces.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +146,30 @@ void main() {
       expect(tops.length, greaterThan(2), reason: '$width');
       expect(tops, [...tops]..sort(), reason: '$width');
       expect(tester.takeException(), isNull, reason: '$width');
+    }
+  });
+
+  testWidgets('o aviso da Receita só recua logo depois dos passos', (
+    tester,
+  ) async {
+    for (final (order, indented) in [
+      (['period', 'paths', 'steps', 'resources'], true),
+      (['steps', 'period', 'paths', 'resources'], false),
+      (['resources', 'period', 'paths', 'steps'], false),
+    ]) {
+      final page = ArrangedPage(tester, mine: mine(order: order));
+      await page.show(const TaxStory(), height: 7000);
+      final block = find.byKey(const ValueKey(TaxBlock.resources));
+      final notice = find.descendant(
+        of: block,
+        matching: find.byType(CntNotice),
+      );
+      final recess = tester.getTopLeft(notice).dx - tester.getTopLeft(block).dx;
+      expect(
+        recess,
+        indented ? CntStepHeading.indentOf(tester.element(notice)) : 0,
+        reason: '$order',
+      );
     }
   });
 

@@ -449,7 +449,7 @@ TaxFields _payload(int year, {bool settled = false}) {
     'version': 'IRPF-08.v1',
     'revision': 7,
     'asOf': '$year-12-31',
-    'notice': 'Estimativas para residentes no Brasil, antes de créditos e IRRF. Confira os informes oficiais.',
+    'notice': 'Exercício sem regra homologada para declaração. Revisão necessária. Estimativas para residentes no Brasil, antes de créditos e IRRF. Sem emissão de DARF. Confira os informes oficiais.',
     'reconciliationTemplate': jsonEncode({
       'year': year,
       'revision': 7,
