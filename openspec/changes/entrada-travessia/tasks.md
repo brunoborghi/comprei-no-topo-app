@@ -18,7 +18,7 @@ Ler antes: `proposal.md`, `design.md`, os deltas em `specs/` e abrir `prototipo/
 
 ## Onda 0 · Pré-requisito
 
-- [ ] 0.1 Aplicar os deltas de `entrada-paisagem` em `openspec/specs/` e arquivá-la (tarefa 9 de lá). Registrar em `tasks.md` de lá que a tarefa 8 foi substituída por esta mudança.
+- [x] 0.1 Aplicar os deltas de `entrada-paisagem` em `openspec/specs/` e arquivá-la (tarefa 9 de lá). Registrar em `tasks.md` de lá que a tarefa 8 foi substituída por esta mudança.
 
 ## Onda 1 · Esqueleto (sozinha)
 
