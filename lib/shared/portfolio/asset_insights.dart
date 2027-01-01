@@ -21,6 +21,8 @@ typedef PurchasePreviewBuilder = Widget? Function(
   required AssetClass assetClass,
   required double quantity,
   required double priceBrl,
+  required double price,
+  required CurrencyCode currency,
 });
 
 /// As peças da Bússola que o Raio-X e o registro mostram. O app fornece; as duas
