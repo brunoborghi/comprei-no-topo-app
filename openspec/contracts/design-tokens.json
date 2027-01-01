@@ -719,6 +719,16 @@
     "readingMax": 680,
     "drawerFraction": 0.5
   },
+  "arrange": {
+    "preview": 200,
+    "previewPhone": 120,
+    "fade": 48,
+    "edge": 80,
+    "edgeSpeed": 900,
+    "gripWidth": 4,
+    "gripLength": 40,
+    "dash": [4, 5]
+  },
   "breakpoint": {
     "compact": 0,
     "medium": 600,
@@ -832,6 +842,7 @@
       "skeleton": 1600,
       "debounce": 300,
       "tooltipWait": 380,
+      "hold": 400,
       "skeletonDelay": 300,
       "skeletonHold": 400,
       "topProgress": 1500,

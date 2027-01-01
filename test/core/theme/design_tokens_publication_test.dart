@@ -54,6 +54,7 @@ void main() {
       ('CntRadius', radiusTokens),
       ('CntStroke', strokeTokens),
       ('CntSize', sizeTokens),
+      ('CntArrange', arrangeTokens),
       ('CntLayer', layerTokens),
       ('CntOpacity', opacityTokens),
     ]) {

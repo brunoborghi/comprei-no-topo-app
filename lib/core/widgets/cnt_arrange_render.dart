@@ -1,0 +1,427 @@
+part of 'cnt_arrange_board.dart';
+
+/// Tudo o que decide onde cada bloco fica.
+@immutable
+class _Plan {
+  const _Plan({
+    required this.main,
+    required this.side,
+    required this.openSide,
+    required this.beside,
+    required this.columns,
+    required this.gap,
+    required this.scale,
+  });
+
+  final List<PackItem> main, side;
+  final bool openSide;
+  final int? beside;
+  final int columns;
+  final double gap, scale;
+
+  bool get hasSide => side.isNotEmpty || openSide;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Plan &&
+      listEquals(other.main, main) &&
+      listEquals(other.side, side) &&
+      other.openSide == openSide &&
+      other.beside == beside &&
+      other.columns == columns &&
+      other.gap == gap &&
+      other.scale == scale;
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(main),
+    Object.hashAll(side),
+    openSide,
+    beside,
+    columns,
+    gap,
+    scale,
+  );
+}
+
+class _SlotData extends ContainerBoxParentData<RenderBox> {
+  String? id;
+
+  /// Lugar do bloco no arranjo.
+  Rect slot = Rect.zero;
+
+  /// De onde ele vem, enquanto os vizinhos se acomodam.
+  Offset? from;
+
+  /// Blocos na mesma linha, contando este.
+  int peers = 1;
+}
+
+class _Slot extends ParentDataWidget<_SlotData> {
+  const _Slot({super.key, required this.id, required super.child});
+  final String id;
+
+  @override
+  void applyParentData(RenderObject renderObject) {
+    final data = renderObject.parentData! as _SlotData;
+    if (data.id == id) return;
+    data.id = id;
+    renderObject.parent?.markNeedsLayout();
+  }
+
+  @override
+  Type get debugTypicalAncestorWidgetClass => _Board;
+}
+
+class _Board extends MultiChildRenderObjectWidget {
+  const _Board({
+    super.key,
+    required this.plan,
+    required this.held,
+    required this.sizing,
+    required this.sizingSpan,
+    required this.float,
+    required this.settle,
+    required this.colors,
+    required super.children,
+  });
+
+  final _Plan plan;
+  final String? held, sizing;
+  final CntSpan? sizingSpan;
+  final ValueNotifier<Offset?> float;
+  final Animation<double> settle;
+  final CntColors colors;
+
+  @override
+  _RenderBoard createRenderObject(BuildContext context) =>
+      _RenderBoard(float, settle)..configure(this);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBoard renderObject) =>
+      renderObject.configure(this);
+}
+
+class _RenderBoard extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SlotData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SlotData> {
+  _RenderBoard(this._float, this._settle);
+
+  final ValueNotifier<Offset?> _float;
+  final Animation<double> _settle;
+  late _Plan _plan;
+  late CntColors _colors;
+  String? _held, _sizing;
+  CntSpan? _sizingSpan;
+
+  /// Faixa da coluna lateral, com a calha à esquerda dela. Nula sem coluna.
+  Rect? sideArea;
+  double _mainWidth = 0;
+
+  void configure(_Board widget) {
+    if (!_ready || _plan != widget.plan) {
+      _plan = widget.plan;
+      markNeedsLayout();
+    }
+    if (_ready &&
+        _held == widget.held &&
+        _sizing == widget.sizing &&
+        _sizingSpan == widget.sizingSpan &&
+        _colors == widget.colors) {
+      return;
+    }
+    _held = widget.held;
+    _sizing = widget.sizing;
+    _sizingSpan = widget.sizingSpan;
+    _colors = widget.colors;
+    _ready = true;
+    markNeedsPaint();
+  }
+
+  bool _ready = false;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _float.addListener(_moved);
+    _settle.addListener(_moved);
+  }
+
+  @override
+  void detach() {
+    _float.removeListener(_moved);
+    _settle.removeListener(_moved);
+    super.detach();
+  }
+
+  void _moved() {
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SlotData) child.parentData = _SlotData();
+  }
+
+  static _SlotData _of(RenderBox child) => child.parentData! as _SlotData;
+
+  Map<String, RenderBox> get _byId => {
+    for (var child = firstChild; child != null; child = childAfter(child))
+      _of(child).id!: child,
+  };
+
+  Rect slotOf(String id) => _of(_byId[id]!).slot;
+
+  bool sharesRow(String id) => _of(_byId[id]!).peers > 1;
+
+  /// O bloco mais perto de [point]. Dentro dele, a distância é zero.
+  String? nearest(Offset point, {required Set<String> among}) {
+    String? best;
+    var least = double.infinity;
+    for (final MapEntry(key: id, value: child) in _byId.entries) {
+      if (!among.contains(id)) continue;
+      final Rect(:left, :top, :right, :bottom) = _of(child).slot;
+      final dx = math.max(0, math.max(left - point.dx, point.dx - right));
+      final dy = math.max(0, math.max(top - point.dy, point.dy - bottom));
+      final distance = (dx * dx + dy * dy).toDouble();
+      if (distance < least) (best, least) = (id, distance);
+    }
+    return best;
+  }
+
+  /// A área em que o bloco está: a principal, ao lado da coluna, ou a tela toda.
+  double _areaOf(String id) {
+    final side = sideArea;
+    return side != null && slotOf(id).top < side.bottom
+        ? _mainWidth
+        : size.width;
+  }
+
+  double spanWidth(String id, CntSpan span) =>
+      columnWidth(span.columns, width: _areaOf(id), gap: _plan.gap);
+
+  /// Guarda onde cada bloco está à vista, antes de mudar o arranjo.
+  void hold() {
+    for (final child in _byId.values) {
+      _of(child).from = _visual(child);
+    }
+  }
+
+  Offset _visual(RenderBox child) {
+    final data = _of(child);
+    if (data.id == _held) {
+      if (_float.value case final at?) return at;
+    }
+    final from = data.from;
+    if (from == null || _settle.isCompleted) return data.slot.topLeft;
+    return Offset.lerp(
+      from,
+      data.slot.topLeft,
+      CntMotion.standard.transform(_settle.value),
+    )!;
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth, gap = _plan.gap;
+    final byId = _byId;
+
+    double stack(
+      List<List<PackCell>> rows,
+      double left,
+      double top,
+      double width,
+    ) {
+      var y = top;
+      for (final row in rows) {
+        if (y > top) y += gap;
+        y += _layoutRow(row, byId, Offset(left, y), width);
+      }
+      return y;
+    }
+
+    List<List<PackCell>> pack(Iterable<PackItem> items, double width) =>
+        packRows(
+          items.toList(),
+          width: width,
+          gap: gap,
+          columns: _plan.columns,
+          scale: _plan.scale,
+        );
+
+    var y = 0.0;
+    var rest = _plan.main;
+    sideArea = null;
+    _mainWidth = width;
+    if (_plan.hasSide) {
+      final side = CntPageScaffold.asideFor(width);
+      final beside = _plan.beside ?? _plan.main.length;
+      _mainWidth = width - side - gap;
+      rest = _plan.main.skip(beside).toList();
+      final main = stack(
+        pack(_plan.main.take(beside), _mainWidth),
+        0,
+        0,
+        _mainWidth,
+      );
+      final column = stack(
+        [
+          for (final item in _plan.side)
+            [(id: item.id, columns: CntSpan.full.columns)],
+        ],
+        _mainWidth + gap,
+        0,
+        side,
+      );
+      y = math.max(main, column);
+      sideArea = Rect.fromLTRB(_mainWidth + gap / 2, 0, width, y);
+    }
+    if (rest.isNotEmpty) {
+      y = stack(pack(rest, width), 0, y > 0 ? y + gap : 0, width);
+    }
+    size = constraints.constrain(Size(width, y));
+  }
+
+  /// Devolve a altura da linha. Blocos lado a lado têm a mesma altura.
+  double _layoutRow(
+    List<PackCell> row,
+    Map<String, RenderBox> byId,
+    Offset at,
+    double width,
+  ) {
+    final gap = _plan.gap;
+    var height = 0.0;
+    final widths = [
+      for (final cell in row)
+        row.length == 1
+            ? width
+            : columnWidth(cell.columns, width: width, gap: gap),
+    ];
+    for (final (i, cell) in row.indexed) {
+      final child = byId[cell.id]!
+        ..layout(
+          BoxConstraints.tightFor(width: widths[i]),
+          parentUsesSize: true,
+        );
+      height = math.max(height, child.size.height);
+    }
+    var x = at.dx;
+    for (final (i, cell) in row.indexed) {
+      final child = byId[cell.id]!;
+      if (height - child.size.height > .5) {
+        child.layout(
+          // A folga deixa o filho crescer depois sem estourar a linha.
+          BoxConstraints(
+            minWidth: widths[i],
+            maxWidth: widths[i],
+            minHeight: height,
+            maxHeight: height + precisionErrorTolerance,
+          ),
+          parentUsesSize: true,
+        );
+      }
+      _of(child)
+        ..slot = Rect.fromLTWH(x, at.dy, widths[i], height)
+        ..offset = Offset(x, at.dy)
+        ..peers = row.length;
+      x += widths[i] + gap;
+    }
+    return height;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    RenderBox? top;
+    if (_sizing case final id?) _paintGuides(context.canvas, offset, id);
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_of(child).id == _held) {
+        top = child;
+      } else {
+        context.paintChild(child, offset + _visual(child));
+      }
+    }
+    if (top != null) {
+      final at = offset + _visual(top);
+      _paintDashes(context.canvas, _of(top).slot.shift(offset));
+      final plate = (at & top.size).inflate(CntSpace.x2);
+      CntElevation.floating
+          .shape(_colors, CntRadius.cards)
+          .paint(context.canvas, plate);
+      context.canvas.drawRRect(
+        CntRadius.cards.toRRect(plate),
+        Paint()..color = CntElevation.floating.surface(_colors),
+      );
+      context.paintChild(top, at);
+    }
+    if (_sizing case final id?) {
+      final slot = slotOf(id).shift(offset);
+      _paintDashes(
+        context.canvas,
+        Rect.fromLTWH(
+          slot.left,
+          slot.top,
+          math.min(
+            spanWidth(id, _sizingSpan!),
+            offset.dx + size.width - slot.left,
+          ),
+          slot.height,
+        ),
+      );
+    }
+  }
+
+  /// O mesmo traço do nível do topo, em volta do lugar em que o bloco cai.
+  void _paintDashes(Canvas canvas, Rect rect) {
+    final paint = Paint()
+      ..color = _colors.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = CntStroke.emphasis;
+    final outline = Path()
+      ..addRRect(CntRadius.cards.toRRect(rect.deflate(CntStroke.hairline)));
+    for (final side in outline.computeMetrics()) {
+      for (final (start, end) in dashSpans(side.length, CntArrange.dash)) {
+        canvas.drawPath(side.extractPath(start, end), paint);
+      }
+    }
+  }
+
+  void _paintGuides(Canvas canvas, Offset offset, String id) {
+    final slot = slotOf(id).shift(offset), width = _areaOf(id);
+    final paint = Paint()..color = _colors.primarySoft;
+    final column = columnWidth(1, width: width, gap: _plan.gap);
+    for (var i = 0; i < CntSpan.full.columns; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          offset.dx + i * (column + _plan.gap),
+          slot.top,
+          column,
+          slot.height,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final children = _byId;
+    final held = children.remove(_held);
+    for (final child in [?held, ...children.values]) {
+      final hit = result.addWithPaintOffset(
+        offset: _visual(child),
+        position: position,
+        hitTest: (result, at) => child.hitTest(result, position: at),
+      );
+      if (hit) return true;
+    }
+    return false;
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final Offset(:dx, :dy) = _visual(child);
+    transform.translateByDouble(dx, dy, 0, 1);
+  }
+}

@@ -144,6 +144,28 @@ abstract final class CntSize {
   static const readingMax = 680.0;
 }
 
+/// Medidas do modo Organizar.
+abstract final class CntArrange {
+  /// Altura do conteúdo de um bloco no modo: tela larga e celular.
+  static const preview = 200.0;
+  static const previewPhone = 120.0;
+
+  /// Esmaecimento na base do conteúdo recortado.
+  static const fade = 48.0;
+
+  /// Distância do topo ou da base em que a tela rola sozinha, e a velocidade
+  /// junto da borda, em px por segundo.
+  static const edge = 80.0;
+  static const edgeSpeed = 900.0;
+
+  /// Traço da alça de largura, dentro do alvo de toque.
+  static const gripWidth = 4.0;
+  static const gripLength = 40.0;
+
+  /// Tracejado do marcador de destino, o mesmo do nível do topo.
+  static const dash = [4, 5];
+}
+
 /// Faixa de largura da janela. [min] é a primeira largura da faixa.
 enum CntBreakpoint {
   compact(0),
@@ -263,6 +285,9 @@ class CntMotion {
   /// Esperas. Não são movimento e valem também com o movimento reduzido.
   static const debounce = Duration(milliseconds: 300);
   static const tooltipWait = Duration(milliseconds: 380);
+
+  /// Toque longo que entra no modo Organizar com o bloco erguido.
+  static const hold = Duration(milliseconds: 400);
 
   /// Carga mais rápida que isto não mostra esqueleto. Depois de aparecer, ele
   /// fica ao menos [skeletonHold], para não piscar.

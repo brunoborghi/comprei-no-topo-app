@@ -67,6 +67,10 @@ class CntPageScaffold extends StatefulWidget {
 
   static const asideMin = 320.0, asideMax = 392.0;
 
+  /// Largura da coluna lateral numa área de [width].
+  static double asideFor(double width) =>
+      (width * .29).clamp(asideMin, asideMax);
+
   /// Parte da altura que o rodapé pode tomar do conteúdo.
   static const _footerShare = .4;
 
@@ -282,10 +286,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
       spacing: gap,
       children: children,
     );
-    final sideWidth = (width * .29).clamp(
-      CntPageScaffold.asideMin,
-      CntPageScaffold.asideMax,
-    );
+    final sideWidth = CntPageScaffold.asideFor(width);
     return SliverToBoxAdapter(
       child: column([
         ...layers(lead),

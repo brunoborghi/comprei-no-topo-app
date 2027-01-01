@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:comprei_no_topo_app/core/widgets/shell_overlay_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -27,6 +28,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:comprei_no_topo_app/core/widgets/shell_overlay_scope.dart';
 
 part 'app_shell_sidebar.dart';
 part 'app_shell_header.dart';
@@ -94,24 +97,6 @@ class AppShell extends StatefulWidget {
 
   @override
   State<AppShell> createState() => _AppShellState();
-}
-
-/// Exposes root overlays to embedded web views inside nested branch navigators.
-class ShellOverlayScope extends InheritedWidget {
-  const ShellOverlayScope({
-    super.key,
-    required super.child,
-    required this.covered,
-  });
-  final bool covered;
-  static bool coveredOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<ShellOverlayScope>()
-          ?.covered ??
-      false;
-  @override
-  bool updateShouldNotify(ShellOverlayScope oldWidget) =>
-      covered != oldWidget.covered;
 }
 
 /// O aviso de manutenção, acima da tela. Nada fecha: só o que a API recusar.
