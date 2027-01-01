@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/what_if.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/insight_number.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 
 abstract final class WhatIfCopy {
   static const emptyTitle = 'Sem aportes para comparar';
@@ -11,8 +12,15 @@ abstract final class WhatIfCopy {
   static const portfolio = 'Sua carteira';
   static const chart = 'Carteira e cenário';
   static const method =
-      'O cenário aplica os mesmos aportes de cada mês ao rendimento do índice '
-      'naquele mês. Não desconta imposto nem taxa, e não repete retiradas.';
+      'O cenário aplica os aportes e as retiradas de cada mês ao rendimento do '
+      'índice naquele mês. Não desconta imposto nem taxa, e proventos recebidos '
+      'não contam como retirada.';
+
+  /// O CDI vem com a carteira e não depende do Ibovespa.
+  static const InsightMissing ibovMissing = (
+    title: 'Não foi possível carregar o Ibovespa',
+    note: 'A comparação com o CDI está em dia.',
+  );
 
   static String tab(WhatIfId id) => switch (id) {
     WhatIfId.cdi => 'CDI',
@@ -48,7 +56,7 @@ abstract final class WhatIfCopy {
     final from = CntFormat.month(scenario.months.first.month);
     final until = CntFormat.month(scenario.months.last.month);
     return scenario.partial
-        ? 'Vale de $from a $until, depois do mês sem dado completo.'
+        ? 'Vale de $from a $until, depois de um mês sem comparação.'
         : 'Desde $from, até $until.';
   }
 }

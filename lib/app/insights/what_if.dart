@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/what_if_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/what_if_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/what_if_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
@@ -88,10 +89,17 @@ InsightTabState<WhatIfView> _source(BuildContext context) {
       onRetry: retry,
       retrying: retrying || pending,
     ),
-    WhatIfReady(:final view, :final stale, :final retrying) => InsightTabReady(
-      view,
-      onRetry: stale ? retry : null,
-      retrying: retrying || stale && pending,
-    ),
+    WhatIfReady(
+      :final view,
+      :final stale,
+      :final retrying,
+      :final ibovFailed,
+    ) =>
+      InsightTabReady(
+        view,
+        onRetry: stale ? retry : null,
+        retrying: retrying || stale && pending,
+        missing: ibovFailed ? WhatIfCopy.ibovMissing : null,
+      ),
   };
 }

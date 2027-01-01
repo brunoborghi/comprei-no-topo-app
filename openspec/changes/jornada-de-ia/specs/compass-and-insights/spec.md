@@ -73,7 +73,7 @@ O app MUST derivar os achados da leitura da carteira já carregada, sem requisi�
 - **THEN** a página mostra o estado vazio "Nada fora do lugar", com ação
 
 ### Requirement: Limiares dos achados de peso e meta
-Um achado de peso ou de meta MUST existir só quando a sua condição é atendida: ativo com 25% ou mais da carteira; três maiores com 60% ou mais, em carteira de seis posições ou mais; setor com 40% ou mais; classe com meta maior que zero e desvio de 5 p.p. ou mais. O desvio de 10 p.p. ou mais MUST ter nível de atenção. Um dado ausente MUST NOT ser tratado como zero.
+Um achado de peso ou de meta MUST existir só quando a sua condição é atendida: ativo com 25% ou mais da carteira; três maiores com 60% ou mais, em carteira de seis posições ou mais; setor com 40% ou mais; classe com meta da pessoa maior que zero e desvio de 5 p.p. ou mais. Uma meta sugerida pelo app e ainda não gravada MUST NOT ser tratada como meta da pessoa. O desvio de 10 p.p. ou mais MUST ter nível de atenção. Um dado ausente MUST NOT ser tratado como zero.
 
 #### Scenario: Peso abaixo do limite
 - **GIVEN** o maior ativo com 24,9%
@@ -85,13 +85,19 @@ Um achado de peso ou de meta MUST existir só quando a sua condição é atendid
 - **WHEN** os achados são calculados
 - **THEN** não há achado de meta para essa classe
 
+#### Scenario: Meta sugerida
+- **GIVEN** uma conta que nunca gravou metas
+- **WHEN** os achados são calculados
+- **THEN** não há achado de meta
+- **AND** o painel de compra não mostra meta
+
 #### Scenario: Desvio grande
 - **GIVEN** uma classe 11 p.p. acima da meta
 - **WHEN** os achados são calculados
 - **THEN** o achado de meta tem nível de atenção
 
 ### Requirement: Limiares dos achados de renda, risco e tese
-Um achado de renda, de risco ou de tese MUST existir só quando a sua condição é atendida: um ativo com 40% ou mais dos proventos de 12 meses; par de ativos com correlação de 0,85 ou mais, amostra de 12 meses ou mais e os dois com 5% ou mais; carteira 10% ou mais abaixo do topo; carteira 2 p.p. ou mais abaixo do CDI em 12 meses completos; data-com nos próximos 7 dias; tese "Em dúvida" ou "Quebrada" conferida nos últimos 30 dias.
+Um achado de renda, de risco ou de tese MUST existir só quando a sua condição é atendida: um ativo com 40% ou mais dos proventos de 12 meses; par de ativos com correlação de 0,85 ou mais, amostra de 12 meses ou mais e os dois com 5% ou mais; carteira 10% ou mais abaixo do topo; carteira 2 p.p. ou mais abaixo do CDI nos 12 últimos meses fechados com o índice publicado; data-com nos próximos 7 dias; tese "Em dúvida" ou "Quebrada" conferida nos últimos 30 dias.
 
 #### Scenario: Correlação com amostra curta
 - **GIVEN** um par de ativos com correlação de 0,92 medida em 8 meses
@@ -261,6 +267,16 @@ A aba Carta MUST mostrar a carta da semana corrente, uma por titular por semana,
 - **THEN** nenhum pedido de geração é feito
 - **AND** a página mostra "Nada novo esta semana" e o arquivo
 
+#### Scenario: Carta aberta por link
+- **GIVEN** uma tese cuja situação mudou e a leitura das teses em curso
+- **WHEN** a aba Carta é aberta direto pelo endereço
+- **THEN** a carta só é pedida depois da resposta das teses
+- **AND** o pedido inclui o achado da tese
+
+#### Scenario: Teses indisponíveis
+- **WHEN** a leitura das teses falha
+- **THEN** a carta é pedida com os outros achados
+
 ### Requirement: Carta ligada aos achados
 Cada item da carta MUST apontar para um achado enviado no pedido, e MUST ser exibido com o cartão desse achado, que traz o número calculado e o caminho. Um item que aponta para achado desconhecido MUST ser descartado.
 
@@ -323,6 +339,12 @@ A explicação da IA para uma pergunta MUST ser pedida só por ação da pessoa,
 - **THEN** a resposta calculada continua na tela
 - **AND** o aviso oferece "Tentar de novo"
 
+#### Scenario: Produto com nome próprio
+- **GIVEN** uma posição cujo nome foi escrito pela pessoa
+- **WHEN** a explicação da concentração é pedida
+- **THEN** o nome não é enviado
+- **AND** nenhum ativo menor é enviado como se fosse o maior
+
 ### Requirement: Espelho do histórico de compras
 A aba Espelho MUST mostrar leituras do histórico de compras em percentuais e contagens, cada uma com o que foi medido e o tamanho da amostra, sem qualificar o comportamento e sem cor de ganho ou perda. Com menos de 12 compras, a aba MUST informar que o histórico é curto e MUST NOT mostrar número. A aba MUST informar quantas compras não puderam ser avaliadas.
 
@@ -330,6 +352,11 @@ A aba Espelho MUST mostrar leituras do histórico de compras em percentuais e co
 - **GIVEN** 40 compras avaliadas, 14 delas no terço superior da faixa de 52 semanas
 - **WHEN** a aba Espelho é exibida
 - **THEN** a leitura mostra 35%, "14 de 40 compras"
+
+#### Scenario: Preços de um ativo indisponíveis
+- **GIVEN** a carteira em dia e a falha dos preços de dois ativos
+- **WHEN** a aba Espelho é exibida
+- **THEN** o aviso informa dois ativos e a leitura em que as compras deles não entraram
 
 #### Scenario: Histórico curto
 - **GIVEN** uma carteira com 7 compras
@@ -345,12 +372,23 @@ O Espelho MUST usar as velas já carregadas na sessão para a mesma revisão da 
 - **THEN** nenhuma requisição de velas é feita
 
 ### Requirement: Cenários com os mesmos aportes
-A aba E se MUST comparar o patrimônio com o que os mesmos aportes mensais teriam rendido no CDI e no Ibovespa, mostrando as duas linhas e a diferença em percentual. Um mês sem o índice MUST interromper o cenário, e a tela MUST informar desde quando ele vale. O app MUST NOT estimar o índice ausente.
+A aba E se MUST comparar o patrimônio com o que os mesmos aportes e retiradas mensais teriam rendido no CDI e no Ibovespa, mostrando as duas linhas e a diferença em percentual. Um mês sem o índice MUST interromper o cenário, e a tela MUST informar desde quando ele vale. O app MUST NOT estimar o índice ausente.
+
+#### Scenario: Retirada no meio da história
+- **GIVEN** uma carteira que rendeu o mesmo que o CDI e teve uma retirada
+- **WHEN** o cenário do CDI é exibido
+- **THEN** a retirada sai também do cenário, e a diferença é zero
 
 #### Scenario: Cenário completo
 - **GIVEN** três anos de aportes e o CDI de todos os meses
 - **WHEN** o cenário do CDI é exibido
 - **THEN** aparecem a linha da carteira, a do CDI e a diferença em percentual
+
+#### Scenario: Ibovespa indisponível
+- **GIVEN** a carteira em dia e a leitura do Ibovespa com falha
+- **WHEN** a aba E se é exibida
+- **THEN** o cenário do CDI continua na tela
+- **AND** o aviso cita o Ibovespa e oferece "Tentar de novo"
 
 #### Scenario: Índice faltando no meio
 - **GIVEN** o Ibovespa ausente em um mês de 2025

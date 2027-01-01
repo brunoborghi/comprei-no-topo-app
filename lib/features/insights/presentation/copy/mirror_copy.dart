@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/mirror_reading.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/insight_number.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/mirror_view.dart';
 
 /// Os textos do Espelho. Descrevem e não qualificam o comportamento.
@@ -25,6 +26,16 @@ abstract final class MirrorCopy {
               'entraram';
     return '$left em "${title(MirrorReadingId.nearHigh)}".';
   }
+
+  /// Os preços de [assets] ativos não vieram.
+  static InsightMissing pricesMissing(int assets) => (
+    title:
+        'Não foi possível carregar os preços de '
+        '${CntFormat.plural(assets, 'ativo', 'ativos')}',
+    note:
+        'As compras ${assets == 1 ? 'dele' : 'deles'} não entraram em '
+        '"${title(MirrorReadingId.nearHigh)}".',
+  );
 
   static String title(MirrorReadingId id) => switch (id) {
     MirrorReadingId.nearHigh => 'Compras perto da máxima',

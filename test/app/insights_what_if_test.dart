@@ -41,6 +41,7 @@ PortfolioSnapshot _snapshot({
   double flow = 1000,
   double? cdi = 10,
   double march = 1331,
+  double marchFlow = 0,
 }) => PortfolioSnapshot(
   revision: revision,
   returnReport: ReturnReport(
@@ -53,7 +54,7 @@ PortfolioSnapshot _snapshot({
         for (final (month, balance, added) in [
           ('2026-01', 1000.0, flow),
           ('2026-02', 1150.0, flow / 10),
-          ('2026-03', march, 0.0),
+          ('2026-03', march, marchFlow),
         ])
           ReturnPoint(
             input: ReturnInput(
@@ -179,8 +180,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('+0,8%'), findsOneWidget);
+    final notice = find.text(
+      'Não foi possível carregar o Ibovespa. A comparação com o CDI está em '
+      'dia.',
+    );
+    expect(notice, findsOneWidget);
     await tester.tap(find.text('Tentar de novo'));
     await tester.pump();
+    // O aviso não muda de texto durante a nova tentativa.
+    expect(notice, findsOneWidget);
     expect(asked, hasLength(2));
     verifyNever(() => refresh.retry(any()));
     await answer(tester, {'2026-02': 10, '2026-03': 10});
@@ -218,6 +226,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Ibovespa'), findsNothing);
+    expect(find.text('+10%'), findsOneWidget);
+  });
+
+  testWidgets('a retirada do relatório sai também do cenário', (tester) async {
+    await show(tester, snapshot: _snapshot(march: 726, marchFlow: -660));
+    // 726 contra 1.200 × 1,1 - 660.
     expect(find.text('+10%'), findsOneWidget);
   });
 
@@ -290,7 +304,7 @@ void main() {
     );
     expect(
       WhatIfCopy.since(scenario),
-      'Vale de jul/2025 a ago/2025, depois do mês sem dado completo.',
+      'Vale de jul/2025 a ago/2025, depois de um mês sem comparação.',
     );
   });
 

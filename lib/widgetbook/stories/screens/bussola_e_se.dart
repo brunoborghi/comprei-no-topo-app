@@ -1,15 +1,20 @@
 import 'package:comprei_no_topo_app/features/insights/domain/services/what_if_service.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/what_if_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/what_if_view.dart';
 import 'package:comprei_no_topo_app/widgetbook/insights_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Três anos de aportes. Os cenários saem do mesmo cálculo do app. O Ibovespa não tem o mês em andamento.
+/// Três anos de aportes, com uma retirada. Os cenários saem do mesmo cálculo do app. O Ibovespa não tem o mês em andamento.
 WhatIfView _view({String? missing, bool ibov = true}) {
   const keys = 36;
   String key(int i) => '${2024 + i ~/ 12}-${'${i % 12 + 1}'.padLeft(2, '0')}';
-  double added(int i) => i % 6 == 4 ? 0 : 1500.0 + i * 20;
+  double added(int i) => i == 20
+      ? -6000
+      : i % 6 == 4
+      ? 0
+      : 1500.0 + i * 20;
   var wealth = 0.0;
   return WhatIfView(
     WhatIfService.scenarios(
@@ -21,9 +26,10 @@ WhatIfView _view({String? missing, bool ibov = true}) {
             date: null,
             wealth: wealth = wealth * (1 + (i % 5 - 1.6) / 100) + added(i),
             invested: null,
-            contribution: added(i),
+            contribution: null,
           ),
       ],
+      flows: {for (var i = 0; i < keys; i++) key(i): added(i)},
       cdi: {
         for (var i = 0; i < keys; i++)
           if (key(i) != missing) key(i): .85 + i * .01,
@@ -70,6 +76,7 @@ Widget _cdiOnly(BuildContext _) => CatalogCompassPage(
   key: const ValueKey('bussolaESeScreens_cdiOnly'),
   InsightTab.eSe,
   whatIf: _noIndex,
+  missing: WhatIfCopy.ibovMissing,
   read: CatalogCompassRead.stale,
 );
 Widget _loading(BuildContext _) => const CatalogCompassPage(

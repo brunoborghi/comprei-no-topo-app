@@ -25,6 +25,7 @@ Object insightFields(PortfolioView view) => (
   view.snapshot.returnReport,
   view.snapshot.dividendsSummary,
   view.snapshot.fromPeakPct,
+  view.snapshot.hasOwnTargets,
   view.summary?.allocations,
   view.summary?.top3ConcentrationPct,
 );
@@ -62,7 +63,11 @@ InsightInput? insightReading(
         ),
     ],
     classes: [
-      for (final item in summary.allocations)
+      // Sem meta gravada, as sugeridas não valem como meta.
+      for (final item
+          in snapshot.hasOwnTargets
+              ? summary.allocations
+              : const <ClassAllocationEntry>[])
         (
           assetClass: item.assetClass,
           actualPct: item.actualPct,
@@ -125,7 +130,7 @@ List<InsightShare> _shares(DividendsConsolidatedSummaryEntity? dividends) {
   ];
 }
 
-/// Os 12 últimos meses fechados, com o retorno de cada um: os mesmos números da
+/// Os 12 últimos meses fechados com o CDI publicado, com o retorno de cada um: os mesmos números da
 /// pergunta sobre os índices. `monthlyProfitability` traz o acumulado.
 List<InsightMonth> _months(PortfolioSnapshot snapshot, DateTime today) {
   final report = snapshot.returnReport;
@@ -153,6 +158,10 @@ List<InsightMonth> _months(PortfolioSnapshot snapshot, DateTime today) {
               rate.isFinite)
         (month: item.month, portfolioPct: rate, cdiPct: cdi[item.month]),
   ]..sort((a, b) => a.month.compareTo(b.month));
+  // O CDI do último mês chega depois. Até lá, vale a janela que já fechou.
+  while (months.isNotEmpty && months.last.cdiPct == null) {
+    months.removeLast();
+  }
   return months.length <= _year
       ? months
       : months.sublist(months.length - _year);

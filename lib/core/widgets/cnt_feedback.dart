@@ -84,7 +84,11 @@ class CntNotice extends StatelessWidget {
             spacing: CntSpace.x0_5,
             children: [
               if (title != null) Text(title!, style: t.bodyStrong),
-              Text(message, style: t.body),
+              // Com a fonte ampliada, a frase para na largura de leitura.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: CntSize.readingMax),
+                child: Text(message, style: t.body),
+              ),
             ],
           ),
         ),
