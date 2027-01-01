@@ -180,8 +180,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('+0,8%'), findsOneWidget);
+    final notice = find.text(
+      'Não foi possível carregar o Ibovespa. A comparação com o CDI está em '
+      'dia.',
+    );
+    expect(notice, findsOneWidget);
     await tester.tap(find.text('Tentar de novo'));
     await tester.pump();
+    // O aviso não muda de texto durante a nova tentativa.
+    expect(notice, findsOneWidget);
     expect(asked, hasLength(2));
     verifyNever(() => refresh.retry(any()));
     await answer(tester, {'2026-02': 10, '2026-03': 10});

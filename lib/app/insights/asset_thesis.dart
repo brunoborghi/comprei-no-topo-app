@@ -74,6 +74,7 @@ class _ThesisHostState extends State<_ThesisHost> {
     save: ScreenFactory.saveThesis(),
     delete: ScreenFactory.deleteThesis(),
     check: ScreenFactory.checkThesis(),
+    drafts: ScreenFactory.thesisDrafts(),
   );
   bool _opened = false;
 
@@ -116,6 +117,8 @@ class _ThesisHostState extends State<_ThesisHost> {
       onCheck: () => unawaited(_cubit.checkAgain()),
       onRetry: _open,
       onCancel: _cubit.dismiss,
+      onType: _cubit.type,
+      draft: _cubit.draft,
     ),
   );
 }

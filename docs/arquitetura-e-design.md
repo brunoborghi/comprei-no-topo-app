@@ -279,6 +279,42 @@ Do Firestore, a Travessia lê os degraus próprios da renda e os meses fechados,
 
 Sem a história inteira não há marco: a página mostra "Histórico parcial". A imagem de compartilhar não tem reais, quantidades nem tickers, e é entregue pelo contrato `TransferFiles`, ligado em [`lib/app/journey.dart`](../lib/app/journey.dart). Nenhuma funcionalidade importa `journey`. Ver os [testes](../test/features/journey).
 
+## Bússola
+
+A rota `/bussola` tem cinco abas: Achados, Carta, Perguntas, Espelho e E se. A tese, o último balanço e o painel "Antes de comprar" são da mesma funcionalidade, mas aparecem no Raio-X e no registro de compra. O princípio é um só: o cálculo acha, a IA narra. Com a IA desligada ou no teto do dia, tudo o que é cálculo continua.
+
+| Pedido | Onde alterar |
+| --- | --- |
+| Mudar ou criar um achado | [`InsightEngine`](../lib/features/insights/domain/services/insight_engine.dart), função pura. O `id` é `tipo:assunto:período`, estável entre leituras. Os nomes de `InsightKind` não mudam, porque a API os conhece. |
+| Mudar a origem de um dado dos achados | [`insightReading`](../lib/features/insights/presentation/models/insight_reading.dart) traduz a leitura da carteira para `InsightInput`. O retorno do mês vem de `managementReturns.primary` em toda a Bússola. |
+| Mudar um texto calculado | `presentation/copy`, um arquivo por aba, nas duas vozes e com os mesmos números. |
+| Mudar uma pergunta | [`PortfolioQuestions`](../lib/features/insights/domain/services/portfolio_questions.dart). Os fatos que a explicação pode levar estão em [`question_facts.dart`](../lib/features/insights/domain/services/question_facts.dart). |
+| Mudar uma leitura do Espelho | [`BehaviorMirror`](../lib/features/insights/domain/services/behavior_mirror.dart). Descreve e não qualifica. |
+| Mudar um cenário | [`WhatIfService`](../lib/features/insights/domain/services/what_if_service.dart). Mês sem índice interrompe o cenário, e nada é estimado. |
+| Mudar uma linha do painel de compra | [`PurchasePreviewService`](../lib/features/insights/domain/services/purchase_preview_service.dart). Linha sem dado não aparece. |
+| Mudar o que pode ir à IA | [`buildInsightDigest`](../lib/features/insights/domain/services/insight_digest_builder.dart) na carta e `questionFactsPayload` na explicação. Os nomes passam por [`isMarketCode`](../lib/features/insights/domain/services/market_code.dart). |
+| Mudar a conferência do texto da IA | [`ai_text_check.dart`](../lib/features/insights/domain/services/ai_text_check.dart). O texto reprovado é descartado, sem segunda tentativa. |
+| Ligar os dados de uma aba | `InsightSources` em [`insight_tabs.dart`](../lib/features/insights/presentation/models/insight_tabs.dart), com uma fonte por aba em [`lib/app/insights`](../lib/app/insights). |
+| Abrir uma aba por link | `InsightTab.path`, por exemplo `/bussola?tab=carta`. Sem aba, ou com uma desconhecida, abre Achados. |
+| Mudar o achado em outra tela | [`findings.dart`](../lib/app/insights/findings.dart), em `lib/app/insights`, e as peças que `lib/app` fornece à Visão geral, a Proventos, a Risco e metas e ao Raio-X. |
+
+`insights` não importa `journey` nem a apresentação de outra funcionalidade, e nenhuma funcionalidade importa `insights`. As ligações ficam em `lib/app`.
+
+O que é lido da rede, e por quem:
+
+- **Achados.** [`FindingsCubit`](../lib/features/insights/presentation/bloc/findings_cubit.dart), um só para o app, fornecido por `AppFindingsScope` em `lib/app/app.dart`. Lê uma vez por sessão os achados já vistos e as teses. Os achados em si não fazem requisição. O de setor usa a exposição que Risco e metas já leu, e não existe antes disso.
+- **Vacância.** Só com a aba Achados à vista, uma vez por sessão e revisão, até 40 fundos, três por vez.
+- **Carta.** Ao abrir a aba, no máximo um pedido de geração por semana e por titular. Sem nada a dizer, nenhum. O pedido espera a primeira leitura das teses, e a falha dela não o impede.
+- **Explicação.** Só quando a pessoa toca em "Explicar". A API guarda o texto por revisão da carteira.
+- **Espelho.** Os preços são os da Travessia, por `LoadJourneyCandles`, com a memória de sessão dela. Depois da Travessia, nenhuma requisição.
+- **E se.** O CDI vem com a carteira. O Ibovespa é lido uma vez, na primeira abertura da aba.
+- **Tese e balanço.** Ao abrir o Raio-X. A API só chama o modelo quando há dado trimestral mais novo. O balanço de um ativo fora da carteira é pedido por botão.
+- **Painel de compra.** Uma leitura da máxima de 52 semanas por ativo escolhido, cancelada na troca. Digitar não faz requisição.
+
+Não há timer nem repetição automática. Sair da tela ou trocar de titular cancela o que está pendente, e a resposta de outra sessão é descartada. A carta, as explicações, as teses e os achados vistos ficam na conta, na API, sem valor em reais. Nada vai para o disco do aparelho. O rascunho da tese fica só em memória, em [`ThesisDrafts`](../lib/features/insights/domain/services/thesis_drafts.dart), e acaba na troca de sessão. O teto de chamadas por titular e por dia é da API, e o app só o informa.
+
+Uma falha parcial diz o que faltou: `InsightTabReady.missing` cita o Ibovespa ou os preços de alguns ativos, e não a carteira inteira. Sem a história completa não há achado: a página mostra "Histórico parcial". Ver os [testes](../test/features/insights).
+
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Uma nova ocorrência monitorada bloqueia a entrega. Corrija a dependência na origem e inclua um teste de regressão.

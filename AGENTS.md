@@ -63,6 +63,7 @@ lib/
     ├── dividends/               # Proventos, Agenda, Extrato (Ledger), Progresso Renda Passiva
     ├── risk_cerrado/            # Diagrama do Cerrado, Volatilidade, Sharpe, Correlação, Rebalanceamento
     ├── market_news/             # Cotações live, TradingView v5 local, Buscador, Notícias, Focus BCB
+    ├── insights/                # Bússola: achados, carta, perguntas, Espelho, E se, tese e painel de compra
     ├── journey/                 # Travessia: marcos da carteira, abas e retrospectiva do ano
     ├── explore_fire_tax/        # Explorar Mercado, Simulador FIRE, Calculadora IR (DARF / Isenções)
     └── ai_import_export/        # Análise IA (Ativo + Briefing), Importador IA (JSON/CSV/XLSX), Exportador
@@ -110,6 +111,7 @@ features/<feature>/
    - **Vocabulário:** o rótulo é o termo de mercado de `CntTerm` (DY, P/L, Volatilidade), se corresponder ao cálculo; o nome leigo fica na ajuda e na busca. Títulos são substantivos curtos. A frase de leitura do gráfico fica no `Semantics` e só aparece na tela com "Mostrar leitura dos gráficos" (`CntReadings`, padrão desligado). O tom descontraído também vem desligado. Cada página abre com uma frase calculada pelos dados dela (`CntLeadLine`, texto em `cnt_leads.dart`), que aparece sempre, e leva a outras telas por até três caminhos (`CntPathList`, texto em `cnt_paths.dart`).
    - **Visões:** a preferência Técnica ou Fundamentos (`LensCubit`, padrão Fundamentos; valores gravados `price` e `business`) muda a ordem dos blocos da Visão geral e do Raio-X e as colunas de Meus ativos, sem esconder dado. A **Tabela** (`BenchCubit`) é a lista densa de Meus ativos, com teclado, a partir de `1200px`.
    - **Travessia:** os marcos (`JourneyEngine`) seguem três regras. Premiam comportamento, nunca resultado nem giro: nenhum marco nasce de rentabilidade nem de número de operações. Lembram, falam pouco e não comemoram dinheiro: sem confete nem modal, e os textos funcionam com os valores ocultos. O humor é tempero: cada texto tem a versão seca, padrão, e a descontraída. A aba fica na URL (`/travessia?tab=`), e o que cada aba mostra chega por `JourneySources`, ligada só em `lib/app/journey.dart`.
+   - **Bússola:** o cálculo acha e a IA narra. Os achados saem do `InsightEngine`, puro e sem requisição, e a IA recebe só códigos de mercado, percentuais, datas e contagens: nunca reais, quantidade, saldo nem nome dado pela pessoa. A exceção é a tese, que ela escreve sabendo que será enviada. Todo texto da IA passa por `ai_text_check`, traz "Gerado por IA" e nunca recomenda compra ou venda. Meta sugerida pelo app não é meta da pessoa (`PortfolioSnapshot.hasOwnTargets`). A aba fica na URL (`/bussola?tab=`), e as fontes chegam por `InsightSources`, ligadas em `lib/app/insights/`.
    - **Valores ocultos:** a máscara cobre só dinheiro e quantidade. Percentuais continuam visíveis, inclusive peso e resultado. A exceção é o percentual do Magic Number, que revelaria a quantidade.
    - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`fl_chart`** (sem animação adicional em gráficos reativos, com `RepaintBoundary`).
 6. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
@@ -121,6 +123,12 @@ features/<feature>/
    - Zero `dynamic` não justificado em `domain/` e `presentation/bloc/`.
    - Zero lógica de negócio ou cálculo financeiro dentro de `Widget.build()`.
    - Toda alteração deve passar por `flutter analyze` (0 erros/warnings) e `flutter test` (100% verde).
+8. **Medição de produto obrigatória (desde 01/01/2027):**
+   - Toda entrega que cria ou muda tela, camada, ação da pessoa ou Bloc traz a medição dela. Toda `proposal.md` tem a seção `## Medição`, com os eventos ou com `Sem medição nova:` e o motivo.
+   - A fonte é `openspec/contracts/analytics-events.json`; o Dart dos eventos é gerado dele. Zero nome de evento, parâmetro ou tela escrito à mão, e `package:firebase_analytics` só em `lib/core/analytics/data/`.
+   - Nunca sai do aparelho: valor em dinheiro, quantidade, preço, peso da posição, rentabilidade, texto digitado, mensagem de erro, URL, e-mail ou nome. Ticker e classe do ativo podem sair.
+   - Só builds de produção medem (`--dart-define=ANALYTICS=on`), e a pessoa desliga em Minha conta.
+   - Regra completa em `.agents/rules/10-product-analytics.md`. O plano e o catálogo inicial estão em `openspec/changes/medicao-de-produto/`; o bloqueio no CI entra na onda 1 dela.
 
 ---
 
@@ -136,6 +144,7 @@ Consulte as regras detalhadas em `.agents/rules/`:
 - `07-performance-and-functional-parity.md` — 6 Leis de Performance 60 FPS (Web + Mobile), tabelas full-width alinhadas à esquerda e matriz funcional completa sem botões mortos.
 - `08-ux-motion-logos-and-deeplinks.md` — `CntPressable` isolado (sem vazamento de clique), `CntHaptics`, formulários editoriais (`CntFieldWell`), logos via `/api/market/logo/:ticker`, favicon, gráficos magnéticos, tempo da vela no candlestick, Heatmap & Comparador full-width, links cruzados `GoRouter` e abertura de notícias (`url_launcher`).
 - `09-universal-search-and-corporate-events.md` — Busca universal B3/EUA/Cripto (`/api/market/catalog`, `/api/market/search`, `/api/market/profile/:ticker`), motor determinístico de proventos + splits/bonificações (`/api/market/events`), ajustes manuais (`corporateEventOverrides`) e importação apenas por transações.
+- `10-product-analytics.md` — Medição de produto com Google Analytics 4: seção "Medição" em toda proposta, catálogo de eventos como contrato, o que nunca é enviado e os verificadores.
 
 Referências prontas em `openspec/antigravity/`:
 - `VISUAL_BLUEPRINT.md` — Anatomia pixel-a-pixel do Shell, Header, Cards, Gráficos e Telas.

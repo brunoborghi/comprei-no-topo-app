@@ -92,6 +92,9 @@ final class WhatIfCubit extends Cubit<WhatIfState> {
                   _retrying ||
                   _index == _IndexRead.failed,
               retrying: _retrying,
+              ibovFailed:
+                  !reading.unavailable &&
+                  (_retrying || _index == _IndexRead.failed),
             )
           : waiting && !_retrying
           ? const WhatIfLoading()

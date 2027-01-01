@@ -169,12 +169,19 @@ class _CompassPageState extends State<CompassPage> {
       onRetry: onRetry,
       retrying: retrying,
     ),
-    InsightTabReady(:final view, :final onRetry, :final retrying) =>
+    InsightTabReady(
+      :final view,
+      :final onRetry,
+      :final retrying,
+      :final missing,
+    ) =>
       insightStack(spacing: context.cntDensity.sectionGap, [
         if (onRetry != null)
           CntLoadFailure(
             subject: subject,
             stale: true,
+            title: missing?.title,
+            staleNote: missing?.note,
             onRetry: onRetry,
             retrying: retrying,
           ),

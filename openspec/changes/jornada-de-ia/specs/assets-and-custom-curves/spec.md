@@ -45,7 +45,13 @@ O painel antes de comprar MUST NOT acrescentar etapa, confirmação nem toque ao
 - **THEN** a compra é gravada com o mesmo número de toques de antes desta mudança
 
 ### Requirement: Tese do ativo
-O Raio-X de um ativo da carteira MUST permitir escrever, editar e apagar uma tese de até 240 caracteres, uma por ativo, guardada na conta e disponível em outro aparelho. O campo MUST informar que a frase é enviada à IA junto com dados públicos do ativo. Uma falha de gravação MUST manter o texto digitado e MUST NOT ser apresentada como sucesso.
+O Raio-X de um ativo da carteira MUST permitir escrever, editar e apagar uma tese de até 240 caracteres, uma por ativo, guardada na conta e disponível em outro aparelho. O campo MUST informar que a frase é enviada à IA junto com dados públicos do ativo. Uma falha de gravação MUST manter o texto digitado e MUST NOT ser apresentada como sucesso. O texto não gravado MUST continuar ao trocar de aba, até ser gravado ou descartado, e MUST NOT sair do aparelho nem aparecer para outro titular.
+
+#### Scenario: Trocar de aba com texto não gravado
+- **GIVEN** uma tese digitada e não gravada
+- **WHEN** a pessoa troca de aba no Raio-X e volta
+- **THEN** o campo continua aberto com o texto digitado
+- **AND** nenhum pedido de gravação foi feito
 
 #### Scenario: Escrever a tese
 - **GIVEN** um ativo da carteira sem tese

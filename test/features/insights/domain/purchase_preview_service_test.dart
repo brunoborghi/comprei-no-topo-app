@@ -119,6 +119,18 @@ void main() {
     expect(result.classTargetPct, isNull);
   });
 
+  test('a meta sugerida não é da pessoa', () {
+    final result = _preview(
+      'HGLG11',
+      AssetClass.fiis,
+      quantity: 1,
+      priceBrl: 100,
+      targets: PortfolioSnapshot.defaultClassTargets,
+    )!;
+    expect(result.classWeightPct, isNotNull);
+    expect(result.classTargetPct, isNull);
+  });
+
   test('preço médio é a média ponderada', () {
     final result = _preview(
       'HGLG11',

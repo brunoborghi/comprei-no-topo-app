@@ -52,7 +52,7 @@ final class FindingsCubit extends Cubit<FindingsState> {
   bool _seenFailed = false;
   final _sent = <String>{};
   List<Thesis>? _theses;
-  bool _readingTheses = false;
+  bool _readingTheses = false, _thesesAnswered = false;
   CntSectorWeights? _sectors;
 
   // A visita à aba.
@@ -147,6 +147,7 @@ final class FindingsCubit extends Cubit<FindingsState> {
     _sent.clear();
     _theses = null;
     _readingTheses = false;
+    _thesesAnswered = false;
     _sectors = null;
     _fresh.clear();
     _order.clear();
@@ -184,10 +185,9 @@ final class FindingsCubit extends Cubit<FindingsState> {
     final result = await load(view.ownerId, signal: account);
     if (isClosed || account.cancelled) return;
     _readingTheses = false;
-    if (result case Success(:final data)) {
-      _theses = data;
-      _publish();
-    }
+    _thesesAnswered = true;
+    if (result case Success(:final data)) _theses = data;
+    _publish();
   }
 
   void _stopFunds() {
@@ -317,6 +317,7 @@ final class FindingsCubit extends Cubit<FindingsState> {
         skippedFunds: _funds == null || _retrying ? {..._failed} : const {},
         retryingFunds: _retrying,
         stale: view.readFailed,
+        thesesPending: reads.theses != null && !_thesesAnswered,
       ),
     );
     // Sem saber o que já foi visto não há selo, mas o que foi exibido conta.

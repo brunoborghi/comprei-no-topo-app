@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/app/insights/findings.dart';
 import 'package:comprei_no_topo_app/app/insights/letter.dart';
 import 'package:comprei_no_topo_app/app/journey_narration.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -8,6 +11,7 @@ import 'package:comprei_no_topo_app/features/insights/domain/entities/ai_budget.
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_digest.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/letter.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/thesis.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
@@ -283,6 +287,48 @@ void main() {
         ['BBBB11', 'AAAA11'],
       );
     });
+
+    for (final fails in [false, true]) {
+      testWidgets(
+        'aberta pelo link, a carta espera as teses${fails ? ', e a falha delas não a impede' : ''}',
+        (tester) async {
+          final gate = Completer<void>();
+          final account =
+              FakeInsightsRepository(
+                  theses: [
+                    Thesis(
+                      ticker: 'AAAA11',
+                      text: 'Paga bem.',
+                      version: 1,
+                      updatedAt: journeyNow,
+                      check: ThesisCheck(
+                        status: ThesisStatus.broken,
+                        checkedAt: journeyNow,
+                      ),
+                    ),
+                  ],
+                )
+                ..hold = gate.future
+                ..failure = fails ? const NetworkFailure() : null;
+          getIt.registerSingleton(LoadTheses(account));
+          addTearDown(() => getIt.unregister<LoadTheses>());
+          api.newLetter = about(['AAAA11']);
+          await open(
+            tester,
+            state: funds({'AAAA11': 100}),
+            link: letterFindings,
+          );
+          expect(count('writeLetter'), 0);
+          gate.complete();
+          await tester.pumpAndSettle();
+          expect(count('writeLetter'), 1);
+          expect(
+            {for (final item in api.sentFindings!) item.kind},
+            {InsightKind.assetWeight, if (!fails) InsightKind.thesisChanged},
+          );
+        },
+      );
+    }
 
     testWidgets('sem achados, sai só com a Travessia', (tester) async {
       api.newLetter = about(const []);

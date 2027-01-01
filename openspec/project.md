@@ -15,6 +15,7 @@ Esta pasta `openspec/` é a do **app** (`comprei-no-topo-app`): Flutter para And
 - `openspec/specs/<capability>/spec.md`: Especificações consolidadas (fonte de verdade atual). Toda regra normativa usa `MUST`, `SHOULD` ou `MAY`, sempre acompanhada de cenários testáveis `#### Scenario:` no formato `GIVEN / WHEN / THEN`.
 - `openspec/changes/<change-id>/`: Mudanças do app. Contém `proposal.md`, `design.md` (opcional), `tasks.md` e `specs/<capability>/spec.md` usando seções `## ADDED Requirements`, `## MODIFIED Requirements` e `## REMOVED Requirements`.
 - `openspec/contracts/`: Contratos legíveis por máquina (`openapi.yaml`, `firestore-contract.json`, `design-tokens.json`).
+- **Medição obrigatória (desde 01/01/2027):** toda `proposal.md` tem a seção `## Medição`, com os eventos, telas e propriedades que a entrega acrescenta ao Google Analytics, ou `Sem medição nova:` e o motivo. Os eventos entram em `openspec/contracts/analytics-events.json` na mesma mudança. Regra em `.agents/rules/10-product-analytics.md`.
 - `openspec/antigravity/`: Constituição (`AGENTS.md`), regras modulares (`.agents/rules/`) e workflows executáveis (`.agents/workflows/`) prontos para o Google Antigravity IDE.
 
 ### Um OpenSpec por repositório
@@ -48,4 +49,6 @@ Esta pasta `openspec/` é a do **app** (`comprei-no-topo-app`): Flutter para And
 | `dados-de-mercado-public-and-dumps` | Onda 2 / 3 | Acessos públicos Gov.BR (BCB SGS, Focus, Tesouro Transparente), Curva ETTJ, Fluxo B3, CVM 10 anos, Central de Dumps `.jsonl.zip` e `/marketSnapshots` no Firestore |
 | `explore-fire-and-tax` | Onda 3 | Screener, FIIs, Comparador 4 ativos, Alertas de Preço, Simulador FIRE e IR/DARF |
 | `ai-and-smart-import-export` | Onda 3 | Orquestração IA resiliente (Resumo, Raio-X, Importador XLSX/CSV/JSON) e Exportação multi-formato |
+| `journey-and-milestones` | Depois da Onda 3 | Travessia: marcos, topos, renda, hábitos e retrospectiva |
+| `compass-and-insights` | Depois da Onda 3 | Bússola: achados, carta da semana, perguntas, Espelho e E se. Tese, balanço e painel de compra ficam em `assets-and-custom-curves`. Em `changes/jornada-de-ia` até o arquivamento |
 | `portfolio-client` | Onda 1 | Carga, lançamento, importação, limpeza e apresentação da carteira servida pela API |
