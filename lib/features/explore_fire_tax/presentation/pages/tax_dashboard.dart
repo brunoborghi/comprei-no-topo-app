@@ -293,23 +293,30 @@ class _Resources extends StatelessWidget {
     'Compensação de perdas': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/bolsa-de-valores-1/compensacoes',
   };
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: CntSpace.x3,
-    children: [
-      if (notice != null) CntNotice(type: CntNoticeType.info, message: notice!),
-      Wrap(
-        spacing: CntSpace.x2,
-        children: [
-          for (final link in links.entries)
-            CntButton.ghost(
-              label: link.key,
-              trailingIcon: CntIcons.openElsewhere,
-              size: CntControlSize.sm,
-              onPressed: () => openExternalArticle(context, link.value),
-            ),
-        ],
-      ),
-    ],
+  Widget build(BuildContext context) => Padding(
+    // Na mesma borda dos cards dos passos.
+    padding: EdgeInsetsDirectional.only(
+      start: CntStepHeading.indentOf(context),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x3,
+      children: [
+        if (notice != null)
+          CntNotice(type: CntNoticeType.info, message: notice!),
+        Wrap(
+          spacing: CntSpace.x2,
+          children: [
+            for (final link in links.entries)
+              CntButton.ghost(
+                label: link.key,
+                trailingIcon: CntIcons.openElsewhere,
+                size: CntControlSize.sm,
+                onPressed: () => openExternalArticle(context, link.value),
+              ),
+          ],
+        ),
+      ],
+    ),
   );
 }
