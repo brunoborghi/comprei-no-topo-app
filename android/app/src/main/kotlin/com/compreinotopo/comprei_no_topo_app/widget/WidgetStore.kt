@@ -32,6 +32,20 @@ internal class WidgetStore(context: Context) {
             ?.let { WidgetTurn(it, Instant.ofEpochMilli(prefs.getLong(UNTIL, 0))) }
         set(value) = prefs.edit().putInt(AHEAD, value?.ahead ?: 0).putLong(UNTIL, value?.until?.toEpochMilli() ?: 0).apply()
 
+    /**
+     * The street mode of the account. Locking erases the snapshot. Only the app unlocks, once
+     * it has read the account: signing out or removing the widget does not.
+     */
+    var locked: Boolean
+        get() = prefs.getBoolean(LOCKED, false)
+        set(value) {
+            synchronized(LOCK) {
+                val before = locked
+                prefs.edit().putBoolean(LOCKED, value).apply()
+                if (value) clear() else if (before) failed = false
+            }
+        }
+
     /** True once an attempt has ended with nothing to show. */
     var failed: Boolean
         get() = prefs.getBoolean(FAILED, false)
@@ -54,7 +68,9 @@ internal class WidgetStore(context: Context) {
         }
     }
 
-    fun save(saved: WidgetSaved) = synchronized(LOCK) {
+    /** Keeps nothing while locked: the answer may be of a question made before. */
+    fun save(saved: WidgetSaved): Unit = synchronized(LOCK) {
+        if (locked) return
         val json = JSONObject()
             .put("uid", saved.uid)
             .put("body", saved.body)
@@ -83,6 +99,7 @@ internal class WidgetStore(context: Context) {
         const val MASKED = "masked"
         const val AHEAD = "ahead"
         const val UNTIL = "until"
+        const val LOCKED = "locked"
         const val FAILED = "failed"
     }
 }

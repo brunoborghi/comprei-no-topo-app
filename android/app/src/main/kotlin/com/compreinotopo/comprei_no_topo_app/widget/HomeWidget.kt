@@ -80,6 +80,8 @@ class HomeWidget : AppWidgetProvider() {
             null
         }
 
+        /** One at a time: the worker must not draw an old snapshot over the locked face. */
+        @Synchronized
         private fun redraw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             if (ids.isEmpty()) return
             val store = WidgetStore(context)
@@ -88,7 +90,9 @@ class HomeWidget : AppWidgetProvider() {
             val saved = store.saved()
             val snapshot = saved?.let(::parse)
             val deck = snapshot?.let { WidgetDeck(it, now) }
-            val face = if (saved != null && snapshot != null) {
+            val face = if (store.locked) {
+                WidgetFace.locked()
+            } else if (saved != null && snapshot != null) {
                 WidgetFace.of(snapshot, saved.confirmedAt, now, store.turn, look.masked)
             } else {
                 WidgetFace.empty(waiting = !store.failed)

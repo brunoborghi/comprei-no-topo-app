@@ -10,8 +10,12 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.compreinotopo.comprei_no_topo_app.MainActivity
 import com.compreinotopo.comprei_no_topo_app.R
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.StandardMethodCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,6 +27,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.nio.ByteBuffer
 import java.time.Duration
 import java.time.Instant
 
@@ -100,5 +105,58 @@ class HomeWidgetTest {
         store.clear()
         HomeWidget.redrawAll(app)
         assertEquals("Comprei no Topo. Sem dado. Abra o app para atualizar.", spoken())
+    }
+
+    private val messenger = FakeMessenger()
+
+    private fun look(vararg more: Pair<String, Boolean>) = messenger.call(
+        MethodCall("look", mapOf("light" to false, "highContrast" to false, "masked" to false) + more),
+    )
+
+    /** Each request replaces the one before, so a new one has another id. */
+    private fun asked() = WorkManager.getInstance(app).getWorkInfosForUniqueWork("home_widget_once").get().map { it.id }
+
+    @Test
+    fun `the mode on in the app locks the image, and any tap opens the app`() {
+        HomeWidgetChannel(app, messenger)
+        look("locked" to true)
+        assertEquals("Comprei no Topo. Modo rua ligado. Toque para abrir.", spoken())
+        assertNull(store.saved())
+        for (place in listOf(R.id.widget_open, R.id.widget_strip)) {
+            tap(place)
+            assertEquals(HomeWidget.OPEN_OVERVIEW, shadowOf(app).nextStartedActivity.action)
+        }
+        // The app has not read the mode yet: what was kept holds.
+        look()
+        messenger.call(MethodCall("clear", null))
+        HomeWidget().onDisabled(app)
+        assertTrue(store.locked)
+    }
+
+    @Test
+    fun `the mode off in the app waits for the data and asks for it`() {
+        HomeWidgetChannel(app, messenger)
+        val before = asked()
+        look("locked" to false)
+        assertTrue(spoken(), spoken().startsWith("Hoje: alta de 1,24%"))
+        assertEquals(before, asked())
+        store.locked = true
+        look("locked" to false)
+        assertFalse(store.locked)
+        assertEquals("Comprei no Topo. Buscando os dados.", spoken())
+        assertNotEquals(before, asked())
+    }
+
+    private class FakeMessenger : BinaryMessenger {
+        private var handler: BinaryMessenger.BinaryMessageHandler? = null
+
+        override fun send(channel: String, message: ByteBuffer?) = Unit
+        override fun send(channel: String, message: ByteBuffer?, callback: BinaryMessenger.BinaryReply?) = Unit
+        override fun setMessageHandler(channel: String, handler: BinaryMessenger.BinaryMessageHandler?) {
+            this.handler = handler
+        }
+
+        fun call(call: MethodCall) =
+            handler!!.onMessage(StandardMethodCodec.INSTANCE.encodeMethodCall(call).apply { flip() }) {}
     }
 }
