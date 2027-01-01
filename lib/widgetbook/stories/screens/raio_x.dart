@@ -36,6 +36,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_insights.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_tese.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,6 +60,8 @@ const raioXScreens = <ScreenStory>[
     ScreenState('Consulta de mercado sem gráfico', _market),
     ScreenState('Ação dos EUA', _abroad),
     ScreenState('Renda fixa', _bond),
+    ScreenState('Fundamentos, com tese e balanço', _businessThesis),
+    ScreenState('Renda fixa, com tese', _bondThesis),
     ScreenState('Previdência em cotas', _plan),
     ScreenState('Valores ocultos', _business, masked: true),
     ScreenState('Valores ocultos, Técnica', _price, masked: true),
@@ -114,6 +118,16 @@ Widget _bond(BuildContext _) => const RaioXPreview(
   kind: RaioXPreviewKind.bond,
 );
 
+Widget _businessThesis(BuildContext _) => const RaioXPreview(
+  key: ValueKey('fundamentos-tese'),
+  insights: raioXInsights,
+);
+Widget _bondThesis(BuildContext _) => const RaioXPreview(
+  key: ValueKey('renda-fixa-tese'),
+  kind: RaioXPreviewKind.bond,
+  insights: raioXInsights,
+);
+
 Widget _plan(BuildContext _) => const RaioXPreview(
   key: ValueKey('previdencia'),
   kind: RaioXPreviewKind.plan,
@@ -160,8 +174,11 @@ class RaioXPreview extends StatefulWidget {
     this.lens = CntLens.business,
     this.offline = false,
     this.estimated = false,
+    this.insights,
   });
 
+  /// A tese e o último balanço. Nulo, os do app, que aqui não têm de onde ler.
+  final AssetInsightBuilders? insights;
   final RaioXPreviewKind kind;
   final RaioXAnswer answer;
 
@@ -211,10 +228,15 @@ class _RaioXPreviewState extends State<RaioXPreview> {
       onAlert: () {},
       onChart: () {},
     );
+    final insights = widget.insights;
     final body = AppPortfolioScope.value(
       value: _portfolio,
-      child: Provider<AssetAnalysisBuilder>.value(
-        value: _analysis,
+      child: MultiProvider(
+        providers: [
+          Provider<AssetAnalysisBuilder>.value(value: _analysis),
+          if (insights != null)
+            Provider<AssetInsightBuilders>.value(value: insights),
+        ],
         child: BlocProvider.value(
           value: _lens,
           child: phone
