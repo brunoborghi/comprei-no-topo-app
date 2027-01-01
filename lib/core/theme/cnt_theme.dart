@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_palette.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+export 'package:comprei_no_topo_app/core/theme/cnt_aurora.dart';
 export 'package:comprei_no_topo_app/core/theme/cnt_focus_ring.dart';
 export 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
 

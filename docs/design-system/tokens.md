@@ -226,6 +226,25 @@ Usados pelo TradingView e pelos pontos da legenda, que hoje divergem entre si.
 | Linha horizontal | `#F8C829` | `#AB8704` |
 | Linha de tendência | `#6EE4FF` | `#2C8396` |
 
+### 4.5 Fundo da entrada (`CntAurora`)
+
+Só a cena da entrada usa. As cores são iguais nos dois temas, porque a cena é a mesma. O céu é interpolado entre os pontos, pela posição do caminhante na linha.
+
+| Posição | Alto | Horizonte |
+|---|---|---|
+| 0 | `#140C2A` | `#53308A` |
+| 0,34 | `#1D0F33` | `#A04474` |
+| 0,56 | `#040406` | `#0F0F1B` |
+| 0,73 | `#0B0B20` | `#2A2F6A` |
+| 1 | `#221851` | `#E07C5C` |
+
+| Token | Valor |
+|---|---|
+| `sunDisc` | `#FFECC8` |
+| `sunGlow` | `#FFD696` a 75%, no centro do clarão do sol |
+| `sunRim` | `#F78C6E` a 40%, a um quarto do raio |
+| `euphoriaGlow` | `#FF76B4` a 28% |
+
 ## 5. Tipografia (`CntTextStyles`)
 
 Famílias: `BricolageGrotesque` (display, variável) e `IBMPlexSans` (texto e dados). `IBMPlexMono` só no atalho de teclado e no eixo do TradingView.
@@ -408,17 +427,18 @@ Opacidades (`CntOpacity`): `disabled` 0,4, `dimmed` 0,35 (barras não escolhidas
 | `indicators` | Tabela 4.4 |
 | `reveal` | `deliberate` com `enter`. Zero com movimento reduzido |
 
-## 13. Publicação (`design-tokens.json` 5.0.0)
+## 13. Publicação (`design-tokens.json` 5.1.0)
 
 Estrutura de primeiro nível:
 
 ```json
 {
-  "version": "5.0.0",
+  "version": "5.1.0",
   "identity": { "name": "Cume", "displayFamily": "Bricolage Grotesque", "textFamily": "IBM Plex Sans", "monoFamily": "IBM Plex Mono", "monoUsagePolicy": "kbd-and-tradingview-axis-only" },
   "palette": { "<rampa>": { "dark": ["12 valores"], "light": ["12 valores"] } },
   "color": { "dark": {}, "light": {}, "darkHighContrast": {}, "lightHighContrast": {} },
   "data": { "assetClass": {}, "benchmark": {}, "sequential": {}, "diverging": {}, "gainLoss": {}, "indicators": {} },
+  "aurora": { "sky": [{ "at": 0, "top": "", "horizon": "" }], "sunDisc": "", "sunGlow": "", "sunRim": "", "euphoriaGlow": "" },
   "typography": { "<papel>": { "family": "", "size": 0, "sizeCompact": 0, "weight": 0, "lineHeight": 0, "letterSpacing": 0, "variations": {} } },
   "space": {}, "radius": {}, "stroke": {}, "size": {}, "breakpoint": {},
   "elevation": {}, "motion": { "duration": {}, "curve": {} }, "opacity": {},
