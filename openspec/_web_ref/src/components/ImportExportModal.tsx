@@ -662,7 +662,7 @@ export function ImportExportModal({
                       Aceita <strong className="text-[var(--cnt-text-primary)]">.xlsx</strong>,{' '}
                       <strong className="text-[var(--cnt-text-primary)]">.xls</strong>,{' '}
                       <strong className="text-[var(--cnt-text-primary)]">.csv</strong> e{' '}
-                      <strong className="text-[var(--cnt-text-primary)]">.json</strong> — extratos da Área do Investidor B3, Investidor10, StatusInvest, Kinvo, corretoras, planilhas pessoais ou backup do Comprei no Topo.
+                      <strong className="text-[var(--cnt-text-primary)]">.json</strong> — extratos da Área do Investidor B3, Investidor10, Kinvo, corretoras, planilhas pessoais ou backup do Comprei no Topo.
                     </p>
                     <div className="mt-4 inline-flex items-center gap-2 px-4 min-h-[40px] rounded-[10px] bg-[var(--cnt-primary)] text-white text-xs font-semibold">
                       <FileSpreadsheet className="w-4 h-4" />
