@@ -138,12 +138,12 @@ final riskCerradoArrangeStories = <CatalogStory>[
         ),
       ),
       (
-        'Inteira, com os indicadores intercalados',
+        'Inteira, com Beta antes da volatilidade',
         _desktop(
           4400,
           CntRiskLayout(
             spans: _alternate(CntSpan.full, CntSpan.full),
-            kpis: const [RiskKpi.beta, RiskKpi.sharpe, RiskKpi.volatility],
+            kpis: const [RiskKpi.sharpe, RiskKpi.beta, RiskKpi.volatility],
           ),
         ),
       ),
