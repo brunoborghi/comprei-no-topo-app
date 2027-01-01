@@ -1,6 +1,6 @@
 # Prova em aparelho: Modo rua (Onda 0)
 
-Estado: **montada, ainda não executada em aparelho.** As respostas de Q-01 a Q-04 ficam em branco até o responsável rodar o roteiro abaixo.
+Estado: **0.1 a 0.3 executadas pelo responsável em 01/01/2027, num aparelho Android, com o APK de assinatura de produção.** Ficam pendentes o toque em notificação (parte de 0.3), o aparelho sem biometria cadastrada (parte de 0.2) e a passkey (0.4).
 
 Nenhum nome de rede, identificador de ponto de acesso, ticker ou valor entra neste arquivo. O registro que a tela de prova copia já sai sem eles: no lugar do nome e do identificador vai uma marca de seis caracteres, que só serve para comparar duas leituras da mesma sessão.
 
@@ -56,7 +56,41 @@ Abrir `prova-passkey.html` no Chrome do computador e no Chrome do Android. Tocar
 
 | Pergunta | Resposta | Ajuste no `design.md` |
 |---|---|---|
-| Q-01 | Pendente | |
-| Q-02 | Pendente | |
-| Q-03 | Pendente | |
-| Q-04 | Pendente | |
+| Q-01 | Sim. Com a permissão "durante o uso" e a localização ligada, nome e identificador chegam em 2 a 5 ms. A leitura na entrada a frio saiu 54 ms depois do início do processo. | Ver "O que o registro mostra" |
+| Q-02 | Sim. A tela do sistema não ofereceu senha, PIN nem padrão. Confirmação em 1,3 s. | Ver "Biometria" |
+| Q-03 | Parcial. Com `FlutterFragmentActivity`, o login do Google e o widget funcionaram. O toque em notificação não foi testado. | Nenhum até aqui |
+| Q-04 | Pendente. A página não tem onde ser servida no domínio de produção. | |
+
+## O que o registro mostra
+
+### Rede
+
+| Situação | Nome | Identificador | Leitura |
+|---|---|---|---|
+| Permissão negada (entrada a frio) | nulo | `02:00:00:00:00:00` | 1 ms |
+| Permissão concedida, localização ligada, Wi-Fi | presente | presente | 2 a 5 ms |
+| Permissão concedida, localização desligada | nulo | `02:00:00:00:00:00` | 3 ms |
+| Dados móveis, Wi-Fi desligado | nulo | nulo | 2 a 3 ms |
+
+- A mesma rede lida duas vezes, com sete minutos e uma troca de rede no meio, deu as mesmas marcas de nome e de identificador.
+- As duas faixas do roteador do responsável têm nomes diferentes e identificadores diferentes. Para o app são duas redes.
+
+Ajustes pedidos:
+
+1. **Duas faixas, duas redes.** O caso de D3 "nome certo com ponto novo" (`newPoint`) não apareceu nesta prova, porque as faixas não dividem o nome. Quem tem as faixas com nomes separados marca as duas, e isso gasta 2 das 10 redes de T-02. O texto da aba Segurança deve dizer isso.
+2. **Distinguir os motivos pela leitura.** `02:00:00:00:00:00` com nome nulo é permissão negada ou localização desligada; o estado da permissão e do serviço de localização separa os dois. Nome e identificador nulos, com tudo concedido, é "sem Wi-Fi". D1 já tem `noPermission` e `locationOff`; o caso sem Wi-Fi cai em `street`.
+3. **Tempo.** A leitura não atrasa a entrada: cabe antes de o portão sair de `unknown`, sem tela de espera própria.
+4. **Aspas no nome.** Não confirmado nesta prova: no Android o nome costuma vir entre aspas. `NetworkFingerprint` deve tirar as aspas antes do hash, com teste (tarefa 1.4).
+
+### Biometria
+
+- O aparelho tem biometria das duas classes cadastradas (`weak` e `strong`).
+- `biometricOnly: true` confirmou em 1,3 s e não ofereceu senha, PIN nem padrão.
+- Depois de cinco erros o sistema bloqueou a biometria. O que o app recebeu foi `userCanceled`, do cancelamento feito pelo responsável, e não um código de bloqueio.
+- Com senha permitida (comparação), a confirmação levou 7,4 s.
+
+Ajustes pedidos:
+
+1. **Classe da biometria.** Não confirmado se o pedido aceita a classe `weak` (em muitos aparelhos, o rosto). A chave do Keystore da tarefa 3.2 só aceita a classe `strong`. Decidir se o modo rua exige `strong` desde a Onda 1.
+2. **Bloqueio por erros.** O motivo `biometricsLocked` de D1 não pode depender só do código de erro: nesta prova ele não chegou. A tela de bloqueio precisa tratar `userCanceled` como "tente de novo", e o texto deve servir aos dois casos.
+3. **Sem biometria cadastrada** (`noBiometrics`): não testado.
