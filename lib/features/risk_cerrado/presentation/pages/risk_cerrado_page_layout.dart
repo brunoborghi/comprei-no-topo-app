@@ -154,6 +154,7 @@ extension _Layout on _RiskCerradoViewState {
       builder: (context, box) {
         final area = box.maxWidth - 2 * CntPageScaffold.marginFor(window);
         final grid = RiskGrid.of(
+          window: window,
           area: area,
           scaler: scaler,
           cardPadding: cardPadding,

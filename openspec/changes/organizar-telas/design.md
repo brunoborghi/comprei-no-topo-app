@@ -410,7 +410,7 @@ Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são
 | Notas | `notas` | inteira | não se oculta |
 | Simulações | `simulador` | inteira | não se oculta |
 
-- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas.
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
 - `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. A concentração é o valor principal e não muda de lugar.
 - Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
 - `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.

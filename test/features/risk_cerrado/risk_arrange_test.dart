@@ -205,6 +205,7 @@ void main() {
     test('só a exposição toma a linha em duas colunas', () {
       RiskGrid grid(double area, {double scale = 1, bool paired = true}) =>
           RiskGrid.of(
+            window: area,
             area: area,
             scaler: TextScaler.linear(scale),
             cardPadding: 20,
@@ -222,6 +223,24 @@ void main() {
       expect(span(grid(1124), RiskBlock.samples), CntSpan.half);
       expect(span(grid(1124, paired: false), RiskBlock.exposure), CntSpan.half);
       expect(span(grid(2244), RiskBlock.exposure), CntSpan.third);
+      // O quadro nunca tem menos colunas do que o padrão usa.
+      expect(grid(2244, scale: 2).columns, 2);
+      expect(grid(2244, scale: 2).board, 2);
+      expect(grid(1124).board, 2);
+      expect(grid(1376).board, 12);
+      expect(span(grid(899), RiskBlock.samples), CntSpan.full);
+      // Entre uma coluna e duas, só exposições e desvio formam par.
+      RiskGrid many(double area) => RiskGrid.of(
+        window: area,
+        area: area,
+        scaler: TextScaler.noScaling,
+        cardPadding: 20,
+        classes: 9,
+        paired: true,
+      );
+      expect(span(many(960), RiskBlock.drift), CntSpan.half);
+      expect(span(many(960), RiskBlock.samples), CntSpan.full);
+      expect(many(960).board, 2);
     });
   });
 

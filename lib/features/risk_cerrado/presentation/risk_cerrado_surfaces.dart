@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/layout_rows.dart';
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/arranged_screen.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -90,11 +91,13 @@ class RiskGrid {
     required this.columns,
     required this.correlationMin,
     required this.exposureAlone,
+    this.board,
   });
 
   /// [classes] são as comparadas na correlação. [paired] diz que maiores
   /// exposições e desvio aparecem os dois.
   factory RiskGrid.of({
+    required double window,
     required double area,
     required TextScaler scaler,
     required double cardPadding,
@@ -121,6 +124,11 @@ class RiskGrid {
       columns: columns,
       correlationMin: legible,
       exposureAlone: columns < 3 && paired,
+      board: columns == 3
+          ? 12
+          : fits(_pair, 2)
+          ? math.max(2, layoutColumns(window, scaler.scale(1)))
+          : null,
     );
   }
 
@@ -138,7 +146,18 @@ class RiskGrid {
   /// deixaria um vazio ao lado.
   final bool exposureAlone;
 
-  CntSpan get span => columns == 3 ? CntSpan.third : CntSpan.half;
+  /// As colunas do quadro: nunca menos do que o padrão usa.
+  final int? board;
+
+  CntSpan get span => switch (columns) {
+    3 => CntSpan.third,
+    2 => CntSpan.half,
+    _ => CntSpan.full,
+  };
+
+  /// Maiores exposições e desvio cabem em par antes de a correlação caber ao
+  /// lado das amostras.
+  CntSpan get pair => columns == 3 ? CntSpan.third : CntSpan.half;
 }
 
 const _wide = {CntSpan.half, CntSpan.twoThirds, CntSpan.full};
@@ -148,6 +167,7 @@ const _any = {CntSpan.third, ..._wide};
 CntArrangeSurface riskSurface(RiskGrid grid) => CntArrangeSurface(
   id: _id(RiskTab.risk.name),
   title: _title,
+  grid: CntArrangeGrid(gap: CntSpace.x6, columns: grid.board),
   specs: [
     BlockSpec(
       id: RiskBlock.drawdown,
@@ -170,14 +190,14 @@ CntArrangeSurface riskSurface(RiskGrid grid) => CntArrangeSurface(
     BlockSpec(
       id: RiskBlock.largest,
       title: 'Maiores exposições',
-      span: grid.span,
+      span: grid.pair,
       spans: _any,
       minWidth: _pair,
     ),
     BlockSpec(
       id: RiskBlock.drift,
       title: CntTerm.desvioDaMeta.label,
-      span: grid.span,
+      span: grid.pair,
       spans: _any,
       minWidth: _pair,
     ),
