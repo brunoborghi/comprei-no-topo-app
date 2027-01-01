@@ -90,12 +90,7 @@ class CntTopHeader extends StatelessWidget {
                 ),
               ),
             // Discreto: o título continua sendo o destaque da linha.
-            if (!isMobile && onArrange != null)
-              CntIconButton(
-                icon: LucideIcons.layoutDashboard,
-                tooltip: 'Organizar esta tela',
-                onPressed: onArrange,
-              ),
+            if (!isMobile && onArrange != null) _ArrangeTrigger(onArrange!),
             SizedBox(width: isMobile ? CntSpace.x1 : CntSpace.x4),
             _SearchTrigger(wide: showSearchText, onTap: onOpenCommandSearch),
             if (!isMobile) ...[
@@ -295,6 +290,35 @@ class _CntMobileBottomBarState extends State<CntMobileBottomBar> {
                 ],
               )
             : Row(children: tabs),
+      ),
+    );
+  }
+}
+
+/// O botão "Organizar", com a dica única da primeira vez. Quem já organizou uma
+/// tela não precisa dela.
+class _ArrangeTrigger extends StatelessWidget {
+  const _ArrangeTrigger(this.onArrange);
+  final VoidCallback onArrange;
+
+  @override
+  Widget build(BuildContext context) {
+    final tip = context.arrangeTip && ModalRoute.isCurrentOf(context) != false;
+    final cubit = context.read<ArrangeTipCubit?>();
+    return CntPopover(
+      auto: tip,
+      arrow: true,
+      announce: true,
+      onOpenChanged: (open) => open ? cubit?.seen() : cubit?.dismiss(),
+      content: (context) => Text(
+        'Mude a ordem dos blocos desta tela, ou oculte o que não usa.',
+        style: context.cntText.body,
+      ),
+      builder: (_, node, _, _) => CntIconButton(
+        icon: LucideIcons.layoutDashboard,
+        tooltip: 'Organizar esta tela',
+        focusNode: node,
+        onPressed: onArrange,
       ),
     );
   }
