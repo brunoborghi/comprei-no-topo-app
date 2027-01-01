@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/arranged_screen.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:flutter/widgets.dart';
 
@@ -223,6 +224,8 @@ CntArrangeSurface panoramaSurface(
     title: '${AppDestination.noticias.mobileLabel}, ${section.label}',
     specs: specs,
     defaults: (_, _) => [for (final spec in specs) spec.id],
+    // A calha do par de hoje. Empilhados, vale o respiro das seções.
+    grid: const CntArrangeGrid(gap: CntSpace.x6),
     parts: [panoramaTabs],
   );
 }

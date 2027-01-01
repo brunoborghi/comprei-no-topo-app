@@ -16,8 +16,8 @@ typedef PanoramaPart = ({String id, Widget child});
 
 /// O bloco principal e o de apoio de uma seção, no arranjo da pessoa.
 ///
-/// Lado a lado, o padrão de hoje tem calha e largura mínima próprias, que a
-/// grade de 12 colunas não faz. Por isso quem nunca organizou a seção vê o
+/// Lado a lado, no padrão de hoje o apoio tem uma largura mínima e toma o que
+/// falta do principal, o que a grade não faz. Por isso quem nunca organizou a seção vê o
 /// [PanoramaSplit], e a grade entra no modo Organizar e com arranjo próprio. Os
 /// blocos passam de um para a outra sem perder o estado.
 class PanoramaBlocks extends StatefulWidget {

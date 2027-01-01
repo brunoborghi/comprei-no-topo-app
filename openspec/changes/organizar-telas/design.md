@@ -415,7 +415,7 @@ Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é 
 Perguntas abertas:
 
 1. **A carteira anda com as velas na tela larga.** Ali ela é a coluna ao lado do gráfico e acompanha a altura dele. A grade só tem coluna lateral no alto da página. Recomendação: manter. A alternativa é a grade aceitar uma coluna lateral por linha.
-2. **O par do Panorama muda um pouco ao ser organizado.** O padrão de hoje tem calha de 24 px e apoio de no mínimo 320 px, que a grade geral não faz. Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter e, quando a grade por superfície estiver em `main`, usar a calha de 24 px também no arranjo próprio.
+2. **O par do Panorama muda poucos pixels ao ser organizado.** No padrão de hoje o apoio tem no mínimo 320 px e o principal cede a diferença. A grade reparte 1/3 e 2/3, com a mesma calha de 24 px (`grid.gap`). Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter.
 3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página. Recomendação: manter.
 4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto. Recomendação: manter.
 
