@@ -131,12 +131,8 @@ void main() {
   });
 
   test('Magic Number: 100 cotas a 12% ao ano, e para em 100%', () {
-    PurchasePreview buy(double quantity) => _preview(
-      'HGLG11',
-      AssetClass.fiis,
-      quantity: quantity,
-      priceBrl: 100,
-    )!;
+    PurchasePreview buy(double quantity) =>
+        _preview('HGLG11', AssetClass.fiis, quantity: quantity, priceBrl: 100)!;
     expect(buy(10).magicNumberPct, (before: 8, after: 18));
     expect(buy(91.5).magicNumberPct!.after, 99);
     expect(buy(200).magicNumberPct!.after, 100);
