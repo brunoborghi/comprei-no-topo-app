@@ -383,6 +383,30 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### 1C · Risco: o que a trilha definiu
+
+Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são as larguras permitidas.
+
+| Aba | Bloco | Larguras | Menor largura útil |
+|---|---|---|---|
+| Risco | `queda`, `indicadores` | meia, dois terços, inteira | 438 |
+| Risco | `caminhos` | todas | 320 |
+| Risco | `exposicoes`, `desvio`, `exposicao-real`, `amostras` | todas | 438 |
+| Risco | `correlacao` | todas | a da matriz, pelo número de classes |
+| Metas | `metas` | inteira | não se oculta |
+| Notas | `notas` | inteira | não se oculta |
+| Simulações | `simulador` | inteira | não se oculta |
+
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas.
+- `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. A concentração é o valor principal e não muda de lugar.
+- Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
+- `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.
+
+Perguntas abertas:
+
+1. **Indicadores de assuntos diferentes intercalados.** A faixa perde os títulos de grupo e vira uma só. Manter assim, ou mover cada indicador só dentro do grupo?
+2. **Abas de um bloco só.** O modo abre em Metas, Notas e Simulações, e ali só a ordem das abas muda. Manter, ou não oferecer "Organizar" nelas?
+
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
