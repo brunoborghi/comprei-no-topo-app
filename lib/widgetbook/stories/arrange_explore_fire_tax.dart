@@ -217,6 +217,24 @@ const _tax = <(String, _Spans)>[
   ),
 ];
 
+/// A página de 1440 px, reduzida à largura da história. É só para ver: reduzido, o
+/// realce do ponteiro não tem as medidas da tela. O respiro destes arranjos é
+/// medido em tamanho real em `arrange_respiro_test.dart`.
+StoryStage _stage(double height, Widget page) => StoryStage(
+  size: Size(1440, height),
+  child: IgnorePointer(child: page),
+);
+
+/// Os arranjos das histórias, com a altura em que cada página aparece inteira.
+final exploreFireTaxArrangements = <(String, double, Widget)>[
+  for (final (label, blocks) in _comparison)
+    (label, 1100, CntArrangedExplore('comparador', blocks)),
+  for (final (label, blocks) in _alerts)
+    (label, 1000, CntArrangedExplore('alertas', blocks)),
+  for (final (label, blocks) in _fire) (label, 2400, CntArrangedFire(blocks)),
+  for (final (label, blocks) in _tax) (label, 1000, CntArrangedTax(blocks)),
+];
+
 /// Histórias do modo Organizar desta área: cada bloco em cada largura que
 /// aceita.
 final exploreFireTaxArrangeStories = <CatalogStory>[
@@ -226,22 +244,8 @@ final exploreFireTaxArrangeStories = <CatalogStory>[
     'Comparador e Alertas com os blocos em cada largura permitida.\n'
         'Buscar ativos e Fundos imobiliários só organizam as abas.',
     (_) => [
-      for (final (label, blocks) in _comparison)
-        (
-          label,
-          StoryStage(
-            size: const Size(1440, 1100),
-            child: CntArrangedExplore('comparador', blocks),
-          ),
-        ),
-      for (final (label, blocks) in _alerts)
-        (
-          label,
-          StoryStage(
-            size: const Size(1440, 1000),
-            child: CntArrangedExplore('alertas', blocks),
-          ),
-        ),
+      for (final (label, height, page) in exploreFireTaxArrangements)
+        if (page is CntArrangedExplore) (label, _stage(height, page)),
     ],
   ),
   CatalogStory(
@@ -250,14 +254,8 @@ final exploreFireTaxArrangeStories = <CatalogStory>[
     'Independência financeira com os blocos em cada largura permitida.\n'
         'A resposta e os indicadores ficam sempre no alto.',
     (_) => [
-      for (final (label, blocks) in _fire)
-        (
-          label,
-          StoryStage(
-            size: const Size(1440, 2400),
-            child: CntArrangedFire(blocks),
-          ),
-        ),
+      for (final (label, height, page) in exploreFireTaxArrangements)
+        if (page is CntArrangedFire) (label, _stage(height, page)),
     ],
   ),
   CatalogStory(
@@ -266,14 +264,8 @@ final exploreFireTaxArrangeStories = <CatalogStory>[
     'Imposto de Renda com os blocos em cada largura permitida.\n'
         'Os três passos são uma sequência: ficam juntos e em largura total.',
     (_) => [
-      for (final (label, blocks) in _tax)
-        (
-          label,
-          StoryStage(
-            size: const Size(1440, 1000),
-            child: CntArrangedTax(blocks),
-          ),
-        ),
+      for (final (label, height, page) in exploreFireTaxArrangements)
+        if (page is CntArrangedTax) (label, _stage(height, page)),
     ],
   ),
 ];
