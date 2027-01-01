@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/contracts/reading.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:mocktail/mocktail.dart';
 
 typedef ScreenerResult = Result<Reading<ScreenerPage>>;
 
 /// O buscador da API, com a resposta de cada teste. Guarda o que foi pedido.
-final class ScreenerStub implements MarketIntelligenceRepository {
+base class ScreenerStub implements MarketIntelligenceRepository {
   ScreenerStub(this.answer);
 
   FutureOr<ScreenerResult> Function(ScreenerQuery query) answer;
@@ -29,6 +31,14 @@ final class ScreenerStub implements MarketIntelligenceRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// O buscador não responde a este comparador: vale o que o perfil trouxer.
+void stubScreenerDown(MarketIntelligenceRepository mock) {
+  registerFallbackValue(MarketRead());
+  registerFallbackValue(const ScreenerQuery(market: ScreenerMarket.acoes));
+  when(() => mock.searchScreener(any(), read: any(named: 'read')))
+      .thenAnswer((_) async => const Err(NetworkFailure()));
 }
 
 ScreenerListing screenerRow(

@@ -11,6 +11,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/screener_stub.dart';
+
 class _Quotes extends Mock implements MarketQuotesRepository {}
 
 class _Financials extends Mock implements MarketIntelligenceRepository {}
@@ -21,6 +23,7 @@ void main() {
     () async {
       registerFallbackValue(MarketRead());
       final quotes = _Quotes(), financials = _Financials();
+      stubScreenerDown(financials);
       when(() => quotes.fetchAssetProfile(any(), read: any(named: 'read')))
           .thenAnswer((_) async => const Err(NetworkFailure()));
       const ratios = CvmRatiosEntity(
