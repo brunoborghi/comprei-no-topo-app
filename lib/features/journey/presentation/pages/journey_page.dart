@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
@@ -213,9 +214,12 @@ class _Waiting extends StatelessWidget {
   final Widget? tabs, notice;
 
   @override
-  Widget build(BuildContext context) => CntPageScaffold(
-    tabs: tabs,
-    notice: notice,
-    body: [const JourneyHeader(), child],
+  Widget build(BuildContext context) => CntJourneyScope(
+    ground: true,
+    child: CntPageScaffold(
+      tabs: tabs,
+      notice: notice,
+      body: [const JourneyHeader(), child],
+    ),
   );
 }

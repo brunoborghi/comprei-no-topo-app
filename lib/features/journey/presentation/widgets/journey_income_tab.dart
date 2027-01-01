@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress_ring.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart';
@@ -72,11 +73,10 @@ class _JourneyIncomeTabState extends State<JourneyIncomeTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: CntSpace.x3,
                 children: [
-                  CntCardSurface(
+                  CntStage(
                     // A rolagem chega às bordas.
                     padding: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
-                    child: CntIncomeStairs(
+                    builder: (_) => CntIncomeStairs(
                       steps: view.steps,
                       lastCovered: view.lastCovered,
                       climb: view.climb,

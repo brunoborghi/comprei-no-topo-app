@@ -152,6 +152,18 @@ Mesma estrutura, com estas trocas:
 | Fundos suaves | 22% | 16% |
 | Hachura e traço | sempre ligados em gráficos | idem |
 
+### 3.5 Travessia
+
+Só a página Travessia e o cabeçalho sobre ela usam estas cores, por `CntJourneyScope` e `CntStage`. Os campos fora da tabela seguem o tema.
+
+| Esquema | Fundo | Card | Uso |
+|---|---|---|---|
+| `journeyDark` | violeta escuro 2 | violeta escuro 3 | Página no tema escuro |
+| `journeyLight` | violeta claro 4 | branco | Página no tema claro |
+| `stage` | gradiente `stageGround`: violeta claro 12, 10 e 7 | violeta claro 11 | Palco, igual nos dois temas. `primary` é branco |
+
+`CntColors.journey` escolhe o esquema da página e, em alto contraste, devolve o próprio tema. `palette_check_test.dart` confere o contraste dos três esquemas, e o do palco em cada parada do gradiente.
+
 ## 4. Cor dos dados
 
 ### 4.1 Classes de ativo (`CntColors.assetClass`)
@@ -437,6 +449,7 @@ Estrutura de primeiro nível:
   "identity": { "name": "Cume", "displayFamily": "Bricolage Grotesque", "textFamily": "IBM Plex Sans", "monoFamily": "IBM Plex Mono", "monoUsagePolicy": "kbd-and-tradingview-axis-only" },
   "palette": { "<rampa>": { "dark": ["12 valores"], "light": ["12 valores"] } },
   "color": { "dark": {}, "light": {}, "darkHighContrast": {}, "lightHighContrast": {} },
+  "scope": { "journeyDark": {}, "journeyLight": {}, "stage": {}, "stageGround": [] },
   "data": { "assetClass": {}, "benchmark": {}, "sequential": {}, "diverging": {}, "gainLoss": {}, "indicators": {} },
   "aurora": { "sky": [{ "at": 0, "top": "", "horizon": "" }], "sunDisc": "", "sunGlow": "", "sunRim": "", "euphoriaGlow": "" },
   "typography": { "<papel>": { "family": "", "size": 0, "sizeCompact": 0, "weight": 0, "lineHeight": 0, "letterSpacing": 0, "variations": {} } },

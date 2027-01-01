@@ -58,7 +58,7 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | [B. Entrada](#b-entrada) | `CntTextField`, `CntNumberField`, `CntSearchField`, `CntCombobox`, `CntSelectField`, `CntDateField`, `CntDateRange`, `CntSliderField`, `CntCheckbox`, `CntRadio`, `CntSwitch`, `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar`, `CntFileDrop` |
 | [C. Navegação](#c-navegação) | `CntUnderlineTabs`, `CntSegmentedTabs`, `CntPager`, `CntStepHeading`, `CntBreadcrumbs`, `CntPathList`, item da barra lateral, item da barra inferior, barra de comandos |
 | [D. Dados](#d-dados) | `CntLeadLine`, `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntPeriodReturns`, `CntValuationStrip`, `CntPayoutBar`, `CntMagicNumber`, `CntProvenance`, `CntDataGrid`, `CntPurchaseLabel`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
-| [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
+| [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntStage`, `CntJourneyScope`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
 | [F. Retorno](#f-retorno) | `CntNotice`, `CntOfflineNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
 | [G. Camadas](#g-camadas) | painel lateral, `showCntDialog`, folha inferior, `CntTooltip`, `CntPopover`, calendário |
 | [H. Marca](#h-marca) | `CntPin`, `CntEndDot`, `CntPinArt`, `CntPinChart`, `CntBrandMark`, `CntIcon` |
@@ -621,6 +621,16 @@ Ganha `onTap` e `selected`: card clicável com hover (borda `borderStrong`), pre
 | Rodapé | Opcional: faixa com divisor `borderFaint` para "Ver todos" ou o total |
 | Carregando | O cabeçalho aparece e o conteúdo é o esqueleto da forma certa |
 | Substitui | `heading()` em `focus_charts.dart:102`, `_SectionHeading` em `portfolio_issues_page.dart:253`, `_RiskDetails` em `risk_cerrado_page_holdings.dart:52` |
+
+### CntStage e CntJourneyScope — Novo (travessia-imersao)
+
+| | |
+|---|---|
+| `CntStage` | O palco: o bloco principal de uma aba da Travessia, em gradiente violeta nos dois temas. Raio `card`, margem de card |
+| `CntJourneyScope` | Dá à página e ao cabeçalho as cores da Travessia. `ground` pinta o fundo |
+| Regras | Só na Travessia. Um palco por aba. Lista e bloco de apoio são cards comuns |
+| Cores dentro do palco | De `context.cnt`, no contexto recebido por `builder`. `primary` é branco |
+| Alto contraste | O escopo não muda nada, e o palco é um `CntCardSurface` |
 
 ### CntLinkCard — Novo
 
