@@ -187,7 +187,8 @@ final class ScreenLayout extends Equatable {
   final List<String> order;
   final Set<String> hidden;
 
-  /// Só o que difere do padrão.
+  /// As larguras que a pessoa escolheu, mesmo iguais à padrão: a escolhida vale
+  /// exatamente, e a padrão cresce para fechar a linha.
   final Map<String, CntSpan> spans;
 
   /// Ids na coluna lateral. Nulo num arranjo gravado, vale a região padrão.
@@ -264,11 +265,8 @@ final class ScreenLayout extends Equatable {
         : moveAfter(id, peers[to]);
   }
 
-  ScreenLayout withSpan(BlockSpec spec, CntSpan span) => _with(
-    spans: {...spans}
-      ..remove(spec.id)
-      ..addAll({if (span != spec.span) spec.id: span}),
-  );
+  ScreenLayout withSpan(BlockSpec spec, CntSpan span) =>
+      _with(spans: {...spans, spec.id: span});
 
   ScreenLayout toRegion(String id, BlockRegion region) => _with(
     side: region == BlockRegion.side
@@ -358,9 +356,7 @@ ScreenLayout resolveLayout(
     },
     spans: {
       for (final MapEntry(:key, :value) in stored.spans.entries)
-        if (known[key] case final spec?
-            when value != spec.span && spec.allows(value))
-          key: value,
+        if (known[key]?.allows(value) ?? false) key: value,
     },
     side: {
       for (final spec in specs)

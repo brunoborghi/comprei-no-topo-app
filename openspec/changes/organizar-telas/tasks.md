@@ -91,3 +91,4 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 - [ ] 2.8 `openspec validate organizar-telas --strict`, aceite comum e arquivamento.
   Validado. Arquivar só depois de 0.15, 2.3 e 2.6: `openspec archive organizar-telas --yes`.
 - [x] 2.9 Decisões de 01/01/2027: ordem das abas no Mapa anual, "Sair da conta Google" pergunta com rascunho, ações do modo em uma linha no painel estreito.
+- [x] 2.10 Largura escolhida vale exatamente (P5 revista em 01/01/2027; D4).

@@ -101,7 +101,7 @@ No modo Organizar, a pessoa MUST poder mover um bloco, ocultá-lo e escolher a l
 - **THEN** os blocos trocam de posição sem animação
 
 ### Requirement: Larguras por tamanho de janela
-Terço e dois terços MUST valer só a partir de 1200 px; de 768 a 1199 px, terço MUST ser exibido como meia e dois terços como inteira. Abaixo de 768 px todo bloco MUST ocupar a largura toda. Uma linha que soma menos de 12 colunas MUST crescer na proporção até fechar a largura. Um bloco MUST NOT ser exibido mais estreito que a menor largura que declara: o que não cabe MUST descer para a linha seguinte.
+Terço e dois terços MUST valer só a partir de 1200 px; de 768 a 1199 px, terço MUST ser exibido como meia e dois terços como inteira. Abaixo de 768 px todo bloco MUST ocupar a largura toda. Um bloco MUST NOT ser exibido mais estreito que a menor largura que declara: o que não cabe MUST descer para a linha seguinte.
 
 #### Scenario: Tablet
 - **GIVEN** um bloco em "Terço" e outro em "Dois terços", organizados no desktop
@@ -113,10 +113,29 @@ Terço e dois terços MUST valer só a partir de 1200 px; de 768 a 1199 px, ter�
 - **WHEN** a tela é exibida
 - **THEN** cada um ocupa a largura toda, um depois do outro
 
+### Requirement: Largura escolhida vale exatamente
+A largura que a pessoa escolheu MUST valer exatamente, e a sobra da linha MUST ficar vazia até outro bloco caber ali. Numa linha que soma menos de 12 colunas, só os blocos na largura padrão MUST crescer, na proporção, até fechá-la. Escolher a largura igual à padrão MUST ser gravado como escolha e fixar o bloco; só "Restaurar" MUST devolvê-lo ao crescimento automático.
+
 #### Scenario: Linha incompleta
-- **GIVEN** um bloco em "Terço" sozinho na linha
+- **GIVEN** um bloco na largura padrão "Meia" sozinho na linha
 - **WHEN** a tela é exibida
 - **THEN** ele ocupa a largura toda
+
+#### Scenario: Largura escolhida sozinha na linha
+- **GIVEN** uma janela de 1440 px e um bloco para o qual a pessoa escolheu "Dois terços"
+- **WHEN** nenhum outro bloco cabe na mesma linha
+- **THEN** ele ocupa 8 das 12 colunas, e o resto da linha fica vazio
+
+#### Scenario: Linha com largura escolhida e largura padrão
+- **GIVEN** um bloco com "Terço" escolhido ao lado de um na largura padrão "Meia"
+- **WHEN** a tela é exibida a partir de 1200 px
+- **THEN** o primeiro ocupa 4 colunas e o segundo, as outras 8
+
+#### Scenario: Escolha igual à padrão
+- **GIVEN** um bloco na largura padrão "Meia", sozinho na linha e por isso na largura toda
+- **WHEN** a pessoa escolhe "Meia" no menu
+- **THEN** ele passa a ocupar metade da linha
+- **AND** volta à largura toda quando a pessoa restaura o padrão
 
 ### Requirement: Organizar sem arrastar
 Toda ação do modo Organizar feita por arraste MUST ter alternativa com um único toque ou clique, no menu do bloco, e alternativa por teclado. O leitor de tela MUST anunciar a posição e a largura do bloco a cada mudança. Os controles do modo MUST ter alvo de pelo menos 44×44.

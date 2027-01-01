@@ -16,7 +16,7 @@ Regras que atravessam componentes e telas: como a página se organiza, como o pr
 
 Divisões permitidas num `CntEqualHeightRow`: 12, 8 + 4, 7 + 5, 6 + 6, 4 + 4 + 4 e 3 + 3 + 3 + 3. Abaixo de 768 tudo empilha. As divisões 5:7 e 4:7 e a largura "29% entre 302 e 392" que existem hoje migram para 8 + 4 ou 7 + 5.
 
-**Largura escolhida pela pessoa.** No modo Organizar um bloco ocupa terço (4), meia (6), dois terços (8) ou a largura inteira (12), entre as que ele aceita. Terço e dois terços valem a partir de 1200; de 768 a 1199 viram meia e inteira. Abaixo de 768 tudo é inteiro. Uma linha que não fecha 12 cresce na proporção, e um bloco que não cabe na menor largura dele desce. As divisões acima continuam sendo as do padrão.
+**Largura escolhida pela pessoa.** No modo Organizar um bloco ocupa terço (4), meia (6), dois terços (8) ou a largura inteira (12), entre as que ele aceita. Terço e dois terços valem a partir de 1200; de 768 a 1199 viram meia e inteira. Abaixo de 768 tudo é inteiro. A largura escolhida vale exatamente, e a sobra da linha fica vazia. Só os blocos na largura padrão crescem para fechar 12, e um bloco que não cabe na menor largura dele desce. As divisões acima continuam sendo as do padrão.
 
 **Largura total e refluxo.** O conteúdo ocupa a área entre as margens em qualquer largura. O que cresce é o número de colunas, e não a folga:
 

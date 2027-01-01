@@ -29,7 +29,7 @@ Do plano, confirmadas pelo titular em 01/01/2027, uma a uma, em questionário:
 | P2 | Mudanças em rascunho; gravação só no Concluir | Lei P4 da regra 07 e padrão dos painéis pesquisados |
 | P3 | No modo, cada bloco aparece recortado a uma altura curta | Arrastar um bloco de 800 px de altura não é agradável. O conteúdo não é remontado |
 | P4 | A coluna lateral das telas que a têm continua sendo uma região, com ordem própria | Manter o padrão idêntico ao de hoje (29% da área). Dissolver na grade mudaria a largura para 33% |
-| P5 | Linha incompleta cresce na proporção até fechar 12 colunas | `padroes.md` 1.1 só permite 12, 8+4, 7+5, 6+6, 4+4+4 e 3+3+3+3, e faixa não para no meio da linha |
+| P5 | Linha incompleta cresce na proporção até fechar 12 colunas, só com os blocos na largura padrão. Revista em 01/01/2027: a largura escolhida pela pessoa vale exatamente, e a sobra fica vazia | `padroes.md` 1.1 só permite 12, 8+4, 7+5, 6+6, 4+4+4 e 3+3+3+3 no padrão. Esticar a escolha parecia defeito: "Dois terços" continuava na linha inteira |
 | P6 | Aba e indicador só mudam de ordem, não são ocultados. Item de navegação também não | Pedido foi "ordem". Ocultar destino deixaria tela sem caminho |
 | P7 | As colunas escolhidas da Tabela migram das chaves locais para o arranjo da conta | Um só lugar para ordem e escolha |
 | P8 | Visão geral é feita na Onda 0, como piloto | É a única tela que já reordena blocos; prova o "padrão idêntico" antes das trilhas |
@@ -95,7 +95,7 @@ Três papéis não entram em `specs`:
 class ScreenLayout {
   final List<String> order;            // ids, na ordem de leitura
   final Set<String> hidden;
-  final Map<String, CntSpan> spans;    // só o que difere do padrão
+  final Map<String, CntSpan> spans;    // as que a pessoa escolheu, mesmo iguais à padrão
   final Set<String> side;              // ids na coluna lateral
 }
 
@@ -120,11 +120,13 @@ Regras de `resolve`, cada uma com teste:
 1. Colunas disponíveis: 1 no celular; 2 metades no tablet (`third` vira `half`, `twoThirds` vira `full`); 12 a partir de 1200 px.
 2. Com texto acima de 130%, vale a regra do tablet mesmo em 1200 px ou mais. Acima de 150%, uma coluna.
 3. Percorre a ordem somando larguras. Fecha a linha quando o próximo não cabe em 12.
-4. Linha que soma menos de 12 cresce na proporção (P5): 6 vira 12; 4+4 vira 6+6; 4+6 vira 5+7; 8 vira 12.
-5. Se, depois de 4, um bloco fica mais estreito que o `minWidth` dele, o último bloco da linha desce para a seguinte e a regra 4 se repete.
+4. Linha que soma menos de 12 cresce na proporção (P5), só com os blocos na largura padrão: 6 vira 12; 4+4 vira 6+6; 4+6 vira 5+7; 8 vira 12. Um bloco de largura escolhida (presente em `spans`) não cresce: 4 escolhido com 6 padrão vira 4+8, e 8 escolhido sozinho fica 8, com 4 vazias no fim da linha. A sobra conta como vizinho na conta das calhas, e 8 mede o mesmo com e sem um 4 ao lado.
+5. Se, depois de 4, um bloco fica mais estreito que o `minWidth` dele, o último bloco da linha desce para a seguinte e a regra 4 se repete. Sozinho e ainda abaixo do `minWidth`, o bloco ocupa a linha toda, mesmo com largura escolhida.
 6. Blocos da mesma linha têm a mesma altura (requisito "Equal-Height Side-by-Side Card Rows").
 
 **Largura na linha.** Descontadas as calhas, a linha é repartida na proporção das colunas: 8+4 é 2:1, como os `flexes` de `CntEqualHeightRow`. A metade tem a mesma medida da grade de 12, e o padrão da Visão geral não muda.
+
+**Largura escolhida igual à padrão (decisão de 01/01/2027).** Escolher no menu, pela alça ou pelo teclado a largura igual à padrão é gravado como escolha e fixa o bloco. Só "Restaurar" devolve o bloco ao crescimento automático. Os arranjos gravados antes não precisam de migração: tinham só as larguras diferentes da padrão, que passam a valer exatamente, e os demais blocos seguem automáticos.
 
 **Grade da tela (`CntArrangeSurface.grid`).** As regras 1 e 2, a calha `sectionGap` e a coluna lateral do andaime não reproduzem telas que já dividiam as linhas de outro jeito. Nelas, quem nunca organizou veria outra tela. `CntArrangeGrid` diz o que difere; o que fica nulo segue a regra geral, e sem `grid` nada muda:
 
@@ -225,7 +227,7 @@ O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px
 - Conteúdo inerte: não recebe toque nem foco, e o leitor de tela lê só o título e os controles do modo.
 - Recortado à altura `CntArrange.preview` (200 px na tela larga, 120 px no celular), com esmaecimento na base (P3). O conteúdo continua montado com a mesma chave.
 - Alça de arraste à esquerda do título, de 44×44.
-- Selo com a largura atual ("Meia"), só na tela larga.
+- Selo com a largura atual ("Meia"), só na tela larga. No tablet, o selo e a leitura de tela dizem a largura convertida (terço aparece como "Meia"); o menu marca a escolhida.
 - Menu (`CntActionMenu`): Mover para cima, Mover para baixo, Mover para o início, Largura (só as permitidas), Mover para a coluna lateral (quando couber), Ocultar.
 - Alça de largura na borda direita, só na tela larga e só se o bloco permite mais de uma largura.
 - Sem animação em laço (nada de tremor). `padroes.md` 5 ganha a linha do arraste na Onda 2.
@@ -465,7 +467,7 @@ Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são
 | Notas | `notas` | inteira | não se oculta |
 | Simulações | `simulador` | inteira | não se oculta |
 
-- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui também é gravada, desde 01/01/2027, e vale em qualquer janela. Antes ela se perdia: em outra janela voltava o padrão dela.
 - `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. Cada indicador só muda de lugar dentro do próprio grupo, e os grupos não mudam de ordem. Retorno ajustado ao risco tem um indicador só e não entra na faixa. Um arranjo gravado que misture grupos é lido grupo a grupo. A concentração é o valor principal e não muda de lugar.
 - Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
 - `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.

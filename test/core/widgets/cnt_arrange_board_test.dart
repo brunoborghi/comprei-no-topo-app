@@ -348,9 +348,100 @@ void main() {
     await mouse.up();
     await tester.pumpAndSettle();
     expect(host.layout.spans, {'a': CntSpan.half});
-    // Sozinho na linha, ele fecha a largura.
-    expect(tester.getSize(_probe('a')).width, 1440);
+    // Sozinho na linha, ele ocupa o que a pessoa escolheu.
+    expect(tester.getSize(_probe('a')).width, 704);
     await mouse.removePointer();
+  });
+
+  testWidgets('a largura escolhida vale na hora, e o vizinho entra na sobra', (
+    tester,
+  ) async {
+    final host = await _pump(tester);
+    final grip = find.bySemanticsLabel('Largura de Alfa');
+    final mouse = await tester.startGesture(
+      tester.getRect(grip).centerRight - const Offset(3, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveTo(Offset(950, tester.getCenter(grip).dy));
+    await tester.pump();
+    // Ainda arrastando: nada gravado, e o bloco já tem a largura nova.
+    expect(host.layout.spans, isEmpty);
+    final alone = tester.getSize(_probe('a')).width;
+    expect(alone, closeTo((1440 - 32) * 2 / 3, .01));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(host.layout.spans, {'a': CntSpan.twoThirds});
+    expect(find.text('Dois terços'), findsOneWidget);
+    host.change(host.layout.withSpan(_specs[1], CntSpan.third));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(_probe('a')).width, closeTo(alone, .01));
+    expect(
+      tester.getTopLeft(_probe('b')).dy,
+      tester.getTopLeft(_probe('a')).dy,
+    );
+    await mouse.removePointer();
+  });
+
+  testWidgets('a meia padrão cresce sozinha; escolhida, não; restaurada, sim', (
+    tester,
+  ) async {
+    const half = [
+      BlockSpec(id: 'a', title: 'Alfa', span: CntSpan.half, spans: _all),
+      BlockSpec(id: 'b', title: 'Beta'),
+    ];
+    final host = await _pump(tester, specs: half);
+    final standard = host.layout;
+    double width() => tester.getSize(_probe('a')).width;
+    expect(width(), 1440);
+    await tester.tap(find.byTooltip('Opções de Alfa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meia').last);
+    await tester.pumpAndSettle();
+    expect(host.layout.spans, {'a': CntSpan.half});
+    expect(width(), 704);
+    host.change(standard);
+    await tester.pumpAndSettle();
+    expect(width(), 1440);
+
+    // Pela alça, arrastar até a metade também é uma escolha.
+    final grip = find.bySemanticsLabel('Largura de Alfa');
+    final mouse = await tester.startGesture(
+      tester.getRect(grip).centerRight - const Offset(3, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveTo(Offset(730, tester.getCenter(grip).dy));
+    await tester.pump();
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(host.layout.spans, {'a': CntSpan.half});
+    expect(width(), 704);
+    await mouse.removePointer();
+  });
+
+  testWidgets('no tablet o rótulo e a leitura dizem a largura convertida', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      width: 1000,
+      start: ScreenLayout(
+        order: const ['a', 'b', 'c', 'd'],
+        spans: const {'a': CntSpan.third, 'b': CntSpan.twoThirds},
+      ),
+    );
+    expect(tester.getSize(_probe('a')).width, closeTo((1000 - 32) / 2, .01));
+    expect(tester.getSize(_probe('b')).width, 1000);
+    expect(find.text('Meia'), findsOneWidget);
+    expect(find.text('Terço'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('Alfa, posição 1 de 4, largura meia')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Opções de Alfa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Terço'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('menu: largura, ordem e ocultar sem arrastar', (tester) async {
