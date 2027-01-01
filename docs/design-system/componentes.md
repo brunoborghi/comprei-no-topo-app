@@ -685,6 +685,7 @@ Há 80 `Divider` com alturas 22, 26, 29, 30, 32, 36, 40, 41 e 48. Passa a existi
 | Superfície | Fundo `*Soft`, sem borda colorida, raio `panel` |
 | Tipos | `info`, `success`, `warning`, `error`. Ícones: informação, tique em círculo, triângulo, círculo com X |
 | Tamanhos | `md` e `sm` (uma linha, sem título, para dentro de card) |
+| Largura | A da área. O texto só quebra quando a linha acaba |
 | Texto | O que aconteceu e o que fazer. "Não conseguimos atualizar as cotações. Mostrando os valores das 14:02." |
 | Acessibilidade | `error` e `warning` são região viva assertiva. Os demais, educada |
 | Substitui | O aviso de erro da entrada (`auth_login_gate.dart:289`), a dica de desenho (`live_market_page_layout.dart:68`), o erro feito à mão do Imposto de Renda (`tax_report_page.dart:342`) |

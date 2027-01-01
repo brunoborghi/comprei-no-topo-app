@@ -39,11 +39,18 @@ class CntStepHeading extends StatelessWidget {
 
   static const _size = 24.0;
 
+  // O círculo acompanha o texto ampliado, para o número caber.
+  static double _circle(BuildContext context) =>
+      math.max(_size, MediaQuery.textScalerOf(context).scale(_size));
+
+  /// Onde o conteúdo do passo começa, para alinhar o que vem fora dele.
+  static double indentOf(BuildContext context) =>
+      _circle(context) + CntSpace.x3;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    // O círculo acompanha o texto ampliado, para o número caber.
-    final size = math.max(_size, MediaQuery.textScalerOf(context).scale(_size));
+    final size = _circle(context);
     final (fill, edge, ink) = switch (state) {
       CntStepState.pending => (null, c.borderControl, c.textSecondary),
       CntStepState.current => (c.primaryButtonBg, null, c.textOnPrimary),

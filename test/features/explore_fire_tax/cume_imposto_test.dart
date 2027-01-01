@@ -1,5 +1,7 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_waterfall.dart';
@@ -217,6 +219,31 @@ void main() {
       final line = tester.renderObject<RenderParagraph>(
         find.textContaining(start),
       );
+      expect(line.size.height, line.getMaxIntrinsicHeight(double.infinity));
+    }
+  });
+
+  testWidgets('o aviso do fim cabe em uma linha, na borda dos cards', (
+    tester,
+  ) async {
+    for (final width in [390.0, 1440.0, 2560.0]) {
+      await open(tester, width, height: 12000);
+      final text = find.textContaining('Sem emissão de DARF');
+      final notice = tester.getRect(
+        find.ancestor(of: text, matching: find.byType(CntNotice)),
+      );
+      final card = tester.getRect(
+        find
+            .ancestor(
+              of: find.textContaining('O PDF reúne'),
+              matching: find.byType(CntCardSurface),
+            )
+            .first,
+      );
+      expect(notice.left, closeTo(card.left, .5), reason: '$width');
+      expect(notice.right, closeTo(card.right, .5), reason: '$width');
+      if (width < 2560) continue;
+      final line = tester.renderObject<RenderParagraph>(text);
       expect(line.size.height, line.getMaxIntrinsicHeight(double.infinity));
     }
   });
