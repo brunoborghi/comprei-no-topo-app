@@ -4,11 +4,13 @@ part of 'security_raiox_pane.dart';
 class _BusinessView extends StatelessWidget {
   const _BusinessView(
     this._data, {
+    required this.surface,
     required this.statements,
     required this.onDesiredYield,
   });
 
   final _RaioXData _data;
+  final CntArrangeSurface surface;
   final CvmFinancialsBloc Function() statements;
   final ValueChanged<double> onDesiredYield;
 
@@ -23,13 +25,15 @@ class _BusinessView extends StatelessWidget {
         : _data.withFund(fund.data, pending: fund.loading);
     final reported = _isB3Stock(asset);
     final checklist = data.checklist;
-    final analysis = [
-      if (checklist != null) ...[
-        _Checklist(checklist),
+    final analysis = {
+      if (checklist != null) ...{
+        RaioXBlock.checklist: _Checklist(checklist),
         if (context.settings.aiEnabled)
-          context.watch<AssetAnalysisBuilder>()(asset: asset),
-      ],
-    ];
+          RaioXBlock.analysis: context.watch<AssetAnalysisBuilder>()(
+            asset: asset,
+          ),
+      },
+    };
     if (!profile.hasMultiples &&
         !profile.hasValuation &&
         !profile.hasDividends &&
@@ -44,56 +48,57 @@ class _BusinessView extends StatelessWidget {
             'demonstrativos a mostrar.',
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CntSpace.x6,
-      children: [
+    final ownership = reported ? ownershipSlot(asset.ticker) : null;
+    // Uma empresa sem controle a mostrar não tem o bloco.
+    final owned =
+        ownership != null &&
+        context.select<OwnershipBloc?, bool>(
+          (bloc) => bloc?.state.gap != ReadingGap.notApplicable,
+        );
+    Widget blocks(Map<String, Widget> statements) => RaioXBlocks(
+      surface: surface,
+      blocks: {
         if (profile.hasMultiples)
-          CntSectionCard(
+          RaioXBlock.valuation: CntSectionCard(
             embedded: true,
             title: 'Valuation',
             child: data.failed
                 ? const _ProfileFailure('os indicadores')
                 : _Cost(data, reported: reported),
           ),
-        if (isFii) ?fiiInsightSlot(asset.ticker),
+        if (isFii) RaioXBlock.fund: ?fiiInsightSlot(asset.ticker),
         if (profile.hasValuation)
-          CntSectionCard(
+          RaioXBlock.ceiling: CntSectionCard(
             embedded: true,
             title: 'Preço-teto',
             child: data.failed
                 ? const _ProfileFailure('o preço-teto')
                 : _PriceCeiling(data, onDesiredYield: onDesiredYield),
           ),
-        if (profile.hasDividends) _Dividends(data),
-        if (isFii) _MagicNumber(data),
-        if (reported)
-          CvmFinancialsSection(
+        if (profile.hasDividends) RaioXBlock.dividends: _Dividends(data),
+        if (isFii) RaioXBlock.magic: _MagicNumber(data),
+        ...statements,
+        ...analysis,
+        if (owned) RaioXBlock.ownership: ownership,
+      },
+    );
+    return reported
+        ? CvmFinancialsSection(
             ticker: asset.ticker,
             bloc: statements(),
             dividends: data.market == null
                 ? const []
                 : provenDividendYears(data.market!, today: DateTime.now()),
-            beforeDocuments: analysis.isEmpty
-                ? null
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: CntSpace.x6,
-                    children: analysis,
-                  ),
+            builder: blocks,
           )
-        else ...[
-          if (profile.hasMultiples && !isFii && !data.pending)
-            const CntEmptyState(
-              kind: CntEmptyKind.unavailable,
-              size: CntStateSize.inline,
-              title: 'Sem histórico de resultados deste ativo',
-            ),
-          ...analysis,
-        ],
-        if (reported) ?ownershipSlot(asset.ticker),
-      ],
-    );
+        : blocks({
+            if (profile.hasMultiples && !isFii && !data.pending)
+              RaioXBlock.results: const CntEmptyState(
+                kind: CntEmptyKind.unavailable,
+                size: CntStateSize.inline,
+                title: 'Sem histórico de resultados deste ativo',
+              ),
+          });
   }
 }
 

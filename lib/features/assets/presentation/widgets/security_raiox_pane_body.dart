@@ -121,6 +121,14 @@ enum _RaioXTab {
 
   const _RaioXTab(this.label);
   final String label;
+
+  /// O nome dela no arranjo da conta.
+  String get id => switch (this) {
+    price => RaioXTabId.price,
+    business => RaioXTabId.business,
+    income => RaioXTabId.income,
+    movements => RaioXTabId.moves,
+  };
 }
 
 /// A parte da tela que muda com a visão. O cabeçalho e a posição ficam fora: a
@@ -131,9 +139,13 @@ class _RaioXBody extends StatefulWidget {
     required this.createStatements,
     required this.benchmark,
     required this.onDesiredYield,
+    required this.opened,
   });
 
   final _RaioXData data;
+
+  /// Recebe a aba aberta: é ela que o modo Organizar arruma.
+  final ValueNotifier<String?> opened;
   final CvmFinancialsBloc Function() createStatements;
   final LoadBenchmarkHistory? Function() benchmark;
   final ValueChanged<double> onDesiredYield;
@@ -170,6 +182,7 @@ class _RaioXBodyState extends State<_RaioXBody> {
       lens: lens,
       statements: _cvm,
       onDesiredYield: widget.onDesiredYield,
+      opened: widget.opened,
     );
     final fundamentals = context.settings.fundamentalsEnabled;
     final news = profile.hasLiveChart ? securityNewsSlot(asset.ticker) : null;
@@ -190,7 +203,10 @@ class _RaioXBodyState extends State<_RaioXBody> {
                   ? tabs
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [tabs, news],
+                      children: [
+                        tabs,
+                        CntArrangeInert(child: news),
+                      ],
                     ),
             ),
           ),
@@ -207,9 +223,11 @@ class _RaioXTabs extends StatefulWidget {
     required this.lens,
     required this.statements,
     required this.onDesiredYield,
+    required this.opened,
   });
 
   final _RaioXData data;
+  final ValueNotifier<String?> opened;
 
   /// Nula em renda fixa, Tesouro e cripto: uma ordem só.
   final CntLens? lens;
@@ -229,24 +247,36 @@ class _RaioXTabsState extends State<_RaioXTabs> {
     if (old.lens != widget.lens) _picked = null;
   }
 
+  /// As que o ativo tem. A ordem é a do arranjo.
   List<_RaioXTab> _tabs({required bool fundamentals}) => [
-    ...switch (widget.lens) {
-      CntLens.price ||
-      CntLens.business when !fundamentals => const [_RaioXTab.price],
-      CntLens.price => const [_RaioXTab.price, _RaioXTab.business],
-      CntLens.business => const [_RaioXTab.business, _RaioXTab.price],
-      null => const <_RaioXTab>[],
-    },
+    if (widget.lens != null) _RaioXTab.price,
+    if (widget.lens != null && fundamentals) _RaioXTab.business,
     if (widget.data.asset.effectiveDisplayProfile.hasDividends)
       _RaioXTab.income,
     _RaioXTab.movements,
   ];
 
+  void _tell(_RaioXTab tab) {
+    if (widget.opened.value == tab.id) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.opened.value = tab.id;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final data = widget.data;
+    final data = widget.data, lens = widget.lens != null;
     final tabs = _tabs(fundamentals: context.settings.fundamentalsEnabled);
-    final tab = tabs.contains(_picked) ? _picked! : tabs.first;
+    final order = (
+      surface: RaioXSurfaces.tabs(lens: lens),
+      idOf: (_RaioXTab tab) => tab.id,
+    );
+    final first = firstArrangedTab(context, order, tabs);
+    // No modo, arrastar uma aba para o começo não troca a que está aberta.
+    if (context.arranging) _picked ??= first;
+    final tab = tabs.contains(_picked) ? _picked! : first;
+    _tell(tab);
+    final surface = RaioXSurfaces.of(tab.id, lens: lens);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x5,
@@ -265,29 +295,34 @@ class _RaioXTabsState extends State<_RaioXTabs> {
               ),
           ],
           expand: false,
+          order: order,
         ),
         switch (tab) {
-          _RaioXTab.price => _price(context),
+          _RaioXTab.price => _price(context, surface),
           _RaioXTab.business => _BusinessView(
             data,
+            surface: surface,
             statements: widget.statements,
             onDesiredYield: widget.onDesiredYield,
           ),
-          _RaioXTab.income => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x6,
-            children: [
-              _Dividends(data),
-              if (!data.marketOnly) _Movements.income(data),
-            ],
+          _RaioXTab.income => RaioXBlocks(
+            surface: surface,
+            blocks: {
+              RaioXBlock.dividends: _Dividends(data),
+              if (!data.marketOnly)
+                RaioXBlock.received: _Movements.income(data),
+            },
           ),
-          _RaioXTab.movements => _Movements(data),
+          _RaioXTab.movements => RaioXBlocks(
+            surface: surface,
+            blocks: {RaioXBlock.movements: _Movements(data)},
+          ),
         },
       ],
     );
   }
 
-  Widget _price(BuildContext context) {
+  Widget _price(BuildContext context, CntArrangeSurface surface) {
     final data = widget.data;
     if (!data.marketOnly) {
       final owner = context.select<PortfolioFeed, String?>(
@@ -296,21 +331,22 @@ class _RaioXTabsState extends State<_RaioXTabs> {
       unawaited(context.read<BenchmarkMonthsCubit>().show(owner));
     }
     final options = _mayHaveOptions(data.asset)
-        ? optionsSlot(data.asset.ticker)
+        ? optionsSlot(data.asset.ticker, block: true)
         : null;
-    final price = PositionPriceView(
+    final listed =
+        options != null &&
+        !context.select<OptionsBloc?, bool>(
+          (bloc) => bloc?.state.absent ?? false,
+        );
+    return PositionPriceView(
+      surface: surface,
       asset: data.asset,
       report: data.report,
       transactions: data.transactions,
       masked: data.masked,
       rangeShown: data.rangeShown,
       marketOnly: data.marketOnly,
+      options: listed ? options : null,
     );
-    return options == null
-        ? price
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [price, options],
-          );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
@@ -86,6 +87,15 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_hi
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/options_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/ownership_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/raiox_blocks.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -201,8 +211,12 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     }
   }
 
+  /// A aba aberta, dita por [_RaioXTabs].
+  final _tab = ValueNotifier<String?>(null);
+
   @override
   void dispose() {
+    _tab.dispose();
     _bloc.close();
     _indicators.close();
     super.dispose();

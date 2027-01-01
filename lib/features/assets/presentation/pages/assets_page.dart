@@ -57,10 +57,31 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bench_choice.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _AssetsViewMode { byClass, flat }
+
+/// A lista: fica sempre por último e inteira, e no modo Organizar não recebe
+/// toque nem foco.
+class _Tail extends StatelessWidget {
+  const _Tail({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final inert = context.arranging;
+    return ExcludeFocus(
+      excluding: inert,
+      child: SliverIgnorePointer(ignoring: inert, sliver: child),
+    );
+  }
+}
 
 String _assetSubtitle(PortfolioAssetEntity asset) {
   final name = asset.name.trim();
@@ -192,7 +213,24 @@ class _AssetsPageState extends State<AssetsPage> {
     _deepLinkOpened = false;
   }
 
-  void _openRaioX(PortfolioAssetEntity asset) {
+  /// A conta que já recebeu as colunas guardadas neste aparelho.
+  String? _adopted;
+
+  /// Um Raio-X em organização ao lado pergunta antes de sair do lugar.
+  Future<void> _leavingPanel(VoidCallback act) async {
+    final hub = context.read<ArrangeHub?>();
+    if (hub != null && hub.state.active) {
+      if (!await hub.leave() || !mounted) return;
+    }
+    act();
+  }
+
+  void _closePanel() => _leavingPanel(() => setState(() => _panel = null));
+
+  void _openRaioX(PortfolioAssetEntity asset) =>
+      _leavingPanel(() => _showRaioX(asset));
+
+  void _showRaioX(PortfolioAssetEntity asset) {
     final beside =
         AssetsBench.panelFits(context) &&
         (context.read<BenchCubit?>()?.state.enabled ?? false);
@@ -429,6 +467,7 @@ class _AssetsPageState extends State<AssetsPage> {
       _collapsedMatches.clear();
     });
     final bench = BenchToggle.openOf(context);
+    final surface = assetsSurface(bench: bench);
     final listKey = ValueKey((
       _query,
       _classFilter,
@@ -439,7 +478,7 @@ class _AssetsPageState extends State<AssetsPage> {
       _order,
       _descending,
     ));
-    return LayoutBuilder(
+    final page = LayoutBuilder(
       builder: (context, box) {
         // The card keeps its border inside the area.
         final area = box.maxWidth - margin * 2 - CntStroke.hairline * 2;
@@ -572,40 +611,58 @@ class _AssetsPageState extends State<AssetsPage> {
           padding: side.copyWith(top: gap),
           sliver: SliverToBoxAdapter(child: child),
         );
+        Widget fixed(Widget child) => CntArrangeInert(child: child);
         final top = <Widget>[
           CntNoticeSliver(
             padding: side.copyWith(top: gap),
-            child: PortfolioReadNotice(
-              failed: !walletEmpty && readState.unavailable,
+            child: fixed(
+              PortfolioReadNotice(
+                failed: !walletEmpty && readState.unavailable,
+              ),
             ),
           ),
-          if (lead != null) section('lead', lead),
+          if (lead != null) section('lead', fixed(lead)),
           SliverPadding(
             key: const ValueKey('summary'),
             padding: side.copyWith(top: gap),
             sliver: SliverToBoxAdapter(
-              child: bench
-                  ? MarketSnapshotHeader.line(
-                      data: loading ? null : insights,
-                      count: filtered.length,
-                      all: all,
-                      quotedAt: quotedAt,
-                    )
-                  : MarketSnapshotHeader(
-                      data: loading ? null : insights,
-                      classes: classGroups,
-                      count: filtered.length,
-                      all: all,
-                      onOpen: _openRaioX,
-                      quotedAt: quotedAt,
-                      summit: loading ? null : walletSummit(readState),
-                    ),
+              child: fixed(
+                bench
+                    ? MarketSnapshotHeader.line(
+                        data: loading ? null : insights,
+                        count: filtered.length,
+                        all: all,
+                        quotedAt: quotedAt,
+                      )
+                    : MarketSnapshotHeader(
+                        data: loading ? null : insights,
+                        classes: classGroups,
+                        count: filtered.length,
+                        all: all,
+                        onOpen: _openRaioX,
+                        quotedAt: quotedAt,
+                        summit: loading ? null : walletSummit(readState),
+                      ),
+              ),
             ),
           ),
-          if (paths != null) section('paths', CntReadingWidth(child: paths)),
+          if (paths != null)
+            section(
+              'paths',
+              CntArrangeBlocks(
+                surface: surface,
+                blocks: {AssetsBlock.paths: CntReadingWidth(child: paths)},
+              ),
+            ),
         ];
         if (bench) {
           final opened = _panel, owner = readState.ownerId;
+          if (!loading && readState.isAuthenticated && owner != _adopted) {
+            _adopted = owner;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) BenchChoice.adoptDevice(this.context, owner);
+            });
+          }
           final fundamentals = context.settings.fundamentalsEnabled;
           if (fundamentals && !loading && readState.isAuthenticated) {
             unawaited(_indicators.show(owner, readState.lastReadAt));
@@ -633,7 +690,7 @@ class _AssetsPageState extends State<AssetsPage> {
                           .where((asset) => asset.id == opened.id)
                           .firstOrNull ??
                       (opened.ownerId == 'explore' ? opened : null),
-            onClosePanel: () => setState(() => _panel = null),
+            onClosePanel: _closePanel,
           );
           // The table takes what is left of the window. When that is too
           // little, it keeps a useful height and the page scrolls.
@@ -697,42 +754,44 @@ class _AssetsPageState extends State<AssetsPage> {
             if (mobile)
               SliverPadding(
                 padding: side.copyWith(top: CntSpace.x3),
-                sliver: SliverToBoxAdapter(child: toolbar),
+                sliver: SliverToBoxAdapter(child: fixed(toolbar)),
               ),
-            SliverPadding(
-              padding: side.copyWith(
-                top: mobile ? CntSpace.x3 : gap,
-                bottom: gap,
-              ),
-              sliver: DecoratedSliver(
-                decoration: CntCardSurface.decoration(c),
-                sliver: SliverPadding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: CntSpace.x1,
-                    horizontal: CntStroke.hairline,
-                  ),
-                  sliver: mobile
-                      ? list
-                      : SliverMainAxisGroup(
-                          slivers: [
-                            SliverPadding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: CntSpace.x4,
-                                vertical: CntSpace.x3,
-                              ),
-                              sliver: SliverToBoxAdapter(child: toolbar),
-                            ),
-                            // The names stay while the list goes under them.
-                            if (columns != null)
-                              PinnedHeaderSliver(
-                                child: ColoredBox(
-                                  color: c.card,
-                                  child: columns,
+            _Tail(
+              child: SliverPadding(
+                padding: side.copyWith(
+                  top: mobile ? CntSpace.x3 : gap,
+                  bottom: gap,
+                ),
+                sliver: DecoratedSliver(
+                  decoration: CntCardSurface.decoration(c),
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: CntSpace.x1,
+                      horizontal: CntStroke.hairline,
+                    ),
+                    sliver: mobile
+                        ? list
+                        : SliverMainAxisGroup(
+                            slivers: [
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: CntSpace.x4,
+                                  vertical: CntSpace.x3,
                                 ),
+                                sliver: SliverToBoxAdapter(child: toolbar),
                               ),
-                            list,
-                          ],
-                        ),
+                              // The names stay while the list goes under them.
+                              if (columns != null)
+                                PinnedHeaderSliver(
+                                  child: ColoredBox(
+                                    color: c.card,
+                                    child: columns,
+                                  ),
+                                ),
+                              list,
+                            ],
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -740,6 +799,7 @@ class _AssetsPageState extends State<AssetsPage> {
         );
       },
     );
+    return CntArrangeHost(surface: surface, child: page);
   }
 
   Widget _classHeader({
