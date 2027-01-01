@@ -78,7 +78,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Decode Android Release Keystore (if configured)
         env:
@@ -99,7 +99,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release \
+          flutter build apk --release --no-pub \
             --dart-define=API_BASE_URL="${API_BASE_URL}"
 
       - name: Prepare versioned APK artifact

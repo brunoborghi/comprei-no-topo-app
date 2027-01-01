@@ -7,7 +7,7 @@ Protect the investor session across Firebase, the API, local storage and asynchr
 ## Requirements
 
 ### Requirement: Fintech Showcase Login Gate Experience
-The unauthenticated Login Gate SHALL present a responsive layout, split in two columns from `768px` and stacked on mobile, in the sober graphite dark theme or the warm paper light theme. The Google Sign-In button with the official Google mark MUST stay visible in the first viewport, without requiring scroll. The gate MUST NOT show a return figure, ticker, axis value, fake equity performance, or a violet wash outside the identity tokens. The gate MAY show one brand illustration of the "bought at the top" story: an unlabelled price line with the purchase pinned at its peak, carrying no number, and announced to assistive technology as an illustration.
+A entrada sem sessão MUST usar duas colunas a partir de `768px` e empilhar no celular, em tema grafite sóbrio ou papel claro quente. O botão Google Sign-In com a marca oficial MUST ficar visível sem rolagem. A tela MUST NOT mostrar rentabilidade, ticker, valores de eixo, patrimônio fictício ou fundo violeta fora dos tokens. A tela MAY mostrar uma ilustração da marca com linha de preço sem rótulos, compra fixada no pico, nenhum número e anúncio acessível de ilustração.
 
 #### Scenario: Unauthenticated user views Login Gate on mobile or desktop
 - **WHEN** no authenticated session exists

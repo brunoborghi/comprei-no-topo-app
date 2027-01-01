@@ -1,0 +1,61 @@
+name: Android Gradle
+
+# O cache de um PR só serve para aquele PR. Preparar a base compartilhada
+# apenas quando o build Android muda na main, sem assinatura ou publicação.
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ci-android.yml'
+      - 'android/**/*.gradle*'
+      - 'android/gradle.properties'
+      - 'android/gradle/wrapper/gradle-wrapper.properties'
+      - 'tool/ci/central-mirror.init.gradle.kts'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android Widget Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      # O gradlew não é versionado: o Flutter o gera aqui.
+      - name: Prepare Gradle
+        run: flutter build apk --config-only --no-pub
+
+      - name: Unit tests of the Android module
+        working-directory: android
+        run: ./gradlew --parallel --build-cache -I ../tool/ci/central-mirror.init.gradle.kts :app:testDebugUnitTest
+
+      - name: Images as the CI draws them
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-golden-diff
+          path: |
+            build/widget-golden/
+            build/app/reports/tests/
+          if-no-files-found: ignore

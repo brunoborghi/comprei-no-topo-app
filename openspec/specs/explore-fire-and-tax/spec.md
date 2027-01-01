@@ -6,11 +6,15 @@ Agrupa as ferramentas de descoberta e planejamento de longo prazo: Buscador fund
 ## Requirements
 
 ### Requirement: Explorar Ativos (4 Sub-abas)
-The `Explorar Ativos` workspace MUST organize 4 dedicated views, all backed by the authenticated market catalog rather than a synthetic local list:
-1. **Buscador (Screener)**: filtros por classe, P/L máximo, P/VP máximo, DY mínimo, ROE mínimo e busca, com paginação de plataforma.
-2. **FIIs**: tabela/cartões com tipo (Tijolo/Papel/Híbrido/FOF), P/VP, vacância física, cap rate, último rendimento e liquidez diária, a partir dos FIIs do catálogo, também paginados.
-3. **Comparador**: comparação lado a lado de 1 a 4 ativos (persistido em `compareTickers`) por valuation, rentabilidade, eficiência e dividendos. O comparador MUST iniciar vazio até o usuário escolher ativos.
-4. **Alertas de Preço**: regras `below_price`, `above_price`, `below_bazin`, `below_graham` e `pvp_below` persistidas em `/users/{uid}/priceAlerts/{alertId}`, com avaliação em tempo real contra cotações ao vivo.
+Explorar Ativos MUST oferecer Buscador, FIIs, Comparador e Alertas de Preço a partir do catálogo autenticado, sem lista local sintética.
+
+#### Scenario: Conteúdo das quatro visões
+- **GIVEN** o catálogo autenticado
+- **WHEN** a pessoa acessa as quatro visões
+- **THEN** **Buscador (Screener)**: filtros por classe, P/L máximo, P/VP máximo, DY mínimo, ROE mínimo e busca, com paginação de plataforma.
+- **AND** **FIIs**: tabela/cartões com tipo (Tijolo/Papel/Híbrido/FOF), P/VP, vacância física, cap rate, último rendimento e liquidez diária, a partir dos FIIs do catálogo, também paginados.
+- **AND** **Comparador**: comparação lado a lado de 1 a 4 ativos (persistido em `compareTickers`) por valuation, rentabilidade, eficiência e dividendos. O comparador MUST iniciar vazio até o usuário escolher ativos.
+- **AND** **Alertas de Preço**: regras `below_price`, `above_price`, `below_bazin`, `below_graham` e `pvp_below` persistidas em `/users/{uid}/priceAlerts/{alertId}`, com avaliação em tempo real contra cotações ao vivo.
 
 #### Scenario: Disparo de alerta de preço
 - GIVEN an active alert exists for `ITUB4` with `below_price` at `38.00` and the live quote is `36.80`
@@ -64,7 +68,12 @@ The `Simulador FIRE` workspace MUST calculate projected wealth trajectory over t
 - THEN the mobile layout MUST keep key summary feedback visible or easily reachable while adjusting parameters, using design-system segmented controls without Material ripple artifacts.
 
 ### Requirement: Apuração de Imposto de Renda e DARF
-The `Imposto de Renda` workspace MUST aggregate sales by month and asset class (applying the R$ 20.000/month swing-trade exemption for Brazilian stocks, 15% swing-trade / 20% FIIs capital gain rules, and accumulated loss compensation) and produce the annual `Bens e Direitos` summary grouped by asset and average cost. The selected year MUST filter DARF, isenção e Bens e Direitos. The screen MUST expose the calculation premises, paginate long tables and use the available content width. The product MUST present the result as cálculo/simulação com premissas visíveis, not as tax advice.
+The `Imposto de Renda` workspace MUST aggregate sales by month and asset class (applying the R$ 20.000/month swing-trade exemption for Brazilian stocks, 15% swing-trade / 20% FIIs capital gain rules, and accumulated loss compensation) and produce the annual `Bens e Direitos` summary grouped by asset and average cost. The selected year MUST filter DARF, isenção e Bens e Direitos.
+
+#### Scenario: Leitura da simulação
+- **WHEN** a pessoa abre a apuração
+- **THEN** a tela usa a largura disponível e pagina as tabelas longas
+- **AND** identifica o cálculo como simulação com premissas visíveis, sem aconselhamento fiscal
 
 #### Scenario: Isenção de R$ 20 mil em vendas de Ações BR
 - GIVEN total `Ações BR` sales in a month are `<= R$ 20.000,00` with positive realized profit

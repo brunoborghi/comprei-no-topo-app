@@ -19,3 +19,12 @@
 - [ ] Validei a captura compartilhada, as unidades financeiras e os estados de erro.
 - [ ] Registrei custo e pausa de consultas automáticas ou indiquei que não mudaram.
 - [ ] Para UI, anexei evidência de teclado, privacidade, escala de texto, temas e larguras afetadas.
+
+## Evidências para revisão
+
+Seguir [o padrão de entrega](../CONTRIBUTING.md). Omitir dados sensíveis e justificar o que não se aplica.
+
+- Cenário, teste de regressão e resultado por ambiente e revisão
+- Risco, acesso negado e dados que podem chegar aos logs
+- Tempo de CI, custo da operação e reversão
+- Pendências, bloqueios e vínculo da mudança irmã, quando houver

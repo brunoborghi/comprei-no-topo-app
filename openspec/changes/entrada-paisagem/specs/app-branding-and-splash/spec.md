@@ -3,9 +3,12 @@
 ## MODIFIED Requirements
 
 ### Requirement: Entrada com a linguagem Cume
-A tela de entrada e o painel de primeiro acesso MUST usar a fonte de display nos títulos, e o título da entrada MUST usar um papel de cartaz. A ilustração do alfinete MUST usar as marcas dos gráficos do app e do logotipo: a linha, o alfinete na compra, o topo antigo tracejado com o rótulo "TOPO" e o vale hachurado até a linha voltar a passar pelo topo. A ilustração MUST NOT ter eixo, código de ativo nem número. O logotipo e a animação de abertura MUST ser os do símbolo Travessia.
+A entrada e o primeiro acesso MUST usar títulos em fonte de display, com papel de cartaz na entrada. A ilustração MUST repetir as marcas dos gráficos e do logotipo, com linha, alfinete na compra, topo antigo tracejado "TOPO" e vale hachurado até superá-lo, sem eixo, código de ativo ou número. Logotipo e animação de abertura MUST usar o símbolo Travessia.
 
-A entrada MUST nomear os cinco momentos da história (Euforia, Topo, Arrependimento, Paciência e Novo topo) e dizer, em cada um, o que o app oferece naquela hora. A partir de `768px` os momentos MUST ficar sob a ilustração, cada um na largura que ocupa nela.
+#### Scenario: Os cinco momentos da entrada
+- **WHEN** a entrada é exibida
+- **THEN** ela nomeia Euforia, Topo, Arrependimento, Paciência e Novo topo e diz o que o app oferece em cada momento
+- **AND** a partir de `768px` os momentos ficam sob a ilustração com as respectivas larguras
 
 #### Scenario: Primeira pintura na Web
 - **WHEN** a página carrega antes do Flutter
