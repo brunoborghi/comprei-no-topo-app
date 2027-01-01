@@ -113,3 +113,53 @@ final class RefusedFailure extends Failure {
 final class FileFailure extends Failure {
   const FileFailure({required super.message, super.code});
 }
+
+/// Por que a API não atendeu um pedido da Bússola.
+enum InsightRefusal {
+  noThesis('Não há tese gravada para este ativo.'),
+  notOwned('Este ativo não está na carteira.'),
+  notAvailable('Ainda não há balanço para este ativo.'),
+  notApplicable('Este ativo não publica balanço trimestral.'),
+  unsupported('O resumo do balanço só existe para ações brasileiras.'),
+  staleRevision('A carteira mudou. Atualize e peça de novo.'),
+  staleVersion(
+    'A tese mudou desde que você a abriu. Atualize e tente de novo.',
+  ),
+  portfolioConflict(
+    'A carteira não pôde ser lida inteira agora. Tente de novo.',
+  ),
+  unknownQuestion('Esta pergunta não tem explicação.'),
+  noFacts('Faltam os números desta resposta.'),
+  invalidTicker('O código do ativo não foi aceito.'),
+  invalidText('Escreva de 1 a 240 caracteres, em uma linha só.'),
+  tooMany('O limite é de 60 teses. Apague uma para gravar outra.'),
+
+  /// O teto do dia, da conta ou da plataforma. Não é falha: o que é cálculo
+  /// continua, e pedir de novo hoje não adianta.
+  dailyLimit(CntFailureCopy.aiDailyLimit),
+
+  /// Pedidos rápidos demais, na API ou no provedor. Passa em instantes.
+  rateLimited(CntFailureCopy.tooFast),
+
+  /// O texto reprovou na conferência, na API ou no app.
+  textRejected(CntFailureCopy.aiRejected),
+
+  /// A resposta do modelo veio fora do formato.
+  invalidAnswer(CntFailureCopy.aiInvalidAnswer),
+
+  /// IA desligada, provedor sem resposta ou banco fora do ar.
+  unavailable(CntFailureCopy.unavailable);
+
+  const InsightRefusal(this.message);
+  final String message;
+}
+
+final class InsightFailure extends Failure {
+  InsightFailure(this.refusal)
+    : super(message: refusal.message, code: refusal.name);
+
+  final InsightRefusal refusal;
+
+  @override
+  List<Object?> get props => [message, code, refusal];
+}

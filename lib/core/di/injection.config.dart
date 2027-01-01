@@ -148,6 +148,14 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
     as _i36;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
     as _i566;
+import 'package:comprei_no_topo_app/features/insights/data/datasources/insights_api.dart'
+    as _i654;
+import 'package:comprei_no_topo_app/features/insights/data/repositories/insights_repository_impl.dart'
+    as _i474;
+import 'package:comprei_no_topo_app/features/insights/domain/repositories/insights_repository.dart'
+    as _i468;
+import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart'
+    as _i204;
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/earnings_note_cubit.dart'
     as _i902;
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart'
@@ -555,6 +563,9 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.lazySingleton<_i632.AdminApi>(() => _i632.AdminApi(gh<_i361.Dio>()));
+    gh.lazySingleton<_i654.InsightsApi>(
+      () => _i654.InsightsApi(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i328.PortfolioOperations>(
       () => _i328.PortfolioOperations(gh<_i361.Dio>()),
     );
@@ -638,6 +649,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i1065.ApiHealthProbe>()),
     );
+    gh.lazySingleton<_i468.InsightsRepository>(
+      () => _i474.InsightsRepositoryImpl(gh<_i654.InsightsApi>()),
+    );
     gh.factory<_i569.MarketReferenceBloc>(
       () => _i569.MarketReferenceBloc(gh<_i428.LoadMarketCandles>()),
     );
@@ -706,6 +720,45 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i1062.SaveAccessLists>(
       () => registerModule.provideSaveAccessLists(gh<_i375.AdminRepository>()),
+    );
+    gh.lazySingleton<_i204.LoadAiBudget>(
+      () => registerModule.provideLoadAiBudget(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.LoadSeenFindings>(
+      () => registerModule.provideLoadSeenFindings(
+        gh<_i468.InsightsRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i204.MarkFindingsSeen>(
+      () => registerModule.provideMarkFindingsSeen(
+        gh<_i468.InsightsRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i204.LoadLetters>(
+      () => registerModule.provideLoadLetters(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.WriteLetter>(
+      () => registerModule.provideWriteLetter(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.ExplainAnswer>(
+      () => registerModule.provideExplainAnswer(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.LoadTheses>(
+      () => registerModule.provideLoadTheses(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.SaveThesis>(
+      () => registerModule.provideSaveThesis(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.DeleteThesis>(
+      () => registerModule.provideDeleteThesis(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.CheckThesis>(
+      () => registerModule.provideCheckThesis(gh<_i468.InsightsRepository>()),
+    );
+    gh.lazySingleton<_i204.LoadEarningsNote>(
+      () => registerModule.provideLoadEarningsNote(
+        gh<_i468.InsightsRepository>(),
+      ),
     );
     gh.factory<_i189.MarketSeriesBloc>(
       () => _i189.MarketSeriesBloc(gh<_i344.MarketIntelligenceRepository>()),
