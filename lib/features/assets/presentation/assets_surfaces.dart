@@ -176,8 +176,9 @@ abstract final class RaioXBlock {
 abstract final class RaioXSurfaces {
   static const _id = 'raio-x', _title = 'Raio-X';
 
-  /// A largura em que um bloco de texto e números fica como no celular.
-  static const _narrow = 320.0;
+  /// A largura em que um bloco de texto e números fica como no celular. No
+  /// painel a 1440 px, a metade tem 318.
+  static const _narrow = 312.0;
 
   /// O Raio-X é um card só: as seções dele têm o mesmo espaço nas duas
   /// densidades.

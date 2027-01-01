@@ -80,7 +80,18 @@ class _BenchColumnCellsState extends State<BenchColumnCells> {
           ),
       },
       resting: (_) => const SizedBox.shrink(),
-      arranging: widget.builder,
+      // Em mais de uma linha, as alças quase se tocam, e a ordem de leitura
+      // misturaria as linhas: Tab segue a ordem das colunas.
+      arranging: (cells) => FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: widget.builder([
+          for (final (i, cell) in cells.indexed)
+            FocusTraversalOrder(
+              order: NumericFocusOrder(i.toDouble()),
+              child: FocusTraversalGroup(child: cell),
+            ),
+        ]),
+      ),
     ),
   );
 }

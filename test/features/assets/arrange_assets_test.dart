@@ -8,7 +8,9 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_handle.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/bench_positions.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
@@ -369,7 +371,7 @@ void main() {
     final close = find.byTooltip('Fechar painel');
     final discard = find.text('Descartar organização?');
 
-    Future<void> open(WidgetTester tester) async {
+    Future<void> open(WidgetTester tester, {double width = 1920}) async {
       registerRaioX();
       await show(
         tester,
@@ -377,7 +379,7 @@ void main() {
           value: ({required asset}) => const SizedBox.shrink(),
           child: Builder(builder: table),
         ),
-        width: 1920,
+        width: width,
       );
       await key(tester, LogicalKeyboardKey.enter);
       expect(find.byType(SecurityRaioXPane), findsOneWidget);
@@ -401,6 +403,46 @@ void main() {
       await tap(tester, find.text('Cancelar'));
       expect(entry, findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('com a faixa em linhas, Tab segue a ordem das colunas', (
+      tester,
+    ) async {
+      await open(tester, width: 1440);
+      await start(tester);
+      final columns = tester
+          .widgetList<CntArrangeHandle>(find.byType(CntArrangeHandle))
+          .map((handle) => handle.label)
+          .toList();
+      final tops = {
+        for (final handle in find.byType(CntArrangeHandle).evaluate())
+          tester.getTopLeft(find.byElementPredicate((e) => e == handle)).dy,
+      };
+      expect(tops.length, greaterThan(1));
+      String? focused() {
+        String? found;
+        primaryFocus!.context!.visitAncestorElements((element) {
+          found = switch (element.widget) {
+            CntArrangeHandle(:final label) => label,
+            CntActionMenu(:final label) => label,
+            _ => null,
+          };
+          return found == null;
+        });
+        return found;
+      }
+
+      for (var i = 0; i < 20 && focused() != columns.first; i++) {
+        await key(tester, LogicalKeyboardKey.tab);
+      }
+      final seen = <String?>[];
+      for (var i = 0; i < columns.length * 2; i++) {
+        seen.add(focused());
+        await key(tester, LogicalKeyboardKey.tab);
+      }
+      expect(seen, [
+        for (final column in columns) ...[column, 'Opções de $column'],
+      ]);
     });
 
     testWidgets('fechar o painel com rascunho pergunta antes', (tester) async {
