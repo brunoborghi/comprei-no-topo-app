@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/app/arrange.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/widgets/push_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
@@ -20,7 +22,10 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
@@ -215,6 +220,24 @@ class _CntCommandBarState extends State<CntCommandBar> {
     );
   }
 
+  /// Fecha a busca e vai a [path]. Com uma organização não concluída, a tela
+  /// pergunta antes.
+  Future<void> _go(String path) async {
+    final router = GoRouter.of(context), hub = context.read<ArrangeHub?>();
+    Navigator.of(context).pop();
+    if (hub != null && hub.state.active && !await hub.leave()) return;
+    router.go(path);
+  }
+
+  Future<void> _showBlock(HiddenBlock hidden) async {
+    final hub = context.read<ArrangeHub>();
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    if (!await hub.leave()) return;
+    hub.want(hidden.screen.surface.id, hidden.block.id);
+    router.go(hidden.screen.path);
+  }
+
   @override
   void dispose() {
     _input.dispose();
@@ -333,6 +356,19 @@ class _CntCommandBarState extends State<CntCommandBar> {
                   Navigator.of(context).pop();
                 },
               ),
+              if (context.read<ArrangeHub?>()?.state case ArrangeHubState(
+                host: final host?,
+                active: false,
+              ))
+                (
+                  icon: LucideIcons.layoutDashboard,
+                  title: 'Organizar esta tela',
+                  subtitle: 'Mover, ocultar e mudar a largura dos blocos',
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    host.start();
+                  },
+                ),
               if (context.read<BenchCubit?>() case final bench?
                   when MediaQuery.sizeOf(context).width >=
                       CntBreakpoint.desktop.min)
@@ -345,8 +381,11 @@ class _CntCommandBarState extends State<CntCommandBar> {
                   onTap: () {
                     final open = !bench.state.enabled;
                     bench.setEnabled(open);
-                    Navigator.of(context).pop();
-                    if (open) context.go(AppDestination.ativos.path);
+                    if (open) {
+                      unawaited(_go(AppDestination.ativos.path));
+                    } else {
+                      Navigator.of(context).pop();
+                    }
                   },
                 ),
               if (context.read<LensCubit?>() case final lenses?)
@@ -401,17 +440,35 @@ class _CntCommandBarState extends State<CntCommandBar> {
     final exactPanorama = panoramaMatches.any(
       (section) => section.name == q || _searchKey(section.label) == q,
     );
+    final hidden = [
+      if (q.length >= 2 && context.read<ArrangeHub?>() != null)
+        for (final found in hiddenBlocks(
+          document:
+              context.read<LayoutCubit?>()?.state.document ??
+              const LayoutDocument(),
+          lens: context.read<LensCubit?>()?.state ?? CntLens.business,
+          form: CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width),
+          settings: settings,
+        ))
+          if (_searchKey('Mostrar bloco ${found.block.title}').contains(q))
+            found,
+    ];
     final navigation = <_Command>[
+      for (final found in hidden)
+        (
+          group: _Group.sections,
+          leading: icon(CntIcons.showValues),
+          title: 'Mostrar bloco · ${found.block.title}',
+          subtitle: 'Oculto em ${found.screen.surface.title}',
+          onTap: () => _showBlock(found),
+        ),
       for (final section in panoramaMatches)
         (
           group: _Group.sections,
           leading: icon(AppDestination.noticias.icon),
           title: section.label,
           subtitle: AppDestination.noticias.label,
-          onTap: () {
-            Navigator.of(context).pop();
-            context.go(section.path);
-          },
+          onTap: () => _go(section.path),
         ),
       for (final dest in matchedSections)
         (
@@ -419,10 +476,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
           leading: icon(dest.icon),
           title: dest.label,
           subtitle: dest.subtitle,
-          onTap: () {
-            Navigator.of(context).pop();
-            context.go(dest.path);
-          },
+          onTap: () => _go(dest.path),
         ),
     ];
     final noLocalResults =
