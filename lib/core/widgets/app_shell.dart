@@ -139,6 +139,29 @@ class _MaintenanceNotice extends StatelessWidget {
 
 class _AppShellState extends State<AppShell> {
   late bool _sidebarCollapsed = widget.sidebarCollapsed;
+  final _focus = FocusNode(debugLabel: 'Moldura', skipTraversal: true);
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_keepFocus);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_keepFocus);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// A tela que sai leva o foco, que sobe para a rota, acima do atalho da
+  /// busca. A moldura o recolhe, para o atalho continuar valendo.
+  void _keepFocus() {
+    final scope = _focus.enclosingScope;
+    if (scope != null && FocusManager.instance.primaryFocus == scope) {
+      _focus.requestFocus();
+    }
+  }
 
   void _toggleSidebar() {
     setState(() => _sidebarCollapsed = !_sidebarCollapsed);
@@ -186,7 +209,7 @@ class _AppShellState extends State<AppShell> {
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
               ?openSearch,
         },
-        child: Focus(autofocus: true, skipTraversal: true, child: child),
+        child: Focus(focusNode: _focus, autofocus: true, child: child),
       ),
     );
     final protectAccount =
