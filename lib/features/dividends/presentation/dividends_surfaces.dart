@@ -47,6 +47,11 @@ enum IncomeGrid {
       : single;
 }
 
+/// A calha de 24 das duas telas. Onde o padrão é um par, a linha tem 12 colunas
+/// mesmo com texto ampliado ou abaixo de 1200 px: [IncomeGrid] já mediu a área.
+CntArrangeGrid _gridFor({required bool paired}) =>
+    CntArrangeGrid(gap: CntSpace.x6, columns: paired ? 12 : null);
+
 const _wide = {CntSpan.half, CntSpan.twoThirds, CntSpan.full};
 const _any = {CntSpan.third, ..._wide};
 
@@ -154,6 +159,7 @@ CntArrangeSurface incomeSurface(IncomeGrid grid) {
     title: AppDestination.proventos.label,
     specs: specs,
     defaults: (_, _) => _ids(specs),
+    grid: _gridFor(paired: grid != IncomeGrid.single),
     parts: [incomeTabs, incomeKpis],
   );
 }
@@ -181,6 +187,7 @@ CntArrangeSurface statementSurface({required bool beside}) {
     title: AppDestination.extrato.label,
     specs: specs,
     defaults: (_, _) => _ids(specs),
+    grid: _gridFor(paired: beside),
   );
 }
 

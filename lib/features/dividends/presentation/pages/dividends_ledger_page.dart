@@ -98,6 +98,7 @@ class DividendsLedgerPage extends StatelessWidget {
     this.initialTicker,
     this.showMap = false,
     this.nextStep,
+    this.today,
   });
   final LedgerBloc Function()? Function() history;
   final String? initialTicker;
@@ -114,6 +115,10 @@ class DividendsLedgerPage extends StatelessWidget {
   /// que mostrar, não ocupa altura.
   final Widget? nextStep;
 
+  /// A data de referência. Nula, a do aparelho. O catálogo a fixa, para as
+  /// imagens não mudarem com o dia.
+  final DateTime? today;
+
   @override
   Widget build(BuildContext context) {
     final session = context.select<PortfolioFeed, (String, bool)>(
@@ -125,6 +130,7 @@ class DividendsLedgerPage extends StatelessWidget {
           ownerId: state.ownerId,
           authenticated: state.isAuthenticated,
           unavailable: state.unavailable,
+          asOf: today,
         );
     return BlocProvider<DividendsLedgerBloc>(
       key: ValueKey(session),
@@ -149,6 +155,7 @@ class DividendsLedgerPage extends StatelessWidget {
           openLedger: openLedger,
           openReceivables: openReceivables,
           nextStep: nextStep,
+          today: today,
         ),
       ),
     );
@@ -166,7 +173,9 @@ class _DividendsLedgerView extends StatefulWidget {
     this.initialTicker,
     required this.showMap,
     this.nextStep,
+    this.today,
   });
+  final DateTime? today;
   final Widget? nextStep;
   final String? initialTicker;
   final bool showMap;
@@ -356,9 +365,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   _DividendsSubTab _subTab = _DividendsSubTab.analise;
   bool _placed = false;
   _YoyChartMode _yoyMode = _YoyChartMode.anual;
-  final _today = DateTime.now();
-  int _year = DateTime.now().year;
-  int _compareYear = DateTime.now().year - 1;
+  late final _today = widget.today ?? DateTime.now();
+  late int _year = _today.year;
+  late int _compareYear = _today.year - 1;
   _HeatmapScale _heatmapScale = _HeatmapScale.global;
   int? _selectedMonthIdx;
   String? _incomeTicker;

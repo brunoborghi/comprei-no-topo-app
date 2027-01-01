@@ -396,6 +396,29 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### 1B · Proventos: o que foi feito e o que ficou aberto
+
+Larguras padrão por área, medida no tamanho do texto: abaixo de 1040, de 1040 a 1559 e a partir de 1560.
+
+| Superfície | Bloco | Padrão | Aceita | `minWidth` |
+|---|---|---|---|---|
+| `proventos.analise` | `paths` Caminhos | inteira | inteira | 0 |
+| | `monthly` Proventos mensais | inteira / inteira / meia | meia, ⅔, inteira | 460 |
+| | `annual` Proventos anuais | inteira / ⅔ / meia | meia, ⅔, inteira | 460 |
+| | `classes` Proventos por classe | inteira / ⅓ / ⅓ | todas | 320 |
+| | `payers` Maiores pagadores | inteira / inteira / ⅔ | ⅔, inteira | 1024 |
+| | `reconciliation` Conferência com o arquivo | meia | meia, ⅔, inteira | 560 |
+| | `stocks` Proventos de stocks | meia | meia, ⅔, inteira | 560 |
+| `extrato` | `summary` Resumo do extrato | inteira; ⅔ a partir de 1200 | meia, ⅔, inteira | 320 |
+| | `receivables` A receber | inteira; ⅓ a partir de 1200 | todas | 320 |
+
+Fixos: avisos, frase de abertura, "Recebido no ano", próximo passo da Travessia e, no Extrato, busca e filtros. Os realizados são a cauda. `proventos.abas` ordena Análise e Mapa anual; `proventos.kpis`, A receber, Média mensal e Rendimento sobre o custo.
+
+Perguntas abertas:
+
+1. **Mapa anual sem modo.** A tabela de telas não dá superfície a essa aba, que é um card só. Nela "Organizar" não aparece; a ordem das abas muda pela Análise. Fica assim?
+2. **Cenário "Primeira aba".** A especificação cita uma aba "Extrato" em Proventos. Extrato é uma tela à parte desde antes desta mudança; o teste usa "Mapa anual". Corrigir o texto do cenário no fecho.
+
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
