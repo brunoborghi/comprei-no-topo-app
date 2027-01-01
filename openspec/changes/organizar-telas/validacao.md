@@ -87,3 +87,113 @@ O Tab alterna entre a barra lateral e o conteúdo, pela posição na tela. Não 
 Em 01/01/2027, no Windows: 8.004 testes passaram, sem falhas, fora os de integração e os de imagem. As 12 imagens novas conferem no Windows. `flutter analyze` e os verificadores de arquitetura, literais, catálogo, componentes, widget e contratos passaram.
 
 Na CI, em Linux, sobre a junção com `main`: nenhuma imagem de referência que já existia mudou. Das 12 novas, cinco diferiam de 8 a 33 pixels das geradas no Windows e foram trocadas pelas da CI.
+
+## Onda 2 · Medição no Chrome (tarefa 2.3)
+
+01/01/2027, Chrome no Windows, `flutter build web --profile`, telas do catálogo com dados fictícios. Mesmo método dos PRs 196 e 198: versões alternadas, três rodadas de oito aberturas por versão, mediana do maior quadro de cada abertura. "Antes" é a `main` anterior à Onda 0 (`18bedb08`).
+
+### Abertura, em ms
+
+| Tela | Largura | Antes | Agora | Com `lazy` |
+| :--- | :--- | ---: | ---: | ---: |
+| Visão geral | 390 | 193 | 193 | 62 |
+| Visão geral | 1440 | 205 | 208 | 105 |
+| Mercado | 390 | 63 | 64 | 48 |
+| Mercado | 1440 | 64 | 72 | 62 |
+| Raio-X, Fundamentos | 390 | 110 | 116 | 50 |
+| Raio-X, Fundamentos | 1440 | 108 | 119 | 51 |
+
+- A Visão geral abre no mesmo tempo de antes da Onda 0. As medianas das três rodadas vão de 192 a 198 antes e de 192 a 201 agora, a 390 px. Os 130 ms medidos no PR 198 e os 193 ms de hoje são de sessões diferentes da máquina: só vale comparar dentro da mesma sessão.
+- Mercado e Raio-X a 1440 px mostram de 8 a 11 ms a mais. As rodadas quase se tocam (60 a 69 contra 69 a 77; 105 a 119 contra 112 a 122): é uma diferença pequena, perto do ruído.
+- Entre as duas versões há também mudanças que não são do modo Organizar. A tabela mede o app, não só o quadro.
+
+### Arraste
+
+Seis arrastes por tela e largura. Intervalo entre quadros, em ms.
+
+| Tela | Largura | Mediana | p95 | p99 | Maior | Quadros acima de 20 ms |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| Visão geral | 1440 | 16,7 | 16,9 | 17,5 | 25 | 1 de 906 |
+| Visão geral | 390 | 16,7 | 16,8 | 17,0 | 18 | 0 de 905 |
+| Mercado | 1440 | 16,7 | 16,8 | 17,0 | 100 | 4 de 893 |
+| Mercado | 390 | 16,7 | 16,8 | 17,4 | 50 | 6 de 902 |
+| Raio-X, Fundamentos | 1440 | 16,7 | 17,4 | 20,4 | 26 | 11 de 905 |
+| Raio-X, Fundamentos | 390 | 16,7 | 16,8 | 16,9 | 67 | 1 de 905 |
+| Raio-X, Técnica | 1440 | 16,7 | 17,7 | 23,6 | 168 | 25 de 1.345 |
+| Raio-X, Técnica | 390 | 16,7 | 16,9 | 17,2 | 34 | 2 de 906 |
+
+O arraste corre a 60 quadros por segundo. A meta de nenhum quadro acima de 16 ms não é cumprida por inteiro: há engasgos isolados, de um quadro, no Mercado e no Raio-X. A causa deles não foi investigada. A linha da Técnica a 1440 px é de uma segunda medição, com nove arrastes: na primeira foram 40 quadros em 760, com um intervalo de 96 ms.
+
+### `lazy` em mais telas
+
+Não foi ligado. A regra era ligar só onde o padrão idêntico e os testes existentes valessem, e eles não valem:
+
+- Visão geral e Mercado: 38 testes falham com `lazy` (ordem dos blocos por visão, pares lado a lado, rolagem mantida na troca de visão, gráfico de velas no celular). Sem `lazy`, a suíte do CI passa.
+- Raio-X: 9 testes falham (ordem por visão, indicadores de fundo, valores ocultos).
+
+Boa parte das falhas é de teste que procura um bloco ainda não montado; não foram analisadas uma a uma. Recomendação:
+
+1. **Visão geral:** vale uma mudança própria. No celular a abertura cai de 193 para 62 ms. Antes é preciso adaptar os testes, conferir a rolagem ao trocar de visão e os links que levam a um bloco.
+2. **Raio-X:** o mesmo, depois da Visão geral. O ganho é de 116 para 50 ms.
+3. **Mercado:** não compensa. O ganho é de cerca de 10 a 16 ms, e o gráfico de velas passaria a montar ao rolar.
+
+### Não medido
+
+- Android e iOS, em aparelho. Nenhum número acima vale para eles.
+- Conta real, com a carteira do titular, e outros navegadores.
+
+## Onda 2 · Roteiro no navegador (tarefa 2.6, a parte possível)
+
+01/01/2027, Chrome, com o roteador, a moldura, o modo e a cópia do aparelho de verdade, e a nuvem e as páginas simuladas.
+
+| Passo | Resultado |
+| :--- | :--- |
+| A dica aparece no botão "Organizar" a 1440 px, fecha ao clicar fora e não volta ao reabrir | Passa |
+| A 390 px com toque, a linha "Segure o título para organizar" aparece acima do primeiro bloco | Passa |
+| Teclado: Tab até "Organizar esta tela", Enter, Tab até a alça, Espaço, setas, Esc devolve, Espaço solta | Passa |
+| "Concluir" grava a ordem na tela e na nuvem | Passa |
+| Troca de titular: a conta B vê o padrão; a conta A revê o seu arranjo | Passa |
+| Reabertura com rede e sem rede, pela cópia do aparelho | Passa |
+| Voltar do navegador com rascunho pergunta. "Continuar organizando" fica no modo, com o endereço certo | Passa |
+| Voltar de novo pergunta de novo. "Descartar" sai | Passa |
+| Endereço mudado à mão com rascunho pergunta. "Descartar" vai ao endereço | Passa |
+| Conta: "Organização das telas" lista celular, tela larga e menu | Passa |
+
+"Sair da conta Google" com rascunho está coberto por teste de widget, não por este roteiro.
+
+## Onda 2 · Roteiro do titular (tarefas 2.3, 2.6 e 0.15)
+
+Anote, em cada passo, o aparelho e se passou. Ao terminar, marque a tarefa em `tasks.md`.
+
+### Conta real e dois aparelhos (2.6)
+
+1. No computador, entre na conta. Abra **Visão geral** e clique em "Organizar".
+2. Leve o último bloco para o início, oculte um bloco e conclua.
+3. Recarregue a página. A ordem e o bloco oculto continuam como você deixou.
+4. No celular, entre na mesma conta. A Visão geral está na ordem padrão: o arranjo do computador não muda o do celular.
+5. No celular, segure o título de um bloco, mude a ordem e conclua.
+6. No computador, recarregue. A ordem do passo 2 continua.
+7. No celular, ative o modo avião, feche o app e abra de novo. A ordem do passo 5 aparece.
+8. Ainda sem rede, mude a ordem de **Mercado** e conclua. Volte a ter rede, espere um minuto e abra **Conta › Organização das telas** no computador. Mercado aparece em "Celular".
+9. Saia da conta e entre com outra conta liberada. As telas estão no padrão. Volte à sua: a sua ordem volta.
+10. Comece a organizar uma tela, mude um bloco e toque em "Sair da conta Google". O app pergunta antes.
+11. Em **Conta › Organização das telas**, restaure uma tela e depois use "Restaurar tudo". As telas voltam ao padrão nos dois aparelhos, e a seção some.
+
+### TalkBack, no Android (2.6 e 0.15)
+
+1. Ligue o TalkBack e abra **Mais › Organizar esta tela**, na Visão geral.
+2. Passe pelos blocos. Cada alça diz "Mover" e o nome do bloco.
+3. Com o foco na alça, abra as ações do TalkBack. Mova o bloco para baixo. A nova posição é anunciada.
+4. Oculte um bloco e traga-o de volta pela lista de ocultos.
+5. Conclua. O fim do modo é anunciado e o foco não se perde.
+
+### VoiceOver, no iPhone (2.6 e 0.15)
+
+Os mesmos cinco passos. No passo 3, deslize para cima ou para baixo com o foco na alça para escolher a ação, e toque duas vezes.
+
+### Quadros em aparelho (2.3)
+
+1. Gere a versão de medição e abra no aparelho: `flutter run --profile`.
+2. Abra o DevTools, aba Performance.
+3. Abra Visão geral, Mercado e Raio-X e anote o maior quadro da abertura.
+4. Em cada uma, arraste um bloco do início ao fim da tela e anote os quadros acima de 16 ms.

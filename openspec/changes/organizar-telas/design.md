@@ -537,7 +537,7 @@ O que a trilha definiu está em D16.
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
 2. **Primeira vez:** uma dica única no botão "Organizar", na primeira tela aberta depois da atualização, pelo mecanismo `CntMoment`. Sem modal. No celular não há botão: definir ali onde a dica aparece.
-3. **Medição:** perfil de quadros do arraste na Visão geral, no Mercado e no Raio-X, em Chrome, Android e iOS. Registrar em `validacao.md`.
+3. **Medição:** perfil de quadros do arraste na Visão geral, no Mercado e no Raio-X, em Chrome, Android e iOS. Registrar em `validacao.md`. Chrome medido em 01/01/2027: a abertura não mudou em relação à versão anterior à Onda 0. `lazy` fica só na Análise de Proventos, porque nas outras telas quebra testes existentes; a Visão geral merece uma mudança própria. Faltam Android e iOS.
 4. **Documentos:** `AGENTS.md` (Visões: "a visão não esconde dado; a pessoa pode"), `.agents/rules/03` e `07`, `docs/design-system/padroes.md` (1.1: larguras escolhidas; 5: linha do arraste; 6: alternativa ao arraste), `docs/design-system/componentes.md`, `openspec/flutter-overrides.md` (ordens registradas passam a ser "padrão").
 5. **Limpeza:** remover `body`/`aside` de `CntPageScaffold` se nenhuma tela usar; remover `rows`, `isChart`, `isStrip` se sobrarem.
 6. `openspec validate organizar-telas --strict` e arquivamento.
