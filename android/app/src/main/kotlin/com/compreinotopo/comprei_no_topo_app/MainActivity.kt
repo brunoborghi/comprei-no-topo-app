@@ -7,10 +7,11 @@ import android.os.Build
 import android.os.Bundle
 import com.compreinotopo.comprei_no_topo_app.widget.HomeWidget
 import com.compreinotopo.comprei_no_topo_app.widget.HomeWidgetChannel
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 
-class MainActivity : FlutterActivity() {
+/** The biometric prompt of the street mode needs a FragmentActivity. */
+class MainActivity : FlutterFragmentActivity() {
     private var homeWidget: HomeWidgetChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
