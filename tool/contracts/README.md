@@ -6,6 +6,8 @@ O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contr
 
 A captura atual classifica 115 rotas e é a da API `04093c0` (`fii-vacancia-e-dy`), com SHA-256 `f5956821e4e2e8aecb26b182f453230f82d0826e3afed8d3634fff34d9d462c6`.
 
+O contrato Firestore está na versão 1.10.0, com `layout` em `/users/{uid}` (mudança `organizar-telas`). Nenhuma rota mudou, e a captura é a mesma.
+
 Ela traz `financialVacancy` e `dividendYieldOrigin` nos indicadores de um ativo. O mesmo `dividendYieldOrigin` no perfil, os valores de `source` e os de `unavailable` vêm do código da API e estão só no `openapi.yaml`.
 
 Da mudança `meses-estimados-do-ativo`, ela traz `estimatedMonths` no resumo de cada ativo, `estimatedN` nas medidas de risco e `disabled` em `sync-fundamentals`, que não tem cliente no app. Os valores de `estimate` e `neutralEstimate`, de `quality` e de `disabled` vêm do código da API e estão só no `openapi.yaml`.

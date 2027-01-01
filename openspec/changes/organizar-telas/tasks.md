@@ -7,7 +7,7 @@ Aceite comum: o bloco "Validação" de `design.md`. Em cada item, os testes vêm
 ## 0. Onda 0 · Fundação e Visão geral (sozinha; vai para produção só depois da tarefa 0.5 da API)
 
 - [x] 0.1 D0.1: protótipo de `CntArrangeBoard` no Widgetbook e os três critérios. Registrar o resultado em `validacao.md`. Se falhar, parar e levar a alternativa ao titular.
-- [ ] 0.2 D0.2: `firestore-contract.json` 1.10.0 com `layout`; captura e SHA-256.
+- [x] 0.2 D0.2: `firestore-contract.json` 1.10.0 com `layout`; captura e SHA-256.
 - [x] 0.3 Testes e código de D2 e D3: `BlockSpec`, `ScreenLayout`, `resolve` (oito regras), serialização e versão desconhecida.
 - [x] 0.4 Testes e código de D4 e D5: `pack` (seis regras, seis larguras, quatro escalas de texto) e a coluna lateral.
 - [ ] 0.5 Testes e código de D6 e D7: `LayoutStore`, adaptador local e de perfil, escrita por caminho de campo com `layout.v`, os sete pontos de `api.md`, `LayoutCubit`, cópia por titular, sobreposição na entrada, falha de escrita. Registro na DI e provimento em `lib/app/app.dart`.
