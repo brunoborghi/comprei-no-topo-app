@@ -10,5 +10,5 @@ Aceite comum: `flutter analyze` com 0 problemas, `flutter test` 100% verde fora 
 - [x] 6 Topos em dourado.
 - [x] 7 Catálogo, `design-tokens.json`, `docs/design-system`, regra 03 e overrides.
 - [x] 8 Gerar no CI Linux as imagens de referência que mudaram.
-- [ ] 9 Conferir em aparelho Android e iOS, nos dois temas.
-- [ ] 10 Depois de publicado: aplicar os deltas em `openspec/specs/` e arquivar a mudança.
+- [ ] 9 Conferir em aparelho Android e iOS, nos dois temas. Não feita até o arquivamento: fica para o responsável.
+- [x] 10 Arquivamento em 01/01/2027, pedido pelo responsável depois do merge do PR 210, com os deltas aplicados em `openspec/specs/`.
