@@ -15,6 +15,7 @@ final class CntMonthReturn extends Equatable {
     this.cdiPct,
     this.open = false,
     this.estimate,
+    this.gap,
   });
 
   final int year;
@@ -28,11 +29,14 @@ final class CntMonthReturn extends Equatable {
   final String? estimate;
   bool get estimated => estimate != null;
 
+  /// Por que falta o retorno, para leitura. Nulo quando o servidor não diz.
+  final String? gap;
+
   int get _order => year * 12 + month;
   bool get known => pct?.isFinite ?? false;
 
   @override
-  List<Object?> get props => [year, month, pct, cdiPct, open, estimate];
+  List<Object?> get props => [year, month, pct, cdiPct, open, estimate, gap];
 }
 
 /// Meses fechados e com retorno, do mais antigo ao mais novo.

@@ -81,7 +81,6 @@ O Tab alterna entre a barra lateral e o conteúdo, pela posição na tela. Não 
 - **TalkBack e VoiceOver.** O texto dos anúncios, as ações do bloco e a região viva do Android 16 são conferidos em teste. Ninguém ouviu o leitor.
 - **Aparelho Android ou iOS**, inclusive o perfil de quadros.
 - **O app inteiro ligado à conta.** A gravação foi conferida com dublês e, no emulador, pelo SDK de JavaScript.
-- **CI do GitHub.** A PR 181 não aponta para `main`, e a CI só roda em PRs para `main`. Assim, as 12 imagens novas do Widgetbook foram geradas no Windows e ainda não foram conferidas no Linux.
 
 ## Aceite comum
 

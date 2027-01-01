@@ -14,9 +14,9 @@ Antes de qualquer tela: `git fetch origin` e conferir a distância até `origin/
 
 - [x] 1.1 Teste: item do catálogo com `assetClass` de ETF, BDR e cripto vira a classe certa.
 - [x] 1.2 `lib/features/explore_fire_tax/domain/services/explore_listings.dart`: `_parseAssetClass` lê `assetClass` do item; a moeda só decide quando a classe vier vazia.
-- [ ] 1.3 `openapi.yaml`: descrição de `/quotes`, `/candles`, `/search`, `/catalog` e `/events` com a ordem nova das fontes. Feito em `/quotes`, `/candles`, `/search`, `/catalog` e `/profile`. Falta `/events`, cuja ordem só muda com a onda 1B da API.
+- [x] 1.3 `openapi.yaml`: descrição de `/quotes`, `/candles`, `/search`, `/catalog` e `/events` com a ordem nova das fontes. Feito em `/quotes`, `/candles`, `/search`, `/catalog` e `/profile`. `/events` entrou em 01/01/2027, depois da onda 1B da API.
 - [ ] 1.4 Conferir no app publicado, com um ativo de teste: Mercado em 1D, 5D e 1M com velas; Raio-X com 5 anos; cotação com hora.
-- [ ] 1.5 Aceite comum.
+- [x] 1.5 Aceite comum.
 
 ## 1F. Onda 1F · Classe Fundos Listados (um PR, depois do PR 96 da API publicado)
 

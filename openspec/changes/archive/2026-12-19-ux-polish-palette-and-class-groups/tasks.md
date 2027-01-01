@@ -16,7 +16,7 @@
 - [x] 3.2 Ajustar o banner `Boletim Focus BCB` em `lib/features/portfolio/presentation/widgets/overview_sections.dart` para `width: double.infinity` alinhado à grade de índices acima (Mobile e Desktop) e validar em ambos os viewports.
 - [x] 3.3 Criar helper reutilizável `CntEqualHeightRow` (`IntrinsicHeight` + `CrossAxisAlignment.stretch`, sem `LayoutBuilder` interno) em `lib/core/widgets/cnt_primitives.dart`, auditar e aplicar em todas as linhas de cards lado a lado da plataforma (Visão Geral, Proventos, Risco/Cerrado, FIRE, Notícias e Explorar), e adicionar testes de widget em viewport Desktop (`1440x900`) confirmando alturas idênticas entre cards irmãos e zero erros de layout.
 
-## 4. Carteira Agrupada por Classe de Ativo (Estilo Status Invest) & Limpeza de `Pagadores`
+## 4. Carteira Agrupada por Classe de Ativo & Limpeza de `Pagadores`
 
 - [x] 4.1 Implementar serviço puro de agregação por classe (`AssetClassSummaryService`) calculando total, `% da carteira`, custo investido, lucro/prejuízo (`R$` e `%`), DY ponderado e contagem de ativos a partir de `PortfolioSnapshotEntity`, com testes unitários cobrindo múltiplas classes e carteira vazia.
 - [x] 4.2 Remover `CntSegmentedTabs` (`Carteira / Pagadores`) do topo de `lib/features/assets/presentation/pages/assets_page.dart` (movendo o filtro "Somente pagadores de proventos" para dentro do painel `Filtros`) e renderizar a carteira agrupada por Classe de Ativo com cabeçalhos expansíveis resumidos + alternador rápido `Por Classe` / `Lista`, validando com teste de widget, `flutter analyze` e `flutter test`.

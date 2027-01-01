@@ -1,4 +1,10 @@
 import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/earnings_note_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/mirror_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/question_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/thesis_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/what_if_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_follow_up.dart';
 import 'package:comprei_no_topo_app/features/notices/domain/usecases/notices_usecases.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
@@ -153,6 +159,12 @@ abstract final class ScreenFactory {
   static JourneyRecallCubit journeyRecallCubit() => getIt<JourneyRecallCubit>();
   static JourneyIncomeCubit journeyIncomeCubit() => getIt<JourneyIncomeCubit>();
   static JourneyHabitsCubit journeyHabitsCubit() => getIt<JourneyHabitsCubit>();
+  static LetterCubit letterCubit() => getIt<LetterCubit>();
+  static QuestionCubit questionCubit() => getIt<QuestionCubit>();
+  static MirrorCubit mirrorCubit() => getIt<MirrorCubit>();
+  static WhatIfCubit whatIfCubit() => getIt<WhatIfCubit>();
+  static ThesisCubit thesisCubit() => getIt<ThesisCubit>();
+  static EarningsNoteCubit earningsNoteCubit() => getIt<EarningsNoteCubit>();
   static QueryTaxReport queryTaxReport() => getIt<QueryTaxReport>();
   static LedgerBloc Function()? ledgerFactory() =>
       getIt.isRegistered<LedgerBloc>() ? () => getIt<LedgerBloc>() : null;

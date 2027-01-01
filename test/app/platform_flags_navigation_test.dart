@@ -133,6 +133,10 @@ void main() {
         expect(on(at, risk), at != AppDestination.risco);
         expect(on(at, fire), at != AppDestination.fire);
       }
+      expect(
+        on(AppDestination.bussola, const RemoteSettings(aiEnabled: false)),
+        isTrue,
+      );
     });
   });
 

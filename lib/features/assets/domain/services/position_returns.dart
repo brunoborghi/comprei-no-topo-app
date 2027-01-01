@@ -7,7 +7,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_hi
 /// Os retornos mensais de uma posição, do relatório do servidor. Vazia quando
 /// ele não acompanha o ativo. O mês em que o relatório para no meio é o em
 /// andamento. O mês sem retorno confirmado usa o estimado pelo servidor, com o
-/// motivo; sem os dois, fica sem dado.
+/// motivo; sem os dois, fica sem dado, com o motivo da falta.
 List<CntMonthReturn> positionMonths(ReturnReport? report, String ticker) {
   final key = ticker.trim().toUpperCase();
   final series = report?.instruments
@@ -33,6 +33,11 @@ List<CntMonthReturn> positionMonths(ReturnReport? report, String ticker) {
       estimate: estimate == null
           ? null
           : returnReasonLabel(estimate.reason ?? ''),
+      gap: switch (point?.gap) {
+        final code? when confirmed == null && estimate == null =>
+          returnReasonLabel(code),
+        _ => null,
+      },
     );
   }
 
@@ -50,7 +55,8 @@ int _order(CntMonthReturn month) => month.year * 12 + month.month;
 
 /// Uma janela de meses fechados. [months] nulo é desde a primeira compra.
 /// Percentuais nulos quando a janela não está completa, e [gap] diz por quê.
-/// [estimated] conta os meses estimados que entram nela.
+/// [estimated] conta os meses estimados que entram nela. [missing] é o mês sem
+/// retorno mais recente dela, com o motivo quando o servidor o informa.
 typedef PositionWindow = ({
   int? months,
   double? pct,
@@ -58,6 +64,7 @@ typedef PositionWindow = ({
   double? ibovPct,
   int estimated,
   WindowGap? gap,
+  ({DateTime month, String? reason})? missing,
 });
 
 /// Por que falta a janela. [months] são os que ainda precisam fechar.
@@ -90,23 +97,35 @@ List<PositionWindow> positionWindows(
   final last = _order(closed.last), first = _order(closed.first);
 
   PositionWindow window(int? count, int from) {
-    PositionWindow empty(WindowGapKind kind, [int missing = 0]) => (
+    PositionWindow empty(WindowGapKind kind, {int missing = 0, int? hole}) => (
       months: count,
       pct: null,
       cdiPct: null,
       ibovPct: null,
       estimated: 0,
       gap: (kind: kind, months: missing),
+      missing: hole == null
+          ? null
+          : (
+              month: DateTime((hole - 1) ~/ 12, (hole - 1) % 12 + 1),
+              reason: byOrder[hole]?.gap,
+            ),
     );
     if (from < first) {
       return count == null
           ? empty(WindowGapKind.unknownStart)
-          : empty(WindowGapKind.short, first - from);
+          : empty(WindowGapKind.short, missing: first - from);
     }
-    if (from > last) return empty(WindowGapKind.short, from - last);
+    if (from > last) return empty(WindowGapKind.short, missing: from - last);
     final span = [for (var at = from; at <= last; at++) byOrder[at]];
     final pct = compoundPct(span.map((m) => m?.pct));
-    if (pct == null) return empty(WindowGapKind.hole);
+    if (pct == null) {
+      var at = last;
+      while (byOrder[at]?.known ?? false) {
+        at--;
+      }
+      return empty(WindowGapKind.hole, hole: at);
+    }
     return (
       months: count,
       pct: pct,
@@ -118,6 +137,7 @@ List<PositionWindow> positionWindows(
       ),
       estimated: estimatedCount(span),
       gap: null,
+      missing: null,
     );
   }
 

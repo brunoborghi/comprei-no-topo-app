@@ -153,18 +153,22 @@ class _MoreSections extends StatelessWidget {
             title: item.label,
             subtitle: item.subtitle,
             selected: item == active,
-            value:
-                item == AppDestination.explorar &&
-                    shell.triggeredAlertsCount > 0
-                ? Semantics(
-                    label: _alertLabel(shell.triggeredAlertsCount),
-                    excludeSemantics: true,
-                    child: CntCount(
-                      shell.triggeredAlertsCount,
-                      tone: CntCountTone.alert,
-                    ),
-                  )
-                : null,
+            value: switch (item) {
+              AppDestination.explorar when shell.triggeredAlertsCount > 0 =>
+                Semantics(
+                  label: _alertLabel(shell.triggeredAlertsCount),
+                  excludeSemantics: true,
+                  child: CntCount(
+                    shell.triggeredAlertsCount,
+                    tone: CntCountTone.alert,
+                  ),
+                ),
+              AppDestination.bussola when shell.hasNewFindings => Semantics(
+                label: _MenuMark.findings.label,
+                child: CntCount.dot(tone: _MenuMark.findings.tone),
+              ),
+              _ => null,
+            },
             onTap: closing(() => shell.onSelectDestination(item.index)),
           ),
         ],

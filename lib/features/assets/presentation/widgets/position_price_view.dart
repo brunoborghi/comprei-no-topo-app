@@ -87,12 +87,17 @@ class _PositionPriceViewState extends State<PositionPriceView> {
     return first;
   }
 
-  static String? _note(WindowGap? gap) => switch (gap) {
-    null => null,
+  static String? _note(PositionWindow window) => switch (window.gap) {
+    null => estimatedNote(window.estimated),
     (kind: WindowGapKind.short, months: 1) => 'Falta 1 mês fechado',
     (kind: WindowGapKind.short, :final months) =>
       'Faltam $months meses fechados',
-    (kind: WindowGapKind.hole, months: _) => 'Há mês sem dado no período',
+    (kind: WindowGapKind.hole, months: _) => switch (window.missing) {
+      (:final month, reason: final reason?) =>
+        'Sem dado em ${CntFormat.month(month)}: $reason',
+      (:final month, reason: null) => 'Sem dado em ${CntFormat.month(month)}',
+      null => 'Há mês sem dado no período',
+    },
     (kind: WindowGapKind.unknownStart, months: _) =>
       'O histórico não alcança a primeira compra',
   };
@@ -109,14 +114,14 @@ class _PositionPriceViewState extends State<PositionPriceView> {
           pct: window.pct,
           cdiPct: window.cdiPct,
           ibovPct: window.ibovPct,
-          note: _note(window.gap) ?? estimatedNote(window.estimated),
+          note: _note(window),
         )
       else
         CntPeriodReturn.sinceFirst(
           pct: window.pct,
           cdiPct: window.cdiPct,
           ibovPct: window.ibovPct,
-          note: _note(window.gap) ?? estimatedNote(window.estimated),
+          note: _note(window),
         ),
   ];
 

@@ -46,7 +46,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 | Região | Regra |
 |---|---|
 | Título | Diz o que se vê, sem verbo: "Evolução do patrimônio". Fica no `CntSectionCard`, não dentro da área de desenho |
-| Leitura | Linha acima do desenho com o valor do ponto em foco. Sem cursor, mostra o último valor e a variação do período. Com cursor, mostra o valor da data sob ele. Usa `CntAmount` em `kpiSm` e `CntDelta` |
+| Leitura | Linha acima do desenho com o valor do ponto em foco. Sem cursor, mostra o último valor e a variação do período. Com cursor, mostra o valor da data sob ele. Usa `CntAmount` em `kpiSm` e `CntDelta`. Com valores ocultos, a variação em dinheiro some e não vira percentual |
 | Controles | Período em `CntSegmentedTabs` à direita do título. Séries de comparação em `CntLegend` clicável. No celular, descem para baixo do título |
 | Eixo Y | À direita, para o olho chegar ao último valor. Abaixo de 420 px, à esquerda, dentro da área. De três a cinco marcas em números redondos ("R$ 60 mil", "R$ 100 mil"). Sem linha de eixo. A primeira marca nunca fica colada na base |
 | Eixo X | Datas curtas e sem repetição: "fev", "mai", e o ano só quando muda ("jan 26"). Primeiro e último rótulo sempre presentes. Rótulos nunca inclinados: quando não cabem, pula-se de dois em dois |

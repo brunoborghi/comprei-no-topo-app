@@ -212,7 +212,12 @@ class _Cost extends StatelessWidget {
       },
       if (declared != null)
         CntTerm.rendimento12m: CntOrigin(
-          status: CntOriginStatus.current,
+          status: declared.stale
+              ? CntOriginStatus.stale
+              : CntOriginStatus.current,
+          reason: declared.stale
+              ? readingReasonLabel(ProviderGap.stale.code)
+              : null,
           source: _sourceName(declared.source),
           period: switch (declared.referenceDate) {
             final at? => CntFormat.dateBr(at),

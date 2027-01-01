@@ -34,6 +34,11 @@ Quando a API informa `dividendYieldOrigin`, Valuation MUST mostrar o mês de ref
 - **WHEN** o usuário abre a ajuda do DY
 - **THEN** ela mostra "BRAPI", 30/12/2026 e a data da coleta
 
+#### Scenario: DY vencido da BRAPI
+- **GIVEN** um FII com `dividendYieldOrigin.stale` verdadeiro
+- **WHEN** o usuário abre a ajuda do DY
+- **THEN** ela mostra "Dado defasado", o motivo e a data da coleta
+
 #### Scenario: DY dos demais indicadores
 - **WHEN** a resposta não traz `dividendYieldOrigin`
 - **THEN** o DY aparece sem origem própria

@@ -140,7 +140,7 @@ extension _Alerts on _ExploreViewState {
       key: ValueKey(change),
       label: change ? 'Variação no dia' : 'Preço-alvo',
       kind: change ? CntNumberKind.percent : CntNumberKind.money,
-      hint: change ? '5,0' : '30,00',
+      hint: '0,00',
       value: _alertPrice,
       focusNode: _alertPriceFocus,
       enabled: !alerts.saving,

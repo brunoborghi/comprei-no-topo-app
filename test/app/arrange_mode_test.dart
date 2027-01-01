@@ -103,8 +103,9 @@ Future<_App> _open(
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, _, shell) => AppShell(
-          currentIndex: shell.currentIndex,
-          onSelectDestination: shell.goBranch,
+          currentIndex: _screens[shell.currentIndex].index,
+          onSelectDestination: (index) =>
+              shell.goBranch(_screens.indexWhere((at) => at.index == index)),
           onOpenCommandSearch: () => CntCommandBar.show(context),
           body: shell,
         ),
@@ -151,6 +152,9 @@ Future<_App> _open(
   await tester.pumpAndSettle();
   return _App(layouts, lens, settings, remote);
 }
+
+/// As telas do teste, na ordem dos ramos do roteador.
+const _screens = [AppDestination.visaoGeral, AppDestination.ativos];
 
 Finder get _enter => find.byTooltip('Organizar esta tela');
 

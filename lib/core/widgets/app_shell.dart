@@ -58,6 +58,7 @@ class AppShell extends StatefulWidget {
     this.quotesLoading = false,
     this.loading = false,
     this.triggeredAlertsCount = 0,
+    this.hasNewFindings = false,
     this.unreadNotices = 0,
     this.onOpenNotices,
     this.onRefreshQuotes,
@@ -81,6 +82,9 @@ class AppShell extends StatefulWidget {
   final bool quotesLoading;
   final bool loading;
   final int triggeredAlertsCount;
+
+  /// Há achado da Bússola que a conta ainda não viu: o item dela leva um ponto.
+  final bool hasNewFindings;
   final int unreadNotices;
 
   /// Nulo, o sino não aparece.
@@ -200,6 +204,7 @@ class _AppShellState extends State<AppShell> {
               isAccountConnected: widget.isAccountConnected,
               isAdmin: widget.isAdmin,
               triggeredAlertsCount: widget.triggeredAlertsCount,
+              hasNewFindings: widget.hasNewFindings,
               onToggleCollapsed: _toggleSidebar,
               onSelectDestination: _select,
               onOpenAccountSheet: widget.onOpenAccountSheet,
@@ -247,6 +252,7 @@ class _AppShellState extends State<AppShell> {
               ? CntMobileBottomBar(
                   activeDestination: _activeDestination,
                   triggeredAlertsCount: widget.triggeredAlertsCount,
+                  hasNewFindings: widget.hasNewFindings,
                   onSelectDestination: _select,
                   onOpenMoreSheet: () => _showMoreSheet(context),
                 )

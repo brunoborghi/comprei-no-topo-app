@@ -239,12 +239,14 @@ class CntMobileBottomBar extends StatefulWidget {
     super.key,
     required this.activeDestination,
     required this.triggeredAlertsCount,
+    this.hasNewFindings = false,
     required this.onSelectDestination,
     required this.onOpenMoreSheet,
   });
 
   final AppDestination activeDestination;
   final int triggeredAlertsCount;
+  final bool hasNewFindings;
   final ValueChanged<int> onSelectDestination;
   final VoidCallback onOpenMoreSheet;
 
@@ -291,7 +293,10 @@ class _CntMobileBottomBarState extends State<CntMobileBottomBar> {
           iconKey: _icons.last,
           icon: LucideIcons.menu,
           label: 'Mais',
-          alertCount: widget.triggeredAlertsCount,
+          mark: _MenuMark.more(
+            alerts: widget.triggeredAlertsCount,
+            findings: widget.hasNewFindings,
+          ),
           active: active < 0,
           height: height,
           onTap: widget.onOpenMoreSheet,
