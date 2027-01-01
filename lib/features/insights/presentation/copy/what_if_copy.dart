@@ -12,7 +12,7 @@ abstract final class WhatIfCopy {
   static const chart = 'Carteira e cenário';
   static const method =
       'O cenário aplica os mesmos aportes de cada mês ao rendimento do índice '
-      'naquele mês. Não desconta imposto nem taxa.';
+      'naquele mês. Não desconta imposto nem taxa, e não repete retiradas.';
 
   static String tab(WhatIfId id) => switch (id) {
     WhatIfId.cdi => 'CDI',
@@ -43,10 +43,13 @@ abstract final class WhatIfCopy {
     );
   }
 
+  /// O Ibovespa só tem meses fechados: a comparação pode acabar antes de hoje.
   static String since(WhatIf scenario) {
-    final month = CntFormat.month(scenario.months.first.month);
+    final from = CntFormat.month(scenario.months.first.month);
+    final until = CntFormat.month(scenario.months.last.month);
     return scenario.partial
-        ? 'A comparação vale desde $month, depois do último mês sem o índice.'
-        : 'Desde $month.';
+        ? 'A comparação vale desde $from, depois do último mês sem dado '
+              'completo, até $until.'
+        : 'Desde $from, até $until.';
   }
 }

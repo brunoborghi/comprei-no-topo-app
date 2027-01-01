@@ -86,9 +86,9 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/what_if_service.dart`; a vista e o cubit; `presentation/copy/what_if_copy.dart`; `lib/app/insights/what_if.dart`; `bussola_e_se.dart`.
 - **Requisitos:** "Cenários com os mesmos aportes".
 
-- [ ] 7.1 Testes: conta de um cenário com números pequenos; mês sem índice; carteira sem aporte; máscara.
-- [ ] 7.2 `WhatIfService` com os dois cenários (CDI e Ibovespa), e os textos nas duas vozes.
-- [ ] 7.3 Aba ligada, com o gráfico de linha do sistema, a leitura para leitor de tela e a história atualizada.
+- [x] 7.1 Testes: conta de um cenário com números pequenos; mês sem índice; carteira sem aporte; máscara.
+- [x] 7.2 `WhatIfService` com os dois cenários (CDI e Ibovespa), e os textos nas duas vozes.
+- [x] 7.3 Aba ligada, com o gráfico de linha do sistema, a leitura para leitor de tela e a história atualizada.
 
 ## Onda 8. Antes de comprar
 

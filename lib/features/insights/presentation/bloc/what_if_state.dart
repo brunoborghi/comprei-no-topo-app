@@ -12,16 +12,33 @@ final class WhatIfLoading extends WhatIfState {
   const WhatIfLoading();
 }
 
+/// A leitura não cobre a história inteira: a conta sairia errada.
+final class WhatIfPartial extends WhatIfState {
+  const WhatIfPartial();
+}
+
 final class WhatIfFailure extends WhatIfState {
-  const WhatIfFailure();
+  const WhatIfFailure({this.retrying = false});
+
+  final bool retrying;
+
+  @override
+  List<Object?> get props => [retrying];
 }
 
 /// Vazio quando a carteira não tem aporte para comparar.
 final class WhatIfReady extends WhatIfState {
-  const WhatIfReady(this.scenarios);
+  WhatIfReady(
+    List<WhatIf> scenarios, {
+    this.stale = false,
+    this.retrying = false,
+  }) : view = WhatIfView(List.unmodifiable(scenarios));
 
-  final List<WhatIf> scenarios;
+  final WhatIfView view;
+
+  /// O Ibovespa não veio ou a releitura da carteira falhou.
+  final bool stale, retrying;
 
   @override
-  List<Object?> get props => [scenarios];
+  List<Object?> get props => [view, stale, retrying];
 }
