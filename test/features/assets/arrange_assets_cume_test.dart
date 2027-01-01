@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces
 import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_tese.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -113,6 +114,7 @@ void main() {
   for (final (name, screen) in [
     for (final lens in CntLens.values)
       ('Raio-X, ${lens.label}', RaioXPreview(lens: lens)),
+    ('Raio-X com tese', const RaioXPreview(insights: raioXInsights)),
     ('Raio-X de fundo', const RaioXPreview(kind: RaioXPreviewKind.fund)),
     ('Raio-X de renda fixa', const RaioXPreview(kind: RaioXPreviewKind.bond)),
   ]) {

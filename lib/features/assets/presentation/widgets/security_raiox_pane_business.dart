@@ -1,5 +1,14 @@
 part of 'security_raiox_pane.dart';
 
+/// O bloco da tese. Nulo fora da carteira, e no catálogo e nos testes sem a
+/// composição do app.
+Widget? _thesisOf(BuildContext context, _RaioXData data) => data.marketOnly
+    ? null
+    : context.watch<AssetInsightBuilders?>()?.thesis(
+        context,
+        asset: data.asset,
+      );
+
 /// O que é o negócio, quanto custa e quanto paga.
 class _BusinessView extends StatelessWidget {
   const _BusinessView(
@@ -25,6 +34,13 @@ class _BusinessView extends StatelessWidget {
         : _data.withFund(fund.data, pending: fund.loading);
     final reported = _isB3Stock(asset);
     final checklist = data.checklist;
+    final thesis = _thesisOf(context, data);
+    final earningsNote = reported
+        ? context.watch<AssetInsightBuilders?>()?.earningsNote(
+            context,
+            asset: asset,
+          )
+        : null;
     final analysis = {
       if (checklist != null) ...{
         RaioXBlock.checklist: _Checklist(checklist),
@@ -40,13 +56,26 @@ class _BusinessView extends StatelessWidget {
         !isFii &&
         !reported &&
         analysis.isEmpty) {
-      return const CntEmptyState(
+      const empty = CntEmptyState(
         kind: CntEmptyKind.unavailable,
         title: 'Sem fundamentos deste ativo',
         message:
             'Este tipo de ativo não tem múltiplos, proventos nem '
             'demonstrativos a mostrar.',
       );
+      return thesis == null
+          ? empty
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x6,
+              children: [
+                CntArrangeBlocks(
+                  surface: surface,
+                  blocks: {RaioXBlock.thesis: thesis},
+                ),
+                empty,
+              ],
+            );
     }
     final ownership = reported ? ownershipSlot(asset.ticker) : null;
     // Uma empresa sem controle a mostrar não tem o bloco.
@@ -66,6 +95,7 @@ class _BusinessView extends StatelessWidget {
                 ? const _ProfileFailure('os indicadores')
                 : _Cost(data, reported: reported),
           ),
+        RaioXBlock.thesis: ?thesis,
         if (isFii) RaioXBlock.fund: ?fiiInsightSlot(asset.ticker),
         if (profile.hasValuation)
           RaioXBlock.ceiling: CntSectionCard(
@@ -89,7 +119,18 @@ class _BusinessView extends StatelessWidget {
             dividends: data.market == null
                 ? const []
                 : provenDividendYears(data.market!, today: DateTime.now()),
-            builder: blocks,
+            builder: (parts) {
+              // Sem demonstrativo na fonte não há balanço a resumir: o bloco
+              // sai, e nada é pedido.
+              final state = statements().state;
+              final missing =
+                  state.notFound &&
+                  state.ticker == CvmFinancialsBloc.normalize(asset.ticker);
+              return blocks({
+                ...parts,
+                if (!missing) RaioXBlock.earnings: ?earningsNote,
+              });
+            },
           )
         : blocks({
             if (profile.hasMultiples && !isFii && !data.pending)

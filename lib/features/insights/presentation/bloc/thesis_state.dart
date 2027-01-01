@@ -13,7 +13,12 @@ final class ThesisLoading extends ThesisState {
 }
 
 final class ThesisFailure extends ThesisState {
-  const ThesisFailure();
+  const ThesisFailure({this.retrying = false});
+
+  final bool retrying;
+
+  @override
+  List<Object?> get props => [retrying];
 }
 
 final class ThesisReady extends ThesisState {
@@ -27,6 +32,12 @@ final class ThesisReady extends ThesisState {
   final Thesis? thesis;
   final InsightAi ai;
   final ThesisSave save;
+
+  /// Uma escrita está em curso.
+  bool get busy => save == ThesisSave.saving || save == ThesisSave.deleting;
+
+  ThesisReady copyWith({InsightAi? ai, ThesisSave? save}) =>
+      ThesisReady(thesis: thesis, ai: ai ?? this.ai, save: save ?? this.save);
 
   @override
   List<Object?> get props => [thesis, ai, save];

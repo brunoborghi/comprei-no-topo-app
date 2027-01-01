@@ -405,6 +405,7 @@ Respostas do titular em 01/01/2027.
 3. **Busca e blocos ocultos do Raio-X.** O Raio-X não é rota, e a busca só abre rotas. Um bloco oculto dele é mostrado pela linha de ocultos, sem "Mostrar bloco" na busca.
 4. **Entrada do modo no Raio-X.** O painel cobre o cabeçalho do app e tem um ícone "Organizar" próprio, a partir de 768 px, visível para todos.
 5. **Raio-X ao lado da Tabela (a partir de 1440 px): cada um com o seu.** O botão do cabeçalho do app organiza a tela de trás, também com o painel aberto, e o ícone do painel organiza o Raio-X.
+6. **Tese e último balanço (PR 192).** São blocos da aba Fundamentos, `thesis` depois de Valuation e `earnings-note` antes do checklist, nas posições em que chegaram. Nos ativos sem essa aba, a tese fica acima das abas e é fixa. Oculto, o bloco não é montado e não pede nada à IA.
 
 ## Onda 2 · Fecho (sozinha)
 

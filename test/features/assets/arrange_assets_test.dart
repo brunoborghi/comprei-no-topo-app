@@ -16,6 +16,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/bench_choice.da
 import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x_tese.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -430,6 +431,24 @@ void main() {
           .where((tabs) => tabs.items.any((item) => item.label == 'Balanço'))
           .last;
       expect('${tabs.selected}', contains('balanco'));
+    });
+
+    testWidgets('a tese e o último balanço também se organizam', (
+      tester,
+    ) async {
+      Widget page(BuildContext _) =>
+          const RaioXPreview(insights: raioXInsights);
+      await show(tester, page, height: 5000);
+      expect(top(tester, 'Valuation'), lessThan(top(tester, 'Tese')));
+      expect(top(tester, 'Qualidade'), lessThan(top(tester, 'Último balanço')));
+      await tap(tester, entry);
+      await menu(tester, 'Tese', 'Mover para o início');
+      await menu(tester, 'Último balanço', 'Ocultar');
+      await conclude(tester);
+      expect(top(tester, 'Tese'), lessThan(top(tester, 'Valuation')));
+      expect(find.text('Último balanço'), findsNothing);
+      expect(find.text('1 bloco oculto'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('renda fixa não tem visão', (tester) async {

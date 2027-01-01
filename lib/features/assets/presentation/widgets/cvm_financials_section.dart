@@ -45,7 +45,6 @@ class CvmFinancialsSection extends StatefulWidget {
     required this.ticker,
     this.bloc,
     this.createBloc = ScreenFactory.cvmFinancialsBloc,
-    this.beforeDocuments,
     this.dividends = const [],
     this.builder,
   });
@@ -59,9 +58,6 @@ class CvmFinancialsSection extends StatefulWidget {
   final CvmFinancialsBloc? bloc;
   final CvmFinancialsBloc Function() createBloc;
   final String ticker;
-
-  /// Entra entre a qualidade e os documentos, com ou sem demonstrativos.
-  final Widget? beforeDocuments;
 
   /// Provento por ação de cada ano fechado, para comparar com o lucro por ação do
   /// mesmo exercício.
@@ -109,11 +105,8 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final before = widget.beforeDocuments;
     if (!CvmFinancialsBloc.isB3Ticker(widget.ticker)) {
-      return widget.builder?.call(const {}) ??
-          before ??
-          const SizedBox.shrink();
+      return widget.builder?.call(const {}) ?? const SizedBox.shrink();
     }
     return BlocBuilder<CvmFinancialsBloc, CvmFinancialsState>(
       bloc: _bloc,
@@ -204,7 +197,6 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           children: [
             ?parts[RaioXBlock.results],
             ?parts[RaioXBlock.quality],
-            ?before,
             ?parts[RaioXBlock.documents],
           ],
         );

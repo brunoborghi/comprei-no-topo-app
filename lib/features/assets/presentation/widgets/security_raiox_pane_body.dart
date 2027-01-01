@@ -277,10 +277,15 @@ class _RaioXTabsState extends State<_RaioXTabs> {
     final tab = tabs.contains(_picked) ? _picked! : first;
     _tell(tab);
     final surface = RaioXSurfaces.of(tab.id, lens: lens);
+    // Sem a aba Fundamentos, a tese não tem outro lugar.
+    final thesis = tabs.contains(_RaioXTab.business)
+        ? null
+        : _thesisOf(context, data);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x5,
       children: [
+        if (thesis != null) CntArrangeInert(child: thesis),
         CntUnderlineTabs<_RaioXTab>(
           selected: tab,
           onChanged: (tab) => setState(() => _picked = tab),

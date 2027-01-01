@@ -158,7 +158,8 @@ abstract final class RaioXBlock {
   static const months = 'monthly-returns', distribution = 'distribution';
   static const position = 'position-chart', options = 'options';
 
-  static const valuation = 'valuation', fund = 'fund';
+  static const valuation = 'valuation', thesis = 'thesis';
+  static const fund = 'fund', earnings = 'earnings-note';
   static const ceiling = 'price-ceiling', dividends = 'dividends';
   static const magic = 'magic-number', results = 'results';
   static const quality = 'quality', checklist = 'checklist';
@@ -268,6 +269,12 @@ abstract final class RaioXSurfaces {
         spans: _pairable,
         minWidth: _narrow,
       ),
+      BlockSpec(
+        id: RaioXBlock.thesis,
+        title: 'Tese',
+        spans: _pairable,
+        minWidth: _narrow,
+      ),
       BlockSpec(id: RaioXBlock.fund, title: 'Fundo imobiliário'),
       BlockSpec(
         id: RaioXBlock.ceiling,
@@ -291,6 +298,12 @@ abstract final class RaioXSurfaces {
       BlockSpec(
         id: RaioXBlock.quality,
         title: 'Qualidade',
+        spans: _pairable,
+        minWidth: _narrow,
+      ),
+      BlockSpec(
+        id: RaioXBlock.earnings,
+        title: 'Último balanço',
         spans: _pairable,
         minWidth: _narrow,
       ),

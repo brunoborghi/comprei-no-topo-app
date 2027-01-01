@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/insights/asset_thesis.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -13,18 +14,20 @@ import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// As peças da Bússola no Raio-X e no registro. As ainda não ligadas não ocupam
-/// espaço.
+/// As peças da Bússola no Raio-X e no registro.
 const assetInsights = AssetInsightBuilders(
   thesis: _thesis,
   earningsNote: _earningsNote,
   purchasePreview: _purchasePreview,
 );
 
-Widget? _thesis(BuildContext _, {required PortfolioAssetEntity asset}) => null;
+Widget? _thesis(BuildContext context, {required PortfolioAssetEntity asset}) =>
+    assetThesis(context, asset);
 
-Widget? _earningsNote(BuildContext _, {required PortfolioAssetEntity asset}) =>
-    null;
+Widget? _earningsNote(
+  BuildContext context, {
+  required PortfolioAssetEntity asset,
+}) => assetEarningsNote(context, asset);
 
 /// Com quantidade ou preço zero, o campo ainda não foi preenchido: a peça segue
 /// montada, sem mostrar nada, para guardar a máxima já lida do ativo.
