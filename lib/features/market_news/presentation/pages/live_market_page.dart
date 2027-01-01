@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart
 import 'package:comprei_no_topo_app/core/contracts/market/market_kind.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_refresh.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';

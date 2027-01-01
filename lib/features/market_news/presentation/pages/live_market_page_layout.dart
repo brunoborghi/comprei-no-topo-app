@@ -150,7 +150,11 @@ extension _Layout on _LiveMarketViewState {
         ),
       ),
       MarketBlock.search: MarketDivided(
-        divided: divided(MarketBlock.search, MarketBlock.chart),
+        // Dividindo a linha com outro bloco, ela desalinharia a busca.
+        divided:
+            (layout.spans[MarketBlock.search] ?? CntSpan.full) ==
+                CntSpan.full &&
+            divided(MarketBlock.search, MarketBlock.chart),
         child: isMobile
             ? search
             : _searchRow(

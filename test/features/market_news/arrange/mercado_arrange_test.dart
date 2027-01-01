@@ -329,6 +329,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a busca que divide a linha fica alinhada ao vizinho', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      cumeAt(1440),
+      mine: ordered(
+        _large,
+        ['chart', 'search', 'references'],
+        spans: const {'search': CntSpan.half, 'references': CntSpan.half},
+      ),
+      height: 1500,
+    );
+    expect(
+      _top(tester, LiveMarketMacroStrip),
+      tester.getBottomLeft(find.byKey(const Key('live-market-watchlist'))).dy +
+          _gap,
+    );
+    expect(
+      tester.getTopLeft(find.byType(CntCombobox<String>)).dy,
+      greaterThanOrEqualTo(_top(tester, LiveMarketMacroStrip)),
+    );
+  });
+
   testWidgets('sem carteira, o bloco vazio não aparece no modo', (
     tester,
   ) async {
