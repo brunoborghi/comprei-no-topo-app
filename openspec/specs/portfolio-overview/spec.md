@@ -337,7 +337,7 @@ A Visão geral MUST ocupar a largura inteira da área útil e MUST refluir os bl
 - **THEN** o painel de mercado da coluna lateral empilha os itens em vez de dividi-los em duas colunas estreitas
 
 ### Requirement: Pendências com estados completos
-A tela de Pendências MUST mostrar a falha ocupando a área da página, com a ação de tentar de novo, e MUST informar a hora quando exibe dado antigo. O texto de cada pendência MUST respeitar a largura de leitura em telas largas.
+A tela de Pendências MUST mostrar a falha ocupando a área da página, com a ação de tentar de novo, e MUST informar a hora quando exibe dado antigo. O texto de cada pendência MUST usar a largura do cartão em que está.
 
 #### Scenario: Falha na leitura
 - **WHEN** a leitura da carteira falha e não há dado anterior
@@ -349,7 +349,7 @@ A tela de Pendências MUST mostrar a falha ocupando a área da página, com a a�
 
 #### Scenario: Janela de 2560
 - **WHEN** a tela é exibida numa janela de 2560 px
-- **THEN** o texto de cada pendência não passa de 680 px de largura
+- **THEN** o texto de cada pendência só quebra quando não cabe na largura do cartão
 
 ### Requirement: Distância do topo dita uma vez
 Quando a frase de abertura da Visão geral informa a distância do topo, a nota do último ponto do gráfico MUST NOT repetir o percentual. A nota dos demais pontos continua com ele.

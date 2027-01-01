@@ -282,8 +282,11 @@ class _TaxLoading extends StatelessWidget {
 }
 
 class _Resources extends StatelessWidget {
-  const _Resources({required this.notice});
+  const _Resources({required this.notice, required this.underSteps});
   final String? notice;
+
+  /// Logo depois dos passos, começa na borda dos cards deles.
+  final bool underSteps;
   static const links = {
     'Manual do ReVar': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual',
     'Calcular com o ReVar':
@@ -293,23 +296,29 @@ class _Resources extends StatelessWidget {
     'Compensação de perdas': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/bolsa-de-valores-1/compensacoes',
   };
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: CntSpace.x3,
-    children: [
-      if (notice != null) CntNotice(type: CntNoticeType.info, message: notice!),
-      Wrap(
-        spacing: CntSpace.x2,
-        children: [
-          for (final link in links.entries)
-            CntButton.ghost(
-              label: link.key,
-              trailingIcon: CntIcons.openElsewhere,
-              size: CntControlSize.sm,
-              onPressed: () => openExternalArticle(context, link.value),
-            ),
-        ],
-      ),
-    ],
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsetsDirectional.only(
+      start: underSteps ? CntStepHeading.indentOf(context) : 0,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x3,
+      children: [
+        if (notice != null)
+          CntNotice(type: CntNoticeType.info, message: notice!),
+        Wrap(
+          spacing: CntSpace.x2,
+          children: [
+            for (final link in links.entries)
+              CntButton.ghost(
+                label: link.key,
+                trailingIcon: CntIcons.openElsewhere,
+                size: CntControlSize.sm,
+                onPressed: () => openExternalArticle(context, link.value),
+              ),
+          ],
+        ),
+      ],
+    ),
   );
 }

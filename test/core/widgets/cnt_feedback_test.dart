@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,25 @@ void main() {
     await tester.tap(find.byTooltip('Fechar'));
     expect(closed, 1);
     semantics.dispose();
+  });
+
+  testWidgets('O texto do aviso só quebra quando a linha acaba', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(2560, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final message = 'Uma frase comprida que explica a tela. ' * 5;
+    await tester.pumpWidget(
+      cntApp(
+        CntNotice(type: CntNoticeType.info, message: message),
+        privacy: privacy,
+        width: 2400,
+      ),
+    );
+    final text = tester.renderObject<RenderParagraph>(find.text(message));
+    expect(text.size.width, greaterThan(CntSize.readingMax));
+    expect(text.size.height, text.getMaxIntrinsicHeight(double.infinity));
   });
 
   testWidgets('A faixa conta os outros motivos e vira uma linha no celular', (

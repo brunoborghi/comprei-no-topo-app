@@ -10,24 +10,24 @@ Ordem: a Onda 0 e a Onda 1 rodam sozinhas. As quatro frentes da Onda 2 rodam em 
 
 Não depende da API. Nada desta onda vai para a `main` além de `prova.md`. Se 0.1, 0.2 ou 0.3 falhar, a mudança para e vira pergunta.
 
-- [ ] 0.1 Q-01: app de prova com `network_info_plus` e `permission_handler` no aparelho do responsável. Registrar o que volta com a permissão "durante o uso" concedida, negada, e com a localização desligada; em Wi-Fi, em dados móveis e trocando de faixa do roteador. Medir o tempo da leitura na entrada a frio.
-- [ ] 0.2 Q-02: `local_auth` com `biometricOnly: true`. Confirmar que a tela do sistema não oferece senha, PIN nem padrão, e o que volta sem biometria cadastrada e depois de cinco tentativas erradas.
-- [ ] 0.3 Q-03: `MainActivity` como `FlutterFragmentActivity` num branch de prova. Conferir o canal `comprei_no_topo/home_widget`, o toque em push e o login do Google.
-- [ ] 0.4 Q-04: página de prova com `navigator.credentials.create` e `get` (D6) no domínio de produção, no Chrome do computador e do Android. Registrar se a verificação do usuário volta ligada e se o navegador aceita a senha do aparelho.
-- [ ] 0.5 Escrever `prova.md` com as quatro respostas e os ajustes que elas pedem no `design.md`.
+- [x] 0.1 Q-01: app de prova com `network_info_plus` e `permission_handler` no aparelho do responsável. Registrar o que volta com a permissão "durante o uso" concedida, negada, e com a localização desligada; em Wi-Fi, em dados móveis e trocando de faixa do roteador. Medir o tempo da leitura na entrada a frio.
+- [x] 0.2 Q-02: `local_auth` com `biometricOnly: true`. Confirmar que a tela do sistema não oferece senha, PIN nem padrão, e o que volta sem biometria cadastrada e depois de cinco tentativas erradas. Feito, menos o aparelho sem biometria cadastrada, que passa à tarefa 1.8.
+- [x] 0.3 Q-03: `MainActivity` como `FlutterFragmentActivity` num branch de prova. Conferir o canal `comprei_no_topo/home_widget`, o toque em push e o login do Google. Feito, menos o toque em push, que passa à tarefa 1.8.
+- [x] 0.4 Q-04: página de prova com `navigator.credentials.create` e `get` (D6) no domínio de produção, no Chrome do computador e do Android. Registrar se a verificação do usuário volta ligada e se o navegador aceita a senha do aparelho.
+- [x] 0.5 Escrever `prova.md` com as quatro respostas e os ajustes que elas pedem no `design.md`.
 
 ## 1. Onda 1 · Base
 
 Depende da Onda 0 aprovada e da tarefa A.1.3 da API (regras publicadas). Dono único de `pubspec.yaml`, `AGENTS.md`, `android/app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `lib/core/di/` e `openspec/contracts/firestore-contract.json`.
 
-- [ ] 1.1 Pacotes `network_info_plus`, `local_auth` e `permission_handler` na versão estável corrente; tabela de stack de `AGENTS.md`. Permissões `ACCESS_FINE_LOCATION` e `ACCESS_WIFI_STATE` no manifesto. `MainActivity` como `FlutterFragmentActivity`.
+- [ ] 1.1 Pacotes `network_info_plus` 8 e `permission_handler` 12 (V-02), e `androidx.biometric:biometric` em `android/app/build.gradle.kts` (V-01); tabela de stack de `AGENTS.md`. Permissões `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_WIFI_STATE` e `USE_BIOMETRIC` no manifesto. `MainActivity` como `FlutterFragmentActivity`.
 - [ ] 1.2 Contrato: `safety` e `trustedNetworks` em `firestore-contract.json`, com os campos de D4, iguais às regras publicadas pela API (D1 de lá). `node tool/contracts/check.cjs` verde.
 - [ ] 1.3 Testes e D1: entidades e `StreetPolicy`. Uma linha de teste por estado e por motivo; a validade de 1 minuto com `clock`; rede que muda com o app aberto; leitura vazia, lenta e com `02:00:00:00:00:00`.
-- [ ] 1.4 Testes e D3: `NetworkFingerprint`. Mesmo sal e mesma rede dão o mesmo hash; identificador em maiúsculas e minúsculas dá o mesmo hash; nome certo com ponto novo é `newPoint`.
+- [ ] 1.4 Testes e D3: `NetworkFingerprint`. Mesmo sal e mesma rede dão o mesmo hash; nome com e sem aspas dá o mesmo hash; identificador em maiúsculas e minúsculas dá o mesmo hash; nome certo com ponto novo é `newPoint`.
 - [ ] 1.5 Testes e D4, D5: `StreetRepository` sobre o Firestore nomeado, com a cópia local por titular. Pedido pendente com a hora do servidor; pronto depois de 1 hora; vencido depois de 24 horas; pedido novo substitui o anterior.
-- [ ] 1.6 D6: interface `UnlockGate` e `NetworkReader`; implementação Android (`local_auth`, `network_info_plus`); implementação Web de `NetworkReader` que devolve "sem leitura"; `passkey_unlock_gate.dart` criado devolvendo "indisponível" (a frente 2D preenche). Registro por plataforma em `lib/core/di/`.
+- [ ] 1.6 D6: interface `UnlockGate` e `NetworkReader`; implementação Android: `network_info_plus` para a rede e o canal nativo `comprei_no_topo/street` para a biometria, com `availability` e `unlock` em Kotlin (`BiometricPrompt`, só `BIOMETRIC_STRONG`) e teste unitário do módulo Android para cada resultado; implementação Web de `NetworkReader` que devolve "sem leitura"; `passkey_unlock_gate.dart` criado devolvendo "indisponível" (a frente 2D preenche). Registro por plataforma em `lib/core/di/`.
 - [ ] 1.7 Testes (`bloc_test`) e D2: `StreetCubit` completo, com leitura da conta, leitura da rede, desbloqueio, volta do segundo plano, pedido, confirmação e cancelamento. Fornecido em `lib/app/app.dart` sem mudar o comportamento ainda: com o modo desligado, nada muda.
-- [ ] 1.8 Aceite comum do app.
+- [ ] 1.8 Aceite comum do app. Em aparelho, com o APK do CI: toque em notificação abre o app com a atividade nova; aparelho sem biometria forte cadastrada devolve `noneEnrolled`; cinco erros seguidos, sem cancelar, devolvem o bloqueio.
 
 ## 2. Onda 2 · Quatro frentes em paralelo
 
@@ -65,7 +65,7 @@ Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widge
 
 Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
 
-- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`.
+- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
 - [ ] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
 
 ## 3. Onda 3 · Endurecimento e aceite

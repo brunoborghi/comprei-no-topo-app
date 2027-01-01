@@ -563,8 +563,14 @@ class _ReportState extends State<_Report> {
     final form = context.arrangeForm, lens = context.arrangeLens;
     // Num arranjo próprio, o aviso vai para o topo, antes de qualquer bloco. No
     // padrão, ele fica entre o período e o que vem depois.
-    final own =
-        context.arranged(taxSurface) != taxSurface.resolve(lens, form, null);
+    final layout = context.arranged(taxSurface);
+    final own = layout != taxSurface.resolve(lens, form, null);
+    final order = layout.visible({
+      TaxBlock.period,
+      if (paths != null) TaxBlock.paths,
+      TaxBlock.steps,
+      TaxBlock.resources,
+    });
     final hidden = masked && ready;
 
     return CntPageScaffold(
@@ -637,6 +643,9 @@ class _ReportState extends State<_Report> {
         ),
         if (ready)
           TaxBlock.resources: _Resources(
+            underSteps:
+                order.indexOf(TaxBlock.resources) ==
+                order.indexOf(TaxBlock.steps) + 1,
             notice: review.periods.isNotEmpty
                 ? data!['notice'] as String
                 : null,
