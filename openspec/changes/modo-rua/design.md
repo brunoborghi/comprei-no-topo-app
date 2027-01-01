@@ -179,6 +179,8 @@ O perfil `/users/{userId}` não ganha campo: a regra dele está perto do limite 
 - Desbloquear: `navigator.credentials.get` com `userVerification: required`. Vale se o sinal de verificação do usuário veio ligado e o `userHandle` é o do titular.
 - Navegador sem passkey registrada: a tela de bloqueio oferece "Criar passkey neste navegador". O navegador decide o método de verificação e pode aceitar a senha do aparelho: ver "Limites".
 - Navegador sem WebAuthn: motivo `noBiometrics`, sem desbloqueio.
+- Toda falha de `create` ou de `get` conta como "não desbloqueou", sem olhar o nome do erro: na prova, cancelar a janela do Windows devolveu um erro sem nome.
+- `timeout` de 5 minutos ao criar: o primeiro uso do Windows Hello levou um minuto e meio na prova.
 
 ## D7. Widget do Android
 
@@ -253,7 +255,7 @@ Escritos para não prometer mais do que o desenho entrega.
 - **A espera de 1 hora é cumprida pelo app.** Com o token em mãos, dá para gravar direto no banco.
 - **Rede clonada.** Quem conhece o nome e o identificador do ponto de acesso de casa monta um ponto igual.
 - **Dados em disco.** O cache offline do Firestore e as preferências não são cifrados pelo app.
-- **Passkey na Web.** O navegador escolhe como verificar o usuário e pode aceitar a senha do aparelho. Quem sabe essa senha cria uma passkey em navegador novo.
+- **Passkey na Web.** O navegador escolhe como verificar o usuário e aceita o PIN ou a senha do aparelho: na prova, o Windows usou só o PIN do Windows Hello e o Android oferecia o PIN ao lado da digital. A página não tem como exigir biometria. Quem sabe o PIN do aparelho abre o app no navegador e cria uma passkey em navegador novo. A regra "só biometria forte" (V-01) vale no app Android, não na Web.
 - **iOS.** Fora desta mudança: o iPhone abre como hoje mesmo com o modo ligado.
 - **Aparelho sem abrir o app.** O widget de um aparelho que não abriu o app depois da ativação só bloqueia na próxima atualização em segundo plano, quando a rota responder `locked`.
 
@@ -264,4 +266,4 @@ Escritos para não prometer mais do que o desenho entrega.
 | Q-01 | Respondida: sim, em 1 a 5 ms. Ver `prova.md` | Tarefa 0.1 |
 | Q-02 | Respondida: sim. O pedido passa ao canal próprio (V-01); falta testar o aparelho sem biometria cadastrada | Tarefa 0.2 |
 | Q-03 | Respondida em parte: widget e login do Google, sim. O toque em notificação não foi testado | Tarefas 0.3 e 1.8 |
-| Q-04 | A passkey com verificação obrigatória funciona no Chrome do computador e do Android, no domínio de produção? | Tarefa 0.4 |
+| Q-04 | Respondida: sim, nos dois. A verificação aceita o PIN do aparelho (ver "Limites") | Tarefa 0.4 |

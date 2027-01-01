@@ -13,8 +13,8 @@ Não depende da API. Nada desta onda vai para a `main` além de `prova.md`. Se 0
 - [x] 0.1 Q-01: app de prova com `network_info_plus` e `permission_handler` no aparelho do responsável. Registrar o que volta com a permissão "durante o uso" concedida, negada, e com a localização desligada; em Wi-Fi, em dados móveis e trocando de faixa do roteador. Medir o tempo da leitura na entrada a frio.
 - [x] 0.2 Q-02: `local_auth` com `biometricOnly: true`. Confirmar que a tela do sistema não oferece senha, PIN nem padrão, e o que volta sem biometria cadastrada e depois de cinco tentativas erradas. Feito, menos o aparelho sem biometria cadastrada, que passa à tarefa 1.8.
 - [x] 0.3 Q-03: `MainActivity` como `FlutterFragmentActivity` num branch de prova. Conferir o canal `comprei_no_topo/home_widget`, o toque em push e o login do Google. Feito, menos o toque em push, que passa à tarefa 1.8.
-- [ ] 0.4 Q-04: página de prova com `navigator.credentials.create` e `get` (D6) no domínio de produção, no Chrome do computador e do Android. Registrar se a verificação do usuário volta ligada e se o navegador aceita a senha do aparelho.
-- [ ] 0.5 Escrever `prova.md` com as quatro respostas e os ajustes que elas pedem no `design.md`. Escrito para Q-01 a Q-03, com os ajustes aplicados (V-01 e V-02); falta Q-04.
+- [x] 0.4 Q-04: página de prova com `navigator.credentials.create` e `get` (D6) no domínio de produção, no Chrome do computador e do Android. Registrar se a verificação do usuário volta ligada e se o navegador aceita a senha do aparelho.
+- [x] 0.5 Escrever `prova.md` com as quatro respostas e os ajustes que elas pedem no `design.md`.
 
 ## 1. Onda 1 · Base
 
@@ -65,7 +65,7 @@ Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widge
 
 Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
 
-- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`.
+- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
 - [ ] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
 
 ## 3. Onda 3 · Endurecimento e aceite

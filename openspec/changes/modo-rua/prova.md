@@ -1,6 +1,6 @@
 # Prova em aparelho: Modo rua (Onda 0)
 
-Estado: **0.1 a 0.3 executadas pelo responsável em 01/01/2027, num aparelho Android, com o APK de assinatura de produção.** Ficam pendentes o toque em notificação (parte de 0.3), o aparelho sem biometria cadastrada (parte de 0.2) e a passkey (0.4).
+Estado: **0.1 a 0.3 executadas pelo responsável em 01/01/2027, num aparelho Android, com o APK de assinatura de produção.** A passkey (0.4) foi executada no mesmo dia, no Chrome 159 do Windows e do Android, no domínio de produção. Ficam pendentes o toque em notificação (parte de 0.3) e o aparelho sem biometria cadastrada (parte de 0.2), que passaram à tarefa 1.8.
 
 Nenhum nome de rede, identificador de ponto de acesso, ticker ou valor entra neste arquivo. O registro que a tela de prova copia já sai sem eles: no lugar do nome e do identificador vai uma marca de seis caracteres, que só serve para comparar duas leituras da mesma sessão.
 
@@ -59,7 +59,7 @@ Abrir `prova-passkey.html` no Chrome do computador e no Chrome do Android. Tocar
 | Q-01 | Sim. Com a permissão "durante o uso" e a localização ligada, nome e identificador chegam em 2 a 5 ms. A leitura na entrada a frio saiu 54 ms depois do início do processo. | Ver "O que o registro mostra" |
 | Q-02 | Sim. A tela do sistema não ofereceu senha, PIN nem padrão. Confirmação em 1,3 s. | Ver "Biometria" |
 | Q-03 | Parcial. Com `FlutterFragmentActivity`, o login do Google e o widget funcionaram. O toque em notificação não foi testado. | Nenhum até aqui |
-| Q-04 | Pendente. A página não tem onde ser servida no domínio de produção. | |
+| Q-04 | Sim, com ressalva. Criar e pedir funcionam nos dois navegadores e a verificação volta ligada. Mas a verificação aceita o PIN: no Windows foi o PIN do Windows Hello, e no Android a tela oferecia o PIN ao lado da digital. | Ver "Passkey" |
 
 ## O que o registro mostra
 
@@ -94,3 +94,21 @@ Ajustes pedidos:
 1. **Classe da biometria.** Conferido no código do `local_auth_android` 2.4.0: o pedido sai sempre com classe fraca ou forte, sem como restringir. Decidido (V-01 do design): só classe forte, por canal nativo próprio, e o `local_auth` sai do plano.
 2. **Bloqueio por erros.** Cancelar não muda o motivo; `biometricsLocked` só aparece se o sistema devolver o bloqueio (regra nova em D1).
 3. **Sem biometria cadastrada** (`noBiometrics`): não testado.
+
+### Passkey
+
+A página foi servida no domínio de produção por um commit só com ela no branch `deploy/web`, retirado depois do teste.
+
+| Navegador | Criar | Pedir | Verificação | O que o sistema usou |
+|---|---|---|---|---|
+| Chrome 159, Windows | 91 s | 7,7 s | ligada | PIN do Windows Hello, sem biometria |
+| Chrome 159, Android | 5,5 s | 1,2 s | ligada | Digital, com a opção de PIN na tela |
+
+- O autenticador do aparelho com verificação estava disponível nos dois.
+- Cancelar a janela do Windows devolveu um erro sem nome e sem mensagem, em vez de `NotAllowedError`.
+
+Ajustes pedidos:
+
+1. **A passkey não é biometria.** O sinal de verificação volta ligado também com o PIN do aparelho, e a página não tem como exigir biometria. Na Web, quem sabe o PIN do aparelho abre o app. O limite já estava previsto no `design.md`; a prova o confirmou nos dois navegadores. A tela não pode chamar a passkey de biometria.
+2. **Qualquer recusa é cancelamento.** `PasskeyUnlockGate` trata toda falha de `create` e de `get` como "não desbloqueou", sem depender do nome do erro.
+3. **Tempo do primeiro uso.** Criar a passkey no Windows levou um minuto e meio, com o primeiro uso do Windows Hello. A tela de criação não deve ter limite de tempo curto: usar 5 minutos.
