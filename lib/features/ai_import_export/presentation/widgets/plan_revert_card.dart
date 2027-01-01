@@ -33,12 +33,10 @@ class _RevertCard extends StatelessWidget {
     final pause = context.importPause;
     return _RevertFrame(
       children: [
-        CntReadingWidth(
-          child: Text(
-            'As movimentações em reais voltam e as que vieram do extrato saem, inclusive os meses gravados depois da migração. As cotas do plano ficam guardadas.',
-            style: context.cntText.body.copyWith(
-              color: context.cnt.textSecondary,
-            ),
+        Text(
+          'As movimentações em reais voltam e as que vieram do extrato saem, inclusive os meses gravados depois da migração. As cotas do plano ficam guardadas.',
+          style: context.cntText.body.copyWith(
+            color: context.cnt.textSecondary,
           ),
         ),
         if (pause != null)

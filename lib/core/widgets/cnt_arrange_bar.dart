@@ -32,12 +32,17 @@ class CntArrangeBar extends StatelessWidget {
   final VoidCallback onCancel, onConclude;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+
+  Widget _build(BuildContext context, double area) {
     final c = context.cnt, text = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
     final phone = CntLayoutForm.forWidth(width) == CntLayoutForm.phone;
     final named =
         width >= CntBreakpoint.desktop.min &&
+        // Num painel, os nomes deixariam "Concluir" sozinho na linha de baixo.
+        area >= CntBreakpoint.tablet.min &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     Widget tool(String label, IconData icon, VoidCallback? onPressed) => named
         ? CntButton.ghost(label: label, icon: icon, onPressed: onPressed)

@@ -65,7 +65,7 @@ class JourneyLead extends StatelessWidget {
 
   final Widget title;
 
-  /// Limite do título, e o espaço reservado a ele ao lado dos números.
+  /// Limite do título ao lado dos números. Sozinho na linha, usa a área toda.
   final double titleMax;
 
   /// Rótulo e valor. Vazio, só o título.
@@ -77,10 +77,6 @@ class JourneyLead extends StatelessWidget {
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final most = scaler.scale(titleMax);
-    final title = ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: most),
-      child: this.title,
-    );
     if (stats.isEmpty) {
       return Align(alignment: Alignment.topLeft, heightFactor: 1, child: title);
     }
@@ -102,7 +98,10 @@ class JourneyLead extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: CntSpace.x12,
               children: [
-                title,
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: most),
+                  child: title,
+                ),
                 Expanded(child: strip),
               ],
             )

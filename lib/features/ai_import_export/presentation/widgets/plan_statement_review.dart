@@ -244,7 +244,7 @@ class _Issues extends StatelessWidget {
               ].join(' · '),
               style: t.bodyStrong,
             ),
-            CntReadingWidth(child: Text(step, style: quiet)),
+            Text(step, style: quiet),
           ],
         ),
       );

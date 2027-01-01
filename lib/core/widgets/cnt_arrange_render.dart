@@ -6,6 +6,7 @@ class _Plan {
   const _Plan({
     required this.main,
     required this.side,
+    required this.exact,
     required this.openSide,
     required this.beside,
     required this.columns,
@@ -16,6 +17,9 @@ class _Plan {
   });
 
   final List<PackItem> main, side;
+
+  /// Os de largura escolhida pela pessoa.
+  final Set<String> exact;
   final bool openSide;
   final int? beside;
   final int columns;
@@ -31,6 +35,7 @@ class _Plan {
       other is _Plan &&
       listEquals(other.main, main) &&
       listEquals(other.side, side) &&
+      setEquals(other.exact, exact) &&
       other.openSide == openSide &&
       other.beside == beside &&
       other.columns == columns &&
@@ -43,6 +48,7 @@ class _Plan {
   int get hashCode => Object.hash(
     Object.hashAll(main),
     Object.hashAll(side),
+    Object.hashAllUnordered(exact),
     openSide,
     beside,
     columns,
@@ -459,6 +465,7 @@ class _RenderBoard extends RenderBox
           gap: gap,
           columns: _plan.columns,
           scale: _plan.scale,
+          exact: _plan.exact,
         );
 
     var y = 0.0;
@@ -504,16 +511,12 @@ class _RenderBoard extends RenderBox
     double? assumed,
   }) {
     final gap = _plan.gap;
+    final peers = rowPeers(row);
     final widths = [
       for (final cell in row)
-        row.length == 1
+        peers == 1
             ? width
-            : cellWidth(
-                cell.columns,
-                width: width,
-                gap: gap,
-                peers: row.length,
-              ),
+            : cellWidth(cell.columns, width: width, gap: gap, peers: peers),
     ];
     // Só o bloco que mudou é medido de novo. Os outros mantêm a medida, e uma
     // mudança num deles não repinta a linha de outro.

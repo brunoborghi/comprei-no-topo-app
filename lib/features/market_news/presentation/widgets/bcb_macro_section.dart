@@ -231,14 +231,12 @@ class _YieldCurve extends StatelessWidget {
             ],
           ),
           if (missing > 0)
-            CntReadingWidth(
-              child: Text(
-                missing == points.length
-                    ? 'Sem juro real e inflação implícita nesta referência.'
-                    : 'Sem juro real ou inflação implícita em ${CntFormat.plural(missing, 'prazo', 'prazos')}: nesses, a linha se interrompe.',
-                style: context.cntText.caption.copyWith(
-                  color: context.cnt.textSecondary,
-                ),
+            Text(
+              missing == points.length
+                  ? 'Sem juro real e inflação implícita nesta referência.'
+                  : 'Sem juro real ou inflação implícita em ${CntFormat.plural(missing, 'prazo', 'prazos')}: nesses, a linha se interrompe.',
+              style: context.cntText.caption.copyWith(
+                color: context.cnt.textSecondary,
               ),
             ),
         ],

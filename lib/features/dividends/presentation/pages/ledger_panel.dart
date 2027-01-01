@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -411,21 +410,19 @@ class _LedgerPanelState extends State<_History> {
                 ),
             ],
           ),
-          CntReadingWidth(
-            child: Text(
-              [
-                if (unpriced > 0)
-                  unpriced == 1
-                      ? '1 registro sem valor em reais.'
-                      : '$unpriced registros sem valor em reais.',
-                view == 'transactions'
-                    ? 'Valores por movimentação, sem compensar saídas.'
-                    : view == 'rights'
-                    ? 'Por data-base. Direitos não se somam à renda.'
-                    : 'Por data de pagamento.',
-              ].join(' '),
-              style: context.cntText.caption,
-            ),
+          Text(
+            [
+              if (unpriced > 0)
+                unpriced == 1
+                    ? '1 registro sem valor em reais.'
+                    : '$unpriced registros sem valor em reais.',
+              view == 'transactions'
+                  ? 'Valores por movimentação, sem compensar saídas.'
+                  : view == 'rights'
+                  ? 'Por data-base. Direitos não se somam à renda.'
+                  : 'Por data de pagamento.',
+            ].join(' '),
+            style: context.cntText.caption,
           ),
           if (!result.complete)
             const CntNotice(
@@ -471,11 +468,9 @@ class _LedgerPanelState extends State<_History> {
             for (final (i, row) in result.rows.indexed)
               recordTile(row, last: i == result.rows.length - 1),
           if (state.masked)
-            CntReadingWidth(
-              child: Text(
-                'CSV indisponível com valores ocultos. Mostre os valores no extrato para exportar.',
-                style: context.cntText.caption,
-              ),
+            Text(
+              'CSV indisponível com valores ocultos. Mostre os valores no extrato para exportar.',
+              style: context.cntText.caption,
             ),
           Wrap(
             spacing: CntSpace.x3,

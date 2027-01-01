@@ -44,6 +44,8 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dar
     as _i149;
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart'
     as _i830;
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_tip_cubit.dart'
+    as _i76;
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart'
     as _i241;
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart'
@@ -388,6 +390,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i265.ThesisDrafts>(
       () => registerModule.provideThesisDrafts(gh<_i59.FirebaseAuth>()),
+    );
+    gh.lazySingleton<_i76.ArrangeTipCubit>(
+      () => _i76.ArrangeTipCubit(gh<_i510.DevicePreferences>()),
     );
     gh.lazySingleton<_i796.LayoutStore>(
       () => _i356.DeviceLayoutStore(

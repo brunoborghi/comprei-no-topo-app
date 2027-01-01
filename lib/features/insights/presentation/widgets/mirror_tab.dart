@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lead_line.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/mirror_reading.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/insight_number.dart';
@@ -45,11 +44,9 @@ class MirrorTab extends StatelessWidget {
         children: [for (final reading in view.readings) _Reading(reading)],
       ),
       if (view.skipped > 0)
-        CntReadingWidth(
-          child: Text(
-            MirrorCopy.skipped(view.skipped),
-            style: t.caption.copyWith(color: context.cnt.textSecondary),
-          ),
+        Text(
+          MirrorCopy.skipped(view.skipped),
+          style: t.caption.copyWith(color: context.cnt.textSecondary),
         ),
     ]);
   }
@@ -85,11 +82,9 @@ class _Reading extends StatelessWidget {
               style: t.caption.copyWith(color: context.cnt.textSecondary),
             ),
           ),
-          CntReadingWidth(
-            child: Text(
-              MirrorCopy.phrase(reading, playful: CntVoice.of(context).playful),
-              style: t.body,
-            ),
+          Text(
+            MirrorCopy.phrase(reading, playful: CntVoice.of(context).playful),
+            style: t.body,
           ),
         ]),
       ),

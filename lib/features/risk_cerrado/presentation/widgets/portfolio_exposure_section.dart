@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
@@ -160,14 +159,12 @@ class _PortfolioExposureSectionState extends State<PortfolioExposureSection> {
       for (final note in view.notes) '$note.',
     ];
     if (lines.isEmpty) return null;
-    return CntReadingWidth(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: CntSpace.x1,
-        children: [
-          for (final line in lines) Text(line, style: context.cntText.caption),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x1,
+      children: [
+        for (final line in lines) Text(line, style: context.cntText.caption),
+      ],
     );
   }
 }

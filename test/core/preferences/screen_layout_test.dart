@@ -111,11 +111,11 @@ void main() {
       expect(layout.spans, {'b': CntSpan.full});
     });
 
-    test('5. a largura igual à padrão não é guardada', () {
+    test('5. a largura escolhida igual à padrão é guardada', () {
       final layout = _resolve(
         ScreenLayout(order: _order, spans: const {'b': CntSpan.half}),
       );
-      expect(layout.spans, isEmpty);
+      expect(layout.spans, {'b': CntSpan.half});
     });
 
     test('6. a coluna lateral só aceita quem pode ir para ela', () {
@@ -185,11 +185,11 @@ void main() {
       ]);
     });
 
-    test('largura guarda só o que difere do padrão', () {
+    test('largura guarda o que a pessoa escolheu', () {
       final layout = _resolve(null);
       final wide = layout.withSpan(_specs[1], CntSpan.full);
       expect(wide.spans, {'b': CntSpan.full});
-      expect(wide.withSpan(_specs[1], CntSpan.half), layout);
+      expect(wide.withSpan(_specs[1], CntSpan.half).spans, {'b': CntSpan.half});
     });
 
     test('os blocos da visão prevalecem sobre a lista comum', () {
