@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/insights/findings.dart';
 import 'package:comprei_no_topo_app/app/insights/letter.dart';
 import 'package:comprei_no_topo_app/app/journey_narration.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -8,6 +9,7 @@ import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.da
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_digest.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/letter.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/letter_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/findings_view.dart';
@@ -25,6 +27,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/cnt_app.dart';
+import '../support/findings_fixture.dart';
 import '../support/journey_fixture.dart';
 
 class _Portfolio extends Cubit<PortfolioState> {
@@ -110,6 +113,8 @@ void main() {
     final feed = PortfolioFeed(portfolio);
     final narration = JourneyNarration(feed, now: () => journeyNow);
     addTearDown(narration.close);
+    final scope = FindingsCubit();
+    addTearDown(scope.close);
     router = GoRouter(
       initialLocation: tab.path,
       routes: [
@@ -126,10 +131,18 @@ void main() {
             findings:
                 link ??
                 LetterFindings(
-                  read: (context) => context
-                      .dependOnInheritedWidgetOfExactType<_Findings>()!
-                      .notifier!
-                      .value,
+                  read: (context, {required listen}) =>
+                      (listen
+                              ? context
+                                    .dependOnInheritedWidgetOfExactType<
+                                      _Findings
+                                    >()
+                              : context
+                                    .getInheritedWidgetOfExactType<
+                                      _Findings
+                                    >())!
+                          .notifier!
+                          .value,
                   digest: _digest,
                 ),
             child: CompassPage(
@@ -153,6 +166,7 @@ void main() {
           BlocProvider<PrivacyCubit>.value(value: privacy),
           BlocProvider<JourneyNarration>.value(value: narration),
           RepositoryProvider<PortfolioFeed>.value(value: feed),
+          AppFindingsScope(cubit: scope, now: () => journeyNow),
         ],
         child: _Findings(
           notifier: findings,
@@ -208,25 +222,102 @@ void main() {
     expect(api.sentFindings, hasLength(1));
   });
 
-  testWidgets('sem a aba Achados ligada, sai só com a Travessia', (
-    tester,
-  ) async {
-    api.newLetter = Letter(
+  group('com os achados do app', () {
+    /// Dois fundos acima do limite de peso, pelo motor.
+    PortfolioState funds(Map<String, double> balances, {String owner = 'uid'}) {
+      final base = findingsPortfolio(balances, ownerId: owner);
+      return journeyPortfolio(
+        ownerId: owner,
+        PortfolioSnapshot(
+          revision: base.snapshot.revision,
+          classTargets: const {},
+          assets: base.snapshot.assets,
+          transactions: [journeyTx('2026-12-10', ticker: 'AAAA11')],
+        ),
+      );
+    }
+
+    String weightId(String ticker) =>
+        insightId(InsightKind.assetWeight, subject: ticker, period: '2026T4');
+
+    Letter about(List<String> tickers) => Letter(
       week: '2026-S53',
       weekStart: DateTime(2026, 12, 28),
       generatedAt: DateTime(2026, 12, 28),
-      opening: 'Um mês com aporte.',
-      items: const [],
-      findingIds: const [],
+      opening: 'A carteira mudou pouco.',
+      items: [
+        for (final ticker in tickers)
+          LetterItem(
+            findingId: weightId(ticker),
+            text: '$ticker pede atenção pelo peso.',
+          ),
+      ],
+      findingIds: [for (final ticker in tickers) weightId(ticker)],
       closing: 'Até a próxima semana.',
     );
-    await open(
+
+    testWidgets('o resumo leva os achados, e cada item mostra o seu cartão', (
       tester,
-      link: LetterFindings(read: (_) => const [], digest: _digest),
-    );
-    expect(api.sentFindings, isEmpty);
-    expect(api.sentJourney, isNotNull);
-    expect(find.text('Um mês com aporte.'), findsOneWidget);
+    ) async {
+      api.newLetter = about(['BBBB11', 'AAAA11']);
+      await open(
+        tester,
+        state: funds({'AAAA11': 60, 'BBBB11': 40}),
+        link: letterFindings,
+      );
+      expect(
+        [for (final item in api.sentFindings!) item.id],
+        [weightId('AAAA11'), weightId('BBBB11')],
+      );
+      expect(api.sentFindings!.first.metrics, {
+        InsightMetric.pct: 60,
+        InsightMetric.limit: 25,
+      });
+      expect(
+        [
+          for (final card in tester.widgetList<FindingCard>(
+            find.byType(FindingCard),
+          ))
+            card.finding.insight.subject,
+        ],
+        ['BBBB11', 'AAAA11'],
+      );
+    });
+
+    testWidgets('sem achados, sai só com a Travessia', (tester) async {
+      api.newLetter = about(const []);
+      await open(
+        tester,
+        state: funds({
+          for (final ticker in [
+            'AAAA11',
+            'BBBB11',
+            'CCCC11',
+            'DDDD11',
+            'EEEE11',
+          ])
+            ticker: 20,
+        }),
+        link: letterFindings,
+      );
+      expect(api.sentFindings, isEmpty);
+      expect(api.sentJourney, isNotNull);
+      expect(find.text('A carteira mudou pouco.'), findsOneWidget);
+      expect(find.byType(FindingCard), findsNothing);
+    });
+
+    testWidgets('a outra conta nunca leva os achados desta', (tester) async {
+      api.newLetter = about(['AAAA11']);
+      await open(tester, state: funds({'AAAA11': 100}), link: letterFindings);
+      expect(count('writeLetter'), 1);
+      api.newLetter = about(['BBBB11']);
+      portfolio.set(funds({'BBBB11': 100}, owner: 'outro'));
+      await tester.pumpAndSettle();
+      expect(count('writeLetter'), 2);
+      expect([for (final item in api.sentFindings!) item.subject], ['BBBB11']);
+      expect(find.text('AAAA11 pede atenção pelo peso.'), findsNothing);
+      expect(find.text('BBBB11 pede atenção pelo peso.'), findsOneWidget);
+    });
   });
 
   testWidgets('só a aba Carta lê e pede', (tester) async {

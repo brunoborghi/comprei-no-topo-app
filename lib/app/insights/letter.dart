@@ -6,6 +6,8 @@ import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_digest.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/insight_digest_builder.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/findings_view.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
@@ -17,25 +19,45 @@ import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart'
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 /// O que a carta usa dos achados da carteira.
 final class LetterFindings {
   const LetterFindings({required this.read, required this.digest});
 
-  /// Os achados de agora, na ordem de prioridade, observados no `build`. Nulo
-  /// enquanto não se sabe: a carta espera por eles.
-  final List<FindingView>? Function(BuildContext context) read;
+  /// Os achados de agora, na ordem de prioridade. Nulo enquanto não se sabe: a
+  /// carta espera por eles. Com [listen], observa as mudanças.
+  final List<FindingView>? Function(
+    BuildContext context, {
+    required bool listen,
+  })
+  read;
 
   /// O resumo que vai à IA.
   final List<InsightDigestItem> Function(List<Insight> findings) digest;
 }
 
-/// Ponto único de ligação com a aba Achados. Até ela estar ligada, não há achado,
-/// e a carta sai só com a Travessia.
-const letterFindings = LetterFindings(read: _noFindings, digest: _noDigest);
+/// Ponto único de ligação com os achados do app, de `AppFindingsScope`.
+const letterFindings = LetterFindings(
+  read: _findings,
+  digest: buildInsightDigest,
+);
 
-List<FindingView>? _noFindings(BuildContext _) => const [];
-List<InsightDigestItem> _noDigest(List<Insight> _) => const [];
+/// Na ordem de prioridade, e não na da visita à aba Achados: o resumo leva só os
+/// primeiros.
+List<FindingView>? _findings(BuildContext context, {required bool listen}) =>
+    switch (Provider.of<FindingsCubit?>(context, listen: listen)?.state) {
+      FindingsReady(:final findings, :final seen, :final fresh) => [
+        for (final finding in findings)
+          FindingView(
+            finding,
+            isNew:
+                fresh.contains(finding.id) ||
+                seen?.contains(finding.id) == false,
+          ),
+      ],
+      _ => null,
+    };
 
 /// A fonte da aba Carta.
 InsightTabState<LetterView> letterSource(BuildContext context) {
@@ -120,7 +142,7 @@ class _LetterHostState extends VisibleScreenState<LetterHost> {
   void didChangeDependencies() {
     final tab = GoRouterState.of(context).uri.queryParameters['tab'];
     _open = InsightTab.parse(tab) == InsightTab.carta;
-    _findings = widget.findings.read(context);
+    _findings = widget.findings.read(context, listen: true);
     _aiEnabled = context.settings.aiEnabled;
     _playful = context.watch<A11yCubit?>()?.state.playfulTone ?? false;
     _show(context.read<PortfolioFeed>().state);
@@ -132,7 +154,8 @@ class _LetterHostState extends VisibleScreenState<LetterHost> {
   void visibilityChanged() => _cubit.setVisible(screenVisible && _open);
 
   void _show(PortfolioView view) {
-    final findings = _findings;
+    // Lidos agora: os do último quadro podem ser da conta anterior.
+    final findings = widget.findings.read(context, listen: false);
     final digest = widget.findings.digest([
       for (final finding in findings ?? const <FindingView>[]) finding.insight,
     ]);
