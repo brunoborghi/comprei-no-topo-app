@@ -47,6 +47,7 @@
 - **Navegação sem Mount Eager das 9 Telas:**
   - Não montar todas as 9 páginas pesadas (incluindo TradingView + vários gráficos analíticos) simultaneamente no primeiro frame de inicialização.
   - Usar lazy-mounting nas branches do `StatefulShellRoute` (montar cada aba apenas na primeira visita e preservar estado depois com `AutomaticKeepAliveClientMixin` apenas onde faz sentido, destruindo/pausando timers quando fora de foco).
+- **Blocos do modo Organizar:** mover muda a posição, e não o lugar na árvore: o bloco não é montado de novo, e o gráfico de velas não recarrega. O valor do arraste fica em `ValueNotifier`, e `ArrangeCubit` recebe só a posição final. Uma tela que já era lista preguiçosa liga `lazy: true` na superfície; as demais montam todos os blocos ao abrir.
 
 ---
 

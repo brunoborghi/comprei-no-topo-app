@@ -38,10 +38,36 @@ Toda tela do investidor MUST oferecer o modo Organizar, aberto por um botão no 
 - **WHEN** a pessoa navega para outra tela
 - **THEN** o app pede confirmação antes de descartar
 
+#### Scenario: Voltar do navegador com rascunho
+- **GIVEN** o modo Organizar com mudanças não concluídas
+- **WHEN** a pessoa usa o voltar do navegador ou um link da página
+- **THEN** o app pede confirmação antes de sair
+- **AND** se ela continuar organizando, a tela e o endereço ficam os mesmos
+
+#### Scenario: Sair da conta com rascunho
+- **GIVEN** o modo Organizar com mudanças não concluídas
+- **WHEN** a pessoa escolhe "Sair da conta Google"
+- **THEN** o app pede confirmação antes de encerrar a sessão
+
 #### Scenario: Restaurar padrão
 - **GIVEN** uma tela com arranjo próprio
 - **WHEN** a pessoa escolhe "Restaurar padrão" e "Concluir"
 - **THEN** a tela volta à ordem, às larguras e aos blocos do padrão
+
+### Requirement: Dica única do modo Organizar
+O app MUST apresentar o modo Organizar uma única vez por aparelho, sem modal e sem tirar o foco. A partir de `768px` a dica MUST apontar o botão "Organizar". Abaixo de `768px`, em aparelho de toque, ela MUST ser uma linha de texto junto do primeiro bloco. Quem já organizou uma tela MUST NOT ver a dica.
+
+#### Scenario: Primeira vez na tela larga
+- **GIVEN** uma conta sem nada organizado, num aparelho que não mostrou a dica
+- **WHEN** uma tela organizável é aberta a partir de `768px`
+- **THEN** um balão no botão "Organizar" explica o que ele faz
+- **AND** depois de fechado, o balão não volta
+
+#### Scenario: Primeira vez no celular
+- **GIVEN** a mesma conta num celular
+- **WHEN** uma tela organizável é aberta
+- **THEN** a linha "Segure o título para organizar" aparece acima do primeiro bloco
+- **AND** ela não aparece na tela seguinte
 
 ### Requirement: Padrão preservado
 Uma tela sem arranjo gravado MUST ser exibida com a mesma ordem, as mesmas larguras e os mesmos blocos de antes desta mudança, em todas as larguras de janela, nos dois temas e em todas as escalas de texto.
@@ -122,9 +148,10 @@ Avisos, a frase de abertura e o valor principal da tela MUST ficar no topo e MUS
 - **GIVEN** o modo Organizar no Imposto de Renda
 - **WHEN** a pessoa tenta mover o passo 2
 - **THEN** o passo não tem alça nem ação de mover ou ocultar
+- **AND** o bloco que reúne os passos se move inteiro, e não se oculta
 
 ### Requirement: Bloco oculto continua alcançável
-Só a pessoa oculta um bloco; o app MUST NOT ocultar por escolha de visão. Uma tela com blocos ocultos MUST informar quantos são, com ação para organizar. A busca global MUST encontrar o bloco oculto pelo título e oferecer mostrá-lo. Um caminho interno que aponta para um bloco oculto MUST exibi-lo naquela visita, com a informação de que está oculto e a ação de mostrar sempre.
+Só a pessoa oculta um bloco; o app MUST NOT ocultar por escolha de visão. Uma tela com blocos ocultos MUST informar quantos são, com ação para organizar. A busca global MUST encontrar o bloco oculto pelo título e oferecer mostrá-lo, exceto os blocos do Raio-X, que não é uma rota e os mostra pela linha de ocultos. Um caminho interno que aponta para um bloco oculto MUST exibi-lo naquela visita, com a informação de que está oculto e a ação de mostrar sempre.
 
 #### Scenario: Linha de ocultos
 - **GIVEN** uma tela com três blocos ocultos
@@ -160,9 +187,15 @@ Nas telas cujo padrão muda com a visão Técnica ou Fundamentos, cada visão MU
 A pessoa MUST poder mudar a ordem das abas de uma tela no modo Organizar. Abas MUST NOT ser ocultadas pela pessoa. A aba MUST continuar na URL. Sem aba na URL, a tela MUST abrir na primeira aba da ordem da pessoa.
 
 #### Scenario: Primeira aba
-- **GIVEN** a aba "Extrato" movida para o início em Proventos
+- **GIVEN** a aba "Mapa anual" movida para o início em Proventos
 - **WHEN** a pessoa abre Proventos sem aba na URL
-- **THEN** a aba aberta é "Extrato"
+- **THEN** a aba aberta é "Mapa anual"
+
+#### Scenario: Tela com um bloco só
+- **GIVEN** o Mapa anual de Proventos aberto
+- **WHEN** a pessoa entra no modo Organizar
+- **THEN** pode mudar a ordem das abas
+- **AND** o mapa não tem a ação de ocultar
 
 #### Scenario: Aba na URL
 - **GIVEN** a mesma ordem
@@ -183,7 +216,7 @@ Na Tabela de Meus ativos, a pessoa MUST poder mudar a ordem das colunas, além d
 
 #### Scenario: Coluna movida
 - **GIVEN** a Tabela no modo Organizar
-- **WHEN** a pessoa arrasta o cabeçalho de uma coluna para antes de outra e conclui
+- **WHEN** a pessoa move uma coluna para antes de outra, na faixa de colunas acima do cabeçalho, e conclui
 - **THEN** a Tabela mostra as colunas na ordem nova, em cada visão separadamente
 
 #### Scenario: Escolha anterior
@@ -229,6 +262,17 @@ O arranjo MUST ser guardado na conta e MUST acompanhar a pessoa entre aparelhos.
 - **WHEN** a pessoa conclui uma organização
 - **THEN** a tela fica com o arranjo novo
 - **AND** ele é enviado à conta quando a rede voltar
+
+#### Scenario: Restaurar uma tela na Conta
+- **GIVEN** a Visão geral organizada na tela larga e Meus ativos no celular
+- **WHEN** a pessoa escolhe "Restaurar" em Visão geral, em "Organização das telas", e confirma
+- **THEN** a Visão geral volta ao padrão na tela larga, com abas, indicadores e as duas visões
+- **AND** Meus ativos continua como estava
+
+#### Scenario: Conta sem nada organizado
+- **GIVEN** uma conta que nunca organizou uma tela
+- **WHEN** a pessoa abre "Minha conta"
+- **THEN** a seção "Organização das telas" não aparece
 
 #### Scenario: Restaurar tudo
 - **WHEN** a pessoa escolhe "Restaurar tudo" em Conta e preferências
