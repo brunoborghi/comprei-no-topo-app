@@ -121,7 +121,7 @@ final _moreAdvice = aiWords(
 );
 
 final _percent = RegExp(
-  r'([\d.,]*\d)\s*(?:%|p\.\s*p\.?|pp(?![\p{L}\p{N}]))',
+  r'([\d.,]*\d)\s*(?:%|p\.\s*p\.?|p{2}(?![\p{L}\p{N}]))',
   caseSensitive: false,
   unicode: true,
 );
