@@ -2,6 +2,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- O pedido sai só do botão "Ativar notificações". -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Modo rua: o Android só informa o nome e o ponto de acesso do Wi-Fi com a
+         localização permitida. Nenhuma coordenada é lida. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
         android:label="Comprei no Topo"
         android:name="${applicationName}"

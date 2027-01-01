@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -26,6 +26,7 @@
       "priceAlerts": 100,
       "notices": 200,
       "devices": 20,
+      "trustedNetworks": 10,
       "corporateEventOverrides": 200,
       "marketSnapshots": 20
     },
@@ -59,6 +60,7 @@
       "Taxa/Corretagem"
     ],
     "YieldCurveType": ["prefixado", "pct_cdi", "ipca_plus", "cdi_plus"],
+    "StreetRequestKind": ["disable", "network"],
     "AlertRuleType": [
       "below_price",
       "above_price",
@@ -321,6 +323,43 @@
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       },
       "notes": "The client writes exactly these four fields, with updatedAt set to the server time, and deletes on sign-out. Lists use where ownerId and limit up to 20."
+    },
+    "safety": {
+      "path": "/users/{userId}/safety/street",
+      "dartEntity": "StreetSettings",
+      "fields": {
+        "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
+        "enabled": { "dart": "bool", "required": true },
+        "salt": { "dart": "String", "required": true, "pattern": "^[0-9a-f]{32}$", "immutable": true },
+        "pendingKind": { "dart": "String?", "enum": "StreetRequestKind", "required": false },
+        "pendingNameHash": { "dart": "String?", "required": false, "pattern": "^[0-9a-f]{64}$" },
+        "pendingPointHash": { "dart": "String?", "required": false, "pattern": "^[0-9a-f]{64}$" },
+        "pendingLabel": { "dart": "String?", "required": false, "minLength": 1, "maxLength": 40 },
+        "pendingNetworkId": { "dart": "String?", "required": false },
+        "pendingAt": { "dart": "DateTime?", "firestore": "Timestamp", "required": false },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      },
+      "notes": "Modo rua. The only document is street. The owner gets, creates and updates; list and delete are denied. Absent fields stay absent, never null. pendingAt exists only with pendingKind and is the server time of the request. pendingNameHash, pendingPointHash and pendingLabel exist only when pendingKind is network, and pendingNetworkId only when the point joins a registered network."
+    },
+    "trustedNetworks": {
+      "path": "/users/{userId}/trustedNetworks/{networkId}",
+      "dartEntity": "TrustedNetwork",
+      "fields": {
+        "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
+        "label": { "dart": "String", "required": true, "minLength": 1, "maxLength": 40 },
+        "nameHash": { "dart": "String", "required": true, "pattern": "^[0-9a-f]{64}$" },
+        "points": {
+          "dart": "List<String>",
+          "firestore": "Array<String>",
+          "required": true,
+          "minItems": 1,
+          "maxItems": 12,
+          "items": { "dart": "String", "pattern": "^[0-9a-f]{64}$" }
+        },
+        "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      },
+      "notes": "Modo rua. Up to 10 per owner, a limit kept by the app. Hashes only: the Wi-Fi name and the access point never leave the device. The label is typed by the owner. Lists use limit up to 10."
     },
     "corporateEventOverrides": {
       "sdkAccess": "denied",

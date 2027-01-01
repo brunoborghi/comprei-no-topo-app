@@ -103,6 +103,8 @@ flutter {
 
 dependencies {
     implementation("androidx.work:work-runtime:2.11.2")
+    // A 1.4 exige compilar contra o Android 36.1, e o app compila contra o 36.
+    implementation("androidx.biometric:biometric:1.1.0")
     // A mesma versão que o firebase_core do pubspec.lock declara (FirebaseSDKVersion).
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-auth")

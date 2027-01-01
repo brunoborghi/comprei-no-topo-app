@@ -55,9 +55,19 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_clas
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/portfolio_exposure_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/biometric_unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/no_network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/passkey_unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/wifi_network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -411,4 +421,31 @@ abstract class RegisterModule {
   @lazySingleton
   SaveAccessLists provideSaveAccessLists(AdminRepository repository) =>
       SaveAccessLists(repository);
+
+  // Rede, desbloqueio e estado da mudança modo-rua, por plataforma.
+  @lazySingleton
+  NetworkReader provideNetworkReader() =>
+      _streetPlatform == StreetPlatform.android
+      ? WifiNetworkReader()
+      : const NoNetworkReader();
+
+  @lazySingleton
+  UnlockGate provideUnlockGate(FirebaseAuth auth, SharedPreferences prefs) =>
+      _streetPlatform == StreetPlatform.web
+      ? PasskeyUnlockGate(owner: () => auth.currentUser?.uid, store: prefs)
+      : const BiometricUnlockGate();
+
+  @lazySingleton
+  StreetCubit provideStreetCubit(
+    StreetRepository repository,
+    NetworkReader reader,
+    UnlockGate gate,
+  ) => StreetCubit(repository, reader, gate, _streetPlatform);
+}
+
+StreetPlatform get _streetPlatform {
+  if (kIsWeb) return StreetPlatform.web;
+  return defaultTargetPlatform == TargetPlatform.android
+      ? StreetPlatform.android
+      : StreetPlatform.other;
 }
