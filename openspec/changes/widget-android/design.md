@@ -50,7 +50,7 @@ Medidas do estudo, em px lógicos, todas da escala do Cume.
 
 As cores, medidas e estilos chegam ao Kotlin por um arquivo gerado de `openspec/contracts/design-tokens.json`, gravado por `tool/design/widget_tokens.cjs`, que no CI falha se ele ficar para trás. Nenhum valor é escrito à mão no Kotlin.
 
-A linha segue o gráfico diário da Visão geral (`overview_history.dart`): alfinete no maior patrimônio, trecho estimado tracejado. O estudo visual mostra o alfinete ao lado do topo; o certo é em cima dele. `CntPinChart` não serve de base: é a ilustração da entrada, sem dado real.
+A linha segue o gráfico diário da Visão geral (`overview_history.dart`): alfinete no maior patrimônio. Diferença dela, decidida pelo responsável em 01/01/2027: o trecho estimado também é contínuo. Um só ativo sem cotação marca o dia inteiro, e no aparelho os 30 dias saíram tracejados, sem espaço para a legenda que a Visão geral tem. O estudo visual mostra o alfinete ao lado do topo; o certo é em cima dele. `CntPinChart` não serve de base: é a ilustração da entrada, sem dado real.
 
 ## D2. Momentos
 
