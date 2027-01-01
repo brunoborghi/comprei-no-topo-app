@@ -1,6 +1,8 @@
+import 'package:comprei_no_topo_app/app/insights/findings.dart';
 import 'package:comprei_no_topo_app/app/overview_income.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_recall_cubit.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_slot.dart';
@@ -44,6 +46,9 @@ class _AppPortfolioOverviewState extends State<AppPortfolioOverview> {
               ),
             )
           : null,
+      finding: OverviewFindingSlot(
+        onOpen: () => context.go(InsightTab.achados.path),
+      ),
       activeAlertTickersFor: (owner) => List.unmodifiable(
         alerts
             .where((alert) => alert.active && alert.ownerId == owner)

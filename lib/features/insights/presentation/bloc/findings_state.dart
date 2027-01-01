@@ -33,7 +33,10 @@ final class FindingsReady extends FindingsState {
   const FindingsReady(
     this.findings, {
     this.seen,
+    this.fresh = const {},
+    this.order = const [],
     this.skippedFunds = const {},
+    this.retryingFunds = false,
     this.stale = false,
   });
 
@@ -44,12 +47,45 @@ final class FindingsReady extends FindingsState {
   /// terminou: aí nenhum achado é dado como novo.
   final Set<String>? seen;
 
+  /// Os que eram novos quando apareceram nesta visita à aba. Seguem com o selo
+  /// até a pessoa sair, mesmo já marcados como vistos.
+  final Set<String> fresh;
+
+  /// A ordem da visita à aba: o que chega depois entra no fim.
+  final List<String> order;
+
   /// Fundos imobiliários cuja vacância não pôde ser lida.
   final Set<String> skippedFunds;
+  final bool retryingFunds;
 
   /// A atualização da carteira falhou. Vale a leitura anterior.
   final bool stale;
 
+  /// O que a aba mostra.
+  FindingsView get view {
+    final known = {for (final item in findings) item.id: item};
+    return FindingsView(
+      findings: [
+        for (final id in {...order, ...known.keys})
+          if (known[id] case final finding?)
+            FindingView(
+              finding,
+              isNew: fresh.contains(id) || seen?.contains(id) == false,
+            ),
+      ],
+      skippedFunds: skippedFunds.length,
+      retryingFunds: retryingFunds,
+    );
+  }
+
   @override
-  List<Object?> get props => [findings, seen, skippedFunds, stale];
+  List<Object?> get props => [
+    findings,
+    seen,
+    fresh,
+    order,
+    skippedFunds,
+    retryingFunds,
+    stale,
+  ];
 }
