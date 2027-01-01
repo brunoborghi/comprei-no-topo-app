@@ -15,7 +15,7 @@ Veja `proposal.md` para a motivação derivada do estudo de um CSV real com 1.68
 **Non-Goals:**
 - **Importar arquivos de Posições ou Proventos** (`carteira_investidor10_posicoes.csv`, `carteira_investidor10_proventos.csv`, `carteira_investidor10_proventos_mensais.csv` ou linhas `posicao`/`provento` do arquivo completo) — posições consolidadas e proventos são sempre derivados pela plataforma com base nas movimentações e nos dados de mercado.
 - Buscar cotação histórica do dólar (PTAX) por data exata de cada compra USD nesta onda (usar taxa USD/BRL vigente ou informada na linha para `balanceBrl`, preservando `avgPrice` e `currency = USD` fiéis na moeda original).
-- Criar novos presets além do Investidor10 nesta onda (o registry já fica aberto para adicionar B3/CEI, XP, StatusInvest etc. em 1 arquivo cada).
+- Criar novos presets além do Investidor10 nesta onda (o registry já fica aberto para adicionar B3/CEI, XP etc. em 1 arquivo cada).
 
 ## Decisions
 

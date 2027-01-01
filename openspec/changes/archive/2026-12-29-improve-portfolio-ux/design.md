@@ -29,7 +29,6 @@ Consulta a documentação pública, sem teste de contas concorrentes. As referê
 | Referência | Padrão observado | Aplicação e limite |
 |---|---|---|
 | [Kinvo Web — cadastro e movimentações](https://suporte.kinvo.com.br/articles/5c50738e-16a5-46ec-ada4-47e6287d3f24) | Um produto cadastrado dá acesso a aplicações, resgates e edição. | 04/07 — oferecer lançamento contextual com ativo preenchido, permitindo revisão. Manter o caminho global para o primeiro ativo. |
-| [Status Invest — carteira](https://statusinvest.com.br/produtos/carteira-de-investimentos) | Liga eventos aos ativos e explica como o histórico de transações afeta a posição. | 02/06 — permitir conferir o evento e explicar lacunas de histórico. Evitar prometer cobertura integral de importações. |
 | [Sharesight — comparação de desempenho](https://help.sharesight.com/benchmarking/) | Explicita a base comum e o período da comparação. | 05 — informar janela e cobertura das séries. Não transplantar o cálculo do concorrente. |
 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Contraste, refluxo, foco, mensagens de estado e prevenção de erros. | Aplicar os critérios abaixo na web e verificar equivalentes nativos. A conformidade exige auditoria posterior. |
 
