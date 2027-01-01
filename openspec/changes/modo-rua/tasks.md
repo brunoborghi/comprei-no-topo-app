@@ -65,8 +65,8 @@ Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widge
 
 Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
 
-- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
-- [ ] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
+- [x] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
+- [x] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
 
 ## 3. Onda 3 · Endurecimento e aceite
 
