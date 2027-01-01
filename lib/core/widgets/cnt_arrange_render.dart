@@ -301,13 +301,16 @@ class _RenderBoard extends RenderBox
 
   /// A rolagem avisa antes da medida do mesmo quadro: o bloco que chega à tela
   /// já aparece montado.
-  void _scrolled() {
+  void _scrolled() => _look(RenderAbstractViewport.defaultCacheExtent);
+
+  /// Monta o que está à vista e até [beyond] depois dela.
+  void _look(double beyond) {
     final scroll = _view?.scroll;
     if (!_waiting || scroll == null || !hasSize || !scroll.hasPixels) return;
     final phase = SchedulerBinding.instance.schedulerPhase;
     if (phase == SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (attached) _scrolled();
+        if (attached) _look(beyond);
       });
       return;
     }
@@ -315,14 +318,29 @@ class _RenderBoard extends RenderBox
         ?.getOffsetToReveal(this, 0)
         .offset;
     if (top == null) return;
-    final reach =
-        scroll.pixels +
-        scroll.viewportDimension +
-        RenderAbstractViewport.defaultCacheExtent -
-        top;
+    final reach = scroll.pixels + scroll.viewportDimension + beyond - top;
     if (reach <= _reach) return;
     _reach = reach;
     markNeedsLayout();
+  }
+
+  /// A altura do que a página já mediu acima do quadro. É o mínimo: o que não dá
+  /// para saber daqui só faz montar um pouco a mais.
+  double _above() {
+    var height = 0.0;
+    RenderObject child = this;
+    for (
+      var at = parent;
+      at != null && at is! RenderAbstractViewport;
+      child = at, at = at.parent
+    ) {
+      if (at is! RenderFlex || at.direction != Axis.vertical) continue;
+      var before = at.childBefore(child as RenderBox);
+      for (; before != null; before = at.childBefore(before)) {
+        if (before.hasSize) height += before.size.height + at.spacing;
+      }
+    }
+    return height;
   }
 
   Map<String, RenderBox> get _byId => {
@@ -387,12 +405,11 @@ class _RenderBoard extends RenderBox
     final _Plan(:gap, :rowGap) = _plan;
     final byId = _byId;
     if (_view case (:final scroll, :final height)) {
-      // O topo do quadro na página ainda não se conhece aqui. Contar do topo da
-      // página monta um pouco a mais, e nunca a menos.
-      _reach = math.max(
-        _reach,
-        (scroll.hasPixels ? scroll.pixels : 0) + height,
-      );
+      // O Flutter só deixa ler a medida dos outros dentro deste aviso.
+      invokeLayoutCallback<BoxConstraints>((_) {
+        final pixels = scroll.hasPixels ? scroll.pixels : 0.0;
+        _reach = math.max(_reach, pixels + height - _above());
+      });
     } else {
       _reach = double.infinity;
     }
@@ -530,6 +547,8 @@ class _RenderBoard extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    // O que está acima pode encolher sem rolar nem medir o quadro de novo.
+    if (_waiting) _look(0);
     RenderBox? top;
     if (_sizing case final id?) _paintGuides(context.canvas, offset, id);
     for (var child = firstChild; child != null; child = childAfter(child)) {

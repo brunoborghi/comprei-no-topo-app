@@ -40,7 +40,13 @@ class _BlockState extends State<_Block> {
 }
 
 class _Page extends StatefulWidget {
-  const _Page({this.start = 0, this.height = 400, this.lazy = true});
+  const _Page({
+    this.start = 0,
+    this.height = 400,
+    this.lazy = true,
+    this.lead = 200,
+  });
+  final double lead;
   final bool lazy;
   final double start, height;
 
@@ -55,6 +61,7 @@ class _PageState extends State<_Page> {
   ], null);
   bool arranging = false;
   double? grown;
+  late double lead = widget.lead;
 
   void change(VoidCallback act) => setState(act);
 
@@ -72,7 +79,7 @@ class _PageState extends State<_Page> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 200),
+            SizedBox(height: lead),
             CntArrangeBoard(
               specs: _specs,
               layout: layout,
@@ -127,6 +134,19 @@ void main() {
   testWidgets('sem pedir, monta todos ao abrir', (tester) async {
     await _pump(tester, page: const _Page(lazy: false));
     expect(_Block.mounts.keys, containsAll(_ids));
+  });
+
+  testWidgets('o que está acima do quadro conta: só monta o que se vê', (
+    tester,
+  ) async {
+    final page = await _pump(tester, page: const _Page(lead: 600));
+    expect(_Block.mounts.keys, ['a']);
+
+    // O topo encolhe, e os blocos que aparecem são montados sem rolar.
+    page.change(() => page.lead = 100);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('b 0').hitTestable(), findsOneWidget);
   });
 
   testWidgets('ao rolar, o bloco aparece no mesmo quadro', (tester) async {
