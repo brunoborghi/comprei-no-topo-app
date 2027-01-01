@@ -41,6 +41,11 @@ Map<String, Object> designTokens() {
   };
   // O alto contraste não troca as cores de dado, só as dos indicadores.
   final base = {'dark': CntColors.dark, 'light': CntColors.light};
+  final scopes = {
+    'journeyDark': CntColors.journeyDark,
+    'journeyLight': CntColors.journeyLight,
+    'stage': CntColors.stage,
+  };
   final font = File(displayFontAsset).readAsBytesSync();
   return {
     'version': '5.0.0',
@@ -63,6 +68,11 @@ Map<String, Object> designTokens() {
         },
     },
     'color': _each(themes, (c) => _colors(semanticColors(c))),
+    // Só na Travessia. Em alto contraste valem as cores do tema.
+    'scope': {
+      ..._each(scopes, (c) => _colors(semanticColors(c))),
+      'stageGround': CntColors.stageGround.map(_color).toList(),
+    },
     'data': {
       'assetClass': _each(base, (c) => _colors(c.assetClass)),
       'benchmark': _each(base, (c) => _colors(c.benchmark)),
