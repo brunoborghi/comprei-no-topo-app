@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/core/widgets/charts/cnt_crossing_frame.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
@@ -112,13 +111,11 @@ class _JourneyTopsTabState extends State<JourneyTopsTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (crossing.isNotEmpty || overcome.isNotEmpty)
-                  CntReadingWidth(
-                    child: Text(
-                      'A linha tracejada é o preço pago e o alfinete marca o '
-                      'dia da compra. A área abaixo dela é o vale atravessado. '
-                      'Só entram compras feitas perto da máxima.',
-                      style: t.label,
-                    ),
+                  Text(
+                    'A linha tracejada é o preço pago e o alfinete marca o '
+                    'dia da compra. A área abaixo dela é o vale atravessado. '
+                    'Só entram compras feitas perto da máxima.',
+                    style: t.label,
                   ),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,

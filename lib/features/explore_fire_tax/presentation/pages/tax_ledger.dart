@@ -208,11 +208,9 @@ class _LedgerState extends State<_Ledger> {
             ),
           ],
           if (title == 'Pendências' && list.isNotEmpty)
-            CntReadingWidth(
-              child: Text(
-                'A marca de conferido é pessoal. Para corrigir uma divergência, ajuste o informe e confira novamente.',
-                style: t.label,
-              ),
+            Text(
+              'A marca de conferido é pessoal. Para corrigir uma divergência, ajuste o informe e confira novamente.',
+              style: t.label,
             ),
         ],
       ),
@@ -367,74 +365,64 @@ class _TaxRow extends StatelessWidget {
       'incomplete' => CntBadge.status(CntStatus.toCheck),
       _ => null,
     };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: CntSpace.x1,
-      children: [
-        CntCheckbox(
-          label: 'Conferido, $title',
-          labelVisible: false,
-          value: reviewed,
-          onChanged: (_) => review(),
-        ),
-        Expanded(
-          child: CntDisclosure(
-            title: named ? ticker : title,
-            subtitle: [
-              if (summary.isNotEmpty) summary,
-              if (statement != null) 'Informe $statement',
-            ].join('\n'),
-            // O que falta num informe já aparece aberto.
-            initiallyExpanded: !modern || incomplete && statement != null,
-            summary: sales.isEmpty && badge == null
-                ? null
-                : Wrap(
-                    spacing: CntSpace.x2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (sales.isNotEmpty)
-                        _MoneyText(
-                          (money) => money(origin['recordedBrl']),
-                          style: t.bodyStrong,
-                        ),
-                      ?badge,
-                    ],
-                  ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CntSpace.x1,
+    return CntDisclosure(
+      leading: CntCheckbox(
+        label: 'Conferido, $title',
+        labelVisible: false,
+        value: reviewed,
+        onChanged: (_) => review(),
+      ),
+      title: named ? ticker : title,
+      subtitle: [
+        if (summary.isNotEmpty) summary,
+        if (statement != null) 'Informe $statement',
+      ].join('\n'),
+      // O que falta num informe já aparece aberto.
+      initiallyExpanded: !modern || incomplete && statement != null,
+      summary: sales.isEmpty && badge == null
+          ? null
+          : Wrap(
+              spacing: CntSpace.x2,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (ticker.isNotEmpty) Text(title, style: t.labelStrong),
-                CntReadingWidth(
-                  child: Text(
-                    masked ? 'Detalhes ocultos' : row['detail'] as String,
-                    style: t.body,
+                if (sales.isNotEmpty)
+                  _MoneyText(
+                    (money) => money(origin['recordedBrl']),
+                    style: t.bodyStrong,
                   ),
-                ),
-                if (sales.isNotEmpty) CntReadingWidth(child: _Sales(sales)),
-                Wrap(
-                  spacing: CntSpace.x2,
-                  children: [
-                    if (row['documentUrl'] case final String url)
-                      CntButton.ghost(
-                        label: 'Consultar documento',
-                        trailingIcon: CntIcons.openElsewhere,
-                        size: CntControlSize.sm,
-                        onPressed: () => openExternalArticle(context, url),
-                      ),
-                    CntButton.ghost(
-                      label: 'Copiar referência',
-                      icon: CntIcons.copy,
-                      size: CntControlSize.sm,
-                      onPressed: masked ? null : () => copy(context),
-                    ),
-                  ],
-                ),
+                ?badge,
               ],
             ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CntSpace.x1,
+        children: [
+          if (ticker.isNotEmpty) Text(title, style: t.labelStrong),
+          Text(
+            masked ? 'Detalhes ocultos' : row['detail'] as String,
+            style: t.body,
           ),
-        ),
-      ],
+          if (sales.isNotEmpty) _Sales(sales),
+          Wrap(
+            spacing: CntSpace.x2,
+            children: [
+              if (row['documentUrl'] case final String url)
+                CntButton.ghost(
+                  label: 'Consultar documento',
+                  trailingIcon: CntIcons.openElsewhere,
+                  size: CntControlSize.sm,
+                  onPressed: () => openExternalArticle(context, url),
+                ),
+              CntButton.ghost(
+                label: 'Copiar referência',
+                icon: CntIcons.copy,
+                size: CntControlSize.sm,
+                onPressed: masked ? null : () => copy(context),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

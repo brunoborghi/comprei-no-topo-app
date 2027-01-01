@@ -111,11 +111,9 @@ class _FirePremises extends StatelessWidget {
             ),
         ],
       ),
-      CntReadingWidth(
-        child: Text(
-          'O saldo continua crescendo depois de alcançar o patrimônio alvo. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
-          style: context.cntText.body,
-        ),
+      Text(
+        'O saldo continua crescendo depois de alcançar o patrimônio alvo. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
+        style: context.cntText.body,
       ),
     ],
   );

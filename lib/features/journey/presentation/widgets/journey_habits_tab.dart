@@ -266,12 +266,7 @@ class _ConstancyState extends State<_Constancy> {
             '${CntFormat.plural(widget.view.longest, 'mês', 'meses')}',
             style: t.bodyStrong,
           ),
-        CntReadingWidth(
-          child: Text(
-            _explain(shown),
-            style: t.body.copyWith(color: c.textSecondary),
-          ),
-        ),
+        Text(_explain(shown), style: t.body.copyWith(color: c.textSecondary)),
         CntLegend(
           items: [
             CntLegendItem(

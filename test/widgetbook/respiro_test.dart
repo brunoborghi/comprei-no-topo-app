@@ -40,6 +40,9 @@ bool _apart(Element target) {
 /// Folga para o arredondamento da largura dos textos.
 const _slack = .25;
 
+/// Altura da janela em que cada história é medida.
+const _height = 6000.0;
+
 void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -53,7 +56,7 @@ void main() {
     final density = compact ? ' · compacta' : '';
     testWidgets('$name · ${width.toInt()}$density', (tester) async {
       tester.view
-        ..physicalSize = Size(width, 6000)
+        ..physicalSize = Size(width, _height)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -76,6 +79,12 @@ void main() {
       final mouse = await breathMouse(tester);
       final problems = <String>{};
       for (final target in breathTargets()) {
+        // O fim da janela do teste corta o realce. Isso não é da tela.
+        if (target.mounted) {
+          final box = target.renderObject! as RenderBox;
+          final end = box.localToGlobal(box.size.bottomLeft(Offset.zero)).dy;
+          if (end > _height - CntSpace.x2) continue;
+        }
         final at = target.mounted
             ? await breathOf(tester, mouse, target)
             : null;

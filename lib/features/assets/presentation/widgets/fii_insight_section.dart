@@ -14,7 +14,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
@@ -653,18 +652,13 @@ class _Allocation extends StatelessWidget {
                     ),
                   ),
                 if (valued || buildings)
-                  CntReadingWidth(
-                    child: Text(
-                      [
-                        if (valued)
-                          'Percentual sobre os ativos com valor informado.',
-                        if (buildings)
-                          'A fonte não informa o valor dos imóveis.',
-                      ].join(' '),
-                      style: t.caption.copyWith(
-                        color: context.cnt.textSecondary,
-                      ),
-                    ),
+                  Text(
+                    [
+                      if (valued)
+                        'Percentual sobre os ativos com valor informado.',
+                      if (buildings) 'A fonte não informa o valor dos imóveis.',
+                    ].join(' '),
+                    style: t.caption.copyWith(color: context.cnt.textSecondary),
                   ),
               ],
             ),

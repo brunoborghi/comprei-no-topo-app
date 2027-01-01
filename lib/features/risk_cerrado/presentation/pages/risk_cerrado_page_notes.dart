@@ -169,11 +169,9 @@ class _CerradoNotesState extends State<_CerradoNotes> {
                       ),
                   ],
                 ),
-              CntReadingWidth(
-                child: Text(
-                  'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista. As notas só mudam depois de salvar.',
-                  style: t.label,
-                ),
+              Text(
+                'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista. As notas só mudam depois de salvar.',
+                style: t.label,
               ),
               if (state.empty)
                 const CntEmptyState(

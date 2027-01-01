@@ -36,24 +36,22 @@ class CntLeadLine extends StatelessWidget {
   Widget build(BuildContext context) {
     if (readout.isEmpty) return const SizedBox.shrink();
     final t = context.cntText;
-    return CntReadingWidth(
-      child: MergeSemantics(
-        child: Semantics(
-          header: true,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: CntSpace.x2,
-            children: [
-              if (label case final label?) Text(label, style: t.label),
-              Text(
-                _bound(readout.text),
-                textScaler: CntTextStyles.displayScaler(context),
-                semanticsLabel: readout.spoken,
-                style: t.lead,
-              ),
-            ],
-          ),
+    return MergeSemantics(
+      child: Semantics(
+        header: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CntSpace.x2,
+          children: [
+            if (label case final label?) Text(label, style: t.label),
+            Text(
+              _bound(readout.text),
+              textScaler: CntTextStyles.displayScaler(context),
+              semanticsLabel: readout.spoken,
+              style: t.lead,
+            ),
+          ],
         ),
       ),
     );

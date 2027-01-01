@@ -157,7 +157,6 @@ O número é o da seção 1 de [achados](../../openspec/changes/archive/2026-12-
 | 3 | Valor principal com indicadores ao lado | Um componente | Cada tela monta a composição |
 | 4 | `CntFormat` | Volume compacto, formato de índice e lista pública de meses | `NumberFormat` no Mercado |
 | 5 | `CntDateField`, `CntSelectField` | `focusNode` | O campo vai dentro de um `Focus` |
-| 6 | `CntNotice` | Limite de leitura de 680 | A tela usa `CntReadingWidth` em volta |
 | 7 | Cabeçalho de camada em página cheia | Um componente | Dois locais: fechamento do mês e barra de comandos |
 | 8 | `CntTerm` | "Distância do topo", LPA, VPA, margem EBITDA e CAGR. Volatilidade e Beta de um ativo | Sem ajuda, ou com texto que fala da carteira. Falta texto aprovado |
 | 10 | `CntFlowGrid` | Par sem igualar a altura | Sobra espaço sob o card mais baixo |
