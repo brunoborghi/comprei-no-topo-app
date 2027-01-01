@@ -16,7 +16,7 @@ abstract final class PurchaseCopy {
       'de ${change.replaceFirst(' → ', ' para ')}';
 
   /// [below] é quanto o preço está abaixo da máxima. Negativo, acima dela.
-  static String distance(double below) => below == 0
+  static String distance(double below) => insightPct(below) == insightPct(0)
       ? 'na máxima'
       : '${insightPct(below.abs())} ${below > 0 ? 'abaixo' : 'acima'}';
 
@@ -29,7 +29,7 @@ abstract final class PurchaseCopy {
   /// "A 3% da máxima de 52 semanas".
   static String nearHigh(PurchasePreview preview) {
     final gap = preview.belowHighPct ?? 0;
-    return gap <= 0
+    return gap <= 0 || insightPct(gap) == insightPct(0)
         ? 'Na máxima de 52 semanas'
         : 'A ${insightPct(gap)} da máxima de 52 semanas';
   }

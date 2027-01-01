@@ -206,9 +206,11 @@ extension _Layout on _DividendsLedgerViewState {
                     : {
                         IncomeBlock.paths: ?_wayOut(
                           income
-                              ? CntPathList.optional(
-                                  context,
-                                  incomePaths(
+                              ? CntPathList.optional(context, [
+                                  ?incomeInsightPath(
+                                    CntInsightSignals.of(context),
+                                  ),
+                                  ...incomePaths(
                                     report,
                                     onClasses: () => _revealBlock(
                                       incomeSurface(IncomeGrid.single).id,
@@ -216,7 +218,7 @@ extension _Layout on _DividendsLedgerViewState {
                                       _classesKey,
                                     ),
                                   ),
-                                )
+                                ])
                               : null,
                         ),
                         IncomeBlock.monthly: _MonthlyIncomeChart(

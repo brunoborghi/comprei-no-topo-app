@@ -609,9 +609,7 @@ void main() {
     });
   });
 
-  testWidgets('teclado: erguer, mover, devolver e soltar', (
-    tester,
-  ) async {
+  testWidgets('teclado: erguer, mover, devolver e soltar', (tester) async {
     final app = await _open(tester);
     await _start(tester, app);
     Future<void> press(LogicalKeyboardKey key) async {

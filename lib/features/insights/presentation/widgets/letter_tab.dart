@@ -129,20 +129,22 @@ class _Letter extends StatelessWidget {
             style: t.lead,
           ),
         ),
-        CntFlowGrid(
-          minItemWidth: LetterTab.minItem,
-          gap: CntSpace.x6,
-          rowGap: CntSpace.x6,
-          fillLastRow: true,
-          children: [
-            for (final item in letter.items)
-              insightStack(spacing: CntSpace.x4, [
-                InsightAiText(child: Text(item.text)),
-                if (view.findings[item.findingId] case final finding?)
-                  FindingCard(finding),
-              ]),
-          ],
-        ),
+        // Uma carta só com a Travessia não tem item.
+        if (letter.items.isNotEmpty)
+          CntFlowGrid(
+            minItemWidth: LetterTab.minItem,
+            gap: CntSpace.x6,
+            rowGap: CntSpace.x6,
+            fillLastRow: true,
+            children: [
+              for (final item in letter.items)
+                insightStack(spacing: CntSpace.x4, [
+                  InsightAiText(child: Text(item.text)),
+                  if (view.findings[item.findingId] case final finding?)
+                    FindingCard(finding),
+                ]),
+            ],
+          ),
         InsightAiText(child: Text(letter.closing)),
       ]),
     );

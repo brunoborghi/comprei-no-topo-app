@@ -361,7 +361,7 @@ void main() {
       );
       expect(find.textContaining('Próximo pagamento em'), findsNothing);
       final classes = find.text('Proventos por classe');
-      expect(classes.hitTestable(), findsNothing);
+      expect(classes, findsNothing);
       final share = find.textContaining('% da renda');
       await tester.scrollUntilVisible(
         share,

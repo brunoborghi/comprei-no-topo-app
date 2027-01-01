@@ -160,6 +160,8 @@ CntArrangeSurface incomeSurface(IncomeGrid grid) {
     specs: specs,
     defaults: (_, _) => _ids(specs),
     grid: _gridFor(paired: grid != IncomeGrid.single),
+    // A aba já montava os cards ao rolar.
+    lazy: true,
     parts: [incomeTabs, incomeKpis],
   );
 }
