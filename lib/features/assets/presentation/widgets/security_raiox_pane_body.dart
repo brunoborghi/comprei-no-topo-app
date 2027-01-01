@@ -75,6 +75,11 @@ class _RaioXData {
     reading: indicators.data,
     fund: fund,
     profileYieldPct: profile.assessment.dy,
+    // O DY da carteira vem antes do perfil, e a origem é só do perfil.
+    profileYieldOrigin: profile.assessment.dy == market?.dy12m
+        ? market?.yieldOrigin
+        : null,
+    now: DateTime.now(),
   );
 
   double? get dividendYield => valuation.dividendYieldPct;

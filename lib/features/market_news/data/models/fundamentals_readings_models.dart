@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/network/json_values.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 
 FiiInsight fiiInsightFromJson(Map<String, dynamic> json) {
@@ -118,6 +119,7 @@ Map<String, String> screenerQueryToParameters(ScreenerQuery query) {
 
 TickerFundamentals tickerFundamentalsFromJson(Map<String, dynamic> json) {
   final checks = jsonMap(json['checks']);
+  final missing = jsonTexts(json['unavailable']);
   return TickerFundamentals(
     ticker: requiredText(json['ticker'], 'ticker').toUpperCase(),
     assetClass: jsonText(json['assetClass']) ?? '',
@@ -139,6 +141,37 @@ TickerFundamentals tickerFundamentalsFromJson(Map<String, dynamic> json) {
             },
           ),
     },
+    financialVacancy: _financialVacancy(json['financialVacancy']),
+    yieldOrigin: yieldOriginFromJson(json['dividendYieldOrigin']),
+    providerGap: ProviderGap.values
+        .where((gap) => missing.contains(gap.code))
+        .firstOrNull,
+  );
+}
+
+/// Nula sem o número, o mês ou a validade: sem eles, não se sabe se ainda vale.
+FinancialVacancy? _financialVacancy(Object? raw) {
+  final json = jsonMap(raw);
+  final value = jsonNumber(json['valuePct']);
+  final month = jsonText(json['referenceMonth']) ?? '';
+  final until = jsonDate(json['validUntil']);
+  if (value == null ||
+      value < 0 ||
+      value > 100 ||
+      until == null ||
+      !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month)) {
+    return null;
+  }
+  final document = jsonText(json['document']);
+  final link = Uri.tryParse(document ?? '');
+  return FinancialVacancy(
+    valuePct: value,
+    referenceMonth: DateTime.parse('$month-01'),
+    validUntil: until,
+    source: jsonText(json['source']),
+    document: link?.scheme == 'https' || link?.scheme == 'http'
+        ? document
+        : null,
   );
 }
 

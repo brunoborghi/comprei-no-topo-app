@@ -297,6 +297,22 @@ final class AssetFundamentalsEntity extends Equatable {
   ];
 }
 
+/// De onde veio o DY que a API completou com a leitura do fundo. Sem ela, o DY
+/// tem a fonte e a data dos demais indicadores.
+final class YieldOrigin extends Equatable {
+  const YieldOrigin({
+    required this.source,
+    this.referenceDate,
+    this.collectedAt,
+  });
+
+  final String source;
+  final DateTime? referenceDate, collectedAt;
+
+  @override
+  List<Object?> get props => [source, referenceDate, collectedAt];
+}
+
 /// On-demand asset profile aligned 1:1 with `DynamicAssetProfile` in `openapi.yaml`.
 final class DynamicAssetProfileEntity extends Equatable {
   const DynamicAssetProfileEntity({
@@ -319,6 +335,7 @@ final class DynamicAssetProfileEntity extends Equatable {
     this.fiftyTwoWeekHigh,
     this.fiftyTwoWeekLow,
     this.dy12m,
+    this.yieldOrigin,
   });
 
   final String ticker;
@@ -334,6 +351,9 @@ final class DynamicAssetProfileEntity extends Equatable {
   final double? fiftyTwoWeekHigh;
   final double? fiftyTwoWeekLow;
   final double? dy12m;
+
+  /// Só quando [dy12m] veio da leitura do fundo.
+  final YieldOrigin? yieldOrigin;
   final List<double> annualDps5y;
   final AssetFundamentalsEntity fundamentals;
   final List<CorporateEventEntity> events;
@@ -356,6 +376,7 @@ final class DynamicAssetProfileEntity extends Equatable {
     fiftyTwoWeekHigh,
     fiftyTwoWeekLow,
     dy12m,
+    yieldOrigin,
     annualDps5y,
     fundamentals,
     events,

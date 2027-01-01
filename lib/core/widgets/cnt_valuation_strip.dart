@@ -25,7 +25,7 @@ class CntValuationStrip extends StatelessWidget {
     this.freshness,
     this.loading = false,
   }) : vacancyPct = null,
-       vacancyTerm = CntTerm.vacancia,
+       financialVacancyPct = null,
        captions = const {},
        ffoYieldPct = null,
        _fund = false;
@@ -35,7 +35,7 @@ class CntValuationStrip extends StatelessWidget {
     super.key,
     required this.priceBook,
     required this.vacancyPct,
-    this.vacancyTerm = CntTerm.vacancia,
+    this.financialVacancyPct,
     required this.ffoYieldPct,
     required this.dividendYieldPct,
     this.origin,
@@ -53,11 +53,11 @@ class CntValuationStrip extends StatelessWidget {
 
   final double? priceEarnings, priceBook, evEbitda;
 
-  /// Em porcento.
+  /// Em porcento. A vacância é a física.
   final double? dividendYieldPct, vacancyPct, ffoYieldPct;
 
-  /// Qual vacância é: a física ou a financeira, quando se sabe.
-  final CntTerm vacancyTerm;
+  /// Em porcento. Poucos fundos a informam: só aparece quando vem.
+  final double? financialVacancyPct;
 
   /// Em reais, ou em [currency].
   final double? marketCap;
@@ -98,8 +98,10 @@ class CntValuationStrip extends StatelessWidget {
         children: _fund
             ? [
                 _multiple(CntTerm.precoPatrimonio, priceBook, _noEquity),
-                if (!without.contains(vacancyTerm))
-                  _rate(vacancyTerm, vacancyPct),
+                if (!without.contains(CntTerm.vacanciaFisica))
+                  _rate(CntTerm.vacanciaFisica, vacancyPct),
+                if (financialVacancyPct != null)
+                  _rate(CntTerm.vacanciaFinanceira, financialVacancyPct),
                 if (!without.contains(CntTerm.rendimentoFfo))
                   _rate(CntTerm.rendimentoFfo, ffoYieldPct),
                 _rate(CntTerm.rendimento12m, dividendYieldPct),

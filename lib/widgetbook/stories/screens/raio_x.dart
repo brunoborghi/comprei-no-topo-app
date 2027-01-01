@@ -771,6 +771,22 @@ TickerFundamentals _indicatorsOf(String ticker, {required bool checked}) {
             ),
           }
         : const {},
+    financialVacancy: fund
+        ? FinancialVacancy(
+            valuePct: 1.8,
+            referenceMonth: _back(1, 1),
+            validUntil: _today.add(const Duration(days: 60)),
+            source: 'manager_report',
+            document: 'https://example.com/relatorio.pdf',
+          )
+        : null,
+    yieldOrigin: fund
+        ? YieldOrigin(
+            source: 'brapi',
+            referenceDate: _today.subtract(const Duration(days: 1)),
+            collectedAt: _today,
+          )
+        : null,
   );
 }
 

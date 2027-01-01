@@ -213,7 +213,7 @@ void main() {
         }),
       ),
     );
-    expect(inMetric(CntTerm.vacancia, '4,6%'), findsOneWidget);
+    expect(inMetric(CntTerm.vacanciaFisica, '4,6%'), findsOneWidget);
     expect(inMetric(CntTerm.precoPatrimonio, '0,93x'), findsOneWidget);
     expect(metric(CntTerm.rendimentoFfo), findsNothing);
     expect(pair(CntTerm.retornoCapital), findsNothing);
@@ -226,7 +226,7 @@ void main() {
       raioxFund,
       (ticker) => ready(_reading(ticker, const {FundamentalKey.vacancyPct: 0})),
     );
-    expect(inMetric(CntTerm.vacancia, '0,0%'), findsOneWidget);
+    expect(inMetric(CntTerm.vacanciaFisica, '0,0%'), findsOneWidget);
   });
 
   testWidgets('divergente: o valor aparece igual, e a ajuda diz', (

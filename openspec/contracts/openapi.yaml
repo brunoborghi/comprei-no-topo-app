@@ -3697,10 +3697,17 @@ components:
           type:
             - 'null'
             - array
+          description: >-
+            O que faltou da BRAPI. `brapi_not_collected`, sem coleta do mercado; `brapi_not_listed`, a coleta
+            não tem o ativo; `brapi_stale`, a coleta tem mais de um dia. Os dois primeiros vêm com `brapi`.
           items:
             type: string
         fundamentals:
           $ref: '#/components/schemas/FundamentusRow'
+        financialVacancy:
+          $ref: '#/components/schemas/FinancialVacancy'
+        dividendYieldOrigin:
+          $ref: '#/components/schemas/IndicatorOrigin'
         ticker:
           type: string
         source:
@@ -3720,6 +3727,56 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/OfficialIndicators'
+    FinancialVacancy:
+      description: >-
+        Vacância financeira do FII, declarada a partir do relatório do gestor. Ausente sem declaração válida.
+      required:
+        - valuePct
+        - referenceMonth
+        - validUntil
+        - source
+        - document
+      type: object
+      properties:
+        valuePct:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          x-unit: percent
+        referenceMonth:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+          description: Mês do relatório.
+        validUntil:
+          type: string
+          format: date
+          description: Último dia em que é publicada, no horário de São Paulo.
+        source:
+          type: string
+          enum: [manager_report]
+        document:
+          type: string
+          format: uri
+    IndicatorOrigin:
+      description: De onde veio o DY completado pela leitura do fundo. Ausente nos demais casos.
+      required:
+        - source
+        - referenceDate
+        - collectedAt
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [brapi]
+        referenceDate:
+          type:
+            - 'null'
+            - string
+          format: date
+        collectedAt:
+          type: string
+          format: date-time
     IndicatorCheck:
       required:
         - selected
@@ -3821,6 +3878,7 @@ components:
             - number
           format: double
         vacancyPct:
+          description: Vacância física, pela área. A financeira vem em `financialVacancy`.
           type:
             - 'null'
             - number
@@ -4554,6 +4612,7 @@ components:
         fiftyTwoWeekHigh: { type: [number, 'null'] }
         fiftyTwoWeekLow: { type: [number, 'null'] }
         dy12m: { type: [number, 'null'] }
+        dividendYieldOrigin: { $ref: '#/components/schemas/IndicatorOrigin' }
         annualDps5y: { type: array, items: { type: number } }
         fundamentals:
           type: object
