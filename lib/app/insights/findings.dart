@@ -165,6 +165,7 @@ class _AppFindingsScopeState extends SingleChildState<AppFindingsScope> {
             bloc: widget.cubit,
             builder: (_, state) => CntInsightSignals(
               findings: _signalsOf(state),
+              onSectors: widget.cubit.showSectors,
               child: child ?? const SizedBox.shrink(),
             ),
           ),

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_insight_signals.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_input.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/thesis.dart';
@@ -52,6 +53,7 @@ final class FindingsCubit extends Cubit<FindingsState> {
   final _sent = <String>{};
   List<Thesis>? _theses;
   bool _readingTheses = false;
+  CntSectorWeights? _sectors;
 
   // A visita à aba.
   bool _open = false;
@@ -84,6 +86,14 @@ final class FindingsCubit extends Cubit<FindingsState> {
     }
     _publish();
     if (_open) unawaited(_readFunds());
+  }
+
+  /// A tela de Risco leu os pesos por setor. Valem para a conta e a revisão
+  /// deles: com a carteira alterada, o achado sai até a leitura seguinte.
+  void showSectors(CntSectorWeights weights) {
+    if (isClosed || weights.ownerId != _view?.ownerId) return;
+    _sectors = weights;
+    _publish();
   }
 
   /// A aba Achados apareceu ou saiu da tela.
@@ -137,6 +147,7 @@ final class FindingsCubit extends Cubit<FindingsState> {
     _sent.clear();
     _theses = null;
     _readingTheses = false;
+    _sectors = null;
     _fresh.clear();
     _order.clear();
     _vacancy.clear();
@@ -257,6 +268,14 @@ final class FindingsCubit extends Cubit<FindingsState> {
         ? insightReading(
             view,
             now: reads.now(),
+            sectors: switch (_sectors) {
+              final read? when read.revision == view.snapshot.wealthRevision =>
+                [
+                  for (final sector in read.sectors)
+                    (name: sector.name, sharePct: sector.weightPct),
+                ],
+              _ => null,
+            },
             theses: _theses,
             vacancy: _vacancy,
           )

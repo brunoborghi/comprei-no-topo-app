@@ -75,4 +75,33 @@ void main() {
       ]);
     });
   }
+
+  for (final (exposure, times) in [
+    (CatalogExposure.funds, 1),
+    (CatalogExposure.none, 0),
+  ]) {
+    testWidgets('Risco entrega os setores que leu: $times', (tester) async {
+      final reports = <CntSectorWeights>[];
+      await showCume(
+        tester,
+        CntInsightSignals(
+          findings: const [],
+          onSectors: reports.add,
+          child: CatalogRiskPage(exposure: exposure),
+        ),
+        (width: 1440, scale: 1, dark: true, masked: false),
+        height: 5000,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(reports, hasLength(times));
+      if (times == 0) return;
+      expect(
+        [
+          for (final item in reports.single.sectors)
+            (item.name, item.weightPct),
+        ],
+        [for (final item in catalogFunds.sectors) (item.name, item.weightPct)],
+      );
+    });
+  }
 }

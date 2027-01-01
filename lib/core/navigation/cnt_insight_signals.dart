@@ -47,6 +47,13 @@ final class CntInsightSignal extends Equatable {
   ];
 }
 
+/// Os pesos por setor de uma revisão da carteira, já lidos por outra tela.
+typedef CntSectorWeights = ({
+  String ownerId,
+  int? revision,
+  List<({String name, double weightPct})> sectors,
+});
+
 /// Os achados da carteira aberta, na ordem de prioridade. `lib/app` fornece,
 /// acima do navegador: o Raio-X abre fora da moldura. Sem ele, não há achado e
 /// nada ocupa espaço.
@@ -54,10 +61,21 @@ class CntInsightSignals extends InheritedWidget {
   const CntInsightSignals({
     super.key,
     required this.findings,
+    this.onSectors,
     required super.child,
   });
 
   final List<CntInsightSignal> findings;
+
+  /// Recebe o que a tela de Risco leu: os achados não pedem essa leitura.
+  final ValueChanged<CntSectorWeights>? onSectors;
+
+  /// Entrega [weights] aos achados, sem passar a depender deles.
+  static void reportSectors(BuildContext context, CntSectorWeights weights) =>
+      context
+          .getInheritedWidgetOfExactType<CntInsightSignals>()
+          ?.onSectors
+          ?.call(weights);
 
   static List<CntInsightSignal> of(BuildContext context) =>
       context

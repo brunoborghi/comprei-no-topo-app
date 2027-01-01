@@ -17,6 +17,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/securit
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/bloc/mirror_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/widgets/finding_card.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/widgets/finding_line.dart';
@@ -71,7 +72,8 @@ void main() {
       ..registerSingleton(LoadSeenFindings(account))
       ..registerSingleton(MarkFindingsSeen(account))
       ..registerSingleton(LoadTheses(account))
-      ..registerSingleton(LoadFiiInsight(market));
+      ..registerSingleton(LoadFiiInsight(market))
+      ..registerFactory(MirrorCubit.new);
     cubit = FindingsCubit();
     addTearDown(cubit.close);
     changes = StreamController.broadcast();
@@ -169,6 +171,51 @@ void main() {
       hasLength(2),
     );
     expect(funds, isEmpty, reason: 'a vacância espera a aba Achados');
+  });
+
+  testWidgets('o setor só vira achado depois que Risco o leu', (tester) async {
+    final seen = <List<String>>[];
+    late BuildContext screen;
+    Future<void> report(int revision, {String ownerId = 'uid'}) async {
+      CntInsightSignals.reportSectors(screen, (
+        ownerId: ownerId,
+        revision: revision,
+        sectors: [
+          (name: 'Financeiro', weightPct: 42),
+          (name: 'Energia', weightPct: 20),
+        ],
+      ));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+    }
+
+    const weight = 'AAAA11 é 100% da carteira';
+    const sector = 'Financeiro é 42% da carteira';
+    await show(
+      tester,
+      Builder(
+        builder: (context) {
+          screen = context;
+          return spy(seen);
+        },
+      ),
+      findingsPortfolio({'AAAA11': 100}),
+    );
+    expect(seen.last, [weight], reason: 'quem não abriu Risco não o vê');
+    await report(7, ownerId: 'outra');
+    expect(seen.last, [weight]);
+    await report(7);
+    expect(seen.last, unorderedEquals([weight, sector]));
+    await change(tester, findingsPortfolio({'AAAA11': 100}, revision: 8));
+    expect(seen.last, [weight], reason: 'a leitura é da carteira anterior');
+    await report(8);
+    expect(seen.last, contains(sector));
+    await change(
+      tester,
+      findingsPortfolio({'AAAA11': 100}, revision: 8, ownerId: 'outra'),
+    );
+    expect(seen.last, [weight], reason: 'outra conta');
   });
 
   testWidgets('a mesma carteira não refaz as telas', (tester) async {

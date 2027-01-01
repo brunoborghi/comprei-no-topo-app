@@ -20,6 +20,7 @@ Object insightFields(PortfolioView view) => (
   view.readInProgress,
   view.readFailed,
   view.snapshot.revision,
+  view.snapshot.wealthRevision,
   view.snapshot.assets,
   view.snapshot.returnReport,
   view.snapshot.dividendsSummary,

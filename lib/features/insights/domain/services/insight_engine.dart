@@ -14,6 +14,17 @@ abstract final class InsightEngine {
   static const topThreeMinPct = 60.0, topThreeMinPositions = 6;
   static const sectorMinPct = 40.0;
 
+  /// A leitura por setor traz também, com o nome da classe ou do grupo, o que
+  /// não é de empresa. Isso não é um setor.
+  static final _notSectors = {
+    for (final item in AssetClass.values) item.label.toLowerCase(),
+    'caixa',
+    'derivativos',
+    'commodities',
+    'outros',
+    'sem classificação',
+  };
+
   /// A partir de quantos pontos o desvio da meta pede atenção.
   static const goalDriftAttentionPp = 10.0;
 
@@ -103,7 +114,9 @@ abstract final class InsightEngine {
 
   static Iterable<(Insight, double)> _sectorWeight(InsightInput input) sync* {
     for (final sector in input.sectors ?? const <InsightShare>[]) {
-      if (sector.name.trim().isEmpty ||
+      final name = sector.name.trim().toLowerCase();
+      if (name.isEmpty ||
+          _notSectors.contains(name) ||
           !_reaches(sector.sharePct, sectorMinPct)) {
         continue;
       }

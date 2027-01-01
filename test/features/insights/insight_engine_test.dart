@@ -173,6 +173,12 @@ void main() {
       expect(at(55), isNotNull);
     });
 
+    test('classe e grupo sem setor não são setor', () {
+      for (final name in ['Renda Fixa', 'FIIs', 'Caixa', 'Sem classificação']) {
+        expect(_of(_input(sectors: [(name: name, sharePct: 80)])), isEmpty);
+      }
+    });
+
     test('sem a leitura de setores não há achado', () {
       expect(_of(_input()), isEmpty);
     });
