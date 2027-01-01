@@ -50,6 +50,8 @@ extension _Navigation on _DividendsLedgerViewState {
   }
 
   Widget _pageTabs() => CntUnderlineTabs<_DividendsSubTab>.labels(
+    key: _tabsKey,
+    order: (surface: incomeTabs, idOf: (tab) => tab.name),
     selected: _subTab,
     onChanged: _showIncome,
     items: const [
@@ -62,8 +64,13 @@ extension _Navigation on _DividendsLedgerViewState {
     if (_subTab == tab) return;
     final router = GoRouter.maybeOf(context);
     if (router != null) {
-      final path = AppDestination.proventos.path;
-      router.go(tab == _DividendsSubTab.mapa ? '$path?tab=mapa' : path);
+      // A primeira da ordem é a do endereço sem aba, menos o Mapa, que sempre
+      // teve o próprio.
+      router.go(
+        tab == _DividendsSubTab.analise && tab == _firstTab
+            ? AppDestination.proventos.path
+            : incomeTabPath(tab.name),
+      );
     } else {
       _updateView(() => _subTab = tab);
     }

@@ -26,10 +26,12 @@ class _ComparisonTab extends StatelessWidget {
     final items = comparison.compareSecurities;
     final waiting = state.isLoading && state.allCatalogItems.isEmpty;
     if (state.errorMessage != null && state.allCatalogItems.isEmpty) {
-      return CntLoadFailure(
-        subject: 'os ativos para comparação',
-        cause: state.errorMessage,
-        onRetry: () => catalog.add(const PoolRequested(reload: true)),
+      return CntArrangeInert(
+        child: CntLoadFailure(
+          subject: 'os ativos para comparação',
+          cause: state.errorMessage,
+          onRetry: () => catalog.add(const PoolRequested(reload: true)),
+        ),
       );
     }
     final metrics = _ComparisonMetrics.from(
@@ -41,59 +43,65 @@ class _ComparisonTab extends StatelessWidget {
       for (final s in state.allCatalogItems)
         if (!comparison.compareTickers.contains(s.ticker)) s,
     ];
-    final sections = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: context.cntDensity.sectionGap,
-      children: [
-        CntSectionCard(
-          embedded: true,
-          title: 'Comparar até 4 ativos',
-          child: CntPending(
-            loading: waiting,
-            label: 'Carregando comparador',
-            placeholder: _ComparisonSkeleton(comparison.compareTickers),
-            child: _chosen(context, catalog, items, metrics, pool),
-          ),
-        ),
-        if (!waiting && items.isEmpty)
-          const CntEmptyState(
-            title: 'Nenhum ativo na comparação',
-            message:
-                'Adicione de 1 a 4 ativos. Pesquise por código, nome ou setor.',
-          ),
-        if (!waiting && items.isNotEmpty) ...[
-          _indicators(context, items, metrics),
+    final blocks = {
+      ExploreBlock.assets: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.cntDensity.sectionGap,
+        children: [
           CntSectionCard(
-            title: 'DY e ROE',
-            child: items.length < 2
-                ? const CntEmptyState(
-                    kind: CntEmptyKind.unavailable,
-                    size: CntStateSize.inline,
-                    title: 'O gráfico precisa de dois ativos',
-                  )
-                : metrics.chart.every((i) => i.values.every((v) => v == null))
-                ? const CntEmptyState(
-                    kind: CntEmptyKind.unavailable,
-                    size: CntStateSize.inline,
-                    title: 'Nenhum destes ativos tem DY ou ROE',
-                  )
-                : CntFundamentalsBarChart.compare(
-                    assets: [for (final item in items) item.ticker],
-                    indicators: metrics.chart,
-                    valueSuffix: '%',
-                  ),
+            embedded: true,
+            title: 'Comparar até 4 ativos',
+            child: CntPending(
+              loading: waiting,
+              label: 'Carregando comparador',
+              placeholder: _ComparisonSkeleton(comparison.compareTickers),
+              child: _chosen(context, catalog, items, metrics, pool),
+            ),
           ),
+          if (!waiting && items.isEmpty)
+            const CntEmptyState(
+              title: 'Nenhum ativo na comparação',
+              message: 'Adicione de 1 a 4 ativos. Pesquise por código, nome ou setor.',
+            ),
         ],
-      ],
-    );
+      ),
+      if (!waiting && items.isNotEmpty) ...{
+        ExploreBlock.indicators: _indicators(context, items, metrics),
+        ExploreBlock.fundamentals: CntSectionCard(
+          title: 'DY e ROE',
+          child: items.length < 2
+              ? const CntEmptyState(
+                  kind: CntEmptyKind.unavailable,
+                  size: CntStateSize.inline,
+                  title: 'O gráfico precisa de dois ativos',
+                )
+              : metrics.chart.every((i) => i.values.every((v) => v == null))
+              ? const CntEmptyState(
+                  kind: CntEmptyKind.unavailable,
+                  size: CntStateSize.inline,
+                  title: 'Nenhum destes ativos tem DY ou ROE',
+                )
+              : CntFundamentalsBarChart.compare(
+                  assets: [for (final item in items) item.ticker],
+                  indicators: metrics.chart,
+                  valueSuffix: '%',
+                ),
+        ),
+      },
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OpeningLine(
-          waiting ? CntReadout.none : metrics.lead,
-          loading: waiting && comparison.compareTickers.length > 1,
+        CntArrangeInert(
+          child: OpeningLine(
+            waiting ? CntReadout.none : metrics.lead,
+            loading: waiting && comparison.compareTickers.length > 1,
+          ),
         ),
-        sections,
+        CntArrangeBlocks(
+          surface: _ExploreSubTab.comparador.surface,
+          blocks: blocks,
+        ),
       ],
     );
   }
