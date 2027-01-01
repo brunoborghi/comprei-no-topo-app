@@ -411,14 +411,14 @@ Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são
 | Simulações | `simulador` | inteira | não se oculta |
 
 - A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
-- `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. A concentração é o valor principal e não muda de lugar.
+- `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. Cada indicador só muda de lugar dentro do próprio grupo, e os grupos não mudam de ordem. Retorno ajustado ao risco tem um indicador só e não entra na faixa. Um arranjo gravado que misture grupos é lido grupo a grupo. A concentração é o valor principal e não muda de lugar.
 - Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
 - `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.
 
-Perguntas abertas:
+Decisões do titular (01/01/2027):
 
-1. **Indicadores de assuntos diferentes intercalados.** A faixa perde os títulos de grupo e vira uma só. Manter assim, ou mover cada indicador só dentro do grupo?
-2. **Abas de um bloco só.** O modo abre em Metas, Notas e Simulações, e ali só a ordem das abas muda. Manter, ou não oferecer "Organizar" nelas?
+1. **Indicadores: mover só dentro do grupo.** Os títulos de grupo ficam.
+2. **Organizar em Metas, Notas e Simulações: manter**, mesmo que ali só a ordem das abas mude.
 
 ## Onda 2 · Fecho (sozinha)
 
