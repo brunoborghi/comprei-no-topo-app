@@ -52,7 +52,8 @@ abstract final class MirrorCopy {
               ? 'Posições quietas há 12 meses ou mais.'
               : 'Posições sem compra há 12 meses ou mais.',
           if (weight != null)
-            'Juntas, pesam ${insightPct(weight)} da carteira.',
+            '${reading.count == 1 ? 'Pesa' : 'Juntas, pesam'} '
+                '${insightPct(weight)} da carteira.',
         ].join(' ');
     }
   }
