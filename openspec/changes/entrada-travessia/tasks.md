@@ -12,6 +12,9 @@ Ler antes: `proposal.md`, `design.md`, os deltas em `specs/` e abrir `prototipo/
 | `lib/features/auth/presentation/models/landing_content.dart` (contrato) | Onda 1; as outras só leem |
 | `lib/core/copy/cnt_landing.dart` | Onda 1 cria com os textos das paradas; a 2C acrescenta os do painel, em bloco próprio no fim do arquivo |
 | `lib/core/widgets/cnt_trek*.dart`, `cnt_hiker.dart`, `cnt_pin_story.dart` | Onda 1 cria `cnt_trek.dart` e altera `cnt_pin_story.dart`; a 2A é dona dos pintores |
+| `landing/landing_scene.dart` | Onda 1 cria com a cena provisória; a 2A troca o pintor |
+| `landing/landing_index.dart` | Onda 1 cria vazio, já ligado à página; a 2C preenche |
+| Os outros arquivos de `landing/` (página, painel, faixa, cabeçalho, cartão, botão, medidas) | Onda 1; depois, onda 3. As ondas 2 só leem |
 | `lib/shared/showcase/`, `lib/app/landing.dart`, `lib/widgetbook/` | Onda 2B |
 | `lib/core/theme/` (`CntAurora`), `openspec/contracts/design-tokens.json` | Onda 1: contrato gerado não muda no trecho paralelo |
 | `openspec/contracts/analytics-events.json`, `tool/analytics/coverage.json` | Onda 1 (entradas) e onda 3 (ligação) |
@@ -24,16 +27,16 @@ Ler antes: `proposal.md`, `design.md`, os deltas em `specs/` e abrir `prototipo/
 
 A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o acesso funciona.
 
-- [ ] 1.1 `CntPinStory.stops` e `CntTrek` (`design.md`, D1): posição pelo progresso, mundo, câmera, parada ativa e opacidade do painel. Testes de unidade: as sete paradas; a pausa de 18% em cada ponta do trecho; a câmera nunca sai do mundo; a parada ativa em `t` = 0; 2,49; 2,5; 6.
-- [ ] 1.2 `landing_content.dart`: `LandingStop`, `LandingFeature` (16 valores, com o `AppDestination` quando há) e o contrato `LandingShowcase`. `cnt_landing.dart` com os textos de D5.
-- [ ] 1.3 `landing/landing_page.dart`: rolagem, palco preso e índice vazio (D1). Teste de widget: o palco fica preso durante o percurso e sai com ele; o progresso vai de 0 a 6; a página não é reconstruída ao rolar (contador de `build`).
-- [ ] 1.4 `landing/landing_panel.dart`, `landing_strip.dart` e `landing_header.dart`: painéis com sobrelinha, título, texto e recursos; faixa de paradas; cabeçalho com "Entrar".
-- [ ] 1.5 `landing/landing_access_card.dart` a partir de `_AccessPanel`. Regra de abertura na Chegada e "Conhecer o app" (D8), com a chave `landing.returning`.
-- [ ] 1.6 `auth_login_gate.dart`: trocar `_SignInGateScreen` por `LandingPage`; remover o que D9 lista; `AuthLoginGate(showcase:)`. `lib/app/app.dart` passa uma vitrine vazia.
-- [ ] 1.7 Cena provisória: a linha inteira e um ponto na posição do caminhante, para a onda poder ser conferida.
-- [ ] 1.7a `CntAurora` em `lib/core/theme` com os valores de D2.1; regenerar `design-tokens.json` e conferir `widget_tokens.cjs` e `palette_check_test.dart`.
-- [ ] 1.8 Medição: entradas dos eventos da proposta no catálogo e em `coverage.json`, como `planned`, se os arquivos existirem.
-- [ ] 1.9 Reescrever `test/features/auth/presentation/widgets/auth_login_gate_and_avatar_test.dart` no que toca a entrada: "Entrar" visível em todas as paradas; cartão na Chegada; erro de acesso leva à Chegada; acesso restrito e boas-vindas inalterados.
+- [x] 1.1 `CntPinStory.stops` e `CntTrek` (`design.md`, D1): posição pelo progresso, mundo, câmera, parada ativa e opacidade do painel. Testes de unidade: as sete paradas; a pausa de 18% em cada ponta do trecho; a câmera nunca sai do mundo; a parada ativa em `t` = 0; 2,49; 2,5; 6.
+- [x] 1.2 `landing_content.dart`: `LandingStop`, `LandingFeature` (16 valores, com o `AppDestination` quando há) e o contrato `LandingShowcase`. `cnt_landing.dart` com os textos de D5.
+- [x] 1.3 `landing/landing_page.dart`: rolagem, palco preso e índice vazio (D1). Teste de widget: o palco fica preso durante o percurso e sai com ele; o progresso vai de 0 a 6; a página não é reconstruída ao rolar (contador de `build`).
+- [x] 1.4 `landing/landing_panel.dart`, `landing_strip.dart` e `landing_header.dart`: painéis com sobrelinha, título, texto e recursos; faixa de paradas; cabeçalho com "Entrar".
+- [x] 1.5 `landing/landing_access_card.dart` a partir de `_AccessPanel`. Regra de abertura na Chegada e "Conhecer o app" (D8), com a chave `landing.returning`.
+- [x] 1.6 `auth_login_gate.dart`: trocar `_SignInGateScreen` por `LandingPage`; remover o que D9 lista; `AuthLoginGate(showcase:)`. `lib/app/app.dart` passa uma vitrine vazia.
+- [x] 1.7 Cena provisória: a linha inteira e um ponto na posição do caminhante, para a onda poder ser conferida.
+- [x] 1.7a `CntAurora` em `lib/core/theme` com os valores de D2.1; regenerar `design-tokens.json` e conferir `widget_tokens.cjs` e `palette_check_test.dart`.
+- [x] 1.8 Medição: entradas dos eventos da proposta no catálogo e em `coverage.json`, como `planned`, se os arquivos existirem. **Os arquivos não existem em 01/01/2027** (a onda 1 de `medicao-de-produto` não foi entregue): nada foi criado. As entradas da proposta ficam para quando o catálogo for criado, e a ligação, para a 3.5. `LandingStop.id` e `LandingFeature.id` já trazem os valores de `stop` e `feature`.
+- [x] 1.9 Reescrever `test/features/auth/presentation/widgets/auth_login_gate_and_avatar_test.dart` no que toca a entrada: "Entrar" visível em todas as paradas; cartão na Chegada; erro de acesso leva à Chegada; acesso restrito e boas-vindas inalterados.
 
 **Aceite:** em 1440 × 900, 1024 × 768 e 390 × 844, rolar do começo ao fim troca os sete painéis e leva o ponto pela linha; "Entrar" inicia o acesso de qualquer parada.
 

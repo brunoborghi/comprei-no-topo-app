@@ -38,6 +38,8 @@ As sete foram revistas e mantidas. Alternativas recusadas: ativos reais na carte
 `LandingPage` é um `CustomScrollView` com dois trechos:
 
 1. **Travessia:** `SliverMainAxisGroup` com o palco em `SliverPersistentHeader(pinned: true)` de altura igual à da janela, seguido de um espaçador com o percurso. O palco fica preso enquanto o percurso rola e sai com o grupo. Se o `SliverMainAxisGroup` não empurrar o cabeçalho preso ao fim do grupo na versão do Flutter em uso, a alternativa é o palco em `Stack` sobre a rolagem, transladado por `max(0, offset - percurso)`. Um teste de widget cobre o comportamento, qualquer que seja a forma.
+
+   **Forma usada (onda 1):** `SliverMainAxisGroup`, com `PinnedHeaderSliver` no lugar de `SliverPersistentHeader`, que pediria um delegado para uma altura fixa. No Flutter 3.50.3 o grupo empurra o cabeçalho preso ao fim do percurso, e a alternativa em `Stack` não foi necessária. O teste é "o palco fica preso no percurso e sai com ele", em `landing_page_test.dart`.
 2. **Índice:** "Tudo que o app faz" e o rodapé, em rolagem comum, sobre `canvas` do tema escuro.
 
 Percurso: seis trechos entre as sete paradas. Cada trecho mede `0,9 × altura da janela`, entre `560` e `900` px.
@@ -55,7 +57,11 @@ De cima para baixo, em camadas:
 | Cena | Tela inteira, atrás. A linha ocupa a faixa de `57% + 24 px` da altura, com `28%` de altura | Faixa a partir de `63% + 24 px`, com `22%` |
 | Faixa de paradas | 52 px no rodapé do palco, sete botões | Só o nome da parada ativa e seis marcas |
 
-Janela baixa (menos de 760 px de altura): o título desce um papel (D5) e a miniatura limita a altura ao espaço do painel, com o conteúdo cortado por baixo com esmaecimento.
+Janela baixa (menos de 760 px de altura): o título desce um papel (D5) e a miniatura limita a altura ao espaço do painel, com o conteúdo cortado por baixo com esmaecimento. Na onda 1 o corte é reto: o esmaecimento entra com as miniaturas, na onda 3 (tarefa 3.4).
+
+**Celular, medido na onda 1.** O cartão de acesso com o título e o texto da Chegada não cabe em 60% de uma janela de 844 px, e em 640 px nem o título cabe. O botão do Google tem prioridade: abaixo de 510 px de painel sai o texto, e abaixo de 430 px sai também a sobrelinha e o título (com erro no cartão, 90 px antes). No celular baixo, com menos de 760 px, o título desce mais um papel: `hero` na Partida e `display` nas outras paradas.
+
+**Títulos.** As linhas são equilibradas, como no `text-wrap: balance` do protótipo, com largura máxima de 9,5 corpos. A Partida não tem miniatura, e o título usa as duas colunas.
 
 ### Paradas e câmera
 
@@ -131,7 +137,7 @@ Perfil: `0,58 × (1 − |sen(u + s)|) + 0,30 × (1 − |sen(2,13u + 2,7s)|) + 0,
 
 **Véus de leitura.** Um degradê horizontal de `chrome` a 62% até transparente, em 75% da largura, sobre a área dos painéis; e um vertical de transparente a 92% nos 130 px de baixo, sob a faixa de paradas. O texto dos painéis MUST manter contraste AA em todas as posições do céu: conferir no rosa da Euforia e no laranja da Chegada.
 
-**Tokens.** As cores do céu, do sol e do clarão não existem no tema. Entram em `lib/core/theme` como `CntAurora` (os cinco pares do céu, `sunDisc`, `sunGlow`, `sunRim`, `euphoriaGlow`), iguais nos dois temas. O contrato `design-tokens.json` é regenerado (`flutter test tool/design/publish_tokens.dart`) e `node tool/design/widget_tokens.cjs --update` é conferido.
+**Tokens.** (Feito na onda 1. As opacidades de `sunGlow`, `sunRim` e `euphoriaGlow` já estão na cor: o pintor não as aplica de novo. O contrato passou a 5.1.0.) As cores do céu, do sol e do clarão não existem no tema. Entram em `lib/core/theme` como `CntAurora` (os cinco pares do céu, `sunDisc`, `sunGlow`, `sunRim`, `euphoriaGlow`), iguais nos dois temas. O contrato `design-tokens.json` é regenerado (`flutter test tool/design/publish_tokens.dart`) e `node tool/design/widget_tokens.cjs --update` é conferido.
 
 **Movimento reduzido:** sem paralaxe do ponteiro. O céu continua seguindo a rolagem.
 
@@ -210,12 +216,25 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 
 - **"Entrar" do cabeçalho:** botão contornado com a marca do Google e o texto "Entrar". Dispara `AuthSignInWithGoogleRequested` direto. Ocupado, mostra o carregamento no lugar da marca.
 - **Por que sai do primeiro viewport o cartão:** a regra existia para ninguém procurar o botão. O "Entrar" do cabeçalho cumpre isso em todas as posições da rolagem, e a história fica com a tela.
-- **Onde a página abre:** na Chegada quando `!kIsWeb` e a largura é menor que 768 px, ou quando o aparelho já teve sessão (`shared_preferences`, chave `landing.returning`, gravada no primeiro acesso concluído). Nos outros casos, na Partida. Na Chegada, o cartão mostra "Conhecer o app", que leva à Partida.
+- **Onde a página abre:** na Chegada quando `!kIsWeb` e a largura é menor que 768 px, ou quando o aparelho já teve sessão (`shared_preferences`, chave `landing.returning`, gravada no primeiro acesso concluído, lida e escrita por `DevicePreferences.returning`, que `app.dart` entrega ao portão). Nos outros casos, na Partida. Na Chegada, o cartão mostra "Conhecer o app", que leva à Partida.
 - **Acesso restrito, boas-vindas e conferência de sessão:** sem mudança.
 
 ## D9 · O que cai de `auth_login_gate.dart`
 
-`_SignInGateScreen`, `_GateLayout`, `_features`, `_PhoneStack`, `_FillOrScroll`, `_Pitch`, `_MomentStrip` e `_FeaturePill` saem. `_Signature`, `_AccessPanel` (vira o cartão da Chegada) e `_ForbiddenGateScreen` ficam; os dois primeiros mudam para `landing/`. `CntPinChart` continua em uso na tela de acesso restrito e nas boas-vindas, sem mudança.
+`_SignInGateScreen`, `_GateLayout`, `_features`, `_PhoneStack`, `_FillOrScroll`, `_Pitch`, `_MomentStrip` e `_FeaturePill` saem. `_Signature`, `_AccessPanel` (vira o cartão da Chegada) e `_ForbiddenGateScreen` ficam; os dois primeiros mudam para `landing/`. `CntPinChart` continua em uso nas boas-vindas, sem mudança; a tela de acesso restrito usa `CntPinArt`. Depois da onda 1, `CntPinChart.moments`, `CntPinChart.scrub` e `CntPinStory.reached` não têm mais quem os use no app: ficam até a 2A decidir se aproveita algum, e saem na onda 3 se não.
+
+**Durante o acesso a página não pode ser remontada.** O portão tirava a tela de dentro de `CntWebRefresh` enquanto o acesso estava ocupado, e isso perderia a posição da rolagem de quem toca em "Entrar" no meio da história. A onda 1 mantém a mesma árvore e, nessa hora, puxar a página não atualiza nada.
+
+## Encaixes para as ondas seguintes
+
+| Encaixe | Onde | Quem usa |
+|---|---|---|
+| `LandingScene(progress:, pointer:)` | `landing/landing_scene.dart`: trocar o pintor provisório por `CntTrekScene`. `pointer` já vem de −1 a 1, e zero no toque e com movimento reduzido | 2A |
+| `CntTrek.position` e `CntTrekView` | `cnt_trek.dart`: posição, mundo, câmera e faixa da linha | 2A |
+| `LandingShowcase` | `landing_content.dart`. O palco já pede a miniatura do primeiro recurso e a envolve em `IgnorePointer` e `RepaintBoundary` | 2B |
+| `LandingIndex(showcase:, busy:, onSignIn:)` | `landing/landing_index.dart`, vazio, já no fim da página | 2C |
+| `LandingGoogleButton` e `LandingGraphite` | O botão do rodapé e as cores do tema escuro para o índice | 2C |
+| `LandingPanel(onFeature:)` | Nulo na onda 1: o recurso da parada é só texto. A onda 3 liga o painel de detalhe | 3 |
 
 ## Riscos
 
