@@ -7,7 +7,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/models/journey
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_line.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_topos.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_topos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_topos_fixture.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,8 +151,8 @@ void main() {
     expect(written(tester), isNot(contains('52,10')));
     expect(written(tester), contains('+6,2%'));
     expect(written(tester), contains('10/07/2025'));
-    await tester.tap(find.text('WEGE3'));
-    expect(opened, ['WEGE3']);
+    await tester.tap(find.text('TOPO3'));
+    expect(opened, ['TOPO3']);
     await tester.tap(find.text('3 compras não avaliadas'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ficam de fora'), findsOneWidget);

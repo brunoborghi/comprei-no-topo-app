@@ -6,7 +6,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_progress_ring.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_card.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_renda_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_renda_fixture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,7 +106,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await show(tester, tab());
     expect(written(tester), contains('64%'));
-    expect(spoken(tester), contains('KNCR11, Magic Number'));
+    expect(spoken(tester), contains('MRCO11, Magic Number'));
     expect(find.textContaining('indica a ordem'), findsOneWidget);
     handle.dispose();
   });
@@ -134,13 +134,13 @@ void main() {
     final assets = <String>[];
     await show(tester, tab(onEdit: () => edits++, onOpen: assets.add));
     await tester.tap(find.text('Editar degraus'));
-    await tester.tap(find.text('ITSA4'));
+    await tester.tap(find.text('PICO4'));
     await show(
       tester,
       JourneyNextStepCard(journeyNextStep, onTap: () => opens++),
     );
     await tester.tap(find.byType(JourneyNextStepCard));
-    expect((edits, assets.join(), opens), (1, 'ITSA4', 1));
+    expect((edits, assets.join(), opens), (1, 'PICO4', 1));
     await tester.pumpAndSettle();
   });
 

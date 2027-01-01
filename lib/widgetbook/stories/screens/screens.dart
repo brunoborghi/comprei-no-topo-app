@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_e_se.dart
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_espelho.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_perguntas.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/entrada_miniaturas.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/independencia.dart';
@@ -63,6 +64,7 @@ const screenStories = <ScreenStory>[
   ...impostoScreens,
   ...travessiaScreens,
   ...entradaScreens,
+  ...entradaMiniaturasScreens,
   ...molduraScreens,
   ...plataformaScreens,
   ...administracaoScreens,
