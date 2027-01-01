@@ -2,84 +2,93 @@ import 'package:comprei_no_topo_app/features/insights/domain/entities/what_if.da
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 
-/// Refaz a história da carteira com os mesmos aportes em outro rendimento:
-/// `S(m) = S(m-1) × (1 + r(m)) + aporte(m)`.
+/// Refaz a história da carteira com o mesmo dinheiro em outro rendimento:
+/// `S(m) = S(m-1) × (1 + r(m)) + fluxo(m)`, em que o fluxo é o que entrou menos
+/// o que saiu no mês.
 abstract final class WhatIfService {
-  static bool hasContributions(Iterable<MonthBalance> balances) =>
-      balances.any((month) => (month.contribution ?? 0) > 0);
+  static bool hasContributions(Iterable<double> flows) =>
+      flows.any((flow) => flow > 0);
 
-  /// [balances] em ordem. [cdi] e [ibov] vão de "AAAA-MM" ao percentual do mês.
-  /// Um cenário sem nenhum mês comparável fica de fora.
+  /// [balances] em ordem. [flows] vai de "AAAA-MM" aos aportes menos as
+  /// retiradas do mês, em reais; [cdi] e [ibov], ao percentual do mês. Um
+  /// cenário sem nenhum mês comparável fica de fora.
   static List<WhatIf> scenarios(
     List<MonthBalance> balances, {
+    required Map<String, double> flows,
     required Map<String, double> cdi,
     required Map<String, double> ibov,
-  }) => !hasContributions(balances)
-      ? const []
-      : [
-          ?_scenario(WhatIfId.cdi, balances, cdi),
-          ?_scenario(WhatIfId.ibov, balances, ibov),
-        ];
+  }) {
+    if (!hasContributions(flows.values)) return const [];
+    // Antes do primeiro aporte não há o que comparar.
+    final history = balances
+        .skipWhile((m) => m.wealth == 0 && (flows[m.month] ?? 0) == 0)
+        .toList();
+    return [
+      ?_scenario(WhatIfId.cdi, history, flows, cdi),
+      ?_scenario(WhatIfId.ibov, history, flows, ibov),
+    ];
+  }
 
   static WhatIf? _scenario(
     WhatIfId id,
     List<MonthBalance> balances,
+    Map<String, double> flows,
     Map<String, double> rates,
   ) {
-    // Um dado ausente interrompe a conta. O aporte do primeiro mês da história
-    // ainda não rendeu, e o índice dele não faz falta.
-    bool known(int i) =>
-        balances[i].wealth != null &&
-        balances[i].contribution != null &&
-        (i == 0 || rates[balances[i].month] != null);
-    bool follows(int i) {
-      final month = ManagementReport.monthIndex(balances[i].month);
-      final before = ManagementReport.monthIndex(balances[i - 1].month);
-      return month != null && before != null && month == before + 1;
-    }
-
-    // O mês em andamento pode não ter índice: a comparação acaba antes dele.
-    var end = balances.length - 1;
-    while (end >= 0 && !known(end)) {
-      end--;
-    }
-    if (end < 0) return null;
-    var start = end;
-    while (start > 0 && follows(start) && known(start - 1)) {
-      start--;
-    }
-
-    // Depois de uma falha, parte do saldo da carteira no fim do mês que falhou.
-    // Sem ele, as duas linhas saem juntas do primeiro mês conhecido.
-    var balance = start > 0 && follows(start)
-        ? balances[start - 1].wealth
-        : null;
-    var compared = false;
-    final months = <WhatIfMonth>[];
-    for (var i = start; i <= end; i++) {
-      final wealth = balances[i].wealth!, added = balances[i].contribution!;
-      if (balance != null) {
-        balance = balance * (1 + rates[balances[i].month]! / 100) + added;
-        compared = true;
-      } else {
-        // Um saldo que já existia, sem aporte no mês, também é ponto de partida.
-        balance = i == 0 && added > 0 ? added : wealth;
+    var months = <WhatIfMonth>[];
+    var compared = false, partial = false, broken = false;
+    double? balance;
+    int? before;
+    for (final (i, point) in balances.indexed) {
+      final month = ManagementReport.monthIndex(point.month);
+      if (month == null) return null;
+      if (before != null && month != before + 1) {
+        balance = null;
+        broken = true;
       }
-      final index = ManagementReport.monthIndex(balances[i].month);
-      if (index == null) return null;
+      before = month;
+      final wealth = point.wealth, flow = flows[point.month];
+      // O aporte do primeiro mês da história ainda não rendeu, e o índice dele
+      // não faz falta.
+      final rate = i == 0 ? 0.0 : rates[point.month];
+      final previous = balance;
+      final next = wealth == null || flow == null || rate == null
+          ? null
+          : previous != null
+          ? previous * (1 + rate / 100) + flow
+          // Um saldo que já existia, sem aporte no mês, também é ponto de
+          // partida. Depois de um mês sem saldo, as duas linhas saem juntas.
+          : i == 0 && flow > 0
+          ? flow
+          : wealth;
+      // Um dado ausente interrompe a conta, e também a retirada que zera a
+      // carteira ou o cenário. Ela recomeça do saldo da carteira no fim do mês
+      // que falhou; sem mês seguinte, acaba antes dele.
+      if (wealth == null || wealth <= 0 || next == null || next <= 0) {
+        balance = wealth;
+        broken = true;
+        continue;
+      }
+      if (broken) {
+        months = [];
+        compared = broken = false;
+        partial = true;
+      }
+      compared = compared || previous != null;
+      balance = next;
       months.add((
-        month: DateTime(index ~/ 12, index % 12 + 1),
+        month: DateTime(month ~/ 12, month % 12 + 1),
         portfolioBrl: wealth,
-        scenarioBrl: balance,
+        scenarioBrl: next,
       ));
     }
+    if (!compared) return null;
     final last = months.last;
-    if (!compared || last.scenarioBrl <= 0) return null;
     return WhatIf(
       id: id,
       months: months,
       differencePct: (last.portfolioBrl / last.scenarioBrl - 1) * 100,
-      partial: start > 0,
+      partial: partial,
     );
   }
 }

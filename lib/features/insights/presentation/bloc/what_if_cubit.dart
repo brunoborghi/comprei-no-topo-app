@@ -12,7 +12,7 @@ part 'what_if_state.dart';
 
 enum _IndexRead { waiting, loading, ready, failed }
 
-/// Os mesmos aportes no CDI e no Ibovespa. O CDI já vem com a carteira; o
+/// O mesmo dinheiro no CDI e no Ibovespa. O CDI já vem com a carteira; o
 /// Ibovespa é lido uma vez, e a falta dele não esconde o CDI. Cada titular tem o
 /// seu cubit: quem cria alimenta e encerra.
 @injectable
@@ -71,11 +71,13 @@ final class WhatIfCubit extends Cubit<WhatIfState> {
       return;
     }
     if (!reading.complete) return emit(const WhatIfPartial());
-    if (balances.length < 2 || !WhatIfService.hasContributions(balances)) {
+    if (balances.length < 2 ||
+        !WhatIfService.hasContributions(reading.flows.values)) {
       return emit(WhatIfReady(const [], stale: reading.unavailable));
     }
     final scenarios = WhatIfService.scenarios(
       balances,
+      flows: reading.flows,
       cdi: reading.cdi,
       ibov: _ibov,
     );

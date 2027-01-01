@@ -191,14 +191,15 @@ Lista fechada em `portfolio_questions.dart`. Cada pergunta tem um cálculo (`ans
 
 ## 7. E se
 
-`WhatIfService`, puro. Cada cenário refaz a história com os mesmos aportes mensais (`MonthBalance.contribution`, de `WealthHistory.ofSnapshot`) aplicados a outro rendimento.
+`WhatIfService`, puro. Cada cenário refaz a história com os mesmos aportes e retiradas mensais aplicados a outro rendimento. O saldo vem de `WealthHistory.ofSnapshot`, e o fluxo do mês (compras menos vendas), de `returnReport.portfolio.points[].input.flow`.
 
 | `id` | Cenário | Rendimento mensal |
 |---|---|---|
-| `cdi` | os mesmos aportes no CDI | CDI do mês em `returnReport.portfolio.points[].input.cdiPct` |
-| `ibov` | os mesmos aportes no Ibovespa | `^BVSP` de `GET /api/v1/portfolio/benchmarks` |
+| `cdi` | os mesmos aportes e retiradas no CDI | CDI do mês em `returnReport.portfolio.points[].input.cdiPct` |
+| `ibov` | os mesmos aportes e retiradas no Ibovespa | `^BVSP` de `GET /api/v1/portfolio/benchmarks` |
 
-- Saldo simulado: `S(m) = S(m-1) × (1 + r(m)) + aporte(m)`.
+- Saldo simulado: `S(m) = S(m-1) × (1 + r(m)) + fluxo(m)`. O titular decidiu descontar as retiradas em 01/01/2027. Proventos recebidos não contam como retirada.
+- Retirada que zera a carteira ou o cenário interrompe a comparação, que recomeça no mês seguinte do saldo da carteira. Sem mês seguinte, ela acaba antes.
 - A tela mostra a linha da carteira e a do cenário (`fl_chart`, pelo componente de linha do sistema), e um número: quanto a carteira está acima ou abaixo do cenário, em percentual.
 - Mês sem o índice interrompe o cenário: ele vale a partir do primeiro mês depois da falha, e a tela diz desde quando.
 - As linhas em reais seguem a máscara do gráfico de patrimônio. O percentual fica visível.
