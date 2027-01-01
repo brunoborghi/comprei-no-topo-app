@@ -9,6 +9,6 @@ Aceite comum: `flutter analyze` com 0 problemas, `flutter test` 100% verde fora 
 - [x] 5 Um palco por aba, também no esqueleto.
 - [x] 6 Topos em dourado.
 - [x] 7 Catálogo, `design-tokens.json`, `docs/design-system`, regra 03 e overrides.
-- [ ] 8 Gerar no CI Linux as imagens de referência que mudaram.
+- [x] 8 Gerar no CI Linux as imagens de referência que mudaram.
 - [ ] 9 Conferir em aparelho Android e iOS, nos dois temas.
 - [ ] 10 Depois de publicado: aplicar os deltas em `openspec/specs/` e arquivar a mudança.
