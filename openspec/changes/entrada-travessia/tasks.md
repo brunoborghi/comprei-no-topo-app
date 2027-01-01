@@ -42,12 +42,12 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 
 ## Onda 2A · Cena e caminhante (paralela)
 
-- [ ] 2A.1 `CntTrekScene` com as onze camadas de D2, na ordem.
-- [ ] 2A.1a Fundo Aurora (D2.1): céu, estrelas, clarão da euforia, sol, três cadeias, paralaxe da rolagem e do ponteiro, véus de leitura. Testes: o mesmo progresso e o mesmo ponteiro pintam a mesma imagem; a cadeia da frente anda mais que a do fundo; contraste AA do título e do texto nas sete paradas.
-- [ ] 2A.2 `CntHiker` com as poses de D3, inclusive a feliz, e as faíscas da chegada. Teste: a mesma posição desenha a mesma pose (nenhuma dependência de tempo).
-- [ ] 2A.3 Histórias no catálogo: "CntHiker" (as seis poses) e "CntTrekScene" (as sete paradas e três posições de meio de trecho).
-- [ ] 2A.4 Imagens de referência em `test/golden/marca/cnt_trek_scene` e `cnt_hiker`, nos dois temas, geradas no CI Linux.
-- [ ] 2A.5 `docs/design-system/componentes.md`: os dois componentes.
+- [x] 2A.1 `CntTrekScene` com as onze camadas de D2, na ordem.
+- [x] 2A.1a Fundo Aurora (D2.1): céu, estrelas, clarão da euforia, sol, três cadeias, paralaxe da rolagem e do ponteiro, véus de leitura. Testes: o mesmo progresso e o mesmo ponteiro pintam a mesma imagem; a cadeia da frente anda mais que a do fundo; contraste AA do título e do texto nas sete paradas.
+- [x] 2A.2 `CntHiker` com as poses de D3, inclusive a feliz, e as faíscas da chegada. Teste: a mesma posição desenha a mesma pose (nenhuma dependência de tempo).
+- [x] 2A.3 Histórias no catálogo: "CntHiker" (as seis poses) e "CntTrekScene" (as sete paradas e três posições de meio de trecho).
+- [ ] 2A.4 Imagens de referência em `test/golden/marca/cnt_trek_scene` e `cnt_hiker`, nos dois temas, geradas no CI Linux. **Falta só gerar:** o CI desenha as imagens apenas em PR, e a 2A não abre um. No PR da integração, a fila "Reference Images" falha e publica as quatro no artefato `golden-diff`; revisar, versionar e marcar. Até lá, `catalog_check.cjs` acusa as quatro.
+- [x] 2A.5 `docs/design-system/componentes.md`: os dois componentes.
 
 **Aceite:** comparar com o protótipo (direção Aurora) nas sete paradas; nenhuma cor fora do tema; o pintor não repinta com a rolagem parada.
 
