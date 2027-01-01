@@ -15,17 +15,56 @@ final class QuestionLoading extends QuestionState {
   const QuestionLoading();
 }
 
+/// A carteira veio sem a história inteira: nenhuma conta seria verdadeira.
+final class QuestionPartial extends QuestionState {
+  const QuestionPartial();
+}
+
 final class QuestionFailure extends QuestionState {
   const QuestionFailure();
 }
 
 final class QuestionReady extends QuestionState {
-  const QuestionReady(this.questions, {this.explanations = const {}});
+  QuestionReady(
+    this.solved, {
+    this.explanations = const {},
+    this.stale = false,
+  });
 
   /// As seis, na ordem da lista.
-  final List<Question> questions;
+  final List<SolvedQuestion> solved;
   final Map<QuestionId, QuestionAi> explanations;
 
+  /// A última leitura da carteira falhou, e estas respostas são de antes.
+  final bool stale;
+
+  /// Carteira sem posição e sem provento: a lista seria só de motivos.
+  bool get nothingToAsk => solved.every(
+    (item) =>
+        item.question.gap == QuestionGap.noPositions ||
+        item.question.gap == QuestionGap.noIncome ||
+        item.question.gap == QuestionGap.shortHistory,
+  );
+
+  static const _none = (ai: InsightAi(), explanation: null);
+  static const _off = (
+    ai: InsightAi(status: InsightAiStatus.off),
+    explanation: null,
+  );
+
+  /// Escrita uma vez por estado: a aba recebe sempre a mesma instância.
+  late final QuestionsView _view = questionsView(
+    solved,
+    aiOf: (id) => explanations[id] ?? _none,
+  );
+  late final QuestionsView _withoutAi = questionsView(
+    solved,
+    aiOf: (_) => _off,
+  );
+
+  QuestionsView view({required bool aiEnabled}) =>
+      aiEnabled ? _view : _withoutAi;
+
   @override
-  List<Object?> get props => [questions, explanations];
+  List<Object?> get props => [solved, explanations, stale];
 }
