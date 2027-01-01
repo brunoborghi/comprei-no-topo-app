@@ -487,7 +487,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 | Escala da barra | A mesma nas cinco linhas: a maior diferença absoluta ocupa meia largura |
 | Frase | "Em 12 meses, 5,8 p.p. acima do CDI." A janela da frase é a mais longa com dado, até 12 meses |
 | Carregando | Os rótulos das janelas já aparecem, com esqueleto nas quatro colunas |
-| Sem dado | "—" na coluna e o motivo na legenda da linha: "Faltam 2 meses fechados". Índice indisponível some da tabela inteira, com aviso no rodapé, em vez de cinco traços |
+| Sem dado | "—" na coluna e o motivo na legenda da linha: "Faltam 2 meses fechados", "Sem dado em dez/2026: Sem preço de fechamento". Índice indisponível some da tabela inteira, com aviso no rodapé, em vez de cinco traços. O aviso só aparece quando alguma janela tem o retorno do ativo |
 | Valores ocultos | Nada some: são percentuais |
 | Celular | Cada janela vira um `CntRecord`: a janela e a diferença na primeira linha, os três retornos no apoio |
 | Acessibilidade | Tabela com cabeçalho. A barra fica fora da árvore de leitura: o número diz o mesmo |

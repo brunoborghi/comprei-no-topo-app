@@ -398,5 +398,6 @@ YieldOrigin? yieldOriginFromJson(Object? raw) {
           source: source,
           referenceDate: jsonDate(json['referenceDate']),
           collectedAt: jsonDate(json['collectedAt']),
+          stale: json['stale'] == true,
         );
 }
