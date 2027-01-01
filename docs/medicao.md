@@ -24,4 +24,5 @@ Feito em 01/01/2027, pelo roteiro de [painel.md](../openspec/changes/medicao-de-
 - Compartilhamento de dados da conta com o Google todo desligado (produtos e serviços, comparativo de mercado, suporte técnico, especialistas de contas).
 - Medição aprimorada desligada nos dois fluxos Web.
 - Identidade dos relatórios: Misto.
+- BigQuery: vínculo com o próprio projeto (`manifest-camera-vlhpf`), local Estados Unidos, exportação diária de eventos e de dados do usuário, sem expiração. Identificadores de publicidade e exportação contínua desligados. O conjunto de dados `analytics_572221732` aparece depois da primeira exportação.
 - Acesso: só o titular, além dos grupos automáticos do projeto Firebase.
