@@ -16,6 +16,7 @@ Registre aqui ajustes manuais feitos diretamente no projeto Flutter (Repo B) que
 - **Largura total (`cume-todas-as-telas`)**: Toda tela vai de margem a margem e ganha colunas em tela larga (`CntPageScaffold`, `CntFlowGrid`). Não repor largura máxima de página. As exceções aprovadas estão em `docs/design-system/padroes.md` 1.5.
 - **Importar e Exportar (`cume-movimento`, P-04)**: O conteúdo troca direto, como nas outras abas, e cada aba mantém o que tinha. O gesto de arrastar entre as duas abas saiu, com autorização do responsável em 30/12/2026. Não repor `TabBarView`.
 - **Barra lateral (`cume-movimento`, P-26)**: Ao recolher e abrir, os ícones ficam junto da margem esquerda, e o botão de recolher é um só: segue a borda direita e desce até ficar embaixo da marca. Nada troca de lugar num quadro. Alteração autorizada pelo responsável em 30/12/2026. Larguras, duração e curva não mudaram.
+- **Cores da Travessia (`travessia-imersao`)**: A página e o cabeçalho sobre ela são violeta, lilás no claro, e cada aba tem um palco em gradiente. Direção "Imersão", escolhida pelo responsável em 01/01/2027. Não repor o grafite, não levar o gradiente a outras telas nem a mais de um bloco por aba. Os topos são dourados.
 - **Avisos da carteira (`cume-todas-as-telas`)**: Sem conexão e com leitura falha, um aviso só (`PortfolioReadNotice`), com a hora da última leitura da carteira.
 
 ## Decisões do responsável sobre estes ajustes (29/12/2026)

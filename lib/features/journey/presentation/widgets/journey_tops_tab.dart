@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
@@ -197,7 +198,16 @@ class _Lead extends StatelessWidget {
   final JourneyTopsView view;
 
   @override
-  Widget build(BuildContext context) => JourneyLead(
+  Widget build(BuildContext context) => CntStage(
+    padding: EdgeInsets.all(
+      MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min
+          ? CntSpace.x8
+          : CntSpace.x5,
+    ),
+    builder: _content,
+  );
+
+  Widget _content(BuildContext context) => JourneyLead(
     titleMax: CntSize.readingMax,
     title: Semantics(
       header: true,

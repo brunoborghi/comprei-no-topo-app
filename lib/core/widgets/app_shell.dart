@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/core/widgets/shell_overlay_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
@@ -157,6 +158,9 @@ class _AppShellState extends State<AppShell> {
         width < AppLayoutTokens.desktopMinWidth;
     final showRailOnly = isTablet || _sidebarCollapsed;
     final c = context.cnt;
+    // A Travessia tem cores próprias, e o cabeçalho acompanha a página.
+    final inJourney = _activeDestination == AppDestination.travessia;
+    final ground = inJourney ? c.journey.canvas : c.canvas;
 
     final arrange = context.select<ArrangeHub?, ArrangeHubState>(
       (hub) => hub?.state ?? const ArrangeHubState(),
@@ -175,7 +179,7 @@ class _AppShellState extends State<AppShell> {
                   : SystemUiOverlayStyle.dark)
               .copyWith(
                 statusBarColor: Colors.transparent,
-                systemNavigationBarColor: isMobile ? c.chrome : c.canvas,
+                systemNavigationBarColor: isMobile ? c.chrome : ground,
                 systemNavigationBarIconBrightness: c.isDarkPalette
                     ? Brightness.light
                     : Brightness.dark,
@@ -215,21 +219,24 @@ class _AppShellState extends State<AppShell> {
             ),
       child: Column(
         children: [
-          CntTopHeader(
-            destination: _activeDestination,
-            isMobile: isMobile,
-            liveQuotesCount: widget.liveQuotesCount,
-            quotesLoading: widget.quotesLoading,
-            onRefreshQuotes: widget.onRefreshQuotes,
-            onArrange: arrange.active ? null : arrange.host?.start,
-            unreadNotices: widget.unreadNotices,
-            onOpenNotices: widget.onOpenNotices,
-            onOpenComposer: widget.onOpenComposer,
-            onOpenCommandSearch: openSearch,
-            onToggleTheme: isMobile
-                ? null
-                : widget.onToggleTheme ??
-                      () => context.read<ThemeCubit>().toggleTheme(),
+          CntJourneyScope(
+            active: inJourney,
+            child: CntTopHeader(
+              destination: _activeDestination,
+              isMobile: isMobile,
+              liveQuotesCount: widget.liveQuotesCount,
+              quotesLoading: widget.quotesLoading,
+              onRefreshQuotes: widget.onRefreshQuotes,
+              onArrange: arrange.active ? null : arrange.host?.start,
+              unreadNotices: widget.unreadNotices,
+              onOpenNotices: widget.onOpenNotices,
+              onOpenComposer: widget.onOpenComposer,
+              onOpenCommandSearch: openSearch,
+              onToggleTheme: isMobile
+                  ? null
+                  : widget.onToggleTheme ??
+                        () => context.read<ThemeCubit>().toggleTheme(),
+            ),
           ),
           const _MaintenanceNotice(),
           Expanded(child: branch),
@@ -249,7 +256,7 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
         child: Scaffold(
-          backgroundColor: c.canvas,
+          backgroundColor: ground,
           body: isMobile ? SafeArea(bottom: false, child: surface) : surface,
           // No modo Organizar, "Cancelar" e "Concluir" ocupam este lugar.
           bottomNavigationBar: isMobile && !arrange.active

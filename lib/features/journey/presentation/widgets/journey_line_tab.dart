@@ -10,13 +10,13 @@ import 'package:comprei_no_topo_app/core/utils/cnt_summit_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_journey_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart'
     show WealthPoint;
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_timeline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
@@ -135,10 +135,9 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
           child: Padding(
             padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
             child: JourneyBlocks(JourneyTab.line, {
-              JourneyBlock.chart: CntCardSurface(
+              JourneyBlock.chart: CntStage(
                 padding: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: Column(
+                builder: (context) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(

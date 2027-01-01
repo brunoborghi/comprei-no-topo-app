@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
@@ -190,7 +191,10 @@ class _JourneyContentState extends State<JourneyContent>
         ),
       ],
     );
-    return CntArrangeHost(surface: journeySurface(tab), child: page);
+    return CntJourneyScope(
+      ground: true,
+      child: CntArrangeHost(surface: journeySurface(tab), child: page),
+    );
   }
 
   Widget _body(JourneyTab tab, double gap) {

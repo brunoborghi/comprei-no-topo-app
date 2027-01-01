@@ -33,8 +33,11 @@ class CntSkeleton extends StatelessWidget {
     if (c.highContrast) {
       return fadedInk(c.textSecondary, CntOpacity.boneContrast * opacity);
     }
-    final onSurface = CntGround.of(context) == CntGroundTone.surface;
-    return fadedInk(onSurface ? c.elevated : c.overlay, opacity);
+    return fadedInk(switch (CntGround.of(context)) {
+      CntGroundTone.surface => c.elevated,
+      CntGroundTone.stage => c.borderSubtle,
+      _ => c.overlay,
+    }, opacity);
   }
 
   /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
@@ -112,6 +115,9 @@ class _CntSkeletonDelayState extends State<CntSkeletonDelay> {
 }
 
 enum CntGroundTone {
+  /// O gradiente da Travessia.
+  stage,
+
   /// A página.
   canvas,
 

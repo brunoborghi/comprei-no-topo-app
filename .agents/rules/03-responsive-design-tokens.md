@@ -44,6 +44,8 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 - Cor nunca é o único sinal: variação tem sinal e seta, série tem traço, estado tem texto.
 - Depois de mudar um token: `flutter test tool/design/publish_tokens.dart`.
 
+**Travessia:** é a única página com fundo violeta e gradiente, por `CntJourneyScope` e `CntStage` (um palco por aba). O cabeçalho acompanha a página, e a barra lateral continua neutra. Em alto contraste valem as cores do tema.
+
 ---
 
 ## 3. Consistência de Componentes (Zero Material 3 Genérico)

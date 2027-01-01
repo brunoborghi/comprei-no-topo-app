@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/bussola_achados.dart';
@@ -191,7 +192,11 @@ List<String> cumeProblems(WidgetTester tester, CumeCase at) {
       find.descendant(of: page, matching: find.byWidgetPredicate(test));
   final blocks = [
     for (final element in inside(
-      (w) => w is CntCardSurface || w is CntDataGrid || w is CntMetricGrid,
+      (w) =>
+          w is CntCardSurface ||
+          w is CntStage ||
+          w is CntDataGrid ||
+          w is CntMetricGrid,
     ).evaluate())
       tester.getRect(find.byElementPredicate((e) => e == element)).right,
   ];

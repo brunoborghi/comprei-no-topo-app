@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,59 @@ import 'package:material_ui/material_ui.dart';
 const _text = Text('Conteúdo do card, com duas ou três linhas de texto.');
 
 final surfaceStories = <CatalogStory>[
+  CatalogStory(
+    'CntStage',
+    StoryFamily.surface,
+    'O palco da Travessia: o bloco principal de cada aba, em gradiente.\n'
+        'Um por aba, só na Travessia. CntJourneyScope dá as cores da página.',
+    (_) => [
+      for (final (label, highContrast) in [
+        ('Na Travessia, com um card de apoio', false),
+        ('Alto contraste', true),
+      ])
+        (
+          label,
+          Builder(
+            builder: (context) => Theme(
+              data: !highContrast
+                  ? Theme.of(context)
+                  : context.cnt.isDarkPalette
+                  ? CntTheme.dark(highContrast: true)
+                  : CntTheme.light(highContrast: true),
+              child: CntJourneyScope(
+                ground: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(CntSpace.x4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CntStage(
+                        builder: (context) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Meses seguidos com aporte',
+                              style: context.cntText.label,
+                            ),
+                            Text('24', style: context.cntText.posterSm),
+                            Text(
+                              'Desde dezembro de 2024',
+                              style: context.cntText.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: CntSpace.x4),
+                      const CntCardSurface(child: _text),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  ),
   CatalogStory(
     'CntCardSurface',
     StoryFamily.surface,
