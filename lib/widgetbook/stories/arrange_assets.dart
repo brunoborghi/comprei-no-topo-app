@@ -168,7 +168,7 @@ class _ArrangingState extends State<_Arranging> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _hub.state.host?.start();
+        if (mounted) (_hub.state.panel ?? _hub.state.host)?.start();
       }),
     );
     WidgetsBinding.instance.ensureVisualUpdate();

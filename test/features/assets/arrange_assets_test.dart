@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/bench_positions.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bench_choice.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/ativos.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/raio_x.dart';
@@ -24,9 +25,11 @@ import 'package:get_it/get_it.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/cume_widths.dart';
+import '../../support/raiox_fixture.dart';
 
 void main() {
   late SharedDevicePreferences prefs;
@@ -361,6 +364,65 @@ void main() {
     });
   });
 
+  group('Raio-X ao lado da Tabela', () {
+    final entry = find.byTooltip('Organizar o Raio-X');
+    final close = find.byTooltip('Fechar painel');
+    final discard = find.text('Descartar organização?');
+
+    Future<void> open(WidgetTester tester) async {
+      registerRaioX();
+      await show(
+        tester,
+        (context) => Provider<AssetAnalysisBuilder>.value(
+          value: ({required asset}) => const SizedBox.shrink(),
+          child: Builder(builder: table),
+        ),
+        width: 1920,
+      );
+      await key(tester, LogicalKeyboardKey.enter);
+      expect(find.byType(SecurityRaioXPane), findsOneWidget);
+    }
+
+    testWidgets('o cabeçalho organiza a Tabela, e o ícone, o Raio-X', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(hub.state.host!.surface.id, 'ativos');
+      expect(hub.state.panel!.surface.id, startsWith('raio-x.'));
+      await start(tester);
+      expect(find.textContaining('Organizando Meus ativos'), findsOneWidget);
+      expect(entry, findsNothing);
+      await menu(tester, 'Proventos', 'Mover para o início');
+      await conclude(tester);
+      expect(saved('ativos.tabela--business')!.order.first, 'income');
+      await tap(tester, entry);
+      expect(find.byType(CntArrangeBar), findsOneWidget);
+      expect(find.textContaining('Organizando Raio-X'), findsOneWidget);
+      await tap(tester, find.text('Cancelar'));
+      expect(entry, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fechar o painel com rascunho pergunta antes', (tester) async {
+      await open(tester);
+      await start(tester);
+      // Com a Tabela no modo, o painel não recebe toque.
+      expect(close.hitTestable(), findsNothing);
+      await conclude(tester);
+      expect(close.hitTestable(), findsOneWidget);
+      await tap(tester, entry);
+      await menu(tester, 'Proventos', 'Mover para o início');
+      await tap(tester, close);
+      expect(discard, findsOneWidget);
+      await tap(tester, find.text('Continuar organizando'));
+      expect(find.byType(SecurityRaioXPane), findsOneWidget);
+      await tap(tester, close);
+      await tap(tester, find.text('Descartar'));
+      expect(find.byType(SecurityRaioXPane), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Raio-X', () {
     const business = 'raio-x.business--business';
     final entry = find.byTooltip('Organizar o Raio-X');
@@ -414,7 +476,7 @@ void main() {
       await show(tester, (_) => const SizedBox());
       await show(tester, (_) => raioX(), height: 4000);
       expect(find.text('Valuation'), findsNothing);
-      expect(hub.state.host!.surface.id, 'raio-x.income');
+      expect(hub.state.panel!.surface.id, 'raio-x.income');
       expect(saved('raio-x.abas--business')!.order.first, RaioXTabId.income);
     });
 

@@ -193,6 +193,7 @@ extension _Layout on _SecurityRaioXPaneState {
       child: _RaioXArrange(
         tab: _tab,
         lens: _hasLens(asset),
+        panel: widget.embedInDrawer,
         child: CustomScrollView(
           slivers: [
             CntNoticeSliver(
@@ -329,12 +330,16 @@ class _RaioXArrange extends StatelessWidget {
   const _RaioXArrange({
     required this.tab,
     required this.lens,
+    required this.panel,
     required this.child,
   });
 
   /// Nula antes do primeiro quadro.
   final ValueNotifier<String?> tab;
   final bool lens;
+
+  /// Falso na página do celular, que é a tela à vista.
+  final bool panel;
   final Widget child;
 
   @override
@@ -355,6 +360,7 @@ class _RaioXArrange extends StatelessWidget {
         valueListenable: tab,
         builder: (_, tab, child) => CntArrangeHost(
           surface: RaioXSurfaces.of(tab ?? RaioXTabId.moves, lens: lens),
+          panel: panel,
           child: child!,
         ),
         child: child,
@@ -363,13 +369,15 @@ class _RaioXArrange extends StatelessWidget {
   }
 }
 
-/// A entrada do modo. Fora do Raio-X ela fica no cabeçalho do app, que o painel
-/// cobre. Como lá, não aparece no celular.
+/// A entrada do modo no painel. A do cabeçalho do app é da tela de trás. Como
+/// lá, não aparece no celular nem com um dos dois no modo.
 class _ArrangeEntry extends StatelessWidget {
   const _ArrangeEntry();
 
   static bool fits(BuildContext context) =>
-      context.read<ArrangeHub?>() != null &&
+      context.select<ArrangeHub?, bool>(
+        (hub) => hub != null && hub.state.panel != null && !hub.state.active,
+      ) &&
       CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width) ==
           CntLayoutForm.large;
 
@@ -377,7 +385,7 @@ class _ArrangeEntry extends StatelessWidget {
   Widget build(BuildContext context) => CntIconButton(
     icon: LucideIcons.layoutDashboard,
     tooltip: 'Organizar o Raio-X',
-    onPressed: () => context.read<ArrangeHub>().state.host?.start(),
+    onPressed: () => context.read<ArrangeHub>().state.panel?.start(),
   );
 }
 
@@ -423,7 +431,7 @@ class _SecurityHeader extends StatelessWidget {
     // Sem fundamentos, sobra uma visão só: não há o que trocar.
     final fundamentals = context.settings.fundamentalsEnabled;
     final lens = _hasLens(asset) && fundamentals;
-    final arrange = _ArrangeEntry.fits(context) && !context.arranging;
+    final arrange = _ArrangeEntry.fits(context);
     final identity = CntAssetCell(
       ticker: asset.ticker,
       name: asset.name,

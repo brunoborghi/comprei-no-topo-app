@@ -34,7 +34,7 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 - [x] 1A.3 Testes e código de D15: ordem das colunas, arraste no cabeçalho, seletor com alças, migração das chaves locais, coluna do ativo fixa.
 - [x] 1A.4 Testes e código: `raio-x.abas` e as superfícies das abas, dentro do painel e na página; ativo sem visão; bloco ausente para o ativo.
 - [x] 1A.5 Widgetbook e aceite comum.
-- [ ] 1A.6 Testes e código: com o Raio-X ao lado da Tabela, o botão do cabeçalho organiza a Tabela e o ícone do painel organiza o Raio-X.
+- [x] 1A.6 Testes e código: com o Raio-X ao lado da Tabela, o botão do cabeçalho organiza a Tabela e o ícone do painel organiza o Raio-X.
 
 ### 1B · Proventos
 

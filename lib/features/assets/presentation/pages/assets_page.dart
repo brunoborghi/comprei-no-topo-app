@@ -219,9 +219,9 @@ class _AssetsPageState extends State<AssetsPage> {
 
   /// Um Raio-X em organização ao lado pergunta antes de sair do lugar.
   Future<void> _leavingPanel(VoidCallback act) async {
-    final hub = context.read<ArrangeHub?>();
-    if (hub != null && hub.state.active) {
-      if (!await hub.leave() || !mounted) return;
+    final panel = context.read<ArrangeHub?>()?.state.panel;
+    if (panel != null && panel.arranging) {
+      if (!await panel.leave() || !mounted) return;
     }
     act();
   }
