@@ -404,7 +404,7 @@ Roteiro comum de cada trilha:
 
 Perguntas abertas da 1E:
 
-1. Independência: separar os blocos compostos em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição")? Hoje eles têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". As linhas de D4 não reproduzem isso, então separar muda o padrão ou pede colunas no núcleo.
+1. Independência: separar os blocos compostos em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição")? Hoje eles têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". `CntArrangeGrid` resolve a calha de 24 px, mas o respiro entre linhas é um só por tela (aqui há 24 e 32) e uma coluna com dois blocos não cabe em linhas. Separar muda o padrão ou pede mais do núcleo.
 2. Imposto de Renda: o bloco dos passos deve perder a alça? Precisa de `BlockSpec.movable` no núcleo. Sem isso, nada muda no que a pessoa consegue montar.
 
 ## Onda 2 · Fecho (sozinha)
