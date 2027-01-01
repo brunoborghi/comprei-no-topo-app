@@ -267,6 +267,25 @@ void main() {
     expect(find.textContaining('52 semanas'), findsNothing);
   });
 
+  testWidgets('abrir o teclado em tela baixa não lê a máxima de novo', (
+    tester,
+  ) async {
+    await open(tester);
+    tester.view.physicalSize = const Size(390, 800);
+    await tester.pump(const Duration(seconds: 1));
+    await fill(tester, '10', '97');
+    final asked = market.asked.length;
+    market.asked.last.answer.complete(_profile('ITUB4', 100));
+    await tester.pump();
+    await tester.pump();
+    for (final keyboard in [450.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pump(const Duration(seconds: 1));
+      expect(inPanel('3% abaixo'), findsOneWidget);
+      expect(market.asked, hasLength(asked));
+    }
+  });
+
   testWidgets('fechar o registro cancela a leitura', (tester) async {
     await open(tester);
     await fill(tester, '10', '97');

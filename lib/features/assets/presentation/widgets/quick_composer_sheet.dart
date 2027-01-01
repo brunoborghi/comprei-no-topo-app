@@ -162,6 +162,10 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   /// Envolve o campo de data, que não recebe um nó de fora.
   final _dateFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
 
+  /// O teclado pode trocar a estrutura da folha. Com a chave, o painel da compra
+  /// muda de lugar sem perder o que já leu.
+  final _previewKey = GlobalKey();
+
   /// Ativo escolhido na busca, trazido de outra tela ou aceito como digitado.
   bool _chosen = false;
   MarketSearchItemEntity? _found;

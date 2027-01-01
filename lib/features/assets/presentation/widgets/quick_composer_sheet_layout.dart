@@ -441,6 +441,7 @@ extension _Layout on _QuickComposerSheetState {
   /// O que a compra muda na carteira. Fica depois dos campos, que assim não
   /// saem do lugar quando ele aparece, e traz o próprio espaço de cima.
   Widget _preview() => ListenableBuilder(
+    key: _previewKey,
     listenable: Listenable.merge([
       _tickerCtrl,
       _qtyCtrl,
