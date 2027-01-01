@@ -141,6 +141,8 @@ O achado `vacancy_up` é o único que faz requisição (P16). Ao abrir a aba Ach
 
 `buildInsightDigest(findings)`: até 8 achados, na ordem de prioridade, cada um com `id`, `kind`, `subject` quando é ticker, e `metrics`. Classe e setor vão como texto da lista fechada do app. Nenhum valor em reais, saldo ou quantidade entra em `metrics`: a regra é testada campo a campo.
 
+O identificador do achado é `tipo:assunto:período`, sempre montado por `insightId()`. As três partes são obrigatórias: a API descarta, sem erro, o achado de assunto vazio. O da carteira inteira usa o assunto fixo `carteira`, e o de dois ativos junta os códigos com hífen (`ITUB4-BBDC4`).
+
 ## 4. Carta da semana
 
 - Uma carta por titular por semana ISO, no fuso de Brasília. Identificador `AAAA-Sww`.
@@ -278,6 +280,8 @@ Rotas novas, todas em `/api/v1/ai`, definidas na mudança da API:
 Erros que o app trata: `429` com `reason: daily_limit` (teto do dia), `503` (IA desligada ou indisponível), `502` (resposta reprovada), `409` na tese (edição concorrente) e na explicação (`reason: stale_revision`: o app relê a carteira e pede de novo, uma vez), `422` na tese (`reason: too_many`, ao passar de 60). Em todos, a tela mantém o que é cálculo.
 
 O app usa `dio` com o tempo de IA (25 s) já definido em `dio_client.dart`.
+
+Conferência no app (`ai_text_check.dart`): dinheiro, recomendação e tamanho valem para todo texto. O percentual é comparado com os números enviados só quando o texto foi escrito para aquele pedido (`stored: false`). O texto guardado pode ter nascido de outros números, em outro aparelho ou com outra cotação, e a API já o conferiu contra eles quando o escreveu.
 
 ## 13. Orçamento de chamadas ao modelo
 

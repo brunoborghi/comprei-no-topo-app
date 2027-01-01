@@ -32,7 +32,12 @@ FindingView _finding(
   bool isNew = false,
 }) => FindingView(
   Insight(
-    id: '${kind.id}:$subject:2026T4',
+    id: insightId(
+      kind,
+      subject: subject,
+      otherSubject: other,
+      period: '2026T4',
+    ),
     kind: kind,
     level: level,
     subject: subject,
@@ -156,6 +161,7 @@ final _letter = Letter(
           'Travessia mostra quando foi o topo.',
     ),
   ],
+  findingIds: [_weight.insight.id, _cut.insight.id, _peak.insight.id],
   closing: 'Na próxima semana, HGLG11 tem data-com em 04/01/2027.',
 );
 
@@ -165,6 +171,7 @@ Letter _old(int week, DateTime monday, int items) => Letter(
   generatedAt: monday.add(const Duration(days: 1)),
   opening: 'Uma semana sem grandes mudanças na carteira.',
   items: _letter.items.take(items).toList(),
+  findingIds: _letter.findingIds,
   closing: 'A próxima carta sai quando houver o que contar.',
 );
 
