@@ -23,9 +23,19 @@ import 'package:material_ui/material_ui.dart';
 /// antes de descartar. `CntPageScaffold` já o traz; uma tela com andaime próprio
 /// o põe em volta do conteúdo, com [CntArrangeBlocks] dentro.
 class CntArrangeHost extends StatefulWidget {
-  const CntArrangeHost({super.key, required this.surface, required this.child});
+  const CntArrangeHost({
+    super.key,
+    required this.surface,
+    required this.child,
+    this.panel = false,
+  });
 
   final CntArrangeSurface surface;
+
+  /// Num painel aberto ao lado ou por cima de outra tela. O cabeçalho e a busca
+  /// continuam a organizar a de trás, e o painel traz a própria entrada, que
+  /// chama `ArrangeHubState.panel`.
+  final bool panel;
 
   /// Ocupa a altura que sobra da barra.
   final Widget child;
@@ -42,6 +52,9 @@ class _CntArrangeHostState extends State<CntArrangeHost>
 
   @override
   CntArrangeSurface get surface => widget.surface;
+
+  @override
+  bool get panel => widget.panel;
 
   @override
   bool get arranging => _cubit.state.active;
@@ -105,8 +118,14 @@ class _CntArrangeHostState extends State<CntArrangeHost>
     return true;
   }
 
+  /// Um modo por vez: se outro estiver aberto, ele sai antes, e pergunta se
+  /// houver o que descartar.
   @override
-  void start() {
+  Future<void> start() async {
+    final hub = _hub;
+    if (hub != null && hub.state.active && !arranging) {
+      if (!await hub.leave() || !mounted) return;
+    }
     _cubit.start(CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width));
     _hub?.refresh();
   }
@@ -266,6 +285,9 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
   Widget build(BuildContext context) {
     final CntArrangeBlocks(:surface, :blocks) = widget;
     final arranging = context.arranging;
+    final busy =
+        !arranging &&
+        context.select<ArrangeHub?, bool>((hub) => hub?.state.active ?? false);
     final layout = context.arranged(surface);
     final present = blocks.keys.toSet();
     final hidden = layout.hiddenIn(present);
@@ -333,7 +355,9 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
                 key: block(key, value),
             },
             onChanged: (next) => context.arrange(surface, next),
-            onHold: context.read<LayoutCubit?>() == null ? null : _start,
+            onHold: busy || context.read<LayoutCubit?>() == null
+                ? null
+                : _start,
             onHolding: (holding) =>
                 context.read<ArrangeCubit>().holding = holding,
           ),

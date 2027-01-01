@@ -19,7 +19,9 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_board.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -61,6 +63,7 @@ Future<_App> _open(
   Size size = _desktop,
   ScreenLayout? mine,
   String key = _business,
+  bool panel = false,
 }) async {
   tester.view
     ..physicalSize = size
@@ -114,7 +117,14 @@ Future<_App> _open(
             routes: [
               GoRoute(
                 path: AppDestination.visaoGeral.path,
-                builder: (_, _) => const AppPortfolioOverview(),
+                builder: (_, _) => panel
+                    ? const Row(
+                        children: [
+                          Expanded(child: AppPortfolioOverview()),
+                          SizedBox(width: 420, child: _Panel()),
+                        ],
+                      )
+                    : const AppPortfolioOverview(),
               ),
             ],
           ),
@@ -151,6 +161,44 @@ Future<_App> _open(
   );
   await tester.pumpAndSettle();
   return _App(layouts, lens, settings, remote);
+}
+
+/// Um painel aberto ao lado da tela, com a entrada dele.
+class _Panel extends StatelessWidget {
+  const _Panel();
+
+  static final surface = CntArrangeSurface(
+    id: 'painel',
+    title: 'Painel',
+    specs: const [
+      BlockSpec(id: 'one', title: 'Primeiro'),
+      BlockSpec(id: 'two', title: 'Segundo'),
+    ],
+    defaults: (_, _) => const ['one', 'two'],
+  );
+
+  @override
+  Widget build(BuildContext context) => CntArrangeHost(
+    surface: surface,
+    panel: true,
+    child: SingleChildScrollView(
+      child: Column(
+        children: [
+          TextButton(
+            onPressed: () => context.read<ArrangeHub>().state.panel!.start(),
+            child: const Text('Organizar o painel'),
+          ),
+          CntArrangeBlocks(
+            surface: surface,
+            blocks: const {
+              'one': CntSectionCard(title: 'Primeiro', child: Text('um')),
+              'two': CntSectionCard(title: 'Segundo', child: Text('dois')),
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// As telas do teste, na ordem dos ramos do roteador.
@@ -281,6 +329,92 @@ void main() {
     await _tap(tester, find.text('Descartar'));
     expect(find.text('Tela de ativos'), findsOneWidget);
     expect(_enter, findsNothing);
+  });
+
+  group('com um painel ao lado', () {
+    final pane = find.text('Organizar o painel');
+    final discard = find.text('Descartar organização?');
+    const size = Size(1920, 1000);
+
+    testWidgets('cada um tem a sua entrada, e um modo por vez', (tester) async {
+      final app = await _open(tester, size: size, panel: true);
+      await _tap(tester, _enter);
+      expect(find.textContaining('Organizando Visão geral'), findsOneWidget);
+      expect(find.byTooltip('Opções de Segundo'), findsNothing);
+      // Com mudança, entrar no outro pergunta antes.
+      await _menu(tester, 'Alocação por classe', 'Mover para o início');
+      await _tap(tester, pane);
+      expect(discard, findsOneWidget);
+      await _tap(tester, find.text('Continuar organizando'));
+      expect(find.textContaining('Organizando Visão geral'), findsOneWidget);
+      await _tap(tester, pane);
+      await _tap(tester, find.text('Descartar'));
+      expect(find.byType(CntArrangeBar), findsOneWidget);
+      expect(find.textContaining('Organizando Painel'), findsOneWidget);
+      expect(_enter, findsNothing);
+      await _menu(tester, 'Segundo', 'Mover para o início');
+      await _tap(tester, find.text('Concluir'));
+      expect(_enter, findsOneWidget);
+      expect(app.layouts.state.read('painel', CntLayoutForm.large)!.order, [
+        'two',
+        'one',
+      ]);
+      expect(app.layouts.state.read(_business, CntLayoutForm.large), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a busca organiza a tela de trás', (tester) async {
+      await _open(tester, size: size, panel: true);
+      await _enterBySearch(tester);
+      expect(find.textContaining('Organizando Visão geral'), findsOneWidget);
+    });
+
+    testWidgets('o menu lateral e a busca perguntam pelo painel', (
+      tester,
+    ) async {
+      await _open(tester, size: size, panel: true);
+      await _tap(tester, pane);
+      await _menu(tester, 'Segundo', 'Mover para o início');
+      await _tap(tester, find.text('Meus ativos'));
+      expect(discard, findsOneWidget);
+      await _tap(tester, find.text('Continuar organizando'));
+      expect(find.text('Tela de ativos'), findsNothing);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), 'organizar');
+      await tester.pumpAndSettle();
+      expect(find.text('Organizar esta tela'), findsNothing);
+      await tester.enterText(find.byType(EditableText), 'meus ativos');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(discard, findsOneWidget);
+      await _tap(tester, find.text('Descartar'));
+      expect(find.text('Tela de ativos'), findsOneWidget);
+    });
+
+    testWidgets('com um no modo, o toque longo no outro não ergue nada', (
+      tester,
+    ) async {
+      await _open(tester, size: size, panel: true);
+      await _tap(tester, _enter);
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Segundo')),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Organizando Visão geral'), findsOneWidget);
+      expect(find.byType(CntArrangeBar), findsOneWidget);
+      expect(find.byTooltip('Opções de Segundo'), findsNothing);
+      // Sem o outro no modo, ergue.
+      await _tap(tester, find.text('Cancelar'));
+      await tester.longPress(find.text('Segundo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Organizando Painel'), findsOneWidget);
+    });
   });
 
   testWidgets('Esc larga o bloco erguido e, sem ele, sai do modo', (

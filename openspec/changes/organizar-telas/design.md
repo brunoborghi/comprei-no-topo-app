@@ -212,6 +212,13 @@ A barra do modo fica presa no topo do conteúdo: "Organizando {tela} · {visão}
 
 O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px com o modo aberto sai do modo como Cancelar, depois da confirmação.
 
+**Painel ao lado ou por cima de uma tela** (decisão do titular em 01/01/2027: cada um com o seu). `CntArrangeHost(panel: true)` diz que o anfitrião é um painel.
+
+- O botão do cabeçalho e o comando da busca organizam sempre a tela de trás (`ArrangeHubState.host`). O painel traz a própria entrada, que chama `ArrangeHubState.panel`.
+- Um modo por vez. Com um deles aberto, as entradas do cabeçalho e da busca somem. Entrar no outro tira o primeiro do modo, com a confirmação se houver mudança, e o toque longo no outro não ergue bloco.
+- Sair da tela pelo menu lateral ou pela busca pergunta a quem estiver no modo. Quando a sessão termina, os dois rascunhos são descartados sem pergunta, como antes: não há mais conta onde gravar.
+- "Mostrar bloco" vale para qualquer superfície à vista, tela ou painel.
+
 ### D9 O bloco no modo
 
 - Conteúdo inerte: não recebe toque nem foco, e o leitor de tela lê só o título e os controles do modo.
@@ -436,6 +443,7 @@ Perguntas abertas:
 5. **Limpeza:** remover `body`/`aside` de `CntPageScaffold` se nenhuma tela usar; remover `rows`, `isChart`, `isStrip` se sobrarem.
 6. `openspec validate organizar-telas --strict` e arquivamento.
 7. **Saída no roteador:** com rascunho alterado, o voltar do navegador e os links dentro da página perguntam antes de sair, com a mesma confirmação de D8.
+8. **Saída da conta:** avaliar se "Sair" pergunta antes quando há rascunho alterado, na tela ou no painel. Hoje ele é descartado sem pergunta, porque o aviso chega com a sessão já terminada.
 
 ## Retorno
 
