@@ -28,12 +28,16 @@ final class QuestionReady extends QuestionState {
   QuestionReady(
     this.solved, {
     this.explanations = const {},
+    this.remaining,
     this.stale = false,
   });
 
   /// As seis, na ordem da lista.
   final List<SolvedQuestion> solved;
   final Map<QuestionId, QuestionAi> explanations;
+
+  /// Chamadas à IA que restam hoje. Nulo quando não se sabe.
+  final int? remaining;
 
   /// A última leitura da carteira falhou, e estas respostas são de antes.
   final bool stale;
@@ -46,17 +50,24 @@ final class QuestionReady extends QuestionState {
         item.question.gap == QuestionGap.shortHistory,
   );
 
-  static const _none = (ai: InsightAi(), explanation: null);
   static const _off = (
     ai: InsightAi(status: InsightAiStatus.off),
     explanation: null,
   );
 
   /// Escrita uma vez por estado: a aba recebe sempre a mesma instância.
-  late final QuestionsView _view = questionsView(
-    solved,
-    aiOf: (id) => explanations[id] ?? _none,
-  );
+  late final QuestionsView _view = questionsView(solved, aiOf: _aiOf);
+  QuestionAi _aiOf(QuestionId id) {
+    final item = explanations[id];
+    return (
+      ai: InsightAi(
+        status: item?.ai.status ?? InsightAiStatus.ready,
+        remaining: remaining,
+      ),
+      explanation: item?.explanation,
+    );
+  }
+
   late final QuestionsView _withoutAi = questionsView(
     solved,
     aiOf: (_) => _off,
@@ -66,5 +77,5 @@ final class QuestionReady extends QuestionState {
       aiEnabled ? _view : _withoutAi;
 
   @override
-  List<Object?> get props => [solved, explanations, stale];
+  List<Object?> get props => [solved, explanations, remaining, stale];
 }

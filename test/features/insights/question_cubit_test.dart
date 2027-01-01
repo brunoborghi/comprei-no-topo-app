@@ -4,10 +4,13 @@ import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/contracts/reading.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/entities/ai_budget.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/services/portfolio_questions.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/question_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_ai.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/models/questions_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -15,6 +18,7 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/domain/entities/portfo
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/portfolio_exposure_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_portfolio_exposure.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/fake_insights_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -183,6 +187,222 @@ void main() {
       start();
       expect(ready().nothingToAsk, isTrue);
       expect(exposure.pending, isEmpty);
+    });
+  });
+
+  group('Explicar', () {
+    const id = QuestionId.concentration;
+    late FakeInsightsRepository api;
+    late int reloads;
+    late void Function() onReload;
+
+    setUp(() {
+      api = FakeInsightsRepository(
+        budget: const AiBudget(used: 2, limit: 12),
+        explanation: 'A carteira se apoia em poucos nomes.',
+      );
+      reloads = 0;
+      onReload = () {};
+    });
+
+    void open() => cubit.start(
+      PortfolioFeed(portfolio),
+      now: () => questionsNow,
+      loadBudget: LoadAiBudget(api),
+    );
+    Future<void> explain([QuestionId question = id]) => cubit.explain(
+      question,
+      ask: ExplainAnswer(api),
+      reload: () {
+        reloads++;
+        onReload();
+      },
+    );
+    QuestionView view([QuestionId question = id]) => ready()
+        .view(aiEnabled: true)
+        .questions
+        .firstWhere((item) => item.id == question);
+    int asked() => api.calls.where((call) => call.startsWith('explain')).length;
+    void reread({required int revision, bool failed = false}) {
+      final before = portfolio.state;
+      portfolio
+        ..show(before.copyWith(readInProgress: true))
+        ..show(
+          before.copyWith(
+            readInProgress: false,
+            readFailed: failed,
+            snapshot: questionSnapshot(revision: revision),
+          ),
+        );
+    }
+
+    test('nada é pedido sem toque', () async {
+      open();
+      await settle();
+      expect(api.calls, ['loadBudget']);
+      expect(view().ai.status, InsightAiStatus.ready);
+    });
+
+    test('pede com os fatos, e a resposta do cálculo fica', () async {
+      open();
+      final before = view().answer, held = Completer<void>();
+      api.hold = held.future;
+      final asking = explain();
+      expect(view().ai.status, InsightAiStatus.loading);
+      expect(view().answer, before);
+      expect(view(QuestionId.marketDrop).ai.status, InsightAiStatus.ready);
+      await explain();
+      expect(asked(), 1);
+      held.complete();
+      await asking;
+      expect(view().explanation?.text, api.explanation);
+      expect(view().answer, before);
+      expect(api.sentFacts, isNotEmpty);
+      await explain();
+      expect(asked(), 1);
+    });
+
+    test('cada pergunta tem fatos que a API aceita', () async {
+      open();
+      for (final question in QuestionId.values) {
+        api.sentFacts = null;
+        await explain(question);
+        expect(api.sentFacts, isNotEmpty, reason: question.id);
+        expect(view(question).explanation, isNotNull, reason: question.id);
+      }
+    });
+
+    test('o teto do dia não é falha, e vale até o dia virar', () async {
+      var now = questionsNow;
+      cubit.start(PortfolioFeed(portfolio), now: () => now);
+      api.failure = InsightFailure(InsightRefusal.dailyLimit);
+      await explain();
+      expect(view().ai.status, InsightAiStatus.dailyLimit);
+      expect(view().answer, isNotNull);
+      await explain();
+      expect(asked(), 1);
+      portfolio.show(journeyPortfolio(questionSnapshot(revision: 8)));
+      await settle();
+      expect(view().ai.status, InsightAiStatus.dailyLimit);
+      now = now.add(const Duration(days: 1));
+      portfolio.show(journeyPortfolio(questionSnapshot(revision: 9)));
+      await settle();
+      expect(view().ai.status, InsightAiStatus.ready);
+    });
+
+    for (final refusal in [
+      InsightRefusal.unknownQuestion,
+      InsightRefusal.noFacts,
+      InsightRefusal.textRejected,
+      InsightRefusal.unavailable,
+      InsightRefusal.portfolioConflict,
+    ]) {
+      test('${refusal.name}: avisa, mantém a conta e deixa repetir', () async {
+        open();
+        api.failure = InsightFailure(refusal);
+        await explain();
+        expect(view().ai.status, InsightAiStatus.failed);
+        expect(view().answer, isNotNull);
+        expect(reloads, 0);
+        api.failure = null;
+        await explain();
+        expect(view().explanation, isNotNull);
+      });
+    }
+
+    test('texto com número que não foi enviado é descartado', () async {
+      open();
+      api.explanation = 'A maior posição tem 87% da carteira.';
+      await explain();
+      expect(view().explanation, isNull);
+      expect(view().ai.status, InsightAiStatus.failed);
+    });
+
+    test('revisão velha: relê a carteira e pede de novo, uma vez', () async {
+      open();
+      api.failure = InsightFailure(InsightRefusal.staleRevision);
+      onReload = () {
+        api.failure = null;
+        reread(revision: 8);
+      };
+      await explain();
+      expect(reloads, 1);
+      expect(asked(), 2);
+      expect(view().explanation, isNotNull);
+    });
+
+    test('ainda velha na segunda, falha sem insistir', () async {
+      open();
+      api.failure = InsightFailure(InsightRefusal.staleRevision);
+      onReload = () => reread(revision: 8);
+      await explain();
+      expect((reloads, asked()), (1, 2));
+      expect(view().ai.status, InsightAiStatus.failed);
+    });
+
+    test('a releitura que falha não repete o pedido', () async {
+      open();
+      api.failure = InsightFailure(InsightRefusal.staleRevision);
+      onReload = () => reread(revision: 7, failed: true);
+      await explain();
+      expect((reloads, asked()), (1, 1));
+      expect(view().ai.status, InsightAiStatus.failed);
+    });
+
+    test('a carteira muda durante o pedido: vale o texto da nova', () async {
+      open();
+      final held = Completer<void>();
+      api.hold = held.future;
+      final asking = explain();
+      portfolio.show(journeyPortfolio(questionSnapshot(revision: 8)));
+      await settle();
+      expect(view().ai.status, InsightAiStatus.loading);
+      held.complete();
+      await asking;
+      expect((reloads, asked()), (0, 2));
+      expect(view().explanation, isNotNull);
+    });
+
+    test('outra revisão esquece a explicação; outro preço, não', () async {
+      open();
+      await explain();
+      portfolio.show(
+        portfolio.state.copyWith(snapshot: questionSnapshot(withIncome: false)),
+      );
+      await settle();
+      expect(view().explanation, isNotNull);
+      portfolio.show(journeyPortfolio(questionSnapshot(revision: 8)));
+      await settle();
+      expect(view().explanation, isNull);
+    });
+
+    test('avisa quantas restam quando são poucas', () async {
+      api.budget = const AiBudget(used: 8, limit: 12);
+      open();
+      await settle();
+      expect(view().ai.fewRemaining, isNull);
+      api.budget = const AiBudget(used: 9, limit: 12);
+      await explain();
+      await settle();
+      expect(view().ai.fewRemaining, 3);
+    });
+
+    test('a sessão que acaba descarta o que chega', () async {
+      open();
+      final held = Completer<void>();
+      api.hold = held.future;
+      final asking = explain(), before = cubit.state;
+      await cubit.close();
+      held.complete();
+      await asking;
+      expect(cubit.state, before);
+    });
+
+    test('pedido cancelado volta ao botão, sem aviso', () async {
+      open();
+      api.failure = const ServerFailure(code: 'cancelled', message: '');
+      await explain();
+      expect(view().ai.status, InsightAiStatus.ready);
     });
   });
 

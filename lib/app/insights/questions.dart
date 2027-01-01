@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
@@ -40,7 +42,20 @@ InsightTabState<QuestionsView> _source(BuildContext context) {
 /// O dono do que a aba lê, acima da página.
 Widget questionsHost(Widget child) => _QuestionsHost(child: child);
 
-void explainAnswer(BuildContext context, QuestionId question) {}
+/// A pessoa pediu a explicação de [question].
+void explainAnswer(BuildContext context, QuestionId question) {
+  final ask = ScreenFactory.explainAnswer();
+  if (ask == null) return;
+  final portfolio = context.read<PortfolioFeed>();
+  final refresh = context.read<PortfolioRefresh>();
+  unawaited(
+    context.read<QuestionCubit>().explain(
+      question,
+      ask: ask,
+      reload: () => refresh.retry(portfolio.state),
+    ),
+  );
+}
 
 /// Cada sessão tem o seu cubit. Ele só nasce quando a aba Perguntas lê o estado
 /// pela primeira vez: as outras abas não pagam pelas contas nem pelas leituras.
@@ -63,6 +78,9 @@ class _QuestionsHost extends StatelessWidget {
           context.read<PortfolioFeed>(),
           loadBenchmarks: ScreenFactory.loadBenchmarkHistory(),
           loadExposure: ScreenFactory.loadPortfolioExposure(),
+          loadBudget: context.settingsNow.aiEnabled
+              ? ScreenFactory.loadAiBudget()
+              : null,
         ),
       child: child,
     );

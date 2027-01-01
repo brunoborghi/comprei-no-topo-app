@@ -1,16 +1,21 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/app/insights/questions.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/question_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/questions_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/pages/compass_page.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/widgets/insight_ai_text.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/widgetbook/fake_insights_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -84,7 +89,10 @@ void main() {
                 CompassPage(
                   tab: tab,
                   onTabChanged: (_) {},
-                  sources: const InsightSources(questions: questionsSource),
+                  sources: const InsightSources(
+                    questions: questionsSource,
+                    onExplain: explainAnswer,
+                  ),
                 ),
               ),
             ),
@@ -161,6 +169,50 @@ void main() {
     await show(tester);
     await tester.tap(find.text('Tentar de novo'));
     verify(() => refresh.retry(any())).called(1);
+  });
+
+  testWidgets('Explicar mostra o texto rotulado, abaixo da resposta', (
+    tester,
+  ) async {
+    final api = FakeInsightsRepository(
+      explanation: 'A renda vem de poucos pagadores.',
+    );
+    getIt.registerFactory(() => ExplainAnswer(api));
+    await show(tester);
+    expect(api.calls, isEmpty);
+    await tester.tap(find.text(QuestionsCopy.explain));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(api.calls, ['explain income_sources']);
+    expect(find.text(api.explanation!), findsOneWidget);
+    expect(find.byType(InsightAiText), findsOneWidget);
+    expect(find.text('Maior pagador'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(api.explanation!)).dy,
+      greaterThan(tester.getTopLeft(find.text('Maior pagador')).dy),
+    );
+  });
+
+  testWidgets('a explicação pedida por uma conta não aparece na outra', (
+    tester,
+  ) async {
+    final held = Completer<void>();
+    final api = FakeInsightsRepository(
+      explanation: 'A renda vem de poucos pagadores.',
+    )..hold = held.future;
+    getIt.registerFactory(() => ExplainAnswer(api));
+    await show(tester);
+    await tester.tap(find.text(QuestionsCopy.explain));
+    await tester.pump();
+    portfolio.show(
+      journeyPortfolio(questionSnapshot()).copyWith(ownerId: 'outra'),
+    );
+    await tester.pump();
+    held.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Maior pagador'), findsOneWidget);
+    expect(find.text(api.explanation!), findsNothing);
   });
 
   testWidgets('outra conta começa do zero', (tester) async {
