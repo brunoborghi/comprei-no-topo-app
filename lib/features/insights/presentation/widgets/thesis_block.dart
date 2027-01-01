@@ -67,7 +67,11 @@ class _ThesisBlockState extends State<ThesisBlock> {
     super.didUpdateWidget(old);
     // Só a gravação confirmada fecha o campo. Recusada, o texto continua. A
     // resposta pode chegar antes de um quadro mostrar a gravação em curso.
-    if (_sent) {
+    final wasSaving = switch (old.view) {
+      ThesisViewReady(save: ThesisSave.saving) => true,
+      _ => false,
+    };
+    if (_sent || wasSaving) {
       if (widget.view case ThesisViewReady(:final save, :final thesis)
           when save != ThesisSave.saving) {
         _sent = false;
