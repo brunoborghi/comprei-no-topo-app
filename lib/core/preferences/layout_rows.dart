@@ -23,6 +23,15 @@ int layoutColumns(double window, double textScale) =>
 double columnWidth(int columns, {required double width, required double gap}) =>
     (width - gap * (_grid - 1)) / _grid * columns + gap * (columns - 1);
 
+/// A largura de um bloco de [columns] colunas que divide a linha com outros, até
+/// [peers]. Descontadas as calhas, a linha é repartida na proporção: 8+4 é 2:1.
+double cellWidth(
+  int columns, {
+  required double width,
+  required double gap,
+  required int peers,
+}) => (width - gap * (peers - 1)) * columns / _grid;
+
 /// Acomoda os blocos em linhas de 12 colunas, na ordem de leitura. Uma linha que
 /// soma menos cresce na proporção, e um bloco que ficaria mais estreito que o
 /// mínimo manda o último da linha para a seguinte.
@@ -52,7 +61,8 @@ List<List<PackCell>> packRows(
       final fits = [
         for (final (i, item) in row.indexed)
           // A folga absorve o arredondamento da conta da calha.
-          columnWidth(sizes[i], width: width, gap: gap) + .01 >=
+          cellWidth(sizes[i], width: width, gap: gap, peers: row.length) +
+                  .01 >=
               item.minWidth * scale,
       ].every((fit) => fit);
       if (fits || row.length == 1) {

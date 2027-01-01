@@ -36,6 +36,7 @@ class CntArrangeBoard extends StatefulWidget {
     required this.onChanged,
     this.arranging = false,
     this.beside,
+    this.grid,
     this.onHold,
     this.onHolding,
     this.lifted,
@@ -56,6 +57,9 @@ class CntArrangeBoard extends StatefulWidget {
 
   /// Ver [CntArrangeSurface.beside].
   final int? beside;
+
+  /// Ver [CntArrangeSurface.grid].
+  final CntArrangeGrid? grid;
 
   /// Toque longo no título de um bloco, fora do modo. Quem recebe liga
   /// [arranging], e o bloco continua erguido sob o dedo.
@@ -570,9 +574,12 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
   Widget build(BuildContext context) {
     final arranging = widget.arranging;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final columns = layoutColumns(MediaQuery.sizeOf(context).width, scale);
+    final grid = widget.grid, sectionGap = context.cntDensity.sectionGap;
+    final columns =
+        grid?.columns ?? layoutColumns(MediaQuery.sizeOf(context).width, scale);
+    final sideWidth = grid?.side;
     final sided =
-        columns == CntSpan.full.columns &&
+        (sideWidth == null ? columns == CntSpan.full.columns : sideWidth > 0) &&
         widget.specs.any(
           (spec) => spec.sideable || spec.region == BlockRegion.side,
         );
@@ -602,7 +609,9 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
             openSide: sided && held != null && _spec(held).sideable,
             beside: widget.beside,
             columns: columns,
-            gap: context.cntDensity.sectionGap,
+            gap: grid?.gap ?? sectionGap,
+            rowGap: grid?.rowGap ?? sectionGap,
+            sideWidth: sideWidth,
             scale: scale,
           ),
           held: held,
