@@ -4,12 +4,16 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_data_grid.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/assets_bench.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
@@ -17,6 +21,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/securit
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +29,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/bench_fixture.dart';
@@ -45,6 +51,7 @@ void main() {
     CntLens lens = CntLens.price,
     PortfolioState? state,
     bool still = true,
+    LayoutDocument? layouts,
   }) async {
     tester.view
       ..physicalSize = Size(width, 900)
@@ -89,6 +96,13 @@ void main() {
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
           BlocProvider<LensCubit>.value(value: lenses),
           BlocProvider<BenchCubit>.value(value: bench),
+          if (layouts != null) ...[
+            BlocProvider(create: (_) => LayoutCubit(CatalogLayouts(layouts))),
+            BlocProvider(create: (_) => ArrangeHub()),
+          ],
+          Provider<AssetAnalysisBuilder>.value(
+            value: ({required asset}) => const SizedBox.shrink(),
+          ),
         ],
         child: MaterialApp.router(
           theme: CntTheme.dark(),
@@ -318,6 +332,51 @@ void main() {
     expect(active(tester), before);
     expect(it.lens.state, CntLens.price);
   });
+
+  for (final (lens, tab, one, two) in const [
+    (CntLens.price, RaioXTabId.price, 'Rentabilidade por período', 'Risco'),
+    (CntLens.business, RaioXTabId.business, 'Valuation', 'Preço-teto'),
+  ]) {
+    testWidgets('no painel a 1440 px, meia largura forma par · $tab', (
+      tester,
+    ) async {
+      final surface = RaioXSurfaces.of(tab, lens: true);
+      await open(
+        tester,
+        width: 1440,
+        lens: lens,
+        layouts: LayoutDocument(
+          forms: {
+            CntLayoutForm.large: {
+              surface.keyFor(lens): ScreenLayout(
+                order: surface.resolve(lens, CntLayoutForm.large, null).order,
+                spans: {
+                  for (final spec in surface.specs)
+                    if (spec.spans.contains(CntSpan.half))
+                      spec.id: CntSpan.half,
+                },
+              ),
+            },
+          },
+        ),
+      );
+      tester.view.physicalSize = const Size(1440, 5000);
+      await tester.tap(find.byTooltip('Fechar a tabela'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('VALE3').last);
+      await tester.pumpAndSettle();
+      final pane = find.byType(SecurityRaioXPane);
+      final left = tester.getTopLeft(
+        find.descendant(of: pane, matching: find.text(one)).last,
+      );
+      final right = tester.getTopLeft(
+        find.descendant(of: pane, matching: find.text(two)).first,
+      );
+      expect(right.dy, left.dy);
+      expect(right.dx, greaterThan(left.dx));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a partir de 1440 px o Raio-X abre ao lado, sem cobrir', (
     tester,

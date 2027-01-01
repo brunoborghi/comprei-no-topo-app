@@ -20,11 +20,12 @@ import 'package:material_ui/material_ui.dart';
 /// O encaixe das opções na aba Técnica do Raio-X, depois do preço. O Raio-X só o
 /// chama para ação e ETF da B3. Nulo, não ocupa espaço. O espaço acima é da
 /// própria seção: um ativo sem opções não mostra nada.
-Widget? optionsSlot(String ticker) {
+/// [block] diz que o espaço acima já é de quem o recebe.
+Widget? optionsSlot(String ticker, {bool block = false}) {
   final chain = ScreenFactory.loadOptionChain();
   return chain == null || ScreenFactory.loadOptions() == null
       ? null
-      : OptionsSection(loadChain: chain);
+      : OptionsSection(loadChain: chain, block: block);
 }
 
 /// Envolve as abas do Raio-X, para a leitura viver com a tela, e não com a aba.
@@ -55,9 +56,14 @@ class OptionsScope extends StatelessWidget {
 /// Volatilidade implícita e vencimentos. Tudo é do mercado: nada some com os
 /// valores ocultos.
 class OptionsSection extends StatelessWidget {
-  const OptionsSection({super.key, required this.loadChain});
+  const OptionsSection({
+    super.key,
+    required this.loadChain,
+    this.block = false,
+  });
 
   final LoadOptionChain loadChain;
+  final bool block;
 
   @override
   Widget build(BuildContext context) => BlocBuilder<OptionsBloc, OptionsState>(
@@ -66,7 +72,7 @@ class OptionsSection extends StatelessWidget {
       final data = state.data;
       final session = data?.volatility?.date ?? data?.referenceDate;
       return Padding(
-        padding: const EdgeInsets.only(top: CntSpace.x6),
+        padding: EdgeInsets.only(top: block ? 0 : CntSpace.x6),
         child: CntSectionCard(
           embedded: true,
           title: 'Opções',

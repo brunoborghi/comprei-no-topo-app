@@ -13,11 +13,13 @@ Widget? _thesisOf(BuildContext context, _RaioXData data) => data.marketOnly
 class _BusinessView extends StatelessWidget {
   const _BusinessView(
     this._data, {
+    required this.surface,
     required this.statements,
     required this.onDesiredYield,
   });
 
   final _RaioXData _data;
+  final CntArrangeSurface surface;
   final CvmFinancialsBloc Function() statements;
   final ValueChanged<double> onDesiredYield;
 
@@ -39,13 +41,15 @@ class _BusinessView extends StatelessWidget {
             asset: asset,
           )
         : null;
-    final analysis = [
-      if (checklist != null) ...[
-        _Checklist(checklist),
+    final analysis = {
+      if (checklist != null) ...{
+        RaioXBlock.checklist: _Checklist(checklist),
         if (context.settings.aiEnabled)
-          context.watch<AssetAnalysisBuilder>()(asset: asset),
-      ],
-    ];
+          RaioXBlock.analysis: context.watch<AssetAnalysisBuilder>()(
+            asset: asset,
+          ),
+      },
+    };
     if (!profile.hasMultiples &&
         !profile.hasValuation &&
         !profile.hasDividends &&
@@ -64,92 +68,79 @@ class _BusinessView extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: CntSpace.x6,
-              children: [thesis, empty],
+              children: [
+                CntArrangeBlocks(
+                  surface: surface,
+                  blocks: {RaioXBlock.thesis: thesis},
+                ),
+                empty,
+              ],
             );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CntSpace.x6,
-      children: [
+    final ownership = reported ? ownershipSlot(asset.ticker) : null;
+    // Uma empresa sem controle a mostrar não tem o bloco.
+    final owned =
+        ownership != null &&
+        context.select<OwnershipBloc?, bool>(
+          (bloc) => bloc?.state.gap != ReadingGap.notApplicable,
+        );
+    Widget blocks(Map<String, Widget> statements) => CntArrangeBlocks(
+      surface: surface,
+      blocks: {
         if (profile.hasMultiples)
-          CntSectionCard(
+          RaioXBlock.valuation: CntSectionCard(
             embedded: true,
             title: 'Valuation',
             child: data.failed
                 ? const _ProfileFailure('os indicadores')
                 : _Cost(data, reported: reported),
           ),
-        ?thesis,
-        if (isFii) ?fiiInsightSlot(asset.ticker),
+        RaioXBlock.thesis: ?thesis,
+        if (isFii) RaioXBlock.fund: ?fiiInsightSlot(asset.ticker),
         if (profile.hasValuation)
-          CntSectionCard(
+          RaioXBlock.ceiling: CntSectionCard(
             embedded: true,
             title: 'Preço-teto',
             child: data.failed
                 ? const _ProfileFailure('o preço-teto')
                 : _PriceCeiling(data, onDesiredYield: onDesiredYield),
           ),
-        if (profile.hasDividends) _Dividends(data),
-        if (isFii) _MagicNumber(data),
-        if (reported)
-          CvmFinancialsSection(
+        if (profile.hasDividends) RaioXBlock.dividends: _Dividends(data),
+        if (isFii) RaioXBlock.magic: _MagicNumber(data),
+        ...statements,
+        ...analysis,
+        if (owned) RaioXBlock.ownership: ownership,
+      },
+    );
+    return reported
+        ? CvmFinancialsSection(
             ticker: asset.ticker,
             bloc: statements(),
             dividends: data.market == null
                 ? const []
                 : provenDividendYears(data.market!, today: DateTime.now()),
-            beforeDocuments: earningsNote == null && analysis.isEmpty
-                ? null
-                : _BeforeDocuments(
-                    ticker: asset.ticker,
-                    statements: statements(),
-                    earningsNote: earningsNote,
-                    analysis: analysis,
-                  ),
+            builder: (parts) {
+              // Sem demonstrativo na fonte não há balanço a resumir: o bloco
+              // sai, e nada é pedido.
+              final state = statements().state;
+              final missing =
+                  state.notFound &&
+                  state.ticker == CvmFinancialsBloc.normalize(asset.ticker);
+              return blocks({
+                ...parts,
+                if (!missing) RaioXBlock.earnings: ?earningsNote,
+              });
+            },
           )
-        else ...[
-          if (profile.hasMultiples && !isFii && !data.pending)
-            const CntEmptyState(
-              kind: CntEmptyKind.unavailable,
-              size: CntStateSize.inline,
-              title: 'Sem histórico de resultados deste ativo',
-            ),
-          ...analysis,
-        ],
-        if (reported) ?ownershipSlot(asset.ticker),
-      ],
-    );
+        : blocks({
+            if (profile.hasMultiples && !isFii && !data.pending)
+              RaioXBlock.results: const CntEmptyState(
+                kind: CntEmptyKind.unavailable,
+                size: CntStateSize.inline,
+                title: 'Sem histórico de resultados deste ativo',
+              ),
+          });
   }
-}
-
-/// O último balanço e a análise. Sem demonstrativo na fonte não há balanço a
-/// resumir: o bloco sai, e nada é pedido.
-class _BeforeDocuments extends StatelessWidget {
-  const _BeforeDocuments({
-    required this.ticker,
-    required this.statements,
-    required this.earningsNote,
-    required this.analysis,
-  });
-
-  final String ticker;
-  final CvmFinancialsBloc statements;
-  final Widget? earningsNote;
-  final List<Widget> analysis;
-
-  @override
-  Widget build(BuildContext context) =>
-      BlocSelector<CvmFinancialsBloc, CvmFinancialsState, bool>(
-        bloc: statements,
-        selector: (state) =>
-            state.notFound &&
-            state.ticker == CvmFinancialsBloc.normalize(ticker),
-        builder: (context, missing) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CntSpace.x6,
-          children: [if (!missing) ?earningsNote, ...analysis],
-        ),
-      );
 }
 
 /// O bloco que dependia do perfil. Não se passa por ausência de dado. A nova

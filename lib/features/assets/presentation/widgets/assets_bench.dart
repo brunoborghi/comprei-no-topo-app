@@ -27,6 +27,12 @@ import 'package:comprei_no_topo_app/features/assets/presentation/position_refere
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bench_choice.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +41,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bloc/position_fundamentals_cubit.dart';
 import 'asset_perspectives.dart';
+import 'bench_column_cells.dart';
 import 'quick_composer_sheet.dart';
 import 'security_raiox_pane.dart';
 
@@ -273,6 +280,10 @@ class _AssetsBenchState extends State<AssetsBench> {
     });
   }
 
+  /// A Tabela ou o Raio-X ao lado está no modo Organizar. Vale o da montagem: a
+  /// tecla que sai do modo não faz mais nada.
+  bool _organizing = false;
+
   void _closePanel() {
     widget.onClosePanel();
     _grid.requestFocus();
@@ -286,6 +297,7 @@ class _AssetsBenchState extends State<AssetsBench> {
 
   bool get _canLeave =>
       _visible &&
+      !_organizing &&
       (widget.panel != null || widget.onClearFilter != null || cntTyping());
 
   /// As colunas que a leitura da carteira preenche.
@@ -298,10 +310,16 @@ class _AssetsBenchState extends State<AssetsBench> {
 
   /// Desligados os fundamentos, a leitura não é pedida e estas colunas somem. O
   /// DY fica: a posição também o traz.
-  static bool _offered(BuildContext context, BenchColumn column) =>
-      column == BenchColumn.yield ||
-      !_fromReading.contains(column) ||
-      context.settings.fundamentalsEnabled;
+  static Set<BenchColumn> _offered(BuildContext context) {
+    final fundamentals = context.settings.fundamentalsEnabled;
+    return {
+      for (final column in BenchColumn.values)
+        if (fundamentals ||
+            column == BenchColumn.yield ||
+            !_fromReading.contains(column))
+          column,
+    };
+  }
 
   /// Um indicador da carteira, com o lugar dele enquanto a primeira leitura não
   /// chega.
@@ -666,6 +684,55 @@ class _AssetsBenchState extends State<AssetsBench> {
     );
   }
 
+  /// No modo Organizar, os nomes das colunas com alça e menu, em cima da tabela.
+  /// Ficam numa faixa própria: a coluna mais estreita não tem lugar para os
+  /// dois, e as que não cabem na tela também mudam de ordem.
+  Widget _headings(
+    BuildContext context,
+    CntLens lens,
+    ScreenLayout order,
+    List<BenchColumn> columns,
+  ) => Flexible(
+    flex: 0,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight:
+            MediaQuery.sizeOf(context).height * AssetsBench._filtersShare,
+      ),
+      child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(
+          CntSpace.x4,
+          0,
+          CntSpace.x4,
+          CntSpace.x3,
+        ),
+        child: BenchColumnCells(
+          lens: lens,
+          layout: order,
+          columns: columns,
+          onChanged: (next) => context.arrange(
+            BenchLayout.surface,
+            BenchLayout.close(lens, next),
+          ),
+          builder: (cells) => Wrap(
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                label: 'Ativo, coluna fixa',
+                excludeSemantics: true,
+                child: const CntBadge('Ativo', icon: LucideIcons.pin),
+              ),
+              ...cells,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget _hints(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(
       CntSpace.x4,
@@ -746,37 +813,39 @@ class _AssetsBenchState extends State<AssetsBench> {
     container: true,
     explicitChildNodes: true,
     label: 'Raio-X de ${asset.ticker}',
-    child: FocusTraversalGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CntSpace.x2,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text('Raio-X', style: context.cntText.sectionTitle),
+    child: CntArrangeInert(
+      child: FocusTraversalGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x2,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text('Raio-X', style: context.cntText.sectionTitle),
+                  ),
                 ),
-              ),
-              CntIconButton(
-                icon: CntIcons.close,
-                tooltip: 'Fechar painel',
-                size: CntControlSize.sm,
-                tight: true,
-                onPressed: _closePanel,
-              ),
-            ],
-          ),
-          Expanded(
-            child: SecurityRaioXPane(
-              key: ValueKey(asset.id),
-              asset: asset,
-              marketOnly: asset.ownerId == 'explore',
-              embedInDrawer: true,
+                CntIconButton(
+                  icon: CntIcons.close,
+                  tooltip: 'Fechar painel',
+                  size: CntControlSize.sm,
+                  tight: true,
+                  onPressed: _closePanel,
+                ),
+              ],
             ),
-          ),
-        ],
+            Expanded(
+              child: SecurityRaioXPane(
+                key: ValueKey(asset.id),
+                asset: asset,
+                marketOnly: asset.ownerId == 'explore',
+                embedInDrawer: true,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -787,13 +856,12 @@ class _AssetsBenchState extends State<AssetsBench> {
     final lens =
         context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
         CntLens.business;
-    final stored = context.select<BenchCubit?, List<String>?>(
-      (cubit) => cubit?.state.columns[lens],
+    _organizing = context.select<ArrangeHub?, bool>(
+      (hub) => hub?.state.active ?? false,
     );
-    final columns = [
-      for (final column in BenchColumn.chosen(lens, stored))
-        if (_offered(context, column)) column,
-    ];
+    final arranging = context.arranging;
+    final order = BenchChoice.of(context, lens);
+    final columns = BenchLayout.columns(order, _offered(context));
     final panel = AssetsBench.panelFits(context) ? widget.panel : null;
     final table = AssetSurface(
       child: Column(
@@ -814,7 +882,7 @@ class _AssetsBenchState extends State<AssetsBench> {
                   horizontal: CntSpace.x4,
                   vertical: CntSpace.x3,
                 ),
-                child: _toolbar(context, lens),
+                child: CntArrangeInert(child: _toolbar(context, lens)),
               ),
             ),
           ),
@@ -832,43 +900,46 @@ class _AssetsBenchState extends State<AssetsBench> {
                 onRetry: widget.onRetryIndicators,
               ),
             ),
+          if (arranging) _headings(context, lens, order, columns),
           Expanded(
-            child: CntLensFade(
-              lens: lens,
-              child: CntDataGrid<BenchRow>(
-                label: 'Posições',
-                rows: _rows,
-                rowId: (row) => row.asset.id,
-                leadingLabel: 'Ativo',
-                leading: _identity,
-                leadingSpoken: (row) =>
-                    '${row.asset.ticker}, ${_about(row.asset)}',
-                leadingTotal: Text(
-                  CntFormat.plural(_rows.length, 'ativo', 'ativos'),
-                ),
-                columns: [for (final column in columns) _column(column)],
-                sortedBy: _order?.name,
-                descending: _descending,
-                onSort: _sort,
-                onOpen: (row) => widget.onOpen(row.asset),
-                active: _active,
-                focusNode: _grid,
-                autofocus: true,
-                selectedId: panel?.id,
-                loading: widget.loading,
-                empty: widget.empty,
-                onMore: () => _toggleColumns?.call(),
-                action: CntGridAction(
-                  icon: LucideIcons.plus,
-                  label: (row) =>
-                      'Registrar movimentação · ${row.asset.ticker}',
-                  onPressed: (row) => _register(row.asset),
+            child: CntArrangeInert(
+              child: CntLensFade(
+                lens: lens,
+                child: CntDataGrid<BenchRow>(
+                  label: 'Posições',
+                  rows: _rows,
+                  rowId: (row) => row.asset.id,
+                  leadingLabel: 'Ativo',
+                  leading: _identity,
+                  leadingSpoken: (row) =>
+                      '${row.asset.ticker}, ${_about(row.asset)}',
+                  leadingTotal: Text(
+                    CntFormat.plural(_rows.length, 'ativo', 'ativos'),
+                  ),
+                  columns: [for (final column in columns) _column(column)],
+                  sortedBy: _order?.name,
+                  descending: _descending,
+                  onSort: _sort,
+                  onOpen: (row) => widget.onOpen(row.asset),
+                  active: _active,
+                  focusNode: _grid,
+                  autofocus: true,
+                  selectedId: panel?.id,
+                  loading: widget.loading,
+                  empty: widget.empty,
+                  onMore: () => _toggleColumns?.call(),
+                  action: CntGridAction(
+                    icon: LucideIcons.plus,
+                    label: (row) =>
+                        'Registrar movimentação · ${row.asset.ticker}',
+                    onPressed: (row) => _register(row.asset),
+                  ),
                 ),
               ),
             ),
           ),
           const CntDivider(),
-          _hints(context),
+          CntArrangeInert(child: _hints(context)),
         ],
       ),
     );
@@ -876,7 +947,10 @@ class _AssetsBenchState extends State<AssetsBench> {
       shortcuts: _shortcuts,
       child: Actions(
         actions: {
-          _KeyIntent: CntKeyAction<_KeyIntent>(_press, when: () => _visible),
+          _KeyIntent: CntKeyAction<_KeyIntent>(
+            _press,
+            when: () => _visible && !_organizing,
+          ),
           _LeaveIntent: CntKeyAction<_LeaveIntent>(
             (_) => _leave(),
             letter: false,
@@ -988,22 +1062,19 @@ class _PanelSlotState extends State<_PanelSlot>
   }
 }
 
-/// As colunas da visão, com caixas de seleção. Cada mudança vale na hora.
+/// As colunas da visão, com caixas de seleção e, com a conta, a ordem delas.
+/// Cada mudança vale na hora.
 class _ColumnPicker extends StatelessWidget {
   const _ColumnPicker(this.lens);
   final CntLens lens;
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<BenchCubit?>();
-    final stored = context.select<BenchCubit?, List<String>?>(
-      (cubit) => cubit?.state.columns[lens],
-    );
-    final chosen = BenchColumn.chosen(lens, stored).toSet();
-    void set(BenchColumn column, bool on) => cubit?.setColumns(lens, [
-      for (final item in BenchColumn.values)
-        if (item == column ? on : chosen.contains(item)) item.name,
-    ]);
+    final order = BenchChoice.of(context, lens);
+    final offered = _AssetsBenchState._offered(context);
+    final ordered = BenchLayout.columns(order, offered);
+    final shown = ordered.toSet();
+    void save(ScreenLayout? next) => BenchChoice.save(context, lens, next);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1015,33 +1086,42 @@ class _ColumnPicker extends StatelessWidget {
         for (final group in BenchGroup.values) ...[
           const SizedBox(height: CntSpace.x3),
           Text(group.label, style: context.cntText.overline),
-          LayoutBuilder(
-            builder: (context, box) => Wrap(
-              children: [
-                for (final column in BenchColumn.values)
-                  if (column.group == group &&
-                      _AssetsBenchState._offered(context, column))
-                    SizedBox(
-                      width: box.maxWidth / 2,
-                      child: CntCheckbox(
-                        label: column.fullLabel,
-                        value: chosen.contains(column),
-                        onChanged: (on) => set(column, on),
-                      ),
-                    ),
-              ],
-            ),
-          ),
+          _pairs([
+            for (final column in BenchColumn.values)
+              if (column.group == group && offered.contains(column))
+                CntCheckbox(
+                  label: column.fullLabel,
+                  value: shown.contains(column),
+                  onChanged: (on) =>
+                      save(BenchLayout.toggle(order, column, on: on)),
+                ),
+          ]),
+        ],
+        if (BenchChoice.ordered(context) && ordered.length > 1) ...[
+          const SizedBox(height: CntSpace.x3),
+          Text('Ordem na tabela', style: context.cntText.overline),
+          const SizedBox(height: CntSpace.x2),
+          BenchColumnList(layout: order, columns: ordered, onChanged: save),
         ],
         const SizedBox(height: CntSpace.x3),
         CntButton.quiet(
           label: 'Restaurar padrão',
           size: CntControlSize.sm,
-          onPressed: stored == null
+          onPressed: order == BenchLayout.standard(lens)
               ? null
-              : () => cubit?.setColumns(lens, null),
+              : () => save(null),
         ),
       ],
     );
   }
+
+  /// Duas por linha.
+  Widget _pairs(List<Widget> items) => LayoutBuilder(
+    builder: (context, box) => Wrap(
+      children: [
+        for (final item in items)
+          SizedBox(width: box.maxWidth / 2, child: item),
+      ],
+    ),
+  );
 }

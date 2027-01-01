@@ -414,6 +414,17 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### Trilha 1A: decisões e desvios
+
+Respostas do titular em 01/01/2027.
+
+1. **Resumo de Meus ativos.** O saldo é fixo (T7). "Alocação por classe" e "Último pregão" são blocos da superfície `ativos`, que se movem e se ocultam. A tela tem dois quadros dessa superfície: um ao lado do saldo, com os dois, e outro abaixo, com "Caminhos". Um bloco muda de lugar dentro do quadro dele, e no modo cada quadro tem a própria lista "Ocultos". No celular o pregão não existe, como antes, e não aparece entre os ocultos.
+2. **Alças das colunas da Tabela: desvio de D15.** As colunas têm de 64 a 132 px, e duas ações de 44 px não cabem no cabeçalho junto do nome. No modo, as colunas à vista aparecem numa faixa acima do cabeçalho, com alça e menu, e a tabela acompanha o rascunho. Não há arraste no próprio cabeçalho.
+3. **Busca e blocos ocultos do Raio-X.** O Raio-X não é rota, e a busca só abre rotas. Um bloco oculto dele é mostrado pela linha de ocultos, sem "Mostrar bloco" na busca.
+4. **Entrada do modo no Raio-X.** O painel cobre o cabeçalho do app e tem um ícone "Organizar" próprio, a partir de 768 px, visível para todos.
+5. **Raio-X ao lado da Tabela (a partir de 1440 px): cada um com o seu.** O botão do cabeçalho do app organiza a tela de trás, também com o painel aberto, e o ícone do painel organiza o Raio-X. As regras estão em D8. Com a Tabela no modo, o painel fica inerte. Na página do celular o Raio-X é a tela à vista, e a busca o organiza.
+6. **Tese e último balanço (PR 192).** São blocos da aba Fundamentos, `thesis` depois de Valuation e `earnings-note` antes do checklist, nas posições em que chegaram. Nos ativos sem essa aba, a tese fica acima das abas e é fixa. Oculto, o bloco não é montado e não pede nada à IA.
+
 ### Como ficou na trilha 1E
 
 - **Explorar:** só Comparador e Alertas de preço têm blocos. Em Buscar ativos e Fundos imobiliários, a busca, os filtros e a lista são uma coisa só: ali se organizam apenas as abas. Sem aba na URL, a tela abre na primeira da pessoa; um código sem aba continua sendo uma busca. Um alerta que já chega preenchido mostra o formulário oculto naquela visita.
@@ -494,6 +505,7 @@ Perguntas abertas:
 2. **O par do Panorama muda poucos pixels ao ser organizado.** No padrão de hoje o apoio tem no mínimo 320 px e o principal cede a diferença. A grade reparte 1/3 e 2/3, com a mesma calha de 24 px (`grid.gap`). Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter.
 3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página. Recomendação: manter.
 4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto. Recomendação: manter.
+
 ### 1F · Travessia e Pendências: inventário e perguntas abertas
 
 | Superfície | Blocos (`id`) e larguras | Fixo |

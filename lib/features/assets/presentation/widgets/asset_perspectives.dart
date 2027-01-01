@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
@@ -20,6 +21,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 
+import '../assets_surfaces.dart';
 import '../position_reference.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -106,6 +108,7 @@ class MarketSnapshotHeader extends StatelessWidget {
     required this.onOpen,
     this.quotedAt,
     this.summit,
+    this.arrange,
   }) : line = false;
 
   /// Above the dense table: the balance and its notes in one line.
@@ -118,6 +121,7 @@ class MarketSnapshotHeader extends StatelessWidget {
   }) : line = true,
        classes = const [],
        onOpen = null,
+       arrange = null,
        summit = null;
 
   /// Below this, the list is what matters: no session.
@@ -132,6 +136,11 @@ class MarketSnapshotHeader extends StatelessWidget {
 
   /// The highest balance of the whole wallet. Shown while nothing is filtered.
   final CntHighWater? summit;
+
+  /// Põe os blocos ao lado do saldo no arranjo da pessoa, por id de
+  /// [AssetsBlock], e deixa o saldo fora do modo Organizar. Nula, na ordem de
+  /// sempre.
+  final Widget Function(Map<String, Widget> blocks)? arrange;
 
   /// Null while the first read is under way.
   final PositionInsights? data;
@@ -224,6 +233,8 @@ class MarketSnapshotHeader extends StatelessWidget {
                   ),
             ],
           );
+    Widget fixed(Widget child) =>
+        arrange == null ? child : CntArrangeInert(child: child);
     return LayoutBuilder(
       builder: (context, box) {
         final phone =
@@ -235,65 +246,68 @@ class MarketSnapshotHeader extends StatelessWidget {
           maxColumns: 2,
           rowGap: gap,
           children: [
-            CntFlowGrid(
-              minItemWidth: _figureMin,
-              maxColumns: 2,
-              rowGap: gap,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.textScalerOf(context)
-                              .scale(CntStatStrip.itemMax),
-                        ),
-                        child: balance,
-                      ),
-                    ),
-                    if (!phone && d != null) guide,
-                  ],
-                ),
-                if (whole) CntSummitMetric(summit, loading: d == null),
-              ],
-            ),
-            if (phone)
-              allocation
-            else
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: CntSpace.x4,
+            fixed(
+              CntFlowGrid(
+                minItemWidth: _figureMin,
+                maxColumns: 2,
+                rowGap: gap,
                 children: [
-                  block('Alocação por classe', allocation),
-                  if (d == null)
-                    block(
-                      'Último pregão',
-                      const Padding(
-                        // The two movers, once they are known.
-                        padding: EdgeInsets.only(bottom: CntSize.touch),
-                        child: _BarSkeleton('Carregando pregão', CntSpace.x2),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.textScalerOf(context)
+                                .scale(CntStatStrip.itemMax),
+                          ),
+                          child: balance,
+                        ),
                       ),
-                    )
-                  else if (d.observed == 0)
-                    Text(
-                      'Sem variação de pregão disponível',
-                      style: t.caption.copyWith(color: c.textSecondary),
-                    )
-                  else
-                    block(
-                      'Último pregão · '
-                      '${CntFormat.plural(d.observed, "ativo", "ativos")}',
-                      _session(context, d),
-                    ),
+                      if (!phone && d != null) guide,
+                    ],
+                  ),
+                  if (whole) CntSummitMetric(summit, loading: d == null),
                 ],
               ),
+            ),
+            (arrange ?? _stacked)({
+              AssetsBlock.allocation: phone
+                  ? allocation
+                  : block('Alocação por classe', allocation),
+              if (!phone)
+                AssetsBlock.session: d == null
+                    ? block(
+                        'Último pregão',
+                        const Padding(
+                          // The two movers, once they are known.
+                          padding: EdgeInsets.only(bottom: CntSize.touch),
+                          child: _BarSkeleton('Carregando pregão', CntSpace.x2),
+                        ),
+                      )
+                    : d.observed == 0
+                    ? Text(
+                        'Sem variação de pregão disponível',
+                        style: t.caption.copyWith(color: c.textSecondary),
+                      )
+                    : block(
+                        'Último pregão · '
+                        '${CntFormat.plural(d.observed, "ativo", "ativos")}',
+                        _session(context, d),
+                      ),
+            }),
           ],
         );
       },
     );
   }
+
+  static Widget _stacked(Map<String, Widget> blocks) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CntSpace.x4,
+    children: [...blocks.values],
+  );
 
   Widget _session(BuildContext context, PositionInsights d) {
     final c = context.cnt, t = context.cntText;
