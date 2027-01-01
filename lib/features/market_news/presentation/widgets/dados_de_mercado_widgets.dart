@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -21,7 +22,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/investor_flow_insights.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/market_news_surfaces.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_blocks.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_split.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

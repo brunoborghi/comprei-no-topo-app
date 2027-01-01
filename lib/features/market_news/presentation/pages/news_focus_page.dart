@@ -4,11 +4,14 @@ import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -28,12 +31,13 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/news_reading.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/market_news_surfaces.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/calendar_event_labels.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_blocks.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_lead.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/panorama_split.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/news/news_labels.dart';
 import 'package:comprei_no_topo_app/shared/news/news_views.dart';
@@ -49,8 +53,6 @@ part 'news_focus_page_calendar.dart';
 part 'news_focus_page_focus.dart';
 part 'news_focus_page_news.dart';
 
-enum _NewsMainTab { noticias, economia, mercados, calendario }
-
 class NewsFocusPage extends StatelessWidget {
   const NewsFocusPage({
     super.key,
@@ -61,6 +63,15 @@ class NewsFocusPage extends StatelessWidget {
 
   /// Abre as notícias já buscando por este ativo.
   final String? initialTicker;
+
+  /// O endereço não diz a aba: vale a primeira da ordem da pessoa.
+  bool _unnamed(BuildContext context) =>
+      initialSection == PanoramaSection.noticias &&
+      initialTicker == null &&
+      // Aberta por cima da moldura, a página não tem endereço próprio.
+      ModalRoute.settingsOf(context) is Page &&
+      GoRouter.maybeOf(context) != null &&
+      !GoRouterState.of(context).uri.queryParameters.containsKey('tab');
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +112,7 @@ class NewsFocusPage extends StatelessWidget {
           ),
         ),
         child: NewsFocusView(
-          initialSection: initialSection,
+          initialSection: _unnamed(context) ? null : initialSection,
           initialTicker: initialTicker,
         ),
       ),
@@ -117,7 +128,9 @@ class NewsFocusView extends StatefulWidget {
     required this.initialSection,
     this.initialTicker,
   });
-  final PanoramaSection initialSection;
+
+  /// Nula, a da primeira aba na ordem da pessoa.
+  final PanoramaSection? initialSection;
   final String? initialTicker;
 
   @override
@@ -134,19 +147,18 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
   PanoramaSection _economy = PanoramaSection.focus;
   PanoramaSection _market = PanoramaSection.tesouro;
 
-  _NewsMainTab get _tab => switch (_section) {
-    PanoramaSection.noticias => _NewsMainTab.noticias,
+  PanoramaTab get _tab => switch (_section) {
+    PanoramaSection.noticias => PanoramaTab.noticias,
     PanoramaSection.focus ||
-    PanoramaSection.indicadores => _NewsMainTab.economia,
-    PanoramaSection.tesouro || PanoramaSection.fluxo => _NewsMainTab.mercados,
-    PanoramaSection.calendario => _NewsMainTab.calendario,
+    PanoramaSection.indicadores => PanoramaTab.economia,
+    PanoramaSection.tesouro || PanoramaSection.fluxo => PanoramaTab.mercados,
+    PanoramaSection.calendario => PanoramaTab.calendario,
   };
 
   @override
   void initState() {
     super.initState();
     ScreenRefresh.instance.addListener(_refreshTab);
-    _activate(widget.initialSection);
     _searchTicker();
   }
 
@@ -159,7 +171,10 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final before = _platform, now = _platform = context.settings;
-    if (before == null) return;
+    if (before == null) {
+      _activate(widget.initialSection ?? firstPanoramaTab(context).opening);
+      return;
+    }
     // Religada pelo administrador, a aba pede o que ainda falta.
     if (now.newsEnabled != before.newsEnabled ||
         now.aiEnabled != before.aiEnabled) {
@@ -188,7 +203,7 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
   void didUpdateWidget(covariant NewsFocusView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialSection != widget.initialSection) {
-      _activate(widget.initialSection);
+      _activate(widget.initialSection ?? firstPanoramaTab(context).opening);
     }
     if (oldWidget.initialTicker != widget.initialTicker) {
       _searchTicker();
@@ -200,13 +215,14 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
 
   void _activate(PanoramaSection section) {
     _section = section;
-    if (_tab == _NewsMainTab.economia) _economy = section;
-    if (_tab == _NewsMainTab.mercados) _market = section;
+    _surface = panoramaSurface(section);
+    if (_tab == PanoramaTab.economia) _economy = section;
+    if (_tab == PanoramaTab.mercados) _market = section;
     _ask(_tab);
   }
 
   /// Pede o que a aba mostra. Sem [again], os blocs ignoram o que já foi aberto.
-  void _ask(_NewsMainTab tab, {bool again = false}) {
+  void _ask(PanoramaTab tab, {bool again = false}) {
     void news(NewsSection section) => context.read<NewsFocusBloc>().add(
       again ? NewsSectionRequested(section) : NewsSectionOpened(section),
     );
@@ -216,18 +232,18 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
           : MarketSeriesRequested.opened(section),
     );
     switch (tab) {
-      case _NewsMainTab.noticias:
+      case PanoramaTab.noticias:
         final platform = context.settingsNow;
         if (platform.newsEnabled) news(NewsSection.feed);
         // O resumo do dia, nesta aba, usa as projeções.
         if (platform.aiEnabled) news(NewsSection.focus);
-      case _NewsMainTab.economia:
+      case PanoramaTab.economia:
         news(NewsSection.focus);
         series(MarketSection.macro);
-      case _NewsMainTab.mercados:
+      case PanoramaTab.mercados:
         series(MarketSection.treasury);
         series(MarketSection.flow);
-      case _NewsMainTab.calendario:
+      case PanoramaTab.calendario:
         news(NewsSection.calendar);
     }
   }
@@ -239,9 +255,19 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
     final router = GoRouter.maybeOf(context);
     if (router?.routeInformationProvider.value.uri.path ==
         AppDestination.noticias.path) {
-      router!.go(section.path);
+      router!.go(
+        section == PanoramaSection.noticias ? newsPath(context) : section.path,
+      );
     }
   }
+
+  static final _newsSurface = panoramaSurface(PanoramaSection.noticias);
+
+  /// O modo Organizar é o da seção aberta.
+  CntArrangeSurface _surface = _newsSurface;
+
+  /// Tesouro e Fluxo são o mesmo conteúdo: a categoria escolhida fica.
+  final _marketTab = GlobalKey();
 
   /// Do resumo do dia à vista no cartão.
   final _briefingHeadline = ValueNotifier<String?>(null);
@@ -292,122 +318,165 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
         final news = _matchingNews(state, _newsQuery);
         final events = _matchingEvents(state, _calQuery);
         final feed =
-            _tab == _NewsMainTab.noticias || _tab == _NewsMainTab.calendario;
+            _tab == PanoramaTab.noticias || _tab == PanoramaTab.calendario;
         final platform = context.settings;
-        final newsOff = _tab == _NewsMainTab.noticias && !platform.newsEnabled;
+        final newsOff = _tab == PanoramaTab.noticias && !platform.newsEnabled;
         final newsTab = _buildNewsTab(context, state, news);
-        return CntPageScaffold(
-          notice: CntOfflineNotice(onRetry: () => _reload(context)),
-          tabs: CntUnderlineTabs<_NewsMainTab>.labels(
-            expand: !isWide,
-            selected: _tab,
-            onChanged: (tab) => _select(switch (tab) {
-              _NewsMainTab.noticias => PanoramaSection.noticias,
-              _NewsMainTab.economia => _economy,
-              _NewsMainTab.mercados => _market,
-              _NewsMainTab.calendario => PanoramaSection.calendario,
-            }),
-            items: const [
-              (id: _NewsMainTab.noticias, label: 'Notícias'),
-              (id: _NewsMainTab.economia, label: 'Economia'),
-              (id: _NewsMainTab.mercados, label: 'Tesouro e B3'),
-              (id: _NewsMainTab.calendario, label: 'Calendário'),
+        return CntArrangeHost(
+          surface: _surface,
+          child: CntPageScaffold(
+            notice: CntOfflineNotice(onRetry: () => _reload(context)),
+            tabs: CntUnderlineTabs<PanoramaTab>.labels(
+              expand: !isWide,
+              selected: _tab,
+              onChanged: (tab) => _select(switch (tab) {
+                PanoramaTab.noticias => PanoramaSection.noticias,
+                PanoramaTab.economia => _economy,
+                PanoramaTab.mercados => _market,
+                PanoramaTab.calendario => PanoramaSection.calendario,
+              }),
+              items: [
+                for (final tab in PanoramaTab.values)
+                  (id: tab, label: tab.label),
+              ],
+              order: (surface: panoramaTabs, idOf: (tab) => tab.name),
+            ),
+            controls: feed && !newsOff
+                ? CntArrangeInert(
+                    child: _feedStatus(
+                      context,
+                      state,
+                      news.length,
+                      events.length,
+                    ),
+                  )
+                : null,
+            // Uma seção só: em lista, a página das notícias e o resumo gerado se
+            // perderiam ao sair da tela. Por isso a frase abre a seção, e não
+            // `lead`: entrando e saindo dali, ela trocaria a seção de lugar.
+            body: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Sem notícias, não há o que contar: fica só a manchete da IA.
+                  if (feed)
+                    CntArrangeInert(
+                      child: ValueListenableBuilder(
+                        valueListenable: _briefingHeadline,
+                        builder: (_, headline, lead) =>
+                            newsOff && headline == null
+                            ? const SizedBox.shrink()
+                            : lead!,
+                        child: PanoramaLead(
+                          _section,
+                          briefingHeadline: _briefingHeadline,
+                        ),
+                      ),
+                    ),
+                  Visibility(
+                    key: const ValueKey('noticias'),
+                    visible: _tab == PanoramaTab.noticias,
+                    maintainState: true,
+                    child: !platform.aiEnabled
+                        ? CntArrangeBlocks(
+                            surface: _newsSurface,
+                            blocks: {PanoramaBlock.list: newsTab},
+                          )
+                        : PanoramaBlocks(
+                            surface: _newsSurface,
+                            main: (id: PanoramaBlock.list, child: newsTab),
+                            support: (
+                              id: PanoramaBlock.briefing,
+                              child:
+                                  NotificationListener<BriefingHeadlineChanged>(
+                                    onNotification: (briefing) {
+                                      _briefingHeadline.value =
+                                          briefing.headline;
+                                      return true;
+                                    },
+                                    child: MarketActions.of(context).briefing(
+                                      headlines: [
+                                        if (platform.newsEnabled)
+                                          for (final item in state.allNews)
+                                            item.title,
+                                      ],
+                                      focusIndicators: state.focusIndicators,
+                                    ),
+                                  ),
+                            ),
+                          ),
+                  ),
+                  if (!feed)
+                    CntArrangeInert(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: CntSegmentedTabs<PanoramaSection>(
+                              items: [
+                                for (final section
+                                    in _tab == PanoramaTab.economia
+                                        ? const [
+                                            PanoramaSection.focus,
+                                            PanoramaSection.indicadores,
+                                          ]
+                                        : const [
+                                            PanoramaSection.tesouro,
+                                            PanoramaSection.fluxo,
+                                          ])
+                                  (id: section, label: section.label),
+                              ],
+                              selected: _section,
+                              onChanged: _select,
+                            ),
+                          ),
+                          const SizedBox(height: CntSpace.x5),
+                          PanoramaLead(
+                            _section,
+                            briefingHeadline: _briefingHeadline,
+                          ),
+                        ],
+                      ),
+                    ),
+                  switch (_section) {
+                    PanoramaSection.noticias => const SizedBox.shrink(),
+                    PanoramaSection.focus => _buildFocusTab(context, state),
+                    PanoramaSection.indicadores =>
+                      const BcbMacroAndEttjSection(),
+                    PanoramaSection.tesouro => _only(
+                      PanoramaBlock.treasury,
+                      TreasuryAndInvestorFlowTab(
+                        key: _marketTab,
+                        section: TreasuryFlowSection.treasury,
+                      ),
+                    ),
+                    PanoramaSection.fluxo => _only(
+                      PanoramaBlock.flow,
+                      TreasuryAndInvestorFlowTab(
+                        key: _marketTab,
+                        section: TreasuryFlowSection.flow,
+                      ),
+                    ),
+                    PanoramaSection.calendario => _only(
+                      PanoramaBlock.agenda,
+                      _buildCalendarTab(context, state, events),
+                    ),
+                  },
+                ],
+              ),
             ],
           ),
-          controls: feed && !newsOff
-              ? _feedStatus(context, state, news.length, events.length)
-              : null,
-          // Uma seção só: em lista, a página das notícias e o resumo gerado se
-          // perderiam ao sair da tela. Por isso a frase abre a seção, e não
-          // `lead`: entrando e saindo dali, ela trocaria a seção de lugar.
-          body: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Sem notícias, não há o que contar: fica só a manchete da IA.
-                if (feed)
-                  ValueListenableBuilder(
-                    valueListenable: _briefingHeadline,
-                    builder: (_, headline, lead) => newsOff && headline == null
-                        ? const SizedBox.shrink()
-                        : lead!,
-                    child: PanoramaLead(
-                      _section,
-                      briefingHeadline: _briefingHeadline,
-                    ),
-                  ),
-                Visibility(
-                  key: const ValueKey('noticias'),
-                  visible: _tab == _NewsMainTab.noticias,
-                  maintainState: true,
-                  child: !platform.aiEnabled
-                      ? newsTab
-                      : PanoramaSplit(
-                          main: newsTab,
-                          support:
-                              NotificationListener<BriefingHeadlineChanged>(
-                                onNotification: (briefing) {
-                                  _briefingHeadline.value = briefing.headline;
-                                  return true;
-                                },
-                                child: MarketActions.of(context).briefing(
-                                  headlines: [
-                                    if (platform.newsEnabled)
-                                      for (final item in state.allNews)
-                                        item.title,
-                                  ],
-                                  focusIndicators: state.focusIndicators,
-                                ),
-                              ),
-                        ),
-                ),
-                if (!feed) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: CntSegmentedTabs<PanoramaSection>(
-                      items: [
-                        for (final section
-                            in _tab == _NewsMainTab.economia
-                                ? const [
-                                    PanoramaSection.focus,
-                                    PanoramaSection.indicadores,
-                                  ]
-                                : const [
-                                    PanoramaSection.tesouro,
-                                    PanoramaSection.fluxo,
-                                  ])
-                          (id: section, label: section.label),
-                      ],
-                      selected: _section,
-                      onChanged: _select,
-                    ),
-                  ),
-                  const SizedBox(height: CntSpace.x5),
-                  PanoramaLead(_section, briefingHeadline: _briefingHeadline),
-                ],
-                switch (_section) {
-                  PanoramaSection.noticias => const SizedBox.shrink(),
-                  PanoramaSection.focus => _buildFocusTab(context, state),
-                  PanoramaSection.indicadores => const BcbMacroAndEttjSection(),
-                  PanoramaSection.tesouro => const TreasuryAndInvestorFlowTab(
-                    section: TreasuryFlowSection.treasury,
-                  ),
-                  PanoramaSection.fluxo => const TreasuryAndInvestorFlowTab(
-                    section: TreasuryFlowSection.flow,
-                  ),
-                  PanoramaSection.calendario => _buildCalendarTab(
-                    context,
-                    state,
-                    events,
-                  ),
-                },
-              ],
-            ),
-          ],
         );
       },
     );
   }
+
+  Widget _only(String id, Widget child) => CntArrangeBlocks(
+    key: ValueKey(id),
+    surface: _surface,
+    blocks: {id: child},
+  );
 
   Widget _feedStatus(
     BuildContext context,
@@ -415,7 +484,7 @@ class _NewsFocusViewState extends VisibleScreenState<NewsFocusView> {
     int newsCount,
     int eventCount,
   ) {
-    final calendar = _tab == _NewsMainTab.calendario;
+    final calendar = _tab == PanoramaTab.calendario;
     final busy = calendar
         ? state.calendarPending
         : state.status == NewsFocusStatus.loading;
