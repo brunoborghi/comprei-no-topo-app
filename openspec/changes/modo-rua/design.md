@@ -97,7 +97,7 @@ Desenho:
 4. **Ao bloquear com o app aberto,** `PortfolioBloc` e `PriceAlertsBloc` recebem os mesmos eventos de assinatura com `isAuthenticated: false` que a saída da conta dispara em `app.dart`, e `SessionAccess.invalidate` cancela as requisições em curso. Ao desbloquear, a hidratação roda de novo.
 5. **`StreetGate`** é um widget novo, filho direto de `AuthLoginGate` e pai de `AssetLogoScope`. Em `locked` e `unknown`, constrói só a tela de bloqueio; o Navigator e as rotas não são montados.
 6. `AppNotices` e `AppHomeWidgetSync` leem o `StreetCubit`: avisos só assinam em estado aberto; o widget recebe `locked` (D7).
-7. **Cópia local para decidir rápido:** `shared_preferences` guarda se o modo está ligado, o sal e os hashes, por titular. Se a leitura da conta falhar e a cópia disser "ligado", o estado é `locked`. Sem cópia e sem leitura, `unknown` com "Tentar de novo".
+7. **Cópia local para decidir rápido:** `shared_preferences` guarda se o modo está ligado, o sal e os hashes, por titular. Se a leitura da conta falhar e a cópia disser "ligado", o estado é `locked`. Sem cópia e sem leitura, `unknown` com "Tentar de novo". A cópia com o modo ligado decide antes de a conta responder, inclusive abrindo o app em rede segura (decisão do responsável em 01/01/2027). Custo aceito: se uma rede foi removida em outro aparelho, este abre por instantes até a conta responder e então bloqueia.
 
 Arquivos com um dono só por onda: ver `tasks.md`.
 
