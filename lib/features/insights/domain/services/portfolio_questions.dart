@@ -140,8 +140,16 @@ final class GoalGap extends QuestionAnswer {
           _tenth(item.actualPct),
           subject: item.name,
         ),
-        QuestionFact('class${i + 1}TargetPct', _tenth(item.targetPct)),
-        QuestionFact('class${i + 1}GapPp', _tenth(gapOf(item))),
+        QuestionFact(
+          'class${i + 1}TargetPct',
+          _tenth(item.targetPct),
+          subject: item.name,
+        ),
+        QuestionFact(
+          'class${i + 1}GapPp',
+          _tenth(gapOf(item)),
+          subject: item.name,
+        ),
       ],
     ];
   }

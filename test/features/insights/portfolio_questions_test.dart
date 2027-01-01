@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/services/portfolio_questions.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/question_facts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/entities/portfolio_exposure.dart';
@@ -415,6 +416,14 @@ void main() {
       ),
     );
     expect([for (final item in solved) item.question.id], QuestionId.values);
+    // Um fato que o pedido descarta deixa a explicação sem o número.
+    for (final SolvedQuestion(:question) in solved) {
+      expect(
+        questionFactsPayload(question.id, question.facts).keys,
+        containsAll([for (final fact in question.facts) fact.id]),
+        reason: question.id.id,
+      );
+    }
     final shape = RegExp(
       r'^(class[1-8](Pct|TargetPct|GapPp)|asset[1-5]Pct|(riser|faller)[1-3]Pct'
       r'|topThreePct|sectorPct|portfolioPct|cdiPct|ipcaPct|ibovPct|months'
@@ -423,18 +432,9 @@ void main() {
     for (final item in solved) {
       final facts = item.question.facts;
       expect(facts, isNotEmpty);
-      // No pedido, o nome de cada classe é uma entrada, e os ativos, uma lista.
-      final names = {
-        for (final fact in facts)
-          if (fact.subject != null)
-            fact.id.startsWith('class')
-                ? fact.id
-                : fact.id.replaceAll(RegExp(r'\d'), ''),
-      }..remove('sectorPct');
       expect(
-        facts.length + names.length,
+        questionFactsPayload(item.question.id, facts).length,
         lessThanOrEqualTo(24),
-        reason: item.question.id.id,
       );
       for (final fact in facts) {
         expect(fact.id, matches(shape));
