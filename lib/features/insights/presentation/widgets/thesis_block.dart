@@ -31,6 +31,7 @@ class ThesisBlock extends StatefulWidget {
     required this.onCheck,
     required this.onRetry,
     this.onCancel,
+    this.onType,
     this.draft,
   });
 
@@ -46,6 +47,9 @@ class ThesisBlock extends StatefulWidget {
 
   /// Fechou o campo sem gravar: o aviso da última tentativa não vale mais.
   final VoidCallback? onCancel;
+
+  /// O texto do campo mudou.
+  final ValueChanged<String>? onType;
 
   /// O texto com que o campo abre, no lugar da tese gravada.
   final String? draft;
@@ -65,6 +69,13 @@ class _ThesisBlockState extends State<ThesisBlock> {
   @override
   void didUpdateWidget(ThesisBlock old) {
     super.didUpdateWidget(old);
+    // O rascunho com que o campo abriu já estava gravado quando a tese chegou.
+    if (old.view is! ThesisViewReady &&
+        old.draft != null &&
+        widget.draft == null) {
+      _editing = false;
+      _text.clear();
+    }
     // Só a gravação confirmada fecha o campo. Recusada, o texto continua. A
     // resposta pode chegar antes de um quadro mostrar a gravação em curso.
     final wasSaving = switch (old.view) {
@@ -182,7 +193,8 @@ class _ThesisBlockState extends State<ThesisBlock> {
             inputFormatters: [
               LengthLimitingTextInputFormatter(Thesis.maxLength),
             ],
-            onChanged: (_) {
+            onChanged: (text) {
+              widget.onType?.call(text);
               if (_error != null) setState(() => _error = null);
             },
           ),

@@ -143,27 +143,19 @@ Nenhum levou valor em reais, saldo ou quantidade. A gravação e a conferência 
 
 Chamadas ao modelo feitas com a conta do titular nesta conferência: uma carta, uma explicação e um balanço. Nenhuma conferência de tese.
 
-### Três decisões do titular
+### Decisões do titular
 
-Esta onda preparou as três e não implementou nenhuma. A primeira foi decidida e entregue em paralelo.
+Respondidas em 01/01/2027.
 
-**A. E se: descontar as retiradas. Decidida em 01/01/2027 e entregue em [comprei-no-topo-app#203](https://github.com/brunoborghi/comprei-no-topo-app/pull/203).** O cenário passou a usar o fluxo do mês, compras menos vendas. A passada com dados reais desta conferência é anterior a essa mudança, e a aba precisa ser vista de novo depois do deploy.
+| Tema | Decisão | Situação |
+| :--- | :--- | :--- |
+| E se: descontar as retiradas | Sim | Entregue em [comprei-no-topo-app#203](https://github.com/brunoborghi/comprei-no-topo-app/pull/203). A passada com dados reais é anterior. [Estado atual](conferencia/bussola-e-se-1440-claro.webp) |
+| E se: contar proventos sacados como retirada | Não. A nota do gráfico informa a regra | Nada a fazer |
+| Antes de comprar: painel abaixo de "Resumo" no computador | Não. Fica depois dos campos | Nada a fazer. [Estado atual](conferencia/registro-antes-de-comprar-1440-claro.webp) |
+| Tese: texto não gravado ao trocar de aba | Preservar o rascunho, só no aparelho | Entregue nesta onda. O texto volta com o campo aberto até ser gravado ou descartado, e acaba ao sair da conta ou fechar o app |
+| Carta aberta por link sem o achado de tese mudada | Esperar as teses antes de pedir a carta | Entregue nesta onda. Se a leitura das teses falhar, a carta sai sem esse achado |
 
-- **Estado atual:** [1440 claro](conferencia/bussola-e-se-1440-claro.webp) · [390 escuro](conferencia/bussola-e-se-390-escuro.webp)
-
-**B. Antes de comprar: painel abaixo de "Resumo" no computador.** Hoje o painel fica depois do último campo, na coluna do formulário. Em 1440 é preciso rolar para vê-lo, com espaço livre ao lado.
-
-- **O que muda:** a partir da largura em que o Resumo vai para o lado, o painel passa para baixo dele. No celular continua depois dos campos. Falta conferir a altura da janela com o painel completo e com o texto em 200%.
-- **Arquivos:** `quick_composer_sheet_layout.dart`, `registro_antes.dart`, os testes do formulário e as imagens de referência do registro.
-- **Tamanho:** pequeno, um PR.
-- **Estado atual:** [1440 claro](conferencia/registro-antes-de-comprar-1440-claro.webp) · [390 claro](conferencia/registro-antes-de-comprar-390-claro.webp)
-
-**C. Tese: preservar o texto não gravado.** Hoje, sair da aba Fundamentos do Raio-X e voltar descarta o que foi digitado e não gravado.
-
-- **O que muda:** o rascunho passa a viver enquanto o Raio-X do ativo está aberto. Ao fechar o Raio-X ou trocar de titular, ele é descartado. Nada vai para o aparelho. Falta decidir se fechar com rascunho pede confirmação, como o registro de compra.
-- **Arquivos:** `asset_thesis.dart` e `thesis_block.dart` (que já aceita um texto inicial em `draft`), o Raio-X, que guardaria o rascunho, e os testes.
-- **Tamanho:** pequeno, um PR.
-- **Estado atual:** [1440 claro](conferencia/tese-1440-claro.webp) · [390 claro](conferencia/tese-390-claro.webp)
+As duas entregas desta onda foram conferidas em teste. Com dados reais, dependem do deploy.
 
 ### Depende do titular
 
@@ -173,5 +165,4 @@ Esta onda preparou as três e não implementou nenhuma. A primeira foi decidida 
 - [ ] **Uma semana de uso real dentro do teto (10.4).** Conferir `GET /api/v1/admin/usage/ai` e que nenhuma chamada foi a modelo pago.
 - [ ] **Cota gratuita do Gemini no AI Studio.** Comparar com os tetos de 12 chamadas por titular e 100 no total, por dia.
 - [ ] **E se com as retiradas descontadas,** com dados reais, depois do deploy.
-- [ ] **As decisões B e C.**
 - [ ] **Aprovação final e arquivamento (10.6).**

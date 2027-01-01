@@ -53,4 +53,7 @@ O que as ondas 1 a 10 fizeram de modo diferente do plano. [design.md](design.md)
 | Tese nos ativos sem Fundamentos | Fica acima das abas do Raio-X. **Decidido pelo titular em 01/01/2027** | Esses ativos não têm a aba em que o bloco entraria | 9 |
 | Meta de classe | Só a meta gravada pela pessoa vira achado, entra na carta ou aparece no painel de compra | As sugeridas pelo app apareciam como "meta", enquanto Perguntas dizia que não havia meta | 10 |
 | Nomes próprios na explicação | Só códigos de mercado vão à IA | T4 permite códigos, e o nome de um produto é texto da pessoa | 10 |
+| Rascunho da tese | O texto não gravado fica em memória, por titular e ativo, até gravar, descartar ou sair da conta. Se a tese mudou em outro aparelho, o conflito aparece ao voltar. **Decidido pelo titular em 01/01/2027** | Trocar de aba no Raio-X descartava o texto | 10 |
+| Carta e teses | A carta espera a primeira resposta da leitura das teses, com sucesso ou falha. **Decidido pelo titular em 01/01/2027** | Aberta por link, saía sem o achado de tese mudada | 10 |
+| Painel de compra no computador | Continua depois dos campos. **Decidido pelo titular em 01/01/2027** | Mover para baixo de "Resumo" foi considerado e recusado | 10 |
 | Janela do CDI | Os 12 últimos meses com o CDI publicado | O índice do último mês chega dias depois, e o achado sumia nesse intervalo | 10 |

@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/thesis.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/thesis_drafts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/asset_ai_status.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_ai.dart';
@@ -24,6 +25,7 @@ final class ThesisCubit extends Cubit<ThesisState> {
     @ignoreParam this._save,
     @ignoreParam this._delete,
     @ignoreParam this._check,
+    @ignoreParam this._drafts,
   }) : super(const ThesisLoading());
 
   final String ownerId, ticker;
@@ -31,6 +33,7 @@ final class ThesisCubit extends Cubit<ThesisState> {
   final SaveThesis? _save;
   final DeleteThesis? _delete;
   final CheckThesis? _check;
+  final ThesisDrafts? _drafts;
   final _reads = CancellationSignal();
 
   bool _aiEnabled = true;
@@ -54,10 +57,46 @@ final class ThesisCubit extends Cubit<ThesisState> {
       case Err(:final failure):
         if (!isCancelled(failure)) emit(const ThesisFailure());
       case Success(:final data):
-        emit(ThesisReady(thesis: data, ai: _idle));
+        emit(ThesisReady(thesis: data, ai: _idle, save: _resume(data)));
         await _runCheck();
     }
   }
+
+  /// O texto digitado antes e ainda não gravado.
+  String? get draft => _drafts?.of(ownerId, ticker)?.text;
+
+  /// Guarda o que está no campo enquanto não é gravado nem descartado. Vazio, ou
+  /// igual ao gravado, não há o que guardar.
+  void type(String text) {
+    final now = state;
+    if (now is! ThesisReady) return;
+    if (text.trim().isEmpty || _clean(text) == now.thesis?.text) {
+      _drafts?.drop(ownerId, ticker);
+    } else {
+      _drafts?.keep(ownerId, ticker, (
+        text: text,
+        baseVersion: now.thesis?.version,
+      ));
+    }
+  }
+
+  /// O rascunho diante da tese lida. Gravado ao sair da tela, ele já não existe;
+  /// se a tese mudou em outro aparelho, vale o aviso de conflito.
+  ThesisSave _resume(Thesis? thesis) {
+    final draft = _drafts?.of(ownerId, ticker);
+    if (draft == null || thesis == null) return ThesisSave.idle;
+    if (_clean(draft.text) == thesis.text) {
+      _drafts?.drop(ownerId, ticker);
+      return ThesisSave.idle;
+    }
+    return draft.baseVersion == thesis.version
+        ? ThesisSave.idle
+        : ThesisSave.conflict;
+  }
+
+  /// A API recusa quebra de linha.
+  static String _clean(String text) =>
+      text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
   /// A plataforma ligou ou desligou a IA com a tela aberta.
   Future<void> allowAi(bool enabled) async {
@@ -76,8 +115,7 @@ final class ThesisCubit extends Cubit<ThesisState> {
   Future<void> save(String typed) async {
     final now = state, save = _save;
     if (now is! ThesisReady || now.busy || save == null) return;
-    // A API recusa quebra de linha.
-    final text = typed.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final text = _clean(typed);
     _edition++;
     emit(now.copyWith(ai: _idle, save: ThesisSave.saving));
     final result = await save(
@@ -86,6 +124,8 @@ final class ThesisCubit extends Cubit<ThesisState> {
       text: text,
       baseVersion: now.thesis?.version,
     );
+    // Mesmo com a tela fechada, o que foi gravado deixa de ser rascunho.
+    if (result is Success<Thesis>) _dropSaved(text);
     if (isClosed) return;
     switch (result) {
       case Success(:final data):
@@ -102,6 +142,10 @@ final class ThesisCubit extends Cubit<ThesisState> {
     }
   }
 
+  void _dropSaved(String text) {
+    if (_clean(draft ?? '') == text) _drafts?.drop(ownerId, ticker);
+  }
+
   /// O texto novo ainda não tem situação: pede a primeira.
   Future<void> _saved(Thesis thesis) async {
     emit(ThesisReady(thesis: thesis, ai: _idle));
@@ -116,6 +160,7 @@ final class ThesisCubit extends Cubit<ThesisState> {
     switch (read) {
       // A tentativa anterior chegou à API, e só a resposta se perdeu.
       case Success(:final data?) when data.text == text:
+        _dropSaved(text);
         await _saved(data);
       case Success(:final data?):
         emit(ThesisReady(thesis: data, ai: _idle, save: ThesisSave.conflict));
@@ -140,8 +185,10 @@ final class ThesisCubit extends Cubit<ThesisState> {
     });
   }
 
-  /// A pessoa desistiu de editar: o aviso da última tentativa não vale mais.
+  /// A pessoa desistiu de editar: o rascunho e o aviso da última tentativa não
+  /// valem mais.
   void dismiss() {
+    _drafts?.drop(ownerId, ticker);
     final now = state;
     if (now is ThesisReady && !now.busy) {
       emit(now.copyWith(save: ThesisSave.idle));

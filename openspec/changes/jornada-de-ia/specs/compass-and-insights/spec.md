@@ -267,6 +267,16 @@ A aba Carta MUST mostrar a carta da semana corrente, uma por titular por semana,
 - **THEN** nenhum pedido de geração é feito
 - **AND** a página mostra "Nada novo esta semana" e o arquivo
 
+#### Scenario: Carta aberta por link
+- **GIVEN** uma tese cuja situação mudou e a leitura das teses em curso
+- **WHEN** a aba Carta é aberta direto pelo endereço
+- **THEN** a carta só é pedida depois da resposta das teses
+- **AND** o pedido inclui o achado da tese
+
+#### Scenario: Teses indisponíveis
+- **WHEN** a leitura das teses falha
+- **THEN** a carta é pedida com os outros achados
+
 ### Requirement: Carta ligada aos achados
 Cada item da carta MUST apontar para um achado enviado no pedido, e MUST ser exibido com o cartão desse achado, que traz o número calculado e o caminho. Um item que aponta para achado desconhecido MUST ser descartado.
 

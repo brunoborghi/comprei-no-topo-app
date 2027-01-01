@@ -148,7 +148,7 @@ O identificador do achado é `tipo:assunto:período`, sempre montado por `insigh
 ## 4. Carta da semana
 
 - Uma carta por titular por semana ISO, no fuso de Brasília. Identificador `AAAA-Sww`.
-- Ao abrir a aba Carta, o app lê as cartas guardadas (`GET /api/v1/ai/letters`). Se não há carta da semana, a IA está ligada e há algo a dizer (achado ou resumo da Travessia), o app pede a carta (`POST /api/v1/ai/letters`) com `buildInsightDigest` e, se já calculado, o `JourneyDigest`. O pedido não espera pela Travessia.
+- Ao abrir a aba Carta, o app lê as cartas guardadas (`GET /api/v1/ai/letters`). Se não há carta da semana, a IA está ligada e há algo a dizer (achado ou resumo da Travessia), o app pede a carta (`POST /api/v1/ai/letters`) com `buildInsightDigest` e, se já calculado, o `JourneyDigest`. O pedido não espera pela Travessia. Espera pela primeira leitura das teses (`FindingsReady.thesesPending`), para não sair sem o achado de tese mudada; a falha dela não impede a carta.
 - A resposta traz `opening`, de um a três `items` (`findingId` e `text`) e `closing`. O app confere de novo com `ai_text_check.dart` e exige que cada `findingId` esteja entre os enviados. Item reprovado some; carta sem item válido não é exibida.
 - Cada item mostra o texto da IA e, abaixo, o cartão do achado correspondente, com o número calculado e o caminho.
 - Carta guardada é exibida como foi escrita, mesmo que o achado tenha deixado de existir: nesse caso o cartão do achado é omitido.
@@ -237,6 +237,7 @@ Os dois blocos entram em `_BusinessView` (`security_raiox_pane_business.dart`), 
 - Só para ativo da carteira. Uma tese por ativo, até 240 caracteres, até 60 teses por conta.
 - Vazio: "Por que você tem este ativo?", com campo `CntFieldWell` e o aviso "Esta frase é enviada à IA junto com dados públicos do ativo."
 - Gravar, editar e apagar: `PUT` e `DELETE /api/v1/ai/theses/{ticker}`. Falha mantém o texto digitado e oferece tentar de novo.
+- Rascunho: o texto não gravado continua ao trocar de aba ou reabrir o Raio-X (`ThesisDrafts`). Só em memória, por titular, entrada e ativo. Acaba ao gravar, descartar ou esvaziar o campo.
 - Ao abrir o Raio-X de um ativo com tese, o app chama `POST /api/v1/ai/theses/{ticker}/check`. A API só chama o modelo se o dado trimestral é mais novo que o da última conferência (T10). "Conferir de novo" envia `force: true`.
 - Exibição: situação em `CntBadge` ("De pé", "Em dúvida", "Quebrada", "Sem dado para conferir"), com glifo; o motivo, rotulado como gerado por IA; o período de referência e a data da conferência.
 - A situação é uma leitura da IA sobre a frase da pessoa. O texto nunca diz para comprar, vender ou manter.

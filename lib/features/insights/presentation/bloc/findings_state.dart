@@ -38,6 +38,7 @@ final class FindingsReady extends FindingsState {
     this.skippedFunds = const {},
     this.retryingFunds = false,
     this.stale = false,
+    this.thesesPending = false,
   });
 
   /// Na ordem de prioridade.
@@ -60,6 +61,10 @@ final class FindingsReady extends FindingsState {
 
   /// A atualização da carteira falhou. Vale a leitura anterior.
   final bool stale;
+
+  /// A primeira leitura das teses ainda não respondeu: falta saber se há achado
+  /// de tese mudada. A falha também é resposta.
+  final bool thesesPending;
 
   /// O que a aba mostra.
   FindingsView get view {
@@ -87,5 +92,6 @@ final class FindingsReady extends FindingsState {
     skippedFunds,
     retryingFunds,
     stale,
+    thesesPending,
   ];
 }

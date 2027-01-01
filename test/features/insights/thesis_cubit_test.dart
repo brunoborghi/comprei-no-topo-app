@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/thesis.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/thesis_drafts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/thesis_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_ai.dart';
@@ -37,6 +38,22 @@ Thesis _thesis({String text = _text, int version = 3, ThesisCheck? check}) =>
 void main() {
   late FakeInsightsRepository api;
   late ThesisCubit cubit;
+  late ThesisDrafts drafts;
+  var generation = 1;
+
+  /// O Raio-X aberto de novo, na mesma sessão.
+  void reopen({String ownerId = 'uid'}) {
+    cubit = ThesisCubit(
+      ownerId: ownerId,
+      ticker: _ticker,
+      load: LoadTheses(api),
+      save: SaveThesis(api),
+      delete: DeleteThesis(api),
+      check: CheckThesis(api),
+      drafts: drafts,
+    );
+    addTearDown(cubit.close);
+  }
 
   void start({Iterable<Thesis> theses = const [], ThesisCheck? verdict}) {
     api = FakeInsightsRepository(
@@ -44,15 +61,9 @@ void main() {
       verdict: verdict,
       now: () => _day,
     );
-    cubit = ThesisCubit(
-      ownerId: 'uid',
-      ticker: _ticker,
-      load: LoadTheses(api),
-      save: SaveThesis(api),
-      delete: DeleteThesis(api),
-      check: CheckThesis(api),
-    );
-    addTearDown(cubit.close);
+    generation = 1;
+    drafts = ThesisDrafts(generation: () => generation);
+    reopen();
   }
 
   Future<ThesisReady> open({bool aiEnabled = true}) async {
@@ -124,6 +135,89 @@ void main() {
       expect(api.calls, ['loadTheses']);
       await cubit.allowAi(true);
       expect(api.calls.last, 'checkThesis $_ticker');
+    });
+  });
+
+  group('Rascunho', () {
+    Future<ThesisReady> back({String ownerId = 'uid'}) async {
+      await cubit.close();
+      reopen(ownerId: ownerId);
+      return open();
+    }
+
+    test('continua ao voltar, sem nada ir à API', () async {
+      start();
+      await open();
+      cubit.type('Pela metade');
+      expect((await back()).save, ThesisSave.idle);
+      expect(cubit.draft, 'Pela metade');
+      expect(api.calls, ['loadTheses', 'loadTheses']);
+    });
+
+    test('gravado, descartado, vazio ou igual ao gravado, acaba', () async {
+      start(theses: [_thesis()]);
+      await open();
+      cubit.type('Outra frase.');
+      await cubit.save('Outra frase.');
+      expect(cubit.draft, isNull);
+      cubit
+        ..type('Mais uma.')
+        ..dismiss();
+      expect(cubit.draft, isNull);
+      cubit
+        ..type('Mais uma.')
+        ..type('  ');
+      expect(cubit.draft, isNull);
+      cubit
+        ..type('Mais uma.')
+        ..type('Outra  frase. ');
+      expect(cubit.draft, isNull);
+    });
+
+    test('a falha ao gravar o mantém', () async {
+      start();
+      await open();
+      cubit.type(_text);
+      api.failure = const NetworkFailure();
+      await cubit.save(_text);
+      api.failure = null;
+      await back();
+      expect(cubit.draft, _text);
+    });
+
+    test('gravação que termina com a tela fechada o encerra', () async {
+      start();
+      await open();
+      cubit.type(_text);
+      final saving = cubit.save(_text);
+      await cubit.close();
+      await saving;
+      expect(drafts.of('uid', _ticker), isNull);
+    });
+
+    test('a tese mudou em outro aparelho: avisa antes de gravar', () async {
+      start(theses: [_thesis()]);
+      await open();
+      cubit.type('Da Web.');
+      api.theses[_ticker] = _thesis(text: 'Do celular.', version: 9);
+      final state = await back();
+      expect(state.save, ThesisSave.conflict);
+      expect(state.thesis!.text, 'Do celular.');
+      expect(cubit.draft, 'Da Web.');
+    });
+
+    test('outro titular ou outra entrada não o recebe', () async {
+      start();
+      await open();
+      cubit.type('Da primeira conta.');
+      await back(ownerId: 'outro');
+      expect(cubit.draft, isNull);
+      await back();
+      expect(cubit.draft, isNull);
+      cubit.type('Antes de sair.');
+      generation++;
+      await back();
+      expect(cubit.draft, isNull);
     });
   });
 

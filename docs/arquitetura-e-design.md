@@ -304,14 +304,14 @@ O que é lido da rede, e por quem:
 
 - **Achados.** [`FindingsCubit`](../lib/features/insights/presentation/bloc/findings_cubit.dart), um só para o app, fornecido por `AppFindingsScope` em `lib/app/app.dart`. Lê uma vez por sessão os achados já vistos e as teses. Os achados em si não fazem requisição. O de setor usa a exposição que Risco e metas já leu, e não existe antes disso.
 - **Vacância.** Só com a aba Achados à vista, uma vez por sessão e revisão, até 40 fundos, três por vez.
-- **Carta.** Ao abrir a aba, no máximo um pedido de geração por semana e por titular. Sem nada a dizer, nenhum.
+- **Carta.** Ao abrir a aba, no máximo um pedido de geração por semana e por titular. Sem nada a dizer, nenhum. O pedido espera a primeira leitura das teses, e a falha dela não o impede.
 - **Explicação.** Só quando a pessoa toca em "Explicar". A API guarda o texto por revisão da carteira.
 - **Espelho.** Os preços são os da Travessia, por `LoadJourneyCandles`, com a memória de sessão dela. Depois da Travessia, nenhuma requisição.
 - **E se.** O CDI vem com a carteira. O Ibovespa é lido uma vez, na primeira abertura da aba.
 - **Tese e balanço.** Ao abrir o Raio-X. A API só chama o modelo quando há dado trimestral mais novo. O balanço de um ativo fora da carteira é pedido por botão.
 - **Painel de compra.** Uma leitura da máxima de 52 semanas por ativo escolhido, cancelada na troca. Digitar não faz requisição.
 
-Não há timer nem repetição automática. Sair da tela ou trocar de titular cancela o que está pendente, e a resposta de outra sessão é descartada. A carta, as explicações, as teses e os achados vistos ficam na conta, na API, sem valor em reais. Nada vai para o aparelho. O teto de chamadas por titular e por dia é da API, e o app só o informa.
+Não há timer nem repetição automática. Sair da tela ou trocar de titular cancela o que está pendente, e a resposta de outra sessão é descartada. A carta, as explicações, as teses e os achados vistos ficam na conta, na API, sem valor em reais. Nada vai para o disco do aparelho. O rascunho da tese fica só em memória, em [`ThesisDrafts`](../lib/features/insights/domain/services/thesis_drafts.dart), e acaba na troca de sessão. O teto de chamadas por titular e por dia é da API, e o app só o informa.
 
 Uma falha parcial diz o que faltou: `InsightTabReady.missing` cita o Ibovespa ou os preços de alguns ativos, e não a carteira inteira. Sem a história completa não há achado: a página mostra "Histórico parcial". Ver os [testes](../test/features/insights).
 

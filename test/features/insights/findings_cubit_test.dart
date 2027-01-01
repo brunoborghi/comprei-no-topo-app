@@ -218,6 +218,21 @@ void main() {
       account.failure = _down;
       await show(findingsPortfolio({'AAAA11': 100}));
       expect(shown(), [_weight]);
+      expect(ready().thesesPending, isFalse);
+    });
+
+    test('até a primeira resposta, falta saber das teses', () async {
+      final gate = Completer<void>();
+      account
+        ..hold = gate.future
+        ..theses['AAAA11'] = thesis(ThesisStatus.broken);
+      await show(findingsPortfolio({'AAAA11': 100}));
+      expect(shown(), [_weight]);
+      expect(ready().thesesPending, isTrue);
+      gate.complete();
+      await pumpEventQueue();
+      expect(ready().thesesPending, isFalse);
+      expect(shown(), hasLength(2));
     });
 
     test('uma tese conferida depois entra na visita seguinte', () async {
