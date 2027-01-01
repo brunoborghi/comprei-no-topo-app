@@ -139,11 +139,15 @@ A página resolve os valores na área em que está. O `minWidth` continua valend
 
 O par "Renda passiva" e "Risco" da Visão geral é o caso de teste da regra 5: `minWidth` de 840 px (Fundamentos) e 1072 px (Técnica), hoje em `OverviewBlock.threeWide` e `fourWide`. O cenário "sem espaço lado a lado" da especificação continua passando.
 
+**Montagem ao rolar (`CntArrangeSurface.lazy`).** O quadro monta todos os blocos ao abrir, como a Visão geral já fazia. Uma tela que era uma lista preguiçosa (Proventos) declara `lazy: true`, e fora do modo o quadro só monta as linhas que se veem ao abrir e, ao rolar, mais 250 px, como as listas do Flutter. O bloco montado não é desmontado ao sair da vista: nenhuma tela perde estado. As linhas por montar ocupam a altura média das outras. No modo, todos são montados, porque o arraste precisa das medidas. Uma tela com bloco que carrega dados ou guarda edição ao ser montado só liga o campo se hoje já o monta ao rolar.
+
 ### D5 Coluna lateral (P4)
 
 A região `side` existe só onde `CntPageScaffold` recebe `aside` hoje, a partir de 1200 px e com texto até 130%. Mantém a largura atual. Os blocos dela são empilhados. Abaixo de 1200 px entram no fluxo no ponto em que entram hoje.
 
 No modo, a pessoa arrasta um bloco `sideable` para dentro ou para fora da coluna, ou usa "Mover para a coluna lateral" e "Mover para a área principal" no menu. Se a coluna ficar vazia, a área principal ocupa a largura toda.
+
+O inverso também vale (decisão do titular, 01/01/2027): sem bloco visível na área principal, os da coluna ocupam a largura toda, um por linha. A região gravada não muda: quando um bloco principal volta, a coluna volta. No modo, um bloco da coluna erguido abre as duas áreas de novo.
 
 ### D6 Onde fica guardado
 
