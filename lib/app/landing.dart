@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/app/landing/miniatures.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_layout.dart';
 import 'package:comprei_no_topo_app/shared/showcase/showcase_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,19 +25,25 @@ final class AppLandingShowcase implements LandingShowcase {
     LandingFeature feature, {
     required bool large,
   }) {
+    // No palco a miniatura cabe inteira no painel: o desenho fica com a altura
+    // que sobra da moldura e dos textos dela.
+    final room = large
+        ? null
+        : LandingLayout.of(context).miniatureRoom -
+              _Frame.chrome * MediaQuery.textScalerOf(context).scale(1);
     final section = switch (feature) {
       LandingFeature.visaoGeral => OverviewMiniature(large: large),
       LandingFeature.bussola => CompassMiniature(large: large),
-      LandingFeature.ativos => AssetsMiniature(large: large),
-      LandingFeature.proventos => DividendsMiniature(large: large),
+      LandingFeature.ativos => AssetsMiniature(room: room),
+      LandingFeature.proventos => DividendsMiniature(room: room),
       LandingFeature.extrato => StatementMiniature(large: large),
-      LandingFeature.risco => RiskMiniature(large: large),
+      LandingFeature.risco => RiskMiniature(room: room),
       LandingFeature.pendencias => const IssuesMiniature(),
-      LandingFeature.mercado => MarketMiniature(large: large),
+      LandingFeature.mercado => MarketMiniature(room: room),
       LandingFeature.panorama => const NewsMiniature(),
       LandingFeature.explorar => const ExploreMiniature(),
       LandingFeature.fire => FireMiniature(large: large),
-      LandingFeature.travessia => const JourneyMiniature(),
+      LandingFeature.travessia => JourneyMiniature(room: room),
       LandingFeature.importar => const ImportMiniature(),
       // Sem seção que se mostre sozinha: o painel fica só com o texto. No
       // Imposto de Renda e em Privacidade as seções são partes internas da
@@ -67,17 +74,12 @@ class _Frame extends StatelessWidget {
 
   static const _badge = 'Carteira de exemplo';
 
+  /// O que a moldura do palco ocupa na altura: as folgas e o selo.
+  static const chrome = 62.0;
+
   final String label;
   final bool large, inert;
   final Widget child;
-
-  /// A entrada fica acima do roteador, sem `Overlay`, e a ajuda dos gráficos
-  /// precisa de um. No painel de detalhe já há o da camada.
-  Widget _overlay(BuildContext context) {
-    return Overlay.maybeOf(context) == null
-        ? Overlay.wrap(clipBehavior: Clip.none, child: child)
-        : child;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +117,7 @@ class _Frame extends StatelessWidget {
                           size: Size(box.maxWidth, media.size.height),
                           padding: EdgeInsets.zero,
                         ),
-                        child: ShowcaseScope(child: _overlay(context)),
+                        child: ShowcaseScope(child: child),
                       );
                     },
                   ),

@@ -849,8 +849,7 @@ A ilustração completa e animada das boas-vindas. A entrada conta a mesma hist�
 
 | | |
 |---|---|
-| Momentos | A história tem cinco momentos, em `CntPinStory.moments`: Euforia, Topo, Arrependimento, Paciência e Novo topo. Com `moments`, as réguas ficam onde um termina e o outro começa, o momento sob o cursor acende e o cursor diz a frase dele. Quem chama dá nome a eles sob a ilustração |
-| Cursor | `scrub` é a posição do cursor, de 0 a 1 da série. Com ele, quem chama move ou acompanha o cursor |
+| Momentos | A história tem cinco momentos, em `CntPinStory.moments`: Euforia, Topo, Arrependimento, Paciência e Novo topo. O cursor diz o nome do momento sob ele |
 | Fim | A área sob a linha se apaga antes do último ponto: depois dele não há linha |
 | Regras | Sem eixo, sem código, sem número. Não representa a posição de ninguém. Uma revelação só, sem laço; pronta no primeiro quadro com movimento reduzido |
 

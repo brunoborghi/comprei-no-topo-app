@@ -142,7 +142,7 @@ void main() {
       (tester) async {
         final app = await showArranged(tester, const _Page());
         await tapShown(tester, filter('Marcos'));
-        expect(find.text('Topo superado em 14 meses'), findsNothing);
+        expect(find.text('Topo superado em 48 dias'), findsNothing);
         final chart = tester.state(find.byType(CntJourneyChart));
         await tapShown(tester, button(JourneyTab.income));
         await startArranging(tester, app);
@@ -150,7 +150,7 @@ void main() {
         await tapShown(tester, find.text('Concluir'));
         await tapShown(tester, button(JourneyTab.line));
         expect(tester.state(find.byType(CntJourneyChart)), same(chart));
-        expect(find.text('Topo superado em 14 meses'), findsNothing);
+        expect(find.text('Topo superado em 48 dias'), findsNothing);
         expect(app.layouts.state.document.forms[CntLayoutForm.large]!.keys, [
           'travessia.renda',
         ]);
@@ -305,18 +305,18 @@ void main() {
     testWidgets('sem o gráfico, a lista volta inteira', (tester) async {
       final app = await showArranged(tester, const _Page());
       await tapShown(tester, filter('Marcos'));
-      expect(find.text('Topo superado em 14 meses'), findsNothing);
+      expect(find.text('Topo superado em 48 dias'), findsNothing);
       await startArranging(tester, app);
       await chooseOption(tester, 'Patrimônio e marcos', 'Ocultar');
       await tapShown(tester, find.text('Concluir'));
       expect(find.byType(CntJourneyChart), findsNothing);
-      expect(find.text('Topo superado em 14 meses'), findsOneWidget);
+      expect(find.text('Topo superado em 48 dias'), findsOneWidget);
       // Mostrado por um caminho, o filtro e a lista concordam de novo.
       app.hub.want('travessia.linha', JourneyBlock.chart);
       await tester.pumpAndSettle();
       expect(find.byType(CntJourneyChart), findsOneWidget);
       await tapShown(tester, filter('Topos'));
-      expect(find.text('Topo superado em 14 meses'), findsWidgets);
+      expect(find.text('Topo superado em 48 dias'), findsWidgets);
       await tapShown(tester, find.text('Mostrar sempre'));
       expect(
         app.layouts.state.document.forms.keys,

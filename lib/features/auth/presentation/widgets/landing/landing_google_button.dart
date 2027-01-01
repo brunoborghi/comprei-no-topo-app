@@ -21,6 +21,7 @@ class LandingGoogleButton extends StatelessWidget {
     required this.busy,
     required this.onPressed,
     this.expand = false,
+    this.focusNode,
   }) : compact = false;
 
   const LandingGoogleButton.compact({
@@ -28,10 +29,12 @@ class LandingGoogleButton extends StatelessWidget {
     required this.busy,
     required this.onPressed,
   }) : compact = true,
-       expand = false;
+       expand = false,
+       focusNode = null;
 
   final bool busy, compact, expand;
   final VoidCallback onPressed;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) => CntButton.secondary(
@@ -40,6 +43,7 @@ class LandingGoogleButton extends StatelessWidget {
     size: compact ? CntControlSize.md : CntControlSize.lg,
     expand: expand,
     loading: busy,
+    focusNode: focusNode,
     // A marca do Google mantém as cores dela nos dois temas.
     leading: SvgPicture.string(
       _googleMarkSvg,

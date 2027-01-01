@@ -43,5 +43,8 @@ void main() {
       final x = CntTrek.position(t);
       expect(CntHikerPose.at(x, walked: x * 3000, still: true).phase, 0);
     }
+    // A pose ainda é a da parada.
+    final camp = CntHikerPose.at(CntPinStory.campX, still: true);
+    expect((camp.sit, CntHikerPose.at(1, still: true).joy), (1, 1));
   });
 }

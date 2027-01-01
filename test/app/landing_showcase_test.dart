@@ -6,6 +6,8 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_layout.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_route.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/fire_answer.dart';
 import 'package:comprei_no_topo_app/shared/showcase/showcase_market.dart';
 import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart';
@@ -70,7 +72,7 @@ void main() {
   });
   tearDown(getIt.reset);
 
-  /// Como no portão do app: acima do roteador, sem `Navigator` nem `Overlay`.
+  /// Como no portão do app: acima do roteador, dentro do navegador da entrada.
   Future<void> show(
     WidgetTester tester,
     LandingFeature feature, {
@@ -78,9 +80,10 @@ void main() {
     required double width,
     bool dark = true,
     double scale = 1,
+    Size size = const Size(1440, 3000),
   }) async {
     tester.view
-      ..physicalSize = const Size(1440, 3000)
+      ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -89,16 +92,20 @@ void main() {
         builder: (context, _) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: width,
-              child: SingleChildScrollView(
-                primary: false,
-                child: const AppLandingShowcase().miniature(
-                  context,
-                  feature,
-                  large: large,
+          child: LandingRoute(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: Builder(
+                    builder: (context) => const AppLandingShowcase().miniature(
+                      context,
+                      feature,
+                      large: large,
+                    )!,
+                  ),
                 ),
               ),
             ),
@@ -180,6 +187,56 @@ void main() {
     });
   }
 
+  for (final stop in LandingStop.values) {
+    final feature = stop.featuresOn(TargetPlatform.android).firstOrNull;
+    if (feature == null) continue;
+    for (final (size, scale) in const [
+      (Size(1440, 900), 1.0),
+      (Size(1440, 900), 1.3),
+      (Size(1920, 1080), 1.0),
+      (Size(1024, 768), 1.0),
+      (Size(768, 1024), 1.0),
+    ]) {
+      testWidgets(
+        'a miniatura de ${stop.copy.name} cabe inteira no palco de $size, '
+        'texto $scale',
+        (tester) async {
+          late LandingLayout layout;
+          tester.view
+            ..physicalSize = size
+            ..devicePixelRatio = 1;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: CntTheme.dark(),
+              home: Builder(
+                builder: (context) {
+                  layout = LandingLayout.of(context);
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+          await show(
+            tester,
+            feature,
+            large: false,
+            width: layout.aside,
+            size: size,
+            scale: scale,
+          );
+          expect(tester.takeException(), isNull);
+          expect(
+            tester
+                .state<ScrollableState>(find.byType(Scrollable).first)
+                .position
+                .viewportDimension,
+            lessThanOrEqualTo(layout.miniatureRoom),
+          );
+        },
+      );
+    }
+  }
+
   testWidgets('Meus ativos lê as compras da carteira de exemplo', (
     tester,
   ) async {
@@ -214,6 +271,26 @@ void main() {
     );
     expect(find.bySemanticsLabel(RegExp('TOPO3')), findsNothing);
     handle.dispose();
+  });
+
+  test('a entrada não alcança os dados do catálogo, que têm códigos reais', () {
+    const package = 'package:comprei_no_topo_app/';
+    final imports = RegExp('(?:import|export|part) \'$package([^\']+)\'');
+    final reached = <String>{}, next = ['app/landing.dart'];
+    while (next.isNotEmpty) {
+      final file = next.removeLast();
+      if (!reached.add(file)) continue;
+      final source = File('lib/$file').readAsStringSync();
+      next.addAll(imports.allMatches(source).map((match) => match[1]!));
+    }
+    expect(reached, contains('shared/showcase/showcase_portfolio.dart'));
+    expect(
+      reached.where(
+        (file) =>
+            file.startsWith('widgetbook/') || file.contains('insights_fixture'),
+      ),
+      isEmpty,
+    );
   });
 
   test('os ativos da carteira de exemplo são todos inventados', () {

@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_action.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_feature_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_google_button.dart';
@@ -163,6 +164,9 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FocusTraversalGroup(
+    // A mesma regra da página: voltar do índice ao palco não pode rolar o
+    // percurso.
+    policy: FocusTraversalGroup.of(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

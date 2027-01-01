@@ -57,7 +57,7 @@ De cima para baixo, em camadas:
 | Cena | Tela inteira, atrás. A linha ocupa a faixa de `57% + 24 px` da altura, com `28%` de altura | Faixa a partir de `63% + 24 px`, com `22%` |
 | Faixa de paradas | 52 px no rodapé do palco, sete botões | Só o nome da parada ativa e seis marcas |
 
-Janela baixa (menos de 760 px de altura): o título desce um papel (D5) e a miniatura limita a altura ao espaço do painel, com o conteúdo cortado por baixo com esmaecimento. Na onda 1 o corte é reto: o esmaecimento entra com as miniaturas, na onda 3 (tarefa 3.4).
+Janela baixa (menos de 760 px de altura): o título desce um papel (D5) e a miniatura limita a altura ao espaço do painel, com o conteúdo cortado por baixo com esmaecimento. O esmaecimento só aparece quando a miniatura passa do espaço: nas janelas de 1440 × 900, 1024 × 768 e 768 × 1024 ela cabe inteira (D6).
 
 **Celular, medido na onda 1.** O cartão de acesso com o título e o texto da Chegada não cabe em 60% de uma janela de 844 px, e em 640 px nem o título cabe. O botão do Google tem prioridade: abaixo de 510 px de painel sai o texto, e abaixo de 430 px sai também a sobrelinha e o título (com erro no cartão, 90 px antes). No celular baixo, com menos de 760 px, o título desce mais um papel: `hero` na Partida e `display` nas outras paradas.
 
@@ -180,8 +180,11 @@ O alfinete some da mão no mesmo quadro em que aparece fincado.
 
 - **Nada anima sem a pessoa rolar ou mover o ponteiro.** Não há revelação na abertura nem laço. Os painéis não têm transição própria: a opacidade é função do progresso.
 - **Faixa de paradas e "Entrar":** tocar numa parada leva a rolagem até ela com `CntMotion.deliberate`. Com movimento reduzido, salta.
-- **Movimento reduzido:** o caminhante usa a pose parada (fase 0) em qualquer posição, e os painéis trocam sem deslocamento vertical. A cena continua seguindo a rolagem, porque é a pessoa que a move.
-- **Teclado:** `PageDown`, `Espaço` e `↓` avançam uma parada; `PageUp` e `↑` voltam; `Home` e `End` vão às pontas. A ordem do foco é: "Entrar", o painel ativo, a faixa de paradas, o índice. Um atalho "Pular para o acesso", visível só com foco, é o primeiro item.
+- **Movimento reduzido:** o passo para (fase 0), a faixa e as teclas saltam, os painéis trocam sem deslocamento vertical e o ponteiro não move o fundo. A pose ainda muda com a parada: o caminhante senta no vale e no acampamento e comemora na Chegada. São figuras estáticas, e a cena continua seguindo a rolagem, porque é a pessoa que a move.
+- **Teclado:** `PageDown`, `Espaço` e `↓` avançam uma parada; `PageUp`, `Shift + Espaço` e `↑` voltam; `Home` e `End` vão às pontas. A ordem do foco é: "Entrar", o painel ativo, a faixa de paradas, o índice. Um atalho "Pular para o acesso", visível só com foco, é o primeiro item.
+  - Da Chegada em diante, as mesmas teclas rolam o índice, e `End` vai ao fim dele. `PageUp` volta até a Chegada antes de voltar uma parada.
+  - Com um botão em foco, o espaço é do botão. Com `Ctrl`, `Alt` ou `⌘`, a tecla é do navegador.
+  - O foco num item do palco não move a rolagem da página: o palco está preso, e a história voltaria ao começo. Com o texto grande, só o painel rola por dentro até o item.
 - **Leitor de tela:** a cena é uma ilustração com uma descrição só. Cada painel é um contêiner com o título como cabeçalho; só o ativo entra na árvore de semântica. A faixa anuncia "Parada 3 de 7, Topo".
 - **Desempenho do fundo:** as montanhas são calculadas a cada 6 px de largura. Se a rolagem cair de 60 quadros por segundo no Android intermediário, a cadeia do fundo e as estrelas passam a ser pintadas em uma imagem guardada, refeita só quando o céu muda mais de um tom.
 - **Desempenho:** a miniatura só é montada para a parada ativa (opacidade acima de zero), dentro de `RepaintBoundary`. A cena pinta só os pontos da série que estão na janela.
@@ -194,7 +197,7 @@ Fica em `lib/core/copy/cnt_landing.dart`. Os nomes dos recursos não são escrit
 |---|---|---|---|---|
 | Partida | Investir é uma travessia | Todo mundo já comprou no topo. | Resposta, em `lead`: "O que importa é o que você faz depois." Apoio: "São cinco momentos, e o app tem um lugar em cada um. O caminhante é você." Dica: "Role para atravessar" | – |
 | Euforia | 1 · Euforia | Todo mundo está comprando. | Você sobe junto. Antes do próximo passo, dá para olhar o terreno. | Mercado, Panorama de mercado, Explorar ativos |
-| Topo | 2 · Topo | Você comprou aqui. | Acontece. O alfinete fica no gráfico, com data e preço, e a carteira passa a ter memória. | Meus ativos, Extrato, Importação e exportação |
+| Topo | 2 · Topo | Você comprou aqui. | Acontece. O alfinete marca a data no gráfico, e a carteira passa a ter memória. | Meus ativos, Extrato, Importação e exportação |
 | Arrependimento | 3 · Arrependimento | Dá vontade de vender tudo. | O vale é onde se decide pior. Aqui o app troca o susto por leitura. | Risco e metas, Bússola, Pendências |
 | Paciência | 4 · Paciência | Quem ficou seguiu aportando. | Enquanto a linha não volta, a renda chega. E dá para contar. | Proventos, Imposto de Renda, Widget no Android |
 | Novo topo | 5 · Novo topo | O topo antigo ficou para trás. | A Travessia guarda os marcos do caminho: o que você fez, não quanto ganhou. | Travessia, Independência financeira, Visão geral |
@@ -212,6 +215,8 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 - **Dados:** `lib/shared/showcase/` recebe a carteira de exemplo, movida de `lib/widgetbook/catalog_fixtures.dart` e dos `journey_*_fixture.dart`. O catálogo passa a importar de lá: uma fonte só. Os ativos trocam para códigos inventados: `TOPO3` (ação), `CUME11` (FII), `TRVS34` (exterior) e "Tesouro IPCA+ 2035". Sem logotipo: o selo de letras.
 - **Componentes:** seções reais, não a página inteira reduzida. Ponto de partida: os blocos `_OverviewFixture`, `_AssetsFixture`, `_DividendsFixture`, `_RiskFixture`, `_MarketFixture`, `_FireFixture` e `_TaxFixture` de `catalog_fixtures.dart` e as abas da Travessia com os dados de exemplo. Blocs de mentira, como o catálogo já faz. Nenhum repositório real, nenhum `Dio`, nenhum Firestore.
 - **Uma miniatura por parada,** a do primeiro recurso: Mercado (cotação e velas de exemplo, sem WebView), Meus ativos, Risco e metas, Proventos, Travessia (aba Linha). No painel de detalhe, a miniatura é a do recurso aberto, maior. Áreas sem bloco pronto (Bússola, Extrato, Pendências, Panorama, Explorar, Importação, Privacidade, Widget) recebem o delas na onda 2B, ou o painel fica só com texto: nunca com desenho no lugar.
+- **Altura no palco (onda 3):** a miniatura da parada recebe a altura que sobra no painel (`LandingLayout.miniatureRoom`) e dá ao gráfico o que resta dela, entre 72 e 210 px. Saem a leitura, os botões, as notas e a segunda seção; o texto não diminui. A do painel de detalhe continua inteira.
+- **Uma carteira só (onda 3):** a Linha da Travessia saía de um protótipo próprio, de R$ 148.320. Agora ela deriva da carteira de exemplo e fecha em R$ 428.750,42, e os marcos saem das compras e dos proventos dela. Os dados de Topos, Renda, Hábitos e Retrospectiva continuam os do protótipo: só o catálogo e os testes os usam, e a entrada não os mostra.
 - **Selo:** toda miniatura leva o selo "Carteira de exemplo" (`CntBadge`) no canto.
 - **Toque:** no palco, `IgnorePointer`; tocar na miniatura abre o painel do recurso. No painel, o ponteiro passa (os gráficos respondem), e as ações que navegariam recebem `null`.
 - **Tema:** as miniaturas seguem o tema ativo, como o cartão de acesso.
@@ -221,6 +226,7 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 - **Índice:** título "Tudo que o app faz" em `posterSm`; apoio "As mesmas áreas que você encontra no menu depois de entrar. Toque em qualquer uma para ver o que ela resolve." Grupos na ordem de `AppNavGroup`, mais "Em todo o app": Carteira (Visão geral, Bússola, Meus ativos, Proventos, Extrato, Risco e metas, Pendências), Mercado e notícias (Mercado, Panorama de mercado, Explorar ativos), Planejamento (Independência financeira, Travessia, Imposto de Renda), Em todo o app (Importação e exportação, Privacidade e aparência, Widget no Android). Cada item: nome e o `subtitle` do destino.
 - **Rodapé:** "Acesso por convite. Sua carteira é privada, e só você a vê." e o botão "Entrar com Google".
 - **Painel:** `showCntRightDrawer` (folha no celular), com o grupo, o nome, o subtítulo, o parágrafo, três itens e a miniatura grande. Recebe `surface: landing_feature`.
+- **Navegador próprio (onda 3):** o portão fica no `builder` do `MaterialApp.router`, acima do roteador, e ali não há `Navigator` nem `Overlay`. No app, abrir o painel quebraria. `LandingRoute` (`landing/landing_route.dart`) dá à entrada um navegador de uma página só. O "voltar" do Android fecha o painel; sem painel, sai do app.
 
 ## D8 · Acesso
 
@@ -231,7 +237,7 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 
 ## D9 · O que cai de `auth_login_gate.dart`
 
-`_SignInGateScreen`, `_GateLayout`, `_features`, `_PhoneStack`, `_FillOrScroll`, `_Pitch`, `_MomentStrip` e `_FeaturePill` saem. `_Signature`, `_AccessPanel` (vira o cartão da Chegada) e `_ForbiddenGateScreen` ficam; os dois primeiros mudam para `landing/`. `CntPinChart` continua em uso nas boas-vindas, sem mudança; a tela de acesso restrito usa `CntPinArt`. Depois da onda 1, `CntPinChart.moments`, `CntPinChart.scrub` e `CntPinStory.reached` não têm mais quem os use no app: ficam até a 2A decidir se aproveita algum, e saem na onda 3 se não. **Decisão da 2A:** a cena não aproveita nenhum, porque o momento da parada e o cursor não existem nela. `reached` já saiu. `moments` e `scrub` saem na onda 3, com a história "Entrada larga, com os cinco momentos" de `brand_stories.dart`, a imagem de referência dela e as linhas "Momentos" e "Cursor" de `componentes.md`: o arquivo da história é da 2B no trecho paralelo.
+`_SignInGateScreen`, `_GateLayout`, `_features`, `_PhoneStack`, `_FillOrScroll`, `_Pitch`, `_MomentStrip` e `_FeaturePill` saem. `_Signature`, `_AccessPanel` (vira o cartão da Chegada) e `_ForbiddenGateScreen` ficam; os dois primeiros mudam para `landing/`. `CntPinChart` continua em uso nas boas-vindas, sem mudança; a tela de acesso restrito usa `CntPinArt`. Depois da onda 1, `CntPinChart.moments`, `CntPinChart.scrub` e `CntPinStory.reached` não têm mais quem os use no app: ficam até a 2A decidir se aproveita algum, e saem na onda 3 se não. **Decisão da 2A:** a cena não aproveita nenhum, porque o momento da parada e o cursor não existem nela. Os três saíram: `reached` na 2A, `moments` e `scrub` na onda 3, com a história do catálogo e as linhas de `componentes.md` que os mostravam.
 
 **Durante o acesso a página não pode ser remontada.** O portão tirava a tela de dentro de `CntWebRefresh` enquanto o acesso estava ocupado, e isso perderia a posição da rolagem de quem toca em "Entrar" no meio da história. A onda 1 mantém a mesma árvore e, nessa hora, puxar a página não atualiza nada.
 
@@ -244,13 +250,26 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 | `LandingShowcase` | `landing_content.dart`. O palco já pede a miniatura do primeiro recurso e a envolve em `IgnorePointer` e `RepaintBoundary` | 2B |
 | `LandingIndex(showcase:, busy:, onSignIn:)` | `landing/landing_index.dart`, vazio, já no fim da página | 2C |
 | `LandingGoogleButton` e `LandingGraphite` | O botão do rodapé e as cores do tema escuro para o índice | 2C |
-| `LandingPanel(onFeature:)` | Nulo na onda 1: o recurso da parada é só texto. A onda 3 liga o painel de detalhe | 3 |
+| `LandingPanel` | O recurso e a miniatura da parada abrem `showLandingFeature`. O recurso recebe o foco antes, para tê-lo de volta ao fechar | 3 |
+| `LandingPage(onAction:)` | Recebe toda `LandingAction` (`presentation/analytics/landing_action.dart`): parada vista, salto, origem do acesso, "Conhecer o app" e painel aberto. Ninguém o usa ainda: é o único ponto a ligar na 3.5 | 3.5 |
 
 ## Riscos
 
 - **Peso antes do acesso:** as miniaturas trazem componentes de várias áreas para a primeira tela. Medir o tempo até o primeiro quadro na Web antes e depois; se piorar mais de 300 ms, as miniaturas passam a ser montadas depois do primeiro quadro.
 - **Rolagem presa no celular web:** a barra do navegador muda a altura da janela. O palco usa a altura do `MediaQuery`, e o percurso é recalculado sem mover a parada ativa.
 - **Texto grande:** com escala de texto acima de 1,3 o painel pode não caber sobre a cena. Nesse caso o painel rola por dentro e a miniatura sai.
+
+## Conferência dos textos das paradas (onda 3, 01/01/2027)
+
+Cada frase das sete paradas foi comparada com a tabela da onda 2C, abaixo, e com o código.
+
+| Parada | No plano | Agora | Motivo |
+|---|---|---|---|
+| Topo | "O alfinete fica no gráfico, com data e preço" | "O alfinete marca a data no gráfico" | O mesmo corte de Meus ativos. O gráfico marca a data; o preço da compra só aparece ao apontar o alfinete, e o preço médio é uma linha |
+
+As outras ficaram. "O app tem um lugar em cada um": de Euforia a Novo topo, cada parada tem três áreas. "A renda chega, e dá para contar": Proventos soma o recebido por mês, sem prometer que virá. "O que você fez, não quanto ganhou": nenhum marco nasce de rentabilidade (`journey-and-milestones`). "O seu fica guardado depois de entrar": a carteira é da conta.
+
+As miniaturas das paradas também foram comparadas com os cortes, e nenhuma os contraria. Proventos mostra o recebido, sem agenda. Meus ativos mostra os alfinetes nas datas e o custo como linha. Risco e metas mostra a queda já medida.
 
 ## Conferência dos textos das áreas (onda 2C, 01/01/2027)
 

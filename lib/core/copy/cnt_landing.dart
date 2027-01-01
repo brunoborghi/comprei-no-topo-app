@@ -39,8 +39,8 @@ abstract final class CntLanding {
     title: 'Você comprou aqui.',
     lead: null,
     body:
-        'Acontece. O alfinete fica no gráfico, com data e preço, e a carteira '
-        'passa a ter memória.',
+        'Acontece. O alfinete marca a data no gráfico, e a carteira passa a ter '
+        'memória.',
     hint: null,
   );
   static const CntLandingStop arrependimento = (
@@ -88,6 +88,9 @@ abstract final class CntLanding {
   static const enterWithGoogle = 'Entrar com Google';
   static const entering = 'Entrando…';
   static const tour = 'Conhecer o app';
+
+  /// O primeiro item do foco, visível só com ele.
+  static const skip = 'Pular para o acesso';
 
   /// Nome da faixa para o leitor de tela, e de cada parada nela.
   static const strip = 'Momentos da travessia';

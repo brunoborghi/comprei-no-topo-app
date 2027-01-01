@@ -2,38 +2,27 @@ import 'package:comprei_no_topo_app/core/copy/cnt_landing.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_action.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// De onde o painel de detalhe foi aberto.
-enum LandingFeatureOrigin {
-  stop('stop'),
-  guide('index');
-
-  const LandingFeatureOrigin(this.id);
-
-  /// Identificador estável, para a medição.
-  final String id;
-}
-
 /// Abre o detalhe de [feature]: painel lateral, ou folha no celular. É o único
 /// caminho, tanto do índice quanto das paradas. Ao fechar, o foco volta a quem o
-/// tinha.
-///
-/// A medição de produto ainda não existe no app. Quando existir, a camada é
-/// `surface: landing_feature` e o evento sai daqui, com [feature] e [origin]
-/// (tarefa 3.5 de `entrada-travessia`).
+/// tinha: quem abre dá foco ao recurso antes.
 Future<void> showLandingFeature(
   BuildContext context, {
   required LandingFeature feature,
   required LandingFeatureOrigin origin,
   required LandingShowcase showcase,
-}) => showCntRightDrawer<void>(
-  context: context,
-  title: feature.label,
-  subtitle: feature.subtitle,
-  body: LandingFeatureDetail(feature: feature, showcase: showcase),
-);
+}) {
+  LandingFeatureOpened(feature, origin).dispatch(context);
+  return showCntRightDrawer<void>(
+    context: context,
+    title: feature.label,
+    subtitle: feature.subtitle,
+    body: LandingFeatureDetail(feature: feature, showcase: showcase),
+  );
+}
 
 /// O corpo do painel: o grupo, o que a área resolve e, quando há, a miniatura
 /// grande. Segue o tema ativo.

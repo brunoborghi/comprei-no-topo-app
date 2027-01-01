@@ -49,6 +49,16 @@ Widget _stack(List<Widget> children) => Column(
   children: children,
 );
 
+/// A altura do desenho no palco: o que sobra de [room] depois de [chrome], os
+/// textos e as folgas da miniatura. Sem [room], a do próprio gráfico.
+double? _plot(BuildContext context, double? room, double chrome) => room == null
+    ? null
+    : (room - chrome * MediaQuery.textScalerOf(context).scale(1)).clamp(
+        _leastPlot,
+        CntChartTheme.heightCompact,
+      );
+const _leastPlot = 72.0;
+
 /// O ativo de que a miniatura fala: selo de letras, código, nome e um valor.
 class _AssetHeading extends StatelessWidget {
   const _AssetHeading(this.asset, {required this.value, required this.change});
@@ -91,9 +101,10 @@ class _AssetHeading extends StatelessWidget {
 /// Cotação e velas. Sem o gráfico do TradingView: ele é uma WebView e pede dado
 /// da API.
 class MarketMiniature extends StatelessWidget {
-  const MarketMiniature({super.key, required this.large});
+  const MarketMiniature({super.key, this.room});
 
-  final bool large;
+  /// A altura disponível no palco. Nula no painel de detalhe.
+  final double? room;
 
   /// Pregões à vista: um trimestre no palco e seis meses no painel.
   static const _few = 62, _many = 124;
@@ -101,6 +112,7 @@ class MarketMiniature extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = showcaseSnapshot.assets.first;
+    final large = room == null;
     final bars = showcaseCandles.sublist(
       showcaseCandles.length - (large ? _many : _few),
     );
@@ -113,22 +125,21 @@ class MarketMiniature extends StatelessWidget {
         ),
         SampleCandles(
           bars: bars,
-          height: large
-              ? CntChartTheme.heightMedium
-              : CntChartTheme.heightCompact,
+          height: _plot(context, room, 128) ?? CntChartTheme.heightMedium,
           interactive: large,
         ),
         // Trocar de ativo pediria outra série.
-        IgnorePointer(
-          child: ExcludeFocus(
-            child: MarketQuoteStrip(
-              quotes: showcaseQuotes,
-              selectedSymbol: asset.ticker,
-              nowUtc: showcaseNow,
-              onSelectSymbol: (_) {},
+        if (large)
+          IgnorePointer(
+            child: ExcludeFocus(
+              child: MarketQuoteStrip(
+                quotes: showcaseQuotes,
+                selectedSymbol: asset.ticker,
+                nowUtc: showcaseNow,
+                onSelectSymbol: (_) {},
+              ),
             ),
           ),
-        ),
       ]),
     );
   }
@@ -137,9 +148,10 @@ class MarketMiniature extends StatelessWidget {
 /// A posição contra o topo dela, com um alfinete por compra. No painel, também o
 /// que as compras dizem e as classes da carteira.
 class AssetsMiniature extends StatelessWidget {
-  const AssetsMiniature({super.key, required this.large});
+  const AssetsMiniature({super.key, this.room});
 
-  final bool large;
+  /// A altura disponível no palco. Nula no painel de detalhe.
+  final double? room;
 
   static final _groups = const AssetClassSummaryService().groupByClass(
     showcaseSnapshot.assets,
@@ -149,6 +161,7 @@ class AssetsMiniature extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = showcaseSnapshot.assets.first;
+    final large = room == null;
     final purchases = [
       for (final tx in showcasePurchases)
         if (tx.ticker == asset.ticker) tx,
@@ -178,6 +191,7 @@ class AssetsMiniature extends StatelessWidget {
                 points: showcasePositionMonths,
                 transactions: purchases,
                 masked: false,
+                plotHeight: _plot(context, room, 108),
               ),
           ]),
         ),
@@ -203,9 +217,10 @@ class AssetsMiniature extends StatelessWidget {
 
 /// A maior queda. No painel, também quanto cada classe está longe da meta.
 class RiskMiniature extends StatelessWidget {
-  const RiskMiniature({super.key, required this.large});
+  const RiskMiniature({super.key, this.room});
 
-  final bool large;
+  /// A altura disponível no palco. Nula no painel de detalhe.
+  final double? room;
 
   static final _drawdown = RiskDrawdownView.of(
     showcaseSnapshot,
@@ -214,8 +229,8 @@ class RiskMiniature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _stack([
-    RiskDrawdownCard(_drawdown),
-    if (large)
+    RiskDrawdownCard(_drawdown, plotHeight: _plot(context, room, 154)),
+    if (room == null)
       CntSectionCard(
         title: CntTerm.desvioDaMeta.label,
         child: AllocationGaps(
@@ -228,9 +243,10 @@ class RiskMiniature extends StatelessWidget {
 
 /// Os proventos do ano, mês a mês. No painel, também os últimos recebidos.
 class DividendsMiniature extends StatelessWidget {
-  const DividendsMiniature({super.key, required this.large});
+  const DividendsMiniature({super.key, this.room});
 
-  final bool large;
+  /// A altura disponível no palco. Nula no painel de detalhe.
+  final double? room;
 
   static final _months = [
     for (var month = 1; month <= 12; month++)
@@ -261,14 +277,19 @@ class DividendsMiniature extends StatelessWidget {
   Widget build(BuildContext context) => _stack([
     CntSectionCard(
       title: 'Proventos em 2026',
-      child: CntStackedDividendsChart(
-        data: _months,
-        isMasked: false,
-        totalLabel: 'Total de 2026',
-        averageBrl: _total / _months.length,
+      // No palco o desenho vem sem a leitura, e o total sobe para cá.
+      subtitle: room == null ? null : '${CntFormat.brl(_total)} recebidos',
+      child: SizedBox(
+        height: _plot(context, room, 108),
+        child: CntStackedDividendsChart(
+          data: _months,
+          isMasked: false,
+          totalLabel: 'Total de 2026',
+          averageBrl: _total / _months.length,
+        ),
       ),
     ),
-    if (large)
+    if (room == null)
       CntSectionCard(
         title: 'Últimos recebidos',
         child: IgnorePointer(
@@ -285,15 +306,24 @@ class DividendsMiniature extends StatelessWidget {
 }
 
 /// A aba Linha da Travessia. É um sliver, e aqui a rolagem é de quem a mostra.
+/// No palco, só a leitura e o gráfico.
 class JourneyMiniature extends StatelessWidget {
-  const JourneyMiniature({super.key});
+  const JourneyMiniature({super.key, this.room});
+
+  /// A altura disponível no palco. Nula no painel de detalhe.
+  final double? room;
 
   @override
   Widget build(BuildContext context) => CustomScrollView(
     primary: false,
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
-    slivers: [JourneyLineTab(journeyLinePrototype)],
+    slivers: [
+      JourneyLineTab(
+        journeyLinePrototype,
+        plotHeight: _plot(context, room, 116),
+      ),
+    ],
   );
 }
 

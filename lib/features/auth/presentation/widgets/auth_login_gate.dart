@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_page.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_route.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -161,12 +162,19 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
             isBusy: state.isBusy,
           );
         } else {
-          activeView = LandingPage(
+          // A entrada mantém a mesma árvore durante o acesso: remontada, ela
+          // perderia a posição da rolagem. Nessa hora, puxar não atualiza.
+          activeView = LandingRoute(
             key: const ValueKey<String>('auth_sign_in'),
-            isBusy: state.status == AuthStatus.authenticating,
-            errorMessage: state.errorMessage,
-            showcase: widget.showcase,
-            returning: widget.preferences?.returning ?? false,
+            child: CntWebRefresh(
+              onRefresh: state.isBusy ? () async {} : null,
+              child: LandingPage(
+                isBusy: state.status == AuthStatus.authenticating,
+                errorMessage: state.errorMessage,
+                showcase: widget.showcase,
+                returning: widget.preferences?.returning ?? false,
+              ),
+            ),
           );
         }
 
@@ -176,17 +184,12 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
               : CntMotion.of(context).slow,
           switchInCurve: CntMotion.enter,
           switchOutCurve: CntMotion.exit.flipped,
-          // A entrada mantém a mesma árvore durante o acesso: remontada, ela
-          // perderia a posição da rolagem. Nessa hora, puxar não atualiza.
           child:
               (state.isAuthenticated && !state.isForbidden) ||
-                  (state.isBusy && activeView is! LandingPage)
+                  state.isBusy ||
+                  activeView is LandingRoute
               ? activeView
-              : CntWebRefresh(
-                  key: activeView.key,
-                  onRefresh: state.isBusy ? () async {} : null,
-                  child: activeView,
-                ),
+              : CntWebRefresh(key: activeView.key, child: activeView),
         );
         // Sempre a mesma pilha: a tela não é remontada quando as boas-vindas
         // entram e saem.

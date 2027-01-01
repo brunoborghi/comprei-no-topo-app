@@ -81,7 +81,10 @@ void main() {
     testWidgets('A entrada ocupa a janela inteira em ${width.toInt()}', (
       tester,
     ) async {
-      await open(tester, entradaScreens.first.states.first.builder, (
+      final gate = entradaScreens.firstWhere(
+        (screen) => screen.name == 'Entrada e acesso',
+      );
+      await open(tester, gate.states.first.builder, (
         width: width,
         scale: 1,
         dark: true,

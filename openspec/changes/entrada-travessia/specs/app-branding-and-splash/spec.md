@@ -66,8 +66,9 @@ O caminhante MUST ser uma figura a traço, desenhada com as cores do tema. Ele M
 #### Scenario: Movimento reduzido
 - **GIVEN** a preferência de movimento reduzido
 - **WHEN** a pessoa rola a entrada
-- **THEN** o caminhante aparece na pose parada em qualquer posição
+- **THEN** o passo do caminhante não muda, e ele só troca de pose com a parada: senta no vale e no acampamento, e comemora na Chegada
 - **AND** os painéis trocam sem deslocamento
+- **AND** a faixa de paradas e as teclas saltam para a parada, sem animação
 - **AND** o ponteiro não desloca o fundo
 
 ## ADDED Requirements
@@ -98,6 +99,15 @@ A entrada MUST poder ser percorrida só pelo teclado.
 #### Scenario: Avançar e voltar
 - **WHEN** a pessoa usa `PageDown` ou `PageUp`
 - **THEN** a entrada vai à parada seguinte ou à anterior
+
+#### Scenario: Depois da Chegada
+- **GIVEN** a entrada na Chegada ou no índice
+- **WHEN** a pessoa usa `PageDown`
+- **THEN** a página rola pelo índice
+
+#### Scenario: Foco no palco
+- **WHEN** a pessoa percorre os itens do palco com `Tab`
+- **THEN** a parada não muda
 
 #### Scenario: Pular a história
 - **GIVEN** o foco no primeiro item da página

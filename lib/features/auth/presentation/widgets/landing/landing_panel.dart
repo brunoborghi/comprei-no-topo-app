@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_trek.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_action.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_feature_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_layout.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -53,13 +56,12 @@ class LandingPanelSlot extends StatelessWidget {
 
 /// O texto e os recursos de uma parada e, ao lado, a miniatura do primeiro
 /// recurso ou o cartão de acesso.
-class LandingPanel extends StatelessWidget {
+class LandingPanel extends StatefulWidget {
   const LandingPanel({
     super.key,
     required this.stop,
     required this.showcase,
     this.access,
-    this.onFeature,
     this.accessNotice = false,
   });
 
@@ -69,32 +71,74 @@ class LandingPanel extends StatelessWidget {
   /// O cartão de acesso, só na Chegada.
   final Widget? access;
 
-  /// Abre o detalhe de um recurso. Nulo, o recurso é só texto.
-  final ValueChanged<LandingFeature>? onFeature;
-
   /// O cartão traz um aviso e precisa de mais altura.
   final bool accessNotice;
 
+  @override
+  State<LandingPanel> createState() => _LandingPanelState();
+}
+
+class _LandingPanelState extends State<LandingPanel> {
   // No celular, a altura a partir da qual o cartão divide o painel com o título
   // e com o texto. Abaixo dela o botão sairia da vista.
   static const _titleRoom = 430.0, _bodyRoom = 510.0, _noticeRoom = 90.0;
 
+  /// Com o texto maior que isto, a miniatura sai e o texto fica com a largura.
+  static const _miniatureScale = 1.3;
+
+  final _focus = <LandingFeature, FocusNode>{};
+
+  @override
+  void dispose() {
+    for (final node in _focus.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  FocusNode _focusOf(LandingFeature feature) =>
+      _focus[feature] ??= FocusNode(debugLabel: feature.id);
+
+  void _open(LandingFeature feature) {
+    // O toque não dá foco, e a miniatura não tem um. Sem isto, fechar o painel
+    // não teria a quem devolvê-lo.
+    _focusOf(feature).requestFocus();
+    unawaited(
+      showLandingFeature(
+        context,
+        feature: feature,
+        origin: LandingFeatureOrigin.stop,
+        showcase: widget.showcase,
+      ),
+    );
+  }
+
   Widget? _miniature(BuildContext context) {
-    final feature = stop.featuresOn(Theme.of(context).platform).firstOrNull;
+    if (MediaQuery.textScalerOf(context).scale(1) > _miniatureScale) {
+      return null;
+    }
+    final feature = widget.stop
+        .featuresOn(Theme.of(context).platform)
+        .firstOrNull;
     if (feature == null) return null;
-    final miniature = showcase.miniature(context, feature, large: false);
+    final miniature = widget.showcase.miniature(context, feature, large: false);
     if (miniature == null) return null;
-    final open = onFeature;
     // A miniatura não responde: o toque abre o detalhe e a rolagem é da página.
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: open == null ? null : () => open(feature),
-      child: IgnorePointer(child: RepaintBoundary(child: miniature)),
+    // Pelo teclado e pelo leitor de tela, quem abre é o recurso ao lado.
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: () => _open(feature),
+        child: IgnorePointer(child: RepaintBoundary(child: miniature)),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final LandingPanel(:stop, :access, :accessNotice) = widget;
     final layout = LandingLayout.of(context);
     return LayoutBuilder(
       builder: (context, box) {
@@ -117,7 +161,8 @@ class LandingPanel extends StatelessWidget {
                 if (!alone)
                   _Copy(
                     stop: stop,
-                    onFeature: onFeature,
+                    focusOf: _focusOf,
+                    onFeature: _open,
                     showBody: access == null || room >= _bodyRoom,
                   ),
                 ?access,
@@ -129,7 +174,7 @@ class LandingPanel extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.fromLTRB(
             layout.gutter,
-            layout.short ? CntSpace.x2 : CntSpace.x5,
+            layout.panelPadding,
             layout.gutter,
             0,
           ),
@@ -139,22 +184,19 @@ class LandingPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: _Scroll(
-                  child: _Copy(stop: stop, onFeature: onFeature),
+                  child: _Copy(stop: stop, focusOf: _focusOf, onFeature: _open),
                 ),
               ),
               // A Partida não tem miniatura, e o título usa a largura toda.
-              if (stop != LandingStop.partida)
+              // Sem miniatura por causa do texto grande, também.
+              if (access != null || miniature != null)
                 SizedBox(
                   width: layout.aside,
                   child: access != null
-                      ? _Scroll(child: access!)
+                      ? _Scroll(child: access)
                       : miniature == null
                       ? null
-                      : SingleChildScrollView(
-                          primary: false,
-                          physics: const NeverScrollableScrollPhysics(),
-                          child: miniature,
-                        ),
+                      : _Cropped(child: miniature),
                 ),
             ],
           ),
@@ -162,6 +204,44 @@ class LandingPanel extends StatelessWidget {
       },
     );
   }
+}
+
+/// Numa janela baixa demais, a miniatura é cortada por baixo com esmaecimento.
+/// Quando cabe, aparece inteira.
+class _Cropped extends StatefulWidget {
+  const _Cropped({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Cropped> createState() => _CroppedState();
+}
+
+class _CroppedState extends State<_Cropped> {
+  var _cut = false;
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (box) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [1 - (CntSpace.x16 / box.height).clamp(0.0, 1.0), 1],
+      colors: [Colors.black, _cut ? Colors.transparent : Colors.black],
+    ).createShader(box),
+    child: NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notice) {
+        final cut = notice.metrics.maxScrollExtent > 0;
+        if (cut != _cut) setState(() => _cut = cut);
+        return true;
+      },
+      child: SingleChildScrollView(
+        primary: false,
+        physics: const NeverScrollableScrollPhysics(),
+        child: widget.child,
+      ),
+    ),
+  );
 }
 
 /// Com texto grande ou janela baixa, o painel rola por dentro. Quando cabe, o
@@ -178,10 +258,16 @@ class _Scroll extends StatelessWidget {
 }
 
 class _Copy extends StatelessWidget {
-  const _Copy({required this.stop, this.onFeature, this.showBody = true});
+  const _Copy({
+    required this.stop,
+    required this.onFeature,
+    required this.focusOf,
+    this.showBody = true,
+  });
 
   final LandingStop stop;
-  final ValueChanged<LandingFeature>? onFeature;
+  final ValueChanged<LandingFeature> onFeature;
+  final FocusNode Function(LandingFeature) focusOf;
   final bool showBody;
 
   /// Largura máxima do título, em corpos da fonte.
@@ -244,7 +330,8 @@ class _Copy extends StatelessWidget {
               for (final feature in features)
                 _FeatureChip(
                   feature: feature,
-                  onTap: onFeature == null ? null : () => onFeature!(feature),
+                  focusNode: focusOf(feature),
+                  onTap: () => onFeature(feature),
                 ),
             ],
           ),
@@ -314,12 +401,17 @@ class _BalancedText extends StatelessWidget {
   );
 }
 
-/// O nome de um recurso. Com [onTap], abre o detalhe dele.
+/// O nome de um recurso. Abre o detalhe dele.
 class _FeatureChip extends StatelessWidget {
-  const _FeatureChip({required this.feature, this.onTap});
+  const _FeatureChip({
+    required this.feature,
+    required this.focusNode,
+    required this.onTap,
+  });
 
   final LandingFeature feature;
-  final VoidCallback? onTap;
+  final FocusNode focusNode;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -327,6 +419,7 @@ class _FeatureChip extends StatelessWidget {
     return LandingGraphite(
       child: CntPressable(
         onTap: onTap,
+        focusNode: focusNode,
         borderRadius: CntRadius.pills,
         child: DecoratedBox(
           decoration: BoxDecoration(

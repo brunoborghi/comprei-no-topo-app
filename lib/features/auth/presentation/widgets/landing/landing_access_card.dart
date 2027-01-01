@@ -16,6 +16,7 @@ class LandingAccessCard extends StatelessWidget {
     required this.onSignIn,
     required this.onTour,
     this.errorMessage,
+    this.signInFocus,
   });
 
   final String greeting;
@@ -25,6 +26,9 @@ class LandingAccessCard extends StatelessWidget {
   /// Leva à Partida.
   final VoidCallback onTour;
   final String? errorMessage;
+
+  /// O foco do botão do Google, para quem pula a história.
+  final FocusNode? signInFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +59,12 @@ class LandingAccessCard extends StatelessWidget {
             CntNotice(type: CntNoticeType.error, message: message),
           ],
           SizedBox(height: tight ? CntSpace.x4 : CntSpace.x6),
-          LandingGoogleButton(busy: busy, expand: true, onPressed: onSignIn),
+          LandingGoogleButton(
+            busy: busy,
+            expand: true,
+            focusNode: signInFocus,
+            onPressed: onSignIn,
+          ),
           const SizedBox(height: CntSpace.x1),
           CntButton.ghost(
             label: CntLanding.tour,

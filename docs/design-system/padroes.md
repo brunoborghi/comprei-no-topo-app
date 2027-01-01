@@ -176,6 +176,14 @@ A Travessia também tem cor própria: fundo violeta na página e no cabeçalho, 
 
 Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
 
+**A entrada é guiada pela rolagem.** É o único lugar em que o movimento segue a rolagem da pessoa, por decisão de `entrada-travessia`. Nenhuma outra tela prende o conteúdo nem conta uma história ao rolar.
+
+- Cada quadro é função da posição da rolagem e do ponteiro. Com os dois parados, nada se move e nenhum quadro é pedido: não há laço, revelação na abertura nem tempo próprio.
+- Os painéis não têm transição. A opacidade e o deslocamento saem da mesma posição, e voltar a rolagem volta a cena.
+- A faixa de paradas e as teclas levam a rolagem até a parada em `deliberate`, `standard`. Com movimento reduzido, saltam.
+- Com movimento reduzido, o passo para, o painel troca sem deslocamento e o ponteiro não move o fundo. O caminhante ainda muda de pose com a parada: senta no vale e no acampamento, e comemora na Chegada. A cena segue a rolagem, porque é a pessoa que a move.
+- O acesso não espera a história: "Entrar" fica no cabeçalho em toda a rolagem.
+
 ### 5.2 Coreografia
 
 | Situação | Movimento | Duração e curva |

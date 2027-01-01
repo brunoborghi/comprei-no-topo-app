@@ -85,29 +85,18 @@ abstract final class CntPinStory {
     )!;
   }
 
-  /// Os cinco momentos da história: onde cada um começa na série, o nome e a
-  /// frase do cursor. O topo não tem frase: o alfinete já fala por ele.
-  static const moments = <({double from, String name, String? line})>[
-    (from: 0, name: 'Euforia', line: 'Todo mundo está comprando'),
-    (from: .26, name: 'Topo', line: null),
-    (from: .40, name: 'Arrependimento', line: 'Dá vontade de vender tudo'),
-    (from: .62, name: 'Paciência', line: 'Quem ficou seguiu aportando'),
-    (from: .86, name: 'Novo topo', line: 'O topo antigo ficou para trás'),
+  /// Os cinco momentos da história: onde cada um começa na série, e o nome.
+  static const moments = <({double from, String name})>[
+    (from: 0, name: 'Euforia'),
+    (from: .26, name: 'Topo'),
+    (from: .40, name: 'Arrependimento'),
+    (from: .62, name: 'Paciência'),
+    (from: .86, name: 'Novo topo'),
   ];
 
-  /// O momento em [x] da série.
-  static int momentAt(double x) {
-    for (var i = moments.length - 1; i > 0; i--) {
-      if (x >= moments[i].from) return i;
-    }
-    return 0;
-  }
-
-  /// Onde o momento [index] termina na série.
-  static double momentEnd(int index) =>
-      index + 1 < moments.length ? moments[index + 1].from : 1;
-
-  static String moment(double x) => moments[momentAt(x)].name;
+  /// O nome do momento em [x] da série.
+  static String moment(double x) =>
+      moments.lastWhere((moment) => x >= moment.from).name;
 
   /// Onde a linha volta a passar pelo topo antigo: o fim do vale.
   static final double recross = () {

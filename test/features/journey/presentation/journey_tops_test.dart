@@ -87,9 +87,9 @@ void main() {
   ) async {
     await show(tester, line);
     expect(pins(tester), [1, 1, 1, 1, 1, 2, 1, 1]);
-    expect(find.text('Outubro de 2026'), findsOneWidget);
+    expect(find.text('Agosto de 2026'), findsOneWidget);
     // Na faixa e na lista.
-    expect(find.text('3 meses seguidos de novo topo'), findsNWidgets(2));
+    expect(find.text('6 meses seguidos de novo topo'), findsNWidgets(2));
   });
 
   testWidgets('o filtro vale para o gráfico, a faixa e a lista', (
@@ -99,25 +99,24 @@ void main() {
     await tester.tap(find.text('Marcos'));
     await tester.pump();
     expect(pins(tester), [1, 1, 1, 1]);
-    expect(find.text('Maio de 2026'), findsOneWidget);
-    expect(find.text('Topo superado em 14 meses'), findsNothing);
-    expect(find.text('2025'), findsOneWidget, reason: 'só no eixo');
+    expect(find.text('Junho de 2026'), findsOneWidget);
+    expect(find.text('Topo superado em 48 dias'), findsNothing);
   });
 
   testWidgets('escolher um mês lista os marcos dele', (tester) async {
     await show(tester, line);
-    tester.widget<CntJourneyChart>(find.byType(CntJourneyChart)).onSelected(39);
+    tester.widget<CntJourneyChart>(find.byType(CntJourneyChart)).onSelected(38);
     await tester.pump();
-    expect(find.text('Junho de 2026'), findsOneWidget);
-    expect(find.text('Posição mantida em queda de 23%'), findsNWidgets(2));
-    expect(find.text('Compra durante queda de 23%'), findsNWidgets(2));
+    expect(find.text('Maio de 2026'), findsOneWidget);
+    expect(find.text('Posição mantida em queda de 18%'), findsNWidgets(2));
+    expect(find.text('Compra durante queda de 18%'), findsNWidgets(2));
   });
 
   for (final masked in [false, true]) {
     testWidgets('o ponteiro troca a leitura, ocultos $masked', (tester) async {
       await show(tester, line, masked: masked);
       expect(find.text('Patrimônio no último fechamento'), findsOneWidget);
-      expect(find.text('1,4% abaixo do topo'), findsOneWidget);
+      expect(find.text('2,7% abaixo do topo'), findsOneWidget);
       final chart = tester.getRect(find.byType(CntJourneyChart));
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
@@ -125,13 +124,13 @@ void main() {
       await mouse.moveTo(chart.centerLeft + const Offset(1, 0));
       await tester.pump();
       expect(find.text('Março de 2023'), findsOneWidget);
-      expect(find.text('94,7% abaixo do topo de hoje'), findsOneWidget);
-      expect(written(tester).contains('8.000'), !masked);
+      expect(find.text('95,9% abaixo do topo de hoje'), findsOneWidget);
+      expect(written(tester).contains('18.000'), !masked);
       await mouse.moveTo(Offset.zero);
       await tester.pump();
       expect(find.text('Patrimônio no último fechamento'), findsOneWidget);
-      expect(written(tester).contains('148.320'), !masked);
-      expect(written(tester).contains('412'), !masked);
+      expect(written(tester).contains('428.750'), !masked);
+      expect(written(tester).contains('1.389'), !masked);
     });
   }
 

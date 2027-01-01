@@ -29,6 +29,12 @@ final class LandingLayout {
   double get panelsTop => safe.top + header;
   double get panelsBottom => window.height * (phone ? .60 : .54);
 
+  /// Acima do texto e da miniatura, dentro do painel.
+  double get panelPadding => short ? CntSpace.x2 : CntSpace.x5;
+
+  /// A altura que sobra para a miniatura.
+  double get miniatureRoom => panelsBottom - panelsTop - panelPadding;
+
   double get gutter => phone
       ? CntSpace.x5
       : desktop
