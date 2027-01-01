@@ -280,6 +280,13 @@ As faixas de KPIs (Visão geral, Proventos, Risco e as demais que usarem o compo
 - A folha "Mais" também ganha "Organizar esta tela", que abre o modo de D8 na tela em exibição: no celular o cabeçalho não tem o botão. Só aparece em tela com superfície declarada.
 - `lib/core/navigation/app_destination.dart` continua sendo a ordem padrão e a dos ramos do roteador. O arranjo muda só a ordem de exibição; os índices do `StatefulShellRoute` não mudam.
 
+Como ficou na trilha 1G:
+
+- `lib/core/navigation/nav_arrangement.dart` resolve `layout.nav` para a barra lateral, o trilho, a barra inferior e "Mais". `CW/cnt_nav_arrange.dart` é o painel "Organizar menu" (folha no celular), com o `ArrangeCubit` da Onda 0 no rascunho.
+- `order` guarda só os grupos que diferem do padrão. Sem isso, mexer em Planejamento mudaria a ordem de Carteira em "Mais", onde hoje Pendências vem antes de Risco e, na barra lateral, depois. Num grupo organizado, as duas seguem a ordem da pessoa.
+- Na barra inferior, um destino desconhecido, repetido ou desligado na plataforma dá lugar ao primeiro do padrão que estiver fora dela. Trocar uma tela é pelo menu dela, em "Trocar por".
+- As entradas aparecem só com a organização da conta ligada (`LayoutCubit`), como as da Onda 0. O ponto de aviso de Explorar e da Bússola acompanha o destino que vai para a barra inferior.
+
 ## Donos dos arquivos
 
 ### Pronto para todas (Onda 0)
