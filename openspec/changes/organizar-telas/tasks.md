@@ -73,7 +73,7 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 ### 1G · Navegação
 
 - [ ] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
-- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu".
+- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
 - [ ] 1G.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Fecho (sozinha, depois das sete trilhas)
@@ -84,4 +84,5 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 - [ ] 2.4 Documentos listados em `design.md`, Onda 2, item 4.
 - [ ] 2.5 Limpeza: parâmetros e funções sem uso.
 - [ ] 2.6 Roteiro manual completo: troca de titular, reabertura sem rede, dois aparelhos (celular e desktop) com arranjos diferentes, teclado e leitor de tela.
-- [ ] 2.7 `openspec validate organizar-telas --strict`, aceite comum e arquivamento.
+- [ ] 2.7 Testes e código: saída no roteador que pergunta antes de sair, com rascunho, no voltar do navegador e nos links da página (`design.md`, Onda 2, item 7).
+- [ ] 2.8 `openspec validate organizar-telas --strict`, aceite comum e arquivamento.

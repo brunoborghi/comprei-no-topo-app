@@ -57,7 +57,7 @@ Em 01/01/2027, a Visão geral foi desenhada no commit de base (`18bedb08`) e nes
 - `overview_lens_test.dart` e `cume_visao_geral_test.dart` passam sem nenhuma alteração.
 - Nenhuma imagem de referência existente foi gerada de novo. No Windows, 92 delas falham também no commit de base, porque são desenhadas pela CI, no Linux. As 92 imagens produzidas pelos dois códigos são idênticas byte a byte.
 
-A comparação cobre o conteúdo da página. O cabeçalho ganhou o botão "Organizar", que é a exceção prevista.
+A comparação cobre o conteúdo da página. A partir de 768 px, o cabeçalho ganhou o botão "Organizar", que é a exceção prevista. Abaixo disso não há botão: em 320, 390 e 767 px, com texto a 100%, 150% e 200%, cada texto e ícone do cabeçalho fica no mesmo lugar com e sem o modo disponível.
 
 ## Roteiro de teclado (D11)
 

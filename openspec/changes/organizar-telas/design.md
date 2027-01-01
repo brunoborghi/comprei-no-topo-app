@@ -19,7 +19,7 @@ Do titular, em 01/01/2027:
 | T5 | Entrada por modo Organizar explícito |
 | T6 | Larguras: terço, meia, dois terços e inteira |
 | T7 | Fixos: avisos, frase de abertura e valor principal. IR e Pendências mantêm a sequência. Administração fica fora |
-| T8 | O botão "Organizar" é discreto, só ícone, e não compete com o título da página (depois do protótipo) |
+| T8 | O botão "Organizar" é discreto, só ícone, e não compete com o título da página (depois do protótipo). Abaixo de 768 px ele não aparece (depois da Onda 0) |
 
 Do plano, confirmadas pelo titular em 01/01/2027, uma a uma, em questionário:
 
@@ -36,7 +36,7 @@ Do plano, confirmadas pelo titular em 01/01/2027, uma a uma, em questionário:
 
 ## Regras gerais
 
-1. **Padrão idêntico.** Sem arranjo gravado, cada tela renderiza como hoje. As imagens de referência existentes não são regeneradas. Uma tela que precise regenerar está errada. Exceção única: o ícone "Organizar" na linha do título, se a imagem incluir o cabeçalho.
+1. **Padrão idêntico.** Sem arranjo gravado, cada tela renderiza como hoje. As imagens de referência existentes não são regeneradas. Uma tela que precise regenerar está errada. Exceção única, a partir de 768 px: o ícone "Organizar" na linha do título, se a imagem incluir o cabeçalho.
 2. **Identificador estável.** Todo bloco, aba, indicador e coluna tem um `id` em kebab-case, de até 32 caracteres, que nunca muda nem é reaproveitado. É ele que vai para a conta.
 3. **Bloco não é remontado ao mover.** Cada bloco tem `GlobalKey` e `RepaintBoundary`. O WebView ou iframe do TradingView nunca é recriado (lei P5).
 4. **Nada de regra de negócio em `build()`.** Resolver e empacotar o arranjo são funções puras em `CP/`.
@@ -172,14 +172,15 @@ As telas leem o arranjo com `BlocSelector` na chave delas. Trocar de visão troc
 
 | Entrada | Onde |
 |---|---|
-| Botão "Organizar": só o ícone (`LucideIcons.layoutDashboard`, conferir o nome no pacote), sem rótulo e sem moldura, na cor de texto de apoio | na linha do título da página, depois dele e dos controles da tela, em toda tela com superfície declarada |
+| Botão "Organizar": só o ícone (`LucideIcons.layoutDashboard`, conferir o nome no pacote), sem rótulo e sem moldura, na cor de texto de apoio | na linha do título da página, depois dele e dos controles da tela, em toda tela com superfície declarada, a partir de 768 px |
 | Comando "Organizar esta tela" | `lib/app/cnt_command_bar.dart` |
 | Toque longo de 400 ms no título de um bloco | só em aparelho de toque; entra no modo já com o bloco erguido |
 
 O botão é discreto por decisão do titular em 01/01/2027, depois do protótipo: ele não compete com o título da página. Regras:
 
 - `CntIconButton`, alvo de 44×44, sem rótulo visível, sem borda e sem preenchimento em repouso; realce só ao passar o mouse e no foco.
-- Nunca quebra para uma linha própria abaixo do título. No celular, se faltar espaço, quem desce é o seletor de visão.
+- Abaixo de 768 px não há botão, por decisão do titular em 01/01/2027: o título fica em uma linha, como antes. Ali se entra segurando o título de um bloco ou pela busca.
+- Nunca quebra para uma linha própria abaixo do título.
 - Nome acessível e dica ao passar o mouse: "Organizar esta tela".
 - Some enquanto o modo está aberto; a barra do modo assume.
 - Quem não percebe o ícone tem outros três caminhos: a barra de comandos, o toque longo e a dica única da Onda 2.
@@ -263,6 +264,7 @@ As faixas de KPIs (Visão geral, Proventos, Risco e as demais que usarem o compo
 - `order`: ordem dos destinos **dentro de cada grupo** (Carteira, Mercado e notícias, Planejamento). Vale na barra lateral, no trilho e na folha "Mais". Grupos não mudam de ordem e destino não muda de grupo. Administração fica por último.
 - `bar`: as quatro telas da barra inferior do celular. A primeira é sempre Visão geral ("Início"). As outras três são escolhidas entre os demais destinos. Padrão: Ativos, Proventos, Mercado.
 - Entrada: "Organizar menu" no rodapé da barra lateral e no topo da folha "Mais". Mesmas alças, menu e teclado dos blocos.
+- A folha "Mais" também ganha "Organizar esta tela", que abre o modo de D8 na tela em exibição: no celular o cabeçalho não tem o botão. Só aparece em tela com superfície declarada.
 - `lib/core/navigation/app_destination.dart` continua sendo a ordem padrão e a dos ramos do roteador. O arranjo muda só a ordem de exibição; os índices do `StatefulShellRoute` não mudam.
 
 ## Donos dos arquivos
@@ -354,10 +356,10 @@ Peças que as trilhas usam e que as seções acima não previam:
 - Com uma coluna só, "Mover para cima", "para baixo" e "para o início" ignoram a região: ali os blocos da lateral seguem a mesma ordem dos outros.
 - Onde o sistema não aceita anúncio (Android 16), o bloco movido vira região viva.
 
-### Perguntas abertas da Onda 0
+### Decisões do titular depois da Onda 0 (01/01/2027)
 
-1. **Voltar do navegador com rascunho.** O voltar do Android, `Esc`, a barra lateral, a barra inferior e a busca perguntam antes de sair. O voltar do navegador e os links dentro da página trocam de tela sem perguntar: o rascunho não se perde, e a tela volta no modo. Perguntar ali exige uma saída no roteador, fora dos arquivos desta onda. Mantém assim ou entra na Onda 2?
-2. **Título no celular.** Com o botão "Organizar", "Visão geral" ocupa duas linhas entre 360 e 390 px, nos mesmos 56 px de altura. O cenário "Título no celular" pede uma linha só para "Panorama". Aceita duas linhas, ou o botão vai para outro lugar no celular?
+1. **Voltar do navegador e links da página com rascunho: perguntar, na Onda 2.** O voltar do Android, `Esc`, a barra lateral, a barra inferior e a busca já perguntam antes de sair. Até lá, o voltar do navegador e os links dentro da página trocam de tela sem perguntar: o rascunho não se perde, e a tela volta no modo.
+2. **Título no celular: tirar o ícone.** Com o sino de avisos, o botão levava "Visão geral" a duas linhas entre 360 e 390 px. Abaixo de 768 px ele deixa de existir (T8, D8), e a folha "Mais" ganha a entrada na trilha 1G (D16).
 
 ## Onda 1 · Sete trilhas em paralelo (depois da Onda 0)
 
@@ -379,16 +381,17 @@ Roteiro comum de cada trilha:
 | 1D · Mercado | Mercado (`mercado`), Panorama (`noticias.abas` e uma superfície por aba) | Mercado tem ordem diferente no celular e no desktop hoje: vira o padrão de `phone` e de `large`. O gráfico de velas é `full`, não é recriado e, por `MarketFillColumn`, ocupa a altura que sobra só enquanto for o último bloco visível da primeira dobra; senão usa a altura fixa de hoje do celular. Override M-04 vira o padrão, não uma trava |
 | 1E · Explorar | Explorar (`explorar.abas` e uma superfície por aba), Independência (`fire`), Imposto de Renda (`ir`) | Independência usa andaime próprio (`_FireFrame`, exceção M-08): embrulhar com o mesmo `CntArrangeBoard`. No IR os passos 1 a 3 são sequência (T7); movem-se só período, caminhos e recursos |
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
-| 1G · Navegação | D16 | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
+| 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
-2. **Primeira vez:** uma dica única no botão "Organizar", na primeira tela aberta depois da atualização, pelo mecanismo `CntMoment`. Sem modal.
+2. **Primeira vez:** uma dica única no botão "Organizar", na primeira tela aberta depois da atualização, pelo mecanismo `CntMoment`. Sem modal. No celular não há botão: definir ali onde a dica aparece.
 3. **Medição:** perfil de quadros do arraste na Visão geral, no Mercado e no Raio-X, em Chrome, Android e iOS. Registrar em `validacao.md`.
 4. **Documentos:** `AGENTS.md` (Visões: "a visão não esconde dado; a pessoa pode"), `.agents/rules/03` e `07`, `docs/design-system/padroes.md` (1.1: larguras escolhidas; 5: linha do arraste; 6: alternativa ao arraste), `docs/design-system/componentes.md`, `openspec/flutter-overrides.md` (ordens registradas passam a ser "padrão").
 5. **Limpeza:** remover `body`/`aside` de `CntPageScaffold` se nenhuma tela usar; remover `rows`, `isChart`, `isStrip` se sobrarem.
 6. `openspec validate organizar-telas --strict` e arquivamento.
+7. **Saída no roteador:** com rascunho alterado, o voltar do navegador e os links dentro da página perguntam antes de sair, com a mesma confirmação de D8.
 
 ## Retorno
 
