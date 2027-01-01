@@ -4,11 +4,11 @@ Lista de [design.md](design.md), seção 14.
 
 ## Parada 1, fim da onda 1
 
-**Aprovação do titular:** pendente. As ondas 2 a 9 só começam com a aprovação registrada aqui, e o PR desta onda só entra na `main` depois dela.
+**Aprovação do titular:** dada em 01/01/2027. As ondas 2 a 9 podem começar depois que o PR desta onda entrar na `main`.
 
 | Data | Decisão | Desvios apontados |
 | :--- | :--- | :--- |
-| | | |
+| 01/01/2027 | Visual aprovado | Nenhum |
 
 Conferência feita em 01/01/2027 por quem executou a onda. Para percorrer o catálogo, rode `flutter run -d chrome -t widgetbook/main.dart` e abra **Telas**. As histórias são as oito da tabela de capturas. Largura, tema e valores ocultos se trocam em **Addons**.
 

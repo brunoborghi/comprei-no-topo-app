@@ -22,7 +22,7 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - [x] 1.6 Widgets das cinco abas, do painel de compra e dos dois blocos do Raio-X, completos e sem lógica: recebem a vista pronta. Cada um com carregando, vazio, erro, IA desligada e teto do dia, conforme `design.md`, seções 3 a 9 e 11. Textos nos arquivos de `presentation/copy/`.
 - [x] 1.7 Cubits de cada aba e dos blocos, com os estados selados e uma implementação que só emite o estado inicial, registrados na DI.
 - [x] 1.8 Histórias em `lib/widgetbook/stories/screens/`: `bussola_achados.dart`, `bussola_carta.dart`, `bussola_perguntas.dart`, `bussola_espelho.dart`, `bussola_e_se.dart`, e variantes em `raio_x.dart` (tese nas quatro situações, balanço) e `registro.dart` (painel de compra com e sem as duas marcas). Cada história com as variantes de estado da 1.6. Registrar todas em `screens.dart` e em `cume_widths.dart`.
-- [ ] 1.9 **Parada 1 do Cume.** Criar `conferencia-cume.md` nesta pasta com a lista de `design.md`, seção 14, e as capturas de cada história em 390, 1440 e 2560, nos dois temas. Pedir a aprovação do titular antes do merge do PR desta onda, porque a página fica visível ao entrar na `main`. As ondas 2 a 9 só começam com a aprovação registrada no arquivo. Desvio apontado é corrigido nesta onda.
+- [x] 1.9 **Parada 1 do Cume.** Criar `conferencia-cume.md` nesta pasta com a lista de `design.md`, seção 14, e as capturas de cada história em 390, 1440 e 2560, nos dois temas. Pedir a aprovação do titular antes do merge do PR desta onda, porque a página fica visível ao entrar na `main`. As ondas 2 a 9 só começam com a aprovação registrada no arquivo. Desvio apontado é corrigido nesta onda.
 
 ## Onda 2. Contrato e dados (sozinha)
 
