@@ -1,21 +1,8 @@
 part of 'dividends_ledger_page.dart';
 
-/// Áreas a partir das quais os blocos dividem a linha. Crescem com o texto.
-abstract final class _Reflow {
-  /// Comparativo anual ao lado das classes, em 8 + 4.
-  static const pair = 1040.0;
-
-  /// Mensais e anuais em 6 + 6, classes e pagadores em 4 + 8. É a área em que
-  /// oito colunas ainda guardam a tabela de pagadores completa.
-  static const full =
-      (DividendPayersCard.tableMax + CntSpace.x10) * 3 / 2 + CntSpace.x6;
-
-  /// Resumo do extrato ao lado do que falta receber, em 8 + 4.
-  static const statement = 1200.0;
-
-  /// Bloco recolhível com texto e selo, em metade da linha.
-  static const half = 560.0;
-}
+/// Área, medida no tamanho do texto, em que o resumo do extrato e o que falta
+/// receber dividem a linha, em 8 + 4.
+const _statementPair = 1200.0;
 
 extension _Layout on _DividendsLedgerViewState {
   Widget _content(BuildContext context) {
@@ -121,7 +108,32 @@ extension _Layout on _DividendsLedgerViewState {
               final refresh = state.isLoadingEvents
                   ? const CntRefreshMark(label: 'Atualizando proventos')
                   : null;
-              return CntPageScaffold(
+              // Events still on their way: the statement is not known to be
+              // empty yet.
+              final waiting =
+                  loading || (allTransactions.isEmpty && state.isLoadingEvents);
+              // Sem realizados, a lista do que falta receber é o conteúdo da
+              // tela.
+              final arranged = statementSurface(
+                beside:
+                    area >= _statementPair &&
+                    !waiting &&
+                    statementTotals.upcoming.isNotEmpty &&
+                    statementTotals.settled.isNotEmpty,
+              );
+              // O andaime desliga o topo das telas que se organizam. O Extrato
+              // tem a busca entre o topo e os blocos, e desliga o dele aqui.
+              List<Widget> fixed(List<Widget> sections) => statement
+                  ? [
+                      for (final section in sections)
+                        CntArrangeInert(child: section),
+                    ]
+                  : sections;
+              final analysis = _subTab == _DividendsSubTab.analise;
+              final page = CntPageScaffold(
+                arrange: analysis
+                    ? incomeSurface(IncomeGrid.forArea(area))
+                    : null,
                 notice: PortfolioReadNotice(failed: unavailable),
                 controller: _scroll,
                 tabs: statement
@@ -132,7 +144,7 @@ extension _Layout on _DividendsLedgerViewState {
                         children: [?refresh, _pageTabs()],
                       ),
                 controls: statement ? null : _pageYear(),
-                lead: [
+                lead: fixed([
                   if (state.eventsFailure != null && !state.isLoadingEvents)
                     CntLoadFailure(
                       subject: 'todos os eventos de proventos',
@@ -162,14 +174,14 @@ extension _Layout on _DividendsLedgerViewState {
                           ? 'Cobertura parcial de proventos. Os totais incluem os pagamentos disponíveis e podem mudar.'
                           : 'Cobertura parcial. Os totais incluem os pagamentos disponíveis e podem mudar.',
                     ),
-                  if (_subTab == _DividendsSubTab.analise)
-                    _opened(
-                      context,
-                      opening.isEmpty && (loading || state.isLoadingEvents)
-                          ? CntLeadLine.waiting()
-                          : CntLeadLine.optional(opening),
-                      // Juntos: vazio, o espaço não deixa um vão entre as seções.
-                      Column(
+                  if (analysis) ...[
+                    if (opening.isEmpty && (loading || state.isLoadingEvents))
+                      CntLeadLine.waiting()
+                    else
+                      ?CntLeadLine.optional(opening),
+                    // Juntos: vazio, o espaço não deixa um vão entre as seções.
+                    CntArrangeLive(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _DividendMetrics(
@@ -181,92 +193,86 @@ extension _Layout on _DividendsLedgerViewState {
                             bestMonth: bestMonth,
                             nextPaymentDay: report?.nextPaymentDay,
                           ),
-                          ?widget.nextStep,
+                          if (widget.nextStep case final step?)
+                            CntArrangeInert(child: step),
                         ],
-                      ),
-                    )
-                  else if (_subTab == _DividendsSubTab.mapa)
-                    ..._mapLead(summary, assets, state),
-                ],
-                body: switch (_subTab) {
-                  _DividendsSubTab.analise => [
-                    ..._analysis(
-                      context,
-                      area: area,
-                      paths: income
-                          ? CntPathList.optional(
-                              context,
-                              incomePaths(
-                                report,
-                                onClasses: () => _reveal(_classesKey),
-                              ),
-                            )
-                          : null,
-                      monthly: _MonthlyIncomeChart(
-                        year: _year,
-                        selectedMonth: _selectedMonthIdx,
-                        onMonthTapped: (idx) => _openLedger(monthIndex: idx),
-                        loading: loading,
-                        monthlyBars: monthlyBars,
-                        averageBrl: summary?.averagePerMonthBrl,
-                        currentMonth: _year == _today.year
-                            ? _today.month - 1
-                            : null,
-                        isMasked: isMasked,
-                      ),
-                      annual: _annualCard(
-                        context,
-                        summary: summary,
-                        monthlyBars: monthlyBars,
-                        isMasked: isMasked,
-                      ),
-                      classes: KeyedSubtree(
-                        key: _classesKey,
-                        child: _buildClassIncomeCard(context, summary),
-                      ),
-                      payers: _payersCard(
-                        context,
-                        summary: summary,
-                        assets: assets,
                       ),
                     ),
-                    if (report != null &&
-                        (report.lines.isNotEmpty || report.stock != null))
-                      CntFlowGrid(
-                        minItemWidth: _Reflow.half,
-                        maxColumns: 2,
-                        fillLastRow: true,
-                        children: [
-                          if (report.lines.isNotEmpty)
-                            PaymentReconciliationCard(
-                              key: ValueKey(_year),
-                              lines: report.lines,
-                              year: _year,
-                              through: report.through,
-                              masked: isMasked,
-                            ),
-                          if (report.stock case final stock?)
-                            StockIncomeCard(
-                              key: const ValueKey('stocks'),
-                              summary: stock,
-                              masked: isMasked,
-                            ),
-                        ],
-                      ),
-                  ],
+                  ] else if (_subTab == _DividendsSubTab.mapa)
+                    ..._mapLead(summary, assets, state),
+                ]),
+                blocks: !analysis
+                    ? const {}
+                    : {
+                        IncomeBlock.paths: ?_wayOut(
+                          income
+                              ? CntPathList.optional(context, [
+                                  ?incomeInsightPath(
+                                    CntInsightSignals.of(context),
+                                  ),
+                                  ...incomePaths(
+                                    report,
+                                    onClasses: () => _revealBlock(
+                                      incomeSurface(IncomeGrid.single).id,
+                                      IncomeBlock.classes,
+                                      _classesKey,
+                                    ),
+                                  ),
+                                ])
+                              : null,
+                        ),
+                        IncomeBlock.monthly: _MonthlyIncomeChart(
+                          year: _year,
+                          selectedMonth: _selectedMonthIdx,
+                          onMonthTapped: (idx) => _openLedger(monthIndex: idx),
+                          loading: loading,
+                          monthlyBars: monthlyBars,
+                          averageBrl: summary?.averagePerMonthBrl,
+                          currentMonth: _year == _today.year
+                              ? _today.month - 1
+                              : null,
+                          isMasked: isMasked,
+                        ),
+                        IncomeBlock.annual: _annualCard(
+                          context,
+                          summary: summary,
+                          monthlyBars: monthlyBars,
+                          isMasked: isMasked,
+                        ),
+                        IncomeBlock.classes: KeyedSubtree(
+                          key: _classesKey,
+                          child: _buildClassIncomeCard(context, summary),
+                        ),
+                        IncomeBlock.payers: _payersCard(
+                          context,
+                          summary: summary,
+                          assets: assets,
+                        ),
+                        if (report != null && report.lines.isNotEmpty)
+                          IncomeBlock.reconciliation: PaymentReconciliationCard(
+                            key: ValueKey(_year),
+                            lines: report.lines,
+                            year: _year,
+                            through: report.through,
+                            masked: isMasked,
+                          ),
+                        if (report?.stock case final stock?)
+                          IncomeBlock.stocks: StockIncomeCard(
+                            summary: stock,
+                            masked: isMasked,
+                          ),
+                      },
+                body: switch (_subTab) {
+                  _DividendsSubTab.analise => const [],
                   _DividendsSubTab.extrato => [
                     _buildExtratoTab(
                       context,
-                      area: area,
+                      surface: arranged,
                       ledgerState: state,
                       allTransactions: allTransactions,
                       filteredTransactions: monthFilteredTx,
                       totals: statementTotals,
-                      // Events still on their way: the statement is not known to be
-                      // empty yet.
-                      loading:
-                          loading ||
-                          (allTransactions.isEmpty && state.isLoadingEvents),
+                      loading: waiting,
                     ),
                   ],
                   _DividendsSubTab.mapa => [
@@ -280,6 +286,9 @@ extension _Layout on _DividendsLedgerViewState {
                   ],
                 },
               );
+              return statement
+                  ? CntArrangeHost(surface: arranged, child: page)
+                  : page;
             },
           ),
     );
@@ -301,51 +310,7 @@ extension _Layout on _DividendsLedgerViewState {
     ),
   );
 
-  /// A frase e os caminhos entram e saem conforme a leitura. No mesmo item da
-  /// seção seguinte, eles não mudam a posição das que vêm depois, e a
-  /// conferência aberta continua aberta.
-  Widget _opened(BuildContext context, Widget? opening, Widget section) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: context.cntDensity.sectionGap,
-        children: [
-          ?opening,
-          KeyedSubtree(key: const ValueKey('seção'), child: section),
-        ],
-      );
-
-  /// A ordem de leitura é a mesma em toda largura.
-  List<Widget> _analysis(
-    BuildContext context, {
-    required double area,
-    required Widget? paths,
-    required Widget monthly,
-    required Widget annual,
-    required Widget classes,
-    required Widget payers,
-  }) {
-    Widget pair(List<int> flexes, Widget first, Widget second) =>
-        CntEqualHeightRow(
-          gap: CntSpace.x6,
-          flexes: flexes,
-          children: [first, second],
-        );
-    final wayOut = paths == null ? null : CntReadingWidth(child: paths);
-    if (area >= _Reflow.full) {
-      return [
-        _opened(context, wayOut, pair(const [6, 6], monthly, annual)),
-        pair(const [4, 8], classes, payers),
-      ];
-    }
-    return [
-      _opened(context, wayOut, monthly),
-      if (area >= _Reflow.pair)
-        pair(const [8, 4], annual, classes)
-      else ...[
-        annual,
-        classes,
-      ],
-      payers,
-    ];
-  }
+  /// Os caminhos na largura de leitura.
+  Widget? _wayOut(Widget? paths) =>
+      paths == null ? null : CntReadingWidth(child: paths);
 }

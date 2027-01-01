@@ -77,6 +77,35 @@ final class BlockSpec extends Equatable {
   ];
 }
 
+/// A grade de uma tela que já dividia as linhas de outro jeito. O padrão dela
+/// continua igual ao de hoje. O que fica nulo segue a regra geral.
+///
+/// A página resolve os valores na área e no tamanho de texto em que está.
+final class CntArrangeGrid extends Equatable {
+  const CntArrangeGrid({this.gap, this.rowGap, this.columns, this.side})
+    : assert(
+        columns == null || columns == 1 || columns == 2 || columns == 12,
+        'A grade tem uma coluna, duas metades ou 12',
+      );
+
+  /// Calha entre blocos da mesma linha e até a coluna lateral. Nula,
+  /// `sectionGap`.
+  final double? gap;
+
+  /// Respiro entre uma linha e a seguinte. Nulo, `sectionGap`.
+  final double? rowGap;
+
+  /// 1, 2 metades ou 12. Nulo, o da janela e do texto (`layoutColumns`).
+  final int? columns;
+
+  /// Largura da coluna lateral agora. Zero, não há coluna: os blocos dela vêm
+  /// na área principal e continuam guardados na lateral. Nula, a do andaime.
+  final double? side;
+
+  @override
+  List<Object?> get props => [gap, rowGap, columns, side];
+}
+
 /// Uma parte organizável de uma tela: os blocos, as abas ou os indicadores.
 final class CntArrangeSurface {
   const CntArrangeSurface({
@@ -87,6 +116,8 @@ final class CntArrangeSurface {
     this.specsBy,
     this.byLens = false,
     this.beside,
+    this.grid,
+    this.lazy = false,
     this.parts = const [],
   });
 
@@ -111,6 +142,13 @@ final class CntArrangeSurface {
   /// Quantos blocos da área principal dividem a linha com a coluna lateral. Os
   /// demais vêm depois, na largura toda. Nulo, todos dividem.
   final int? beside;
+
+  /// Nula, a grade geral.
+  final CntArrangeGrid? grid;
+
+  /// Fora do modo, monta só os blocos perto da tela, como uma lista. É o caso de
+  /// uma tela que já era uma lista. Falso, todos são montados ao abrir.
+  final bool lazy;
 
   /// As abas e os indicadores da mesma tela. "Restaurar padrão" vale para todos.
   final List<CntArrangeSurface> parts;

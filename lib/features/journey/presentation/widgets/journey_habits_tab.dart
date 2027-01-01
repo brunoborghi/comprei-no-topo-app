@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -12,7 +13,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_rail.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_blocks.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Os quatro passos do fechamento, na ordem do roteiro.
@@ -37,53 +41,70 @@ class JourneyHabitsTab extends StatelessWidget {
   final VoidCallback? onEndShown;
 
   @override
-  Widget build(BuildContext context) => JourneyHabitsLayout(
-    main: [
-      if (view.contributedMonths == 0)
-        const CntEmptyState(
-          kind: CntEmptyKind.unavailable,
-          title: 'Nenhum aporte no histórico',
-        )
-      else
-        _Constancy(view, onEndShown: onEndShown),
-      if (view.closings case final closings?)
-        _Closing(closings, onClose: onClose),
-    ],
-    side: switch (view.closings) {
-      final closings? => _Streaks(closings),
-      null => null,
-    },
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => JourneyBlocks(
+      JourneyTab.habits,
+      {
+        JourneyBlock.constancy: view.contributedMonths == 0
+            ? const CntEmptyState(
+                kind: CntEmptyKind.unavailable,
+                title: 'Nenhum aporte no histórico',
+              )
+            : _Constancy(view, onEndShown: onEndShown),
+        if (view.closings case final closings?) ...{
+          JourneyBlock.closing: _Closing(closings, onClose: onClose),
+          JourneyBlock.streaks: _Streaks(closings),
+        },
+      },
+      grid: CntArrangeGrid(
+        gap: JourneyHabitsLayout.gap,
+        rowGap: JourneyHabitsLayout.gap,
+        side: JourneyHabitsLayout.sideFor(context, box) ?? 0,
+      ),
+    ),
   );
 }
 
-/// Os cards da aba. Em área larga, [side] vira coluna lateral. Senão, vem
-/// depois. A árvore é a mesma nos dois arranjos: redimensionar não repete a
-/// entrada dos anéis.
+/// O arranjo padrão da aba, para a carga. Em área larga, [side] vira coluna
+/// lateral. Senão, vem depois. Com os dados, os cards são blocos com as mesmas
+/// medidas.
 class JourneyHabitsLayout extends StatelessWidget {
   const JourneyHabitsLayout({super.key, required this.main, this.side});
 
   final List<Widget> main;
   final Widget? side;
 
-  static const _gap = CntSpace.x4;
+  static const gap = CntSpace.x4;
 
   /// Os anéis e a constância lado a lado, sem a margem do card.
   static const _constancy =
       CntYearRings.ringsMinWidth + CntSpace.x10 + CntPageScaffold.asideMin;
 
+  /// A largura da coluna lateral, ou nula se ela não cabe ao lado dos anéis.
+  static double? sideFor(BuildContext context, BoxConstraints box) {
+    final room = _room(context, box);
+    final least = _constancy + context.cntDensity.cardPadding * 2 + gap;
+    return room < least + CntPageScaffold.asideMin
+        ? null
+        : (room - least).clamp(
+                CntPageScaffold.asideMin,
+                CntPageScaffold.asideMax,
+              ) *
+              (box.maxWidth / room);
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final room = _room(context, box);
-      final least = _constancy + context.cntDensity.cardPadding * 2 + _gap;
-      final beside = side != null && room >= least + CntPageScaffold.asideMin;
+      final width = side == null ? null : sideFor(context, box);
+      final beside = width != null;
       return Flex(
         direction: beside ? Axis.horizontal : Axis.vertical,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: beside
             ? CrossAxisAlignment.start
             : CrossAxisAlignment.stretch,
-        spacing: _gap,
+        spacing: gap,
         children: [
           Flexible(
             flex: beside ? 1 : 0,
@@ -91,21 +112,11 @@ class JourneyHabitsLayout extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: _gap,
+              spacing: gap,
               children: main,
             ),
           ),
-          if (side case final side?)
-            SizedBox(
-              width: beside
-                  ? (room - least).clamp(
-                          CntPageScaffold.asideMin,
-                          CntPageScaffold.asideMax,
-                        ) *
-                        (box.maxWidth / room)
-                  : null,
-              child: side,
-            ),
+          if (side case final side?) SizedBox(width: width, child: side),
         ],
       );
     },
@@ -162,7 +173,7 @@ class _ConstancyState extends State<_Constancy> {
               (list ? CntYearRingsView.list : CntYearRingsView.rings);
           // A mesma árvore nos dois arranjos: redimensionar não repete a
           // entrada dos anéis. Empilhado, o número vem antes do desenho.
-          return Flex(
+          final content = Flex(
             direction: beside ? Axis.horizontal : Axis.vertical,
             verticalDirection: VerticalDirection.up,
             mainAxisSize: MainAxisSize.min,
@@ -187,6 +198,12 @@ class _ConstancyState extends State<_Constancy> {
                 child: _text(context, shown),
               ),
             ],
+          );
+          // Numa linha mais alta, o conteúdo fica no alto do card.
+          return Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: content,
           );
         },
       ),

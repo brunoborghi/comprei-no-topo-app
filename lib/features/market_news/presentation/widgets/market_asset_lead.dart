@@ -67,14 +67,21 @@ class MarketAssetLead extends StatelessWidget {
 
 /// O caminho do ativo selecionado para o Raio-X, se ele está na carteira.
 class MarketAssetPath extends StatelessWidget {
-  /// O bloco de caminhos, com o intervalo até o seguinte.
-  const MarketAssetPath(this.ticker, {super.key}) : _inline = false;
-
   /// Só o link, ao lado da busca, para o gráfico não perder altura.
-  const MarketAssetPath.inline(this.ticker, {super.key}) : _inline = true;
+  const MarketAssetPath.inline(this.ticker, {super.key});
 
   final String? ticker;
-  final bool _inline;
+
+  /// Na montagem: o bloco de caminhos, ou nulo se não há para onde ir.
+  static Widget? listOf(BuildContext context, String? ticker) {
+    final path = context.select<PortfolioFeed, CntPath?>(
+      (feed) => ownedAssetPath(_owned(feed.state, ticker)?.ticker),
+    );
+    return switch (CntPathList.optional(context, [?path])) {
+      final paths? => CntReadingWidth(child: paths),
+      null => null,
+    };
+  }
 
   /// Se a janela comporta o link na linha da busca. Texto grande pede mais.
   static bool fitsBesideSearch(BuildContext context) =>
@@ -87,12 +94,7 @@ class MarketAssetPath extends StatelessWidget {
   Widget build(BuildContext context) =>
       BlocSelector<PortfolioFeed, PortfolioView, CntPath?>(
         selector: (view) => ownedAssetPath(_owned(view, ticker)?.ticker),
-        builder: (context, path) => _inline
-            ? _link(context, path)
-            : _spaced(context, switch (CntPathList.optional(context, [?path])) {
-                final paths? => CntReadingWidth(child: paths),
-                null => null,
-              }),
+        builder: _link,
       );
 
   Widget _link(BuildContext context, CntPath? path) {

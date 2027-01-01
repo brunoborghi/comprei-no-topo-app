@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/insights/asset.dart';
 import 'package:comprei_no_topo_app/core/config/remote_settings.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
@@ -20,17 +21,22 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_insights.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// Registro e Produtos.
 const registroScreens = <ScreenStory>[
   ScreenStory('Registro', [
     ScreenState('Compra', _purchase),
+    ScreenState('Compra preenchida', _preview),
+    ScreenState('Compra preenchida, valores ocultos', _preview, masked: true),
     ScreenState('Venda', _sale),
     ScreenState('Previdência e outros', _pension),
     ScreenState('Registrando', _recording),
@@ -50,6 +56,9 @@ const registroScreens = <ScreenStory>[
 /// A camada que a história abre.
 enum RegistroLayer {
   purchase,
+
+  /// A compra já digitada, com o painel Antes de comprar.
+  preview,
   sale,
   pension,
   products;
@@ -63,6 +72,11 @@ enum RegistroLayer {
           initialTxType: this == sale
               ? TransactionType.venda
               : TransactionType.compra,
+        ),
+        // Sem ativo inicial, o formulário recupera o rascunho.
+        preview => QuickComposerSheet.show(
+          context,
+          useRootNavigator: useRootNavigator,
         ),
         pension => QuickComposerSheet.show(
           context,
@@ -80,6 +94,7 @@ enum RegistroLayer {
 enum RegistroRead { ready, empty, loading, failure, stale, recording }
 
 Widget _purchase(BuildContext _) => const _Stage(RegistroLayer.purchase);
+Widget _preview(BuildContext _) => const _Stage(RegistroLayer.preview);
 Widget _sale(BuildContext _) => const _Stage(RegistroLayer.sale);
 Widget _pension(BuildContext _) => const _Stage(RegistroLayer.pension);
 Widget _recording(BuildContext _) =>
@@ -165,7 +180,7 @@ class RegistroFixture extends StatefulWidget {
 
 class _RegistroFixtureState extends State<RegistroFixture> {
   late final _book = _Book(widget.read);
-  late final bool _ownsSearch;
+  late final bool _ownsSearch, _ownsQuotes;
 
   @override
   void initState() {
@@ -177,11 +192,17 @@ class _RegistroFixtureState extends State<RegistroFixture> {
         () => MarketSearchBloc(const _Market()),
       );
     }
+    // E o painel Antes de comprar pede a ele a máxima de 52 semanas.
+    _ownsQuotes = !getIt.isRegistered<MarketQuotesRepository>();
+    if (_ownsQuotes) {
+      getIt.registerSingleton<MarketQuotesRepository>(const _Market());
+    }
   }
 
   @override
   void dispose() {
     if (_ownsSearch) getIt.unregister<MarketSearchBloc>();
+    if (_ownsQuotes) getIt.unregister<MarketQuotesRepository>();
     _book.close();
     super.dispose();
   }
@@ -189,6 +210,7 @@ class _RegistroFixtureState extends State<RegistroFixture> {
   @override
   Widget build(BuildContext context) => MultiRepositoryProvider(
     providers: [
+      Provider<AssetInsightBuilders>.value(value: assetInsights),
       RepositoryProvider<PortfolioFeed>(create: (_) => PortfolioFeed(_book)),
       RepositoryProvider<PortfolioProducts>.value(value: _book),
       RepositoryProvider<PortfolioEntries>.value(value: _book),
@@ -216,6 +238,41 @@ final _full = PortfolioSnapshot(
       fxRate: 1,
       balanceBrl: 14568,
       investedBrl: 11360,
+      createdAt: _day,
+      updatedAt: _day,
+    ),
+    PortfolioAssetEntity(
+      id: 'knri11',
+      ownerId: 'catalogo',
+      ticker: 'KNRI11',
+      name: 'Kinea Renda Imobiliária',
+      assetClass: AssetClass.fiis,
+      sector: 'Híbrido',
+      currency: CurrencyCode.brl,
+      quantity: 30,
+      avgPrice: 148.5,
+      currentPrice: 158,
+      fxRate: 1,
+      balanceBrl: 4740,
+      investedBrl: 4455,
+      dy12m: 8.4,
+      createdAt: _day,
+      updatedAt: _day,
+    ),
+    PortfolioAssetEntity(
+      id: 'ipca2035',
+      ownerId: 'catalogo',
+      ticker: 'IPCA2035',
+      name: 'Tesouro IPCA+ 2035',
+      assetClass: AssetClass.tesouro,
+      sector: 'Tesouro',
+      currency: CurrencyCode.brl,
+      quantity: 9,
+      avgPrice: 2200,
+      currentPrice: 2310,
+      fxRate: 1,
+      balanceBrl: 20790,
+      investedBrl: 19800,
       createdAt: _day,
       updatedAt: _day,
     ),
@@ -248,6 +305,27 @@ final _full = PortfolioSnapshot(
   ],
 );
 
+/// A compra da história: aumenta o peso de um fundo, perto da máxima.
+const _draft = TransactionDraft(
+  originOwnerId: 'catalogo',
+  originAuthenticated: true,
+  date: '2026-04-10',
+  type: TransactionType.compra,
+  ticker: 'KNRI11',
+  assetName: 'Kinea Renda Imobiliária',
+  assetClass: AssetClass.fiis,
+  sector: 'Híbrido',
+  currency: CurrencyCode.brl,
+  quantity: 20,
+  unitPrice: 160,
+  totalBrl: 3200,
+  feesBrl: 0,
+  notes: '',
+);
+
+PortfolioSummaryEntity _summaryOf(PortfolioSnapshot snapshot) =>
+    const PortfolioValuationService().computeSummary(snapshot);
+
 class _Book extends Cubit<PortfolioState>
     implements PortfolioProducts, PortfolioEntries, PortfolioRefresh {
   _Book(RegistroRead read)
@@ -272,6 +350,11 @@ class _Book extends Cubit<PortfolioState>
             RegistroRead.stale ||
             RegistroRead.recording => _full,
             _ => const PortfolioSnapshot(),
+          },
+          summary: switch (read) {
+            RegistroRead.loading || RegistroRead.failure => null,
+            RegistroRead.empty => _summaryOf(const PortfolioSnapshot()),
+            _ => _summaryOf(_full),
           },
         ),
       );
@@ -306,6 +389,7 @@ class _Book extends Cubit<PortfolioState>
         status: PortfolioLoadStatus.ready,
         readInProgress: false,
         snapshot: _full,
+        summary: _summaryOf(_full),
       ),
     );
   }
@@ -330,7 +414,7 @@ class _Book extends Cubit<PortfolioState>
   String newAttemptId() => 'catalogo-${_attempts++}';
 
   @override
-  TransactionDraft? get recoverableDraft => null;
+  TransactionDraft? get recoverableDraft => _draft;
 
   @override
   void discardDraft(String ownerId) {}
@@ -351,7 +435,7 @@ class _Book extends Cubit<PortfolioState>
   }) {}
 }
 
-/// Só a busca responde: é a única consulta desta área.
+/// A busca e o perfil respondem: são as únicas consultas desta área.
 class _Market implements MarketQuotesRepository {
   const _Market();
 
@@ -372,6 +456,30 @@ class _Market implements MarketQuotesRepository {
       changePct: .5,
     ),
   ]);
+
+  @override
+  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
+    String ticker, {
+    MarketRead? read,
+  }) async => Success(
+    DynamicAssetProfileEntity(
+      ticker: ticker,
+      name: ticker,
+      assetClass: '',
+      sector: '',
+      exchange: 'B3',
+      currency: 'BRL',
+      price: 158,
+      fiftyTwoWeekHigh: 165,
+      sparkline: const [],
+      annualDps5y: const [],
+      fundamentals: const AssetFundamentalsEntity(),
+      events: const [],
+      source: 'catalogo',
+      brapiEnhanced: false,
+      fetchedAt: _day,
+    ),
+  );
 
   @override
   Object? noSuchMethod(Invocation invocation) =>

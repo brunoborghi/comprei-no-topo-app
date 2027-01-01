@@ -148,7 +148,8 @@ class JourneySources {
   JourneyTab get initial =>
       line == null ? JourneyTab.retrospective : JourneyTab.line;
 
-  /// A aba que vale para o endereço: [tab], se aparece, ou [initial].
-  JourneyTab resolve(JourneyTab? tab) =>
-      tab != null && has(tab) ? tab : initial;
+  /// A aba que vale para o endereço: [tab], se aparece. Senão [first], a
+  /// primeira na ordem da pessoa, ou [initial].
+  JourneyTab resolve(JourneyTab? tab, {JourneyTab? first}) =>
+      [tab, first].nonNulls.where(has).firstOrNull ?? initial;
 }

@@ -21,6 +21,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_sticky_edges.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -44,18 +45,19 @@ class CvmFinancialsSection extends StatefulWidget {
     required this.ticker,
     this.bloc,
     this.createBloc = ScreenFactory.cvmFinancialsBloc,
-    this.beforeDocuments,
     this.dividends = const [],
+    this.builder,
   });
+
+  /// Recebe as partes que a empresa tem agora, com os ids de [RaioXBlock], para
+  /// quem as mostra entre outros blocos. Nulo, ficam uma sobre a outra.
+  final Widget Function(Map<String, Widget> parts)? builder;
 
   /// De quem abriu a tela, para a volta a ela não pedir tudo de novo. Sem ele, a
   /// seção cria e fecha o próprio.
   final CvmFinancialsBloc? bloc;
   final CvmFinancialsBloc Function() createBloc;
   final String ticker;
-
-  /// Entra entre a qualidade e os documentos, com ou sem demonstrativos.
-  final Widget? beforeDocuments;
 
   /// Provento por ação de cada ano fechado, para comparar com o lucro por ação do
   /// mesmo exercício.
@@ -103,9 +105,8 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final before = widget.beforeDocuments;
     if (!CvmFinancialsBloc.isB3Ticker(widget.ticker)) {
-      return before ?? const SizedBox.shrink();
+      return widget.builder?.call(const {}) ?? const SizedBox.shrink();
     }
     return BlocBuilder<CvmFinancialsBloc, CvmFinancialsState>(
       bloc: _bloc,
@@ -125,73 +126,78 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
             ? data
             : null;
         final documents = reported?.documents ?? const [];
+        final parts = <String, Widget>{
+          RaioXBlock.results: CntSectionCard(
+            embedded: true,
+            title: 'Resultados',
+            subtitle: [
+              if (data != null && data.companyName.isNotEmpty) data.companyName,
+              quarterly
+                  ? 'demonstrativos trimestrais'
+                  : 'demonstrativos anuais',
+              if (reported != null) _source(reported),
+            ].join(' · '),
+            minInlineWidth: 440,
+            action: CntSegmentedTabs<StatementPeriod>(
+              items: const [
+                (id: StatementPeriod.annual, label: 'Anual'),
+                (id: StatementPeriod.quarterly, label: 'Trimestral'),
+              ],
+              selected: period,
+              onChanged: (next) => _bloc.add(CvmPeriodChanged(next)),
+            ),
+            child: switch (state) {
+              _ when loading => _business(context, null, period),
+              _ when state.failure != null && data == null => CntLoadFailure(
+                subject: 'os demonstrativos',
+                onRetry: () => _bloc.add(CvmTickerChanged(widget.ticker)),
+              ),
+              _ when data == null => CntEmptyState(
+                kind: CntEmptyKind.unavailable,
+                title: quarterly
+                    ? 'Sem resultados trimestrais de $ticker'
+                    : 'Sem histórico de resultados de $ticker',
+                message: 'A fonte não tem demonstrações deste ativo.',
+              ),
+              _ when reported == null => const CntNotice(
+                type: CntNoticeType.info,
+                message: 'Referência ilustrativa. Indicadores observados indisponíveis.',
+              ),
+              _ => _business(context, reported, period),
+            },
+          ),
+          if (loading || reported != null)
+            RaioXBlock.quality: CntSectionCard(
+              embedded: true,
+              title: 'Qualidade',
+              subtitle: switch (reported?.ratios) {
+                CvmRatiosEntity(:final asOf?) =>
+                  'Referência: ${CntFormat.month(asOf)}'
+                      '${quarterly ? ' · 12 meses' : ''}',
+                CvmRatiosEntity(:final fiscalYear?) =>
+                  'Exercício de $fiscalYear',
+                _ => null,
+              },
+              child: _quality(context, reported),
+            ),
+          // A fonte nova não traz documentos.
+          if (documents.isNotEmpty)
+            RaioXBlock.documents: CntSectionCard(
+              embedded: true,
+              title: 'Documentos',
+              subtitle: 'CVM · abrem fora do app',
+              child: _documents(context, documents),
+            ),
+        };
+        final builder = widget.builder;
+        if (builder != null) return builder(parts);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CntSpace.x6,
           children: [
-            CntSectionCard(
-              embedded: true,
-              title: 'Resultados',
-              subtitle: [
-                if (data != null && data.companyName.isNotEmpty)
-                  data.companyName,
-                quarterly
-                    ? 'demonstrativos trimestrais'
-                    : 'demonstrativos anuais',
-                if (reported != null) _source(reported),
-              ].join(' · '),
-              minInlineWidth: 440,
-              action: CntSegmentedTabs<StatementPeriod>(
-                items: const [
-                  (id: StatementPeriod.annual, label: 'Anual'),
-                  (id: StatementPeriod.quarterly, label: 'Trimestral'),
-                ],
-                selected: period,
-                onChanged: (next) => _bloc.add(CvmPeriodChanged(next)),
-              ),
-              child: switch (state) {
-                _ when loading => _business(context, null, period),
-                _ when state.failure != null && data == null => CntLoadFailure(
-                  subject: 'os demonstrativos',
-                  onRetry: () => _bloc.add(CvmTickerChanged(widget.ticker)),
-                ),
-                _ when data == null => CntEmptyState(
-                  kind: CntEmptyKind.unavailable,
-                  title: quarterly
-                      ? 'Sem resultados trimestrais de $ticker'
-                      : 'Sem histórico de resultados de $ticker',
-                  message: 'A fonte não tem demonstrações deste ativo.',
-                ),
-                _ when reported == null => const CntNotice(
-                  type: CntNoticeType.info,
-                  message: 'Referência ilustrativa. Indicadores observados indisponíveis.',
-                ),
-                _ => _business(context, reported, period),
-              },
-            ),
-            if (loading || reported != null)
-              CntSectionCard(
-                embedded: true,
-                title: 'Qualidade',
-                subtitle: switch (reported?.ratios) {
-                  CvmRatiosEntity(:final asOf?) =>
-                    'Referência: ${CntFormat.month(asOf)}'
-                        '${quarterly ? ' · 12 meses' : ''}',
-                  CvmRatiosEntity(:final fiscalYear?) =>
-                    'Exercício de $fiscalYear',
-                  _ => null,
-                },
-                child: _quality(context, reported),
-              ),
-            ?before,
-            // A fonte nova não traz documentos.
-            if (documents.isNotEmpty)
-              CntSectionCard(
-                embedded: true,
-                title: 'Documentos',
-                subtitle: 'CVM · abrem fora do app',
-                child: _documents(context, documents),
-              ),
+            ?parts[RaioXBlock.results],
+            ?parts[RaioXBlock.quality],
+            ?parts[RaioXBlock.documents],
           ],
         );
       },

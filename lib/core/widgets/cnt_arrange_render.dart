@@ -10,6 +10,8 @@ class _Plan {
     required this.beside,
     required this.columns,
     required this.gap,
+    required this.rowGap,
+    required this.sideWidth,
     required this.scale,
   });
 
@@ -17,7 +19,10 @@ class _Plan {
   final bool openSide;
   final int? beside;
   final int columns;
-  final double gap, scale;
+  final double gap, rowGap, scale;
+
+  /// Nula, a do andaime.
+  final double? sideWidth;
 
   bool get hasSide => side.isNotEmpty || openSide;
 
@@ -30,6 +35,8 @@ class _Plan {
       other.beside == beside &&
       other.columns == columns &&
       other.gap == gap &&
+      other.rowGap == rowGap &&
+      other.sideWidth == sideWidth &&
       other.scale == scale;
 
   @override
@@ -40,6 +47,8 @@ class _Plan {
     beside,
     columns,
     gap,
+    rowGap,
+    sideWidth,
     scale,
   );
 }
@@ -73,16 +82,90 @@ class _Slot extends ParentDataWidget<_SlotData> {
   Type get debugTypicalAncestorWidgetClass => _Board;
 }
 
-/// A camada de um bloco, que lembra a altura dele sem esticar.
-class _Cell extends SingleChildRenderObjectWidget {
-  const _Cell({required super.child});
+/// A camada de um bloco, que lembra a altura dele sem esticar. O conteúdo só é
+/// montado quando o quadro mede a célula, e fica montado daí em diante.
+class _Cell extends RenderObjectWidget {
+  const _Cell({required this.child});
+  final Widget child;
+
+  @override
+  _CellElement createElement() => _CellElement(this);
 
   @override
   _RenderCell createRenderObject(BuildContext context) => _RenderCell();
 }
 
+class _CellElement extends RenderObjectElement {
+  _CellElement(_Cell super.widget);
+
+  Element? _child;
+
+  @override
+  _RenderCell get renderObject => super.renderObject as _RenderCell;
+
+  @override
+  void mount(Element? parent, Object? newSlot) {
+    super.mount(parent, newSlot);
+    renderObject._wake = _wake;
+  }
+
+  /// Durante a medida, como nas listas do Flutter.
+  void _wake() => owner!.buildScope(this, () {
+    _child = updateChild(null, (widget as _Cell).child, null);
+  });
+
+  @override
+  void update(_Cell newWidget) {
+    super.update(newWidget);
+    if (!renderObject.asleep) {
+      _child = updateChild(_child, newWidget.child, null);
+    }
+  }
+
+  @override
+  void unmount() {
+    renderObject._wake = null;
+    super.unmount();
+  }
+
+  @override
+  void visitChildren(ElementVisitor visitor) {
+    if (_child case final child?) visitor(child);
+  }
+
+  @override
+  void forgetChild(Element child) {
+    _child = null;
+    super.forgetChild(child);
+  }
+
+  @override
+  void insertRenderObjectChild(RenderBox child, Object? slot) =>
+      renderObject.child = child;
+
+  @override
+  void moveRenderObjectChild(RenderBox child, Object? from, Object? to) {}
+
+  @override
+  void removeRenderObjectChild(RenderBox child, Object? slot) =>
+      renderObject.child = null;
+}
+
 class _RenderCell extends RenderProxyBox {
   double? _width, _natural;
+
+  /// Monta o conteúdo. Nula depois de montado.
+  VoidCallback? _wake;
+  bool get asleep => _wake != null;
+
+  @override
+  void performLayout() {
+    if (_wake case final wake?) {
+      _wake = null;
+      invokeLayoutCallback<BoxConstraints>((_) => wake());
+    }
+    super.performLayout();
+  }
 
   @override
   bool get isRepaintBoundary => true;
@@ -111,6 +194,7 @@ class _Board extends MultiChildRenderObjectWidget {
     required this.float,
     required this.settle,
     required this.colors,
+    required this.view,
     required super.children,
   });
 
@@ -120,6 +204,9 @@ class _Board extends MultiChildRenderObjectWidget {
   final ValueNotifier<Offset?> float;
   final Animation<double> settle;
   final CntColors colors;
+
+  /// A rolagem em volta e a altura da janela. Nula, monta tudo.
+  final ({ScrollPosition scroll, double height})? view;
 
   @override
   _RenderBoard createRenderObject(BuildContext context) =>
@@ -147,9 +234,21 @@ class _RenderBoard extends RenderBox
   Rect? sideArea;
   double _mainWidth = 0;
 
+  ({ScrollPosition scroll, double height})? _view;
+
+  /// Até onde os blocos já precisaram estar montados, a partir do topo do
+  /// quadro. Nunca diminui.
+  double _reach = 0;
+
   void configure(_Board widget) {
     if (!_ready || _plan != widget.plan) {
       _plan = widget.plan;
+      markNeedsLayout();
+    }
+    if (!_ready || _view != widget.view) {
+      if (attached) _view?.scroll.removeListener(_scrolled);
+      _view = widget.view;
+      if (attached) _view?.scroll.addListener(_scrolled);
       markNeedsLayout();
     }
     if (_ready &&
@@ -174,12 +273,14 @@ class _RenderBoard extends RenderBox
     super.attach(owner);
     _float.addListener(_moved);
     _settle.addListener(_moved);
+    _view?.scroll.addListener(_scrolled);
   }
 
   @override
   void detach() {
     _float.removeListener(_moved);
     _settle.removeListener(_moved);
+    _view?.scroll.removeListener(_scrolled);
     super.detach();
   }
 
@@ -194,6 +295,57 @@ class _RenderBoard extends RenderBox
   }
 
   static _SlotData _of(RenderBox child) => child.parentData! as _SlotData;
+  static bool _asleep(RenderBox child) => (child as _RenderCell).asleep;
+
+  bool _waiting = false;
+
+  /// A rolagem avisa antes da medida do mesmo quadro: o bloco que chega à tela
+  /// já aparece montado.
+  void _scrolled() => _look(RenderAbstractViewport.defaultCacheExtent);
+
+  /// Monta o que está à vista e até [beyond] depois dela.
+  void _look(double beyond) {
+    final scroll = _view?.scroll;
+    if (!_waiting || scroll == null || !hasSize || !scroll.hasPixels) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (attached) _look(beyond);
+      });
+      return;
+    }
+    final top = RenderAbstractViewport.maybeOf(this)
+        ?.getOffsetToReveal(this, 0)
+        .offset;
+    if (top == null) return;
+    final reach = scroll.pixels + scroll.viewportDimension + beyond - top;
+    if (reach <= _reach) return;
+    _reach = reach;
+    markNeedsLayout();
+  }
+
+  /// A altura do que a página já mediu acima do quadro. É o mínimo: o que não dá
+  /// para saber daqui só faz montar um pouco a mais.
+  double _above() {
+    var height = 0.0;
+    RenderObject child = this;
+    for (
+      var at = parent;
+      at != null && at is! RenderAbstractViewport;
+      child = at, at = at.parent
+    ) {
+      if (at is RenderSliver) {
+        final before = at.constraints.precedingScrollExtent;
+        return before.isFinite ? height + before : height;
+      }
+      if (at is! RenderFlex || at.direction != Axis.vertical) continue;
+      var before = at.childBefore(child as RenderBox);
+      for (; before != null; before = at.childBefore(before)) {
+        if (before.hasSize) height += before.size.height + at.spacing;
+      }
+    }
+    return height;
+  }
 
   Map<String, RenderBox> get _byId => {
     for (var child = firstChild; child != null; child = childAfter(child))
@@ -253,19 +405,49 @@ class _RenderBoard extends RenderBox
 
   @override
   void performLayout() {
-    final width = constraints.maxWidth, gap = _plan.gap;
+    final width = constraints.maxWidth;
+    final _Plan(:gap, :rowGap) = _plan;
     final byId = _byId;
+    if (_view case (:final scroll, :final height)) {
+      // O Flutter só deixa ler a medida dos outros dentro deste aviso.
+      invokeLayoutCallback<BoxConstraints>((_) {
+        final pixels = scroll.hasPixels ? scroll.pixels : 0.0;
+        _reach = math.max(_reach, pixels + height - _above());
+      });
+    } else {
+      _reach = double.infinity;
+    }
+    _waiting = false;
+    var known = 0.0, rows = 0;
+
+    /// Monta a linha que chega à tela. As outras ocupam a altura média.
+    double measure(List<PackCell> row, Offset at, double width) {
+      final far =
+          rows > 0 &&
+          at.dy > _reach &&
+          row.every((cell) => _asleep(byId[cell.id]!));
+      if (far) _waiting = true;
+      final height = _layoutRow(
+        row,
+        byId,
+        at,
+        width,
+        assumed: far ? known / rows : null,
+      );
+      if (!far) (known, rows) = (known + height, rows + 1);
+      return height;
+    }
 
     double stack(
-      List<List<PackCell>> rows,
+      List<List<PackCell>> lines,
       double left,
       double top,
       double width,
     ) {
       var y = top;
-      for (final row in rows) {
-        if (y > top) y += gap;
-        y += _layoutRow(row, byId, Offset(left, y), width);
+      for (final row in lines) {
+        if (y > top) y += rowGap;
+        y += measure(row, Offset(left, y), width);
       }
       return y;
     }
@@ -284,7 +466,7 @@ class _RenderBoard extends RenderBox
     sideArea = null;
     _mainWidth = width;
     if (_plan.hasSide) {
-      final side = CntPageScaffold.asideFor(width);
+      final side = _plan.sideWidth ?? CntPageScaffold.asideFor(width);
       final beside = _plan.beside ?? _plan.main.length;
       _mainWidth = width - side - gap;
       rest = _plan.main.skip(beside).toList();
@@ -307,36 +489,45 @@ class _RenderBoard extends RenderBox
       sideArea = Rect.fromLTRB(_mainWidth + gap / 2, 0, width, y);
     }
     if (rest.isNotEmpty) {
-      y = stack(pack(rest, width), 0, y > 0 ? y + gap : 0, width);
+      y = stack(pack(rest, width), 0, y > 0 ? y + rowGap : 0, width);
     }
     size = constraints.constrain(Size(width, y));
   }
 
-  /// Devolve a altura da linha. Blocos lado a lado têm a mesma altura.
+  /// Devolve a altura da linha. Blocos lado a lado têm a mesma altura. Com
+  /// [assumed], a linha só reserva essa altura, e os blocos seguem por montar.
   double _layoutRow(
     List<PackCell> row,
     Map<String, RenderBox> byId,
     Offset at,
-    double width,
-  ) {
+    double width, {
+    double? assumed,
+  }) {
     final gap = _plan.gap;
     final widths = [
       for (final cell in row)
         row.length == 1
             ? width
-            : columnWidth(cell.columns, width: width, gap: gap),
+            : cellWidth(
+                cell.columns,
+                width: width,
+                gap: gap,
+                peers: row.length,
+              ),
     ];
     // Só o bloco que mudou é medido de novo. Os outros mantêm a medida, e uma
     // mudança num deles não repinta a linha de outro.
     final natural = [
-      for (final (i, cell) in row.indexed)
-        (byId[cell.id]! as _RenderCell).naturalHeight(widths[i]),
+      if (assumed == null)
+        for (final (i, cell) in row.indexed)
+          (byId[cell.id]! as _RenderCell).naturalHeight(widths[i]),
     ];
-    final height = natural.reduce(math.max);
+    final height = assumed ?? natural.reduce(math.max);
     var x = at.dx;
     for (final (i, cell) in row.indexed) {
-      final child = byId[cell.id]!
-        ..layout(
+      final child = byId[cell.id]!;
+      if (assumed == null) {
+        child.layout(
           height - natural[i] > .5
               // A folga deixa o filho crescer depois sem estourar a linha.
               ? BoxConstraints(
@@ -348,6 +539,7 @@ class _RenderBoard extends RenderBox
               : BoxConstraints.tightFor(width: widths[i]),
           parentUsesSize: true,
         );
+      }
       _of(child)
         ..slot = Rect.fromLTWH(x, at.dy, widths[i], height)
         ..offset = Offset(x, at.dy)
@@ -359,9 +551,12 @@ class _RenderBoard extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    // O que está acima pode encolher sem rolar nem medir o quadro de novo.
+    if (_waiting) _look(0);
     RenderBox? top;
     if (_sizing case final id?) _paintGuides(context.canvas, offset, id);
     for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_asleep(child)) continue;
       if (_of(child).id == _held) {
         top = child;
       } else {
@@ -435,6 +630,7 @@ class _RenderBoard extends RenderBox
     final children = _byId;
     final held = children.remove(_held);
     for (final child in [?held, ...children.values]) {
+      if (_asleep(child)) continue;
       final hit = result.addWithPaintOffset(
         offset: _visual(child),
         position: position,
@@ -443,6 +639,13 @@ class _RenderBoard extends RenderBox
       if (hit) return true;
     }
     return false;
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    for (final child in _byId.values) {
+      if (!_asleep(child)) visitor(child);
+    }
   }
 
   @override

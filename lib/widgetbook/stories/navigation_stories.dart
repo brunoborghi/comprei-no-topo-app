@@ -1,14 +1,21 @@
+import 'package:comprei_no_topo_app/core/navigation/nav_arrangement.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_nav_arrange.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_path_list.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +29,46 @@ const _periods = [
   (id: 1, label: '12 meses'),
   (id: 2, label: 'Tudo'),
 ];
+
+const _ownNav = NavLayout(
+  order: ['proventos', 'visao-geral', 'bussola', 'ativos'],
+  bar: ['visao-geral', 'ativos', 'proventos', 'travessia'],
+);
+
+/// A moldura de quem organizou o menu.
+Widget _ownShell(Size size) => BlocProvider(
+  create: (_) =>
+      LayoutCubit(CatalogLayouts(const LayoutDocument(nav: _ownNav))),
+  child: StoryStage(
+    size: size,
+    child: const CatalogShellPreview(body: SizedBox.expand()),
+  ),
+);
+
+/// O conteúdo de "Organizar menu", com o rascunho dele.
+class _NavArranging extends StatefulWidget {
+  const _NavArranging({this.nav = const NavLayout()});
+  final NavLayout nav;
+
+  @override
+  State<_NavArranging> createState() => _NavArrangingState();
+}
+
+class _NavArrangingState extends State<_NavArranging> {
+  final _draft = ArrangeCubit()..start(CntLayoutForm.phone);
+
+  @override
+  void dispose() {
+    _draft.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(CntSpace.x4),
+    child: CntNavArrange(nav: NavArrangement(widget.nav), draft: _draft),
+  );
+}
 
 final navigationStories = <CatalogStory>[
   CatalogStory(
@@ -38,6 +85,31 @@ final navigationStories = <CatalogStory>[
       ];
     },
     covers: ['CntTopHeader', 'CntMobileBottomBar'],
+  ),
+  CatalogStory(
+    'CntNavArrange',
+    StoryFamily.navigation,
+    'Ordem dos destinos em cada grupo e telas da barra inferior do celular.\n'
+        'Abre por "Organizar menu". As rotas e os grupos não mudam.',
+    (_) => [
+      (
+        'Painel, na ordem padrão',
+        const StoryStage(size: Size(640, 1080), child: _NavArranging()),
+      ),
+      (
+        'Celular, com ordem própria',
+        const StoryStage(
+          size: Size(390, 1080),
+          child: _NavArranging(nav: _ownNav),
+        ),
+      ),
+      ('Moldura com ordem própria, 1200', _ownShell(const Size(1200, 720))),
+      ('Trilho, 768', _ownShell(const Size(768, 720))),
+      (
+        'Celular, com Travessia na barra inferior',
+        _ownShell(const Size(390, 720)),
+      ),
+    ],
   ),
   CatalogStory(
     'CntUnderlineTabs',

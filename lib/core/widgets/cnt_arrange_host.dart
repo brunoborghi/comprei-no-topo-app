@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
@@ -21,9 +23,19 @@ import 'package:material_ui/material_ui.dart';
 /// antes de descartar. `CntPageScaffold` já o traz; uma tela com andaime próprio
 /// o põe em volta do conteúdo, com [CntArrangeBlocks] dentro.
 class CntArrangeHost extends StatefulWidget {
-  const CntArrangeHost({super.key, required this.surface, required this.child});
+  const CntArrangeHost({
+    super.key,
+    required this.surface,
+    required this.child,
+    this.panel = false,
+  });
 
   final CntArrangeSurface surface;
+
+  /// Num painel aberto ao lado ou por cima de outra tela. O cabeçalho e a busca
+  /// continuam a organizar a de trás, e o painel traz a própria entrada, que
+  /// chama `ArrangeHubState.panel`.
+  final bool panel;
 
   /// Ocupa a altura que sobra da barra.
   final Widget child;
@@ -40,6 +52,9 @@ class _CntArrangeHostState extends State<CntArrangeHost>
 
   @override
   CntArrangeSurface get surface => widget.surface;
+
+  @override
+  bool get panel => widget.panel;
 
   @override
   bool get arranging => _cubit.state.active;
@@ -103,8 +118,14 @@ class _CntArrangeHostState extends State<CntArrangeHost>
     return true;
   }
 
+  /// Um modo por vez: se outro estiver aberto, ele sai antes, e pergunta se
+  /// houver o que descartar.
   @override
-  void start() {
+  Future<void> start() async {
+    final hub = _hub;
+    if (hub != null && hub.state.active && !arranging) {
+      if (!await hub.leave() || !mounted) return;
+    }
     _cubit.start(CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width));
     _hub?.refresh();
   }
@@ -243,17 +264,30 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
     _save((origin) => storedLayout(origin.base.show(id), origin.standard));
   }
 
-  void _goTo(Iterable<String> ids) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final block = _keys[ids.firstOrNull]?.currentContext;
-        if (!mounted || block == null) return;
-        Scrollable.ensureVisible(block, duration: CntMotion.of(context).base);
-      });
+  /// Um bloco longe da tela ainda não foi montado: é alcançado uma tela por vez.
+  Future<void> _goTo(Iterable<String> ids) async {
+    final key = _keys[ids.firstOrNull], frames = WidgetsBinding.instance;
+    await frames.endOfFrame;
+    if (!mounted) return;
+    while (key != null && key.currentContext == null) {
+      final at = Scrollable.maybeOf(context)?.position;
+      if (at == null || at.pixels >= at.maxScrollExtent) return;
+      at.jumpTo(math.min(at.pixels + at.viewportDimension, at.maxScrollExtent));
+      await frames.endOfFrame;
+      if (!mounted) return;
+    }
+    final block = key?.currentContext;
+    if (block == null || !block.mounted) return;
+    await Scrollable.ensureVisible(block, duration: CntMotion.of(block).base);
+  }
 
   @override
   Widget build(BuildContext context) {
     final CntArrangeBlocks(:surface, :blocks) = widget;
     final arranging = context.arranging;
+    final busy =
+        !arranging &&
+        context.select<ArrangeHub?, bool>((hub) => hub?.state.active ?? false);
     final layout = context.arranged(surface);
     final present = blocks.keys.toSet();
     final hidden = layout.hiddenIn(present);
@@ -313,13 +347,17 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
             specs: surface.specsFor(context.arrangeLens, context.arrangeForm),
             layout: shown,
             beside: surface.beside,
+            grid: surface.grid,
+            lazy: surface.lazy,
             arranging: arranging,
             blocks: {
               for (final MapEntry(:key, :value) in blocks.entries)
                 key: block(key, value),
             },
             onChanged: (next) => context.arrange(surface, next),
-            onHold: context.read<LayoutCubit?>() == null ? null : _start,
+            onHold: busy || context.read<LayoutCubit?>() == null
+                ? null
+                : _start,
             onHolding: (holding) =>
                 context.read<ArrangeCubit>().holding = holding,
           ),

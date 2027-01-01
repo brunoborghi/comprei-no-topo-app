@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
@@ -18,6 +17,9 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/assets_surfaces.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,8 +36,15 @@ class PositionPriceView extends StatefulWidget {
     required this.transactions,
     required this.masked,
     required this.rangeShown,
+    required this.surface,
+    this.options,
     this.marketOnly = false,
   });
+
+  final CntArrangeSurface surface;
+
+  /// Nulo num ativo sem opções.
+  final Widget? options;
 
   final PortfolioAssetEntity asset;
   final ReturnReport? report;
@@ -194,72 +203,74 @@ class _PositionPriceViewState extends State<PositionPriceView> {
   Widget build(BuildContext context) {
     final asset = widget.asset;
     final closed = closedMonths(_months).length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CntSpace.x6,
-      children: [
-        if (asset.effectiveDisplayProfile.hasLiveChart)
-          PositionCandles(ticker: asset.ticker, owned: !widget.marketOnly)
-        else
-          CntEmptyState(
-            kind: CntEmptyKind.unavailable,
-            size: widget.marketOnly
-                ? CntStateSize.section
-                : CntStateSize.inline,
-            title: 'Sem gráfico ao vivo deste ativo',
-            message: 'O mercado não fornece preços diários para ele.',
-          ),
-        if (!widget.marketOnly) ...[
+    Widget section(String title, Widget child, {String? subtitle}) =>
+        CntSectionCard(
+          embedded: true,
+          title: title,
+          subtitle: subtitle,
+          child: child,
+        );
+    return CntArrangeBlocks(
+      surface: widget.surface,
+      blocks: {
+        RaioXBlock.candles: asset.effectiveDisplayProfile.hasLiveChart
+            ? PositionCandles(ticker: asset.ticker, owned: !widget.marketOnly)
+            : CntEmptyState(
+                kind: CntEmptyKind.unavailable,
+                size: widget.marketOnly
+                    ? CntStateSize.section
+                    : CntStateSize.inline,
+                title: 'Sem gráfico ao vivo deste ativo',
+                message: 'O mercado não fornece preços diários para ele.',
+              ),
+        if (!widget.marketOnly) ...{
           if (_firstPurchase != null)
-            PositionSummit.purchases(
+            RaioXBlock.purchases: PositionSummit.purchases(
               asset: asset,
               transactions: widget.transactions,
               masked: widget.masked,
               rangeShown: widget.rangeShown,
             ),
           if (closed == 0)
-            const CntEmptyState(
+            RaioXBlock.periods: const CntEmptyState(
               kind: CntEmptyKind.unavailable,
               size: CntStateSize.inline,
               title: 'Sem retorno mensal deste ativo',
               message: 'Ele aparece depois do primeiro mês fechado.',
             )
-          else ...[
-            CntSectionCard(
-              embedded: true,
-              title: 'Rentabilidade por período',
+          else ...{
+            RaioXBlock.periods: section(
+              'Rentabilidade por período',
               subtitle: 'Em meses fechados',
-              child: BlocBuilder<BenchmarkMonthsCubit, Map<String, double>>(
+              BlocBuilder<BenchmarkMonthsCubit, Map<String, double>>(
                 builder: (context, ibov) =>
                     CntPeriodReturns(name: asset.ticker, rows: _rows(ibov)),
               ),
             ),
-            CntSectionCard(
-              embedded: true,
-              title: 'Risco',
-              child: CntStatStrip(minItemWidth: 160, children: _risk()),
+            RaioXBlock.risk: section(
+              'Risco',
+              CntStatStrip(minItemWidth: 160, children: _risk()),
             ),
-            CntSectionCard(
-              embedded: true,
-              title: 'Rentabilidade mensal',
-              child: CntReturnsTable(months: _months),
+            RaioXBlock.months: section(
+              'Rentabilidade mensal',
+              CntReturnsTable(months: _months),
             ),
             if (closed >= CntDistribution.monthsNeeded)
-              CntSectionCard(
-                embedded: true,
-                title: 'Distribuição de retornos',
-                child: CntDistribution(months: _months),
+              RaioXBlock.distribution: section(
+                'Distribuição de retornos',
+                CntDistribution(months: _months),
               ),
-          ],
+          },
           if (!asset.hasPricingGap && _points.isNotEmpty)
-            PositionSummit.chart(
+            RaioXBlock.position: PositionSummit.chart(
               asset: asset,
               points: _points,
               transactions: widget.transactions,
               masked: widget.masked,
             ),
-        ],
-      ],
+        },
+        RaioXBlock.options: ?widget.options,
+      },
     );
   }
 }

@@ -12,6 +12,7 @@ extension _Heatmap on _DividendsLedgerViewState {
     query: _mapSearch.text,
     onlyHeld: _onlyHeld,
     frequencyFirst: _frequencyFirst && !masked,
+    now: widget.today,
   );
 
   List<Widget> _mapLead(

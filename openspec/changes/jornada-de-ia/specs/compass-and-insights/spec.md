@@ -345,7 +345,12 @@ O Espelho MUST usar as velas já carregadas na sessão para a mesma revisão da 
 - **THEN** nenhuma requisição de velas é feita
 
 ### Requirement: Cenários com os mesmos aportes
-A aba E se MUST comparar o patrimônio com o que os mesmos aportes mensais teriam rendido no CDI e no Ibovespa, mostrando as duas linhas e a diferença em percentual. Um mês sem o índice MUST interromper o cenário, e a tela MUST informar desde quando ele vale. O app MUST NOT estimar o índice ausente.
+A aba E se MUST comparar o patrimônio com o que os mesmos aportes e retiradas mensais teriam rendido no CDI e no Ibovespa, mostrando as duas linhas e a diferença em percentual. Um mês sem o índice MUST interromper o cenário, e a tela MUST informar desde quando ele vale. O app MUST NOT estimar o índice ausente.
+
+#### Scenario: Retirada no meio da história
+- **GIVEN** uma carteira que rendeu o mesmo que o CDI e teve uma retirada
+- **WHEN** o cenário do CDI é exibido
+- **THEN** a retirada sai também do cenário, e a diferença é zero
 
 #### Scenario: Cenário completo
 - **GIVEN** três anos de aportes e o CDI de todos os meses

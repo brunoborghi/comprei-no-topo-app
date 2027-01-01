@@ -82,9 +82,11 @@ extension _Layout on _SecurityRaioXPaneState {
         if (widget.showBackHeader)
           Padding(
             padding: const EdgeInsets.only(bottom: CntSpace.x2),
-            child: CntBreadcrumbs(
-              path: [_originLabel(context), asset.ticker],
-              onNavigate: (_) => Navigator.of(context).pop(),
+            child: CntArrangeInert(
+              child: CntBreadcrumbs(
+                path: [_originLabel(context), asset.ticker],
+                onNavigate: (_) => Navigator.of(context).pop(),
+              ),
             ),
           ),
         CntCardSurface(
@@ -95,38 +97,58 @@ extension _Layout on _SecurityRaioXPaneState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CntSpace.x5,
             children: [
-              _SecurityHeader(
-                asset: asset,
-                price: analysis.price,
-                dividendYield: data.indicator(
-                  FundamentalKey.dividendYieldPct,
-                  asset.dy12m,
+              CntArrangeInert(
+                child: _SecurityHeader(
+                  asset: asset,
+                  price: analysis.price,
+                  dividendYield: data.indicator(
+                    FundamentalKey.dividendYieldPct,
+                    asset.dy12m,
+                  ),
+                  market: state.profile,
+                  pending: state.loading,
+                  failed: data.failed,
+                  onRetry: data.onRetry,
+                  marketOnly: widget.marketOnly,
+                  checklist: checklist,
+                  // Só com posição, e com saldo a comparar com o topo dela.
+                  lead:
+                      widget.marketOnly ||
+                          asset.quantity <= 0 ||
+                          asset.hasPricingGap
+                      ? null
+                      : _PositionLead(asset: asset, report: report),
                 ),
-                market: state.profile,
-                pending: state.loading,
-                failed: data.failed,
-                onRetry: data.onRetry,
-                marketOnly: widget.marketOnly,
-                checklist: checklist,
-                // Só com posição, e com saldo a comparar com o topo dela.
-                lead:
-                    widget.marketOnly ||
-                        asset.quantity <= 0 ||
-                        asset.hasPricingGap
-                    ? null
-                    : _PositionLead(asset: asset, report: report),
               ),
               if (outdated)
-                CntNotice(
-                  type: CntNoticeType.warning,
-                  message: 'Não foi possível atualizar o perfil deste ativo.',
-                  action: CntButton.ghost(
-                    label: 'Tentar de novo',
-                    size: CntControlSize.sm,
-                    onPressed: data.onRetry,
+                CntArrangeInert(
+                  child: CntNotice(
+                    type: CntNoticeType.warning,
+                    message: 'Não foi possível atualizar o perfil deste ativo.',
+                    action: CntButton.ghost(
+                      label: 'Tentar de novo',
+                      size: CntControlSize.sm,
+                      onPressed: data.onRetry,
+                    ),
                   ),
                 ),
-              _actions(context, asset),
+              // Fora da carteira, o achado não é desta tela.
+              if (!widget.marketOnly)
+                for (final finding in CntInsightSignals.ofAsset(
+                  context,
+                  asset.ticker,
+                ))
+                  CntArrangeInert(
+                    key: ValueKey(finding.id),
+                    child: CntNotice(
+                      type: finding.attention
+                          ? CntNoticeType.warning
+                          : CntNoticeType.info,
+                      message: finding.textIn(CntVoice.of(context)),
+                      size: CntNoticeSize.sm,
+                    ),
+                  ),
+              CntArrangeInert(child: _actions(context, asset)),
               const CntDivider(),
               if (widget.marketOnly)
                 Text(
@@ -136,20 +158,23 @@ extension _Layout on _SecurityRaioXPaneState {
                   ),
                 )
               else
-                _OwnedPosition(
-                  asset,
-                  masked: privatePosition,
-                  report: report,
-                  transactions: transactions,
-                  // Com visão, o gráfico e as compras ficam na aba do preço.
-                  summit: !_hasLens(asset),
-                  rangeShown: data.rangeShown,
+                CntArrangeInert(
+                  child: _OwnedPosition(
+                    asset,
+                    masked: privatePosition,
+                    report: report,
+                    transactions: transactions,
+                    // Com visão, o gráfico e as compras ficam na aba do preço.
+                    summit: !_hasLens(asset),
+                    rangeShown: data.rangeShown,
+                  ),
                 ),
               _RaioXBody(
                 data,
                 createStatements: widget.statements,
                 benchmark: widget.benchmark,
                 onDesiredYield: (dy) => _bloc.add(DesiredYieldChanged(dy)),
+                opened: _tab,
               ),
             ],
           ),
@@ -165,19 +190,26 @@ extension _Layout on _SecurityRaioXPaneState {
       transactions: transactions,
       listed: asset.effectiveDisplayProfile.hasLiveChart,
       load: widget.candles,
-      child: CustomScrollView(
-        slivers: [
-          CntNoticeSliver(
-            padding: margin.copyWith(
-              bottom: widget.embedInDrawer ? CntSpace.x3 : 0,
+      child: _RaioXArrange(
+        tab: _tab,
+        lens: _hasLens(asset),
+        panel: widget.embedInDrawer,
+        child: CustomScrollView(
+          slivers: [
+            CntNoticeSliver(
+              padding: margin.copyWith(
+                bottom: widget.embedInDrawer ? CntSpace.x3 : 0,
+              ),
+              child: CntArrangeInert(
+                child: CntOfflineNotice(onRetry: data.onRetry),
+              ),
             ),
-            child: CntOfflineNotice(onRetry: data.onRetry),
-          ),
-          SliverPadding(
-            padding: margin,
-            sliver: SliverToBoxAdapter(child: content),
-          ),
-        ],
+            SliverPadding(
+              padding: margin,
+              sliver: SliverToBoxAdapter(child: content),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -292,6 +324,71 @@ extension _Layout on _SecurityRaioXPaneState {
 
 enum _RaioXAction { curve, alert }
 
+/// O modo Organizar do Raio-X, dentro do painel ou da página dele. Arruma os
+/// blocos da aba aberta e a ordem das abas.
+class _RaioXArrange extends StatelessWidget {
+  const _RaioXArrange({
+    required this.tab,
+    required this.lens,
+    required this.panel,
+    required this.child,
+  });
+
+  /// Nula antes do primeiro quadro.
+  final ValueNotifier<String?> tab;
+  final bool lens;
+
+  /// Falso na página do celular, que é a tela à vista.
+  final bool panel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final arranging = context.select<ArrangeHub?, bool>(
+      (hub) => hub?.state.active ?? false,
+    );
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      // No modo, Esc larga o bloco ou sai do modo, e não fecha o painel.
+      onKeyEvent: (_, event) =>
+          arranging && event.logicalKey == LogicalKeyboardKey.escape
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored,
+      child: ValueListenableBuilder(
+        valueListenable: tab,
+        builder: (_, tab, child) => CntArrangeHost(
+          surface: RaioXSurfaces.of(tab ?? RaioXTabId.moves, lens: lens),
+          panel: panel,
+          child: child!,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// A entrada do modo no painel. A do cabeçalho do app é da tela de trás. Como
+/// lá, não aparece no celular nem com um dos dois no modo.
+class _ArrangeEntry extends StatelessWidget {
+  const _ArrangeEntry();
+
+  static bool fits(BuildContext context) =>
+      context.select<ArrangeHub?, bool>(
+        (hub) => hub != null && hub.state.panel != null && !hub.state.active,
+      ) &&
+      CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width) ==
+          CntLayoutForm.large;
+
+  @override
+  Widget build(BuildContext context) => CntIconButton(
+    icon: LucideIcons.layoutDashboard,
+    tooltip: 'Organizar o Raio-X',
+    onPressed: () => context.read<ArrangeHub>().state.panel?.start(),
+  );
+}
+
 /// O ativo, o preço de agora e onde ele está na faixa de 52 semanas.
 class _SecurityHeader extends StatelessWidget {
   const _SecurityHeader({
@@ -334,6 +431,7 @@ class _SecurityHeader extends StatelessWidget {
     // Sem fundamentos, sobra uma visão só: não há o que trocar.
     final fundamentals = context.settings.fundamentalsEnabled;
     final lens = _hasLens(asset) && fundamentals;
+    final arrange = _ArrangeEntry.fits(context);
     final identity = CntAssetCell(
       ticker: asset.ticker,
       name: asset.name,
@@ -401,6 +499,7 @@ class _SecurityHeader extends StatelessWidget {
                         Expanded(child: identity),
                         if (sparkBeside) spark,
                         if (lensBeside) const CntLensSwitch(),
+                        if (arrange) const _ArrangeEntry(),
                       ],
                     ),
                     if (lens && !lensBeside) const CntLensSwitch(),

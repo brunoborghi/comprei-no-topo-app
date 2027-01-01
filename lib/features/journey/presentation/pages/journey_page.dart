@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/income_step.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/month_closing.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/bloc/journey_bloc.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
@@ -142,7 +143,8 @@ class _JourneyBodyState extends State<_JourneyBody> {
 
   /// As abas já valem, e o esqueleto tem a forma da aba pedida.
   Widget _loading() {
-    final page = widget.page, tab = page.sources.resolve(page.tab);
+    final page = widget.page;
+    final tab = page.sources.resolve(page.tab, first: firstJourneyTab(context));
     return _Waiting(
       JourneySkeleton(tab: tab),
       tabs: JourneyTabBar(

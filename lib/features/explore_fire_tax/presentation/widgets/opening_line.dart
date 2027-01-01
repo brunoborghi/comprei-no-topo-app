@@ -14,6 +14,7 @@ class OpeningLine extends StatelessWidget {
     super.key,
     this.loading = false,
     this.tallest,
+    this.spaced = true,
   });
 
   final CntReadout readout;
@@ -24,6 +25,9 @@ class OpeningLine extends StatelessWidget {
   /// A forma mais longa da frase. Ela dá a altura, para a busca abaixo não mudar
   /// de lugar a cada resultado.
   final CntReadout? tallest;
+
+  /// Falso onde quem recebe a frase já separa as seções.
+  final bool spaced;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +42,9 @@ class OpeningLine extends StatelessWidget {
           )
         : SpokenLead(readout);
     return Padding(
-      padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
+      padding: EdgeInsets.only(
+        bottom: spaced ? context.cntDensity.sectionGap : 0,
+      ),
       child: tallest == null
           ? line
           : IndexedStack(children: [line, CntLeadLine(tallest!)]),

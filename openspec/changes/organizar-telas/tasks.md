@@ -29,52 +29,53 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1A · Ativos
 
-- [ ] 1A.1 Inventário de blocos de Meus ativos e das quatro abas do Raio-X, por tipo de ativo, com `id`, título, larguras e `minWidth`. Registrar na descrição do PR.
-- [ ] 1A.2 Testes e código: superfície `ativos`, com a lista como cauda.
-- [ ] 1A.3 Testes e código de D15: ordem das colunas, arraste no cabeçalho, seletor com alças, migração das chaves locais, coluna do ativo fixa.
-- [ ] 1A.4 Testes e código: `raio-x.abas` e as superfícies das abas, dentro do painel e na página; ativo sem visão; bloco ausente para o ativo.
-- [ ] 1A.5 Widgetbook e aceite comum.
+- [x] 1A.1 Inventário de blocos de Meus ativos e das quatro abas do Raio-X, por tipo de ativo, com `id`, título, larguras e `minWidth`. Registrar na descrição do PR.
+- [x] 1A.2 Testes e código: superfície `ativos`, com o saldo fixo, alocação e último pregão como blocos e a lista como cauda.
+- [x] 1A.3 Testes e código de D15: ordem das colunas, arraste no cabeçalho, seletor com alças, migração das chaves locais, coluna do ativo fixa.
+- [x] 1A.4 Testes e código: `raio-x.abas` e as superfícies das abas, dentro do painel e na página; ativo sem visão; bloco ausente para o ativo.
+- [x] 1A.5 Widgetbook e aceite comum.
+- [x] 1A.6 Testes e código: com o Raio-X ao lado da Tabela, o botão do cabeçalho organiza a Tabela e o ícone do painel organiza o Raio-X.
 
 ### 1B · Proventos
 
-- [ ] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
-- [ ] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
-- [ ] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
-- [ ] 1B.4 Widgetbook e aceite comum.
+- [x] 1B.1 Inventário de Proventos (análise, extrato, mapa) e Extrato.
+- [x] 1B.2 Testes e código: `proventos.abas`, `proventos.analise`, `proventos.kpis`; `_Reflow` substituído por `pack` com o mesmo padrão.
+- [x] 1B.3 Testes e código: `extrato`, com a tabela como cauda.
+- [x] 1B.4 Widgetbook e aceite comum.
 
 ### 1C · Risco
 
-- [ ] 1C.1 Inventário das quatro abas.
-- [ ] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto.
-- [ ] 1C.3 Widgetbook e aceite comum.
+- [x] 1C.1 Inventário das quatro abas.
+- [x] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto. Indicador só se move dentro do grupo (decisão de 01/01/2027).
+- [x] 1C.3 Widgetbook e aceite comum.
 
 ### 1D · Mercado
 
-- [ ] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
-- [ ] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
-- [ ] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
-- [ ] 1D.4 Widgetbook e aceite comum.
+- [x] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
+- [x] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
+- [x] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
+- [x] 1D.4 Widgetbook e aceite comum.
 
 ### 1E · Explorar
 
-- [ ] 1E.1 Inventário de Explorar, Independência e Imposto de Renda.
-- [ ] 1E.2 Testes e código: `explorar.abas` e as superfícies das abas.
-- [ ] 1E.3 Testes e código: `fire` sobre `_FireFrame`.
-- [ ] 1E.4 Testes e código: `ir`, com os passos em sequência. Teste: conferência em andamento não se perde.
-- [ ] 1E.5 Widgetbook e aceite comum.
+- [x] 1E.1 Inventário de Explorar, Independência e Imposto de Renda.
+- [x] 1E.2 Testes e código: `explorar.abas` e as superfícies das abas.
+- [x] 1E.3 Testes e código: `fire` sobre `_FireFrame`.
+- [x] 1E.4 Testes e código: `ir`, com os passos em sequência. Teste: conferência em andamento não se perde.
+- [x] 1E.5 Widgetbook e aceite comum.
 
 ### 1F · Travessia
 
-- [ ] 1F.1 Inventário das cinco abas da Travessia e de Pendências.
-- [ ] 1F.2 Testes e código: `travessia.abas` e as superfícies das abas, com `slivers`.
-- [ ] 1F.3 Testes e código: `pendencias`, itens em sequência.
-- [ ] 1F.4 Widgetbook e aceite comum.
+- [x] 1F.1 Inventário das cinco abas da Travessia e de Pendências.
+- [x] 1F.2 Testes e código: `travessia.abas` e as superfícies das abas, com `slivers`.
+- [x] 1F.3 Testes e código: `pendencias`, itens em sequência.
+- [x] 1F.4 Widgetbook e aceite comum.
 
 ### 1G · Navegação
 
-- [ ] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
-- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
-- [ ] 1G.3 Widgetbook e aceite comum.
+- [x] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
+- [x] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
+- [x] 1G.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Fecho (sozinha, depois das sete trilhas)
 

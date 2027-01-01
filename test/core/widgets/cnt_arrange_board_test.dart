@@ -73,6 +73,7 @@ class _HostState extends State<_Host> {
   int changes = 0;
 
   void arrange(bool value) => setState(() => arranging = value);
+  void change(ScreenLayout next) => setState(() => layout = next);
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -518,6 +519,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(host.layout.side, {'s'});
       await mouse.removePointer();
+    });
+
+    const aside = [
+      BlockSpec(id: 'a', title: 'Alfa'),
+      BlockSpec(
+        id: 's',
+        title: 'Sigma',
+        region: BlockRegion.side,
+        sideable: true,
+      ),
+      BlockSpec(
+        id: 't',
+        title: 'Tau',
+        span: CntSpan.third,
+        region: BlockRegion.side,
+        sideable: true,
+      ),
+    ];
+
+    for (final arranging in [false, true]) {
+      testWidgets('sem bloco na área principal, a lateral ocupa a largura toda'
+          '${arranging ? ', também no modo' : ''}', (tester) async {
+        final host = await _pump(tester, specs: aside, arranging: arranging);
+        expect(tester.getRect(_probe('s')).width, 392);
+
+        host.change(host.layout.hide('a'));
+        await tester.pumpAndSettle();
+        final first = tester.getRect(_probe('s'));
+        final second = tester.getRect(_probe('t'));
+        expect((first.left, first.width), (0, 1440));
+        expect((second.left, second.width), (0, 1440));
+        expect(second.top, greaterThan(first.bottom));
+        expect(host.layout.side, {'s', 't'});
+
+        // O bloco principal volta, e a lateral gravada também.
+        host.change(host.layout.show('a'));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(_probe('s')).width, 392);
+        expect(tester.getRect(_probe('a')).width, 1440 - 392 - 32);
+      });
+    }
+
+    testWidgets('sozinha, a lateral ainda manda um bloco à área principal', (
+      tester,
+    ) async {
+      final host = await _pump(tester, specs: aside);
+      host.change(host.layout.hide('a'));
+      await tester.pumpAndSettle();
+
+      // Erguido, o bloco encontra as duas áreas.
+      final mouse = await tester.startGesture(
+        tester.getCenter(_handle('Sigma')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_probe('t')).width, 392);
+      await mouse.moveTo(const Offset(300, 120));
+      await tester.pumpAndSettle();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      await mouse.removePointer();
+      expect(host.layout.side, {'t'});
+
+      // E o menu oferece o mesmo.
+      host.change(host.layout.hide('s'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Opções de Tau'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mover para a área principal'));
+      await tester.pumpAndSettle();
+      expect(host.layout.side, isEmpty);
     });
   });
 }

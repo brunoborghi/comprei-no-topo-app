@@ -5,6 +5,8 @@ part of 'dados_de_mercado_widgets.dart';
 class BcbMacroAndEttjSection extends StatelessWidget {
   const BcbMacroAndEttjSection({super.key});
 
+  static final _surface = panoramaSurface(PanoramaSection.indicadores);
+
   @override
   Widget build(BuildContext context) {
     Widget rateGrid(List<Widget> rates) => LayoutBuilder(
@@ -144,7 +146,12 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                   ),
                 ),
               ),
-            PanoramaSplit(supportFirst: true, support: indicators, main: curve),
+            PanoramaBlocks(
+              surface: _surface,
+              supportFirst: true,
+              support: (id: PanoramaBlock.rates, child: indicators),
+              main: (id: PanoramaBlock.curve, child: curve),
+            ),
           ],
         );
       },
