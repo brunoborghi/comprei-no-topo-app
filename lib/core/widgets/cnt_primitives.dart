@@ -153,6 +153,15 @@ class _CntPressableState extends State<CntPressable>
     }
   }
 
+  /// Ao mudar de lugar na árvore, o InkWell esquece o hover e a pressão sem
+  /// avisar. Sem isto o véu ficaria aceso. Com o ponteiro em cima, ele volta.
+  @override
+  void activate() {
+    super.activate();
+    _pressed = false;
+    _hover?.value = 0;
+  }
+
   @override
   void dispose() {
     _hover?.dispose();
@@ -320,6 +329,15 @@ class CntTapTarget extends StatefulWidget {
 
 class _CntTapTargetState extends State<CntTapTarget> {
   final _states = <WidgetState>{};
+
+  /// Como em [CntPressable]: o InkWell esquece os dois sem avisar.
+  @override
+  void activate() {
+    super.activate();
+    _states
+      ..remove(WidgetState.hovered)
+      ..remove(WidgetState.pressed);
+  }
 
   void _set(WidgetState state, bool on) {
     if (mounted && _states.contains(state) != on) {
