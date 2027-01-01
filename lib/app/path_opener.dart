@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
+import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,8 +14,7 @@ void openPath(GoRouter router, CntPathTarget target) {
     case CntHereTarget(:final onOpen):
       onOpen();
     case final CntDestinationTarget target:
-      navigator.popUntil((route) => route.isFirst);
-      router.go(target.location);
+      leaveTo(router, target.location);
     case CntAssetTarget(:final ticker):
       final key = ticker.toUpperCase();
       final owned = navigator.context

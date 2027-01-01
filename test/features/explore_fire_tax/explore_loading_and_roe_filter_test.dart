@@ -28,6 +28,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mar
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -240,6 +241,7 @@ void main() {
     String? ticker,
     PriceAlertsBloc? liveAlerts,
     ScreenerStub? screener,
+    GoRouter? layerOver,
   }) async {
     if (getIt.isRegistered<ExploreCatalogBloc>()) {
       await getIt.unregister<ExploreCatalogBloc>();
@@ -277,20 +279,94 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final theme = dark ? CntTheme.dark() : CntTheme.light();
+    final page = Scaffold(
+      body: ExplorePage(initialTab: tab, initialTicker: ticker),
+    );
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
           BlocProvider<PriceAlertsBloc>(create: (_) => liveAlerts ?? alerts),
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
-        child: MaterialApp(
-          theme: dark ? CntTheme.dark() : CntTheme.light(),
-          home: Scaffold(
-            body: ExplorePage(initialTab: tab, initialTicker: ticker),
-          ),
-        ),
+        child: layerOver == null
+            ? MaterialApp(theme: theme, home: page)
+            : MaterialApp.router(theme: theme, routerConfig: layerOver),
       ),
     );
+    layerOver?.routerDelegate.navigatorKey.currentState!
+        .push(MaterialPageRoute<void>(builder: (_) => page))
+        .ignore();
+  }
+
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('aberto pela busca global, sai para o Mercado em $width', (
+      tester,
+    ) async {
+      final repo = _MockQuotesRepo();
+      when(
+        () => repo.fetchCatalog(
+          read: any(named: 'read'),
+          market: any(named: 'market'),
+          limit: any(named: 'limit'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => Success(pageOf([item('PETR4')])));
+      when(() => repo.fetchAssetProfile('PETR4', read: any(named: 'read')))
+          .thenAnswer((_) async => Success(profile('PETR4', 22)));
+      final alerts = _MockPriceAlertsBloc();
+      when(() => alerts.state).thenReturn(
+        PriceAlertsState(
+          ownerId: 'uid',
+          alerts: [
+            PriceAlertEntity(
+              id: 'PETR4',
+              ownerId: 'uid',
+              ticker: 'PETR4',
+              ruleType: AlertRuleType.belowPrice,
+              targetValue: 21,
+              note: '',
+              active: true,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ],
+        ),
+      );
+      when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
+      when(() => alerts.close()).thenAnswer((_) async {});
+      final router = GoRouter(
+        routes: [
+          // A moldura fica entre um endereço e outro, e a camada com ela.
+          ShellRoute(
+            builder: (_, _, child) => child,
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const Text('Início')),
+              GoRoute(
+                path: '/mercado',
+                builder: (_, state) => Text('${state.uri}'),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await pumpExplore(
+        tester,
+        repo,
+        width: width,
+        tab: 'alertas',
+        liveAlerts: alerts,
+        layerOver: router,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('PETR4').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PETR4').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplorePage), findsNothing);
+      expect(find.text('/mercado?symbol=PETR4').hitTestable(), findsOneWidget);
+    });
   }
 
   testWidgets(

@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -34,14 +35,10 @@ class SecurityNewsSection extends StatelessWidget {
   final LoadNewsFeed load;
 
   /// Fecha o Raio-X que estiver em painel ou em página por cima e vai à lista.
-  void _all(BuildContext context) {
-    final router = GoRouter.of(context);
-    Navigator.of(context)
-        .popUntil((route) => route.isFirst || route.settings is Page<Object?>);
-    router.go(
-      '${AppDestination.noticias.path}?ticker=${Uri.encodeComponent(ticker)}',
-    );
-  }
+  void _all(BuildContext context) => leaveTo(
+    GoRouter.of(context),
+    '${AppDestination.noticias.path}?ticker=${Uri.encodeComponent(ticker)}',
+  );
 
   @override
   Widget build(BuildContext context) => context.settings.newsEnabled

@@ -222,6 +222,7 @@ Mantém tudo o que `ux-phase-5-accessibility-quality` entregou. Esta mudança ac
 | Daltonismo | Cores de dados conferidas em simulação de protanopia e deuteranopia |
 | Foco | Um só desenho, visível em toda superfície, nunca cortado por recorte do pai |
 | Ordem de foco | A da leitura. Camada prende o foco e o devolve ao fechar |
+| Sair de uma camada para outra tela | `leaveTo` fecha painel, folha e página por cima antes de navegar. `context.go` sozinho deixa a camada sobre a tela nova |
 | Alvo | 44 por 44 |
 | Texto a 200% | Nada cortado. Linhas empilham. Valor principal com teto de 130% |
 | Leitor de tela | Valor monetário num só nó. Gráfico com resumo e tabela. Ícone decorativo fora da árvore. Região viva para aviso, erro e espera |
