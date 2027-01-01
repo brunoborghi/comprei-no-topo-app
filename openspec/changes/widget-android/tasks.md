@@ -10,7 +10,7 @@ Não depende da API. Nada desta onda vai para a `main` além de `prova.md`.
 
 - [x] 0.1 `Worker` em Kotlin com o app fechado há mais de uma hora: `getIdToken(false)` no SDK nativo e uma chamada autenticada a `GET /api/auth/me`. Repetir depois de reiniciar o aparelho.
 - [x] 0.2 Número e linha desenhados em `Canvas` com `Bricolage Grotesque` (`wght` 600, `wdth` 96) e `IBM Plex Sans`, lidas de `flutter_assets`. Foto da tela ao lado do estudo visual.
-- [ ] 0.3 Um dia de uso: horário de cada atualização, para saber o intervalo real no aparelho. Falta a noite. Não segura a Onda 2, por decisão do responsável em 31/12/2026.
+- [x] 0.3 Um dia de uso: horário de cada atualização, para saber o intervalo real no aparelho. Medido em 23 horas, em `prova.md`.
 - [x] 0.4 Escrever `prova.md`. Se 0.1 falhar, a mudança para e vira pergunta.
 
 ## 2. Onda 2 · Widget 4 × 2
@@ -24,7 +24,7 @@ Depende da Onda 0 aprovada e da tarefa 1.4 da API (rota). O contrato (1.6 da API
 - [x] 2.5 Testes e D3: dado antigo, sem dado, zero, parcial, valores ocultos, tema claro, escuro e alto contraste. Imagens de referência em `android/app/src/test/golden` (17 casos e a prévia do seletor).
 - [x] 2.6 D4: tarefa periódica, atualização ao abrir e ao voltar ao primeiro plano, limpeza ao sair da conta.
 - [x] 2.7 D4 e D5: toque no número abre a Visão geral; descrição da imagem com a frase de leitura.
-- [ ] 2.8 Aceite comum do app.
+- [x] 2.8 Aceite comum do app. CI do PR 156 verde em 31/12/2026.
 - [ ] 2.9 No aparelho, com a rota da API publicada: colocar o widget, conferir pregão, fechamento, manhã seguinte, valores ocultos, tema claro e saída da conta.
 - [ ] 2.10 Pergunta ao responsável: a Visão geral passa a ler a variação do dia publicada pela API? Se sim, entra aqui.
 - [ ] 2.11 Depois de publicado: uma semana de uso e ajuste das janelas dos momentos, com o que foi observado em `validacao.md`.
