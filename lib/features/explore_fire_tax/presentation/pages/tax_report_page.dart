@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -45,6 +46,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_listed_funds.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/explore_fire_tax_surfaces.dart';
 
 import 'tax_data.dart';
 
@@ -339,7 +341,80 @@ const _months = [
 /// O mês no meio de uma frase.
 String _shortMonth(int month) => _months[month - 1].toLowerCase();
 
+/// Onde a pessoa está na conferência de uma consulta: a seção, o mês e os itens
+/// já conferidos. Fica fora dos passos porque os caminhos também leem daqui.
+class _TaxReview {
+  _TaxReview(this.report);
+
+  final TaxData report;
+  late final sections = _list(report['sections']);
+  late final periods = _list(report['calendar']);
+  late final pending = sections.indexWhere((s) => s['title'] == 'Pendências');
+  late final reconciled = pending >= 0;
+  late final dueMonths = taxOpening(report).dueMonths;
+  late int tab = reconciled && _list(sections[pending]['rows']).isNotEmpty
+      ? pending
+      : 0;
+  int month = 0;
+  final reviewed = <TaxData>{};
+
+  /// O cálculo do mês escolhido.
+  final balance = GlobalKey();
+
+  /// O mês do cálculo à vista. Sem escolha, é o último do ano. Nulo quando não há
+  /// cálculo.
+  int? get shownMonth {
+    final assessed = reconciled
+        ? const <TaxData>[]
+        : _list(report['assessment']?['periods']);
+    return assessed.isEmpty
+        ? null
+        : month == 0
+        ? assessed.last['month'] as int
+        : month;
+  }
+
+  bool monthly(int index) =>
+      _list(sections[index]['rows']).any((e) => _origin(e)['month'] != null);
+
+  void switchTab(int index) {
+    tab = index;
+    if (!monthly(index) || index == pending) month = 0;
+  }
+
+  void chooseMonth(int value) {
+    month = month == value ? 0 : value;
+    if (month != 0 && !monthly(tab)) {
+      final index = sections.indexWhere(
+        (e) => e['title'] == (reconciled ? 'Operações' : 'Renda variável'),
+      );
+      tab = index < 0 ? 0 : index;
+    }
+  }
+}
+
 class _ReportState extends State<_Report> {
+  _TaxReview? _review;
+
+  /// Recomeça a cada consulta.
+  _TaxReview _reviewOf(TaxData report) => identical(_review?.report, report)
+      ? _review!
+      : _review = _TaxReview(report);
+
+  /// Escolhe o mês, se ainda não estiver, e leva o cálculo dele à vista.
+  void _openMonth(_TaxReview review, int value) {
+    if (review.month != value) setState(() => review.chooseMonth(value));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = review.balance.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: CntMotion.of(context).base,
+        curve: CntMotion.standard,
+      );
+    });
+  }
+
   TaxDraft? draft;
   bool generating = false;
 
@@ -473,81 +548,154 @@ class _ReportState extends State<_Report> {
     final revision = context.read<PortfolioFeed>().state.snapshot.revision;
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
+    final readout = current.failed ? CntReadout.none : lead;
+    final waiting = data == null && !current.failed;
+    final review = data == null || current.failed ? null : _reviewOf(data);
+    // Sem seções, só há o aviso de que o ano não tem nada.
+    final ready = review != null && review.sections.isNotEmpty;
+    final paths = ready
+        ? CntPathList.optional(context, [
+            ?taxDuePath(
+              review.dueMonths,
+              shown: review.shownMonth,
+              onOpen: (month) => _openMonth(review, month),
+            ),
+          ])
+        : null;
+    final form = context.arrangeForm, lens = context.arrangeLens;
+    // Num arranjo próprio, o aviso vai para o topo, antes de qualquer bloco. No
+    // padrão, ele fica entre o período e o que vem depois.
+    final own =
+        context.arranged(taxSurface) != taxSurface.resolve(lens, form, null);
+    final hidden = masked && ready;
+
     return CntPageScaffold(
+      arrange: taxSurface,
       notice: CntOfflineNotice(onRetry: refresh),
       lead: [
         if (context.findAncestorWidgetOfExactType<AppShell>() == null)
           const CntPortfolioBackLinks(),
+        if (!readout.isEmpty || waiting)
+          OpeningLine(readout, loading: waiting, spaced: false),
+        if (hidden && own) const _HiddenValuesNotice(),
+      ],
+      blocks: {
         // Na falha da primeira consulta ainda não há ano para escolher.
         if (!current.failed || current.years.isNotEmpty)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OpeningLine(
-                current.failed ? CntReadout.none : lead,
-                loading: data == null && !current.failed,
-              ),
-              TaxPeriodCard(
-                data: data,
-                year: current.selectedYear,
-                years: current.years,
-                failed: current.failed,
-                refreshing: current.refreshing,
-                onChanged: (year) {
-                  draft = null;
-                  refresh(year);
-                },
-              ),
-            ],
+          TaxBlock.period: TaxPeriodCard(
+            data: data,
+            year: current.selectedYear,
+            years: current.years,
+            failed: current.failed,
+            refreshing: current.refreshing,
+            onChanged: (year) {
+              draft = null;
+              refresh(year);
+            },
           ),
-      ],
-      // Um só item: a lista descarta o que sai da tela, e a conferência em
-      // andamento não pode sair.
-      body: [
-        // A falha fica no corpo para não levar junto a escolha do ano.
-        if (current.failed)
-          CntLoadFailure(
-            subject: 'o imposto',
-            cause: current.failure?.message,
-            size: CntStateSize.page,
-            onRetry: refresh,
-          )
-        else
-          CntPending(
-            loading: data == null,
-            label: 'Carregando o imposto',
-            placeholder: const _TaxLoading(),
-            child: data == null
-                ? const SizedBox.shrink()
-                : _Workspace(
-                    key: ObjectKey(data),
-                    basis: current.report!,
-                    masked: masked,
-                    refreshing: current.refreshing,
-                    onDocuments: data['reconciliationTemplate'] is String
-                        ? () => documents(data)
-                        : null,
-                    onReset: refresh,
-                    generating: generating,
-                    exported: identical(exported, data),
-                    onPdf: () => pdf(data),
-                    onCsv: (index, csv) => save(
-                      data,
-                      'IRPF-${data["year"]}-$index.csv',
-                      utf8.encode(csv),
-                      'text/csv',
-                    ),
-                  ),
+        if (paths != null)
+          TaxBlock.paths: _UnderNotice(
+            shown: hidden && !own,
+            child: CntReadingWidth(child: paths),
           ),
-      ],
+        TaxBlock.steps: _UnderNotice(
+          shown: hidden && !own && paths == null,
+          // A falha fica aqui para não levar junto a escolha do ano.
+          child: current.failed
+              ? CntLoadFailure(
+                  subject: 'o imposto',
+                  cause: current.failure?.message,
+                  size: CntStateSize.page,
+                  onRetry: refresh,
+                )
+              : CntPending(
+                  loading: data == null,
+                  label: 'Carregando o imposto',
+                  placeholder: const _TaxLoading(),
+                  child: review == null
+                      ? const SizedBox.shrink()
+                      : _Workspace(
+                          key: ObjectKey(data),
+                          basis: current.report!,
+                          review: review,
+                          onReview: setState,
+                          masked: masked,
+                          refreshing: current.refreshing,
+                          onDocuments: data!['reconciliationTemplate'] is String
+                              ? () => documents(data)
+                              : null,
+                          onReset: refresh,
+                          generating: generating,
+                          exported: identical(exported, data),
+                          onPdf: () => pdf(data),
+                          onCsv: (index, csv) => save(
+                            data,
+                            'IRPF-${data["year"]}-$index.csv',
+                            utf8.encode(csv),
+                            'text/csv',
+                          ),
+                        ),
+                ),
+        ),
+        if (ready)
+          TaxBlock.resources: _Resources(
+            notice: review.periods.isNotEmpty
+                ? data!['notice'] as String
+                : null,
+          ),
+      },
     );
   }
+}
+
+/// O aviso de valores ocultos.
+class _HiddenValuesNotice extends StatelessWidget {
+  const _HiddenValuesNotice();
+
+  @override
+  Widget build(BuildContext context) => CntReadingWidth(
+    child: CntNotice(
+      type: CntNoticeType.info,
+      title: 'Valores ocultos',
+      message: 'Mostre os valores para editar, copiar textos e gerar arquivos.',
+      action: CntButton.ghost(
+        label: 'Mostrar valores',
+        size: CntControlSize.sm,
+        onPressed: () => context.read<PrivacyCubit>().setMasked(false),
+      ),
+    ),
+  );
+}
+
+/// Um bloco com o aviso acima dele. No modo Organizar o aviso sai, para o bloco
+/// mostrar o próprio começo.
+class _UnderNotice extends StatelessWidget {
+  const _UnderNotice({required this.shown, required this.child});
+  final bool shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (shown && !context.arranging)
+        const Padding(
+          padding: EdgeInsets.only(bottom: CntSpace.x6),
+          child: _HiddenValuesNotice(),
+        ),
+      // Com chave, o bloco continua o mesmo quando o aviso entra ou sai.
+      KeyedSubtree(key: const ValueKey('block'), child: child),
+    ],
+  );
 }
 
 class _Workspace extends StatefulWidget {
   const _Workspace({
     super.key,
     required this.basis,
+    required this.review,
+    required this.onReview,
     required this.masked,
     required this.refreshing,
     required this.onDocuments,
@@ -559,6 +707,10 @@ class _Workspace extends StatefulWidget {
   });
   final TaxReport basis;
   TaxData get report => basis.fields;
+  final _TaxReview review;
+
+  /// Muda [review] e refaz a tela.
+  final void Function(VoidCallback change) onReview;
   final bool masked, refreshing, generating, exported;
 
   /// Editar, copiar e gerar arquivo pedem os valores à vista e a consulta em dia.
@@ -571,37 +723,17 @@ class _Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<_Workspace> {
-  late final sections = _list(widget.report['sections']);
-  late final periods = _list(widget.report['calendar']);
-  late final pending = sections.indexWhere((s) => s['title'] == 'Pendências');
-  late final reconciled = pending >= 0;
-  late final dueMonths = taxOpening(widget.report).dueMonths;
-  late int tab = reconciled && _list(sections[pending]['rows']).isNotEmpty
-      ? pending
-      : 0;
+  _TaxReview get at => widget.review;
+  List<TaxData> get sections => at.sections;
+  List<TaxData> get periods => at.periods;
+  int get pending => at.pending;
+  bool get reconciled => at.reconciled;
+  int get tab => at.tab;
+  int get month => at.month;
+  Set<TaxData> get reviewed => at.reviewed;
   late final classNotices = taxClassNoticesOf(widget.report);
-  int month = 0;
-
-  /// O cálculo do mês escolhido.
-  final _balance = GlobalKey();
-  final reviewed = <TaxData>{};
   int get total => sections.fold(0, (n, s) => n + _list(s['rows']).length);
 
-  /// O mês do cálculo à vista. Sem escolha, é o último do ano. Nulo quando não há
-  /// cálculo.
-  int? get shownMonth {
-    final assessed = reconciled
-        ? const <TaxData>[]
-        : _list(widget.report['assessment']?['periods']);
-    return assessed.isEmpty
-        ? null
-        : month == 0
-        ? assessed.last['month'] as int
-        : month;
-  }
-
-  bool monthly(int index) =>
-      _list(sections[index]['rows']).any((e) => _origin(e)['month'] != null);
   void adjust(int start) {
     final bloc = context.read<TaxReportBloc>();
     final privacy = context.read<PrivacyCubit>();
@@ -647,33 +779,8 @@ class _WorkspaceState extends State<_Workspace> {
     );
   }
 
-  void switchTab(int index) => setState(() {
-    tab = index;
-    if (!monthly(index) || index == pending) month = 0;
-  });
-  void chooseMonth(int value) => setState(() {
-    month = month == value ? 0 : value;
-    if (month != 0 && !monthly(tab)) {
-      final index = sections.indexWhere(
-        (e) => e['title'] == (reconciled ? 'Operações' : 'Renda variável'),
-      );
-      tab = index < 0 ? 0 : index;
-    }
-  });
-
-  /// Escolhe o mês, se ainda não estiver, e leva o cálculo dele à vista.
-  void openMonth(int value) {
-    if (month != value) chooseMonth(value);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _balance.currentContext;
-      if (!mounted || target == null) return;
-      Scrollable.ensureVisible(
-        target,
-        duration: CntMotion.of(context).base,
-        curve: CntMotion.standard,
-      );
-    });
-  }
+  void switchTab(int index) => widget.onReview(() => at.switchTab(index));
+  void chooseMonth(int value) => widget.onReview(() => at.chooseMonth(value));
 
   /// Conteúdo de um painel desta consulta.
   Widget gate(
@@ -755,7 +862,7 @@ class _WorkspaceState extends State<_Workspace> {
         ),
         if (assessment is TaxData)
           _TaxBalancePanel(
-            key: _balance,
+            key: at.balance,
             report: report,
             month: month,
             edit: widget.locked ? null : adjust,
@@ -832,7 +939,7 @@ class _WorkspaceState extends State<_Workspace> {
           section: section,
           month: month,
           reviewed: reviewed,
-          onReview: (row) => setState(() {
+          onReview: (row) => widget.onReview(() {
             if (!reviewed.add(row)) reviewed.remove(row);
           }),
           clearMonth: () => chooseMonth(0),
@@ -875,37 +982,10 @@ class _WorkspaceState extends State<_Workspace> {
         : i == active
         ? CntStepState.current
         : CntStepState.pending;
-    final at = modern ? 1 : 0;
-    final paths = CntPathList.optional(context, [
-      ?taxDuePath(dueMonths, shown: shownMonth, onOpen: openMonth),
-    ]);
+    final next = modern ? 1 : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.masked)
-          Padding(
-            padding: const EdgeInsets.only(bottom: CntSpace.x6),
-            child: CntReadingWidth(
-              child: CntNotice(
-                type: CntNoticeType.info,
-                title: 'Valores ocultos',
-                message: 'Mostre os valores para editar, copiar textos e gerar arquivos.',
-                action: CntButton.ghost(
-                  label: 'Mostrar valores',
-                  size: CntControlSize.sm,
-                  onPressed: () =>
-                      context.read<PrivacyCubit>().setMasked(false),
-                ),
-              ),
-            ),
-          ),
-        // Com chave, os passos continuam os mesmos quando ele entra ou sai.
-        if (paths != null)
-          Padding(
-            key: const ValueKey('paths'),
-            padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
-            child: CntReadingWidth(child: paths),
-          ),
         if (modern)
           CntStepHeading(
             key: const ValueKey('months'),
@@ -917,31 +997,29 @@ class _WorkspaceState extends State<_Workspace> {
           ),
         CntStepHeading(
           key: const ValueKey('review'),
-          number: at + 1,
+          number: next + 1,
           title: _stepTitles[1],
-          state: state(at),
+          state: state(next),
           summary: widget.onDocuments != null
               ? 'Carteira × informes das instituições'
               : 'Carteira × documentos das instituições',
-          child: review(context, current: active == at),
+          child: review(context, current: active == next),
         ),
         CntStepHeading(
           key: const ValueKey('export'),
-          number: at + 2,
+          number: next + 2,
           title: _stepTitles[2],
-          state: state(at + 1),
+          state: state(next + 1),
           last: true,
           summary: 'Valores conferidos e textos de cada bem',
           child: _ExportGuide(
             report: widget.report,
-            current: active == at + 1,
+            current: active == next + 1,
             generating: widget.generating,
             generate: total == 0 || widget.locked ? null : widget.onPdf,
             copyTexts: widget.locked ? null : copyTexts,
           ),
         ),
-        SizedBox(height: context.cntDensity.sectionGap),
-        _Resources(notice: modern ? widget.report['notice'] as String : null),
       ],
     );
   }

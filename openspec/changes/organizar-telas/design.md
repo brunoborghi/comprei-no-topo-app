@@ -414,6 +414,16 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### Como ficou na trilha 1E
+
+- **Explorar:** só Comparador e Alertas de preço têm blocos. Em Buscar ativos e Fundos imobiliários, a busca, os filtros e a lista são uma coisa só: ali se organizam apenas as abas. Sem aba na URL, a tela abre na primeira da pessoa; um código sem aba continua sendo uma busca. Um alerta que já chega preenchido mostra o formulário oculto naquela visita.
+- **Independência:** a resposta, os avisos e os indicadores (`fire.kpis`) ficam no alto. Os blocos são Caminhos, "Parâmetros e projeção", "Resultado, renda e composição" e o Magic Number. A linha que separa as seções acompanha o bloco.
+- **Imposto de Renda:** `sequence` de D2 não existe no núcleo. Os três passos ficam num bloco só, "Passos da declaração", em largura total e sem "Ocultar". Mover esse bloco dá os mesmos arranjos que mover os outros três. A seção, o mês e os itens conferidos ficam no estado da página, fora dos blocos. Num arranjo próprio, o aviso de valores ocultos vai para o topo.
+
+Perguntas abertas da 1E:
+
+1. Independência: separar os blocos compostos em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição")? Hoje eles têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". `CntArrangeGrid` resolve a calha de 24 px, mas o respiro entre linhas é um só por tela (aqui há 24 e 32) e uma coluna com dois blocos não cabe em linhas. Separar muda o padrão ou pede mais do núcleo.
+2. Imposto de Renda: o bloco dos passos deve perder a alça? Precisa de `BlockSpec.movable` no núcleo. Sem isso, nada muda no que a pessoa consegue montar.
 ### 1B · Proventos: o que foi feito e o que ficou aberto
 
 Larguras padrão por área, medida no tamanho do texto: abaixo de 1040, de 1040 a 1559 e a partir de 1560.
