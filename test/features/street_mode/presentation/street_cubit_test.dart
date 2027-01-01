@@ -63,6 +63,24 @@ class _Gate implements UnlockGate {
   }
 }
 
+class _PasskeyGate extends _Gate implements PasskeyEnrollment {
+  var creations = 0;
+
+  @override
+  Future<Result<UnlockOutcome>> create() async {
+    creations++;
+    await open?.future;
+    if (outcome == UnlockOutcome.ok) available = UnlockAvailability.ready;
+    return Success(outcome);
+  }
+
+  @override
+  Future<Result<void>> remove() async {
+    available = UnlockAvailability.noneEnrolled;
+    return const Success(null);
+  }
+}
+
 void main() {
   late _Repository repository;
   late _Reader reader;
@@ -377,6 +395,118 @@ void main() {
       final cubit = await started(StreetPlatform.web);
       expect(cubit.state.reason, StreetReason.noBiometrics);
     });
+  });
+
+  group('passkey deste navegador', () {
+    late _PasskeyGate passkey;
+    const onWeb = StreetState.locked(StreetReason.web);
+
+    setUp(() {
+      gate = passkey = _PasskeyGate()
+        ..available = UnlockAvailability.noneEnrolled;
+    });
+
+    StreetCubit buildWeb() => build(StreetPlatform.web);
+
+    TypeMatcher<StreetStateView> view(
+      StreetState state,
+      UnlockAvailability available, {
+      required bool busy,
+    }) => street(state)
+        .having((v) => v.availability, 'availability', available)
+        .having((v) => v.busy, 'busy', busy);
+
+    blocTest<StreetCubit, StreetStateView>(
+      'criar deixa a passkey pronta, sem desbloquear',
+      build: buildWeb,
+      act: (cubit) async {
+        await cubit.sessionStarted('A');
+        expect((await cubit.createPasskey()).isSuccess, isTrue);
+      },
+      skip: 2,
+      expect: () => [
+        view(onWeb, UnlockAvailability.noneEnrolled, busy: true),
+        view(onWeb, UnlockAvailability.ready, busy: true),
+        view(onWeb, UnlockAvailability.ready, busy: false),
+      ],
+      verify: (_) => expect(gate.prompts, 0),
+    );
+
+    blocTest<StreetCubit, StreetStateView>(
+      'com o modo desligado, criar permite ligar',
+      setUp: () => loads(account(enabled: false)),
+      build: buildWeb,
+      act: (cubit) async {
+        await cubit.sessionStarted('A');
+        await cubit.createPasskey();
+      },
+      skip: 3,
+      expect: () => [
+        view(StreetState.off, UnlockAvailability.ready, busy: true),
+        view(StreetState.off, UnlockAvailability.ready, busy: false),
+      ],
+    );
+
+    blocTest<StreetCubit, StreetStateView>(
+      'remover não bloqueia o app já aberto',
+      setUp: () => gate.available = UnlockAvailability.ready,
+      build: buildWeb,
+      act: (cubit) async {
+        await cubit.sessionStarted('A');
+        await cubit.unlock();
+        expect((await cubit.removePasskey()).isSuccess, isTrue);
+      },
+      verify: (cubit) {
+        expect(cubit.state.street, StreetState.unlocked);
+        expect(cubit.state.availability, UnlockAvailability.noneEnrolled);
+      },
+    );
+
+    test('cancelar e falhar ao criar mantêm o bloqueio', () async {
+      final cubit = await started(StreetPlatform.web);
+      for (final outcome in [UnlockOutcome.canceled, UnlockOutcome.failed]) {
+        gate.outcome = outcome;
+        final result = await cubit.createPasskey();
+        expect(
+          (result.failureOrNull! as AuthFailure).isCancelled,
+          outcome == UnlockOutcome.canceled,
+        );
+        expect(cubit.state.street, onWeb);
+        expect(cubit.state.availability, UnlockAvailability.noneEnrolled);
+        expect(cubit.state.busy, isFalse);
+      }
+    });
+
+    test('uma passkey criada depois da saída não muda a outra sessão', () async {
+      final cubit = await started(StreetPlatform.web);
+      gate.open = Completer();
+      final creating = cubit.createPasskey();
+      expect((await cubit.createPasskey()).isErr, isTrue);
+      await cubit.sessionStarted('B');
+      gate.open!.complete();
+      expect((await creating).isErr, isTrue);
+      expect(passkey.creations, 1);
+      expect(cubit.state.availability, UnlockAvailability.noneEnrolled);
+    });
+
+    blocTest<StreetCubit, StreetStateView>(
+      'sem passkey no portão, criar e remover devolvem indisponível',
+      setUp: () => gate = _Gate(),
+      build: build,
+      act: (cubit) async {
+        await cubit.sessionStarted('A');
+        for (final result in [
+          await cubit.createPasskey(),
+          await cubit.removePasskey(),
+        ]) {
+          expect(result.failureOrNull, isA<ValidationFailure>());
+        }
+      },
+      verify: (cubit) {
+        expect(cubit.state.street, onStreet);
+        expect(gate.checks, 1);
+      },
+    );
   });
 
   group('segundo plano', () {
