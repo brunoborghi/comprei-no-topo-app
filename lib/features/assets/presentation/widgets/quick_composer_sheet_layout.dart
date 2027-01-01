@@ -408,18 +408,56 @@ extension _Layout on _QuickComposerSheetState {
         hint: '0,00',
         onChanged: () => _revalidate(''),
       ),
-      CntTextField(
-        label: 'Observações',
-        hint: 'Corretora, motivo ou número da nota',
-        optional: true,
-        reserveMessage: false,
-        controller: _notesCtrl,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) =>
-            _txType == TransactionType.venda ? _reviewSale() : _submit(),
-        inputFormatters: [LengthLimitingTextInputFormatter(280)],
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CntTextField(
+            label: 'Observações',
+            hint: 'Corretora, motivo ou número da nota',
+            optional: true,
+            reserveMessage: false,
+            controller: _notesCtrl,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) =>
+                _txType == TransactionType.venda ? _reviewSale() : _submit(),
+            inputFormatters: [LengthLimitingTextInputFormatter(280)],
+          ),
+          if (!_isCustomMode && _txType == TransactionType.compra) _preview(),
+        ],
       ),
     ],
+  );
+
+  /// Zero enquanto falta dado. Em dólar, o preço em reais só existe com o total
+  /// da nota, que já é em reais: o app não supõe o câmbio.
+  static double _unitPriceBrl(PrepareAssetOrder order) {
+    final price = order.price ?? 0, quantity = order.quantity ?? 0;
+    if (price <= 0 || quantity <= 0) return 0;
+    return order.currency == CurrencyCode.brl
+        ? price
+        : (order.total ?? 0) / quantity;
+  }
+
+  /// O que a compra muda na carteira. Fica depois dos campos, que assim não
+  /// saem do lugar quando ele aparece, e traz o próprio espaço de cima.
+  Widget _preview() => ListenableBuilder(
+    listenable: Listenable.merge([
+      _tickerCtrl,
+      _qtyCtrl,
+      _unitPriceCtrl,
+      _totalCtrl,
+    ]),
+    builder: (context, _) {
+      final order = _order();
+      return context.read<AssetInsightBuilders?>()?.purchasePreview(
+            context,
+            ticker: order.symbol,
+            assetClass: order.assetClass,
+            quantity: order.quantity ?? 0,
+            priceBrl: _unitPriceBrl(order),
+          ) ??
+          const SizedBox.shrink();
+    },
   );
 }
 
