@@ -158,6 +158,17 @@ const _screens = [AppDestination.visaoGeral, AppDestination.ativos];
 
 Finder get _enter => find.byTooltip('Organizar esta tela');
 
+/// A entrada do celular, que não tem o botão no cabeçalho.
+Future<void> _enterBySearch(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(EditableText), 'organizar');
+  await tester.pumpAndSettle();
+  await _tap(tester, find.text('Organizar esta tela'));
+}
+
 Future<void> _tap(WidgetTester tester, Finder what) async {
   await tester.ensureVisible(what);
   await tester.pumpAndSettle();
@@ -297,7 +308,8 @@ void main() {
   ) async {
     final app = await _open(tester, size: _phone);
     final bar = tester.getRect(find.byType(CntMobileBottomBar));
-    await _tap(tester, _enter);
+    expect(_enter, findsNothing);
+    await _enterBySearch(tester);
     expect(find.byType(CntMobileBottomBar), findsNothing);
     final actions = tester.getRect(find.byType(CntArrangeActions));
     expect(actions.bottom, bar.bottom);
@@ -327,7 +339,8 @@ void main() {
 
   testWidgets('voltar do sistema sai do modo, e não da tela', (tester) async {
     await _open(tester, size: _phone);
-    await _tap(tester, _enter);
+    expect(_enter, findsNothing);
+    await _enterBySearch(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(CntArrangeBar), findsNothing);
@@ -452,14 +465,28 @@ void main() {
 
   testWidgets('o comando abre o modo', (tester) async {
     await _open(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'organizar');
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('Organizar esta tela'));
+    await _enterBySearch(tester);
     expect(find.byType(CntArrangeBar), findsOneWidget);
+  });
+
+  testWidgets('no celular, segurar o título de um bloco abre o modo', (
+    tester,
+  ) async {
+    await _open(tester, size: _phone);
+    final block = find.byKey(const ValueKey(OverviewBlock.health));
+    await tester.ensureVisible(block);
+    await tester.pumpAndSettle();
+    final finger = await tester.startGesture(
+      tester.getTopLeft(block) + const Offset(60, 20),
+    );
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    expect(find.byType(CntArrangeBar), findsOneWidget);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(CntArrangeBar), findsOneWidget);
+    expect(find.byType(CntArrangeActions), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('toda superfície cabe nos limites da conta', () {

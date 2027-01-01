@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -194,20 +193,29 @@ void main() {
     expect(tops, [...tops]..sort());
   });
 
-  for (final width in [320.0, 360.0, 390.0, 430.0]) {
-    testWidgets('o botão cabe no cabeçalho em $width, com o título inteiro', (
-      tester,
-    ) async {
-      tester.view
-        ..physicalSize = Size(width, 800)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({});
-      final preferences = SharedDevicePreferences(
-        await SharedPreferences.getInstance(),
-      );
-      for (final at in [AppDestination.visaoGeral, AppDestination.extrato]) {
-        for (final scale in [1.0, 1.5, 2.0]) {
+  for (final width in [320.0, 390.0, 767.0, 768.0, 1440.0]) {
+    final phone = width < 768;
+    testWidgets(
+      phone
+          ? 'em $width o cabeçalho é o de sempre, sem o botão'
+          : 'em $width o botão fica na linha do título',
+      (tester) async {
+        tester.view
+          ..physicalSize = Size(width, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final preferences = SharedDevicePreferences(
+          await SharedPreferences.getInstance(),
+        );
+        final header = find.byType(CntTopHeader);
+        final button = find.byTooltip('Organizar esta tela');
+
+        Future<Map<String, Rect>> lay(
+          AppDestination at,
+          double scale,
+          VoidCallback? onArrange,
+        ) async {
           await tester.pumpWidget(
             BlocProvider(
               create: (_) => PrivacyCubit(preferences),
@@ -221,14 +229,14 @@ void main() {
                   child: Scaffold(
                     body: CntTopHeader(
                       destination: at,
-                      isMobile: true,
+                      isMobile: phone,
                       liveQuotesCount: 0,
                       quotesLoading: false,
                       unreadNotices: 3,
                       onOpenNotices: () {},
                       onOpenComposer: () {},
                       onOpenCommandSearch: () {},
-                      onArrange: () {},
+                      onArrange: onArrange,
                     ),
                   ),
                 ),
@@ -236,27 +244,34 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: '${at.label} · $scale',
-          );
-          expect(find.byTooltip('Organizar esta tela'), findsOneWidget);
-          final title = tester.renderObject<RenderParagraph>(
-            find.text(at.titleFor(compact: true)),
-          );
-          // Nenhuma palavra do título se parte.
-          expect(
-            title.size.width,
-            greaterThanOrEqualTo(title.getMinIntrinsicWidth(1e4) - .01),
-            reason: '${at.label} · $scale',
-          );
-          debugPrint(
-            '$width ${at.label} $scale: ${title.size.width} '
-            '${tester.getSize(find.byType(CntTopHeader)).height}',
-          );
+          expect(tester.takeException(), isNull, reason: '$at · $scale');
+          return {
+            'cabeçalho': tester.getRect(header),
+            for (final part in [find.byType(Text), find.byType(Icon)])
+              for (final found
+                  in find.descendant(of: header, matching: part).evaluate())
+                '${found.widget} ${found.hashCode}': tester.getRect(
+                  find.byElementPredicate((e) => e == found),
+                ),
+          };
         }
-      }
-    });
+
+        for (final at in [AppDestination.visaoGeral, AppDestination.extrato]) {
+          for (final scale in [1.0, 1.5, 2.0]) {
+            final today = await lay(at, scale, null);
+            expect(button, findsNothing);
+            final now = await lay(at, scale, () {});
+            if (phone) {
+              expect(button, findsNothing);
+              expect(now.values.toList(), today.values.toList());
+            } else {
+              expect(button, findsOneWidget);
+              expect(tester.getSize(button).shortestSide, CntSize.touch);
+              expect(now['cabeçalho'], today['cabeçalho']);
+            }
+          }
+        }
+      },
+    );
   }
 }
