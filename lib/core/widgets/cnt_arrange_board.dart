@@ -25,7 +25,8 @@ part 'cnt_arrange_frame.dart';
 /// Os blocos de uma tela em linhas de 12 colunas, na ordem de [layout].
 ///
 /// Com [arranging], cada bloco ganha alça, menu e largura, e mostra só o começo
-/// do conteúdo. Mover muda a posição e não o lugar na árvore: o bloco guarda o
+/// do conteúdo. Fora dele, um bloco só é montado quando a rolagem chega perto, e
+/// continua montado depois. Mover muda a posição e não o lugar na árvore: o bloco guarda o
 /// estado, e um quadro embutido não recarrega.
 class CntArrangeBoard extends StatefulWidget {
   const CntArrangeBoard({
@@ -98,6 +99,10 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
   bool _byKeyboard = false;
 
   Offset _pointer = Offset.zero, _grab = Offset.zero;
+
+  /// Onde o toque longo ergueu o bloco. Até o dedo se mover, nada troca de
+  /// lugar, mesmo que a rolagem não alcance o bloco.
+  Offset? _heldAt;
   double _sizeFrom = 0;
   Duration _lastStep = Duration.zero;
   ScrollPosition? _scroll;
@@ -175,6 +180,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     _draft = null;
     _held = _sizing = null;
     _byKeyboard = false;
+    _heldAt = null;
     _float.value = null;
     _overHidden.value = false;
   }
@@ -215,6 +221,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
   /// acompanha para o marcador ficar sob o dedo.
   void _hold(String id, Offset global) {
     _lift(id, global);
+    _heldAt = global;
     widget.onHold?.call();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _held != id) return;
@@ -231,15 +238,18 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
           ),
         );
       }
-      _drag(_pointer);
+      _follow();
     });
   }
 
   void _drag(Offset global) {
     if (_held == null || _byKeyboard) return;
     _pointer = global;
+    if (_heldAt case final at? when (global - at).distance > kTouchSlop) {
+      _heldAt = null;
+    }
     _follow();
-    if (_edgeSpeed() != 0 && !_scroller.isActive) {
+    if (_heldAt == null && _edgeSpeed() != 0 && !_scroller.isActive) {
       _lastStep = Duration.zero;
       _scroller.start();
     }
@@ -249,7 +259,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     if (_held == null || _byKeyboard) return;
     final local = _board.globalToLocal(_pointer);
     _float.value = local - _grab;
-    _aim(local);
+    if (_heldAt == null) _aim(local);
   }
 
   /// Velocidade da rolagem, com sinal. Zero longe das bordas.
@@ -589,6 +599,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
         (id: id, span: _span(id), minWidth: _spec(id).minWidth);
     final held = _held;
     final c = context.cnt;
+    final scroll = Scrollable.maybeOf(context)?.position;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -620,6 +631,9 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
           float: _float,
           settle: _settle,
           colors: c,
+          view: arranging || scroll == null || scroll.axis != Axis.vertical
+              ? null
+              : (scroll: scroll, height: MediaQuery.heightOf(context)),
           children: [
             // A ordem da árvore é fixa: só a posição muda.
             for (final spec in widget.specs)

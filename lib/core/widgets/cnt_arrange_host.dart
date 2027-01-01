@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
@@ -243,12 +245,20 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
     _save((origin) => storedLayout(origin.base.show(id), origin.standard));
   }
 
-  void _goTo(Iterable<String> ids) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final block = _keys[ids.firstOrNull]?.currentContext;
-        if (!mounted || block == null) return;
-        Scrollable.ensureVisible(block, duration: CntMotion.of(context).base);
-      });
+  /// Um bloco longe da tela ainda não foi montado: é alcançado uma tela por vez.
+  Future<void> _goTo(Iterable<String> ids) async {
+    final key = _keys[ids.firstOrNull], frames = WidgetsBinding.instance;
+    await frames.endOfFrame;
+    while (mounted && key != null && key.currentContext == null) {
+      final at = Scrollable.maybeOf(context)?.position;
+      if (at == null || at.pixels >= at.maxScrollExtent) return;
+      at.jumpTo(math.min(at.pixels + at.viewportDimension, at.maxScrollExtent));
+      await frames.endOfFrame;
+    }
+    final block = key?.currentContext;
+    if (block == null || !block.mounted) return;
+    await Scrollable.ensureVisible(block, duration: CntMotion.of(block).base);
+  }
 
   @override
   Widget build(BuildContext context) {
