@@ -16,7 +16,7 @@ import 'package:comprei_no_topo_app/features/insights/presentation/widgets/insig
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Os mesmos aportes em outro rendimento: duas linhas e a diferença.
+/// Os mesmos aportes e retiradas em outro rendimento: duas linhas e a diferença.
 class WhatIfTab extends StatelessWidget {
   const WhatIfTab(
     this.view, {

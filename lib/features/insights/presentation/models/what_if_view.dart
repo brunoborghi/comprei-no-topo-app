@@ -34,6 +34,7 @@ final class WhatIfReading {
     required this.ownerId,
     required this.authenticated,
     required this.balances,
+    this.flows = const {},
     this.cdi = const {},
     this.complete = true,
     this.unavailable = false,
@@ -41,6 +42,8 @@ final class WhatIfReading {
 
   factory WhatIfReading.of(PortfolioView view, {DateTime? now}) {
     final snapshot = view.snapshot, summary = view.summary;
+    final points =
+        snapshot.returnReport?.portfolio?.points ?? const <ReturnPoint>[];
     return WhatIfReading(
       ownerId: view.ownerId,
       authenticated: view.isAuthenticated,
@@ -52,10 +55,14 @@ final class WhatIfReading {
               invested: summary.totalInvestedBrl,
               now: now,
             ),
+      flows: {
+        for (final point in points)
+          if ((point.input.month, point.input.flow)
+              case (final month?, final flow?) when flow.isFinite)
+            month: flow,
+      },
       cdi: {
-        for (final point
-            in snapshot.returnReport?.portfolio?.points ??
-                const <ReturnPoint>[])
+        for (final point in points)
           if ((point.input.month, point.input.cdiPct)
               case (final month?, final rate?) when rate > -100)
             month: rate,
@@ -71,6 +78,9 @@ final class WhatIfReading {
 
   /// Nulos antes de a carteira chegar.
   final List<MonthBalance>? balances;
+
+  /// De "AAAA-MM" aos aportes menos as retiradas do mês, em reais.
+  final Map<String, double> flows;
 
   /// De "AAAA-MM" ao percentual do mês.
   final Map<String, double> cdi;
