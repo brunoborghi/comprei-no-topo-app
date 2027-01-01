@@ -86,20 +86,20 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/what_if_service.dart`; a vista e o cubit; `presentation/copy/what_if_copy.dart`; `lib/app/insights/what_if.dart`; `bussola_e_se.dart`.
 - **Requisitos:** "Cenários com os mesmos aportes".
 
-- [ ] 7.1 Testes: conta de um cenário com números pequenos; mês sem índice; carteira sem aporte; máscara.
-- [ ] 7.2 `WhatIfService` com os dois cenários (CDI e Ibovespa), e os textos nas duas vozes.
-- [ ] 7.3 Aba ligada, com o gráfico de linha do sistema, a leitura para leitor de tela e a história atualizada.
+- [x] 7.1 Testes: conta de um cenário com números pequenos; mês sem índice; carteira sem aporte; máscara.
+- [x] 7.2 `WhatIfService` com os dois cenários (CDI e Ibovespa), e os textos nas duas vozes.
+- [x] 7.3 Aba ligada, com o gráfico de linha do sistema, a leitura para leitor de tela e a história atualizada.
 
 ## Onda 8. Antes de comprar
 
 - **Arquivos:** `domain/services/purchase_preview_service.dart`; `presentation/copy/purchase_copy.dart`; `lib/app/insights/asset.dart` (só `PurchasePreviewBuilder`); `lib/features/assets/presentation/widgets/quick_composer_sheet*.dart`; `registro.dart`.
 - **Requisitos:** "Painel antes de comprar", "Painel sem bloqueio" (delta de `assets-and-custom-curves`).
 
-- [ ] 8.1 Testes do serviço: cada linha; primeira compra de um ativo; compra em dólar; linha sem dado; as duas marcas no limiar.
-- [ ] 8.2 `PurchasePreviewService.preview`.
-- [ ] 8.3 Painel no formulário, só em compra de ativo listado, recalculado a cada mudança dos campos. A máxima de 52 semanas pela leitura de perfil que o formulário já faz ou, se não houver, uma por ativo escolhido, cancelada na troca.
-- [ ] 8.4 Teste de widget: gravar continua com o mesmo número de toques; o painel some em venda e em previdência; valores ocultos.
-- [ ] 8.5 História atualizada.
+- [x] 8.1 Testes do serviço: cada linha; primeira compra de um ativo; compra em dólar; linha sem dado; as duas marcas no limiar.
+- [x] 8.2 `PurchasePreviewService.preview`.
+- [x] 8.3 Painel no formulário, só em compra de ativo listado, recalculado a cada mudança dos campos. A máxima de 52 semanas pela leitura de perfil que o formulário já faz ou, se não houver, uma por ativo escolhido, cancelada na troca.
+- [x] 8.4 Teste de widget: gravar continua com o mesmo número de toques; o painel some em venda e em previdência; valores ocultos.
+- [x] 8.5 História atualizada.
 
 ## Onda 9. Tese e balanço
 
