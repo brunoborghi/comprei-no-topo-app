@@ -1,6 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -14,6 +16,13 @@ import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_acco
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/no_network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_settings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +37,10 @@ class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
 
 class _Health extends MockCubit<ApiHealthState> implements ApiHealthCubit {}
+
+class _Repository extends Mock implements StreetRepository {}
+
+class _Gate extends Mock implements UnlockGate {}
 
 void main() {
   final connected = AuthState(
@@ -47,6 +60,8 @@ void main() {
     AuthState state,
     Size size, {
     double scale = 1,
+    StreetCubit? street,
+    Future<void> Function(BuildContext context)? onOpen,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -68,6 +83,7 @@ void main() {
           BlocProvider<AuthBloc>.value(value: auth),
           AppPortfolioScope.value(value: portfolio),
           BlocProvider<ApiHealthCubit>.value(value: health),
+          if (street != null) BlocProvider.value(value: street),
         ],
         child: MaterialApp(
           theme: CntTheme.dark(),
@@ -79,10 +95,12 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => AuthControlSheet.show(
-                  context,
-                  security: const Text('conteúdo do modo rua'),
-                ),
+                onPressed: () => onOpen != null
+                    ? onOpen(context)
+                    : AuthControlSheet.show(
+                        context,
+                        security: const Text('conteúdo do modo rua'),
+                      ),
                 child: const Text('Abrir'),
               ),
             ),
@@ -124,6 +142,32 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('o app liga a aba ao modo rua', (tester) async {
+    final gate = _Gate();
+    getIt
+      ..registerSingleton<NetworkReader>(const NoNetworkReader())
+      ..registerSingleton<UnlockGate>(gate);
+    addTearDown(getIt.reset);
+    final street = StreetCubit(
+      _Repository(),
+      getIt<NetworkReader>(),
+      gate,
+      StreetPlatform.android,
+    );
+    addTearDown(street.close);
+    await open(
+      tester,
+      connected,
+      const Size(390, 844),
+      street: street,
+      onOpen: showAccountTools,
+    );
+    await tester.tap(find.text('Segurança'));
+    await pumpLoading(tester);
+    expect(find.byType(StreetSettingsPanel), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('sem conta, a aba não abre', (tester) async {
     await open(tester, guest, const Size(1200, 900));
