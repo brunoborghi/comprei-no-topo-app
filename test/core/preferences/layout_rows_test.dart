@@ -116,6 +116,33 @@ void main() {
     }
   });
 
+  test('os pares de hoje de Proventos, Risco e Extrato têm a mesma medida', () {
+    // `Row` com flexes: o que sobra das calhas, na proporção.
+    double of(double width, double gap, int columns, int peers) =>
+        cellWidth(columns, width: width, gap: gap, peers: peers);
+    for (final window in [1200.0, 1440.0, 1920.0, 2560.0]) {
+      final width = _area(window);
+      expect(of(width, 24, 8, 2), closeTo((width - 24) * 2 / 3, .001));
+      expect(of(width, 24, 4, 2), closeTo((width - 24) / 3, .001));
+      expect(of(width, 24, 6, 2), closeTo((width - 24) / 2, .001));
+      expect(of(width, 24, 4, 3), closeTo((width - 48) / 3, .001));
+    }
+    // A metade é a mesma da grade de 12: o padrão da Visão geral não muda.
+    for (final width in [900.0, 1124.0, 2244.0]) {
+      expect(
+        of(width, 32, 6, 2),
+        closeTo(columnWidth(6, width: width, gap: 32), .001),
+      );
+    }
+  });
+
+  test('a menor largura vale para a medida que o bloco vai ter', () {
+    // 8+4 em 1124 com calha de 24: 733,3 e 366,7.
+    expect(_rows([_w, _t], width: 1124, least: [733, 366]), '8+4');
+    expect(_rows([_w, _t], width: 1124, least: [734]), '12 / 12');
+    expect(_rows([_w, _t], width: 1124, least: [0, 367]), '12 / 12');
+  });
+
   test('nunca passa de 12 e nunca perde um bloco', () {
     for (final a in CntSpan.values) {
       for (final b in CntSpan.values) {
