@@ -53,6 +53,12 @@ enum BenchColumn {
   /// Por extenso, onde a largura deixa.
   String get fullLabel => _label ?? _term!.label;
 
+  /// O nome dela no arranjo da conta, em minúsculas e com hífen.
+  String get id => name.split(RegExp('(?=[A-Z])')).join('-').toLowerCase();
+
+  static BenchColumn byId(String id) =>
+      values.firstWhere((column) => column.id == id);
+
   static List<BenchColumn> defaults(CntLens lens) => switch (lens) {
     CntLens.price => const [
       quote,
