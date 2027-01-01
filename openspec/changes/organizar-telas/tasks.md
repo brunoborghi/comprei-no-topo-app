@@ -44,16 +44,16 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1C · Risco
 
-- [ ] 1C.1 Inventário das quatro abas.
-- [ ] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto.
-- [ ] 1C.3 Widgetbook e aceite comum.
+- [x] 1C.1 Inventário das quatro abas.
+- [x] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto. Indicador só se move dentro do grupo (decisão de 01/01/2027).
+- [x] 1C.3 Widgetbook e aceite comum.
 
 ### 1D · Mercado
 
-- [ ] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
-- [ ] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
-- [ ] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
-- [ ] 1D.4 Widgetbook e aceite comum.
+- [x] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
+- [x] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
+- [x] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
+- [x] 1D.4 Widgetbook e aceite comum.
 
 ### 1E · Explorar
 
@@ -65,16 +65,16 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1F · Travessia
 
-- [ ] 1F.1 Inventário das cinco abas da Travessia e de Pendências.
-- [ ] 1F.2 Testes e código: `travessia.abas` e as superfícies das abas, com `slivers`.
-- [ ] 1F.3 Testes e código: `pendencias`, itens em sequência.
-- [ ] 1F.4 Widgetbook e aceite comum.
+- [x] 1F.1 Inventário das cinco abas da Travessia e de Pendências.
+- [x] 1F.2 Testes e código: `travessia.abas` e as superfícies das abas, com `slivers`.
+- [x] 1F.3 Testes e código: `pendencias`, itens em sequência.
+- [x] 1F.4 Widgetbook e aceite comum.
 
 ### 1G · Navegação
 
-- [ ] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
-- [ ] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
-- [ ] 1G.3 Widgetbook e aceite comum.
+- [x] 1G.1 Testes de D16: ordem dentro do grupo, barra inferior com "Início" fixo, Administração por último, destino desconhecido no arranjo, índices dos ramos inalterados, retorno da busca à origem.
+- [x] 1G.2 Código: barra lateral, trilho, barra inferior e folha "Mais" lendo `layout.nav`; "Organizar menu". "Organizar esta tela" na folha "Mais" (D8).
+- [x] 1G.3 Widgetbook e aceite comum.
 
 ## 2. Onda 2 · Fecho (sozinha, depois das sete trilhas)
 

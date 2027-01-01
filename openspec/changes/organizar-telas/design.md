@@ -139,11 +139,15 @@ A página resolve os valores na área em que está. O `minWidth` continua valend
 
 O par "Renda passiva" e "Risco" da Visão geral é o caso de teste da regra 5: `minWidth` de 840 px (Fundamentos) e 1072 px (Técnica), hoje em `OverviewBlock.threeWide` e `fourWide`. O cenário "sem espaço lado a lado" da especificação continua passando.
 
+**Montagem ao rolar (`CntArrangeSurface.lazy`).** O quadro monta todos os blocos ao abrir, como a Visão geral já fazia. Uma tela que era uma lista preguiçosa (Proventos) declara `lazy: true`, e fora do modo o quadro só monta as linhas que se veem ao abrir e, ao rolar, mais 250 px, como as listas do Flutter. O bloco montado não é desmontado ao sair da vista: nenhuma tela perde estado. As linhas por montar ocupam a altura média das outras. No modo, todos são montados, porque o arraste precisa das medidas. Uma tela com bloco que carrega dados ou guarda edição ao ser montado só liga o campo se hoje já o monta ao rolar.
+
 ### D5 Coluna lateral (P4)
 
 A região `side` existe só onde `CntPageScaffold` recebe `aside` hoje, a partir de 1200 px e com texto até 130%. Mantém a largura atual. Os blocos dela são empilhados. Abaixo de 1200 px entram no fluxo no ponto em que entram hoje.
 
 No modo, a pessoa arrasta um bloco `sideable` para dentro ou para fora da coluna, ou usa "Mover para a coluna lateral" e "Mover para a área principal" no menu. Se a coluna ficar vazia, a área principal ocupa a largura toda.
+
+O inverso também vale (decisão do titular, 01/01/2027): sem bloco visível na área principal, os da coluna ocupam a largura toda, um por linha. A região gravada não muda: quando um bloco principal volta, a coluna volta. No modo, um bloco da coluna erguido abre as duas áreas de novo.
 
 ### D6 Onde fica guardado
 
@@ -280,6 +284,13 @@ As faixas de KPIs (Visão geral, Proventos, Risco e as demais que usarem o compo
 - A folha "Mais" também ganha "Organizar esta tela", que abre o modo de D8 na tela em exibição: no celular o cabeçalho não tem o botão. Só aparece em tela com superfície declarada.
 - `lib/core/navigation/app_destination.dart` continua sendo a ordem padrão e a dos ramos do roteador. O arranjo muda só a ordem de exibição; os índices do `StatefulShellRoute` não mudam.
 
+Como ficou na trilha 1G:
+
+- `lib/core/navigation/nav_arrangement.dart` resolve `layout.nav` para a barra lateral, o trilho, a barra inferior e "Mais". `CW/cnt_nav_arrange.dart` é o painel "Organizar menu" (folha no celular), com o `ArrangeCubit` da Onda 0 no rascunho.
+- `order` guarda só os grupos que diferem do padrão. Sem isso, mexer em Planejamento mudaria a ordem de Carteira em "Mais", onde hoje Pendências vem antes de Risco e, na barra lateral, depois. Num grupo organizado, as duas seguem a ordem da pessoa.
+- Na barra inferior, um destino desconhecido, repetido ou desligado na plataforma dá lugar ao primeiro do padrão que estiver fora dela. Trocar uma tela é pelo menu dela, em "Trocar por".
+- As entradas aparecem só com a organização da conta ligada (`LayoutCubit`), como as da Onda 0. O ponto de aviso de Explorar e da Bússola acompanha o destino que vai para a barra inferior.
+
 ## Donos dos arquivos
 
 ### Pronto para todas (Onda 0)
@@ -406,6 +417,70 @@ Perguntas abertas da 1E:
 
 1. Independência: separar os blocos compostos em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição")? Hoje eles têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". `CntArrangeGrid` resolve a calha de 24 px, mas o respiro entre linhas é um só por tela (aqui há 24 e 32) e uma coluna com dois blocos não cabe em linhas. Separar muda o padrão ou pede mais do núcleo.
 2. Imposto de Renda: o bloco dos passos deve perder a alça? Precisa de `BlockSpec.movable` no núcleo. Sem isso, nada muda no que a pessoa consegue montar.
+### 1C · Risco: o que a trilha definiu
+
+Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são as larguras permitidas.
+
+| Aba | Bloco | Larguras | Menor largura útil |
+|---|---|---|---|
+| Risco | `queda`, `indicadores` | meia, dois terços, inteira | 438 |
+| Risco | `caminhos` | todas | 320 |
+| Risco | `exposicoes`, `desvio`, `exposicao-real`, `amostras` | todas | 438 |
+| Risco | `correlacao` | todas | a da matriz, pelo número de classes |
+| Metas | `metas` | inteira | não se oculta |
+| Notas | `notas` | inteira | não se oculta |
+| Simulações | `simulador` | inteira | não se oculta |
+
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
+- `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. Cada indicador só muda de lugar dentro do próprio grupo, e os grupos não mudam de ordem. Retorno ajustado ao risco tem um indicador só e não entra na faixa. Um arranjo gravado que misture grupos é lido grupo a grupo. A concentração é o valor principal e não muda de lugar.
+- Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
+- `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.
+
+Decisões do titular (01/01/2027):
+
+1. **Indicadores: mover só dentro do grupo.** Os títulos de grupo ficam.
+2. **Organizar em Metas, Notas e Simulações: manter**, mesmo que ali só a ordem das abas mude.
+### 1D · Mercado e Panorama: inventário e perguntas abertas
+
+Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é a padrão. Entre parênteses, o `minWidth`.
+
+| Superfície | Blocos (`id`), na ordem padrão | Fixo |
+|---|---|---|
+| `mercado`, celular | `chart` (inteira), `search`, `watchlist`, `references`, `paths`, `abroad` | frase de abertura |
+| `mercado`, tela larga | `references` (inteira, 1/2, 2/3; 440), `paths` (todas; 272), `search` (inteira, 1/2, 2/3; 400), `chart` com a carteira (inteira), `abroad` (inteira, 1/2, 2/3; 440) | frase de abertura |
+| `noticias.abas` | `noticias`, `economia`, `mercados`, `calendario` | não se ocultam |
+| `noticias.noticias` | `list` (2/3, 1/2, inteira; 440), `briefing` (1/3, as demais; 272), ausente com a IA desligada | frase de abertura |
+| `noticias.focus` | `projections` (1/3, as demais; a largura da tabela), `charts` (2/3, 1/2, inteira; `mediumWidth`) | sub-abas e frase |
+| `noticias.indicadores` | `rates` (1/3, as demais; 272), `curve` (2/3, 1/2, inteira; `mediumWidth`) | sub-abas e frase |
+| `noticias.tesouro`, `noticias.fluxo`, `noticias.calendario` | `treasury`, `flow`, `agenda` (inteira), não se ocultam | sub-abas e frase |
+
+`paths` só existe quando há caminho e ele não cabe ao lado da busca. As velas vão até o fim da janela enquanto só "Brasil no exterior" vier depois delas; senão ficam com 380 px. A linha entre a busca e as velas só aparece com as duas vizinhas. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com Notícias fora do começo, o endereço dela é `/noticias?tab=noticias`.
+
+Perguntas abertas:
+
+1. **A carteira anda com as velas na tela larga.** Ali ela é a coluna ao lado do gráfico e acompanha a altura dele. A grade só tem coluna lateral no alto da página. Recomendação: manter. A alternativa é a grade aceitar uma coluna lateral por linha.
+2. **O par do Panorama muda poucos pixels ao ser organizado.** No padrão de hoje o apoio tem no mínimo 320 px e o principal cede a diferença. A grade reparte 1/3 e 2/3, com a mesma calha de 24 px (`grid.gap`). Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter.
+3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página. Recomendação: manter.
+4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto. Recomendação: manter.
+### 1F · Travessia e Pendências: inventário e perguntas abertas
+
+| Superfície | Blocos (`id`) e larguras | Fixo |
+|---|---|---|
+| `travessia.abas` | `linha`, `topos`, `renda`, `habitos`, `retrospectiva` | não se ocultam |
+| `travessia.linha` | `chart` (inteira) | marcos, cauda |
+| `travessia.topos` | nenhum | as duas coleções, cauda |
+| `travessia.renda` | `stairs` (1/2, 2/3, inteira; 900 px), `snowball` (1/3, 1/2, inteira; 480 px) | frase de abertura e "Editar degraus" |
+| `travessia.habitos` | `constancy` (1/2, 2/3, inteira; 528 px), `closing` (todas; 320 px), `streaks` (1/3, 1/2, inteira; 320 px; começa na lateral) | nada |
+| `travessia.retrospectiva` | `stage` (inteira): o palco e o índice dele | ano e "Compartilhar"; marcos, cauda |
+| `pendencias` | `review` (1/2, 2/3, inteira; 600 px), `updates` (1/3, 1/2, inteira; 320 px; começa na lateral), `history` (inteira) | frase de abertura |
+
+O alto da Travessia (resumo, nota da IA e próximos passos) é comum às cinco abas e fica fixo. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com o gráfico da Linha oculto, a lista ignora o filtro, que só se troca nele.
+
+Perguntas abertas:
+
+1. **Topos não tem bloco que se mova.** "Em travessia" e "Topos superados" têm uma peça por compra, sem teto, e são montadas conforme a rolagem. Em `CntArrangeBlocks` seriam montadas inteiras. Recomendação: manter como cauda (D2). A alternativa é o quadro aceitar blocos em sliver.
+2. **Só a coluna lateral à vista.** Com todos os blocos da área principal ocultos, o quadro deixa a área principal vazia ao lado da coluna (em Pendências, sem "A conferir" e sem o histórico). Recomendação: sem bloco na área principal, os da lateral ocupam a largura toda. É mudança no quadro.
+3. **Toque longo com o dedo parado pode mover o bloco.** Em tela curta, a rolagem não alcança o dedo quando os blocos encolhem, e o quadro escolhe outra posição (Renda, 390 px, "Bola de neve"). Recomendação: escolher a posição só depois do primeiro movimento. É mudança no quadro.
 
 ## Onda 2 · Fecho (sozinha)
 

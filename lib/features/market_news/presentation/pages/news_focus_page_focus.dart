@@ -223,21 +223,25 @@ extension _Focus on _NewsFocusViewState {
       for (final indicator in indicators)
         for (final entry in indicator.visibleHorizons) entry.year,
     };
-    return PanoramaSplit(
+    return PanoramaBlocks(
+      surface: _surface,
       supportFirst: true,
       // Ao lado só quando a tabela continua em colunas.
       minSupport: FocusIndicatorGrid.tableWidth(years.length),
-      support: table,
-      main: selected == null
-          ? const CntAreaSkeleton.custom(
-              label: 'Carregando projeções anuais',
-              child: CntBone(1, 225),
-            )
-          : FocusCharts(
-              indicator: selected,
-              selectedYear: _focusYear,
-              onYearChanged: (year) => _update(() => _focusYear = year),
-            ),
+      support: (id: PanoramaBlock.projections, child: table),
+      main: (
+        id: PanoramaBlock.charts,
+        child: selected == null
+            ? const CntAreaSkeleton.custom(
+                label: 'Carregando projeções anuais',
+                child: CntBone(1, 225),
+              )
+            : FocusCharts(
+                indicator: selected,
+                selectedYear: _focusYear,
+                onYearChanged: (year) => _update(() => _focusYear = year),
+              ),
+      ),
     );
   }
 

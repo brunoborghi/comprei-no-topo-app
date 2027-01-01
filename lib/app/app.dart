@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/home_widget_sync.dart';
+import 'package:comprei_no_topo_app/app/insights/findings.dart';
 import 'package:comprei_no_topo_app/app/notices.dart';
 import 'package:comprei_no_topo_app/core/notifications/push_service.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
@@ -103,7 +104,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<PriceAlertsBloc>.value(value: getIt<PriceAlertsBloc>()),
         BlocProvider<NoticesBloc>.value(value: getIt<NoticesBloc>()),
         BlocProvider<PushCubit>.value(value: getIt<PushCubit>()),
-        BlocProvider<FindingsCubit>.value(value: getIt<FindingsCubit>()),
+        AppFindingsScope(cubit: getIt<FindingsCubit>()),
       ],
       child: MultiBlocListener(
         listeners: [

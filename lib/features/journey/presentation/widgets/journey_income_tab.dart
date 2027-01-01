@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_income_stairs.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_items.dart'
@@ -15,7 +16,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress_ring.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/journey_surfaces.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_income_view.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
+import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_blocks.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,41 +64,44 @@ class _JourneyIncomeTabState extends State<JourneyIncomeTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
-        _Opening(view, onEditSteps: onEditSteps),
-        if (view.steps.isNotEmpty)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CntSpace.x3,
-            children: [
-              CntCardSurface(
-                // A rolagem chega às bordas.
-                padding: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: CntIncomeStairs(
-                  steps: view.steps,
-                  lastCovered: view.lastCovered,
-                  climb: view.climb,
-                  here:
-                      'Você está aqui · '
-                      '${masked ? moneyMask(r'R$') : CntFormat.brl(view.averageBrl)}',
-                  masked: masked,
-                  entrance: entrance,
-                ),
+        CntArrangeInert(child: _Opening(view, onEditSteps: onEditSteps)),
+        if (view.steps.isNotEmpty || view.snowball.isNotEmpty)
+          JourneyBlocks(JourneyTab.income, {
+            if (view.steps.isNotEmpty)
+              JourneyBlock.stairs: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CntSpace.x3,
+                children: [
+                  CntCardSurface(
+                    // A rolagem chega às bordas.
+                    padding: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: CntIncomeStairs(
+                      steps: view.steps,
+                      lastCovered: view.lastCovered,
+                      climb: view.climb,
+                      here:
+                          'Você está aqui · '
+                          '${masked ? moneyMask(r'R$') : CntFormat.brl(view.averageBrl)}',
+                      masked: masked,
+                      entrance: entrance,
+                    ),
+                  ),
+                  Text(
+                    'A altura dos degraus indica a ordem, e não a proporção entre '
+                    'os valores.',
+                    style: context.cntText.label,
+                  ),
+                ],
               ),
-              Text(
-                'A altura dos degraus indica a ordem, e não a proporção entre '
-                'os valores.',
-                style: context.cntText.label,
+            if (view.snowball.isNotEmpty)
+              JourneyBlock.snowball: _Snowball(
+                view.snowball,
+                masked: masked,
+                entrance: entrance,
+                onOpenAsset: onOpenAsset,
               ),
-            ],
-          ),
-        if (view.snowball.isNotEmpty)
-          _Snowball(
-            view.snowball,
-            masked: masked,
-            entrance: entrance,
-            onOpenAsset: onOpenAsset,
-          ),
+          }),
       ],
     );
   }

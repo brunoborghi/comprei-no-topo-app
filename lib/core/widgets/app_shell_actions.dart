@@ -100,18 +100,25 @@ class _SearchTriggerState extends State<_SearchTrigger> {
 
 /// Folha do celular com as demais seções, a conta e as ações rápidas.
 class _MoreSections extends StatelessWidget {
-  const _MoreSections({required this.shell, required this.active});
+  const _MoreSections({
+    required this.shell,
+    required this.active,
+    this.onArrange,
+    this.onArrangeMenu,
+  });
 
   final AppShell shell;
   final AppDestination active;
 
+  /// Abre o modo Organizar da tela em exibição. Nulo se ela não se organiza.
+  final VoidCallback? onArrange;
+  final VoidCallback? onArrangeMenu;
+
   @override
   Widget build(BuildContext context) {
     final dark = context.cnt.isDarkPalette;
-    final sections = AppDestination.mobileOverflowFor(
-      isAdmin: shell.isAdmin,
-      settings: context.settings,
-    );
+    final sections = _navOf(context)
+        .more(isAdmin: shell.isAdmin, settings: context.settings);
     VoidCallback? closing(VoidCallback? action) => action == null
         ? null
         : () {
@@ -142,6 +149,30 @@ class _MoreSections extends StatelessWidget {
             ),
           ],
         ),
+        if (onArrange != null || onArrangeMenu != null)
+          Padding(
+            padding: const EdgeInsets.only(top: CntSpace.x2),
+            child: Wrap(
+              spacing: CntSpace.x2,
+              runSpacing: CntSpace.x2,
+              children: [
+                if (onArrange != null)
+                  CntButton.quiet(
+                    label: 'Organizar esta tela',
+                    size: CntControlSize.sm,
+                    icon: LucideIcons.layoutDashboard,
+                    onPressed: closing(onArrange),
+                  ),
+                if (onArrangeMenu != null)
+                  CntButton.quiet(
+                    label: _arrangeMenuLabel,
+                    size: CntControlSize.sm,
+                    icon: LucideIcons.arrowUpDown,
+                    onPressed: closing(onArrangeMenu),
+                  ),
+              ],
+            ),
+          ),
         for (final (i, item) in sections.indexed) ...[
           if (i == 0 || sections[i - 1].group != item.group)
             _SheetHeading(
