@@ -407,6 +407,26 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### 1F · Travessia e Pendências: inventário e perguntas abertas
+
+| Superfície | Blocos (`id`) e larguras | Fixo |
+|---|---|---|
+| `travessia.abas` | `linha`, `topos`, `renda`, `habitos`, `retrospectiva` | não se ocultam |
+| `travessia.linha` | `chart` (inteira) | marcos, cauda |
+| `travessia.topos` | nenhum | as duas coleções, cauda |
+| `travessia.renda` | `stairs` (1/2, 2/3, inteira; 900 px), `snowball` (1/3, 1/2, inteira; 480 px) | frase de abertura e "Editar degraus" |
+| `travessia.habitos` | `constancy` (1/2, 2/3, inteira; 528 px), `closing` (todas; 320 px), `streaks` (1/3, 1/2, inteira; 320 px; começa na lateral) | nada |
+| `travessia.retrospectiva` | `stage` (inteira): o palco e o índice dele | ano e "Compartilhar"; marcos, cauda |
+| `pendencias` | `review` (1/2, 2/3, inteira; 600 px), `updates` (1/3, 1/2, inteira; 320 px; começa na lateral), `history` (inteira) | frase de abertura |
+
+O alto da Travessia (resumo, nota da IA e próximos passos) é comum às cinco abas e fica fixo. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com o gráfico da Linha oculto, a lista ignora o filtro, que só se troca nele.
+
+Perguntas abertas:
+
+1. **Topos não tem bloco que se mova.** "Em travessia" e "Topos superados" têm uma peça por compra, sem teto, e são montadas conforme a rolagem. Em `CntArrangeBlocks` seriam montadas inteiras. Recomendação: manter como cauda (D2). A alternativa é o quadro aceitar blocos em sliver.
+2. **Só a coluna lateral à vista.** Com todos os blocos da área principal ocultos, o quadro deixa a área principal vazia ao lado da coluna (em Pendências, sem "A conferir" e sem o histórico). Recomendação: sem bloco na área principal, os da lateral ocupam a largura toda. É mudança no quadro.
+3. **Toque longo com o dedo parado pode mover o bloco.** Em tela curta, a rolagem não alcança o dedo quando os blocos encolhem, e o quadro escolhe outra posição (Renda, 390 px, "Bola de neve"). Recomendação: escolher a posição só depois do primeiro movimento. É mudança no quadro.
+
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
