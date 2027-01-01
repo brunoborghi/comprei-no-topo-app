@@ -42,24 +42,24 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Arquivos:** `domain/services/insight_engine.dart`, `insight_digest_builder.dart`; `presentation/models/insight_reading.dart`, a vista e o cubit de achados; `presentation/copy/findings_copy.dart`; `lib/app/insights/findings.dart`; `lib/core/utils/cnt_paths.dart`; `lib/app/portfolio_overview.dart` e a página da Visão geral; páginas de Proventos e de Risco e metas (só o caminho); o cabeçalho do Raio-X (`security_raiox_pane_layout.dart`, só a lista de avisos); `bussola_achados.dart`.
 - **Requisitos:** "Achados calculados da carteira", "Limiares dos achados de peso e meta", "Limiares dos achados de renda, risco e tese", "Achados de proventos com cobertura", "Identificador e novidade do achado", "Achado de vacância sob demanda", "Duas vozes nos textos calculados", "Achado na tela a que pertence", "Novidade só dentro do app", "Resumo dos achados sem dados sensíveis".
 
-- [ ] 3.1 Testes do motor, antes do código: um cenário por linha da tabela de `design.md`, seção 3.2, com o caso no limiar, abaixo e acima; leitura incompleta; carteira vazia; determinismo; ordem.
-- [ ] 3.2 `insightReading` e `InsightEngine.findings`, com os limiares como constantes nomeadas e os de `cnt_paths.dart` reutilizados. `InsightInput.theses` vem do caso de uso de leitura de teses da onda 2, chamado em `lib/app/insights/findings.dart`; a falha dessa leitura não impede os outros achados.
-- [ ] 3.3 Textos de cada `kind` em `findings_copy.dart`, nas duas vozes (seca e descontraída, por `CntVoice`), com teste de que as duas trazem os mesmos números e nenhuma contém valor em reais nem verbo de recomendação.
-- [ ] 3.4 Aba Achados ligada: frase de abertura, contagem por nível, grade, selo "Novo", ponto da navegação. Vistos pela conta: leitura uma vez por sessão, marcação num só pedido ao exibir, estado local atualizado sem esperar, falha sem erro na tela. Testes: outro aparelho já viu; leitura falha; marcação falha; troca de conta.
-- [ ] 3.5 Vacância sob demanda (`design.md`, seção 3.7): leitura de `getFiiInsight` por fundo da carteira, três por vez, até 40, uma vez por sessão e revisão, com cancelamento. Testes: achado entra quando a leitura chega; falha de um fundo; segunda visita sem requisição; saída durante a leitura.
-- [ ] 3.6 Achado na Visão geral, caminho em Proventos e em Risco e metas (`incomeInsightPath`, `riskInsightPath`), avisos no cabeçalho do Raio-X.
-- [ ] 3.7 `buildInsightDigest`, com o teste campo a campo de que nada em reais nem quantidade sai.
-- [ ] 3.8 História atualizada com dados de exemplo que cobrem os treze tipos.
+- [x] 3.1 Testes do motor, antes do código: um cenário por linha da tabela de `design.md`, seção 3.2, com o caso no limiar, abaixo e acima; leitura incompleta; carteira vazia; determinismo; ordem.
+- [x] 3.2 `insightReading` e `InsightEngine.findings`, com os limiares como constantes nomeadas e os de `cnt_paths.dart` reutilizados. `InsightInput.theses` vem do caso de uso de leitura de teses da onda 2, chamado em `lib/app/insights/findings.dart`; a falha dessa leitura não impede os outros achados.
+- [x] 3.3 Textos de cada `kind` em `findings_copy.dart`, nas duas vozes (seca e descontraída, por `CntVoice`), com teste de que as duas trazem os mesmos números e nenhuma contém valor em reais nem verbo de recomendação.
+- [x] 3.4 Aba Achados ligada: frase de abertura, contagem por nível, grade, selo "Novo", ponto da navegação. Vistos pela conta: leitura uma vez por sessão, marcação num só pedido ao exibir, estado local atualizado sem esperar, falha sem erro na tela. Testes: outro aparelho já viu; leitura falha; marcação falha; troca de conta.
+- [x] 3.5 Vacância sob demanda (`design.md`, seção 3.7): leitura de `getFiiInsight` por fundo da carteira, três por vez, até 40, uma vez por sessão e revisão, com cancelamento. Testes: achado entra quando a leitura chega; falha de um fundo; segunda visita sem requisição; saída durante a leitura.
+- [x] 3.6 Achado na Visão geral, caminho em Proventos e em Risco e metas (`incomeInsightPath`, `riskInsightPath`), avisos no cabeçalho do Raio-X.
+- [x] 3.7 `buildInsightDigest`, com o teste campo a campo de que nada em reais nem quantidade sai.
+- [x] 3.8 História atualizada com dados de exemplo que cobrem os treze tipos.
 
 ## Onda 4. Carta da semana
 
 - **Arquivos:** a vista e o cubit da carta; `presentation/copy/letter_copy.dart`; `lib/app/insights/letter.dart`; `bussola_carta.dart`.
 - **Requisitos:** "Carta da semana", "Carta ligada aos achados", "Arquivo de cartas", "Carta sem IA", "Texto da IA com limite de leitura".
 
-- [ ] 4.1 Testes do cubit: carta guardada; semana sem carta com achados; sem nada a dizer; falha; IA desligada; teto do dia; troca de conta; item com `findingId` desconhecido.
-- [ ] 4.2 Cubit e fonte: lê as cartas, decide se pede a da semana, envia o resumo dos achados e, se houver, o da Travessia, sem esperar por ela. A semana ISO é calculada no fuso de Brasília.
-- [ ] 4.3 Aba ligada: carta da semana com o cartão do achado em cada item, arquivo, chamadas restantes quando três ou menos.
-- [ ] 4.4 História atualizada.
+- [x] 4.1 Testes do cubit: carta guardada; semana sem carta com achados; sem nada a dizer; falha; IA desligada; teto do dia; troca de conta; item com `findingId` desconhecido.
+- [x] 4.2 Cubit e fonte: lê as cartas, decide se pede a da semana, envia o resumo dos achados e, se houver, o da Travessia, sem esperar por ela. A semana ISO é calculada no fuso de Brasília.
+- [x] 4.3 Aba ligada: carta da semana com o cartão do achado em cada item, arquivo, chamadas restantes quando três ou menos.
+- [x] 4.4 História atualizada.
 
 ## Onda 5. Perguntas
 
