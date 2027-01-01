@@ -17,10 +17,14 @@ abstract final class MirrorCopy {
     return CntReadout('$strong no histórico da carteira.', strong: strong);
   }
 
-  static String skipped(int count) => count == 1
-      ? '1 compra ficou sem a faixa de preço de 52 semanas e não entrou na conta.'
-      : '$count compras ficaram sem a faixa de preço de 52 semanas e não '
-            'entraram na conta.';
+  /// Essas compras ficam fora só da primeira leitura.
+  static String skipped(int count) {
+    final left = count == 1
+        ? '1 compra ficou sem a faixa de preço de 52 semanas e não entrou'
+        : '$count compras ficaram sem a faixa de preço de 52 semanas e não '
+              'entraram';
+    return '$left em "${title(MirrorReadingId.nearHigh)}".';
+  }
 
   static String title(MirrorReadingId id) => switch (id) {
     MirrorReadingId.nearHigh => 'Compras perto da máxima',
