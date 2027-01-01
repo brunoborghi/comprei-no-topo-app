@@ -53,11 +53,11 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 
 ## Onda 2B · Miniaturas e carteira de exemplo (paralela)
 
-- [ ] 2B.1 Criar `lib/shared/showcase/` com a carteira de exemplo e os Blocs de mentira, movidos de `lib/widgetbook/`. Trocar os ativos pelos códigos inventados de D6. O catálogo importa de lá.
-- [ ] 2B.2 `lib/app/landing.dart`: `AppLandingShowcase`, com a miniatura de cada recurso nos dois tamanhos, conforme D6. Ligar em `lib/app/app.dart` é da onda 3 (o arquivo é da onda 1): até lá, testar pela história do catálogo.
-- [ ] 2B.3 Selo "Carteira de exemplo" em toda miniatura.
-- [ ] 2B.4 Teste: montar cada miniatura com um `Dio` e um Firestore que falham ao primeiro uso, e nenhum falha. Teste: nenhuma miniatura mostra código de ativo real (lista dos códigos de `catalog_fixtures.dart` de antes da troca).
-- [ ] 2B.5 Imagens de referência do catálogo que mudarem por causa dos códigos novos: regenerar no CI Linux.
+- [x] 2B.1 Criar `lib/shared/showcase/` com a carteira de exemplo e os Blocs de mentira, movidos de `lib/widgetbook/`. Trocar os ativos pelos códigos inventados de D6. O catálogo importa de lá.
+- [x] 2B.2 `lib/app/landing.dart`: `AppLandingShowcase`, com a miniatura de cada recurso nos dois tamanhos, conforme D6. Ligar em `lib/app/app.dart` é da onda 3 (o arquivo é da onda 1): até lá, testar pela história do catálogo.
+- [x] 2B.3 Selo "Carteira de exemplo" em toda miniatura.
+- [x] 2B.4 Teste: montar cada miniatura com um `Dio` e um Firestore que falham ao primeiro uso, e nenhum falha. Teste: nenhuma miniatura mostra código de ativo real (lista dos códigos de `catalog_fixtures.dart` de antes da troca).
+- [ ] 2B.5 Imagens de referência do catálogo que mudarem por causa dos códigos novos: regenerar no CI Linux. Mudam duas, a regenerar no PR: `cnt_arranged_journey_claro.png` e `cnt_arranged_journey_escuro.png`, em `test/golden/superficie/cnt_arranged_journey/`.
 
 **Aceite:** as cinco miniaturas de parada e a de cada área com bloco pronto aparecem na história do catálogo, nos dois temas, em 440 px e em 720 px de largura.
 

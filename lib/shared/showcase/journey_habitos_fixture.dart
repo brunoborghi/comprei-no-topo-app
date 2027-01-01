@@ -1,10 +1,10 @@
-/// FIXTURE DE PROTÓTIPO da etapa 0 de `travessia-4-habitos` e
+/// Dados de exemplo da etapa 0 de `travessia-4-habitos` e
 /// `travessia-5-narracao`.
 ///
 /// Números e textos fictícios de `prototipo/Main.dc.html`. O protótipo não traz
 /// o conteúdo dos passos do fechamento: o total de novembro é o da
-/// retrospectiva dele, e o resto foi inventado aqui. Só o catálogo e os testes
-/// usam este arquivo: nenhuma tela do app pode importá-lo.
+/// retrospectiva dele, e o resto foi inventado aqui. Só o catálogo, os
+/// testes e as miniaturas da entrada usam este arquivo.
 library;
 
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_year_rings.dart';
@@ -34,11 +34,11 @@ final _years = [
 
 final _received = [
   for (final (day, ticker, total) in const [
-    (28, 'ITSA4', 41.0),
-    (14, 'KNCR11', 62.0),
-    (14, 'MXRF11', 38.0),
-    (10, 'HGLG11', 55.0),
-    (3, 'BBAS3', 40.0),
+    (28, 'PICO4', 41.0),
+    (14, 'MRCO11', 62.0),
+    (14, 'CUME11', 38.0),
+    (10, 'CRST11', 55.0),
+    (3, 'TRLH3', 40.0),
   ])
     (day: DateTime.utc(2026, 11, day), ticker: ticker, totalBrl: total),
 ];
@@ -74,7 +74,7 @@ final _november = JourneyClosingView(
       deviationPp: -3.2,
     ),
   ],
-  magic: const ['MXRF11'],
+  magic: const ['CUME11'],
 );
 
 /// O que o relatório fiscal de novembro responderia.
