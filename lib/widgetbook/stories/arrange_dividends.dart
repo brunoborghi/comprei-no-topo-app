@@ -365,10 +365,13 @@ class _ArrangedState extends State<_Arranged> {
     ],
     child: StoryStage(
       size: widget.size,
-      child: DividendsLedgerPage(
-        openLedger: widget.statement,
-        history: () => null,
-        today: _today,
+      // A tela vem reduzida: serve para ver o arranjo, e não para usar.
+      child: IgnorePointer(
+        child: DividendsLedgerPage(
+          openLedger: widget.statement,
+          history: () => null,
+          today: _today,
+        ),
       ),
     ),
   );
