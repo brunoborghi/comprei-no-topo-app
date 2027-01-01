@@ -315,6 +315,16 @@ Não há timer nem repetição automática. Sair da tela ou trocar de titular ca
 
 Uma falha parcial diz o que faltou: `InsightTabReady.missing` cita o Ibovespa ou os preços de alguns ativos, e não a carteira inteira. Sem a história completa não há achado: a página mostra "Histórico parcial". Ver os [testes](../test/features/insights).
 
+## Modo rua
+
+O [`StreetCubit`](../lib/features/street_mode/presentation/bloc/street_cubit.dart) junta a conta, a rede e a biometria e diz se o app abre. Com o modo desligado, não lê a rede nem a biometria. Regras que valem para toda tela do modo:
+
+- **Na dúvida, é rua.** Leitura que falha, passa de 3 segundos ou volta vazia bloqueia. Enquanto a conta não responde e não há cópia ligada no aparelho, o estado é `unknown`, nunca aberto.
+- **Nada da rede em texto.** Nome e ponto de acesso viram hash com o sal da conta no próprio aparelho. Nenhum dos dois vai para log, teste ou Firestore.
+- **A hora é do servidor.** O prazo do pedido não usa o relógio do aparelho. Toda gravação é transação e falha sem conexão, sem fila.
+- **Biometria forte só a partir do Android 10.** Antes disso, a `androidx.biometric` 1.1.0 lê a digital por uma classe que o `androidx.core` 1.18 esvaziou. O app responde "sem biometria".
+- **Plataforma.** O `NetworkReader` e o `UnlockGate` são escolhidos em [`register_module.dart`](../lib/core/di/register_module.dart). No iPhone, o modo não bloqueia.
+
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Uma nova ocorrência monitorada bloqueia a entrega. Corrija a dependência na origem e inclua um teste de regressão.
