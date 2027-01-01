@@ -227,7 +227,22 @@ void main() {
         find.textContaining(RegExp(r'R\$\s?[0-9]'), findRichText: true),
         findsNothing,
       );
-      expect(find.textContaining(year, findRichText: true), findsNothing);
+      // O eixo conta os anos de hoje ao fim do prazo, e um deles pode ser o da
+      // chegada. Fora dele, o ano não aparece.
+      final axis = find
+          .descendant(
+            of: find.byType(CntChartFrame),
+            matching: find.text(year, findRichText: true),
+          )
+          .evaluate()
+          .toSet();
+      expect(
+        find
+            .textContaining(year, findRichText: true)
+            .evaluate()
+            .where((element) => !axis.contains(element)),
+        isEmpty,
+      );
       expect(find.textContaining(RegExp(r'\d cotas?$')), findsNothing);
       expect(find.text('Alcançado'), findsNothing);
       expect(spoken(), findsNothing);
