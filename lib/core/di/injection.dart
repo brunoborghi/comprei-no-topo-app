@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/earnings_note_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/mirror_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/question_cubit.dart';
@@ -258,4 +259,28 @@ abstract final class ScreenFactory {
       getIt.isRegistered<LoadAccessLists>() ? getIt<LoadAccessLists>() : null;
   static SaveAccessLists? saveAccessLists() =>
       getIt.isRegistered<SaveAccessLists>() ? getIt<SaveAccessLists>() : null;
+
+  /// Da Bússola, em jornada-de-ia. Nulas pelo mesmo motivo.
+  static LoadAiBudget? loadAiBudget() =>
+      getIt.isRegistered<LoadAiBudget>() ? getIt<LoadAiBudget>() : null;
+  static LoadSeenFindings? loadSeenFindings() =>
+      getIt.isRegistered<LoadSeenFindings>() ? getIt<LoadSeenFindings>() : null;
+  static MarkFindingsSeen? markFindingsSeen() =>
+      getIt.isRegistered<MarkFindingsSeen>() ? getIt<MarkFindingsSeen>() : null;
+  static LoadLetters? loadLetters() =>
+      getIt.isRegistered<LoadLetters>() ? getIt<LoadLetters>() : null;
+  static WriteLetter? writeLetter() =>
+      getIt.isRegistered<WriteLetter>() ? getIt<WriteLetter>() : null;
+  static ExplainAnswer? explainAnswer() =>
+      getIt.isRegistered<ExplainAnswer>() ? getIt<ExplainAnswer>() : null;
+  static LoadTheses? loadTheses() =>
+      getIt.isRegistered<LoadTheses>() ? getIt<LoadTheses>() : null;
+  static SaveThesis? saveThesis() =>
+      getIt.isRegistered<SaveThesis>() ? getIt<SaveThesis>() : null;
+  static DeleteThesis? deleteThesis() =>
+      getIt.isRegistered<DeleteThesis>() ? getIt<DeleteThesis>() : null;
+  static CheckThesis? checkThesis() =>
+      getIt.isRegistered<CheckThesis>() ? getIt<CheckThesis>() : null;
+  static LoadEarningsNote? loadEarningsNote() =>
+      getIt.isRegistered<LoadEarningsNote>() ? getIt<LoadEarningsNote>() : null;
 }

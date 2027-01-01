@@ -56,6 +56,8 @@ const expanded = new Set([
 ]);
 // Leituras de fundamentos (mudança brapi-fundamentos, onda 0). Sem dado, todas respondem 404 com o motivo.
 const ticker = ['ticker','path',true], period = ['period','query',false];
+// Recusas de toda rota que chama o modelo.
+const asked = {429:'InsightRefusal',502:'InsightRefusal',503:null};
 const readings = {
   'GET /api/v1/market/financials/{ticker}':['AllowlistedInvestor',{200:'CvmFinancialsPayload',400:null,404:'ReadingUnavailable'},[ticker,period]],
   'GET /api/v1/market/fii/{ticker}':['AllowlistedInvestor',{200:'FiiReading',400:null,404:'ReadingUnavailable'},[ticker]],
@@ -81,8 +83,22 @@ const readings = {
   'GET /api/v1/admin/usage/brapi':['AdminInvestor',{200:'BrapiUsageResponse',400:null},[['days','query',false]]],
   'GET /api/v1/admin/usage/ai':['AdminInvestor',{200:'AiUsageResponse',400:null,503:null},[['days','query',false]]],
   'GET /api/v1/admin/access':['AdminInvestor',{200:'AccessListsResponse',503:null},[]],
-  'PUT /api/v1/admin/access':['AdminInvestor',{200:'AccessListsResponse',400:null,409:'SettingsConflictResponse',422:'SettingsRefusedResponse',503:null},[]]
+  'PUT /api/v1/admin/access':['AdminInvestor',{200:'AccessListsResponse',400:null,409:'SettingsConflictResponse',422:'SettingsRefusedResponse',503:null},[]],
+  // Mudança jornada-de-ia, ondas 1 e 2 da API. Só os POST chamam o modelo.
+  'GET /api/v1/ai/budget':['AllowlistedInvestor',{200:'AiBudgetResponse',503:null},[]],
+  'GET /api/v1/ai/findings/seen':['AllowlistedInvestor',{200:'SeenFindingsResponse',503:null},[]],
+  'PUT /api/v1/ai/findings/seen':['AllowlistedInvestor',{200:'SeenFindingsResponse',503:null},[]],
+  'GET /api/v1/ai/letters':['AllowlistedInvestor',{200:'LettersResponse',400:'InsightRefusal',503:null},[['limit','query',false]]],
+  'POST /api/v1/ai/letters':['AllowlistedInvestor',{200:'LetterResponse',201:'LetterResponse',...asked},[]],
+  'POST /api/v1/ai/explanations':['AllowlistedInvestor',{200:'ExplanationResponse',409:'InsightRefusal',422:'InsightRefusal',...asked},[]],
+  'GET /api/v1/ai/theses':['AllowlistedInvestor',{200:'ThesesResponse',503:null},[]],
+  'PUT /api/v1/ai/theses/{ticker}':['AllowlistedInvestor',{200:'Thesis',409:'InsightRefusal',422:'InsightRefusal',503:null},[ticker]],
+  'DELETE /api/v1/ai/theses/{ticker}':['AllowlistedInvestor',{204:null,503:null},[ticker]],
+  'POST /api/v1/ai/theses/{ticker}/check':['AllowlistedInvestor',{200:'Thesis',404:'InsightRefusal',409:'InsightRefusal',...asked},[ticker]],
+  'POST /api/v1/ai/earnings-notes/{ticker}':['AllowlistedInvestor',{200:'EarningsNoteResponse',404:'ReadingUnavailable',...asked},[ticker]]
 };
+// As rotas de IA publicadas ganharam o 429 com o motivo do teto do dia.
+const limited = new Set(['analyze-asset','market-briefing','analyze-import'].map(n=>'POST /api/v1/ai/'+n));
 // Filtros da versão 3 do feed de notícias.
 const newsFilters = ['minImportance','eventTypes'];
 // Esquemas publicados que ganharam o mapa evidence (tarefa 2.5 de pendencias-da-carteira).
@@ -91,10 +107,10 @@ function verifyReadings(runtime,next){
   const params = op => (op.parameters || []).map(p=>[p.name,p.in,p.required===true]);
   const shapes = op => Object.fromEntries(Object.entries(op.responses).map(([status,r])=>
     [status,r.content?.['application/json'].schema.$ref.split('/').pop() ?? null]));
-  for(const [route,[policy,responses,asked]] of Object.entries(readings)){
+  for(const [route,[policy,responses,parameters]] of Object.entries(readings)){
     assert.equal(runtime.routes[route],policy,route);
     assert.deepEqual(shapes(next[route]),responses,route);
-    assert.deepEqual(params(next[route]),asked,route);
+    assert.deepEqual(params(next[route]),parameters,route);
   }
   // O endereço antigo das demonstrações responde igual ao novo.
   const older=next['GET /api/v1/intelligence/financials/{ticker}'], newer=next['GET /api/v1/market/financials/{ticker}'];
@@ -195,6 +211,10 @@ function verifyRuntime(runtime,published,ref){
       const added=candidate.parameters.filter(p=>newsFilters.includes(p.name));
       assert.deepEqual(added.map(p=>[p.name,p.in,p.required===true]),newsFilters.map(n=>[n,'query',false]),key);
       candidate.parameters=candidate.parameters.filter(p=>!newsFilters.includes(p.name));
+    }
+    if(limited.has(key)){
+      assert.equal(candidate.responses[429]?.content['application/json'].schema.$ref,'#/components/schemas/InsightRefusal',key);
+      delete candidate.responses[429];
     }
     if(expanded.has(key)){
       assert.ok(candidate.responses[200].content['application/json'].schema,key);
