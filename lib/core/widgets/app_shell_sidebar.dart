@@ -59,30 +59,36 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: CntMotion.of(context).slow,
-    curve: CntMotion.standard,
-    width: widget.showRailOnly ? CntSize.sidebarRail : CntSize.sidebar,
-    decoration: BoxDecoration(color: context.cnt.chrome),
-    child: LayoutBuilder(
-      builder: (context, box) => _contents(
-        context,
-        rail: box.maxWidth < _labelsFrom,
-        // Os rótulos somem antes de a barra terminar de fechar.
-        labels: ((box.maxWidth - _labelsFrom) / (CntSize.sidebar - _labelsFrom))
-            .clamp(0.0, 1.0),
-        closed:
-            ((CntSize.sidebar - box.maxWidth) /
-                    (CntSize.sidebar - CntSize.sidebarRail))
-                .clamp(0.0, 1.0),
+  Widget build(BuildContext context) {
+    final nav = _navOf(context);
+    return AnimatedContainer(
+      duration: CntMotion.of(context).slow,
+      curve: CntMotion.standard,
+      width: widget.showRailOnly ? CntSize.sidebarRail : CntSize.sidebar,
+      decoration: BoxDecoration(color: context.cnt.chrome),
+      child: LayoutBuilder(
+        builder: (context, box) => _contents(
+          context,
+          nav: nav,
+          rail: box.maxWidth < _labelsFrom,
+          // Os rótulos somem antes de a barra terminar de fechar.
+          labels:
+              ((box.maxWidth - _labelsFrom) / (CntSize.sidebar - _labelsFrom))
+                  .clamp(0.0, 1.0),
+          closed:
+              ((CntSize.sidebar - box.maxWidth) /
+                      (CntSize.sidebar - CntSize.sidebarRail))
+                  .clamp(0.0, 1.0),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// [closed] vai de 0, aberta, a 1, recolhida, com a largura. O que muda de
   /// lugar entre os dois arranjos anda com ele, e nada pula aos [_labelsFrom].
   Widget _contents(
     BuildContext context, {
+    required NavArrangement nav,
     required bool rail,
     required double labels,
     required double closed,
@@ -91,11 +97,7 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
     final t = context.cntText;
     final groups = [
       for (final group in AppNavGroup.values)
-        AppDestination.byGroup(
-          group,
-          includeAdmin: widget.isAdmin,
-          settings: context.settings,
-        ),
+        nav.group(group, isAdmin: widget.isAdmin, settings: context.settings),
     ]..removeWhere((items) => items.isEmpty);
     final toggle = CntIconButton(
       icon: rail ? LucideIcons.panelLeftOpen : LucideIcons.panelLeftClose,
@@ -174,19 +176,17 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
                     for (final item in group)
                       _SidebarNavItem(
                         key: _keys[item],
-                        destination: item,
+                        icon: item.icon,
+                        label: item.label,
                         active: item == widget.activeDestination,
                         rail: rail,
                         labels: labels,
                         closed: closed,
-                        mark: switch (item) {
-                          AppDestination.explorar => _MenuMark.alerts(
-                            widget.triggeredAlertsCount,
-                          ),
-                          AppDestination.bussola when widget.hasNewFindings =>
-                            _MenuMark.findings,
-                          _ => null,
-                        },
+                        mark: _MenuMark.of(
+                          item,
+                          alerts: widget.triggeredAlertsCount,
+                          findings: widget.hasNewFindings,
+                        ),
                         onTap: () => widget.onSelectDestination(item.index),
                       ),
                   ],
@@ -195,6 +195,23 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
             ),
           ),
         ),
+        if (_arrangeMenuIn(context) case final arrange?)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              lerpDouble(CntSpace.x3, CntSpace.x4, closed)!,
+              CntSpace.x1,
+              lerpDouble(CntSpace.x3, CntSpace.x4, closed)!,
+              0,
+            ),
+            child: _SidebarNavItem(
+              icon: LucideIcons.arrowUpDown,
+              label: _arrangeMenuLabel,
+              rail: rail,
+              labels: labels,
+              closed: closed,
+              onTap: arrange,
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.all(CntSpace.x3),
           child: _account(context, rail: rail, labels: labels, closed: closed),

@@ -139,11 +139,15 @@ A página resolve os valores na área em que está. O `minWidth` continua valend
 
 O par "Renda passiva" e "Risco" da Visão geral é o caso de teste da regra 5: `minWidth` de 840 px (Fundamentos) e 1072 px (Técnica), hoje em `OverviewBlock.threeWide` e `fourWide`. O cenário "sem espaço lado a lado" da especificação continua passando.
 
+**Montagem ao rolar (`CntArrangeSurface.lazy`).** O quadro monta todos os blocos ao abrir, como a Visão geral já fazia. Uma tela que era uma lista preguiçosa (Proventos) declara `lazy: true`, e fora do modo o quadro só monta as linhas que se veem ao abrir e, ao rolar, mais 250 px, como as listas do Flutter. O bloco montado não é desmontado ao sair da vista: nenhuma tela perde estado. As linhas por montar ocupam a altura média das outras. No modo, todos são montados, porque o arraste precisa das medidas. Uma tela com bloco que carrega dados ou guarda edição ao ser montado só liga o campo se hoje já o monta ao rolar.
+
 ### D5 Coluna lateral (P4)
 
 A região `side` existe só onde `CntPageScaffold` recebe `aside` hoje, a partir de 1200 px e com texto até 130%. Mantém a largura atual. Os blocos dela são empilhados. Abaixo de 1200 px entram no fluxo no ponto em que entram hoje.
 
 No modo, a pessoa arrasta um bloco `sideable` para dentro ou para fora da coluna, ou usa "Mover para a coluna lateral" e "Mover para a área principal" no menu. Se a coluna ficar vazia, a área principal ocupa a largura toda.
+
+O inverso também vale (decisão do titular, 01/01/2027): sem bloco visível na área principal, os da coluna ocupam a largura toda, um por linha. A região gravada não muda: quando um bloco principal volta, a coluna volta. No modo, um bloco da coluna erguido abre as duas áreas de novo.
 
 ### D6 Onde fica guardado
 
@@ -280,6 +284,13 @@ As faixas de KPIs (Visão geral, Proventos, Risco e as demais que usarem o compo
 - A folha "Mais" também ganha "Organizar esta tela", que abre o modo de D8 na tela em exibição: no celular o cabeçalho não tem o botão. Só aparece em tela com superfície declarada.
 - `lib/core/navigation/app_destination.dart` continua sendo a ordem padrão e a dos ramos do roteador. O arranjo muda só a ordem de exibição; os índices do `StatefulShellRoute` não mudam.
 
+Como ficou na trilha 1G:
+
+- `lib/core/navigation/nav_arrangement.dart` resolve `layout.nav` para a barra lateral, o trilho, a barra inferior e "Mais". `CW/cnt_nav_arrange.dart` é o painel "Organizar menu" (folha no celular), com o `ArrangeCubit` da Onda 0 no rascunho.
+- `order` guarda só os grupos que diferem do padrão. Sem isso, mexer em Planejamento mudaria a ordem de Carteira em "Mais", onde hoje Pendências vem antes de Risco e, na barra lateral, depois. Num grupo organizado, as duas seguem a ordem da pessoa.
+- Na barra inferior, um destino desconhecido, repetido ou desligado na plataforma dá lugar ao primeiro do padrão que estiver fora dela. Trocar uma tela é pelo menu dela, em "Trocar por".
+- As entradas aparecem só com a organização da conta ligada (`LayoutCubit`), como as da Onda 0. O ponto de aviso de Explorar e da Bússola acompanha o destino que vai para a barra inferior.
+
 ## Donos dos arquivos
 
 ### Pronto para todas (Onda 0)
@@ -406,6 +417,26 @@ Respostas do titular em 01/01/2027.
 4. **Entrada do modo no Raio-X.** O painel cobre o cabeçalho do app e tem um ícone "Organizar" próprio, a partir de 768 px, visível para todos.
 5. **Raio-X ao lado da Tabela (a partir de 1440 px): cada um com o seu.** O botão do cabeçalho do app organiza a tela de trás, também com o painel aberto, e o ícone do painel organiza o Raio-X.
 6. **Tese e último balanço (PR 192).** São blocos da aba Fundamentos, `thesis` depois de Valuation e `earnings-note` antes do checklist, nas posições em que chegaram. Nos ativos sem essa aba, a tese fica acima das abas e é fixa. Oculto, o bloco não é montado e não pede nada à IA.
+
+### 1F · Travessia e Pendências: inventário e perguntas abertas
+
+| Superfície | Blocos (`id`) e larguras | Fixo |
+|---|---|---|
+| `travessia.abas` | `linha`, `topos`, `renda`, `habitos`, `retrospectiva` | não se ocultam |
+| `travessia.linha` | `chart` (inteira) | marcos, cauda |
+| `travessia.topos` | nenhum | as duas coleções, cauda |
+| `travessia.renda` | `stairs` (1/2, 2/3, inteira; 900 px), `snowball` (1/3, 1/2, inteira; 480 px) | frase de abertura e "Editar degraus" |
+| `travessia.habitos` | `constancy` (1/2, 2/3, inteira; 528 px), `closing` (todas; 320 px), `streaks` (1/3, 1/2, inteira; 320 px; começa na lateral) | nada |
+| `travessia.retrospectiva` | `stage` (inteira): o palco e o índice dele | ano e "Compartilhar"; marcos, cauda |
+| `pendencias` | `review` (1/2, 2/3, inteira; 600 px), `updates` (1/3, 1/2, inteira; 320 px; começa na lateral), `history` (inteira) | frase de abertura |
+
+O alto da Travessia (resumo, nota da IA e próximos passos) é comum às cinco abas e fica fixo. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com o gráfico da Linha oculto, a lista ignora o filtro, que só se troca nele.
+
+Perguntas abertas:
+
+1. **Topos não tem bloco que se mova.** "Em travessia" e "Topos superados" têm uma peça por compra, sem teto, e são montadas conforme a rolagem. Em `CntArrangeBlocks` seriam montadas inteiras. Recomendação: manter como cauda (D2). A alternativa é o quadro aceitar blocos em sliver.
+2. **Só a coluna lateral à vista.** Com todos os blocos da área principal ocultos, o quadro deixa a área principal vazia ao lado da coluna (em Pendências, sem "A conferir" e sem o histórico). Recomendação: sem bloco na área principal, os da lateral ocupam a largura toda. É mudança no quadro.
+3. **Toque longo com o dedo parado pode mover o bloco.** Em tela curta, a rolagem não alcança o dedo quando os blocos encolhem, e o quadro escolhe outra posição (Renda, 390 px, "Bola de neve"). Recomendação: escolher a posição só depois do primeiro movimento. É mudança no quadro.
 
 ## Onda 2 · Fecho (sozinha)
 

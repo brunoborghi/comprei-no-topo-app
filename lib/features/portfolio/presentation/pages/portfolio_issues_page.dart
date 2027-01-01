@@ -24,6 +24,7 @@ import '../../domain/entities/portfolio_issues.dart';
 import '../../domain/entities/portfolio_snapshot.dart';
 import '../bloc/portfolio_bloc.dart';
 import '../bloc/portfolio_state.dart';
+import '../issues_surfaces.dart';
 import '../widgets/management_returns_table.dart';
 import '../widgets/portfolio_issue_details.dart';
 
@@ -214,11 +215,6 @@ class IssuesView extends StatelessWidget {
               ],
             ),
           );
-    final beside =
-        main != null &&
-        updates != null &&
-        MediaQuery.sizeOf(context).width >= CntBreakpoint.desktop.min &&
-        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return CntPageScaffold(
       notice: PortfolioReadNotice(failed: failed),
       lead: [
@@ -232,18 +228,19 @@ class IssuesView extends StatelessWidget {
                 ),
         ),
       ],
-      body: [?main, if (!beside) ?updates],
-      aside: beside ? [updates] : const [],
-      after: [
+      arrange: issuesSurface(beside: main != null),
+      blocks: {
+        IssuesBlock.review: ?main,
+        IssuesBlock.updates: ?updates,
         if (daily != null && daily.months.isNotEmpty)
-          CntSectionCard(
+          IssuesBlock.history: CntSectionCard(
             title: 'Histórico de rentabilidade',
             collapsible: true,
             initiallyExpanded: false,
             // Só percentuais: continua à vista com os valores ocultos.
             child: ManagementReturnsTable(window: daily),
           ),
-      ],
+      },
     );
   }
 }
