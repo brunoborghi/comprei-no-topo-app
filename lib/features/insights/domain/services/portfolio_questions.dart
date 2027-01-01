@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/position_returns.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/question.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/insight_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -48,7 +49,8 @@ final class QuestionInput {
   /// Índices de bolsa por símbolo. Vazio enquanto não chegaram.
   final BenchmarkHistory benchmarks;
 
-  /// Exposição por setor, com os fundos abertos. Vazia enquanto não chegou.
+  /// Exposição por setor, com os fundos abertos. Vazia enquanto não chegou. Traz
+  /// também classes e grupos, que a conta tira.
   final List<ExposureSlice> sectors;
 }
 
@@ -353,7 +355,8 @@ abstract final class PortfolioQuestions {
     }
     final sectors = _sorted([
       for (final slice in input.sectors)
-        if (slice.weightPct > 0) (name: slice.name, pct: slice.weightPct),
+        if (slice.weightPct > 0 && InsightEngine.isSector(slice.name))
+          (name: slice.name, pct: slice.weightPct),
     ]);
     return SolvedQuestion(
       Concentration(

@@ -25,6 +25,12 @@ abstract final class InsightEngine {
     'sem classificação',
   };
 
+  /// Se o nome, vindo da leitura por setor, é mesmo de um setor.
+  static bool isSector(String name) {
+    final key = name.trim().toLowerCase();
+    return key.isNotEmpty && !_notSectors.contains(key);
+  }
+
   /// A partir de quantos pontos o desvio da meta pede atenção.
   static const goalDriftAttentionPp = 10.0;
 
@@ -114,10 +120,7 @@ abstract final class InsightEngine {
 
   static Iterable<(Insight, double)> _sectorWeight(InsightInput input) sync* {
     for (final sector in input.sectors ?? const <InsightShare>[]) {
-      final name = sector.name.trim().toLowerCase();
-      if (name.isEmpty ||
-          _notSectors.contains(name) ||
-          !_reaches(sector.sharePct, sectorMinPct)) {
+      if (!isSector(sector.name) || !_reaches(sector.sharePct, sectorMinPct)) {
         continue;
       }
       yield _make(
