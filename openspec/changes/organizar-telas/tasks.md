@@ -45,8 +45,8 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 ### 1C · Risco
 
 - [x] 1C.1 Inventário das quatro abas.
-- [ ] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto.
-- [ ] 1C.3 Widgetbook e aceite comum.
+- [x] 1C.2 Testes e código: `risco.abas`, `risco.kpis` e as superfícies das abas. Teste: mover um bloco com meta em edição não perde o texto.
+- [x] 1C.3 Widgetbook e aceite comum.
 
 ### 1D · Mercado
 
