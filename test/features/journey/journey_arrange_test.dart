@@ -478,10 +478,10 @@ void main() {
       },
     ),
     (
-      'Renda sem a escada',
+      'Renda sem a bola de neve',
       JourneyTab.income,
       {
-        'travessia.renda': _income(hidden: {JourneyBlock.stairs}),
+        'travessia.renda': _income(hidden: {JourneyBlock.snowball}),
       },
     ),
   ]) {
