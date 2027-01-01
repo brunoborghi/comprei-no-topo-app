@@ -71,6 +71,7 @@ final surfaceStories = <CatalogStory>[
           ),
         ),
     ],
+    covers: const ['CntJourneyScope'],
   ),
   CatalogStory(
     'CntCardSurface',
