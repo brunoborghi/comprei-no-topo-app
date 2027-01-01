@@ -37,6 +37,7 @@ class CntArrangeBoard extends StatefulWidget {
     this.arranging = false,
     this.beside,
     this.onHold,
+    this.onHolding,
     this.lifted,
     this.resizing,
   });
@@ -59,6 +60,10 @@ class CntArrangeBoard extends StatefulWidget {
   /// Toque longo no título de um bloco, fora do modo. Quem recebe liga
   /// [arranging], e o bloco continua erguido sob o dedo.
   final VoidCallback? onHold;
+
+  /// Um bloco foi erguido, ou mudou de largura, e depois foi solto. Enquanto
+  /// dura, Esc devolve o bloco.
+  final ValueChanged<bool>? onHolding;
 
   /// Bloco que abre erguido ou com as guias de largura. Só para o catálogo.
   final String? lifted, resizing;
@@ -140,6 +145,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
   }
 
   void _listen() {
+    widget.onHolding?.call(true);
     _scroll = Scrollable.maybeOf(context)?.position?..addListener(_follow);
     HardwareKeyboard.instance.addHandler(_onEscape);
   }
@@ -150,9 +156,17 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     HardwareKeyboard.instance.removeHandler(_onEscape);
   }
 
+  /// A tela em volta também ouve Esc, e pode ouvir depois deste bloco.
+  void _holdingEnds() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _held == null && _sizing == null) {
+      widget.onHolding?.call(false);
+    }
+  });
+
   /// Larga tudo sem gravar.
   void _release() {
     _unlisten();
+    _holdingEnds();
     _scroller.stop();
     _draft = null;
     _held = _sizing = null;
@@ -412,7 +426,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
   }
 
   void _step(String id, int step) {
-    final next = _layout.moveBy(id, step, _present);
+    final next = _layout.moveBy(id, step, _present, sided: _sided);
     if (next == _layout) return;
     CntHaptics.selection();
     _slide();
@@ -439,9 +453,13 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
   void _choose(String id, _Choice choice) {
     final spec = _spec(id);
     final next = switch (choice) {
-      (_Do.up, _) => _layout.moveBy(id, -1, _present),
-      (_Do.down, _) => _layout.moveBy(id, 1, _present),
-      (_Do.first, _) => _layout.moveBefore(id, _peers(id).first, _present),
+      (_Do.up, _) => _layout.moveBy(id, -1, _present, sided: _sided),
+      (_Do.down, _) => _layout.moveBy(id, 1, _present, sided: _sided),
+      (_Do.first, _) => _layout.moveBefore(
+        id,
+        _peers(id, sided: _sided).first,
+        _present,
+      ),
       (_Do.toSide, _) => _layout.toRegion(id, BlockRegion.side),
       (_Do.toMain, _) => _layout.toRegion(id, BlockRegion.main),
       (_Do.hide, _) => _layout.hide(id),
@@ -454,13 +472,16 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     if (choice.$1 != _Do.hide) _reveal(id);
   }
 
-  List<String> _peers(String id) => [
+  /// Com uma coluna só, os blocos da lateral seguem a mesma ordem dos outros.
+  bool get _sided => _board.sideArea != null;
+
+  List<String> _peers(String id, {required bool sided}) => [
     for (final other in _layout.visible(_present))
-      if (_layout.inSide(other) == _layout.inSide(id)) other,
+      if (!sided || _layout.inSide(other) == _layout.inSide(id)) other,
   ];
 
   List<CntMenuEntry<_Choice>> _menu(String id, {required bool sided}) {
-    final spec = _spec(id), peers = _peers(id);
+    final spec = _spec(id), peers = _peers(id, sided: sided);
     final first = peers.first == id, last = peers.last == id;
     final inSide = sided && _layout.inSide(id);
     CntMenuItem<_Choice> item(
@@ -523,8 +544,14 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     ].join(', ');
   }
 
-  void _announce(String id, ScreenLayout layout, {bool hidden = false}) =>
-      _say(hidden ? '${_spec(id).title}, oculto' : _place(id, layout));
+  /// O último bloco movido. Onde o sistema não aceita anúncio, o leitor lê a
+  /// posição nova por ele.
+  String? _moved;
+
+  void _announce(String id, ScreenLayout layout, {bool hidden = false}) {
+    _moved = id;
+    _say(hidden ? '${_spec(id).title}, oculto' : _place(id, layout));
+  }
 
   void _say(String message) {
     if (!MediaQuery.supportsAnnounceOf(context)) return;
@@ -592,7 +619,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
                 _Slot(
                   key: ValueKey(spec.id),
                   id: spec.id,
-                  child: RepaintBoundary(
+                  child: _Cell(
                     child: _frame(spec, block, layout, sided, arranging),
                   ),
                 ),
@@ -649,6 +676,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
             ? _BlockHeader(
                 spec: spec,
                 label: _place(id, layout),
+                live: _moved == id && !MediaQuery.supportsAnnounceOf(context),
                 span: _large && !inSide ? _span(id) : null,
                 lifted: _held == id,
                 menu: _menu(id, sided: sided),

@@ -5,6 +5,7 @@ class _BlockHeader extends StatelessWidget {
   const _BlockHeader({
     required this.spec,
     required this.label,
+    required this.live,
     required this.span,
     required this.lifted,
     required this.menu,
@@ -21,6 +22,7 @@ class _BlockHeader extends StatelessWidget {
 
   /// Nome, posição e largura, para o leitor de tela.
   final String label;
+  final bool live;
 
   /// Nula no celular e na coluna lateral.
   final CntSpan? span;
@@ -59,6 +61,7 @@ class _BlockHeader extends StatelessWidget {
         Expanded(
           child: Semantics(
             container: true,
+            liveRegion: live,
             label: label,
             customSemanticsActions: actions,
             excludeSemantics: true,

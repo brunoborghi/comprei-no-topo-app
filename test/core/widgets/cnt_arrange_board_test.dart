@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_board.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_handle.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_hidden.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,6 +99,7 @@ Future<_HostState> _pump(
   List<BlockSpec> specs = _specs,
   bool arranging = true,
   bool reduced = false,
+  bool announces = true,
   int? beside,
   ScreenLayout? start,
 }) async {
@@ -110,7 +112,8 @@ Future<_HostState> _pump(
     MaterialApp(
       theme: CntTheme.dark(),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: reduced, supportsAnnounce: announces),
         child: child!,
       ),
       home: Scaffold(
@@ -220,6 +223,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.layout.order, ['b', 'a', 'c', 'd']);
     expect(host.changes, 1);
+  });
+
+  testWidgets('o leitor ouve nome, posição, total e largura', (tester) async {
+    await _pump(tester);
+    Focus.of(
+      tester.element(
+        find.descendant(of: _handle('Alfa'), matching: find.byType(Icon)),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    for (final key in [
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.space,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeAnnouncements().map((said) => said.message), [
+      'Alfa, erguido. Use as setas para mover.',
+      'Alfa, posição 2 de 4, largura inteira',
+      'Alfa, posição 2 de 4, largura inteira',
+    ]);
+  });
+
+  testWidgets('sem anúncio do sistema, o bloco movido é região viva', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, announces: false);
+    final moved = find.bySemanticsLabel(RegExp('^Alfa, posição'));
+    bool live(Finder what) =>
+        tester.getSemantics(what).flagsCollection.isLiveRegion;
+    expect(live(moved), isFalse);
+    await tester.tap(find.byTooltip('Opções de Alfa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mover para baixo'));
+    await tester.pumpAndSettle();
+    expect(tester.takeAnnouncements(), isEmpty);
+    expect(live(moved), isTrue);
+    expect(live(find.bySemanticsLabel(RegExp('^Beta, posição'))), isFalse);
+    semantics.dispose();
+  });
+
+  testWidgets('o leitor move e oculta por ação do bloco', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final host = await _pump(tester);
+    void act(String title, String label) {
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('^$title, posição')),
+      );
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        ),
+      );
+    }
+
+    act('Beta', 'Mover para cima');
+    await tester.pumpAndSettle();
+    expect(host.layout.order, ['b', 'a', 'c', 'd']);
+    act('Beta', 'Ocultar');
+    await tester.pumpAndSettle();
+    expect(host.layout.hidden, {'b'});
+    semantics.dispose();
   });
 
   testWidgets('a alça de largura prende nas larguras permitidas', (

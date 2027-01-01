@@ -42,6 +42,8 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
     as _i149;
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart'
+    as _i830;
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart'
     as _i241;
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart'
@@ -327,6 +329,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.PortfolioExportService>(
       () => registerModule.providePortfolioExportService(),
     );
+    gh.lazySingleton<_i830.ArrangeHub>(() => _i830.ArrangeHub());
     gh.lazySingleton<_i510.DevicePreferences>(
       () => _i532.SharedDevicePreferences(gh<_i460.SharedPreferences>()),
     );

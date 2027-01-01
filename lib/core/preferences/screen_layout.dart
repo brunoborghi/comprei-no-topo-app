@@ -64,19 +64,6 @@ final class BlockSpec extends Equatable {
 
   bool allows(CntSpan value) => value == span || spans.contains(value);
 
-  BlockSpec withSpan(CntSpan value) => value == span
-      ? this
-      : BlockSpec(
-          id: id,
-          title: title,
-          span: value,
-          spans: {...spans, span},
-          minWidth: minWidth,
-          hideable: hideable,
-          region: region,
-          sideable: sideable,
-        );
-
   @override
   List<Object?> get props => [
     id,
@@ -97,23 +84,26 @@ final class CntArrangeSurface {
     required this.title,
     required this.specs,
     required this.defaults,
-    this.defaultSpans,
+    this.specsBy,
     this.byLens = false,
     this.beside,
+    this.parts = const [],
   });
 
   final String id;
 
-  /// Nome da tela, na barra do modo.
+  /// Nome da tela, na barra do modo e na busca.
   final String title;
+
+  /// Tudo o que a superfície pode ter, em qualquer visão.
   final List<BlockSpec> specs;
 
   /// A ordem de hoje. [CntLens] é nula quando a superfície não muda com a visão.
   final List<String> Function(CntLens? lens, CntLayoutForm form) defaults;
 
-  /// Larguras padrão que mudam com a visão ou com a forma.
-  final Map<String, CntSpan> Function(CntLens? lens, CntLayoutForm form)?
-  defaultSpans;
+  /// Os de [specs] que valem numa visão ou forma, quando a largura, o mínimo ou
+  /// a lista mudam com ela.
+  final List<BlockSpec> Function(CntLens? lens, CntLayoutForm form)? specsBy;
 
   /// Cada visão guarda o próprio arranjo.
   final bool byLens;
@@ -122,15 +112,15 @@ final class CntArrangeSurface {
   /// demais vêm depois, na largura toda. Nulo, todos dividem.
   final int? beside;
 
+  /// As abas e os indicadores da mesma tela. "Restaurar padrão" vale para todos.
+  final List<CntArrangeSurface> parts;
+
   String keyFor(CntLens lens) => byLens ? '$id--${lens.value}' : id;
 
   CntLens? _variant(CntLens lens) => byLens ? lens : null;
 
-  List<BlockSpec> specsFor(CntLens lens, CntLayoutForm form) {
-    final own = defaultSpans?.call(_variant(lens), form);
-    if (own == null || own.isEmpty) return specs;
-    return [for (final spec in specs) spec.withSpan(own[spec.id] ?? spec.span)];
-  }
+  List<BlockSpec> specsFor(CntLens lens, CntLayoutForm form) =>
+      specsBy?.call(_variant(lens), form) ?? specs;
 
   ScreenLayout resolve(
     CntLens lens,
@@ -218,10 +208,16 @@ final class ScreenLayout extends Equatable {
     return at < 0 ? this : _with(order: rest..insert(at + 1, id));
   }
 
-  /// Anda [step] posições entre os visíveis da mesma região.
-  ScreenLayout moveBy(String id, int step, Set<String> present) {
+  /// Anda [step] posições entre os visíveis. Com [sided], só entre os da mesma
+  /// região.
+  ScreenLayout moveBy(
+    String id,
+    int step,
+    Set<String> present, {
+    bool sided = true,
+  }) {
     final peers = visible(present)
-        .where((other) => inSide(other) == inSide(id))
+        .where((other) => !sided || inSide(other) == inSide(id))
         .toList();
     final from = peers.indexOf(id), to = from + step;
     if (from < 0 || step == 0 || to < 0 || to >= peers.length) return this;

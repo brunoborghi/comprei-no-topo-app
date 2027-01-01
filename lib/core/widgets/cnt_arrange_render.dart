@@ -73,6 +73,34 @@ class _Slot extends ParentDataWidget<_SlotData> {
   Type get debugTypicalAncestorWidgetClass => _Board;
 }
 
+/// A camada de um bloco, que lembra a altura dele sem esticar.
+class _Cell extends SingleChildRenderObjectWidget {
+  const _Cell({required super.child});
+
+  @override
+  _RenderCell createRenderObject(BuildContext context) => _RenderCell();
+}
+
+class _RenderCell extends RenderProxyBox {
+  double? _width, _natural;
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  @override
+  void markNeedsLayout() {
+    _natural = null;
+    super.markNeedsLayout();
+  }
+
+  double naturalHeight(double width) {
+    if (_natural case final known? when _width == width) return known;
+    layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    _width = width;
+    return _natural = size.height;
+  }
+}
+
 class _Board extends MultiChildRenderObjectWidget {
   const _Board({
     super.key,
@@ -292,36 +320,34 @@ class _RenderBoard extends RenderBox
     double width,
   ) {
     final gap = _plan.gap;
-    var height = 0.0;
     final widths = [
       for (final cell in row)
         row.length == 1
             ? width
             : columnWidth(cell.columns, width: width, gap: gap),
     ];
+    // Só o bloco que mudou é medido de novo. Os outros mantêm a medida, e uma
+    // mudança num deles não repinta a linha de outro.
+    final natural = [
+      for (final (i, cell) in row.indexed)
+        (byId[cell.id]! as _RenderCell).naturalHeight(widths[i]),
+    ];
+    final height = natural.reduce(math.max);
+    var x = at.dx;
     for (final (i, cell) in row.indexed) {
       final child = byId[cell.id]!
         ..layout(
-          BoxConstraints.tightFor(width: widths[i]),
+          height - natural[i] > .5
+              // A folga deixa o filho crescer depois sem estourar a linha.
+              ? BoxConstraints(
+                  minWidth: widths[i],
+                  maxWidth: widths[i],
+                  minHeight: height,
+                  maxHeight: height + precisionErrorTolerance,
+                )
+              : BoxConstraints.tightFor(width: widths[i]),
           parentUsesSize: true,
         );
-      height = math.max(height, child.size.height);
-    }
-    var x = at.dx;
-    for (final (i, cell) in row.indexed) {
-      final child = byId[cell.id]!;
-      if (height - child.size.height > .5) {
-        child.layout(
-          // A folga deixa o filho crescer depois sem estourar a linha.
-          BoxConstraints(
-            minWidth: widths[i],
-            maxWidth: widths[i],
-            minHeight: height,
-            maxHeight: height + precisionErrorTolerance,
-          ),
-          parentUsesSize: true,
-        );
-      }
       _of(child)
         ..slot = Rect.fromLTWH(x, at.dy, widths[i], height)
         ..offset = Offset(x, at.dy)

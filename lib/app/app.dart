@@ -25,6 +25,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
@@ -92,6 +93,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<LensCubit>.value(value: getIt<LensCubit>()),
         BlocProvider<BenchCubit>.value(value: getIt<BenchCubit>()),
         BlocProvider<LayoutCubit>.value(value: getIt<LayoutCubit>()),
+        BlocProvider<ArrangeHub>.value(value: getIt<ArrangeHub>()),
         BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         AppPortfolioScope.value(value: getIt<PortfolioBloc>()),
@@ -145,6 +147,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             listener: (context, state) {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
               getIt<AssetLogos>().clear();
+              context.read<ArrangeHub>().signedOut();
               context.read<LayoutCubit>().signedOut();
               context.read<PriceAlertsBloc>().add(
                 const PriceAlertsSubscriptionRequested(

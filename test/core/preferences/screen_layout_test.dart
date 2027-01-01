@@ -165,6 +165,17 @@ void main() {
       expect(layout.moveBy('a', -1, all), layout);
     });
 
+    test('numa coluna só, a região não separa a ordem', () {
+      final layout = _resolve(null).toRegion('c', BlockRegion.side);
+      expect(layout.moveBy('c', -1, all), layout);
+      expect(layout.moveBy('c', -1, all, sided: false).order, [
+        'a',
+        'c',
+        'b',
+        'd',
+      ]);
+    });
+
     test('mover para o fim', () {
       expect(_resolve(null).moveBefore('a', null, all).order, [
         'b',
@@ -181,15 +192,19 @@ void main() {
       expect(wide.withSpan(_specs[1], CntSpan.half), layout);
     });
 
-    test('a largura padrão da visão prevalece sobre a do bloco', () {
+    test('os blocos da visão prevalecem sobre a lista comum', () {
       final surface = CntArrangeSurface(
         id: 'tela',
         title: 'Tela',
         specs: _specs,
         defaults: (_, _) => _order,
-        defaultSpans: (lens, _) => {
-          if (lens == CntLens.price) 'b': CntSpan.full,
-        },
+        specsBy: (lens, _) => [
+          for (final spec in _specs)
+            if (lens == CntLens.price && spec.id == 'b')
+              const BlockSpec(id: 'b', title: 'Beta')
+            else
+              spec,
+        ],
         byLens: true,
       );
       const phone = CntLayoutForm.phone;
