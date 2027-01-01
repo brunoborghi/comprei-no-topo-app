@@ -124,7 +124,7 @@ Dono: `F/explore_fire_tax/presentation/pages/explore_page_screener.dart`, `explo
 - Filtros de ações: P/L máximo, P/VP máximo, DY mínimo, ROE mínimo, Margem líquida mínima, Dívida líquida / EBITDA máxima, EV/EBITDA máximo, Crescimento da receita mínimo, Valor de mercado mínimo. De FIIs: P/VP máximo, DY mínimo, Patrimônio mínimo, Cotistas mínimo, liquidez diária mínima.
 - Ordenação por qualquer coluna, no servidor. Paginação conforme `list-pagination`.
 - Colunas de FII: preço, P/VP, DY, último rendimento, liquidez. Vacância e cap rate saem da lista; a vacância fica no Raio-X.
-- `load_explore_profiles.dart` sai. O comparador continua pedindo o perfil dos ativos escolhidos, um por um.
+- As listas deixam de pedir perfil. `load_explore_profiles.dart` fica: o comparador pede o perfil dos ativos escolhidos (52 semanas, LPA e VPA) e os alertas, a faixa de 52 semanas. Os indicadores do comparador vêm do buscador, como nas listas.
 - `reference_securities.dart` sai, com `ExploreCatalogService.filter`. `marketReferenceAsset()` passa a montar o ativo fora da carteira a partir de `/market/profile/{ticker}`; sem resposta, o Raio-X abre com nome e classe do catálogo e os demais campos em "—".
 - A distinção entre carregando e filtro sem resultado, que a spec já pede, continua.
 
