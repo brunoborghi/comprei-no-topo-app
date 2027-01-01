@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Prova do modo rua, tarefa 0.4. Descartável: não vai para a main. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova de passkey</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 24px; max-width: 640px; }
+  button { font: inherit; padding: 10px 16px; margin: 4px 8px 4px 0; }
+  pre { white-space: pre-wrap; background: #f2f2f4; padding: 12px; }
+</style>
+</head>
+<body>
+<h1>Prova de passkey</h1>
+<p>Domínio desta página: <strong id="host"></strong></p>
+<button id="create">1. Criar a passkey</button>
+<button id="get">2. Pedir a passkey</button>
+<button id="copy">Copiar o registro</button>
+<pre id="log"></pre>
+<script>
+const log = document.getElementById('log');
+document.getElementById('host').textContent = location.hostname;
+const say = (line) => { log.textContent += new Date().toLocaleTimeString() + '  ' + line + '\n'; };
+const random = (n) => crypto.getRandomValues(new Uint8Array(n));
+// Byte 32 dos dados do autenticador: 0x01 presença, 0x04 verificação do usuário.
+const flags = (data) => {
+  const f = new Uint8Array(data)[32];
+  return 'presença=' + Boolean(f & 1) + ' verificação=' + Boolean(f & 4);
+};
+let credentialId = null;
+
+(async () => {
+  say('navegador: ' + navigator.userAgent);
+  if (!window.PublicKeyCredential) { say('WebAuthn ausente neste navegador'); return; }
+  const platform = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  say('autenticador do aparelho com verificação: ' + platform);
+})();
+
+document.getElementById('create').onclick = async () => {
+  const started = performance.now();
+  try {
+    const credential = await navigator.credentials.create({ publicKey: {
+      challenge: random(32),
+      rp: { name: 'Prova do modo rua', id: location.hostname },
+      user: { id: random(16), name: 'prova', displayName: 'Prova' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        residentKey: 'preferred',
+        userVerification: 'required',
+      },
+      timeout: 60000,
+    }});
+    credentialId = credential.rawId;
+    say('CRIAR ok em ' + Math.round(performance.now() - started) + 'ms · ' +
+        flags(credential.response.getAuthenticatorData()) +
+        ' · tipo=' + credential.authenticatorAttachment);
+  } catch (error) {
+    say('CRIAR erro ' + error.name + ': ' + error.message);
+  }
+};
+
+document.getElementById('get').onclick = async () => {
+  if (!credentialId) { say('PEDIR: crie a passkey antes, nesta mesma página'); return; }
+  const started = performance.now();
+  try {
+    const assertion = await navigator.credentials.get({ publicKey: {
+      challenge: random(32),
+      rpId: location.hostname,
+      allowCredentials: [{ type: 'public-key', id: credentialId }],
+      userVerification: 'required',
+      timeout: 60000,
+    }});
+    say('PEDIR ok em ' + Math.round(performance.now() - started) + 'ms · ' +
+        flags(assertion.response.authenticatorData));
+  } catch (error) {
+    say('PEDIR erro ' + error.name + ': ' + error.message);
+  }
+};
+
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(log.textContent);
+</script>
+</body>
+</html>
