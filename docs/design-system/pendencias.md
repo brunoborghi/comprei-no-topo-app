@@ -160,7 +160,7 @@ O número é o da seção 1 de [achados](../../openspec/changes/archive/2026-12-
 | 7 | Cabeçalho de camada em página cheia | Um componente | Dois locais: fechamento do mês e barra de comandos |
 | 8 | `CntTerm` | "Distância do topo", LPA, VPA, margem EBITDA e CAGR. Volatilidade e Beta de um ativo | Sem ajuda, ou com texto que fala da carteira. Falta texto aprovado |
 | 10 | `CntFlowGrid` | Par sem igualar a altura | Sobra espaço sob o card mais baixo |
-| 12 | `CntPageScaffold` | `aside` antes de `body` ao empilhar | O Panorama faz a regra na tela |
+| 12 | `CntPageScaffold` | coluna lateral antes da principal ao empilhar | O Panorama faz a regra na tela |
 | 13 | `CntCorrelationMatrix` | Largura da grade como função pública | Risco e metas repete a conta |
 | 16 | `CntInvestorFlowChart` | Os mesmos nomes e casas dos totais, e cores públicas (ME-31) | Gráfico e totais divergem |
 | 17 | `CntSectionCard.subtitle` | Limite de leitura | O Panorama usa `MarketSourceLine` |

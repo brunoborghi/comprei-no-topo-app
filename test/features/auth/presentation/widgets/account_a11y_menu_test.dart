@@ -1,4 +1,11 @@
+import 'package:comprei_no_topo_app/app/arrange.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_layouts.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
@@ -31,6 +38,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/transfer_fixture.dart';
 import '../../../../support/pump_loading.dart';
+
+/// Uma tela com um rascunho alterado.
+class _Draft implements ArrangeHost {
+  _Draft({required this.leaves});
+  final bool leaves;
+  int asked = 0;
+
+  @override
+  CntArrangeSurface get surface => arrangedScreens.first.surface;
+  @override
+  bool get panel => false;
+  @override
+  bool get arranging => true;
+  @override
+  void start() {}
+  @override
+  Future<bool> leave() async {
+    asked++;
+    return leaves;
+  }
+
+  @override
+  void cancel() {}
+  @override
+  void reveal(String block) {}
+}
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -99,6 +132,8 @@ void main() {
     Size size, {
     bool dark = false,
     double scale = 1,
+    LayoutCubit? layouts,
+    ArrangeHub? hub,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -123,6 +158,8 @@ void main() {
           BlocProvider<LensCubit>(
             create: (_) => LensCubit(SharedDevicePreferences(prefs)),
           ),
+          if (layouts != null) BlocProvider.value(value: layouts),
+          if (hub != null) BlocProvider.value(value: hub),
           BlocProvider<AuthBloc>.value(value: authBloc),
           AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
@@ -151,6 +188,135 @@ void main() {
 
     await tester.tap(find.text('Abrir conta'));
     await pumpLoading(tester);
+  }
+
+  group('Organização das telas', () {
+    final mine = ScreenLayout(order: const ['a']);
+    LayoutCubit arranged() {
+      final cubit = LayoutCubit(
+        CatalogLayouts(
+          LayoutDocument(
+            forms: {
+              CntLayoutForm.phone: {'ativos': mine, 'mercado': mine},
+              CntLayoutForm.large: {
+                'visao-geral--price': mine,
+                'visao-geral--business': mine,
+                'visao-geral.kpis': mine,
+                'raio-x.tecnica': mine,
+                'tela-antiga': mine,
+              },
+            },
+            nav: const NavLayout(order: ['mercado']),
+          ),
+        ),
+      );
+      addTearDown(cubit.close);
+      return cubit;
+    }
+
+    Finder row(String name) => find.ancestor(
+      of: find.text(name),
+      matching: find.byWidgetPredicate((widget) => widget is MergeSemantics),
+    );
+    Future<void> tap(WidgetTester tester, Finder what) async {
+      await tester.ensureVisible(what);
+      await tester.pumpAndSettle();
+      await tester.tap(what);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('quem nunca organizou não a vê', (tester) async {
+      final layouts = LayoutCubit(CatalogLayouts(const LayoutDocument()));
+      addTearDown(layouts.close);
+      await openMenu(tester, const Size(1200, 900), layouts: layouts);
+      expect(find.text('Organização das telas'), findsNothing);
+      expect(find.text('Restaurar tudo'), findsNothing);
+    });
+
+    for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+      testWidgets('restaura uma tela, o menu e tudo em $size', (tester) async {
+        final layouts = arranged();
+        await openMenu(tester, size, layouts: layouts);
+        expect(find.text('Celular'), findsOneWidget);
+        expect(find.text('Tela larga'), findsOneWidget);
+        expect(row('Meus ativos'), findsOneWidget);
+        expect(row('Mercado'), findsOneWidget);
+        expect(row('Raio-X'), findsOneWidget);
+        expect(row('Visão geral'), findsOneWidget);
+        Finder restore(String name) =>
+            find.descendant(of: row(name), matching: find.text('Restaurar'));
+        await tap(tester, restore('Visão geral'));
+        expect(find.text('Restaurar Visão geral?'), findsOneWidget);
+        await tap(tester, find.text('Cancelar'));
+        expect(row('Visão geral'), findsOneWidget);
+        await tap(tester, restore('Visão geral'));
+        await tap(tester, find.text('Restaurar').last);
+        expect(row('Visão geral'), findsNothing);
+        // As duas visões e os indicadores voltam juntos; o resto fica.
+        expect(layouts.state.document.forms[CntLayoutForm.large]!.keys, [
+          'raio-x.tecnica',
+          'tela-antiga',
+        ]);
+        expect(layouts.state.document.forms[CntLayoutForm.phone], hasLength(2));
+        await tap(tester, restore('Menu'));
+        await tap(tester, find.text('Restaurar').last);
+        expect(layouts.state.document.nav.isEmpty, isTrue);
+        await tap(tester, find.text('Restaurar tudo'));
+        await tap(tester, find.text('Restaurar').last);
+        expect(layouts.state.document.isEmpty, isTrue);
+        expect(find.text('Organização das telas'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    test('toda tela organizável tem um nome na lista', () {
+      final known = {
+        for (final destination in AppDestination.values) destination.id,
+      };
+      for (final screen in arrangedScreens) {
+        for (final surface in [screen.surface, ...screen.surface.parts]) {
+          for (final lens in CntLens.values) {
+            final key = surface.keyFor(lens);
+            expect(known, contains(key.split(RegExp(r'\.|--')).first));
+          }
+        }
+      }
+    });
+  });
+
+  for (final stay in [true, false]) {
+    testWidgets('Sair com a organização não concluída pergunta: fica=$stay', (
+      tester,
+    ) async {
+      when(() => authBloc.state).thenReturn(
+        AuthState(
+          status: AuthStatus.authenticated,
+          session: AuthSessionEntity(
+            mode: AuthSessionMode.authenticated,
+            profile: AuthSessionEntity.guest().profile.copyWith(ownerId: 'u'),
+          ),
+        ),
+      );
+      final hub = ArrangeHub();
+      addTearDown(hub.close);
+      final screen = _Draft(leaves: !stay);
+      hub.show(screen);
+      await openMenu(tester, const Size(1200, 900), hub: hub);
+      clearInteractions(authBloc);
+      await tester.tap(find.text('Sair da conta Google'));
+      await tester.pumpAndSettle();
+      expect(screen.asked, 1);
+      verifyNever(
+        () => authBloc.add(any(that: isNot(isA<AuthSignOutRequested>()))),
+      );
+      if (stay) {
+        verifyNever(() => authBloc.add(const AuthSignOutRequested()));
+        expect(find.text('Minha conta'), findsOneWidget);
+      } else {
+        verify(() => authBloc.add(const AuthSignOutRequested())).called(1);
+        expect(find.text('Minha conta'), findsNothing);
+      }
+    });
   }
 
   testWidgets('Conta não transfere uma abertura pendente para outro titular', (

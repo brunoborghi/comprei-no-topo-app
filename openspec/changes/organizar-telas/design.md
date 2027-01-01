@@ -29,7 +29,7 @@ Do plano, confirmadas pelo titular em 01/01/2027, uma a uma, em questionário:
 | P2 | Mudanças em rascunho; gravação só no Concluir | Lei P4 da regra 07 e padrão dos painéis pesquisados |
 | P3 | No modo, cada bloco aparece recortado a uma altura curta | Arrastar um bloco de 800 px de altura não é agradável. O conteúdo não é remontado |
 | P4 | A coluna lateral das telas que a têm continua sendo uma região, com ordem própria | Manter o padrão idêntico ao de hoje (29% da área). Dissolver na grade mudaria a largura para 33% |
-| P5 | Linha incompleta cresce na proporção até fechar 12 colunas | `padroes.md` 1.1 só permite 12, 8+4, 7+5, 6+6, 4+4+4 e 3+3+3+3, e faixa não para no meio da linha |
+| P5 | Linha incompleta cresce na proporção até fechar 12 colunas, só com os blocos na largura padrão. Revista em 01/01/2027: a largura escolhida pela pessoa vale exatamente, e a sobra fica vazia | `padroes.md` 1.1 só permite 12, 8+4, 7+5, 6+6, 4+4+4 e 3+3+3+3 no padrão. Esticar a escolha parecia defeito: "Dois terços" continuava na linha inteira |
 | P6 | Aba e indicador só mudam de ordem, não são ocultados. Item de navegação também não | Pedido foi "ordem". Ocultar destino deixaria tela sem caminho |
 | P7 | As colunas escolhidas da Tabela migram das chaves locais para o arranjo da conta | Um só lugar para ordem e escolha |
 | P8 | Visão geral é feita na Onda 0, como piloto | É a única tela que já reordena blocos; prova o "padrão idêntico" antes das trilhas |
@@ -95,7 +95,7 @@ Três papéis não entram em `specs`:
 class ScreenLayout {
   final List<String> order;            // ids, na ordem de leitura
   final Set<String> hidden;
-  final Map<String, CntSpan> spans;    // só o que difere do padrão
+  final Map<String, CntSpan> spans;    // as que a pessoa escolheu, mesmo iguais à padrão
   final Set<String> side;              // ids na coluna lateral
 }
 
@@ -120,11 +120,13 @@ Regras de `resolve`, cada uma com teste:
 1. Colunas disponíveis: 1 no celular; 2 metades no tablet (`third` vira `half`, `twoThirds` vira `full`); 12 a partir de 1200 px.
 2. Com texto acima de 130%, vale a regra do tablet mesmo em 1200 px ou mais. Acima de 150%, uma coluna.
 3. Percorre a ordem somando larguras. Fecha a linha quando o próximo não cabe em 12.
-4. Linha que soma menos de 12 cresce na proporção (P5): 6 vira 12; 4+4 vira 6+6; 4+6 vira 5+7; 8 vira 12.
-5. Se, depois de 4, um bloco fica mais estreito que o `minWidth` dele, o último bloco da linha desce para a seguinte e a regra 4 se repete.
+4. Linha que soma menos de 12 cresce na proporção (P5), só com os blocos na largura padrão: 6 vira 12; 4+4 vira 6+6; 4+6 vira 5+7; 8 vira 12. Um bloco de largura escolhida (presente em `spans`) não cresce: 4 escolhido com 6 padrão vira 4+8, e 8 escolhido sozinho fica 8, com 4 vazias no fim da linha. A sobra conta como vizinho na conta das calhas, e 8 mede o mesmo com e sem um 4 ao lado.
+5. Se, depois de 4, um bloco fica mais estreito que o `minWidth` dele, o último bloco da linha desce para a seguinte e a regra 4 se repete. Sozinho e ainda abaixo do `minWidth`, o bloco ocupa a linha toda, mesmo com largura escolhida.
 6. Blocos da mesma linha têm a mesma altura (requisito "Equal-Height Side-by-Side Card Rows").
 
 **Largura na linha.** Descontadas as calhas, a linha é repartida na proporção das colunas: 8+4 é 2:1, como os `flexes` de `CntEqualHeightRow`. A metade tem a mesma medida da grade de 12, e o padrão da Visão geral não muda.
+
+**Largura escolhida igual à padrão (decisão de 01/01/2027).** Escolher no menu, pela alça ou pelo teclado a largura igual à padrão é gravado como escolha e fixa o bloco. Só "Restaurar" devolve o bloco ao crescimento automático. Os arranjos gravados antes não precisam de migração: tinham só as larguras diferentes da padrão, que passam a valer exatamente, e os demais blocos seguem automáticos.
 
 **Grade da tela (`CntArrangeSurface.grid`).** As regras 1 e 2, a calha `sectionGap` e a coluna lateral do andaime não reproduzem telas que já dividiam as linhas de outro jeito. Nelas, quem nunca organizou veria outra tela. `CntArrangeGrid` diz o que difere; o que fica nulo segue a regra geral, e sem `grid` nada muda:
 
@@ -200,14 +202,15 @@ O botão é discreto por decisão do titular em 01/01/2027, depois do protótipo
 - Nunca quebra para uma linha própria abaixo do título.
 - Nome acessível e dica ao passar o mouse: "Organizar esta tela".
 - Some enquanto o modo está aberto; a barra do modo assume.
-- Quem não percebe o ícone tem outros três caminhos: a barra de comandos, o toque longo e a dica única da Onda 2.
+- Quem não percebe o ícone tem outros três caminhos: a barra de comandos, o toque longo e a dica única (Onda 2, item 2).
 
 A barra do modo fica presa no topo do conteúdo: "Organizando {tela} · {visão} · {Celular ou Tela larga}", Desfazer, Restaurar padrão, Cancelar e Concluir. No celular, Cancelar e Concluir ocupam o lugar da barra inferior enquanto o modo dura.
 
 - **Concluir** grava (D6) e sai.
 - **Cancelar** descarta o rascunho e sai.
 - **Restaurar padrão** troca o rascunho pelo padrão. Só grava no Concluir. Entra na pilha de desfazer.
-- Sair da tela, fechar o painel ou voltar com rascunho alterado pede confirmação, com o mesmo padrão `unsaved` de `showCntRightDrawer`.
+- Sair da tela, fechar o painel ou voltar com rascunho alterado pede confirmação, com o mesmo padrão `unsaved` de `showCntRightDrawer`. Vale para o voltar do navegador, um endereço digitado, os links da página e "Sair da conta Google" (Onda 2, itens 7 e 8).
+- Num painel estreito, "Desfazer" e "Restaurar padrão" ficam só com o ícone, para as quatro ações caberem na mesma linha.
 - `Esc` cancela o arraste em curso; sem arraste, equivale a Cancelar.
 
 O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px com o modo aberto sai do modo como Cancelar, depois da confirmação.
@@ -216,7 +219,7 @@ O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px
 
 - O botão do cabeçalho e o comando da busca organizam sempre a tela de trás (`ArrangeHubState.host`). O painel traz a própria entrada, que chama `ArrangeHubState.panel`.
 - Um modo por vez. Com um deles aberto, as entradas do cabeçalho e da busca somem. Entrar no outro tira o primeiro do modo, com a confirmação se houver mudança, e o toque longo no outro não ergue bloco.
-- Sair da tela pelo menu lateral ou pela busca pergunta a quem estiver no modo. Quando a sessão termina, os dois rascunhos são descartados sem pergunta, como antes: não há mais conta onde gravar.
+- Sair da tela pelo menu lateral ou pela busca pergunta a quem estiver no modo. Quando a sessão termina sozinha, os dois rascunhos são descartados sem pergunta: não há mais conta onde gravar.
 - "Mostrar bloco" vale para qualquer superfície à vista, tela ou painel.
 
 ### D9 O bloco no modo
@@ -224,7 +227,7 @@ O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px
 - Conteúdo inerte: não recebe toque nem foco, e o leitor de tela lê só o título e os controles do modo.
 - Recortado à altura `CntArrange.preview` (200 px na tela larga, 120 px no celular), com esmaecimento na base (P3). O conteúdo continua montado com a mesma chave.
 - Alça de arraste à esquerda do título, de 44×44.
-- Selo com a largura atual ("Meia"), só na tela larga.
+- Selo com a largura atual ("Meia"), só na tela larga. No tablet, o selo e a leitura de tela dizem a largura convertida (terço aparece como "Meia"); o menu marca a escolhida.
 - Menu (`CntActionMenu`): Mover para cima, Mover para baixo, Mover para o início, Largura (só as permitidas), Mover para a coluna lateral (quando couber), Ocultar.
 - Alça de largura na borda direita, só na tela larga e só se o bloco permite mais de uma largura.
 - Sem animação em laço (nada de tremor). `padroes.md` 5 ganha a linha do arraste na Onda 2.
@@ -254,7 +257,7 @@ Valor do arraste fica em `ValueNotifier` local; o `ArrangeCubit` só recebe a po
 
 - No modo, a lista "Ocultos" fica no fim da tela: uma linha por bloco, com "Mostrar". Arrastar um bloco até ela também oculta.
 - Fora do modo, se houver ocultos, a tela termina com uma linha discreta: "3 blocos ocultos", com a ação "Organizar".
-- A busca global acha o bloco oculto pelo título e oferece "Mostrar bloco".
+- A busca global acha o bloco oculto pelo título e oferece "Mostrar bloco". Exceção: os do Raio-X, que não é rota, aparecem só pela linha de ocultos.
 - Um caminho (`CntPathList`) ou link interno que aponta para um bloco oculto mostra o bloco naquela visita, com a faixa "Oculto na sua organização" e a ação "Mostrar sempre".
 - Todos os blocos ocultos: a tela mostra os fixos e o vazio "Todos os blocos estão ocultos", com "Organizar" e "Restaurar padrão".
 - A máscara de valores não muda no modo.
@@ -275,7 +278,7 @@ As faixas de KPIs (Visão geral, Proventos, Risco e as demais que usarem o compo
 
 ### D15 Colunas da Tabela
 
-`F/assets/domain/services/bench_positions.dart`: `chosen(lens, stored)` passa a respeitar a ordem de `stored`. Arrasta-se o cabeçalho da coluna no modo Organizar, e o seletor de colunas (`_ColumnPicker` em `assets_bench.dart`) ganha alças na lista.
+`F/assets/domain/services/bench_positions.dart`: `chosen(lens, stored)` passa a respeitar a ordem de `stored`. No modo Organizar, as colunas aparecem numa faixa acima do cabeçalho, com alça e menu (1A, item 2; não há arraste no próprio cabeçalho), e o seletor de colunas (`_ColumnPicker` em `assets_bench.dart`) ganha alças na lista.
 
 - Superfície `ativos.tabela`, com variante da visão, só na forma `large` (a Tabela existe a partir de 1200 px).
 - Migração (P7): na primeira leitura, se houver `bench_columns_price` ou `bench_columns_business` locais e nenhum arranjo na conta, eles viram `o` (na ordem do enum, que é a de hoje) e as demais colunas viram `h`. As chaves antigas não são apagadas.
@@ -307,7 +310,7 @@ Como ficou na trilha 1G:
 ```dart
 CntPageScaffold(
   arrange: CntArrangeSurface(id: 'risco.risk', specs: ..., defaults: ...),
-  blocks: { 'indicadores': widget, 'grade': widget, ... },   // no lugar de body/aside
+  blocks: { 'indicadores': widget, 'grade': widget, ... },   // no lugar de body
   tail: ...,                                                 // opcional
 )
 ```
@@ -389,7 +392,7 @@ Peças que as trilhas usam e que as seções acima não previam:
 
 ### Decisões do titular depois da Onda 0 (01/01/2027)
 
-1. **Voltar do navegador e links da página com rascunho: perguntar, na Onda 2.** O voltar do Android, `Esc`, a barra lateral, a barra inferior e a busca já perguntam antes de sair. Até lá, o voltar do navegador e os links dentro da página trocam de tela sem perguntar: o rascunho não se perde, e a tela volta no modo.
+1. **Voltar do navegador e links da página com rascunho: perguntar, na Onda 2.** O voltar do Android, `Esc`, a barra lateral, a barra inferior e a busca já perguntavam antes de sair. Feito no fecho (Onda 2, item 7).
 2. **Título no celular: tirar o ícone.** Com o sino de avisos, o botão levava "Visão geral" a duas linhas entre 360 e 390 px. Abaixo de 768 px ele deixa de existir (T8, D8), e a folha "Mais" ganha a entrada na trilha 1G (D16).
 
 ## Onda 1 · Sete trilhas em paralelo (depois da Onda 0)
@@ -414,9 +417,9 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
-### Trilha 1A: decisões e desvios
+### 1A · Ativos: decisões e desvios
 
-Respostas do titular em 01/01/2027.
+Respostas do titular em 01/01/2027. Os itens 2, 3 e 4 foram confirmados no fecho.
 
 1. **Resumo de Meus ativos.** O saldo é fixo (T7). "Alocação por classe" e "Último pregão" são blocos da superfície `ativos`, que se movem e se ocultam. A tela tem dois quadros dessa superfície: um ao lado do saldo, com os dois, e outro abaixo, com "Caminhos". Um bloco muda de lugar dentro do quadro dele, e no modo cada quadro tem a própria lista "Ocultos". No celular o pregão não existe, como antes, e não aparece entre os ocultos.
 2. **Alças das colunas da Tabela: desvio de D15.** As colunas têm de 64 a 132 px, e duas ações de 44 px não cabem no cabeçalho junto do nome. No modo, as colunas à vista aparecem numa faixa acima do cabeçalho, com alça e menu, e a tabela acompanha o rascunho. Não há arraste no próprio cabeçalho.
@@ -425,17 +428,7 @@ Respostas do titular em 01/01/2027.
 5. **Raio-X ao lado da Tabela (a partir de 1440 px): cada um com o seu.** O botão do cabeçalho do app organiza a tela de trás, também com o painel aberto, e o ícone do painel organiza o Raio-X. As regras estão em D8. Com a Tabela no modo, o painel fica inerte. Na página do celular o Raio-X é a tela à vista, e a busca o organiza.
 6. **Tese e último balanço (PR 192).** São blocos da aba Fundamentos, `thesis` depois de Valuation e `earnings-note` antes do checklist, nas posições em que chegaram. Nos ativos sem essa aba, a tese fica acima das abas e é fixa. Oculto, o bloco não é montado e não pede nada à IA.
 
-### Como ficou na trilha 1E
-
-- **Explorar:** só Comparador e Alertas de preço têm blocos. Em Buscar ativos e Fundos imobiliários, a busca, os filtros e a lista são uma coisa só: ali se organizam apenas as abas. Sem aba na URL, a tela abre na primeira da pessoa; um código sem aba continua sendo uma busca. Um alerta que já chega preenchido mostra o formulário oculto naquela visita.
-- **Independência:** a resposta, os avisos e os indicadores (`fire.kpis`) ficam no alto. Os blocos são Caminhos, "Parâmetros e projeção", "Resultado, renda e composição" e o Magic Number. A linha que separa as seções acompanha o bloco.
-- **Imposto de Renda:** `sequence` de D2 não existe no núcleo. Os três passos ficam num bloco só, "Passos da declaração", em largura total e sem "Ocultar". Mover esse bloco dá os mesmos arranjos que mover os outros três. A seção, o mês e os itens conferidos ficam no estado da página, fora dos blocos. Num arranjo próprio, o aviso de valores ocultos vai para o topo.
-
-Perguntas abertas da 1E:
-
-1. Independência: separar os blocos compostos em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição")? Hoje eles têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". `CntArrangeGrid` resolve a calha de 24 px, mas o respiro entre linhas é um só por tela (aqui há 24 e 32) e uma coluna com dois blocos não cabe em linhas. Separar muda o padrão ou pede mais do núcleo.
-2. Imposto de Renda: o bloco dos passos deve perder a alça? Precisa de `BlockSpec.movable` no núcleo. Sem isso, nada muda no que a pessoa consegue montar.
-### 1B · Proventos: o que foi feito e o que ficou aberto
+### 1B · Proventos: o que foi feito
 
 Larguras padrão por área, medida no tamanho do texto: abaixo de 1040, de 1040 a 1559 e a partir de 1560.
 
@@ -453,11 +446,12 @@ Larguras padrão por área, medida no tamanho do texto: abaixo de 1040, de 1040 
 
 Fixos: avisos, frase de abertura, "Recebido no ano", próximo passo da Travessia e, no Extrato, busca e filtros. Os realizados são a cauda. `proventos.abas` ordena Análise e Mapa anual; `proventos.kpis`, A receber, Média mensal e Rendimento sobre o custo.
 
-Perguntas abertas:
+Decisões do titular (01/01/2027):
 
-1. **Mapa anual sem modo.** A tabela de telas não dá superfície a essa aba, que é um card só. Nela "Organizar" não aparece; a ordem das abas muda pela Análise. Fica assim?
-2. **Cenário "Primeira aba".** A especificação cita uma aba "Extrato" em Proventos. Extrato é uma tela à parte desde antes desta mudança; o teste usa "Mapa anual". Corrigir o texto do cenário no fecho.
-3. **Abertura da Análise a 390 px: resolvida.** O quadro montava os sete blocos de uma vez, e a abertura passava de 31 ms para 84 a 88 ms. Com `lazy` na Análise (D4, "Montagem ao rolar"), o maior quadro da abertura é de 25 ms, igual ao da `main` na mesma sessão de medição. O Extrato não precisa: são dois blocos. Falta medir em celular.
+1. **Mapa anual: oferecer o modo**, só para a ordem das abas, como Metas, Notas e Simulações em Risco. A superfície é `proventos.mapa`, com um bloco só (`map`), que não se oculta nem muda de largura. Feito no fecho.
+2. **Cenário "Primeira aba": citar "Mapa anual".** Extrato é uma tela à parte desde antes desta mudança. Texto corrigido no fecho.
+
+**Abertura da Análise a 390 px.** O quadro montava os sete blocos de uma vez, e a abertura passava de 31 ms para 84 a 88 ms. Com `lazy` na Análise (D4, "Montagem ao rolar"), o maior quadro da abertura é de 25 ms, igual ao da `main` na mesma sessão de medição. O Extrato não precisa: são dois blocos. Falta medir em celular.
 
 ### 1C · Risco: o que a trilha definiu
 
@@ -473,7 +467,7 @@ Inventário, na ordem de hoje. "Terço", "meia", "dois terços" e "inteira" são
 | Notas | `notas` | inteira | não se oculta |
 | Simulações | `simulador` | inteira | não se oculta |
 
-- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui não é gravada, e em outra janela vale o padrão dela.
+- A largura padrão dos blocos da grade vem da área (`RiskGrid`): terço em três colunas, meia em duas. A calha é 24 e as colunas vêm da mesma conta, por `CntArrangeGrid`. Uma largura escolhida igual ao padrão da janela em que a pessoa conclui também é gravada, desde 01/01/2027, e vale em qualquer janela. Antes ela se perdia: em outra janela voltava o padrão dela.
 - `indicadores` é um bloco, e a ordem dos indicadores (`risco.kpis`) muda na faixa "Ordem dos indicadores", no topo do modo: o bloco fica inerte enquanto se organiza. Cada indicador só muda de lugar dentro do próprio grupo, e os grupos não mudam de ordem. Retorno ajustado ao risco tem um indicador só e não entra na faixa. Um arranjo gravado que misture grupos é lido grupo a grupo. A concentração é o valor principal e não muda de lugar.
 - Metas em edição seguem montadas fora do quadro nas outras abas. No modo, o rodapé de salvar some e volta ao sair.
 - `?tab=risco` passa a valer: a busca abre a aba certa quando a primeira aba da pessoa é outra.
@@ -483,7 +477,7 @@ Decisões do titular (01/01/2027):
 1. **Indicadores: mover só dentro do grupo.** Os títulos de grupo ficam.
 2. **Organizar em Metas, Notas e Simulações: manter**, mesmo que ali só a ordem das abas mude.
 
-### 1D · Mercado e Panorama: inventário e perguntas abertas
+### 1D · Mercado e Panorama: inventário e decisões
 
 Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é a padrão. Entre parênteses, o `minWidth`.
 
@@ -499,14 +493,25 @@ Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é 
 
 `paths` só existe quando há caminho e ele não cabe ao lado da busca. As velas vão até o fim da janela enquanto só "Brasil no exterior" vier depois delas; senão ficam com 380 px. A linha entre a busca e as velas só aparece com as duas vizinhas. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com Notícias fora do começo, o endereço dela é `/noticias?tab=noticias`.
 
-Perguntas abertas:
+Decisões do titular (01/01/2027), todas como recomendado: manter.
 
-1. **A carteira anda com as velas na tela larga.** Ali ela é a coluna ao lado do gráfico e acompanha a altura dele. A grade só tem coluna lateral no alto da página. Recomendação: manter. A alternativa é a grade aceitar uma coluna lateral por linha.
-2. **O par do Panorama muda poucos pixels ao ser organizado.** No padrão de hoje o apoio tem no mínimo 320 px e o principal cede a diferença. A grade reparte 1/3 e 2/3, com a mesma calha de 24 px (`grid.gap`). Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter.
-3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página. Recomendação: manter.
-4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto. Recomendação: manter.
+1. **A carteira anda com as velas na tela larga.** Ali ela é a coluna ao lado do gráfico e acompanha a altura dele. A grade só tem coluna lateral no alto da página. A alternativa, não escolhida, era a grade aceitar uma coluna lateral por linha.
+2. **O par do Panorama muda poucos pixels ao ser organizado.** No padrão de hoje o apoio tem no mínimo 320 px e o principal cede a diferença. A grade reparte 1/3 e 2/3, com a mesma calha de 24 px (`grid.gap`). Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade.
+3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página.
+4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto.
 
-### 1F · Travessia e Pendências: inventário e perguntas abertas
+### 1E · Explorar, Independência e Imposto de Renda: como ficou
+
+- **Explorar:** só Comparador e Alertas de preço têm blocos. Em Buscar ativos e Fundos imobiliários, a busca, os filtros e a lista são uma coisa só: ali se organizam apenas as abas. Sem aba na URL, a tela abre na primeira da pessoa; um código sem aba continua sendo uma busca. Um alerta que já chega preenchido mostra o formulário oculto naquela visita.
+- **Independência:** a resposta, os avisos e os indicadores (`fire.kpis`) ficam no alto. Os blocos são Caminhos, "Parâmetros e projeção", "Resultado, renda e composição" e o Magic Number. A linha que separa as seções acompanha o bloco.
+- **Imposto de Renda:** `sequence` de D2 não existe no núcleo. Os três passos ficam num bloco só, "Passos da declaração", em largura total e sem "Ocultar". Mover esse bloco dá os mesmos arranjos que mover os outros três. A seção, o mês e os itens conferidos ficam no estado da página, fora dos blocos. Num arranjo próprio, o aviso de valores ocultos vai para o topo.
+
+Decisões do titular (01/01/2027):
+
+1. **Independência: manter os quatro blocos.** Separar em cinco ("Parâmetros", "Projeção", "Resultado", "Renda", "Composição") mudaria o padrão ou pediria mais do núcleo: os blocos de hoje têm 24 px entre si, também empilhados, e "Resultado" e "Renda" dividem uma coluna ao lado de "Composição". `CntArrangeGrid` tem um respiro só por tela (aqui há 24 e 32), e uma coluna com dois blocos não cabe em linhas.
+2. **Imposto de Renda: o bloco dos passos mantém a alça.** Os passos, dentro dele, não têm alça nem ação. `BlockSpec.movable` não entra no núcleo.
+
+### 1F · Travessia e Pendências: inventário e decisões
 
 | Superfície | Blocos (`id`) e larguras | Fixo |
 |---|---|---|
@@ -520,22 +525,40 @@ Perguntas abertas:
 
 O alto da Travessia (resumo, nota da IA e próximos passos) é comum às cinco abas e fica fixo. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com o gráfico da Linha oculto, a lista ignora o filtro, que só se troca nele.
 
-Perguntas abertas:
+Decisões:
 
-1. **Topos não tem bloco que se mova.** "Em travessia" e "Topos superados" têm uma peça por compra, sem teto, e são montadas conforme a rolagem. Em `CntArrangeBlocks` seriam montadas inteiras. Recomendação: manter como cauda (D2). A alternativa é o quadro aceitar blocos em sliver.
-2. **Só a coluna lateral à vista.** Com todos os blocos da área principal ocultos, o quadro deixa a área principal vazia ao lado da coluna (em Pendências, sem "A conferir" e sem o histórico). Recomendação: sem bloco na área principal, os da lateral ocupam a largura toda. É mudança no quadro.
-3. **Toque longo com o dedo parado pode mover o bloco.** Em tela curta, a rolagem não alcança o dedo quando os blocos encolhem, e o quadro escolhe outra posição (Renda, 390 px, "Bola de neve"). Recomendação: escolher a posição só depois do primeiro movimento. É mudança no quadro.
+1. **Topos fica como cauda** (titular, 01/01/2027; D2). "Em travessia" e "Topos superados" têm uma peça por compra, sem teto, e são montadas conforme a rolagem. Em `CntArrangeBlocks` seriam montadas inteiras. A alternativa, não escolhida, era o quadro aceitar blocos em sliver.
+2. **Só a coluna lateral à vista: resolvido no PR 198.** Com todos os blocos da área principal ocultos, os da lateral ocupam a largura toda (D5).
+3. **Toque longo com o dedo parado: resolvido no PR 198.** Em tela curta, a rolagem não alcança o dedo quando os blocos encolhem, e o quadro escolhia outra posição (Renda, 390 px, "Bola de neve"). Agora a posição só é escolhida depois do primeiro movimento.
+
+### 1G · Navegação
+
+O que a trilha definiu está em D16.
 
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
 2. **Primeira vez:** uma dica única no botão "Organizar", na primeira tela aberta depois da atualização, pelo mecanismo `CntMoment`. Sem modal. No celular não há botão: definir ali onde a dica aparece.
-3. **Medição:** perfil de quadros do arraste na Visão geral, no Mercado e no Raio-X, em Chrome, Android e iOS. Registrar em `validacao.md`.
+3. **Medição:** perfil de quadros do arraste na Visão geral, no Mercado e no Raio-X, em Chrome, Android e iOS. Registrar em `validacao.md`. Chrome medido em 01/01/2027: a abertura não mudou em relação à versão anterior à Onda 0. `lazy` fica só na Análise de Proventos, porque nas outras telas quebra testes existentes; a Visão geral merece uma mudança própria. Faltam Android e iOS.
 4. **Documentos:** `AGENTS.md` (Visões: "a visão não esconde dado; a pessoa pode"), `.agents/rules/03` e `07`, `docs/design-system/padroes.md` (1.1: larguras escolhidas; 5: linha do arraste; 6: alternativa ao arraste), `docs/design-system/componentes.md`, `openspec/flutter-overrides.md` (ordens registradas passam a ser "padrão").
 5. **Limpeza:** remover `body`/`aside` de `CntPageScaffold` se nenhuma tela usar; remover `rows`, `isChart`, `isStrip` se sobrarem.
 6. `openspec validate organizar-telas --strict` e arquivamento.
 7. **Saída no roteador:** com rascunho alterado, o voltar do navegador e os links dentro da página perguntam antes de sair, com a mesma confirmação de D8.
 8. **Saída da conta:** avaliar se "Sair" pergunta antes quando há rascunho alterado, na tela ou no painel. Hoje ele é descartado sem pergunta, porque o aviso chega com a sessão já terminada.
+
+### Como ficou a Onda 2
+
+Decisões do titular em 01/01/2027, além das que estão em cada trilha.
+
+1. **Conta.** A seção fica no fim de "Preferências", em "Minha conta", que no celular também se abre por "Mais". Só existe para quem tem algo organizado. Cada tela é uma linha por forma, com "Restaurar": abas, indicadores, colunas e as duas visões dela voltam juntos. O menu tem uma linha própria. "Restaurar" e "Restaurar tudo" pedem confirmação, porque não há "Desfazer" ali. Um arranjo de tela que este app não conhece só sai com "Restaurar tudo".
+2. **Dica única** (`ArrangeTipCubit`, no registro de `CntMoment`, uma vez por aparelho). A partir de 768 px, um balão no ícone "Organizar": "Mude a ordem dos blocos desta tela, ou oculte o que não usa." Não tira o foco e fecha ao tocar fora, com `Esc` ou ao entrar no modo. Abaixo de 768 px, em aparelho de toque, uma linha discreta acima do primeiro bloco: "Segure o título para organizar". Ela fica acima, e não dentro do bloco, porque o toque longo vale só nos 44 px do alto dele. Conta como vista ao chegar à tela e some ao trocar de tela ou ao entrar no modo. Quem já organizou alguma tela não vê a dica.
+3. **Limpeza.** `aside` e `after` saíram de `CntPageScaffold`: nenhuma tela os usava. `body` fica, porque Explorar, Bússola, Travessia e Extrato o usam. `rows` já não existia. `isChart` e `isStrip` ficam: a Visão geral depende deles.
+4. **Saída no roteador.** `lib/app/router/arrange_exit.dart` é o `redirect` do `GoRouter`. Fora do modo responde na hora, e a navegação continua síncrona. Trocar só a consulta da mesma tela (`?tab=`) não pergunta. `leaveTo` pergunta antes de fechar as camadas abertas.
+5. **Sair da conta.** Coube no botão: com rascunho alterado, "Sair da conta Google" faz a pergunta de D8 antes de encerrar a sessão.
+
+Pergunta aberta:
+
+1. **Título de grupo cortado na Tabela.** Um grupo com uma coluna estreita só, como "Fundamentos" sobre uma coluna de 64 px, corta o título. Pelo cálculo das larguras, acontece também no padrão, com o Raio-X ao lado e janela de cerca de 1456 a 1524 px. Corrigir muda o que vê quem nunca organizou, por isso ficou como está. Opções: (a) o título usa o espaço livre à direita, quando houver; (b) a coluna sozinha no grupo tem a largura do título, e a Tabela mostra menos colunas em algumas janelas; (c) título curto ("Fund."), só quando não couber. Recomendação: (a), que não muda nenhuma coluna de lugar.
 
 ## Retorno
 

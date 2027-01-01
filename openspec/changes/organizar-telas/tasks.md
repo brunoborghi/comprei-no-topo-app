@@ -79,11 +79,16 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ## 2. Onda 2 · Fecho (sozinha, depois das sete trilhas)
 
-- [ ] 2.1 Testes e código: seção "Organização das telas" em Conta, com "Restaurar" por tela e "Restaurar tudo".
-- [ ] 2.2 Dica única do botão "Organizar".
+- [x] 2.1 Testes e código: seção "Organização das telas" em Conta, com "Restaurar" por tela e "Restaurar tudo".
+- [x] 2.2 Dica única do botão "Organizar" e, no celular, do toque longo.
 - [ ] 2.3 Medição de quadros e `validacao.md`.
-- [ ] 2.4 Documentos listados em `design.md`, Onda 2, item 4.
-- [ ] 2.5 Limpeza: parâmetros e funções sem uso.
+  Falta Android e iOS, em aparelho. Chrome está medido (`validacao.md`).
+- [x] 2.4 Documentos listados em `design.md`, Onda 2, item 4.
+- [x] 2.5 Limpeza: parâmetros e funções sem uso.
 - [ ] 2.6 Roteiro manual completo: troca de titular, reabertura sem rede, dois aparelhos (celular e desktop) com arranjos diferentes, teclado e leitor de tela.
-- [ ] 2.7 Testes e código: saída no roteador que pergunta antes de sair, com rascunho, no voltar do navegador e nos links da página (`design.md`, Onda 2, item 7).
+  Falta com a conta real, em dois aparelhos, e TalkBack e VoiceOver. O roteiro e o que foi feito no navegador estão em `validacao.md`.
+- [x] 2.7 Testes e código: saída no roteador que pergunta antes de sair, com rascunho, no voltar do navegador e nos links da página (`design.md`, Onda 2, item 7).
 - [ ] 2.8 `openspec validate organizar-telas --strict`, aceite comum e arquivamento.
+  Validado. Arquivar só depois de 0.15, 2.3 e 2.6: `openspec archive organizar-telas --yes`.
+- [x] 2.9 Decisões de 01/01/2027: ordem das abas no Mapa anual, "Sair da conta Google" pergunta com rascunho, ações do modo em uma linha no painel estreito.
+- [x] 2.10 Largura escolhida vale exatamente (P5 revista em 01/01/2027; D4).

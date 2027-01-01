@@ -267,6 +267,35 @@ void main() {
       );
     });
 
+    testWidgets('escolher a largura padrão fixa o bloco até restaurar', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      await _start(tester, app);
+      await _menu(tester, 'Correlação entre classes', 'Ocultar');
+      double width() => _rect(tester, RiskBlock.samples).width;
+      final full = _rect(tester, RiskBlock.drawdown).width;
+      expect(width(), full);
+      // O selo dos blocos também diz "Meia": o do menu é o último.
+      await _tap(
+        tester,
+        find.byTooltip('Opções de Amostras por classe e ativo'),
+      );
+      await _tap(tester, find.text('Meia').last);
+      expect(width(), closeTo((full - CntSpace.x6) / 2, .01));
+      await _tap(tester, find.text('Concluir'));
+      expect(app.saved(_risk)!.spans, {RiskBlock.samples: CntSpan.half});
+      expect(width(), closeTo((full - CntSpace.x6) / 2, .01));
+
+      await _start(tester, app);
+      await _tap(tester, find.text('Restaurar padrão'));
+      await _tap(tester, find.text('Concluir'));
+      expect(app.saved(_risk), isNull);
+      await _start(tester, app);
+      await _menu(tester, 'Correlação entre classes', 'Ocultar');
+      expect(width(), full);
+    });
+
     testWidgets('o arranjo do celular não vale na tela larga', (tester) async {
       final app = await _open(
         tester,

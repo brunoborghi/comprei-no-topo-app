@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/app/notices.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/bloc/notices_bloc.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/widgets/push_card.dart';
+import 'package:comprei_no_topo_app/app/router/arrange_exit.dart';
 import 'package:comprei_no_topo_app/app/router/destination_gate.dart';
 import 'package:comprei_no_topo_app/app/router/missing_page.dart';
 import 'package:comprei_no_topo_app/app/account_tools.dart';
@@ -51,8 +52,10 @@ final class AppRouter {
   static GoRouter createRouter({GlobalKey<NavigatorState>? rootNavigatorKey}) {
     final navKey = rootNavigatorKey ?? GlobalKey<NavigatorState>();
 
-    return GoRouter(
+    late final GoRouter router;
+    return router = GoRouter(
       navigatorKey: navKey,
+      redirect: arrangeExit(() => router),
       initialLocation: AppDestination.visaoGeral.path,
       errorBuilder: (_, _) => const MissingPage(),
       routes: [
