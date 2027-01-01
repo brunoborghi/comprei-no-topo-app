@@ -150,7 +150,9 @@ Future<Breath?> breathOf(
         ink.left - onScreen.right,
         onScreen.left - ink.right,
       );
-      if (gap >= -.5) beside = math.min(beside ?? gap, gap);
+      // Num palco reduzido, a tela mede menos do que o alvo.
+      final own = gap * veil.width / onScreen.width;
+      if (gap >= -.5) beside = math.min(beside ?? own, own);
     }
     if (!ink.overlaps(onScreen.deflate(.5))) continue;
     if (!_shown(tester, object, ink.intersect(onScreen).center)) continue;
