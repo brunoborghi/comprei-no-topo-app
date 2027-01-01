@@ -2,22 +2,26 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Os blocos da Visão geral que mudam de lugar com a visão.
 enum OverviewBlock {
-  returns,
-  monthlyReturns,
-  riskReturn,
-  contribution,
-  allocation,
-  monthlyIncome,
-  income,
-  positions,
-  health;
+  returns('returns', 'Rentabilidade contra índices'),
+  monthlyReturns('monthly-returns', 'Rentabilidade mensal'),
+  riskReturn('risk-return', 'Risco × retorno por classe'),
+  contribution('contribution', 'Atribuição de resultado por classe'),
+  allocation('allocation', 'Alocação por classe'),
+  monthlyIncome('monthly-income', 'Proventos por mês'),
+  income('income', 'Renda passiva'),
+  health('health', 'Risco'),
+  positions('positions', 'Posições e variações do dia');
+
+  const OverviewBlock(this.id, this.title);
+
+  /// Vai para a conta: não muda nem é reaproveitado.
+  final String id;
+  final String title;
 
   /// Um gráfico divide a linha com o gráfico vizinho quando os dois cabem.
   bool get isChart => switch (this) {
@@ -32,9 +36,6 @@ enum OverviewBlock {
   /// Uma faixa de poucos indicadores, que sozinha pararia no meio da linha.
   bool get isStrip => this == income || this == health;
 
-  bool _pairsWith(OverviewBlock next) =>
-      isChart && next.isChart || isStrip && next.isStrip;
-
   /// Menor card em que uma faixa de três indicadores os mostra com o nome inteiro
   /// e a ação fica na linha do título. Medido no card, com texto em 1,0.
   static const threeWide = 840.0;
@@ -48,21 +49,6 @@ enum OverviewBlock {
     CntLens.price => fourWide,
     CntLens.business => threeWide,
   };
-
-  /// As linhas da página, na ordem de leitura: um bloco sozinho ou um par de
-  /// vizinhos, de gráficos ou de faixas de indicadores.
-  static List<List<OverviewBlock>> rows(List<OverviewBlock> order) {
-    final rows = <List<OverviewBlock>>[];
-    for (final block in order) {
-      final last = rows.lastOrNull;
-      if (last?.length == 1 && last!.single._pairsWith(block)) {
-        last.add(block);
-      } else {
-        rows.add([block]);
-      }
-    }
-    return rows;
-  }
 
   /// Primeiro os da visão (`lentes.md` 3), depois os demais: a visão muda a ordem
   /// e não esconde nada. Em Fundamentos, o risco vem logo depois da renda.
@@ -97,31 +83,22 @@ CntLens overviewLens(BuildContext context) =>
     context.select<LensCubit?, CntLens?>((cubit) => cubit?.state) ??
     CntLens.business;
 
-/// O primeiro bloco da visão, ou os que vêm depois dele.
-enum OverviewPart { first, rest }
-
-/// Põe os blocos na ordem da visão. Só ele se reconstrói na troca: cada bloco
-/// muda de lugar com a mesma chave e o mesmo estado.
+/// Um bloco que muda de lugar com a visão, com a troca esmaecida. A ordem é da
+/// superfície `visao-geral`.
 class OverviewLensBlocks extends StatelessWidget {
   const OverviewLensBlocks({
     super.key,
-    required this.part,
-    required this.blocks,
-    required this.keys,
+    required this.block,
+    required this.child,
   });
 
-  final OverviewPart part;
-  final Map<OverviewBlock, Widget> blocks;
-
-  /// Da página: um bloco passa de uma parte à outra sem ser remontado.
-  final Map<OverviewBlock, GlobalKey> keys;
+  final OverviewBlock block;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => _Reordered(
+  Widget build(BuildContext context) => CntLensFade(
     lens: overviewLens(context),
-    part: part,
-    blocks: blocks,
-    keys: keys,
+    child: KeyedSubtree(key: ValueKey(block), child: child),
   );
 }
 
@@ -139,59 +116,4 @@ class OverviewLensOnly extends StatelessWidget {
           child: child,
         )
       : const SizedBox.shrink();
-}
-
-class _Reordered extends StatelessWidget {
-  const _Reordered({
-    required this.lens,
-    required this.part,
-    required this.blocks,
-    required this.keys,
-  });
-  final CntLens lens;
-  final OverviewPart part;
-  final Map<OverviewBlock, Widget> blocks;
-  final Map<OverviewBlock, GlobalKey> keys;
-
-  @override
-  Widget build(BuildContext context) {
-    final gap = context.cntDensity.sectionGap;
-    // Um bloco desligado na plataforma não vem da página.
-    final order = OverviewBlock.order(lens).where(blocks.containsKey).toList();
-    final rows = OverviewBlock.rows(switch (part) {
-      OverviewPart.first => order.sublist(0, 1),
-      OverviewPart.rest => order.sublist(1),
-    });
-    // Cada bloco na sua camada: o realce sob o ponteiro repinta só ele, e não a
-    // página toda, ainda mais com a rolagem passando debaixo do ponteiro.
-    Widget card(OverviewBlock block) => RepaintBoundary(
-      key: keys[block],
-      child: KeyedSubtree(key: ValueKey(block), child: blocks[block]!),
-    );
-    return CntLensFade(
-      lens: lens,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: gap,
-        children: [
-          for (final row in rows)
-            if (row.length == 1)
-              card(row.single)
-            else
-              CntFlowGrid(
-                // Um gráfico precisa da largura em que chega à altura cheia. Uma
-                // faixa de indicadores, da que mostra os nomes inteiros.
-                minItemWidth: row.first.isStrip
-                    ? OverviewBlock.stripWidth(lens)
-                    : CntChartTheme.wideWidth +
-                          2 * context.cntDensity.cardPadding,
-                maxColumns: 2,
-                gap: gap,
-                children: [for (final block in row) card(block)],
-              ),
-        ],
-      ),
-    );
-  }
 }

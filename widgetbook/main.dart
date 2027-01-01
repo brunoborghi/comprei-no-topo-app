@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/widgetbook/loading_page_preview.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import 'package:comprei_no_topo_app/widgetbook/analysis_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/arrange_prototype.dart';
 import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
 import 'package:comprei_no_topo_app/widgetbook/component_library.dart';
 import 'package:comprei_no_topo_app/widgetbook/skeleton_preview.dart';
@@ -384,6 +385,7 @@ List<WidgetbookNode> get _screens => [
       ],
     ],
   ),
+  _page(_case('Organizar telas (protótipo)', const ArrangePrototype())),
   WidgetbookComponent(
     name: 'Entrada',
     useCases: [

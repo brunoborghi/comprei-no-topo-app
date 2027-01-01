@@ -1,0 +1,410 @@
+# Design: Organizar telas (app)
+
+Ler antes: `proposal.md`, `referencias.md` e `api.md` desta pasta; `docs/arquitetura-e-design.md`; `docs/design-system/padroes.md` (1.1, 1.2, 5, 6 e 10); `.agents/rules/07-performance-and-functional-parity.md`; `openspec/flutter-overrides.md`.
+
+Prefixos: `F/` = `lib/features/`, `CW/` = `lib/core/widgets/`, `CP/` = `lib/core/preferences/`.
+
+O levantamento do código foi feito em 01/01/2027 sobre `origin/main` (`a4350b5c`). Números de linha e contagens de blocos são daquele dia: conferir antes de usar.
+
+## Decisões
+
+Do titular, em 01/01/2027:
+
+| # | Decisão |
+|---|---|
+| T1 | O investidor move, oculta e muda a largura dos blocos |
+| T2 | Entram também: ordem das abas, dos indicadores da faixa de KPIs, das colunas da Tabela e a navegação |
+| T3 | O arranjo fica na conta, um para celular e outro para tela larga |
+| T4 | A visão (Técnica ou Fundamentos) é o ponto de partida: cada visão guarda o seu arranjo |
+| T5 | Entrada por modo Organizar explícito |
+| T6 | Larguras: terço, meia, dois terços e inteira |
+| T7 | Fixos: avisos, frase de abertura e valor principal. IR e Pendências mantêm a sequência. Administração fica fora |
+| T8 | O botão "Organizar" é discreto, só ícone, e não compete com o título da página (depois do protótipo). Abaixo de 768 px ele não aparece (depois da Onda 0) |
+
+Do plano, confirmadas pelo titular em 01/01/2027, uma a uma, em questionário:
+
+| # | Decisão | Motivo |
+|---|---|---|
+| P1 | Componente próprio em `core`, sem pacote novo | `referencias.md`, seção 3 |
+| P2 | Mudanças em rascunho; gravação só no Concluir | Lei P4 da regra 07 e padrão dos painéis pesquisados |
+| P3 | No modo, cada bloco aparece recortado a uma altura curta | Arrastar um bloco de 800 px de altura não é agradável. O conteúdo não é remontado |
+| P4 | A coluna lateral das telas que a têm continua sendo uma região, com ordem própria | Manter o padrão idêntico ao de hoje (29% da área). Dissolver na grade mudaria a largura para 33% |
+| P5 | Linha incompleta cresce na proporção até fechar 12 colunas | `padroes.md` 1.1 só permite 12, 8+4, 7+5, 6+6, 4+4+4 e 3+3+3+3, e faixa não para no meio da linha |
+| P6 | Aba e indicador só mudam de ordem, não são ocultados. Item de navegação também não | Pedido foi "ordem". Ocultar destino deixaria tela sem caminho |
+| P7 | As colunas escolhidas da Tabela migram das chaves locais para o arranjo da conta | Um só lugar para ordem e escolha |
+| P8 | Visão geral é feita na Onda 0, como piloto | É a única tela que já reordena blocos; prova o "padrão idêntico" antes das trilhas |
+
+## Regras gerais
+
+1. **Padrão idêntico.** Sem arranjo gravado, cada tela renderiza como hoje. As imagens de referência existentes não são regeneradas. Uma tela que precise regenerar está errada. Exceção única, a partir de 768 px: o ícone "Organizar" na linha do título, se a imagem incluir o cabeçalho.
+2. **Identificador estável.** Todo bloco, aba, indicador e coluna tem um `id` em kebab-case, de até 32 caracteres, que nunca muda nem é reaproveitado. É ele que vai para a conta.
+3. **Bloco não é remontado ao mover.** Cada bloco tem `GlobalKey` e `RepaintBoundary`. O WebView ou iframe do TradingView nunca é recriado (lei P5).
+4. **Nada de regra de negócio em `build()`.** Resolver e empacotar o arranjo são funções puras em `CP/`.
+5. **Fronteira de `core`.** `CP/` e `CW/` não importam `shared_preferences`, Firestore nem features. Chaves e serialização ficam nos adaptadores.
+6. **Literais.** Medidas, durações e cores do modo vêm de `lib/core/theme` (`CntArrange`, criado na Onda 0). O contrato visual é republicado só na Onda 0.
+7. **Palavras.** Modo: "Organizar". Ações: "Mover para cima", "Mover para baixo", "Mover para o início", "Largura", "Ocultar", "Mostrar", "Desfazer", "Restaurar padrão", "Cancelar", "Concluir". Larguras: "Terço", "Meia", "Dois terços", "Inteira". Lista: "Ocultos". A unidade é "bloco". O conjunto é "organização" na interface e "arranjo" no código e nos documentos.
+
+## Modelo
+
+### D1 Superfície, variante e forma
+
+Um arranjo é identificado por três partes:
+
+| Parte | Valores | Exemplo |
+|---|---|---|
+| Superfície | `id` do destino, mais sufixo quando a tela tem abas ou listas próprias | `visao-geral`, `risco.risk`, `raio-x.price`, `ativos.tabela`, `visao-geral.kpis`, `proventos.abas` |
+| Variante | `price`, `business` ou ausente | só nas superfícies que mudam com a visão |
+| Forma | `phone` (menos de 768 px) ou `large` (768 px ou mais) | T3 |
+
+Chave gravada: `<superfície>` ou `<superfície>--<variante>`, dentro de `phone` ou `large`. Caracteres permitidos: `a-z`, `0-9`, `-` e `.`.
+
+A forma é decidida pela largura da janela, não do bloco. O tablet usa o arranjo `large` com a conversão de D4.
+
+### D2 Declaração do bloco
+
+`CP/screen_layout.dart`, Dart puro:
+
+```dart
+enum CntSpan { third, half, twoThirds, full }   // 4, 6, 8 e 12 colunas
+
+class BlockSpec {
+  final String id;
+  final String title;          // nome no menu, na lista Ocultos e na busca
+  final CntSpan span;          // largura padrão
+  final Set<CntSpan> spans;    // larguras permitidas; contém [span]
+  final double minWidth;       // menor largura útil, em px lógicos, com texto a 100%
+  final bool hideable;         // padrão true
+  final BlockRegion region;    // main ou side
+  final bool sideable;         // pode ir para a coluna lateral
+}
+```
+
+Cada superfície declara `List<BlockSpec> specs` e `List<String> defaultOrder(variant)`. A ordem e as larguras padrão reproduzem o desenho de hoje.
+
+Três papéis não entram em `specs`:
+
+| Papel | O que é | Comportamento |
+|---|---|---|
+| Fixo no topo | avisos, frase de abertura (`CntLeadLine`), valor principal | ficam como estão, fora do modo e dentro dele (T7) |
+| Cauda | a lista ou tabela preguiçosa que ocupa o resto da tela (lista de Meus ativos, Extrato) | sempre inteira, sempre por último, não oculta. Continua sendo sliver preguiçoso |
+| Sequência | passos do IR, itens de Pendências | a superfície declara `sequence: true`: não move nem oculta, só aceita largura onde fizer sentido. Na prática, essas duas telas só ganham o modo para os blocos que não são passo |
+
+### D3 Arranjo gravado e resolução
+
+```dart
+class ScreenLayout {
+  final List<String> order;            // ids, na ordem de leitura
+  final Set<String> hidden;
+  final Map<String, CntSpan> spans;    // só o que difere do padrão
+  final Set<String> side;              // ids na coluna lateral
+}
+
+ScreenLayout resolve(List<BlockSpec> specs, List<String> defaults, ScreenLayout? stored);
+```
+
+Regras de `resolve`, cada uma com teste:
+
+1. `stored == null` devolve o padrão.
+2. Id gravado que não existe mais é descartado.
+3. Bloco novo, que não está em `stored.order`, entra logo depois do vizinho anterior dele na ordem padrão que esteja presente; se não houver, no início.
+4. Oculto que não é `hideable` volta a aparecer.
+5. Largura fora de `spans` volta à padrão. Na coluna lateral a largura é ignorada.
+6. `side` só vale para bloco `sideable`.
+7. Bloco desligado pela plataforma (`RemoteSettings`: risco, fundamentos, IA, notícias) ou ausente para aquele ativo não aparece nem em Ocultos. A posição gravada dele é mantida para quando voltar.
+8. `ScreenLayout` igual ao padrão é gravado como ausência (apaga a chave).
+
+### D4 Empacotamento em linhas
+
+`CP/layout_rows.dart`, função pura `pack(order, spans, minWidths, width, columns)`:
+
+1. Colunas disponíveis: 1 no celular; 2 metades no tablet (`third` vira `half`, `twoThirds` vira `full`); 12 a partir de 1200 px.
+2. Com texto acima de 130%, vale a regra do tablet mesmo em 1200 px ou mais. Acima de 150%, uma coluna.
+3. Percorre a ordem somando larguras. Fecha a linha quando o próximo não cabe em 12.
+4. Linha que soma menos de 12 cresce na proporção (P5): 6 vira 12; 4+4 vira 6+6; 4+6 vira 5+7; 8 vira 12.
+5. Se, depois de 4, um bloco fica mais estreito que o `minWidth` dele, o último bloco da linha desce para a seguinte e a regra 4 se repete.
+6. Blocos da mesma linha têm a mesma altura (requisito "Equal-Height Side-by-Side Card Rows").
+
+O par "Renda passiva" e "Risco" da Visão geral é o caso de teste da regra 5: `minWidth` de 840 px (Fundamentos) e 1072 px (Técnica), hoje em `OverviewBlock.threeWide` e `fourWide`. O cenário "sem espaço lado a lado" da especificação continua passando.
+
+### D5 Coluna lateral (P4)
+
+A região `side` existe só onde `CntPageScaffold` recebe `aside` hoje, a partir de 1200 px e com texto até 130%. Mantém a largura atual. Os blocos dela são empilhados. Abaixo de 1200 px entram no fluxo no ponto em que entram hoje.
+
+No modo, a pessoa arrasta um bloco `sideable` para dentro ou para fora da coluna, ou usa "Mover para a coluna lateral" e "Mover para a área principal" no menu. Se a coluna ficar vazia, a área principal ocupa a largura toda.
+
+### D6 Onde fica guardado
+
+Perfil `/users/{uid}`, campo novo `layout` (contrato em `api.md`):
+
+```json
+{
+  "layout": {
+    "v": 1,
+    "phone": { "visao-geral--business": { "o": ["monthly-income", "income"], "h": ["health"] } },
+    "large": { "visao-geral--business": { "o": ["..."], "h": [], "s": { "returns": "two-thirds" }, "a": ["market"] } },
+    "nav":   { "order": ["visao-geral", "proventos"], "bar": ["visao-geral", "ativos", "proventos", "mercado"] }
+  }
+}
+```
+
+`o` ordem, `h` ocultos, `s` larguras (`third`, `half`, `two-thirds`, `full`), `a` coluna lateral. Limites: até 64 superfícies por forma, até 40 ids por superfície.
+
+- **Escrita:** pelo SDK, como as demais preferências (`F/auth/data/datasources/auth_remote_datasource.dart`), com `updateDoc` por caminho de campo (`FieldPath('layout', forma, chave)`), para o celular e o desktop não se sobrescreverem. Toda gravação leva também `layout.v` e `updatedAt`: as regras exigem `v` (`api.md`). `layout` não entra na criação do perfil. Última escrita vence por superfície.
+- **Cópia local:** chave `comprei_no_topo_layout_<uid>` em `DevicePreferences`, JSON com o mesmo formato. É por titular. A tela abre com a cópia local, sem esperar a nuvem.
+- **Entrada na conta:** o perfil da nuvem sobrepõe a cópia local, como as outras preferências (`lib/app/auth_profile_sync.dart`).
+- **Sem rede:** grava local e o Firestore envia quando voltar. Falha de escrita não desfaz o arranjo na tela; mostra o aviso de sincronização que o perfil já usa.
+- **Versão:** `v` diferente de 1 é ignorado e o padrão vale. O app não apaga o que não entende.
+
+### D7 Estado
+
+| Peça | Onde | Papel |
+|---|---|---|
+| `LayoutStore` (contrato) | `CP/layout_store.dart` | `read(key, form)`, `write(key, form, layout?)`, `watch`, `resetAll()` |
+| Adaptador | `lib/core/data/` | junta cópia local e perfil |
+| `LayoutCubit` | `lib/core/presentation/cubit/layout_cubit.dart` | `@lazySingleton`. Estado: mapa de arranjos do titular. Provido em `lib/app/app.dart` |
+| `ArrangeCubit` | `lib/core/presentation/cubit/arrange_cubit.dart` | um por tela em modo Organizar. Estado: rascunho, bloco em arraste, pilha de desfazer (até 20 passos) |
+
+As telas leem o arranjo com `BlocSelector` na chave delas. Trocar de visão troca a chave.
+
+## Modo Organizar
+
+### D8 Entrada e saída
+
+| Entrada | Onde |
+|---|---|
+| Botão "Organizar": só o ícone (`LucideIcons.layoutDashboard`, conferir o nome no pacote), sem rótulo e sem moldura, na cor de texto de apoio | na linha do título da página, depois dele e dos controles da tela, em toda tela com superfície declarada, a partir de 768 px |
+| Comando "Organizar esta tela" | `lib/app/cnt_command_bar.dart` |
+| Toque longo de 400 ms no título de um bloco | só em aparelho de toque; entra no modo já com o bloco erguido |
+
+O botão é discreto por decisão do titular em 01/01/2027, depois do protótipo: ele não compete com o título da página. Regras:
+
+- `CntIconButton`, alvo de 44×44, sem rótulo visível, sem borda e sem preenchimento em repouso; realce só ao passar o mouse e no foco.
+- Abaixo de 768 px não há botão, por decisão do titular em 01/01/2027: o título fica em uma linha, como antes. Ali se entra segurando o título de um bloco ou pela busca.
+- Nunca quebra para uma linha própria abaixo do título.
+- Nome acessível e dica ao passar o mouse: "Organizar esta tela".
+- Some enquanto o modo está aberto; a barra do modo assume.
+- Quem não percebe o ícone tem outros três caminhos: a barra de comandos, o toque longo e a dica única da Onda 2.
+
+A barra do modo fica presa no topo do conteúdo: "Organizando {tela} · {visão} · {Celular ou Tela larga}", Desfazer, Restaurar padrão, Cancelar e Concluir. No celular, Cancelar e Concluir ocupam o lugar da barra inferior enquanto o modo dura.
+
+- **Concluir** grava (D6) e sai.
+- **Cancelar** descarta o rascunho e sai.
+- **Restaurar padrão** troca o rascunho pelo padrão. Só grava no Concluir. Entra na pilha de desfazer.
+- Sair da tela, fechar o painel ou voltar com rascunho alterado pede confirmação, com o mesmo padrão `unsaved` de `showCntRightDrawer`.
+- `Esc` cancela o arraste em curso; sem arraste, equivale a Cancelar.
+
+O modo vale para a tela e a forma atuais. Redimensionar a janela cruzando 768 px com o modo aberto sai do modo como Cancelar, depois da confirmação.
+
+### D9 O bloco no modo
+
+- Conteúdo inerte: não recebe toque nem foco, e o leitor de tela lê só o título e os controles do modo.
+- Recortado à altura `CntArrange.preview` (200 px na tela larga, 120 px no celular), com esmaecimento na base (P3). O conteúdo continua montado com a mesma chave.
+- Alça de arraste à esquerda do título, de 44×44.
+- Selo com a largura atual ("Meia"), só na tela larga.
+- Menu (`CntActionMenu`): Mover para cima, Mover para baixo, Mover para o início, Largura (só as permitidas), Mover para a coluna lateral (quando couber), Ocultar.
+- Alça de largura na borda direita, só na tela larga e só se o bloco permite mais de uma largura.
+- Sem animação em laço (nada de tremor). `padroes.md` 5 ganha a linha do arraste na Onda 2.
+
+### D10 Arrastar
+
+| Momento | Comportamento |
+|---|---|
+| Pegar | Mouse: arrasta ao pressionar a alça. Toque: arrasta ao tocar a alça; fora dela o gesto rola a tela. `CntHaptics.medium` |
+| Erguido | O bloco segue o ponteiro numa camada flutuante, com sombra de `CntElevation`. No lugar de origem fica o marcador |
+| Marcador de destino | Contorno tracejado na cor da marca, com o tamanho que o bloco terá ao soltar. É o mesmo traço do "nível do topo" de `CntPinChart` |
+| Vizinhos | Acomodam-se em até `CntMotion` curto (resposta em até 140 ms). Com movimento reduzido, trocam direto. `CntHaptics.selection` a cada troca de posição |
+| Bordas | A 80 px do topo ou da base da área de rolagem, a tela rola sozinha |
+| Soltar | O bloco assenta no marcador. `CntHaptics.light`. Fora de área válida, volta à origem |
+| Largura | Arrastar a alça da borda mostra as guias das 12 colunas e prende em 4, 6, 8 e 12, só nas permitidas |
+
+Valor do arraste fica em `ValueNotifier` local; o `ArrangeCubit` só recebe a posição final (lei P4). Com overlay ou modo aberto, o gráfico de velas fica com `pointer-events: none` (lei P5).
+
+### D11 Sem arrastar (WCAG 2.5.7 e `padroes.md` 6)
+
+- Tudo o que o arraste faz está no menu do bloco, com um clique ou toque por ação.
+- Teclado: Tab chega à alça; Espaço ou Enter ergue; setas movem (para os lados mudam a largura quando a alça de largura está em foco); Espaço ou Enter solta; Esc devolve.
+- Leitor de tela: ações personalizadas no `Semantics` do bloco (mover para cima, para baixo, ocultar) e anúncio a cada mudança: "Rentabilidade, posição 3 de 9, largura meia".
+- Alvos de 44×44. Foco com o desenho único do sistema.
+
+### D12 Ocultos
+
+- No modo, a lista "Ocultos" fica no fim da tela: uma linha por bloco, com "Mostrar". Arrastar um bloco até ela também oculta.
+- Fora do modo, se houver ocultos, a tela termina com uma linha discreta: "3 blocos ocultos", com a ação "Organizar".
+- A busca global acha o bloco oculto pelo título e oferece "Mostrar bloco".
+- Um caminho (`CntPathList`) ou link interno que aponta para um bloco oculto mostra o bloco naquela visita, com a faixa "Oculto na sua organização" e a ação "Mostrar sempre".
+- Todos os blocos ocultos: a tela mostra os fixos e o vazio "Todos os blocos estão ocultos", com "Organizar" e "Restaurar padrão".
+- A máscara de valores não muda no modo.
+
+## Além dos blocos (T2)
+
+### D13 Abas
+
+`CntSegmentedTabs` e as abas presas do andaime recebem `order` e, no modo Organizar, viram arrastáveis na horizontal, com "Mover para a esquerda" e "Mover para a direita" no menu de cada aba. Superfície `<tela>.abas`, com variante onde a visão já muda a ordem (Raio-X).
+
+- A aba continua na URL. Sem `?tab=`, abre a primeira da ordem da pessoa.
+- No Raio-X, a visão define a ordem padrão e a aba inicial, como hoje.
+- Aba desligada pela plataforma não aparece.
+
+### D14 Indicadores
+
+As faixas de KPIs (Visão geral, Proventos, Risco e as demais que usarem o componente de faixa) recebem `order`. Superfície `<tela>.kpis`. O valor principal da tela é fixo. No modo, a faixa mostra alças e os indicadores trocam de lugar na horizontal (na vertical, no celular).
+
+### D15 Colunas da Tabela
+
+`F/assets/domain/services/bench_positions.dart`: `chosen(lens, stored)` passa a respeitar a ordem de `stored`. Arrasta-se o cabeçalho da coluna no modo Organizar, e o seletor de colunas (`_ColumnPicker` em `assets_bench.dart`) ganha alças na lista.
+
+- Superfície `ativos.tabela`, com variante da visão, só na forma `large` (a Tabela existe a partir de 1200 px).
+- Migração (P7): na primeira leitura, se houver `bench_columns_price` ou `bench_columns_business` locais e nenhum arranjo na conta, eles viram `o` (na ordem do enum, que é a de hoje) e as demais colunas viram `h`. As chaves antigas não são apagadas.
+- A coluna do ativo é fixa à esquerda.
+
+### D16 Navegação
+
+`layout.nav` (D6), fora de `phone` e `large`:
+
+- `order`: ordem dos destinos **dentro de cada grupo** (Carteira, Mercado e notícias, Planejamento). Vale na barra lateral, no trilho e na folha "Mais". Grupos não mudam de ordem e destino não muda de grupo. Administração fica por último.
+- `bar`: as quatro telas da barra inferior do celular. A primeira é sempre Visão geral ("Início"). As outras três são escolhidas entre os demais destinos. Padrão: Ativos, Proventos, Mercado.
+- Entrada: "Organizar menu" no rodapé da barra lateral e no topo da folha "Mais". Mesmas alças, menu e teclado dos blocos.
+- A folha "Mais" também ganha "Organizar esta tela", que abre o modo de D8 na tela em exibição: no celular o cabeçalho não tem o botão. Só aparece em tela com superfície declarada.
+- `lib/core/navigation/app_destination.dart` continua sendo a ordem padrão e a dos ramos do roteador. O arranjo muda só a ordem de exibição; os índices do `StatefulShellRoute` não mudam.
+
+## Donos dos arquivos
+
+### Pronto para todas (Onda 0)
+
+`CP/screen_layout.dart`, `CP/layout_rows.dart`, `CP/layout_store.dart`, adaptador em `lib/core/data/`, `LayoutCubit`, `ArrangeCubit`, `CntArrange` em `lib/core/theme`, `CW/cnt_arrange_board.dart` (grade, arraste, marcador, alça de largura, teclado), `CW/cnt_arrange_bar.dart` (barra do modo), `CW/cnt_arrange_hidden.dart` (lista e linha de ocultos), suporte a `order` nas abas e na faixa de KPIs, e `CntPageScaffold` com o parâmetro novo:
+
+```dart
+CntPageScaffold(
+  arrange: CntArrangeSurface(id: 'risco.risk', specs: ..., defaults: ...),
+  blocks: { 'indicadores': widget, 'grade': widget, ... },   // no lugar de body/aside
+  tail: ...,                                                 // opcional
+)
+```
+
+`body`, `aside` e `after` continuam funcionando para as telas ainda não convertidas.
+
+### Encaixes (criados vazios na Onda 0)
+
+| Arquivo | Dono depois |
+|---|---|
+| `lib/app/arrange.dart`: registro das superfícies para a busca e para a tela de Conta. Já importa os oito arquivos abaixo | Onda 0; ninguém mais edita |
+| `F/<feature>/presentation/<feature>_surfaces.dart`, um por feature, com lista vazia | a trilha da feature |
+| `lib/widgetbook/stories/arrange_<feature>.dart`, um por feature | a trilha da feature |
+
+### Quem mexe em quê
+
+| Onda | Arquivos de `lib/` |
+|---|---|
+| 0 | `lib/core/**`, `lib/app/app.dart`, `lib/app/arrange.dart`, `lib/app/cnt_command_bar.dart`, `lib/app/portfolio_overview.dart`, `F/portfolio/presentation/pages/portfolio_overview_page.dart`, `F/portfolio/presentation/widgets/overview_*`, `F/auth/data/**` e `F/auth/domain/**` (campo `layout`), injeção gerada, contratos |
+| 1A | `F/assets/**` |
+| 1B | `F/dividends/**` |
+| 1C | `F/risk_cerrado/**` |
+| 1D | `F/market_news/**` |
+| 1E | `F/explore_fire_tax/**` |
+| 1F | `F/journey/**`, `lib/app/journey.dart`, `F/portfolio/presentation/pages/portfolio_issues_page.dart` |
+| 1G | `CW/app_shell.dart` e os widgets de navegação que ele usa, `lib/core/navigation/**`, `lib/app/router/**` |
+| 2 | `F/auth/presentation/**`, documentos, limpeza |
+
+### Podem correr juntas?
+
+As sete trilhas da Onda 1 não têm arquivo de `lib/` em comum. 1G é a única que edita `lib/core`, e só os arquivos da navegação, que a Onda 0 não deixa pendentes. Se uma trilha precisar mudar `CW/cnt_arrange_*` ou `CP/`, ela para e abre um PR próprio contra `main`, que as outras incorporam. O contrato visual gerado (`design-tokens.json`) e a injeção gerada só mudam nas Ondas 0 e 2.
+
+## Onda 0 · Fundação e Visão geral (sozinha; produção só depois da tarefa 0.5 da API)
+
+### D0.1 Protótipo
+
+Antes de tudo, `CW/cnt_arrange_board.dart` numa história do Widgetbook com seis blocos falsos de alturas diferentes, um deles com um `fl_chart` e outro com o gráfico de velas. Critérios para seguir com P1:
+
+- mover, mudar largura e ocultar com mouse, toque (Android e iOS) e teclado;
+- o gráfico de velas não recarrega ao mover;
+- perfil de quadros no Chrome e num Android intermediário: sem quadro acima de 16 ms durante o arraste com seis blocos.
+
+Se algum falhar e não houver correção em dois dias de trabalho, parar e levar ao titular a alternativa: `reorderables` para o celular e componente próprio só para a tela larga.
+
+### D0.2 Contratos
+
+`openspec/contracts/firestore-contract.json`: campo `layout` em `/users/{uid}`, versão 1.10.0, conforme `api.md`. Captura e SHA-256 pelo verificador (`tool/contracts/check.cjs`). `openapi.yaml` não muda.
+
+### D0.3 Modelo, guarda e estado
+
+D1 a D7. Testes de `resolve` (oito regras), `pack` (seis regras, nas larguras 390, 768, 1200, 1440, 1920 e 2560, com texto a 100%, 130%, 150% e 200%), serialização, versão desconhecida, cópia local por titular e sobreposição pela nuvem.
+
+### D0.4 Componentes
+
+D8 a D14, com história e imagem de referência para cada `Cnt*` público, nos dois temas: bloco em repouso no modo, erguido, marcador, alça de largura com guias, lista de ocultos, linha de ocultos, barra do modo (tela larga e celular), abas e faixa de KPIs no modo.
+
+### D0.5 Visão geral (piloto)
+
+`overview_lens_blocks.dart` deixa de decidir a ordem sozinho: `OverviewBlock.order(lens)` vira o `defaultOrder` da superfície `visao-geral`, e `rows`, `isChart`, `isStrip` são substituídos por `BlockSpec` (gráficos: padrão `half`; faixas: padrão `half`, com os `minWidth` de D4; alocação e posições: como estão hoje). Ids: o `name` do enum em kebab-case (`monthly-returns`, `risk-return`...). Gráfico de patrimônio, prioridades e mercado passam a ser blocos declarados, com a posição de hoje como padrão. A faixa `ExecutiveKpiStrip` ganha a superfície `visao-geral.kpis`.
+
+Aceite específico: `overview_lens_test.dart` e `cume_visao_geral_test.dart` passam sem mudar as expectativas de ordem e de pares; as imagens de referência da Visão geral não mudam.
+
+### D0.6 Busca
+
+Comando "Organizar esta tela" e resultado "Mostrar bloco" para ocultos, lendo `lib/app/arrange.dart`.
+
+### D0.7 O que a Onda 0 acrescentou ao desenho
+
+Peças que as trilhas usam e que as seções acima não previam:
+
+- **`specsBy`** em `CntArrangeSurface`: blocos, larguras e `minWidth` por visão e forma. Na Visão geral, a largura padrão de um gráfico e a menor largura das faixas mudam com a visão.
+- **`beside`**: quantos blocos do começo ficam ao lado da coluna lateral (D5). Na Visão geral, dois.
+- **`parts`**: as superfícies de abas e de indicadores da mesma tela. "Desfazer", "Restaurar padrão" e "Concluir" valem para todas.
+- **`CntArrangeLive` e `CntArrangeInert`**: o topo fica inerte no modo. A parte com abas ou indicadores organizáveis entra em `CntArrangeLive`, e quem a escreve desliga o resto com `CntArrangeInert`.
+- **`CntTabOrder` e `firstArrangedTab`**: ordem das abas, e a aba que abre sem `?tab=`.
+- **`ArrangeHub`**: liga o cabeçalho, a busca e a tela em exibição.
+- Com uma coluna só, "Mover para cima", "para baixo" e "para o início" ignoram a região: ali os blocos da lateral seguem a mesma ordem dos outros.
+- Onde o sistema não aceita anúncio (Android 16), o bloco movido vira região viva.
+
+### Decisões do titular depois da Onda 0 (01/01/2027)
+
+1. **Voltar do navegador e links da página com rascunho: perguntar, na Onda 2.** O voltar do Android, `Esc`, a barra lateral, a barra inferior e a busca já perguntam antes de sair. Até lá, o voltar do navegador e os links dentro da página trocam de tela sem perguntar: o rascunho não se perde, e a tela volta no modo.
+2. **Título no celular: tirar o ícone.** Com o sino de avisos, o botão levava "Visão geral" a duas linhas entre 360 e 390 px. Abaixo de 768 px ele deixa de existir (T8, D8), e a folha "Mais" ganha a entrada na trilha 1G (D16).
+
+## Onda 1 · Sete trilhas em paralelo (depois da Onda 0)
+
+Roteiro comum de cada trilha:
+
+1. Ler a página e listar os blocos de hoje, por aba e por visão. Dar `id` e título a cada um. Onde já existe chave (`ValueKey('paths')`, `'indicadores'`...), o `id` aproveita o nome.
+2. Medir o `minWidth` de cada bloco: a menor largura em que título, ação e conteúdo cabem sem corte, com texto a 100%. Declarar as larguras permitidas. Tabelas e o gráfico de velas: só `full`.
+3. Declarar a superfície em `<feature>_surfaces.dart`, com o padrão igual ao de hoje.
+4. Trocar `body`/`aside` por `blocks`. Onde a página junta tudo num só item para não perder estado, manter essa garantia: teste que move um bloco com estado (meta em edição, conferência em andamento, ampliação das velas) e confere que o estado ficou.
+5. Abas e faixa de KPIs da tela, se houver.
+6. Testes de tela em `testCume` (390, 768, 1200, 1440, 1920, 2560), dois temas: padrão idêntico; um arranjo alterado por forma; todos ocultos; valores ocultos; texto a 150% e 200%.
+7. Imagem de referência de cada bloco em cada largura permitida.
+
+| Trilha | Telas e superfícies | Atenção |
+|---|---|---|
+| 1A · Ativos | Meus ativos (`ativos`; a lista é cauda), Tabela (`ativos.tabela`, D15), Raio-X (`raio-x.abas` e uma superfície por aba: `raio-x.price`, `raio-x.business`, `raio-x.income`, `raio-x.moves`) | O Raio-X não é rota e abre em painel: o modo vive dentro do painel. O arranjo é por tipo de aba, não por ativo; blocos que o ativo não tem seguem a regra 7 de D3. Renda fixa, Tesouro e cripto não têm variante |
+| 1B · Proventos | Proventos (`proventos.abas`, `proventos.analise`, `proventos.kpis`), Extrato (`extrato`; a tabela é cauda) | `_Reflow.full/.pair` é substituído pelo empacotamento de D4 com o mesmo resultado padrão |
+| 1C · Risco | `risco.abas`, `risco.risk`, `risco.targets`, `risco.notes`, `risco.stress`, `risco.kpis` | Metas em edição não podem perder o que foi digitado ao mover |
+| 1D · Mercado | Mercado (`mercado`), Panorama (`noticias.abas` e uma superfície por aba) | Mercado tem ordem diferente no celular e no desktop hoje: vira o padrão de `phone` e de `large`. O gráfico de velas é `full`, não é recriado e, por `MarketFillColumn`, ocupa a altura que sobra só enquanto for o último bloco visível da primeira dobra; senão usa a altura fixa de hoje do celular. Override M-04 vira o padrão, não uma trava |
+| 1E · Explorar | Explorar (`explorar.abas` e uma superfície por aba), Independência (`fire`), Imposto de Renda (`ir`) | Independência usa andaime próprio (`_FireFrame`, exceção M-08): embrulhar com o mesmo `CntArrangeBoard`. No IR os passos 1 a 3 são sequência (T7); movem-se só período, caminhos e recursos |
+| 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
+| 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
+
+## Onda 2 · Fecho (sozinha)
+
+1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
+2. **Primeira vez:** uma dica única no botão "Organizar", na primeira tela aberta depois da atualização, pelo mecanismo `CntMoment`. Sem modal. No celular não há botão: definir ali onde a dica aparece.
+3. **Medição:** perfil de quadros do arraste na Visão geral, no Mercado e no Raio-X, em Chrome, Android e iOS. Registrar em `validacao.md`.
+4. **Documentos:** `AGENTS.md` (Visões: "a visão não esconde dado; a pessoa pode"), `.agents/rules/03` e `07`, `docs/design-system/padroes.md` (1.1: larguras escolhidas; 5: linha do arraste; 6: alternativa ao arraste), `docs/design-system/componentes.md`, `openspec/flutter-overrides.md` (ordens registradas passam a ser "padrão").
+5. **Limpeza:** remover `body`/`aside` de `CntPageScaffold` se nenhuma tela usar; remover `rows`, `isChart`, `isStrip` se sobrarem.
+6. `openspec validate organizar-telas --strict` e arquivamento.
+7. **Saída no roteador:** com rascunho alterado, o voltar do navegador e os links dentro da página perguntam antes de sair, com a mesma confirmação de D8.
+
+## Retorno
+
+Cada onda é um PR revertível. Reverter a Onda 0 exige reverter antes as trilhas já integradas. O campo `layout` no perfil é ignorado por versões sem o recurso, e as regras da API continuam aceitando-o.
+
+## Validação
+
+Aceite comum de toda onda:
+
+- `flutter analyze` sem erro nem aviso; `flutter test --exclude-tags integration` verde; imagens de referência.
+- `tool/architecture/check.cjs`, `tool/design/literals_check.cjs` (inventário não cresce), `catalog_check`, `material_check`, `widget_tokens`, `tool/contracts/check.cjs`.
+- Cada `#### Scenario:` dos deltas com teste ou item de roteiro manual.
+- Padrão idêntico: nenhuma imagem de referência de tela regenerada (regra geral 1).
+- Teclado: o roteiro de D11 feito à mão na tela da onda. Leitor de tela: TalkBack e VoiceOver na Onda 0 e na Onda 2.
+- Troca de titular: conta A organiza, sai, conta B entra e vê o padrão; A volta e vê o arranjo.
+- Reabertura: arranjo presente ao reabrir o app, com e sem rede.

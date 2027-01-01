@@ -1,9 +1,53 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_cells.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_flow_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Faixa de indicadores na ordem da pessoa. O valor principal da tela não entra
+/// em [items].
+class CntArrangedStrip extends StatelessWidget {
+  const CntArrangedStrip({
+    super.key,
+    required this.surface,
+    required this.items,
+    this.maxItemWidth,
+  });
+
+  final CntArrangeSurface surface;
+
+  /// `CntMetric` no tom padrão, por id.
+  final Map<String, Widget> items;
+  final double? maxItemWidth;
+
+  @override
+  Widget build(BuildContext context) => CntArrangeCells(
+    surface: surface,
+    cells: items,
+    resting: (order) => CntStatStrip(
+      maxItemWidth: maxItemWidth,
+      children: [for (final id in order) items[id]!],
+    ),
+    arranging: (cells) =>
+        CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width) ==
+            CntLayoutForm.phone
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x2,
+            children: cells,
+          )
+        : CntFlowGrid(
+            minItemWidth: CntStatStrip.itemMin,
+            gap: CntSpace.x2,
+            rowGap: CntSpace.x2,
+            children: cells,
+          ),
+  );
+}
 
 /// Faixa de indicadores separados por divisores, sem card próprio. Quando não
 /// cabe numa linha, vira duas colunas e depois uma.
@@ -11,9 +55,11 @@ class CntStatStrip extends StatelessWidget {
   const CntStatStrip({
     super.key,
     required this.children,
-    this.minItemWidth = 160,
+    this.minItemWidth = itemMin,
     this.maxItemWidth,
   });
+
+  static const itemMin = 160.0;
 
   /// O limite por item que as telas usam. É o mesmo da coluna lateral.
   static const itemMax = CntPageScaffold.asideMax;

@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "0e61e9208c22eeb890f7b515e572dbcecd1eac0c87475c39c42255416854933d",
+    "fieldsDigest": "59e3b17de8c8cf8c5ad493c36c2a3261e5d759e77b884a0e26ca368b057408a3",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -572,7 +572,7 @@
   },
   "collections": {
     "taxInputs": "9aae086031b593110b822055dee26cffb2a2a18523a9df82014fee488fa195ba",
-    "users": "ec9d591d937c0031b23bae4ac5ff23d6d37c4fda0c164a6d95df7dc7839df410",
+    "users": "9b75aab70912dd8f1748b0b2107c79373dd913cd9e3b73345a22d918d9b7b5a0",
     "assets": "ac45cd417915e71026419ff9c09b6b2fbd70674a59baea42d15a54fae5565d82",
     "transactions": "9b50c2ee8a8be6c7b0087eeb2039f9310e580ea45a79f5a63218eb1660061701",
     "customProducts": "dcb69d80f0391303eaadfdccc186b2e2c9011a24c3dad7e7321b5924df74d4ea",
@@ -604,6 +604,6 @@
     "marketBrapiUsageDays": "71dabc9c2dd40bc770a1020a5ed75a4d05f1686d107b6536b334c6edc901af48",
     "marketAiUsageDays": "6f0f937c8a3da09c84eea9e082dbe0ff32df35b92d9accfff485f59dbc2e9e1f"
   },
-  "store": "0e7cabac9e6935059a3ac1274e9002906390bec57052de2b4f7437d4194bbf1f",
+  "store": "1249b02220ff235b38e310ec52ba95057309c64ceff4518013abd7f245594fc0",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }

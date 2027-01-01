@@ -13,6 +13,10 @@ const sources = ['lib/core/widgets', 'lib/app', 'lib/widgetbook'];
 
 // Peças sem desenho próprio. Cada uma precisa de um motivo.
 const exempt = {
+  CntArrangeHost: 'guarda o rascunho; o desenho é o de CntArrangeBar e CntArrangeBlocks',
+  CntArrangeInert: 'só desliga toque, foco e leitura',
+  CntArrangeLive: 'marca sem desenho',
+  CntGrab: 'só reconhece o arraste; o desenho é o de CntArrangeHandle',
   CntBonePulse: 'só distribui a opacidade dos esqueletos',
   CntEntrance: 'só anima a entrada do que recebe',
   CntLoadingHost: 'reserva o trilho; o desenho é o de CntTopProgress',
@@ -116,7 +120,8 @@ const read = (folder, extension) => fs.readdirSync(path.join(root, folder), {rec
   .map(file => file.replaceAll('\\', '/')).filter(file => file.endsWith(extension));
 const source = (folder, file) => fs.readFileSync(path.join(root, folder, file), 'utf8');
 const widgets = sources.flatMap(folder => read(folder, '.dart').flatMap(file => components(source(folder, file))));
-const declared = read('lib/widgetbook/stories', '_stories.dart').flatMap(file => stories(source('lib/widgetbook/stories', file)));
+const declared = read('lib/widgetbook/stories', '.dart')
+  .filter(file => /^arrange_|_stories\.dart$/.test(file)).flatMap(file => stories(source('lib/widgetbook/stories', file)));
 const found = problems({
   components: widgets,
   stories: declared,

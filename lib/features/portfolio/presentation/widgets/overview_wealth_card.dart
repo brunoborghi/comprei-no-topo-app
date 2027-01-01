@@ -26,11 +26,12 @@ import 'overview_lens_cards.dart';
 
 /// "Maior patrimônio" e "Do pico", quando o servidor os publica. Sem o campo, o
 /// indicador não existe: nem traço, nem zero.
-List<Widget> wealthPeakMetrics(PortfolioSnapshot snapshot) {
+/// Por id de `visao-geral.kpis`.
+Map<String, Widget> wealthPeakMetrics(PortfolioSnapshot snapshot) {
   final peak = snapshot.wealthPeak, distance = snapshot.fromPeakPct;
-  return [
+  return {
     if (peak != null)
-      CntMetric(
+      'peak': CntMetric(
         loadingArea: SkeletonArea.overview,
         term: CntTerm.maiorPatrimonio,
         value: CntAmount(peak.balanceBrl),
@@ -40,13 +41,13 @@ List<Widget> wealthPeakMetrics(PortfolioSnapshot snapshot) {
         ),
       ),
     if (distance != null)
-      CntMetric(
+      'from-peak': CntMetric(
         loadingArea: SkeletonArea.overview,
         term: CntTerm.distanciaDoPico,
         value: Text(CntFormat.percent(distance, decimals: 1)),
         caption: const Text('Pelo saldo, com aportes e retiradas'),
       ),
-  ];
+  };
 }
 
 /// Apoio de um indicador, com o selo de estimativa quando ele vale.
@@ -185,7 +186,7 @@ class _OverviewWealthCardState extends VisibleScreenState<OverviewWealthCard> {
               lens: CntLens.business,
               child: CntStatStrip(
                 maxItemWidth: CntStatStrip.itemMax,
-                children: metrics,
+                children: metrics.values.toList(),
               ),
             ),
           if (bloc == null)

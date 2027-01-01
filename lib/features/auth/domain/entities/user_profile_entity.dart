@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:equatable/equatable.dart';
 
 export 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
@@ -35,6 +36,7 @@ final class UserProfileEntity extends Equatable {
     this.cerradoNotes = const {},
     this.watchlistIds = const [],
     this.compareTickers = const [],
+    this.layout = const LayoutDocument(),
     this.isGuest = false,
   });
 
@@ -78,6 +80,9 @@ final class UserProfileEntity extends Equatable {
   final Map<String, int> cerradoNotes;
   final List<String> watchlistIds;
   final List<String> compareTickers;
+
+  /// A organização das telas.
+  final LayoutDocument layout;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isGuest;
@@ -97,6 +102,7 @@ final class UserProfileEntity extends Equatable {
     Map<String, int>? cerradoNotes,
     List<String>? watchlistIds,
     List<String>? compareTickers,
+    LayoutDocument? layout,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isGuest,
@@ -116,6 +122,7 @@ final class UserProfileEntity extends Equatable {
       cerradoNotes: cerradoNotes ?? this.cerradoNotes,
       watchlistIds: watchlistIds ?? this.watchlistIds,
       compareTickers: compareTickers ?? this.compareTickers,
+      layout: layout ?? this.layout,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isGuest: isGuest ?? this.isGuest,
@@ -138,6 +145,7 @@ final class UserProfileEntity extends Equatable {
     cerradoNotes,
     watchlistIds,
     compareTickers,
+    layout,
     createdAt,
     updatedAt,
     isGuest,

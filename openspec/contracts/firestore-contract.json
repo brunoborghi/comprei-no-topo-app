@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -123,6 +123,40 @@
                 "maxGapPp": { "dart": "double?", "required": false, "unit": "pontos percentuais", "minimum": 0, "maximum": 100 },
                 "darf": { "dart": "String?", "required": false, "enumValues": ["paid", "due", "below", "none"] },
                 "magic": { "dart": "List<String>", "required": false, "maxItems": 60, "notes": "Tickers com letras maiúsculas, números, ponto e hífen, até 20 caracteres." }
+              }
+            }
+          }
+        },
+        "layout": {
+          "dart": "Map<String, dynamic>",
+          "required": false,
+          "notes": "Organização das telas. Só em atualização do perfil, nunca na criação. Sem valores da carteira. As regras do banco nomeado ficam no repositório da API, na mudança organizar-telas.",
+          "properties": {
+            "v": { "dart": "int", "required": true, "minimum": 1, "maximum": 99, "notes": "Vai em toda gravação de layout. O app lê só a versão 1 e não altera as demais." },
+            "phone": {
+              "dart": "Map<String, Map<String, dynamic>>",
+              "required": false,
+              "maxItems": 64,
+              "notes": "Janelas com menos de 768 px. A chave é a superfície, ou superfície--visão, com a-z, 0-9, hífen e ponto, até 48 caracteres. Ausente, vale o padrão da tela.",
+              "properties": {
+                "o": { "dart": "List<String>", "required": true, "maxItems": 40, "notes": "Ordem dos ids." },
+                "h": { "dart": "List<String>", "required": false, "maxItems": 40, "notes": "Ids ocultos." },
+                "s": { "dart": "Map<String, String>", "required": false, "maxItems": 40, "notes": "Largura por id, só a que difere do padrão: third, half, two-thirds ou full." },
+                "a": { "dart": "List<String>", "required": false, "maxItems": 40, "notes": "Ids na coluna lateral." }
+              }
+            },
+            "large": {
+              "dart": "Map<String, Map<String, dynamic>>",
+              "required": false,
+              "maxItems": 64,
+              "notes": "Janelas a partir de 768 px, no mesmo formato de phone."
+            },
+            "nav": {
+              "dart": "Map<String, dynamic>",
+              "required": false,
+              "properties": {
+                "order": { "dart": "List<String>", "required": false, "maxItems": 16, "notes": "Ordem dos destinos dentro de cada grupo." },
+                "bar": { "dart": "List<String>", "required": false, "minItems": 4, "maxItems": 4, "notes": "Telas da barra inferior do celular." }
               }
             }
           }
