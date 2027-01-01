@@ -12,13 +12,14 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
@@ -36,12 +37,14 @@ import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_v
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/market_news_surfaces.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_asset_lead.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_fill_column.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_fold.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
@@ -50,6 +53,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -114,6 +118,7 @@ String resolveLiveMarketStartSymbol({
 }
 
 /// Mercado ao vivo:
+/// - Blocks in the order of the person (`marketSurface`). Each layout form has its own default
 /// - Opening sentence and path about the selected asset (`MarketAssetLead`, `MarketAssetPath`),
 ///   isolated from quote ticks. From 1200 px the path sits beside the search
 /// - 5 Global Indices strip (`IBOV`, `S&P 500`, `Dólar`, `IFIX`, `BTC`) via `CntLiveMarketHelpers.formatBenchmarkPrice`
@@ -449,5 +454,6 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   }
 
   @override
-  Widget build(BuildContext context) => _content(context);
+  Widget build(BuildContext context) =>
+      CntArrangeHost(surface: marketSurface, child: _content(context));
 }

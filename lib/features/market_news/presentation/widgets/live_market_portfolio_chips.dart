@@ -34,6 +34,25 @@ class LiveMarketPortfolioChips extends StatefulWidget {
   /// On wide screens the portfolio is a watchlist beside the chart.
   final Widget? chart;
 
+  static bool _listed(PortfolioAssetEntity asset) =>
+      !asset.isCustomCurveAsset &&
+      CntLiveMarketHelpers.isExchangeTradedAsset(
+        ticker: asset.ticker,
+        assetClass: asset.assetClass.label,
+      );
+
+  static bool _waiting(PortfolioView state) =>
+      state.snapshot.assets.isEmpty &&
+      (state.status == PortfolioLoadStatus.initial ||
+          state.status == PortfolioLoadStatus.loading);
+
+  /// Na montagem: há ativo de bolsa, ou a carteira ainda está em leitura.
+  static bool hasContent(BuildContext context) =>
+      context.select<PortfolioFeed, bool>(
+        (feed) =>
+            _waiting(feed.state) || feed.state.snapshot.assets.any(_listed),
+      );
+
   @override
   State<LiveMarketPortfolioChips> createState() =>
       _LiveMarketPortfolioChipsState();
@@ -68,22 +87,13 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
           prev.liveQuotes != next.liveQuotes,
       builder: (context, state) {
         final listed = state.snapshot.assets
-            .where((asset) {
-              return !asset.isCustomCurveAsset &&
-                  CntLiveMarketHelpers.isExchangeTradedAsset(
-                    ticker: asset.ticker,
-                    assetClass: asset.assetClass.label,
-                  );
-            })
+            .where(LiveMarketPortfolioChips._listed)
             .toList(growable: false);
 
         final chart = widget.chart;
         // Carteira ainda em leitura não é carteira vazia: a lista guarda o lugar,
         // e o gráfico não muda de largura quando ela chega.
-        final waiting =
-            state.snapshot.assets.isEmpty &&
-            (state.status == PortfolioLoadStatus.initial ||
-                state.status == PortfolioLoadStatus.loading);
+        final waiting = LiveMarketPortfolioChips._waiting(state);
         if (listed.isEmpty && !waiting) {
           return chart ?? const SizedBox.shrink();
         }

@@ -43,6 +43,40 @@ extension _Layout on _LiveMarketViewState {
   Widget _page(BuildContext context, LiveMarketState state) {
     final width = MediaQuery.sizeOf(context).width;
     final isMobile = _isMobile(context);
+    final arranging = context.arranging;
+    final layout = context.arranged(marketSurface);
+    final standard = marketSurface.resolve(
+      context.arrangeLens,
+      context.arrangeForm,
+      null,
+    );
+    // Sem o gráfico, vale o estado de falha, sem frase. Uma nova tentativa não a
+    // traz de volta: a página pularia a cada atualização.
+    final failed = state.refreshFailed && _visibleSeries(state) == null;
+    final ticker = failed ? null : state.displayTicker;
+    final beside = !isMobile && MarketAssetPath.fitsBesideSearch(context);
+    final paths = beside ? null : MarketAssetPath.listOf(context, ticker);
+    // Sem ativo de bolsa, a carteira é um bloco vazio: só guarda o lugar dela.
+    final showsWallet =
+        isMobile &&
+        (LiveMarketPortfolioChips.hasContent(context) ||
+            !arranging && !layout.hidden.contains(MarketBlock.watchlist));
+    final order = layout.visible({
+      MarketBlock.chart,
+      MarketBlock.search,
+      if (showsWallet) MarketBlock.watchlist,
+      MarketBlock.references,
+      if (paths != null) MarketBlock.paths,
+      MarketBlock.abroad,
+    });
+    final fills = chartEndsFold(order);
+    final canvas = _buildTradingViewCanvas(
+      context,
+      state,
+      covered: arranging,
+      fixed: !fills,
+    );
+
     final chart = isMobile
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,7 +84,7 @@ extension _Layout on _LiveMarketViewState {
               _buildChartHeaderRow(context, state, isMobile),
               ?_drawingHint(state),
               const SizedBox(height: CntSpace.x3),
-              _buildTradingViewCanvas(context, state),
+              canvas,
               const SizedBox(height: CntSpace.x2),
               _buildToolbarRow(context, state),
               const SizedBox(height: CntSpace.x3),
@@ -74,7 +108,7 @@ extension _Layout on _LiveMarketViewState {
                 const SizedBox(height: CntSpace.x3),
               ],
             ),
-            fill: _buildTradingViewCanvas(context, state),
+            fill: canvas,
           );
     final search = _buildSearch(context);
     final references = LiveMarketMacroStrip(
@@ -90,17 +124,7 @@ extension _Layout on _LiveMarketViewState {
       selected: state.symbol,
       onSelect: (symbol) {
         _selectSymbol(context, symbol);
-        // O bloco fica abaixo do gráfico: a escolha volta para ele.
-        if (!_marketScroll.hasClients) return;
-        if (MediaQuery.disableAnimationsOf(context)) {
-          _marketScroll.jumpTo(0);
-        } else {
-          _marketScroll.animateTo(
-            0,
-            duration: CntMotion.of(context).slow,
-            curve: CntMotion.enter,
-          );
-        }
+        _returnToChart(context, asToday: layout == standard);
       },
       paused: _isAutoRefreshPaused || _modalOverlayOpen,
     );
@@ -110,12 +134,35 @@ extension _Layout on _LiveMarketViewState {
       onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
     );
     final margin = CntPageScaffold.marginFor(width);
-    final gap = context.cntDensity.sectionGap;
-    // Sem o gráfico, vale o estado de falha, sem frase. Uma nova tentativa não a
-    // traz de volta: a página pularia a cada atualização.
-    final failed = state.refreshFailed && _visibleSeries(state) == null;
-    final ticker = failed ? null : state.displayTicker;
-    final beside = MarketAssetPath.fitsBesideSearch(context);
+
+    // Uma linha separa a busca das velas quando as duas são vizinhas.
+    bool divided(String id, String previous) {
+      final at = order.indexOf(id);
+      return !arranging && at > 0 && order[at - 1] == previous;
+    }
+
+    final blocks = {
+      MarketBlock.chart: MarketDivided(
+        divided: divided(MarketBlock.chart, MarketBlock.search),
+        child: MarketFoldEnd(
+          fills: !isMobile && fills,
+          child: isMobile ? chart : watchlist,
+        ),
+      ),
+      MarketBlock.search: MarketDivided(
+        divided: divided(MarketBlock.search, MarketBlock.chart),
+        child: isMobile
+            ? search
+            : _searchRow(
+                search,
+                beside ? MarketAssetPath.inline(ticker) : null,
+              ),
+      ),
+      if (showsWallet) MarketBlock.watchlist: watchlist,
+      MarketBlock.references: references,
+      MarketBlock.paths: ?paths,
+      MarketBlock.abroad: abroad,
+    };
     return LayoutBuilder(
       builder: (context, box) => CustomScrollView(
         controller: _marketScroll,
@@ -136,56 +183,51 @@ extension _Layout on _LiveMarketViewState {
             // Uma caixa só: uma lista sob demanda descartaria as velas que
             // saem da tela e perderia a ampliação.
             sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (isMobile) ...[
-                    MarketAssetLead(ticker),
-                    chart,
-                    const CntDivider(gap: CntSpace.x6),
-                    search,
-                    SizedBox(height: gap),
-                    watchlist,
-                    SizedBox(height: gap),
-                    references,
-                    SizedBox(height: gap),
-                    MarketAssetPath(ticker),
-                  ] else
-                    ConstrainedBox(
-                      // As velas ficam com a altura que sobra da janela.
-                      constraints: BoxConstraints(
-                        minHeight: math.max(
-                          0,
-                          box.maxHeight - CntSpace.x4 - margin,
-                        ),
-                      ),
-                      child: MarketFillColumn(
-                        above: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            MarketAssetLead(ticker),
-                            references,
-                            SizedBox(height: gap),
-                            if (!beside) MarketAssetPath(ticker),
-                            _searchRow(
-                              search,
-                              beside ? MarketAssetPath.inline(ticker) : null,
-                            ),
-                            const CntDivider(gap: CntSpace.x6),
-                          ],
-                        ),
-                        fill: watchlist,
-                      ),
-                    ),
-                  if (!isMobile) SizedBox(height: gap),
-                  abroad,
-                ],
+              child: MarketFold(
+                height: arranging
+                    ? null
+                    : math.max(0, box.maxHeight - CntSpace.x4 - margin),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CntArrangeInert(child: MarketAssetLead(ticker)),
+                    CntArrangeBlocks(surface: marketSurface, blocks: blocks),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// A referência escolhida abre nas velas, que podem estar fora da vista. Na
+  /// ordem padrão elas ficam no alto da página.
+  void _returnToChart(BuildContext context, {required bool asToday}) {
+    final chart = _canvas.currentContext?.findRenderObject();
+    if (!_marketScroll.hasClients || chart == null) return;
+    final scroll = _marketScroll.position;
+    final to = asToday
+        ? 0.0
+        : math.max(
+            0.0,
+            math.min(
+              RenderAbstractViewport.of(chart)
+                  .getOffsetToReveal(chart, .5)
+                  .offset,
+              scroll.maxScrollExtent,
+            ),
+          );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      scroll.jumpTo(to);
+    } else {
+      scroll.animateTo(
+        to,
+        duration: CntMotion.of(context).slow,
+        curve: CntMotion.enter,
+      );
+    }
   }
 
   /// A busca, o caminho do ativo e a atualização, na mesma linha se couberem.
