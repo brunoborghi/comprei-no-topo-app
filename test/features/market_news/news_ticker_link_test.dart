@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -10,6 +11,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -72,6 +74,23 @@ void main() {
       ..registerFactory<MarketSeriesBloc>(() => series)
       ..registerLazySingleton<AiAnalystBloc>(() => analyst);
 
+    final router = GoRouter(
+      routes: [
+        // A moldura fica entre um endereço e outro, e a camada com ela.
+        ShellRoute(
+          builder: (_, _, child) => child,
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const Text('Início')),
+            GoRoute(
+              path: '/mercado',
+              builder: (_, state) => Text('${state.uri}'),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
     Future<void> open(String? ticker) async {
       await tester.pumpWidget(
         AppPortfolioScope.value(
@@ -103,5 +122,29 @@ void main() {
       expect(of(hidden), findsNothing);
       expect(find.widgetWithText(TextField, shown), findsOneWidget);
     }
+
+    // A busca global abre a página por cima da moldura: o link fecha tudo.
+    await tester.pumpWidget(
+      AppPortfolioScope.value(
+        value: portfolio,
+        child: MaterialApp.router(
+          theme: CntTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    router.routerDelegate.navigatorKey.currentState!
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                const Scaffold(body: AppMarketActions(child: NewsFocusPage())),
+          ),
+        )
+        .ignore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CntBadge, 'CNTA3').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(NewsFocusPage), findsNothing);
+    expect(find.text('/mercado?symbol=CNTA3').hitTestable(), findsOneWidget);
   });
 }

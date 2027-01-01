@@ -139,17 +139,17 @@ final lensBStories = <CatalogStory>[
         ),
       ),
       (
-        'Fundo com a vacância do gestor e o DY de outra leitura',
+        'Fundo com as duas vacâncias e o DY de outra leitura',
         _card(
           const CntValuationStrip.fund(
             priceBook: .96,
-            vacancyPct: 1.4,
-            vacancyTerm: CntTerm.vacanciaFinanceira,
+            vacancyPct: 5.4,
+            financialVacancyPct: 1.4,
             ffoYieldPct: null,
             dividendYieldPct: 8.7,
             without: {CntTerm.rendimentoFfo},
             captions: {
-              CntTerm.vacanciaFinanceira: 'Relatório do gestor',
+              CntTerm.vacanciaFinanceira: 'Relatório do gestor · nov/2026',
               CntTerm.rendimento12m: 'Referência: nov/2026',
             },
             freshness: _collected,

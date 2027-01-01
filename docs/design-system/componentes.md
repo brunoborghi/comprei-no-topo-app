@@ -500,7 +500,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 |---|---|
 | Anatomia | `CntStatStrip` com `CntMetric.withProvenance`: P/L, P/VP, EV/EBITDA, rendimento em 12 meses e valor de mercado, nesta ordem. Cada rótulo com `CntTermHelp` e o ponto de `CntProvenance` |
 | Formato | Múltiplo com uma casa e "x" ("8,4x"), P/VP com duas ("0,96x"), rendimento em percentual, valor de mercado com magnitude por extenso |
-| Fundo imobiliário | P/VP, vacância, rendimento do FFO e rendimento em 12 meses |
+| Fundo imobiliário | P/VP, vacância física, vacância financeira (só quando o gestor a informa), rendimento do FFO e rendimento em 12 meses |
 | Sem dado | "—" e o motivo no popover. P/L de empresa com prejuízo é "—" com "Prejuízo nos últimos 12 meses", nunca um número negativo sem explicação |
 | Carregando | Rótulos já visíveis, esqueleto no valor |
 | Cor | Nenhuma. O produto não diz se um múltiplo é bom ou ruim |

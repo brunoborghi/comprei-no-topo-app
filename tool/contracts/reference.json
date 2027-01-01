@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "7d07a16a2d9d72140ebf4306feadd68a868072890aa37e026612e9f4b45ffcf1",
+    "fieldsDigest": "3d0049dd6e13084faf3932a18b6e1b967422aa13cf9f7603dfa0bd13085edc76",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -134,7 +134,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "4708abb27bb092ac83db22b9fda0d82c897f221029abb8431c81461250d80eb6",
+    "runtimeDigest": "25f3634d0b6f0d48aecd814f26afc7e571d46d265f94a523a0fdd31abbece0fd",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -477,10 +477,12 @@
     "OfficialTickerDetails": "102c6efcc1beb41d297f28e8affa8b9c372a12a0f6e41cc5c37af1e6069ba7a7",
     "OfficialIndicators": "aa855b0089b982b4fe5f83a769a047042ca8d7325f9b62591c2b68e2810f2380",
     "Indicator": "d99c64cb1000388612217aec40317b4c5cea4442ca6410416a5b961578c5c173",
-    "ConsolidatedTickerDetails": "b8523f8412431f9b6ba3ddb4b516de652dbdc1598b02a3570b1ea7296cf9439e",
+    "ConsolidatedTickerDetails": "c7f9148c6706fb5ff1502d0959fc45cd1cfe5b63efaa3fca9e82a9d125830bd8",
+    "FinancialVacancy": "ce6df1d60cc3de252f0081bc9f1bd14d1fb9c0942d9edace7116569178f08d4f",
+    "IndicatorOrigin": "9c222de031deb127377cf8627d25d06114788705fcb0c5524af46b57e90cf567",
     "IndicatorCheck": "de4a86ebde8f64b03dd287a818e745b9fb2c2b778b2afd462b49faf8e3b8edc5",
     "FundamentalsSource": "b463f427e708b3feb729fc3c1fb579704167fdb95b6bb96bbae3c07376040bb5",
-    "FundamentusRow": "a66717359354be089977083ef441fae517222586412f6e53f270671b0fbe138d",
+    "FundamentusRow": "84b50aab8a5d5ec98b6aa175d07ea2357509bebf191eb2036fa8d1aee7e3e0f1",
     "CashObservation": "cb6cac9e92f685725783db24ba4d2009830fe7bc4a86d8e7d5f2d988ac9ab02b",
     "FundamentalsSyncResponse": "86f6ed19e44983249a1b8a4e6c41ac4a781e281a252f4cf3cb66ab8800076b28",
     "RiskMetric": "570f7eb64c1928ec7727e5d24b851817e07f891b989c1850b47721e561eb7a30",
@@ -516,7 +518,7 @@
     "MarketTrace": "fcf0c7f5e29fd3290c4171643fed4294e9c6e2d8446cd16a8ca299dd2826009c",
     "MarketSearchItem": "d8ca83038118929d37269f47a9ae790475d8be03acca9536dc279b1e7621bad4",
     "CorporateEvent": "a513f0ea9d239cc1c058fa8479d3f2a7dcafa20a1f94e96e1ddc5939080a7eaa",
-    "DynamicAssetProfile": "ae1dfbb0fb6b6127bc0a3fb1a7db14fa1159ebd22a4cc14139144b915b55acff",
+    "DynamicAssetProfile": "50e4cd3ad05144cf11495bb7aa47d3d061395d522ccd33b040a55cf83fcbce3a",
     "FeedCoverage": "655bf46543a24885acad1b4690a8d0e306972cd923bc68f12b018db306509888",
     "NewsItem": "933a0f6a37ab69d4f88630771ed17f4ad058042ad952c685efd4f25a419e109a",
     "AiAssetAnalysisBody": "1ad45664f798589d875fced40f9a5270813b945c9fa318a267a312eaf6ef562f",

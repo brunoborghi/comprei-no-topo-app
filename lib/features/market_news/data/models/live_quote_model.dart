@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/network/json_values.dart';
 
 /// DTO aligned 1:1 with `LiveQuoteEntry` in `openspec/contracts/openapi.yaml`.
 final class LiveQuoteModel {
@@ -354,6 +355,7 @@ final class DynamicAssetProfileModel {
         fiftyTwoWeekHigh: toDouble(json['fiftyTwoWeekHigh']),
         fiftyTwoWeekLow: toDouble(json['fiftyTwoWeekLow']),
         dy12m: toDouble(json['dy12m']),
+        yieldOrigin: yieldOriginFromJson(json['dividendYieldOrigin']),
         annualDps5y: rawAnnualDps
             .whereType<num>()
             .map((e) => e.toDouble())
@@ -384,4 +386,17 @@ final class DynamicAssetProfileModel {
       ),
     );
   }
+}
+
+/// `IndicatorOrigin` do `openapi.yaml`, nos indicadores e no perfil.
+YieldOrigin? yieldOriginFromJson(Object? raw) {
+  final json = jsonMap(raw);
+  final source = jsonText(json['source']);
+  return source == null
+      ? null
+      : YieldOrigin(
+          source: source,
+          referenceDate: jsonDate(json['referenceDate']),
+          collectedAt: jsonDate(json['collectedAt']),
+        );
 }
