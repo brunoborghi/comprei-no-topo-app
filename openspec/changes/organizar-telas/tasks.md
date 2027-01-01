@@ -12,15 +12,16 @@ Aceite comum: o bloco "Validação" de `design.md`. Em cada item, os testes vêm
 - [x] 0.4 Testes e código de D4 e D5: `pack` (seis regras, seis larguras, quatro escalas de texto) e a coluna lateral.
 - [x] 0.5 Testes e código de D6 e D7: `LayoutStore`, adaptador local e de perfil, escrita por caminho de campo com `layout.v`, os sete pontos de `api.md`, `LayoutCubit`, cópia por titular, sobreposição na entrada, falha de escrita. Registro na DI e provimento em `lib/app/app.dart`.
 - [x] 0.6 `CntArrange` em `lib/core/theme` e republicação do contrato visual (`flutter test tool/design/publish_tokens.dart`).
-- [ ] 0.7 Testes e código de D8 a D10: `ArrangeCubit` (rascunho, desfazer, restaurar, cancelar, concluir), `CntArrangeBoard`, barra do modo, confirmação ao sair com rascunho, arraste, marcador, rolagem nas bordas, alça de largura, háptica.
-- [ ] 0.8 Testes e código de D11: menu do bloco, teclado, `Semantics` e anúncios.
-- [ ] 0.9 Testes e código de D12: lista e linha de ocultos, bloco oculto alcançado por caminho, todos ocultos.
-- [ ] 0.10 Testes e código de D13 e D14: `order` nas abas e na faixa de KPIs, com o modo.
-- [ ] 0.11 `CntPageScaffold` com `arrange`, `blocks` e `tail`, mantendo `body`/`aside`/`after`.
-- [ ] 0.12 Encaixes: `lib/app/arrange.dart`, os `<feature>_surfaces.dart` vazios e as histórias `arrange_<feature>.dart` vazias.
-- [ ] 0.13 D0.5: Visão geral sobre o andaime novo, com `visao-geral` e `visao-geral.kpis`. Testes de ordem e de pares existentes passam sem mudar expectativa; imagens de referência iguais.
-- [ ] 0.14 D0.6: comando "Organizar esta tela" e resultado "Mostrar bloco".
+- [x] 0.7 Testes e código de D8 a D10: `ArrangeCubit` (rascunho, desfazer, restaurar, cancelar, concluir), `CntArrangeBoard`, barra do modo, confirmação ao sair com rascunho, arraste, marcador, rolagem nas bordas, alça de largura, háptica.
+- [x] 0.8 Testes e código de D11: menu do bloco, teclado, `Semantics` e anúncios.
+- [x] 0.9 Testes e código de D12: lista e linha de ocultos, bloco oculto alcançado por caminho, todos ocultos.
+- [x] 0.10 Testes e código de D13 e D14: `order` nas abas e na faixa de KPIs, com o modo.
+- [x] 0.11 `CntPageScaffold` com `arrange`, `blocks` e `tail`, mantendo `body`/`aside`/`after`.
+- [x] 0.12 Encaixes: `lib/app/arrange.dart`, os `<feature>_surfaces.dart` vazios e as histórias `arrange_<feature>.dart` vazias.
+- [x] 0.13 D0.5: Visão geral sobre o andaime novo, com `visao-geral` e `visao-geral.kpis`. Testes de ordem e de pares existentes passam sem mudar expectativa; imagens de referência iguais.
+- [x] 0.14 D0.6: comando "Organizar esta tela" e resultado "Mostrar bloco".
 - [ ] 0.15 Widgetbook de D0.4, nos dois temas. Aceite comum, com TalkBack e VoiceOver.
+  Falta só TalkBack e VoiceOver, em aparelho. O resto está feito (`validacao.md`).
 
 ## 1. Onda 1 · Sete PRs em paralelo (depois da Onda 0)
 

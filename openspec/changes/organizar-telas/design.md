@@ -341,6 +341,24 @@ Aceite específico: `overview_lens_test.dart` e `cume_visao_geral_test.dart` pas
 
 Comando "Organizar esta tela" e resultado "Mostrar bloco" para ocultos, lendo `lib/app/arrange.dart`.
 
+### D0.7 O que a Onda 0 acrescentou ao desenho
+
+Peças que as trilhas usam e que as seções acima não previam:
+
+- **`specsBy`** em `CntArrangeSurface`: blocos, larguras e `minWidth` por visão e forma. Na Visão geral, a largura padrão de um gráfico e a menor largura das faixas mudam com a visão.
+- **`beside`**: quantos blocos do começo ficam ao lado da coluna lateral (D5). Na Visão geral, dois.
+- **`parts`**: as superfícies de abas e de indicadores da mesma tela. "Desfazer", "Restaurar padrão" e "Concluir" valem para todas.
+- **`CntArrangeLive` e `CntArrangeInert`**: o topo fica inerte no modo. A parte com abas ou indicadores organizáveis entra em `CntArrangeLive`, e quem a escreve desliga o resto com `CntArrangeInert`.
+- **`CntTabOrder` e `firstArrangedTab`**: ordem das abas, e a aba que abre sem `?tab=`.
+- **`ArrangeHub`**: liga o cabeçalho, a busca e a tela em exibição.
+- Com uma coluna só, "Mover para cima", "para baixo" e "para o início" ignoram a região: ali os blocos da lateral seguem a mesma ordem dos outros.
+- Onde o sistema não aceita anúncio (Android 16), o bloco movido vira região viva.
+
+### Perguntas abertas da Onda 0
+
+1. **Voltar do navegador com rascunho.** O voltar do Android, `Esc`, a barra lateral, a barra inferior e a busca perguntam antes de sair. O voltar do navegador e os links dentro da página trocam de tela sem perguntar: o rascunho não se perde, e a tela volta no modo. Perguntar ali exige uma saída no roteador, fora dos arquivos desta onda. Mantém assim ou entra na Onda 2?
+2. **Título no celular.** Com o botão "Organizar", "Visão geral" ocupa duas linhas entre 360 e 390 px, nos mesmos 56 px de altura. O cenário "Título no celular" pede uma linha só para "Panorama". Aceita duas linhas, ou o botão vai para outro lugar no celular?
+
 ## Onda 1 · Sete trilhas em paralelo (depois da Onda 0)
 
 Roteiro comum de cada trilha:
