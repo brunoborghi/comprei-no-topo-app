@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,19 +6,30 @@ import 'package:material_ui/material_ui.dart';
 
 import 'cume_widths.dart';
 
+final _surface = CntArrangeSurface(
+  id: 'exemplo',
+  title: 'Exemplo',
+  specs: const [
+    BlockSpec(id: 'reading', title: 'Leitura'),
+    BlockSpec(id: 'side', title: 'Ao lado', region: BlockRegion.side),
+  ],
+  defaults: (_, _) => const ['reading', 'side'],
+);
+
 void main() {
   final prose = 'Uma frase comprida que explica a tela a quem lê. ' * 6;
 
   testCume(
     'Página de exemplo',
     build: (_) => CntPageScaffold(
-      body: [
-        CntSectionCard(
+      arrange: _surface,
+      blocks: {
+        'reading': CntSectionCard(
           title: 'Leitura',
           child: CntReadingWidth(child: Text(prose)),
         ),
-      ],
-      aside: const [CntSectionCard(title: 'Ao lado', child: Text('Texto'))],
+        'side': const CntSectionCard(title: 'Ao lado', child: Text('Texto')),
+      },
     ),
   );
 
