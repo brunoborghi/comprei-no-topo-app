@@ -3,6 +3,10 @@ import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/navigation/leave_to.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/settings_context.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -12,6 +16,8 @@ import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_host.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_arrange_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -36,6 +42,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/co
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/explore_fire_tax_surfaces.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/asset_comparison.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/opening_line.dart';
@@ -58,7 +65,19 @@ part 'explore_page_alerts.dart';
 part 'explore_page_headers.dart';
 part 'explore_page_selection.dart';
 
-enum _ExploreSubTab { buscador, fiis, comparador, alertas }
+enum _ExploreSubTab {
+  buscador,
+  fiis,
+  comparador,
+  alertas;
+
+  CntArrangeSurface get surface => exploreSurfaces[name]!;
+}
+
+final CntTabOrder<_ExploreSubTab> _tabOrder = (
+  surface: exploreTabOrder,
+  idOf: (tab) => tab.name,
+);
 
 /// Explorar ativos: busca e filtros, fundos imobiliários, comparador e alertas
 /// de preço, com as abas presas ao topo.
@@ -106,6 +125,7 @@ class ExplorePage extends StatelessWidget {
           ),
         ),
         child: _ExploreView(
+          first: firstArrangedTab(context, _tabOrder, _ExploreSubTab.values),
           initialTab: initialTab,
           initialTicker: initialTicker,
           alertsNotice: alertsNotice,
@@ -116,8 +136,15 @@ class ExplorePage extends StatelessWidget {
 }
 
 class _ExploreView extends StatefulWidget {
-  const _ExploreView({this.initialTab, this.initialTicker, this.alertsNotice});
+  const _ExploreView({
+    required this.first,
+    this.initialTab,
+    this.initialTicker,
+    this.alertsNotice,
+  });
 
+  /// A primeira aba da pessoa, para a tela aberta sem aba na URL.
+  final _ExploreSubTab first;
   final String? initialTab;
   final String? initialTicker;
   final Widget? alertsNotice;
@@ -137,7 +164,7 @@ class _ExploreViewState extends State<_ExploreView> {
   final TextEditingController _alertTickerCtrl = TextEditingController();
   double? _alertPrice;
 
-  _ExploreSubTab _tab = _ExploreSubTab.buscador;
+  late _ExploreSubTab _tab;
   AlertRuleType _alertRuleType = AlertRuleType.belowPrice;
 
   final _alertTickerFocus = FocusNode();
@@ -230,6 +257,21 @@ class _ExploreViewState extends State<_ExploreView> {
       _offsets.remove(_ExploreSubTab.alertas);
     });
     _switchTab(_ExploreSubTab.alertas);
+    _revealForm();
+  }
+
+  /// O alerta já vem preenchido. Com o formulário oculto, ele aparece nesta
+  /// visita.
+  void _revealForm() {
+    final surface = _ExploreSubTab.alertas.surface;
+    final form = CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width);
+    final stored = context.read<LayoutCubit?>()?.state.read(
+      surface.keyFor(CntLens.business),
+      form,
+    );
+    if (stored?.hidden.contains(ExploreBlock.create) ?? false) {
+      context.read<ArrangeHub?>()?.want(surface.id, ExploreBlock.create);
+    }
   }
 
   void _detail(Security s) {
@@ -304,6 +346,10 @@ class _ExploreViewState extends State<_ExploreView> {
   @override
   void initState() {
     super.initState();
+    // Um código sem aba é uma busca.
+    _tab = widget.initialTicker?.trim().isNotEmpty ?? false
+        ? _ExploreSubTab.buscador
+        : widget.first;
     _applyQueryParams(widget.initialTab, widget.initialTicker, initial: true);
   }
 
@@ -351,7 +397,11 @@ class _ExploreViewState extends State<_ExploreView> {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _load(_tab);
+      if (!mounted) return;
+      _load(_tab);
+      if (_tab == _ExploreSubTab.alertas && (ticker?.isNotEmpty ?? false)) {
+        _revealForm();
+      }
     });
 
     if (ticker != null &&
@@ -409,30 +459,37 @@ class _ExploreViewState extends State<_ExploreView> {
           final tickers = comparison.compareTickers;
           final listing =
               _tab == _ExploreSubTab.buscador || _tab == _ExploreSubTab.fiis;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: CntPageScaffold(
-                  controller: _scroll,
-                  notice: CntOfflineNotice(onRetry: _retry),
-                  tabs: _ExploreTabs(
-                    selected: _tab,
-                    onChanged: _switchTab,
-                    comparedCount: tickers.length,
+          // Em volta do andaime, e não dentro: as duas listas continuam
+          // montadas quando a aba à vista tem blocos.
+          return CntArrangeHost(
+            surface: _tab.surface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: CntPageScaffold(
+                    controller: _scroll,
+                    notice: CntOfflineNotice(onRetry: _retry),
+                    tabs: _ExploreTabs(
+                      selected: _tab,
+                      onChanged: _switchTab,
+                      comparedCount: tickers.length,
+                    ),
+                    body: [_section(context, state, comparison)],
                   ),
-                  body: [_section(context, state, comparison)],
                 ),
-              ),
-              if (listing && tickers.isNotEmpty)
-                _ComparisonTray(
-                  comparison: comparison,
-                  onClear: () => context.read<ExploreComparisonBloc>().add(
-                    ComparisonSelectionChanged(const []),
+                if (listing && tickers.isNotEmpty)
+                  CntArrangeInert(
+                    child: _ComparisonTray(
+                      comparison: comparison,
+                      onClear: () => context.read<ExploreComparisonBloc>().add(
+                        ComparisonSelectionChanged(const []),
+                      ),
+                      onOpen: () => _switchTab(_ExploreSubTab.comparador),
+                    ),
                   ),
-                  onOpen: () => _switchTab(_ExploreSubTab.comparador),
-                ),
-            ],
+              ],
+            ),
           );
         },
       );
@@ -454,15 +511,20 @@ class _ExploreViewState extends State<_ExploreView> {
       children: [
         if (_tab == _ExploreSubTab.buscador ||
             state.search.status != ExploreStatus.idle)
-          kept(_ExploreSubTab.buscador, _buildList(state.search, tickers)),
+          kept(
+            _ExploreSubTab.buscador,
+            CntArrangeInert(child: _buildList(state.search, tickers)),
+          ),
         if (_tab == _ExploreSubTab.fiis ||
             state.funds.status != ExploreStatus.idle)
           kept(
             _ExploreSubTab.fiis,
-            CntSectionCard(
-              embedded: true,
-              title: 'Fundos imobiliários (FIIs)',
-              child: _buildList(state.funds, tickers, funds: true),
+            CntArrangeInert(
+              child: CntSectionCard(
+                embedded: true,
+                title: 'Fundos imobiliários (FIIs)',
+                child: _buildList(state.funds, tickers, funds: true),
+              ),
             ),
           ),
         if (_tab == _ExploreSubTab.comparador)

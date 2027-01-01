@@ -231,15 +231,16 @@ extension _Alerts on _ExploreViewState {
     final error = alerts.errorMessage;
     final loadError = _saveFailed || _rowFailure != null ? null : error;
     final securities = ExploreListings.unique(catalog.allCatalogItems);
-    final sections = Column(
+    final form = CntSectionCard(
+      title: 'Criar alerta de preço',
+      subtitle: 'O alerta avisa e não executa operações.',
+      child: _alertForm(catalog, alerts),
+    );
+    // O que fala da lista anda com ela.
+    final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
-        CntSectionCard(
-          title: 'Criar alerta de preço',
-          subtitle: 'O alerta avisa e não executa operações.',
-          child: _alertForm(catalog, alerts),
-        ),
         if (alerts.alerts.isNotEmpty) ?widget.alertsNotice,
         if (loadError != null)
           CntLoadFailure(
@@ -314,11 +315,19 @@ extension _Alerts on _ExploreViewState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OpeningLine(
-          alertsLead(total: alerts.alerts.length, triggered: alerts.firedCount),
-          loading: waiting,
+        CntArrangeInert(
+          child: OpeningLine(
+            alertsLead(
+              total: alerts.alerts.length,
+              triggered: alerts.firedCount,
+            ),
+            loading: waiting,
+          ),
         ),
-        sections,
+        CntArrangeBlocks(
+          surface: _ExploreSubTab.alertas.surface,
+          blocks: {ExploreBlock.create: form, ExploreBlock.alerts: list},
+        ),
       ],
     );
   }
