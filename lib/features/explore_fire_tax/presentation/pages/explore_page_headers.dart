@@ -22,6 +22,7 @@ class _ExploreTabs extends StatelessWidget {
       expand: false,
       selected: selected,
       onChanged: onChanged,
+      order: _tabOrder,
       items: [
         (
           id: _ExploreSubTab.buscador,

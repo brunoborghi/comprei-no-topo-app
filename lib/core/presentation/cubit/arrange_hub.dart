@@ -6,6 +6,9 @@ import 'package:injectable/injectable.dart';
 /// A tela à vista que sabe se organizar.
 abstract interface class ArrangeHost {
   CntArrangeSurface get surface;
+
+  /// Aberto ao lado ou por cima de outra tela, com entrada própria para o modo.
+  bool get panel;
   bool get arranging;
   void start();
 
@@ -19,14 +22,20 @@ abstract interface class ArrangeHost {
 }
 
 final class ArrangeHubState extends Equatable {
-  const ArrangeHubState({this.host, this.active = false});
+  const ArrangeHubState({this.host, this.panel, this.active = false});
 
+  /// A tela que o cabeçalho e a busca organizam, também com um painel aberto.
   /// Nula numa tela que não se organiza.
   final ArrangeHost? host;
+
+  /// O painel aberto, que se organiza pela entrada dele.
+  final ArrangeHost? panel;
+
+  /// Um dos dois está no modo. É um por vez.
   final bool active;
 
   @override
-  List<Object?> get props => [host, active];
+  List<Object?> get props => [host, panel, active];
 }
 
 /// Liga o cabeçalho, a navegação e a busca à tela à vista, sem que uma conheça
@@ -35,7 +44,7 @@ final class ArrangeHubState extends Equatable {
 class ArrangeHub extends Cubit<ArrangeHubState> {
   ArrangeHub() : super(const ArrangeHubState());
 
-  /// As telas à vista. Um painel aberto fica por cima da que está atrás.
+  /// As telas à vista e os painéis abertos sobre elas, na ordem em que vieram.
   final _hosts = <ArrangeHost>[];
   ({String surface, String block})? _wanted;
 
@@ -55,17 +64,27 @@ class ArrangeHub extends Cubit<ArrangeHubState> {
   /// O modo da tela abriu ou fechou.
   void refresh() {
     if (isClosed) return;
-    final host = _hosts.lastOrNull;
-    emit(ArrangeHubState(host: host, active: host?.arranging ?? false));
+    emit(
+      ArrangeHubState(
+        host: _hosts.where((host) => !host.panel).lastOrNull,
+        panel: _hosts.where((host) => host.panel).lastOrNull,
+        active: _hosts.any((host) => host.arranging),
+      ),
+    );
   }
 
-  /// Antes de ir para outra tela. Falso: fique.
-  Future<bool> leave() async => await state.host?.leave() ?? true;
+  /// Antes de ir para outra tela, ou de outra entrar no modo. Falso: fique.
+  Future<bool> leave() async {
+    for (final host in [..._hosts]) {
+      if (host.arranging && !await host.leave()) return false;
+    }
+    return true;
+  }
 
   /// Mostra [block] na tela de [surface], agora ou quando ela abrir.
   void want(String surface, String block) {
-    final host = state.host;
-    if (host != null && host.surface.id == surface) {
+    final host = _hosts.where((host) => host.surface.id == surface).lastOrNull;
+    if (host != null) {
       host.reveal(block);
     } else {
       _wanted = (surface: surface, block: block);

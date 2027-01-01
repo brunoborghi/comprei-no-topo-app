@@ -24,6 +24,9 @@ abstract final class LetterCopy {
   static String week(Letter letter) =>
       'Semana de ${CntFormat.dateBr(letter.weekStart)}';
 
-  static String items(Letter letter) =>
-      CntFormat.plural(letter.items.length, 'achado', 'achados');
+  static const journeyOnly = 'Marcos da Travessia';
+
+  static String items(Letter letter) => letter.items.isEmpty
+      ? journeyOnly
+      : CntFormat.plural(letter.items.length, 'achado', 'achados');
 }

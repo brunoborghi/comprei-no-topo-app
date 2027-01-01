@@ -58,8 +58,9 @@ class EarningsNoteBlock extends StatelessWidget {
           onRetry: onAsk,
         ),
         // Calculada no app: fica fora da faixa da IA.
-        if (note != null && weightPct != null)
-          Text(EarningsCopy.weight(weightPct), style: context.cntText.body),
+        if (note != null)
+          if (EarningsCopy.weight(weightPct) case final weight?)
+            Text(weight, style: context.cntText.body),
       ]),
     );
   }

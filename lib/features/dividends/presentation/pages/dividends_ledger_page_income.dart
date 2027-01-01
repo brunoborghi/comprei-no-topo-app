@@ -40,23 +40,26 @@ class _DividendMetrics extends StatelessWidget {
         'Mesmo período de $compareYear, até ${CntFormat.dateBr(through).substring(0, 5)}',
       null => 'Comparação com $compareYear',
     };
-    final hero = CntMetric.hero(
-      loadingArea: SkeletonArea.ledger,
-      label: 'Recebido em $year',
-      value: summary == null ? null : CntAmount(summary.receivedYearBrl),
-      change: growth == null
-          ? null
-          : CntDelta(
-              growth,
-              variant: CntDeltaVariant.pill,
-              period: 'vs. $compareYear',
-            ),
-      caption: Text(comparison),
+    final hero = CntArrangeInert(
+      child: CntMetric.hero(
+        loadingArea: SkeletonArea.ledger,
+        label: 'Recebido em $year',
+        value: summary == null ? null : CntAmount(summary.receivedYearBrl),
+        change: growth == null
+            ? null
+            : CntDelta(
+                growth,
+                variant: CntDeltaVariant.pill,
+                period: 'vs. $compareYear',
+              ),
+        caption: Text(comparison),
+      ),
     );
-    final strip = CntStatStrip(
+    final strip = CntArrangedStrip(
+      surface: incomeKpis,
       maxItemWidth: CntStatStrip.itemMax,
-      children: [
-        CntMetric(
+      items: {
+        'receivable': CntMetric(
           loadingArea: SkeletonArea.ledger,
           label: 'A receber em $year',
           value: summary == null ? null : CntAmount(summary.announcedYearBrl),
@@ -73,7 +76,7 @@ class _DividendMetrics extends StatelessWidget {
                   ].join(' · '),
                 ),
         ),
-        CntMetric(
+        'average': CntMetric(
           loadingArea: SkeletonArea.ledger,
           label: 'Média mensal',
           value: summary == null ? null : CntAmount(summary.averagePerMonthBrl),
@@ -86,7 +89,7 @@ class _DividendMetrics extends StatelessWidget {
             overflow: TextOverflow.visible,
           ),
         ),
-        CntMetric(
+        'yield-on-cost': CntMetric(
           loadingArea: SkeletonArea.ledger,
           term: CntTerm.rendimentoSobreCusto,
           value: summary == null
@@ -98,7 +101,7 @@ class _DividendMetrics extends StatelessWidget {
                   'DY ${CntFormat.percent(summary.averageDyPct, decimals: 2)} · 12 meses',
                 ),
         ),
-      ],
+      },
     );
     final least = MediaQuery.textScalerOf(context).scale(_inlineWidth);
     return LayoutBuilder(

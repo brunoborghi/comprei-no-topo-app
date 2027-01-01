@@ -15,7 +15,7 @@ typedef WhatIfMonth = ({
   double scenarioBrl,
 });
 
-/// Os mesmos aportes em outro rendimento.
+/// Os mesmos aportes e retiradas em outro rendimento.
 final class WhatIf extends Equatable {
   const WhatIf({
     required this.id,
@@ -32,7 +32,7 @@ final class WhatIf extends Equatable {
   /// Quanto a carteira está acima do cenário, em porcento dele. Negativo abaixo.
   final double differencePct;
 
-  /// Falta o índice de um mês, e a comparação começa depois dele.
+  /// Um mês no meio ficou sem comparação, e ela começa depois dele.
   final bool partial;
 
   @override

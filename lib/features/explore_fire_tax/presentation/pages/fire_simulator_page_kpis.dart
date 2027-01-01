@@ -16,43 +16,63 @@ class FireKpiStrip extends StatelessWidget {
   /// Nulo enquanto a carteira carrega.
   final FireKpis? data;
 
+  static const _itemMin = 200.0;
+
   @override
   Widget build(BuildContext context) {
     final data = this.data;
-    return CntStatStrip(
-      minItemWidth: 200,
-      maxItemWidth: CntStatStrip.itemMax,
-      children: [
-        CntMetric(
-          label: CntTerm.valorNecessario.label,
-          term: CntTerm.valorNecessario,
-          value: data == null ? null : CntAmount(data.fireNumberBrl),
-          caption: data == null
-              ? null
-              : Text(
-                  '${CntFormat.percent(data.progressPct, decimals: 1)} alcançado',
-                  maxLines: 2,
-                ),
-        ),
-        CntMetric(
-          label: 'Prazo otimista',
-          term: CntTerm.cenarios,
-          value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
-          caption: switch (data?.optimisticMonth) {
-            null => const Text('Retorno +2 p.p. ao ano'),
-            final month => CntMaskedValue(
-              'Em $month',
-              placeholder: 'Data oculta',
+    final phone = context.arrangeForm == CntLayoutForm.phone;
+    final items = {
+      FireKpi.target: CntMetric(
+        label: CntTerm.valorNecessario.label,
+        term: CntTerm.valorNecessario,
+        value: data == null ? null : CntAmount(data.fireNumberBrl),
+        caption: data == null
+            ? null
+            : Text(
+                '${CntFormat.percent(data.progressPct, decimals: 1)} alcançado',
+                maxLines: 2,
+              ),
+      ),
+      FireKpi.optimistic: CntMetric(
+        label: 'Prazo otimista',
+        term: CntTerm.cenarios,
+        value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
+        caption: switch (data?.optimisticMonth) {
+          null => const Text('Retorno +2 p.p. ao ano'),
+          final month => CntMaskedValue(
+            'Em $month',
+            placeholder: 'Data oculta',
+          ),
+        },
+      ),
+      FireKpi.income: CntMetric(
+        label: 'Renda passiva estimada ($years anos)',
+        term: CntTerm.rendaPossivel,
+        value: data == null ? null : CntAmount(data.finalMonthlyIncome),
+        caption: const Text('Por mês, no cenário base'),
+      ),
+    };
+    return CntArrangeCells(
+      surface: fireKpis,
+      cells: items,
+      resting: (order) => CntStatStrip(
+        minItemWidth: _itemMin,
+        maxItemWidth: CntStatStrip.itemMax,
+        children: [for (final id in order) items[id]!],
+      ),
+      arranging: (cells) => phone
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x2,
+              children: cells,
+            )
+          : CntFlowGrid(
+              minItemWidth: _itemMin,
+              gap: CntSpace.x2,
+              rowGap: CntSpace.x2,
+              children: cells,
             ),
-          },
-        ),
-        CntMetric(
-          label: 'Renda passiva estimada ($years anos)',
-          term: CntTerm.rendaPossivel,
-          value: data == null ? null : CntAmount(data.finalMonthlyIncome),
-          caption: const Text('Por mês, no cenário base'),
-        ),
-      ],
     );
   }
 }
