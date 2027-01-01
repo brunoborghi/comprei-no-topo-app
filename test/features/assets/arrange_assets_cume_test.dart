@@ -93,7 +93,20 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(tester.takeException(), isNull);
       expect(find.text('Caminhos'), findsNothing);
-      expect(find.text('Todos os blocos estão ocultos'), findsOneWidget);
+      expect(find.text('Alocação por classe'), findsNothing);
+      expect(find.textContaining('oculto'), findsNWidgets(2));
+    });
+    testWidgets('Meus ativos, ao contrário · $at', (tester) async {
+      await showCume(
+        tester,
+        _arranged(
+          Builder(builder: ativosScreens.first.states.first.builder),
+          hidden: false,
+        ),
+        at,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
     });
   }
 

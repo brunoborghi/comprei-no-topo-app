@@ -9,18 +9,30 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/bench_positi
 const _pairable = {CntSpan.half, CntSpan.full};
 
 /// Os blocos de Meus ativos que mudam de lugar. O aviso, a frase de abertura e
-/// o resumo são fixos, e a lista é a cauda.
+/// o saldo são fixos, e a lista é a cauda.
 abstract final class AssetsBlock {
+  static const allocation = 'allocation', session = 'session';
   static const paths = 'paths';
+
+  /// Os que apoiam o saldo, ao lado dele quando há largura.
+  static const summary = [allocation, session];
 }
 
 /// Meus ativos. [bench] diz que a Tabela está aberta: "Restaurar padrão" vale
 /// também para as colunas dela.
+///
+/// A tela tem dois quadros desta superfície: o que fica ao lado do saldo e o de
+/// baixo. Um bloco muda de lugar dentro do quadro dele.
 CntArrangeSurface assetsSurface({required bool bench}) => CntArrangeSurface(
   id: AppDestination.ativos.id,
   title: AppDestination.ativos.label,
-  specs: const [BlockSpec(id: AssetsBlock.paths, title: 'Caminhos')],
-  defaults: (_, _) => const [AssetsBlock.paths],
+  specs: const [
+    BlockSpec(id: AssetsBlock.allocation, title: 'Alocação por classe'),
+    BlockSpec(id: AssetsBlock.session, title: 'Último pregão'),
+    BlockSpec(id: AssetsBlock.paths, title: 'Caminhos'),
+  ],
+  defaults: (_, _) => const [...AssetsBlock.summary, AssetsBlock.paths],
+  grid: const CntArrangeGrid(columns: 1, rowGap: CntSpace.x4),
   parts: [if (bench) BenchLayout.surface],
 );
 

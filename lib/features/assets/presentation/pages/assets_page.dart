@@ -32,6 +32,7 @@ import '../bloc/position_fundamentals_cubit.dart';
 import '../widgets/asset_class_row.dart';
 import '../widgets/asset_perspectives.dart';
 import '../widgets/assets_bench.dart';
+import '../widgets/assets_blocks.dart';
 import '../../domain/services/position_insights.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
@@ -626,30 +627,35 @@ class _AssetsPageState extends State<AssetsPage> {
             key: const ValueKey('summary'),
             padding: side.copyWith(top: gap),
             sliver: SliverToBoxAdapter(
-              child: fixed(
-                bench
-                    ? MarketSnapshotHeader.line(
+              child: bench
+                  ? fixed(
+                      MarketSnapshotHeader.line(
                         data: loading ? null : insights,
                         count: filtered.length,
                         all: all,
                         quotedAt: quotedAt,
-                      )
-                    : MarketSnapshotHeader(
-                        data: loading ? null : insights,
-                        classes: classGroups,
-                        count: filtered.length,
-                        all: all,
-                        onOpen: _openRaioX,
-                        quotedAt: quotedAt,
-                        summit: loading ? null : walletSummit(readState),
                       ),
-              ),
+                    )
+                  : MarketSnapshotHeader(
+                      data: loading ? null : insights,
+                      classes: classGroups,
+                      count: filtered.length,
+                      all: all,
+                      onOpen: _openRaioX,
+                      quotedAt: quotedAt,
+                      summit: loading ? null : walletSummit(readState),
+                      arrange: (blocks) => AssetsBlocks(
+                        key: const ValueKey('support'),
+                        surface: surface,
+                        blocks: blocks,
+                      ),
+                    ),
             ),
           ),
           if (paths != null)
             section(
               'paths',
-              CntArrangeBlocks(
+              AssetsBlocks(
                 surface: surface,
                 blocks: {AssetsBlock.paths: CntReadingWidth(child: paths)},
               ),

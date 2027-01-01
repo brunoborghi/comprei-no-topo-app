@@ -396,15 +396,15 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
-### Trilha 1A: desvios e perguntas abertas
+### Trilha 1A: decisões e desvios
 
-Enquanto não houver resposta, vale o que está escrito em cada item.
+Respostas do titular em 01/01/2027.
 
-1. **Resumo de Meus ativos.** Saldo, "Alocação por classe" e "Último pregão" são hoje um bloco só. Ficou fixo inteiro (T7), e o único bloco da tela é "Caminhos". Separar os dois últimos para poder mover e ocultar?
-2. **Alças das colunas da Tabela (D15).** As colunas têm de 64 a 132 px, e duas ações de 44 px não cabem no cabeçalho junto do nome. No modo, as colunas à vista aparecem numa faixa acima do cabeçalho, com alça e menu, e a tabela acompanha o rascunho. Serve, ou o arraste deve ser no próprio cabeçalho?
-3. **Busca e blocos ocultos do Raio-X.** O Raio-X não é rota, e a busca só abre rotas. Um bloco oculto dele é mostrado pela linha "1 bloco oculto", e não por "Mostrar bloco" na busca. Basta?
-4. **Entrada do modo no Raio-X.** O painel cobre o cabeçalho do app. Ele ganhou um ícone próprio no cabeçalho dele, a partir de 768 px. Aparece para todos, também para quem nunca organizou, como o do cabeçalho do app. Confirmar.
-5. **Raio-X ao lado da Tabela (a partir de 1440 px).** Com os dois à vista, o botão do cabeçalho do app organiza o Raio-X, que é o último a abrir. Para organizar a Tabela, fecha-se o painel.
+1. **Resumo de Meus ativos.** O saldo é fixo (T7). "Alocação por classe" e "Último pregão" são blocos da superfície `ativos`, que se movem e se ocultam. A tela tem dois quadros dessa superfície: um ao lado do saldo, com os dois, e outro abaixo, com "Caminhos". Um bloco muda de lugar dentro do quadro dele, e no modo cada quadro tem a própria lista "Ocultos". No celular o pregão não existe, como antes, e não aparece entre os ocultos.
+2. **Alças das colunas da Tabela: desvio de D15.** As colunas têm de 64 a 132 px, e duas ações de 44 px não cabem no cabeçalho junto do nome. No modo, as colunas à vista aparecem numa faixa acima do cabeçalho, com alça e menu, e a tabela acompanha o rascunho. Não há arraste no próprio cabeçalho.
+3. **Busca e blocos ocultos do Raio-X.** O Raio-X não é rota, e a busca só abre rotas. Um bloco oculto dele é mostrado pela linha de ocultos, sem "Mostrar bloco" na busca.
+4. **Entrada do modo no Raio-X.** O painel cobre o cabeçalho do app e tem um ícone "Organizar" próprio, a partir de 768 px, visível para todos.
+5. **Raio-X ao lado da Tabela (a partir de 1440 px): cada um com o seu.** O botão do cabeçalho do app organiza a tela de trás, também com o painel aberto, e o ícone do painel organiza o Raio-X.
 
 ## Onda 2 · Fecho (sozinha)
 

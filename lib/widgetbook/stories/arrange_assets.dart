@@ -19,10 +19,10 @@ final assetsArrangeStories = <CatalogStory>[
     'CntArrangingAssets',
     StoryFamily.surface,
     'Meus ativos no modo Organizar.\n'
-        'O resumo é fixo e a lista fica por último, inteira.',
+        'O saldo é fixo, com os blocos dele ao lado, e a lista fica por último.',
     (_) => const [
-      ('Computador', CntArrangingAssets(Size(1200, 900))),
-      ('Celular', CntArrangingAssets(Size(390, 900))),
+      ('Computador', CntArrangingAssets(Size(1200, 1300))),
+      ('Celular', CntArrangingAssets(Size(390, 1500))),
     ],
   ),
   CatalogStory(

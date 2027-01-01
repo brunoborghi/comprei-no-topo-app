@@ -149,10 +149,83 @@ void main() {
       await conclude(tester);
       expect(saved('ativos')!.hidden, {AssetsBlock.paths});
       expect(saved('ativos', CntLayoutForm.phone), isNull);
+      // O resto da tela está à vista: só a linha de ocultos.
+      expect(find.text('1 bloco oculto'), findsOneWidget);
+      expect(find.text('Todos os blocos estão ocultos'), findsNothing);
       await start(tester);
       await tap(tester, find.text('Restaurar padrão'));
       await conclude(tester);
       expect(layouts().state.document.isEmpty, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    final session = find.textContaining('Último pregão ·');
+    final allocation = find.text('Alocação por classe');
+
+    testWidgets('alocação e pregão trocam de lugar, e o saldo é fixo', (
+      tester,
+    ) async {
+      await show(tester, list);
+      expect(
+        tester.getTopLeft(allocation).dy,
+        lessThan(tester.getTopLeft(session).dy),
+      );
+      final amount = find.text('Distância do topo');
+      // A tela rola no caminho: vale a distância até o primeiro bloco.
+      final before = tester.getTopLeft(amount) - tester.getTopLeft(allocation);
+      await start(tester);
+      expect(find.byTooltip('Opções de Patrimônio'), findsNothing);
+      await menu(tester, 'Último pregão', 'Mover para o início');
+      await conclude(tester);
+      expect(saved('ativos')!.order, [
+        AssetsBlock.session,
+        AssetsBlock.allocation,
+        AssetsBlock.paths,
+      ]);
+      expect(
+        tester.getTopLeft(session).dy,
+        lessThan(tester.getTopLeft(allocation).dy),
+      );
+      expect(tester.getTopLeft(amount) - tester.getTopLeft(session), before);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('com os dois ocultos, o saldo fica e um volta pelo teclado', (
+      tester,
+    ) async {
+      await show(tester, list);
+      await start(tester);
+      await menu(tester, 'Último pregão', 'Ocultar');
+      await menu(tester, 'Alocação por classe', 'Ocultar');
+      await conclude(tester);
+      expect(saved('ativos')!.hidden, {
+        AssetsBlock.session,
+        AssetsBlock.allocation,
+      });
+      expect(allocation, findsNothing);
+      expect(session, findsNothing);
+      expect(find.text('Distância do topo'), findsOneWidget);
+      expect(find.text('2 blocos ocultos'), findsOneWidget);
+      // A busca mostra um deles só nesta visita.
+      hub.want('ativos', AssetsBlock.session);
+      await calm(tester);
+      expect(session, findsOneWidget);
+      expect(find.text('Oculto na sua organização'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no celular, a alocação se oculta e o pregão não existe', (
+      tester,
+    ) async {
+      await show(tester, list, width: 390);
+      await start(tester);
+      expect(find.byTooltip('Opções de Último pregão'), findsNothing);
+      await menu(tester, 'Alocação por classe', 'Ocultar');
+      await conclude(tester);
+      expect(saved('ativos', CntLayoutForm.phone)!.hidden, {
+        AssetsBlock.allocation,
+      });
+      expect(saved('ativos'), isNull);
       expect(tester.takeException(), isNull);
     });
   });
