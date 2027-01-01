@@ -24,6 +24,16 @@ const _plain = {
   'Sem aportes',
 };
 
+const _stories = [
+  ...bussolaAchadosScreens,
+  ...bussolaCartaScreens,
+  ...bussolaPerguntasScreens,
+  ...bussolaEspelhoScreens,
+  ...bussolaESeScreens,
+  ...raioXTeseScreens,
+  ...registroAntesScreens,
+];
+
 void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
 
@@ -81,16 +91,41 @@ void main() {
     }
   }
 
+  // A acessibilidade do app vai até 200%, e é no celular e no notebook que ela
+  // mais aperta.
+  group('Texto em 200%', () {
+    for (final story in _stories) {
+      for (final state in story.states) {
+        for (final width in [390.0, 768.0, 1440.0]) {
+          testWidgets('${story.name}, ${state.name} · ${width.toInt()}', (
+            tester,
+          ) async {
+            final at = (
+              width: width,
+              scale: 2.0,
+              dark: false,
+              masked: state.masked,
+            );
+            await showCume(
+              tester,
+              Builder(builder: state.builder),
+              at,
+              height: 3000,
+            );
+            await tester.pump(const Duration(seconds: 2));
+            expect(tester.takeException(), isNull);
+            expect(
+              cumeProblems(tester, at).where((p) => p.contains('prosa')),
+              isEmpty,
+            );
+          });
+        }
+      }
+    }
+  });
+
   group('Toque e contraste', () {
-    for (final story in [
-      ...bussolaAchadosScreens,
-      ...bussolaCartaScreens,
-      ...bussolaPerguntasScreens,
-      ...bussolaEspelhoScreens,
-      ...bussolaESeScreens,
-      ...raioXTeseScreens,
-      ...registroAntesScreens,
-    ]) {
+    for (final story in _stories) {
       for (final state in story.states) {
         for (final dark in [true, false]) {
           testWidgets(

@@ -32,6 +32,7 @@ final class WhatIfReady extends WhatIfState {
     List<WhatIf> scenarios, {
     this.stale = false,
     this.retrying = false,
+    this.ibovFailed = false,
   }) : view = WhatIfView(List.unmodifiable(scenarios));
 
   final WhatIfView view;
@@ -39,6 +40,9 @@ final class WhatIfReady extends WhatIfState {
   /// O Ibovespa não veio ou a releitura da carteira falhou.
   final bool stale, retrying;
 
+  /// Só o Ibovespa faltou: a carteira e o CDI estão em dia.
+  final bool ibovFailed;
+
   @override
-  List<Object?> get props => [view, stale, retrying];
+  List<Object?> get props => [view, stale, retrying, ibovFailed];
 }

@@ -310,6 +310,17 @@ final class PortfolioSnapshot extends Equatable {
   final List<CustomProductEntity> customProducts;
   final List<Map<String, Object?>> corporateEventOverrides;
   final Map<AssetClass, double> classTargets;
+
+  /// As metas são da pessoa. Quem nunca gravou recebe as sugeridas, que não são
+  /// dela: nenhuma tela as chama de meta da pessoa.
+  bool get hasOwnTargets =>
+      classTargets.values.any((target) => target > 0) &&
+      (targetRevision > 0 ||
+          AssetClass.values.any(
+            (item) =>
+                (classTargets[item] ?? 0) != (defaultClassTargets[item] ?? 0),
+          ));
+
   final ReturnReport? returnReport;
   // The report has its own revision. Never cross-link it to the ledger's
   // integer revision or to a previous snapshot when an optional field vanishes.

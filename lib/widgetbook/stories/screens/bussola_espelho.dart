@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/mirror_reading.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/mirror_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/mirror_view.dart';
 import 'package:comprei_no_topo_app/widgetbook/insights_fixture.dart';
@@ -11,6 +12,7 @@ const bussolaEspelhoScreens = <ScreenStory>[
   ScreenStory('Bússola · Espelho', [
     ScreenState('Pronto', _ready),
     ScreenState('Compras sem faixa de preço', _skipped),
+    ScreenState('Preços de dois ativos', _twoPrices),
     ScreenState('Preços indisponíveis', _noPrices),
     ScreenState('Tom descontraído', _playful),
     ScreenState('Histórico curto', _short),
@@ -33,12 +35,21 @@ Widget _skipped(BuildContext _) => const CatalogCompassPage(
   mirror: catalogMirrorSkipped,
 );
 
-/// Nenhum preço veio: a primeira leitura não existe, e as outras continuam.
-Widget _noPrices(BuildContext _) => const CatalogCompassPage(
-  key: ValueKey('bussolaEspelhoScreens_noPrices'),
+Widget _twoPrices(BuildContext _) => CatalogCompassPage(
+  key: const ValueKey('bussolaEspelhoScreens_twoPrices'),
   InsightTab.espelho,
   read: CatalogCompassRead.stale,
-  mirror: MirrorView(
+  missing: MirrorCopy.pricesMissing(2),
+  mirror: catalogMirrorSkipped,
+);
+
+/// Nenhum preço veio: a primeira leitura não existe, e as outras continuam.
+Widget _noPrices(BuildContext _) => CatalogCompassPage(
+  key: const ValueKey('bussolaEspelhoScreens_noPrices'),
+  InsightTab.espelho,
+  read: CatalogCompassRead.stale,
+  missing: MirrorCopy.pricesMissing(11),
+  mirror: const MirrorView(
     purchases: 40,
     skipped: 40,
     readings: [

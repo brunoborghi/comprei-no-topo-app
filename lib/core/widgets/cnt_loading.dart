@@ -426,6 +426,7 @@ class CntLoadFailure extends StatelessWidget {
     required this.onRetry,
     this.stale = false,
     this.staleSince,
+    this.staleNote,
     this.cause,
     this.retrying = false,
     this.size = CntStateSize.section,
@@ -446,6 +447,10 @@ class CntLoadFailure extends StatelessWidget {
 
   /// Hora do último dado, já escrita: "14:02".
   final String? staleSince;
+
+  /// No lugar de "Exibindo os últimos dados disponíveis.", quando o que falta é só
+  /// uma parte: "A comparação com o CDI continua valendo."
+  final String? staleNote;
 
   /// Uma frase, quando conhecida: "Você está sem conexão."
   final String? cause;
@@ -468,7 +473,7 @@ class CntLoadFailure extends StatelessWidget {
             type: CntNoticeType.warning,
             message:
                 '${title == null ? 'Falha ao atualizar $subject' : title!}. '
-                '${staleSince == null ? 'Exibindo os últimos dados disponíveis.' : 'Exibindo os dados de $staleSince.'}',
+                '${staleNote ?? (staleSince == null ? 'Exibindo os últimos dados disponíveis.' : 'Exibindo os dados de $staleSince.')}',
             action: secondary == null
                 ? retry
                 : Wrap(spacing: CntSpace.x2, children: [retry, secondary!]),

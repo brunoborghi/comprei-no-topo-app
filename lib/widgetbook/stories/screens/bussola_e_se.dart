@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/insights/domain/services/what_if_service.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/what_if_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/what_if_view.dart';
 import 'package:comprei_no_topo_app/widgetbook/insights_fixture.dart';
@@ -75,6 +76,7 @@ Widget _cdiOnly(BuildContext _) => CatalogCompassPage(
   key: const ValueKey('bussolaESeScreens_cdiOnly'),
   InsightTab.eSe,
   whatIf: _noIndex,
+  missing: WhatIfCopy.ibovMissing,
   read: CatalogCompassRead.stale,
 );
 Widget _loading(BuildContext _) => const CatalogCompassPage(

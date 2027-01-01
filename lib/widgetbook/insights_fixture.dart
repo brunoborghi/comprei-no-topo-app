@@ -481,6 +481,7 @@ class CatalogCompassPage extends StatefulWidget {
     this.tab, {
     super.key,
     this.read,
+    this.missing,
     this.findings,
     this.letter,
     this.questions,
@@ -494,6 +495,9 @@ class CatalogCompassPage extends StatefulWidget {
 
   /// Nula, cada aba tem o seu conteúdo.
   final CatalogCompassRead? read;
+
+  /// A parte que não veio, com [CatalogCompassRead.stale].
+  final InsightMissing? missing;
   final FindingsView? findings;
   final LetterView? letter;
   final QuestionsView? questions;
@@ -520,7 +524,11 @@ class _CatalogCompassPageState extends State<CatalogCompassPage> {
       CatalogCompassRead.empty => InsightTabEmpty<T>(),
       CatalogCompassRead.partial => InsightTabPartial<T>(onRetry: _nothing),
       CatalogCompassRead.failure => InsightTabFailure<T>(onRetry: _nothing),
-      CatalogCompassRead.stale => InsightTabReady(view, onRetry: _nothing),
+      CatalogCompassRead.stale => InsightTabReady(
+        view,
+        onRetry: _nothing,
+        missing: widget.missing,
+      ),
     };
     return (_) => state;
   }

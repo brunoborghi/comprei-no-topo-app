@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/presentation/bloc/settings_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/earnings_note.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/thesis.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/thesis_drafts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/insight_ai_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/copy/thesis_copy.dart';
@@ -66,6 +67,9 @@ void main() {
   late FakeInsightsRepository api;
   late _Portfolio portfolio;
 
+  /// A aba do Raio-X em que o bloco está.
+  late ValueNotifier<bool> visible;
+
   void put<T extends Object>(T value) {
     if (getIt.isRegistered<T>()) getIt.unregister<T>();
     getIt.registerSingleton<T>(value);
@@ -84,6 +88,9 @@ void main() {
     put(SaveThesis(api));
     put(DeleteThesis(api));
     put(CheckThesis(api));
+    put(ThesisDrafts(generation: () => 1));
+    visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
     put(LoadEarningsNote(api));
     portfolio = _Portfolio(_state('uid', held: held));
     final settings = _Settings(
@@ -105,12 +112,17 @@ void main() {
           theme: CntTheme.dark(),
           home: Scaffold(
             body: SingleChildScrollView(
-              child: Builder(
-                builder: (context) =>
-                    (thesis
-                        ? assetInsights.thesis(context, asset: asset)
-                        : assetInsights.earningsNote(context, asset: asset)) ??
-                    const Text('sem bloco'),
+              child: ValueListenableBuilder(
+                valueListenable: visible,
+                builder: (context, shown, _) => !shown
+                    ? const Text('outra aba')
+                    : (thesis
+                              ? assetInsights.thesis(context, asset: asset)
+                              : assetInsights.earningsNote(
+                                  context,
+                                  asset: asset,
+                                )) ??
+                          const Text('sem bloco'),
               ),
             ),
           ),
@@ -133,6 +145,52 @@ void main() {
     expect(find.text('Paga proventos todo ano.'), findsOneWidget);
     expect(find.text('Sem dado para conferir'), findsOneWidget);
   });
+
+  for (final saved in [false, true]) {
+    testWidgets(
+      'trocar de aba mantém o texto digitado, ${saved ? 'com' : 'sem'} tese',
+      (tester) async {
+        await show(
+          tester,
+          thesis: true,
+          theses: [
+            if (saved)
+              Thesis(
+                ticker: raioxStock,
+                text: 'A gravada.',
+                version: 1,
+                updatedAt: _day,
+              ),
+          ],
+        );
+        Future<void> leaveAndReturn() async {
+          visible.value = false;
+          await tester.pumpAndSettle();
+          expect(field(), findsNothing);
+          visible.value = true;
+          await tester.pumpAndSettle();
+        }
+
+        if (saved) {
+          await tester.tap(find.text(ThesisCopy.edit));
+          await tester.pumpAndSettle();
+        }
+        await tester.enterText(field(), 'Pela metade');
+        await leaveAndReturn();
+        expect(find.text('Pela metade'), findsOneWidget);
+        expect(api.calls.where((call) => call.startsWith('save')), isEmpty);
+        if (saved) {
+          await tester.tap(find.text(ThesisCopy.cancel));
+        } else {
+          await tester.tap(find.text(ThesisCopy.save));
+        }
+        await tester.pumpAndSettle();
+        await leaveAndReturn();
+        expect(field(), findsNothing);
+        expect(find.text(saved ? 'A gravada.' : 'Pela metade'), findsOneWidget);
+      },
+    );
+  }
 
   testWidgets('falha ao gravar: o texto continua, e dá para tentar de novo', (
     tester,

@@ -73,7 +73,7 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Vazio | Por que está vazio e o que fazer | `CntEmptyState` | Tipo certo: primeiro uso, filtro, concluído, indisponível |
 | Falha | O que não deu certo e como tentar | `CntLoadFailure` | Sempre com "Tentar de novo" |
 | Dado antigo | O dado e de quando ele é | `CntNotice` de aviso, `CntFreshness`. Na carteira, `PortfolioReadNotice` | O valor nunca aparece como atual |
-| Parcial | O que falta | `CntBanner` ou `CntBadge` "Parcial" | Com o caminho para ver o que falta |
+| Parcial | O que falta | `CntBanner` ou `CntBadge` "Parcial". Falhou só uma parte, `CntLoadFailure` com `stale`, `title` e `staleNote` | Com o caminho para ver o que falta. O aviso cita a parte e não diz que o resto está desatualizado |
 | Valores ocultos | A estrutura sem os números | Máscara | A tela não muda de tamanho |
 | Sem conexão | Que está sem conexão e o que continua valendo | `CntOfflineNotice`, em `notice` de `CntPageScaffold` | Os dados em cache continuam visíveis. O aviso entra e sai sem mover o que está à vista |
 

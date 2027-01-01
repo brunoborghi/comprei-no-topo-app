@@ -116,8 +116,9 @@ Dez ondas. A 1, a 2 e a 10 rodam sozinhas. As ondas 3 a 9 rodam em paralelo, cad
 - **Depende de:** ondas 1 a 9 na `main` e deploy da API.
 
 - [ ] 10.1 **Parada 2 do Cume.** Percorrer a lista de `design.md`, seção 14, com o app real: seis larguras na Web, um aparelho Android e, havendo, um iOS; dois temas; valores ocultos; escala de texto em 200%; teclado e leitor de tela; movimento reduzido. Registrar em `conferencia-cume.md` "conforme" ou o desvio, com captura, para cada item e cada tela.
-- [ ] 10.2 Corrigir todo desvio registrado e repetir o item.
-- [ ] 10.3 Conferir a privacidade com o tráfego aberto: nenhum pedido a `/api/v1/ai/*` leva valor em reais, saldo ou quantidade.
+  - Feito: Web com dados reais e catálogo. Falta: aparelho Android e iOS e leitor de tela, com o titular.
+- [x] 10.2 Corrigir todo desvio registrado e repetir o item.
+- [x] 10.3 Conferir a privacidade com o tráfego aberto: nenhum pedido a `/api/v1/ai/*` leva valor em reais, saldo ou quantidade.
 - [ ] 10.4 Conferir o custo: em `GET /api/v1/admin/usage/ai`, uma semana de uso real fica dentro do teto, e nenhuma chamada foi a modelo pago.
-- [ ] 10.5 Documentos: `docs/arquitetura-e-design.md` (seção da Bússola, no molde da Travessia), `docs/design-system/padroes.md` se algum padrão novo foi aprovado, `AGENTS.md` (árvore de `features`, regras da Bússola) e `openspec/project.md` (índice de capacidades).
+- [x] 10.5 Documentos: `docs/arquitetura-e-design.md` (seção da Bússola, no molde da Travessia), `docs/design-system/padroes.md` se algum padrão novo foi aprovado, `AGENTS.md` (árvore de `features`, regras da Bússola) e `openspec/project.md` (índice de capacidades).
 - [ ] 10.6 Aprovação final do titular e arquivar a mudança.

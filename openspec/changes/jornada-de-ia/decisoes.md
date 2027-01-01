@@ -39,3 +39,21 @@ O titular respondeu as dezesseis em questionário. Onze ficaram como propostas; 
 | P14 | Resposta da IA reprovada na conferência é descartada, sem segunda tentativa automática. | Repetir gasta cota e quase sempre reprova de novo. A pessoa pode pedir outra vez. | API 2 |
 | P15 | **Mudou.** O "E se" tem dois cenários: CDI e Ibovespa. | "Sem o maior ativo" não pode ser calculado sem estimar, e o de inflação não entra. | 7 |
 | P16 | **Mudou.** Há achado de vacância de FII em alta, lido ao abrir a aba Achados. | Uma requisição por fundo da carteira, três por vez, uma vez por sessão. Sem custo de IA. Os limiares de 2 e 5 p.p. são valores de partida do plano. | 3 |
+
+## Diferenças na execução
+
+O que as ondas 1 a 10 fizeram de modo diferente do plano. [design.md](design.md) já está atualizado.
+
+| Tema | Como ficou | Motivo | Onda |
+|---|---|---|---|
+| Abas da página | `CntUnderlineTabs`, e não `CntSegmentedTabs` | É o componente de abas de página em `padroes.md`, seção 1.3 | 1 |
+| Escopo dos achados | `AppFindingsScope` em `lib/app/app.dart`, com um `FindingsCubit` só | A navegação, a página e as outras telas precisam do mesmo estado | 1, 3 |
+| Achado de setor | Só aparece depois de abrir Risco e metas na sessão | A exposição por setor é uma leitura daquela tela, e os achados não fazem requisição | 3 |
+| Painel de compra | `preview` recebe moeda e preço na moeda do ativo, além do preço em reais | Sem isso, a máxima em dólar seria comparada com um preço em reais | 8 |
+| Tese nos ativos sem Fundamentos | Fica acima das abas do Raio-X. **Decidido pelo titular em 01/01/2027** | Esses ativos não têm a aba em que o bloco entraria | 9 |
+| Meta de classe | Só a meta gravada pela pessoa vira achado, entra na carta ou aparece no painel de compra | As sugeridas pelo app apareciam como "meta", enquanto Perguntas dizia que não havia meta | 10 |
+| Nomes próprios na explicação | Só códigos de mercado vão à IA | T4 permite códigos, e o nome de um produto é texto da pessoa | 10 |
+| Rascunho da tese | O texto não gravado fica em memória, por titular e ativo, até gravar, descartar ou sair da conta. Se a tese mudou em outro aparelho, o conflito aparece ao voltar. **Decidido pelo titular em 01/01/2027** | Trocar de aba no Raio-X descartava o texto | 10 |
+| Carta e teses | A carta espera a primeira resposta da leitura das teses, com sucesso ou falha. **Decidido pelo titular em 01/01/2027** | Aberta por link, saía sem o achado de tese mudada | 10 |
+| Painel de compra no computador | Continua depois dos campos. **Decidido pelo titular em 01/01/2027** | Mover para baixo de "Resumo" foi considerado e recusado | 10 |
+| Janela do CDI | Os 12 últimos meses com o CDI publicado | O índice do último mês chega dias depois, e o achado sumia nesse intervalo | 10 |
