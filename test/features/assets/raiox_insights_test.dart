@@ -97,6 +97,8 @@ void main() {
                 required assetClass,
                 required quantity,
                 required priceBrl,
+                required price,
+                required currency,
               }) => null,
             ),
           ),

@@ -221,6 +221,8 @@ Widget? _noPurchase(
   required AssetClass assetClass,
   required double quantity,
   required double priceBrl,
+  required double price,
+  required CurrencyCode currency,
 }) => null;
 
 /// Um bloco na largura do painel lateral, encostado na margem direita. No
