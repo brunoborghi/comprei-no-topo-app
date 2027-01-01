@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/services/behavior_mirror.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/mirror_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/presentation/copy/mirror_copy.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/insight_tabs.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/models/mirror_view.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/entities/journey_input.dart';
@@ -9,6 +10,7 @@ import 'package:comprei_no_topo_app/features/journey/domain/services/journey_top
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/load_journey_candles.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_reading.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:flutter/widgets.dart';
@@ -44,6 +46,9 @@ InsightTabState<MirrorView> mirrorSource(BuildContext context) {
           ? context.read<MirrorCubit>().retryPrices
           : null,
       retrying: ready.retrying,
+      missing: ready.stale || ready.failedPrices == 0
+          ? null
+          : MirrorCopy.pricesMissing(ready.failedPrices),
     ),
   };
 }
@@ -107,10 +112,12 @@ class _MirrorHostState extends VisibleScreenState<MirrorHost> {
   }
 
   static MirrorInput _input(PortfolioView view, JourneyInput input) {
+    // O retorno de cada mês é o dos Achados e das Perguntas.
     final returns = {
-      for (final point
-          in view.snapshot.returnReport?.portfolio?.points ?? const [])
-        point.input.month: point.returnPct,
+      for (final month
+          in view.snapshot.managementReturns.primary?.months ??
+              const <ManagementMonth>[])
+        if (month.available && !month.provisional) month.month: month.returnPct,
     };
     return MirrorInput(
       transactions: [for (final (_, tx) in input.settled) tx],

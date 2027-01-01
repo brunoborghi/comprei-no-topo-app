@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_repository.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/repositories/insights_repository.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/thesis_drafts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_habits.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/usecases/build_income_trail.dart';
@@ -176,6 +177,10 @@ abstract class RegisterModule {
 
   @lazySingleton
   BuildJourney provideBuildJourney() => const BuildJourney();
+
+  @lazySingleton
+  ThesisDrafts provideThesisDrafts(FirebaseAuth auth) =>
+      ThesisDrafts(generation: () => SessionAccess.forAuth(auth).generation);
 
   @lazySingleton
   LoadJourneyCandles provideLoadJourneyCandles(

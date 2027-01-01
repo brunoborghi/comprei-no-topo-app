@@ -435,16 +435,16 @@ void main() {
     final crowded = questionSnapshot(
       assets: [
         for (final (i, item) in AssetClass.values.indexed)
-          questionAsset('ATV$i', item, 7919.37 + i),
+          questionAsset('ATVA$i', item, 7919.37 + i),
       ],
       goals: {for (final item in AssetClass.values) item: 10},
       income: questionIncome([
         for (final (i, item) in AssetClass.values.indexed)
-          questionPayer('ATV$i', item, 4273.91 + i),
+          questionPayer('ATVA$i', item, 4273.91 + i),
       ]),
       report: questionReport(
         movers: {
-          for (var i = 0; i < AssetClass.values.length; i++) 'ATV$i': i - 4.5,
+          for (var i = 0; i < AssetClass.values.length; i++) 'ATVA$i': i - 4.5,
         },
       ),
     );

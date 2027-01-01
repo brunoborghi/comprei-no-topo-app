@@ -23,7 +23,11 @@ import 'package:provider/provider.dart';
 
 /// O que a carta usa dos achados da carteira.
 final class LetterFindings {
-  const LetterFindings({required this.read, required this.digest});
+  const LetterFindings({
+    required this.read,
+    required this.digest,
+    this.settled = _always,
+  });
 
   /// Os achados de agora, na ordem de prioridade. Nulo enquanto não se sabe: a
   /// carta espera por eles. Com [listen], observa as mudanças.
@@ -33,15 +37,28 @@ final class LetterFindings {
   })
   read;
 
+  /// Nenhum achado ainda depende de uma leitura: a carta pode ser pedida. Os
+  /// cartões de uma carta já escrita não esperam.
+  final bool Function(BuildContext context) settled;
+
   /// O resumo que vai à IA.
   final List<InsightDigestItem> Function(List<Insight> findings) digest;
+
+  static bool _always(BuildContext _) => true;
 }
 
 /// Ponto único de ligação com os achados do app, de `AppFindingsScope`.
 const letterFindings = LetterFindings(
   read: _findings,
   digest: buildInsightDigest,
+  settled: _settled,
 );
+
+bool _settled(BuildContext context) =>
+    switch (Provider.of<FindingsCubit?>(context, listen: false)?.state) {
+      FindingsReady(:final thesesPending) => !thesesPending,
+      _ => false,
+    };
 
 /// Na ordem de prioridade, e não na da visita à aba Achados: o resumo leva só os
 /// primeiros.
@@ -163,7 +180,7 @@ class _LetterHostState extends VisibleScreenState<LetterHost> {
       ownerId: view.ownerId,
       authenticated: view.isAuthenticated,
       aiEnabled: _aiEnabled,
-      basis: _basis(view, findings != null),
+      basis: _basis(view, findings != null && widget.findings.settled(context)),
       findings: digest,
       playful: _playful,
       journey: () => _journey(digest),

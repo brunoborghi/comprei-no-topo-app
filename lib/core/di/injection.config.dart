@@ -154,6 +154,8 @@ import 'package:comprei_no_topo_app/features/insights/data/repositories/insights
     as _i474;
 import 'package:comprei_no_topo_app/features/insights/domain/repositories/insights_repository.dart'
     as _i468;
+import 'package:comprei_no_topo_app/features/insights/domain/services/thesis_drafts.dart'
+    as _i265;
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart'
     as _i204;
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/earnings_note_cubit.dart'
@@ -383,6 +385,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.provideComputeValuationUseCase(
         gh<_i618.SecurityValuationService>(),
       ),
+    );
+    gh.lazySingleton<_i265.ThesisDrafts>(
+      () => registerModule.provideThesisDrafts(gh<_i59.FirebaseAuth>()),
     );
     gh.lazySingleton<_i796.LayoutStore>(
       () => _i356.DeviceLayoutStore(

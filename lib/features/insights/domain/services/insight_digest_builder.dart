@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/entities/insight_digest.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/market_code.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart'
     show WriteLetter;
 
@@ -59,11 +60,6 @@ num _shown(String key, num value) {
   return (value * places).round() / places;
 }
 
-/// Códigos da B3, dos EUA e de cripto: `B3SA3`, `HGLG11`, `BRK.B`, `BTC`.
-final _market = RegExp(
-  r'^(?:[A-Z][A-Z0-9]{3}\d{1,2}[A-Z]?|[A-Z]{1,5}(?:[.-][A-Z]{1,3})?)$',
-);
-
 /// O nome de um título ou produto próprio é texto da pessoa: o achado fica fora.
 bool _safe(Insight finding) => switch (finding.kind) {
   InsightKind.topThree ||
@@ -71,8 +67,5 @@ bool _safe(Insight finding) => switch (finding.kind) {
   InsightKind.classDrift ||
   InsightKind.belowPeak ||
   InsightKind.behindCdi => true,
-  _ => [
-    finding.subject,
-    ?finding.otherSubject,
-  ].every((code) => _market.hasMatch(code.trim().toUpperCase())),
+  _ => [finding.subject, ?finding.otherSubject].every(isMarketCode),
 };

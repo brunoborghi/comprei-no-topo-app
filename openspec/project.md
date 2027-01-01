@@ -49,4 +49,6 @@ Esta pasta `openspec/` é a do **app** (`comprei-no-topo-app`): Flutter para And
 | `dados-de-mercado-public-and-dumps` | Onda 2 / 3 | Acessos públicos Gov.BR (BCB SGS, Focus, Tesouro Transparente), Curva ETTJ, Fluxo B3, CVM 10 anos, Central de Dumps `.jsonl.zip` e `/marketSnapshots` no Firestore |
 | `explore-fire-and-tax` | Onda 3 | Screener, FIIs, Comparador 4 ativos, Alertas de Preço, Simulador FIRE e IR/DARF |
 | `ai-and-smart-import-export` | Onda 3 | Orquestração IA resiliente (Resumo, Raio-X, Importador XLSX/CSV/JSON) e Exportação multi-formato |
+| `journey-and-milestones` | Depois da Onda 3 | Travessia: marcos, topos, renda, hábitos e retrospectiva |
+| `compass-and-insights` | Depois da Onda 3 | Bússola: achados, carta da semana, perguntas, Espelho e E se. Tese, balanço e painel de compra ficam em `assets-and-custom-curves`. Em `changes/jornada-de-ia` até o arquivamento |
 | `portfolio-client` | Onda 1 | Carga, lançamento, importação, limpeza e apresentação da carteira servida pela API |

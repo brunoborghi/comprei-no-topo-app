@@ -75,7 +75,7 @@ final class PurchasePreviewService {
     final allocation = summary.allocations
         .where((entry) => entry.assetClass == draft.assetClass)
         .firstOrNull;
-    final target = allocation?.targetPct;
+    final target = snapshot.hasOwnTargets ? allocation?.targetPct : null;
     final below = _belowHigh(draft, high52w);
     return PurchasePreview(
       ticker: ticker,

@@ -68,14 +68,14 @@ Regras, as mesmas da Travessia:
 | `complete` | `snapshot.revision != null` |
 | `now` | dia de Brasília |
 | `assets` | `snapshot.assets`: `ticker`, `assetClass`, `sector`, `weightPct` |
-| `classes` | `summary.allocations`: `actualPct`, `targetPct`, `deviationPp` |
+| `classes` | `summary.allocations`: `actualPct`, `targetPct`, `deviationPp`. Vazia sem meta própria (`PortfolioSnapshot.hasOwnTargets`): as metas sugeridas pelo app não são da pessoa |
 | `topThreePct` | `summary.top3ConcentrationPct` |
 | `incomeShare` | `dividendsSummary.byTicker`: `sharePct` |
 | `incomeEntries`, `incomeEntriesSince` | `dividendsSummary.entries`, com a mesma regra de cobertura de `JourneyInput` |
 | `pairs` | `returnReport.risk.pairs` com `scope == 'instrument'` |
 | `fromPeakPct` | `snapshot.fromPeakPct` |
-| `months` | os 12 últimos meses de `snapshot.monthlyProfitability`: retorno da carteira e do CDI |
-| `sectors` (opcional) | `PortfolioExposure.sectors`, quando a leitura de exposição já existe na sessão |
+| `months` | os 12 últimos meses fechados com o CDI publicado: retorno de `managementReturns.primary`, o mesmo das Perguntas, e o CDI do relatório. `monthlyProfitability` traz o acumulado e não serve |
+| `sectors` (opcional) | `PortfolioExposure.sectors`, quando a leitura de exposição já existe na sessão. Na prática, o achado de setor só aparece depois que Risco e metas foi aberta |
 | `theses` (opcional) | teses guardadas, com situação e data da conferência |
 | `vacancy` (opcional) | vacância mensal de cada fundo imobiliário da carteira, lida sob demanda (seção 3.7) |
 
@@ -94,7 +94,7 @@ Os limiares são constantes nomeadas em `insight_engine.dart`. Os que já existe
 | `asset_weight` | ativo com `weightPct >= 25` | atenção | o ativo |
 | `top_three` | três maiores somam `>= 60%`, com 6 posições ou mais | informação | Meus ativos |
 | `sector_weight` | setor com `>= 40%` (só com `sectors`) | atenção | Risco e metas |
-| `class_drift` | classe com meta maior que zero e desvio absoluto `>= 5 p.p.` | informação; atenção a partir de 10 p.p. | metas (`CntPathTarget.goals`) |
+| `class_drift` | classe com meta da pessoa, maior que zero, e desvio absoluto `>= 5 p.p.` | informação; atenção a partir de 10 p.p. | metas (`CntPathTarget.goals`) |
 | `income_cut` | proventos recebidos do ativo nos últimos 12 meses `<= -20%` contra os 12 anteriores | atenção | o ativo |
 | `income_raise` | o mesmo, `>= +20%` | informação | o ativo |
 | `income_dependency` | um ativo com `sharePct >= 40` dos proventos de 12 meses | informação | Proventos |
@@ -121,7 +121,7 @@ Cada texto calculado da Bússola (achados, leituras do Espelho e cenários do E 
 
 ### 3.4 Aba Achados
 
-`CntPageScaffold` com `fill: true`. Primeira dobra: frase de abertura (`CntLeadLine`) calculada, "3 achados, 1 pede atenção", e um `CntStatStrip` com a contagem por nível. Depois os achados em `CntFlowGrid`, cada um num cartão flat com glifo do nível além da cor, título, frase, selo "Novo" (`CntStatus.fresh`) e o caminho. Sem achado: vazio desenhado, "Nada fora do lugar", com ação para a Visão geral.
+`CntPageScaffold`, com as abas da página em `CntUnderlineTabs`. Primeira dobra: frase de abertura (`CntLeadLine`) calculada, "3 achados, 1 pede atenção", e um `CntStatStrip` com a contagem por nível. Depois os achados em `CntFlowGrid`, cada um num cartão flat com glifo do nível além da cor, título, frase, selo "Novo" (`CntStatus.fresh`) e o caminho. Sem achado: vazio desenhado, "Nada fora do lugar", com ação para a Visão geral.
 
 ### 3.5 Novidade
 
@@ -132,6 +132,8 @@ O que já foi visto vale para a conta, em qualquer aparelho (P4). O app lê os i
 - **Visão geral:** um espaço novo, preenchido em `lib/app/portfolio_overview.dart`, com o achado de maior prioridade e o caminho "Ver na Bússola". Sem achado, o espaço não existe.
 - **Proventos e Risco e metas:** um caminho a mais em `CntPathList`, pelas funções novas `incomeInsightPath` e `riskInsightPath` em `cnt_paths.dart`, respeitando `maxPaths`.
 - **Raio-X:** os achados cujo `subject` é o ativo aparecem abaixo do cabeçalho, como avisos de uma linha.
+
+Todas leem o mesmo `FindingsCubit`, fornecido por `AppFindingsScope` em `lib/app/app.dart`, acima do roteador. Assim a página, o ponto da navegação e as outras telas não divergem.
 
 ### 3.7 Vacância sob demanda
 
@@ -146,7 +148,7 @@ O identificador do achado é `tipo:assunto:período`, sempre montado por `insigh
 ## 4. Carta da semana
 
 - Uma carta por titular por semana ISO, no fuso de Brasília. Identificador `AAAA-Sww`.
-- Ao abrir a aba Carta, o app lê as cartas guardadas (`GET /api/v1/ai/letters`). Se não há carta da semana, a IA está ligada e há algo a dizer (achado ou resumo da Travessia), o app pede a carta (`POST /api/v1/ai/letters`) com `buildInsightDigest` e, se já calculado, o `JourneyDigest`. O pedido não espera pela Travessia.
+- Ao abrir a aba Carta, o app lê as cartas guardadas (`GET /api/v1/ai/letters`). Se não há carta da semana, a IA está ligada e há algo a dizer (achado ou resumo da Travessia), o app pede a carta (`POST /api/v1/ai/letters`) com `buildInsightDigest` e, se já calculado, o `JourneyDigest`. O pedido não espera pela Travessia. Espera pela primeira leitura das teses (`FindingsReady.thesesPending`), para não sair sem o achado de tese mudada; a falha dela não impede a carta.
 - A resposta traz `opening`, de um a três `items` (`findingId` e `text`) e `closing`. O app confere de novo com `ai_text_check.dart` e exige que cada `findingId` esteja entre os enviados. Item reprovado some; carta sem item válido não é exibida.
 - Cada item mostra o texto da IA e, abaixo, o cartão do achado correspondente, com o número calculado e o caminho.
 - Carta guardada é exibida como foi escrita, mesmo que o achado tenha deixado de existir: nesse caso o cartão do achado é omitido.
@@ -169,6 +171,7 @@ Lista fechada em `portfolio_questions.dart`. Cada pergunta tem um cálculo (`ans
 | `market_drop` | O que acontece se a bolsa cair 20%? | `RiskCerradoService.simulate` com choque de -20% em renda variável |
 
 - A resposta calculada aparece sempre, sem rede.
+- O nome de um produto próprio, de um título ou de uma previdência é texto da pessoa e não vai à IA. A lista enviada acaba no primeiro nome assim: sem ele, o seguinte passaria por maior.
 - "Explicar" pede `POST /api/v1/ai/explanations` com o `id`, a revisão da carteira e os fatos. A API devolve a explicação guardada quando a revisão é a mesma. O texto passa por `ai_text_check.dart`.
 - Pergunta sem dado suficiente fica na lista, desabilitada, com o motivo.
 - Valores em reais de uma resposta usam `CntMaskedValue`.
@@ -180,7 +183,7 @@ Lista fechada em `portfolio_questions.dart`. Cada pergunta tem um cálculo (`ans
 | `id` | Leitura | Regra |
 |---|---|---|
 | `near_high` | compras no terço superior da faixa de 52 semanas | `readPurchases`, de `assets/domain`, sobre as compras avaliadas |
-| `after_rise` | meses com aporte logo depois de um mês de alta da carteira | sobre os meses com aporte que têm o retorno do mês anterior |
+| `after_rise` | meses com aporte logo depois de um mês de alta da carteira | sobre os meses com aporte que têm o retorno do mês anterior, em `managementReturns.primary` |
 | `few_assets` | compras que foram para os três ativos mais comprados | por número de compras |
 | `untouched` | posições sem compra há 12 meses ou mais, e o peso delas somado | pela última compra de cada ativo |
 
@@ -188,6 +191,7 @@ Lista fechada em `portfolio_questions.dart`. Cada pergunta tem um cálculo (`ans
 - As velas vêm de `lib/app/insights/mirror.dart`, que reaproveita `LoadJourneyCandles` e a memória por sessão dele: até 40 ativos, três por vez, cancelamento ao sair. Nenhuma requisição se a Travessia já as carregou nesta sessão e revisão.
 - Sem julgamento: a frase descreve e não qualifica. Nenhuma cor de ganho ou perda.
 - Compras não avaliadas são contadas no rodapé, como no museu dos topos.
+- Quando só os preços de alguns ativos falham, o aviso diz quantos e qual leitura eles afetam. A carteira não é dada como desatualizada.
 
 ## 7. E se
 
@@ -203,16 +207,17 @@ Lista fechada em `portfolio_questions.dart`. Cada pergunta tem um cálculo (`ans
 - A tela mostra a linha da carteira e a do cenário (`fl_chart`, pelo componente de linha do sistema), e um número: quanto a carteira está acima ou abaixo do cenário, em percentual.
 - Mês sem o índice interrompe o cenário: ele vale a partir do primeiro mês depois da falha, e a tela diz desde quando.
 - As linhas em reais seguem a máscara do gráfico de patrimônio. O percentual fica visível.
+- Quando só o Ibovespa falha, o aviso o cita e diz que a comparação com o CDI está em dia.
 - Dois cenários (P15). O cenário "sem o maior ativo" pedido na conversa não entra: não há peso mensal por ativo para calculá-lo sem estimar.
 
 ## 8. Antes de comprar
 
-`PurchasePreviewService.preview(snapshot, summary, draft, {high52w}) → PurchasePreview?`, puro.
+`PurchasePreviewService.preview(snapshot, summary, draft, {high52w}) → PurchasePreview?`, puro. `draft` leva o preço na moeda do ativo (`price`, `currency`) e o convertido em reais (`priceBrl`). `high52w` é preço e moeda: em moedas diferentes, a linha da máxima não aparece.
 
 | Linha | Antes → depois |
 |---|---|
 | Peso do ativo | `weightPct` → peso com a compra somada ao saldo e ao total |
-| Peso da classe | peso atual → peso depois, ao lado da meta |
+| Peso da classe | peso atual → peso depois, ao lado da meta, só se ela é da pessoa |
 | Preço médio | `avgPrice` → média ponderada com a compra (mascarado) |
 | Distância da máxima | preço digitado contra a máxima de 52 semanas, em percentual |
 | Magic Number | progresso atual → progresso depois, por `lib/core/utils/magic_number.dart` (mascarado) |
@@ -225,13 +230,14 @@ Lista fechada em `portfolio_questions.dart`. Cada pergunta tem um cálculo (`ans
 
 ## 9. Tese e balanço no Raio-X
 
-Os dois blocos entram em `_BusinessView` (`security_raiox_pane_business.dart`), montados por construtores de `lib/app/insights/asset.dart`.
+Os dois blocos entram em `_BusinessView` (`security_raiox_pane_business.dart`), montados por construtores de `lib/app/insights/asset.dart`. Nos ativos sem a aba Fundamentos, como renda fixa, a tese fica acima das abas (decisão do titular em 01/01/2027).
 
 ### 9.1 Tese
 
 - Só para ativo da carteira. Uma tese por ativo, até 240 caracteres, até 60 teses por conta.
 - Vazio: "Por que você tem este ativo?", com campo `CntFieldWell` e o aviso "Esta frase é enviada à IA junto com dados públicos do ativo."
 - Gravar, editar e apagar: `PUT` e `DELETE /api/v1/ai/theses/{ticker}`. Falha mantém o texto digitado e oferece tentar de novo.
+- Rascunho: o texto não gravado continua ao trocar de aba ou reabrir o Raio-X (`ThesisDrafts`). Só em memória, por titular, entrada e ativo. Acaba ao gravar, descartar ou esvaziar o campo.
 - Ao abrir o Raio-X de um ativo com tese, o app chama `POST /api/v1/ai/theses/{ticker}/check`. A API só chama o modelo se o dado trimestral é mais novo que o da última conferência (T10). "Conferir de novo" envia `force: true`.
 - Exibição: situação em `CntBadge` ("De pé", "Em dúvida", "Quebrada", "Sem dado para conferir"), com glifo; o motivo, rotulado como gerado por IA; o período de referência e a data da conferência.
 - A situação é uma leitura da IA sobre a frase da pessoa. O texto nunca diz para comprar, vender ou manter.

@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/admin/domain/usecases/admin_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/earnings_note_cubit.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/thesis_drafts.dart';
 import 'package:comprei_no_topo_app/features/insights/domain/usecases/insights_usecases.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/letter_cubit.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/mirror_cubit.dart';
@@ -281,6 +282,8 @@ abstract final class ScreenFactory {
       getIt.isRegistered<DeleteThesis>() ? getIt<DeleteThesis>() : null;
   static CheckThesis? checkThesis() =>
       getIt.isRegistered<CheckThesis>() ? getIt<CheckThesis>() : null;
+  static ThesisDrafts? thesisDrafts() =>
+      getIt.isRegistered<ThesisDrafts>() ? getIt<ThesisDrafts>() : null;
   static LoadEarningsNote? loadEarningsNote() =>
       getIt.isRegistered<LoadEarningsNote>() ? getIt<LoadEarningsNote>() : null;
 }
