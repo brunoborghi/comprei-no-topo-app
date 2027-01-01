@@ -23,6 +23,14 @@ class _BusinessView extends StatelessWidget {
         : _data.withFund(fund.data, pending: fund.loading);
     final reported = _isB3Stock(asset);
     final checklist = data.checklist;
+    // Nulos no catálogo e nos testes sem a composição do app.
+    final insights = context.watch<AssetInsightBuilders?>();
+    final thesis = data.marketOnly
+        ? null
+        : insights?.thesis(context, asset: asset);
+    final earningsNote = reported
+        ? insights?.earningsNote(context, asset: asset)
+        : null;
     final analysis = [
       if (checklist != null) ...[
         _Checklist(checklist),
@@ -36,13 +44,20 @@ class _BusinessView extends StatelessWidget {
         !isFii &&
         !reported &&
         analysis.isEmpty) {
-      return const CntEmptyState(
+      const empty = CntEmptyState(
         kind: CntEmptyKind.unavailable,
         title: 'Sem fundamentos deste ativo',
         message:
             'Este tipo de ativo não tem múltiplos, proventos nem '
             'demonstrativos a mostrar.',
       );
+      return thesis == null
+          ? empty
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x6,
+              children: [thesis, empty],
+            );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,6 +71,7 @@ class _BusinessView extends StatelessWidget {
                 ? const _ProfileFailure('os indicadores')
                 : _Cost(data, reported: reported),
           ),
+        ?thesis,
         if (isFii) ?fiiInsightSlot(asset.ticker),
         if (profile.hasValuation)
           CntSectionCard(
@@ -74,12 +90,13 @@ class _BusinessView extends StatelessWidget {
             dividends: data.market == null
                 ? const []
                 : provenDividendYears(data.market!, today: DateTime.now()),
-            beforeDocuments: analysis.isEmpty
+            beforeDocuments: earningsNote == null && analysis.isEmpty
                 ? null
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: CntSpace.x6,
-                    children: analysis,
+                : _BeforeDocuments(
+                    ticker: asset.ticker,
+                    statements: statements(),
+                    earningsNote: earningsNote,
+                    analysis: analysis,
                   ),
           )
         else ...[
@@ -95,6 +112,36 @@ class _BusinessView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// O último balanço e a análise. Sem demonstrativo na fonte não há balanço a
+/// resumir: o bloco sai, e nada é pedido.
+class _BeforeDocuments extends StatelessWidget {
+  const _BeforeDocuments({
+    required this.ticker,
+    required this.statements,
+    required this.earningsNote,
+    required this.analysis,
+  });
+
+  final String ticker;
+  final CvmFinancialsBloc statements;
+  final Widget? earningsNote;
+  final List<Widget> analysis;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<CvmFinancialsBloc, CvmFinancialsState, bool>(
+        bloc: statements,
+        selector: (state) =>
+            state.notFound &&
+            state.ticker == CvmFinancialsBloc.normalize(ticker),
+        builder: (context, missing) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x6,
+          children: [if (!missing) ?earningsNote, ...analysis],
+        ),
+      );
 }
 
 /// O bloco que dependia do perfil. Não se passa por ausência de dado. A nova

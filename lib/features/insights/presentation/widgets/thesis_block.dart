@@ -30,6 +30,7 @@ class ThesisBlock extends StatefulWidget {
     required this.onDelete,
     required this.onCheck,
     required this.onRetry,
+    this.onCancel,
     this.draft,
   });
 
@@ -42,6 +43,9 @@ class ThesisBlock extends StatefulWidget {
 
   /// Lê as teses de novo.
   final VoidCallback onRetry;
+
+  /// Fechou o campo sem gravar: o aviso da última tentativa não vale mais.
+  final VoidCallback? onCancel;
 
   /// O texto com que o campo abre, no lugar da tese gravada.
   final String? draft;
@@ -80,8 +84,14 @@ class _ThesisBlockState extends State<ThesisBlock> {
 
   void _save() {
     final text = _text.text.trim();
-    setState(() => _error = text.isEmpty ? ThesisCopy.empty : null);
-    if (text.isNotEmpty) widget.onSave(text);
+    // O campo conta letras, e a API conta unidades: um emoji vale duas ou mais.
+    final error = text.isEmpty
+        ? ThesisCopy.empty
+        : text.length > Thesis.maxLength
+        ? ThesisCopy.tooLong
+        : null;
+    setState(() => _error = error);
+    if (error == null) widget.onSave(text);
   }
 
   Future<void> _delete() async {
@@ -183,7 +193,10 @@ class _ThesisBlockState extends State<ThesisBlock> {
                     label: ThesisCopy.cancel,
                     onPressed: saving
                         ? null
-                        : () => setState(() => _editing = false),
+                        : () {
+                            setState(() => _editing = false);
+                            widget.onCancel?.call();
+                          },
                   ),
               ],
             ),
