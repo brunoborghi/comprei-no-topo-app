@@ -28,7 +28,7 @@ void main() {
   test('cada grupo tem cor e glifo próprios', () {
     for (final c in [CntColors.dark, CntColors.light]) {
       expect(CntJourneyGroup.values.map((g) => g.color(c)).toSet(), {
-        c.primary,
+        c.warning,
         c.textPrimary,
         c.positive,
       });
