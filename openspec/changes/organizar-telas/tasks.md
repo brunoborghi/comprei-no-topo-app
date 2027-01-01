@@ -50,10 +50,10 @@ Cada trilha segue o "Roteiro comum" de `design.md`, Onda 1, e a linha dela na ta
 
 ### 1D · Mercado
 
-- [ ] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
-- [ ] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
-- [ ] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
-- [ ] 1D.4 Widgetbook e aceite comum.
+- [x] 1D.1 Inventário de Mercado (celular e desktop) e das abas do Panorama.
+- [x] 1D.2 Testes e código: `mercado`, com padrões distintos em `phone` e `large`. Testes: as velas não recarregam ao mover; a ampliação se mantém; altura do gráfico quando não é o último da dobra.
+- [x] 1D.3 Testes e código: `noticias.abas` e as superfícies das abas.
+- [x] 1D.4 Widgetbook e aceite comum.
 
 ### 1E · Explorar
 

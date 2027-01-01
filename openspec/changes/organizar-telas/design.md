@@ -383,6 +383,29 @@ Roteiro comum de cada trilha:
 | 1F · Travessia | Travessia (`travessia.abas` e uma superfície por aba), Pendências (`pendencias`) | Travessia usa `slivers` e mantém abas vivas com `SliverVisibility`. Em Pendências os itens são sequência; movem-se as três seções |
 | 1G · Navegação | D16, com "Organizar esta tela" na folha "Mais" | Não mexer nos índices dos ramos. Testar retorno à origem da busca e os redirecionamentos antigos |
 
+### 1D · Mercado e Panorama: inventário e perguntas abertas
+
+Larguras: terço (1/3), meia (1/2), dois terços (2/3) e inteira. A primeira é a padrão. Entre parênteses, o `minWidth`.
+
+| Superfície | Blocos (`id`), na ordem padrão | Fixo |
+|---|---|---|
+| `mercado`, celular | `chart` (inteira), `search`, `watchlist`, `references`, `paths`, `abroad` | frase de abertura |
+| `mercado`, tela larga | `references` (inteira, 1/2, 2/3; 440), `paths` (todas; 272), `search` (inteira, 1/2, 2/3; 400), `chart` com a carteira (inteira), `abroad` (inteira, 1/2, 2/3; 440) | frase de abertura |
+| `noticias.abas` | `noticias`, `economia`, `mercados`, `calendario` | não se ocultam |
+| `noticias.noticias` | `list` (2/3, 1/2, inteira; 440), `briefing` (1/3, as demais; 272), ausente com a IA desligada | frase de abertura |
+| `noticias.focus` | `projections` (1/3, as demais; a largura da tabela), `charts` (2/3, 1/2, inteira; `mediumWidth`) | sub-abas e frase |
+| `noticias.indicadores` | `rates` (1/3, as demais; 272), `curve` (2/3, 1/2, inteira; `mediumWidth`) | sub-abas e frase |
+| `noticias.tesouro`, `noticias.fluxo`, `noticias.calendario` | `treasury`, `flow`, `agenda` (inteira), não se ocultam | sub-abas e frase |
+
+`paths` só existe quando há caminho e ele não cabe ao lado da busca. As velas vão até o fim da janela enquanto só "Brasil no exterior" vier depois delas; senão ficam com 380 px. A linha entre a busca e as velas só aparece com as duas vizinhas. Reordenar as abas não troca a que está aberta: a nova primeira vale na próxima abertura sem `?tab=`. Com Notícias fora do começo, o endereço dela é `/noticias?tab=noticias`.
+
+Perguntas abertas:
+
+1. **A carteira anda com as velas na tela larga.** Ali ela é a coluna ao lado do gráfico e acompanha a altura dele. A grade só tem coluna lateral no alto da página. Recomendação: manter. A alternativa é a grade aceitar uma coluna lateral por linha.
+2. **O par do Panorama muda um pouco ao ser organizado.** O padrão de hoje tem calha de 24 px e apoio de no mínimo 320 px, que a grade geral não faz. Quem nunca organizou continua com `PanoramaSplit`; no modo e com arranjo próprio vale a grade. Recomendação: manter e, quando a grade por superfície estiver em `main`, usar a calha de 24 px também no arranjo próprio.
+3. **As sub-abas não mudam de ordem.** Boletim Focus e Indicadores, Tesouro e Fluxo B3 ficam como estão: T2 fala das abas da página. Recomendação: manter.
+4. **Escolher em "Brasil no exterior" com arranjo próprio** rola até as velas, onde estiverem; com elas ocultas, não rola. No padrão continua indo ao alto. Recomendação: manter.
+
 ## Onda 2 · Fecho (sozinha)
 
 1. **Conta:** seção "Organização das telas" em Conta e preferências: lista das telas com arranjo próprio em cada forma, "Restaurar" por tela e "Restaurar tudo". Mesma seção no celular a partir de "Mais".
