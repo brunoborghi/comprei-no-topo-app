@@ -321,7 +321,8 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     );
     if (target != null) {
       final rect = _board.slotOf(target);
-      final before = _board.sharesRow(target)
+      // À direita de um bloco que não fecha a linha, o lugar é depois dele.
+      final before = _board.sharesRow(target) || local.dx > rect.right
           ? local.dx < rect.center.dx
           : local.dy < rect.center.dy;
       next = before
@@ -382,7 +383,12 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
     final span = CntSpan.values
         .where(spec.allows)
         .reduce((a, b) => off(b) < off(a) ? b : a);
-    if (span == _span(id)) return;
+    // A largura padrão que cresceu para fechar a linha não é a que se vê:
+    // arrastar até ela é uma escolha.
+    final grown =
+        _layout.spans[id] == null &&
+        _board.slotOf(id).width > _board.spanWidth(id, span) + CntSize.touch;
+    if (span == _span(id) && !grown) return;
     CntHaptics.selection();
     _slide();
     setState(() => _draft = _layout.withSpan(spec, span));
@@ -554,7 +560,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
 
   String _place(String id, ScreenLayout layout) {
     final visible = layout.visible(_present);
-    final span = layout.spans[id] ?? _spec(id).span;
+    final span = shownSpan(layout.spans[id] ?? _spec(id).span, _columns);
     return [
       _spec(id).title,
       'posição ${visible.indexOf(id) + 1} de ${visible.length}',
@@ -584,13 +590,19 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
       CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width) ==
       CntLayoutForm.large;
 
+  int get _columns =>
+      widget.grid?.columns ??
+      layoutColumns(
+        MediaQuery.sizeOf(context).width,
+        MediaQuery.textScalerOf(context).scale(1),
+      );
+
   @override
   Widget build(BuildContext context) {
     final arranging = widget.arranging;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final grid = widget.grid, sectionGap = context.cntDensity.sectionGap;
-    final columns =
-        grid?.columns ?? layoutColumns(MediaQuery.sizeOf(context).width, scale);
+    final columns = _columns;
     final sideWidth = grid?.side;
     final sided =
         (sideWidth == null ? columns == CntSpan.full.columns : sideWidth > 0) &&
@@ -630,6 +642,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
                 for (final id in visible)
                   if (layout.inSide(id)) item(id),
             ],
+            exact: {...layout.spans.keys},
             // Vazia, a coluna só abre enquanto um bloco pode cair nela.
             openSide: openSide,
             beside: widget.beside,
@@ -714,7 +727,7 @@ class _CntArrangeBoardState extends State<CntArrangeBoard>
                 spec: spec,
                 label: _place(id, layout),
                 live: _moved == id && !MediaQuery.supportsAnnounceOf(context),
-                span: _large && !inSide ? _span(id) : null,
+                span: _large && !inSide ? shownSpan(_span(id), _columns) : null,
                 lifted: _held == id,
                 menu: _menu(id, sided: sided),
                 onChoose: (choice) => _choose(id, choice),

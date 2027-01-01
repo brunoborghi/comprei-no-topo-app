@@ -498,6 +498,38 @@ void main() {
       expect(_cards[IncomeBlock.monthly], findsOneWidget);
     });
 
+    testWidgets('no Mapa anual só a ordem das abas muda', (tester) async {
+      for (final width in [390.0, 1440.0]) {
+        final form = CntLayoutForm.forWidth(width);
+        final app = await _open(
+          tester,
+          at: '/proventos?tab=mapa',
+          on: (width: width, scale: 1, dark: true, masked: false),
+        );
+        final map = _card('Proventos por ativo e mês');
+        final before = tester.getRect(map.first);
+        await _start(tester, app);
+        await _menu(tester, 'Mapa anual', 'Mover para a esquerda');
+        // O mapa tem alça, mas não se oculta nem muda de largura.
+        await _tap(
+          tester,
+          find.byTooltip('Opções de Proventos por ativo e mês'),
+        );
+        expect(find.text('Ocultar'), findsNothing);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        await _tap(tester, find.text('Concluir'));
+        expect(app.layouts.state.document.forms[form]!.keys, [incomeTabs.id]);
+        expect(app.layouts.state.read(incomeTabs.id, form)!.order, [
+          'mapa',
+          'analise',
+        ]);
+        expect(tester.getRect(map.first), before);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('a busca leva à análise, seja qual for a ordem', (
       tester,
     ) async {

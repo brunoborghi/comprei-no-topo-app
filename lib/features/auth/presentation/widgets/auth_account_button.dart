@@ -4,8 +4,13 @@ import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_vie
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -34,6 +39,7 @@ import 'package:material_ui/material_ui.dart';
 import 'account_preference_status.dart';
 
 part 'account_appearance.dart';
+part 'account_arrangement.dart';
 part 'account_portfolio.dart';
 
 enum _AccountTab { preferences, portfolio }
@@ -146,7 +152,13 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
           children: [
             _ConnectionStatus(ownerId: ownerId, alertsOnly: preferences),
             if (preferences)
-              _Appearance(ownerId: auth.session.profile.ownerId)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Appearance(ownerId: auth.session.profile.ownerId),
+                  const _Arrangement(),
+                ],
+              )
             else
               _PortfolioTools(auth: auth),
           ],
@@ -168,6 +180,16 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
 class _SignOut extends StatelessWidget {
   const _SignOut();
 
+  /// Com uma organização não concluída, pergunta antes: depois da saída não há
+  /// conta onde gravar.
+  static Future<void> _leave(BuildContext context) async {
+    final hub = context.read<ArrangeHub?>();
+    if (hub != null && hub.state.active && !await hub.leave()) return;
+    if (!context.mounted) return;
+    context.read<AuthBloc>().add(const AuthSignOutRequested());
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
@@ -179,10 +201,7 @@ class _SignOut extends StatelessWidget {
         icon: LucideIcons.logOut,
         onPressed: !_connected(auth) || _checking(auth) || auth.isBusy
             ? null
-            : () {
-                context.read<AuthBloc>().add(const AuthSignOutRequested());
-                Navigator.of(context).pop();
-              },
+            : () => _leave(context),
       ),
     );
   }

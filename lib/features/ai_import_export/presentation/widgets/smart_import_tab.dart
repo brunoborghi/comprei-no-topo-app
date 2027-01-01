@@ -269,13 +269,11 @@ class _SmartImportTabState extends State<_SmartImportTab>
               cancel,
             ],
           ),
-        CntReadingWidth(
-          child: Text(
-            context.settings.aiEnabled
-                ? 'Backups do app e extratos reconhecidos são lidos neste aparelho. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do aparelho.'
-                : 'Os arquivos são lidos neste aparelho. Os valores não saem dele.',
-            style: context.cntText.caption,
-          ),
+        Text(
+          context.settings.aiEnabled
+              ? 'Backups do app e extratos reconhecidos são lidos neste aparelho. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores não saem do aparelho.'
+              : 'Os arquivos são lidos neste aparelho. Os valores não saem dele.',
+          style: context.cntText.caption,
         ),
         if (!TransferExamples.enabled && pause == null)
           CntLinkCard(

@@ -16,11 +16,14 @@ Regras que atravessam componentes e telas: como a página se organiza, como o pr
 
 Divisões permitidas num `CntEqualHeightRow`: 12, 8 + 4, 7 + 5, 6 + 6, 4 + 4 + 4 e 3 + 3 + 3 + 3. Abaixo de 768 tudo empilha. As divisões 5:7 e 4:7 e a largura "29% entre 302 e 392" que existem hoje migram para 8 + 4 ou 7 + 5.
 
+**Largura escolhida pela pessoa.** No modo Organizar um bloco ocupa terço (4), meia (6), dois terços (8) ou a largura inteira (12), entre as que ele aceita. Terço e dois terços valem a partir de 1200; de 768 a 1199 viram meia e inteira. Abaixo de 768 tudo é inteiro. A largura escolhida vale exatamente, e a sobra da linha fica vazia. Só os blocos na largura padrão crescem para fechar 12, e um bloco que não cabe na menor largura dele desce. As divisões acima continuam sendo as do padrão.
+
 **Largura total e refluxo.** O conteúdo ocupa a área entre as margens em qualquer largura. O que cresce é o número de colunas, e não a folga:
 
 - Blocos entram em `CntFlowGrid`, com a largura mínima em que cada um ainda se lê. A conta usa a área, e não a janela: acerta com a barra recolhida ou um painel aberto.
 - Indicadores param em 392 cada (`CntStatStrip.itemMax`) e ficam à esquerda. Na primeira dobra, dividem a linha com o valor principal quando cabem.
-- Texto corrido para em 680 (`readingMax`), com `CntReadingWidth`.
+- Aviso, ajuda, nota e frase de abertura usam a largura toda da área. Não envolva `CntNotice` nem texto de apoio em `CntReadingWidth`.
+- Leitura longa, de vários parágrafos, para em 680 (`readingMax`), com `CntReadingWidth`: análise da IA, carta, tese e resumo de notícia. Lista de caminhos, linha de marco e formulário de coluna única também.
 - Mudar de coluna não perde o que foi escrito, aberto ou rolado.
 
 Não há largura máxima de página nem outro modo: a largura total é o único comportamento de `CntPageScaffold`. Cada tela é conferida em 390, 768, 1200, 1440, 1920 e 2560 com `test/support/cume_widths.dart`.
@@ -169,6 +172,8 @@ O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a
 | Ao trocar de aba, o conteúdo sobe `x3` e esmaece, em `slow` | "Conteúdo troca direto" (5.2) | `journey_content.dart` |
 | Na Linha, os alfinetes caem em sequência, uma vez | "Sem escalonamento" (5.2). Só os alfinetes: as linhas aparecem juntas | `CntJourneyTimeline` |
 
+A Travessia também tem cor própria: fundo violeta na página e no cabeçalho, e um palco em gradiente por aba. Ver [tokens, 3.5](tokens.md#35-travessia). Nenhuma outra tela usa fundo violeta nem gradiente.
+
 Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma linha nesta tabela.
 
 ### 5.2 Coreografia
@@ -187,6 +192,7 @@ Laço novo, ou conteúdo de aba que entra com movimento, só com decisão e uma 
 | Abrir sanfona | Altura e opacidade | `base`, `standard` |
 | Recolher a barra lateral | Largura. Rótulos esmaecem antes de a largura fechar | `slow`, `standard` |
 | Trocar de seção no menu | Barra do item ativo desliza. A página troca direto | `base` |
+| Arrastar um bloco no modo Organizar | O bloco segue o ponteiro, com sombra. Os vizinhos abrem espaço e o destino tem contorno tracejado. Sem tremor nem laço. Com movimento reduzido, trocam direto | Vizinhos em `fast` |
 | Aviso flutuante | Sobe 8 px e esmaece | `base`. Sai em `fast` |
 | Valor muda | Algarismos rolam | `base`, `expressive` |
 | Gráfico monta | Revelação única | `deliberate`, `enter` |
@@ -205,7 +211,7 @@ Entre páginas do menu não há transição: a troca é imediata, como hoje, e o
 |---|---|
 | `selection` | Tocar uma linha ou um card. Trocar de aba, de chip, de ponto no gráfico, de passo no deslizante |
 | `light` | Tocar um botão |
-| `medium` | Concluir uma ação (registrar, salvar) |
+| `medium` | Concluir uma ação (registrar, salvar). Erguer um bloco no modo Organizar |
 | `heavy` | Erro que bloqueia e confirmação destrutiva |
 
 O nível vem do componente: aviso de sucesso em `medium`; aviso de erro, campo recusado e botão de perigo em `heavy`.
@@ -228,6 +234,7 @@ Mantém tudo o que `ux-phase-5-accessibility-quality` entregou. Esta mudança ac
 | Leitor de tela | Valor monetário num só nó. Gráfico com resumo e tabela. Ícone decorativo fora da árvore. Região viva para aviso, erro e espera |
 | Movimento reduzido | Preferência do sistema ou do app. Chega também ao TradingView |
 | Teclado | Tudo o que o mouse faz. Atalhos: `⌘K` ou `Ctrl K` busca, `Esc` fecha, setas em abas, menus, gráficos e listas de sugestão |
+| Alternativa ao arraste | Tudo o que se arrasta também se faz no menu do bloco, com um toque por ação, e pelo teclado: Espaço ergue e solta, setas movem, `Esc` devolve. O leitor anuncia nome, posição e total a cada mudança (WCAG 2.5.7) |
 | Idioma | `pt-BR` declarado, para a leitura de números e datas |
 
 Roteiro de conferência por tela ([acessibilidade.md](acessibilidade.md)): teclado do início ao fim sem mouse, TalkBack, VoiceOver, alto contraste, 200%, movimento reduzido, valores ocultos, 320 px de largura.

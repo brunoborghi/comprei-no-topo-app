@@ -69,7 +69,7 @@ class MarketSourceLine extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: context.cntDensity.titleGap,
     children: [
-      CntReadingWidth(child: Text(text, style: context.cntText.caption)),
+      Text(text, style: context.cntText.caption),
       ?child,
     ],
   );

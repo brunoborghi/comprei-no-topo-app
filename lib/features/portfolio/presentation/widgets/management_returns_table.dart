@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -109,12 +108,10 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
         if (w.daily && w.rdbSource == 'investidor10')
           const Padding(
             padding: EdgeInsets.symmetric(vertical: CntSpace.x2),
-            child: CntReadingWidth(
-              child: CntNotice(
-                type: CntNoticeType.warning,
-                title: 'Conferência com a instituição pendente',
-                message: 'As aplicações e os resgates dos RDBs vieram do arquivo importado. O saldo pode ser o valor informado ou uma estimativa pelo CDI.',
-              ),
+            child: CntNotice(
+              type: CntNoticeType.warning,
+              title: 'Conferência com a instituição pendente',
+              message: 'As aplicações e os resgates dos RDBs vieram do arquivo importado. O saldo pode ser o valor informado ou uma estimativa pelo CDI.',
             ),
           ),
         LayoutBuilder(

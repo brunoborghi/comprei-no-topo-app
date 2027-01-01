@@ -44,6 +44,8 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 - Cor nunca é o único sinal: variação tem sinal e seta, série tem traço, estado tem texto.
 - Depois de mudar um token: `flutter test tool/design/publish_tokens.dart`.
 
+**Travessia:** é a única página com fundo violeta e gradiente, por `CntJourneyScope` e `CntStage` (um palco por aba). O cabeçalho acompanha a página, e a barra lateral continua neutra. Em alto contraste valem as cores do tema.
+
 ---
 
 ## 3. Consistência de Componentes (Zero Material 3 Genérico)
@@ -60,7 +62,8 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 4. **Proibido valor literal** de cor, fonte, raio, duração ou espaço fora da escala. `node tool/design/literals_check.cjs` compara com o inventário, que só diminui.
 5. **Foco:** um só desenho, `CntFocusRing`, de 2 px afastado 2 px.
 6. **Cantos:** de 10 a 24 são superelípticos, pelas decorações do tema. Selo, barra e pílula são circulares.
-7. **Visões e tabela:** `LensCubit` (Técnica ou Fundamentos) reordena blocos e colunas, sem esconder dado. `BenchCubit` liga a tabela densa de Meus ativos a partir de `1200px`, só com rolagem vertical.
+7. **Visões e tabela:** `LensCubit` (Técnica ou Fundamentos) reordena blocos e colunas. A visão não esconde dado; a pessoa pode, no modo Organizar. `BenchCubit` liga a tabela densa de Meus ativos a partir de `1200px`, só com rolagem vertical.
+8. **Blocos organizáveis:** a tela passa `arrange` e `blocks` a `CntPageScaffold`, e a superfície da feature declara `id`, título, larguras (terço, meia, dois terços, inteira) e menor largura útil. Aviso, frase de abertura, valor principal e a lista que ocupa o resto da tela são fixos. Ordem e largura padrão ficam na superfície, e não na página.
 
 ---
 

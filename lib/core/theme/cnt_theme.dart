@@ -452,6 +452,78 @@ class CntColors extends ThemeExtension<CntColors> {
     );
   }
 
+  /// A página Travessia, em violeta. O resto do app não usa.
+  static final CntColors journeyDark = dark.copyWith(
+    canvas: CntPalette.violet.dark[1],
+    surface: CntPalette.violet.dark[1],
+    card: CntPalette.violet.dark[2],
+    elevated: CntPalette.violet.dark[3],
+    overlay: CntPalette.violet.dark[3],
+    fieldWell: CntPalette.violet.dark[0],
+    textSecondary: CntPalette.violet.dark[10],
+    textTertiary: CntPalette.violet.dark[9],
+    borderControl: Colors.white.withValues(alpha: .38),
+    // Fundos suaves mais leves: o violeta é mais claro que o grafite.
+    primarySoft: dark.primary.withValues(alpha: .10),
+    primarySoftHover: dark.primary.withValues(alpha: .12),
+    negativeSoft: dark.negative.withValues(alpha: .07),
+  );
+  static final CntColors journeyLight = light.copyWith(
+    canvas: CntPalette.violet.light[3],
+    elevated: CntPalette.violet.light[1],
+    fieldWell: CntPalette.violet.light[0],
+    textSecondary: CntPalette.violet.light[10],
+    textTertiary: CntPalette.violet.light[10],
+    borderControl: light.textPrimary.withValues(alpha: .52),
+    positiveSoft: light.positive.withValues(alpha: .03),
+    negativeSoft: light.negative.withValues(alpha: .05),
+    warningSoft: light.warning.withValues(alpha: .03),
+    infoSoft: light.info.withValues(alpha: .03),
+  );
+
+  /// O palco da Travessia, igual nos dois temas. O fundo é [stageGround].
+  static final CntColors stage = dark.copyWith(
+    canvas: CntPalette.violet.light[11],
+    surface: CntPalette.violet.light[10],
+    card: CntPalette.violet.light[10],
+    elevated: CntPalette.violet.light[11],
+    fieldWell: CntPalette.violet.light[11],
+    textSecondary: CntPalette.violet.dark[11],
+    textTertiary: CntPalette.violet.dark[10],
+    onPrimary: CntPalette.violet.light[11],
+    borderFaint: Colors.white.withValues(alpha: .10),
+    borderSubtle: Colors.white.withValues(alpha: .18),
+    borderStrong: Colors.white.withValues(alpha: .32),
+    borderControl: Colors.white.withValues(alpha: .50),
+    hover: Colors.white.withValues(alpha: .08),
+    pressed: Colors.white.withValues(alpha: .14),
+    primary: Colors.white,
+    primaryHover: CntPalette.violet.dark[11],
+    primarySoft: Colors.white.withValues(alpha: .16),
+    primarySoftHover: Colors.white.withValues(alpha: .22),
+    primaryBorder: Colors.white.withValues(alpha: .50),
+    topLevel: Colors.white.withValues(alpha: .50),
+    negativeSoft: dark.negative.withValues(alpha: .07),
+    focus: Colors.white,
+  );
+
+  /// O gradiente do palco, do alto à esquerda à base à direita.
+  static final List<Color> stageGround = [
+    CntPalette.violet.light[11],
+    CntPalette.violet.light[9],
+    CntPalette.violet.light[6],
+  ];
+
+  /// Esquemas que valem só numa parte do app.
+  static final Set<CntColors> _scoped = {journeyDark, journeyLight, stage};
+
+  /// As cores da página Travessia neste tema. Em alto contraste, as do tema.
+  CntColors get journey => highContrast
+      ? this
+      : isDarkPalette
+      ? journeyDark
+      : journeyLight;
+
   static final CntColors darkHighContrast = dark._highContrast(
     support: const Color(0xFFE4E4E9),
     line: Colors.white.withValues(alpha: .34),
@@ -974,7 +1046,8 @@ final class CntTheme {
   static ThemeData? _lightCache;
   static ThemeData? _darkHighContrastCache;
   static ThemeData? _lightHighContrastCache;
-  static final _texts = <(bool, bool, bool, bool), CntTextStyles>{};
+  static final _texts = <(bool, bool, bool, bool, CntColors?), CntTextStyles>{};
+  static final _scopes = <(CntColors, bool, CntMotion), ThemeData>{};
 
   // Fontes embarcadas e declaradas em pubspec.yaml, sem busca em execução.
   static const displayFontFamily = 'BricolageGrotesque';
@@ -993,15 +1066,39 @@ final class CntTheme {
     bool compact = false,
   }) {
     final dark = colors.isDarkPalette, high = colors.highContrast;
-    return _texts[(dark, high, isMobile, compact)] ??= CntTextStyles.fromColors(
-      switch ((dark, high)) {
-        (true, false) => CntColors.dark,
-        (false, false) => CntColors.light,
-        (true, true) => CntColors.darkHighContrast,
-        (false, true) => CntColors.lightHighContrast,
-      },
+    final own = CntColors._scoped.contains(colors) ? colors : null;
+    return _texts[(
+      dark,
+      high,
+      isMobile,
+      compact,
+      own,
+    )] ??= CntTextStyles.fromColors(
+      own ??
+          switch ((dark, high)) {
+            (true, false) => CntColors.dark,
+            (false, false) => CntColors.light,
+            (true, true) => CntColors.darkHighContrast,
+            (false, true) => CntColors.lightHighContrast,
+          },
       isMobile: isMobile,
       compact: compact,
+    );
+  }
+
+  /// O tema de uma parte do app com [colors], na densidade e no movimento de
+  /// [context]. [colors] é um esquema fixo de [CntColors].
+  static ThemeData scopeOf(BuildContext context, CntColors colors) {
+    final compact = context.cntDensity.compact;
+    final motion = CntMotion.of(context);
+    return _scopes[(colors, compact, motion)] ??= withDensity(
+      _build(
+        colors.isDarkPalette ? Brightness.dark : Brightness.light,
+        colors,
+        textStylesFor(colors, isMobile: false),
+      ),
+      compact: compact,
+      motion: motion,
     );
   }
 

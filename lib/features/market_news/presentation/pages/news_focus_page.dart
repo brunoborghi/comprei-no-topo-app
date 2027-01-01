@@ -542,12 +542,10 @@ void _details(
             ],
           ),
           if (note != null)
-            CntReadingWidth(
-              child: Text(
-                note,
-                style: sheet.cntText.body.copyWith(
-                  color: sheet.cnt.textSecondary,
-                ),
+            Text(
+              note,
+              style: sheet.cntText.body.copyWith(
+                color: sheet.cnt.textSecondary,
               ),
             ),
           if (ticker != null && ticker.trim().isNotEmpty)

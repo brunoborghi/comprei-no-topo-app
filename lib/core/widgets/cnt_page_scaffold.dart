@@ -20,8 +20,6 @@ class CntPageScaffold extends StatefulWidget {
     this.lead = const [],
     this.body = const [],
     this.slivers = const [],
-    this.aside = const [],
-    this.after = const [],
     this.arrange,
     this.blocks = const {},
     this.tail,
@@ -47,15 +45,9 @@ class CntPageScaffold extends StatefulWidget {
   /// Listas longas depois das seções, já em sliver, com a mesma margem.
   final List<Widget> slivers;
 
-  /// Coluna lateral a partir de 1200 px. Antes disso, vem depois de [body].
-  final List<Widget> aside;
-
-  /// Seções na largura toda, depois do par [body] e [aside]. Um bloco largo aqui
-  /// não deixa faixa vazia abaixo da coluna lateral.
-  final List<Widget> after;
-
-  /// A tela se organiza: [blocks] e [tail] no lugar de [body], [aside], [after]
-  /// e [slivers]. [lead] fica fixo no topo.
+  /// A tela se organiza: [blocks] e [tail] no lugar de [body] e [slivers].
+  /// [lead] fica fixo no topo. A coluna lateral, a partir de 1200 px, é dos
+  /// blocos em `BlockRegion.side`.
   final CntArrangeSurface? arrange;
 
   /// Os blocos que a tela tem agora, por id de [arrange].
@@ -122,10 +114,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     assert(
       widget.arrange == null
           ? widget.blocks.isEmpty && widget.tail == null
-          : widget.body.isEmpty &&
-                widget.aside.isEmpty &&
-                widget.after.isEmpty &&
-                widget.slivers.isEmpty,
+          : widget.body.isEmpty && widget.slivers.isEmpty,
       'Uma tela organizável tem blocos e cauda, e as outras, seções',
     );
     final window = MediaQuery.sizeOf(context).width;
@@ -176,17 +165,7 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
                     ),
                   )
                 else ...[
-                  SliverPadding(
-                    padding: page,
-                    sliver: _sections(
-                      gap,
-                      box.maxWidth - side.horizontal,
-                      wide:
-                          window >= CntBreakpoint.desktop.min &&
-                          // Com texto grande a coluna lateral não cabe em 392.
-                          MediaQuery.textScalerOf(context).scale(1) <= 1.3,
-                    ),
-                  ),
+                  SliverPadding(padding: page, sliver: _sections(gap)),
                   for (final sliver in [
                     ...widget.slivers,
                     if (widget.tail case final tail?) _InertTail(child: tail),
@@ -278,10 +257,10 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     );
   }
 
-  Widget _sections(double gap, double width, {required bool wide}) {
-    final CntPageScaffold(:lead, :body, :aside, :after, :arrange) = widget;
-    if (arrange == null && aside.isEmpty) {
-      final sections = [...lead, ...body, ...after];
+  Widget _sections(double gap) {
+    final CntPageScaffold(:lead, :body, :arrange) = widget;
+    if (arrange == null) {
+      final sections = [...lead, ...body];
       return SliverList.separated(
         itemCount: sections.length,
         itemBuilder: (_, i) => sections[i],
@@ -290,78 +269,35 @@ class _CntPageScaffoldState extends State<CntPageScaffold> {
     }
     // Esta árvore não é preguiçosa e não ganha as camadas da lista. Sem uma
     // por seção, rolar pintaria a página inteira de novo.
-    List<Widget> layers(
-      List<Widget> sections, {
-      Widget Function(Widget section)? wrap,
-    }) {
-      final seen = <(Type, Key?), int>{};
-      return [
-        for (final section in sections)
-          if (section is RepaintBoundary)
-            wrap?.call(section) ?? section
-          else
-            RepaintBoundary(
-              // A seção continua a mesma quando outra entra ou sai.
-              key: ValueKey((
-                section.runtimeType,
-                section.key,
-                seen.update(
-                  (section.runtimeType, section.key),
-                  (n) => n + 1,
-                  ifAbsent: () => 0,
-                ),
-              )),
-              child: wrap?.call(section) ?? section,
-            ),
-      ];
-    }
-
-    Widget column(List<Widget> children) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: gap,
-      children: children,
-    );
-    if (arrange != null) {
-      return SliverToBoxAdapter(
-        child: column([
-          ...layers(
-            lead,
-            wrap: (section) => section is CntArrangeLive
-                ? section
-                : CntArrangeInert(child: section),
-          ),
-          CntArrangeBlocks(surface: arrange, blocks: widget.blocks),
-        ]),
-      );
-    }
-    final sideWidth = CntPageScaffold.asideFor(width);
+    final seen = <(Type, Key?), int>{};
+    Widget fixed(Widget section) =>
+        section is CntArrangeLive ? section : CntArrangeInert(child: section);
     return SliverToBoxAdapter(
-      child: column([
-        ...layers(lead),
-        // A mesma árvore nas duas larguras, para as seções não perderem o
-        // estado ao redimensionar a janela.
-        Flex(
-          direction: wide ? Axis.horizontal : Axis.vertical,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: wide
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.stretch,
-          spacing: gap,
-          children: [
-            Flexible(
-              flex: wide ? 1 : 0,
-              fit: wide ? FlexFit.tight : FlexFit.loose,
-              child: column(layers(body)),
-            ),
-            SizedBox(
-              width: wide ? sideWidth : null,
-              child: column(layers(aside)),
-            ),
-          ],
-        ),
-        ...layers(after),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: gap,
+        children: [
+          for (final section in lead)
+            if (section is RepaintBoundary)
+              fixed(section)
+            else
+              RepaintBoundary(
+                // A seção continua a mesma quando outra entra ou sai.
+                key: ValueKey((
+                  section.runtimeType,
+                  section.key,
+                  seen.update(
+                    (section.runtimeType, section.key),
+                    (n) => n + 1,
+                    ifAbsent: () => 0,
+                  ),
+                )),
+                child: fixed(section),
+              ),
+          CntArrangeBlocks(surface: arrange, blocks: widget.blocks),
+        ],
+      ),
     );
   }
 }
@@ -381,7 +317,9 @@ class _InertTail extends StatelessWidget {
   }
 }
 
-/// Texto corrido na largura confortável de leitura.
+/// Leitura longa, de vários parágrafos, na largura confortável: análise da IA,
+/// carta, tese e resumo de notícia. Aviso, ajuda, nota e frase de abertura usam
+/// a largura toda da área.
 class CntReadingWidth extends StatelessWidget {
   const CntReadingWidth({super.key, required this.child});
   final Widget child;

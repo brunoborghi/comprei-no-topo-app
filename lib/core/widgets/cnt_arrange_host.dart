@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_hub.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/arrange_tip_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/layout_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -15,6 +16,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +51,9 @@ class _CntArrangeHostState extends State<CntArrangeHost>
   final _cubit = ArrangeCubit();
   ArrangeHub? _hub;
   bool _seen = false, _asking = false, _crossed = false;
+
+  /// Quem mostra a dica do toque longo: uma tela pode ter mais de uma grade.
+  Object? _tip;
 
   @override
   CntArrangeSurface get surface => widget.surface;
@@ -127,6 +132,7 @@ class _CntArrangeHostState extends State<CntArrangeHost>
       if (!await hub.leave() || !mounted) return;
     }
     _cubit.start(CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width));
+    context.read<ArrangeTipCubit?>()?.dismiss();
     _hub?.refresh();
   }
 
@@ -251,8 +257,10 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
   final _keys = <String, GlobalKey>{};
   Set<String> _shown = const {};
 
-  void _start() =>
-      context.findAncestorStateOfType<_CntArrangeHostState>()?.start();
+  _CntArrangeHostState? get _host =>
+      context.findAncestorStateOfType<_CntArrangeHostState>();
+
+  void _start() => _host?.start();
 
   void _save(ScreenLayout? Function(ArrangeOrigin origin) next) {
     final form = CntLayoutForm.forWidth(MediaQuery.sizeOf(context).width);
@@ -343,6 +351,17 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
             onSecondary: () => _save((_) => null),
           )
         else ...[
+          // O lugar fica, com ou sem a dica, para a grade não ser remontada.
+          _HoldTip(
+            host: _host,
+            show:
+                !arranging &&
+                !busy &&
+                context.arrangeForm == CntLayoutForm.phone &&
+                _touch &&
+                shown.visible(present).isNotEmpty &&
+                context.arrangeTip,
+          ),
           CntArrangeBoard(
             specs: surface.specsFor(context.arrangeLens, context.arrangeForm),
             layout: shown,
@@ -371,6 +390,86 @@ class _CntArrangeBlocksState extends State<CntArrangeBlocks> {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// O toque longo existe só na tela de toque.
+bool get _touch => switch (defaultTargetPlatform) {
+  TargetPlatform.android || TargetPlatform.iOS => true,
+  _ => false,
+};
+
+/// No celular não há botão "Organizar": a primeira tela diz, uma vez, que o
+/// título do bloco abre o modo. Só conta como vista quando chega à tela.
+class _HoldTip extends StatefulWidget {
+  const _HoldTip({required this.host, required this.show});
+  final _CntArrangeHostState? host;
+  final bool show;
+
+  @override
+  State<_HoldTip> createState() => _HoldTipState();
+}
+
+class _HoldTipState extends State<_HoldTip> {
+  ArrangeTipCubit? _cubit;
+  ScrollPosition? _scroll;
+  bool _awake = false;
+
+  bool get _mine => widget.show && (widget.host?._tip ?? this) == this;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _cubit = context.read<ArrangeTipCubit?>();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (scroll != _scroll) {
+      _scroll?.removeListener(_look);
+      _scroll = scroll?..addListener(_look);
+    }
+    final awake = TickerMode.valuesOf(context).enabled;
+    if (_awake && !awake) _leave();
+    _awake = awake;
+  }
+
+  /// A tela saiu de vista. Quem viu a dica não a encontra na próxima.
+  void _leave() {
+    final cubit = _cubit;
+    if (!_mine) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => cubit?.left());
+  }
+
+  void _look() {
+    if (!mounted || !_mine || !_awake) return;
+    if (ModalRoute.isCurrentOf(context) == false) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    if (top >= 0 &&
+        top + box.size.height <= MediaQuery.sizeOf(context).height) {
+      _cubit?.seen();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll?.removeListener(_look);
+    _leave();
+    if (widget.host?._tip == this) widget.host?._tip = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_mine) return const SizedBox.shrink();
+    widget.host?._tip = this;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CntSpace.x2),
+      child: Text(
+        'Segure o título para organizar',
+        style: context.cntText.caption,
+      ),
     );
   }
 }

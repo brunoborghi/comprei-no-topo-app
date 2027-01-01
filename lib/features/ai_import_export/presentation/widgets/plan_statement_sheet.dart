@@ -18,7 +18,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
@@ -328,11 +327,9 @@ class _PlanStageState extends State<_PlanStage> {
     );
     final pause = context.importPause;
     return [
-      CntReadingWidth(
-        child: Text(
-          'Baixe no portal do plano o Histórico de Movimentações em PDF. Você confere a prévia antes de gravar. Nada muda na carteira ao escolher o arquivo.',
-          style: quiet,
-        ),
+      Text(
+        'Baixe no portal do plano o Histórico de Movimentações em PDF. Você confere a prévia antes de gravar. Nada muda na carteira ao escolher o arquivo.',
+        style: quiet,
       ),
       if (pause != null)
         CntNotice(
@@ -376,11 +373,9 @@ class _PlanStageState extends State<_PlanStage> {
             CntButton.ghost(label: 'Cancelar', onPressed: _reset),
           ],
         ),
-      CntReadingWidth(
-        child: Text(
-          'O PDF vai ao servidor só para a leitura. Ele não fica guardado lá nem neste aparelho. Hoje o app lê o extrato de um plano, o da IFM.',
-          style: context.cntText.caption,
-        ),
+      Text(
+        'O PDF vai ao servidor só para a leitura. Ele não fica guardado lá nem neste aparelho. Hoje o app lê o extrato de um plano, o da IFM.',
+        style: context.cntText.caption,
       ),
     ];
   }

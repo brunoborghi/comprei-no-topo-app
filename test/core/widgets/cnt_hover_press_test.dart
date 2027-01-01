@@ -126,6 +126,61 @@ void main() {
     });
   }
 
+  /// Em Proventos e na Travessia, a aba escolhida põe ou tira um pai da página,
+  /// e as abas mudam de lugar na árvore com o ponteiro em cima.
+  for (final segmented in [false, true]) {
+    final kind = segmented ? 'do controle segmentado' : 'das abas';
+    testWidgets('o realce $kind sai mesmo se a troca muda a árvore', (
+      tester,
+    ) async {
+      const items = [(id: 0, label: 'Análise'), (id: 1, label: 'Mapa anual')];
+      final key = GlobalKey();
+      var selected = 0;
+      await show(
+        tester,
+        StatefulBuilder(
+          builder: (_, set) {
+            void go(int id) => set(() => selected = id);
+            final tabs = segmented
+                ? CntSegmentedTabs<int>(
+                    key: key,
+                    items: items,
+                    selected: selected,
+                    onChanged: go,
+                  )
+                : CntUnderlineTabs<int>.labels(
+                    key: key,
+                    items: items,
+                    selected: selected,
+                    onChanged: go,
+                  );
+            return selected == 0 ? Center(child: tabs) : tabs;
+          },
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      for (final (i, label) in [(1, 'Mapa anual'), (0, 'Análise')]) {
+        final at = tester.getCenter(find.text(label));
+        await mouse.moveTo(at);
+        await tester.pumpAndSettle();
+        await mouse.down(at);
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(selected, i);
+        await mouse.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+        for (final item in items) {
+          final target = find.ancestor(
+            of: find.text(item.label),
+            matching: find.byType(segmented ? CntTapTarget : CntPressable),
+          );
+          expect(veil(tester, target), 0, reason: item.label);
+        }
+      }
+    });
+  }
+
   testWidgets('Hover na hora com o movimento reduzido', (tester) async {
     await show(
       tester,

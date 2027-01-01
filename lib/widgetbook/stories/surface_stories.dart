@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/preferences/screen_layout.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -11,13 +12,81 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/contracts/connection_signal.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _text = Text('Conteúdo do card, com duas ou três linhas de texto.');
 
+final _pageSurface = CntArrangeSurface(
+  id: 'pagina',
+  title: 'Página',
+  specs: const [
+    BlockSpec(id: 'positions', title: 'Posições'),
+    BlockSpec(id: 'reading', title: 'Leitura'),
+    BlockSpec(id: 'shortcuts', title: 'Atalhos', region: BlockRegion.side),
+    BlockSpec(id: 'moves', title: 'Movimentações'),
+  ],
+  defaults: (_, _) => const ['positions', 'reading', 'shortcuts', 'moves'],
+  beside: 2,
+);
+
 final surfaceStories = <CatalogStory>[
+  CatalogStory(
+    'CntStage',
+    StoryFamily.surface,
+    'O palco da Travessia: o bloco principal de cada aba, em gradiente.\n'
+        'Um por aba, só na Travessia. CntJourneyScope dá as cores da página.',
+    (_) => [
+      for (final (label, highContrast) in [
+        ('Na Travessia, com um card de apoio', false),
+        ('Alto contraste', true),
+      ])
+        (
+          label,
+          Builder(
+            builder: (context) => Theme(
+              data: !highContrast
+                  ? Theme.of(context)
+                  : context.cnt.isDarkPalette
+                  ? CntTheme.dark(highContrast: true)
+                  : CntTheme.light(highContrast: true),
+              child: CntJourneyScope(
+                ground: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(CntSpace.x4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CntStage(
+                        builder: (context) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Meses seguidos com aporte',
+                              style: context.cntText.label,
+                            ),
+                            Text('24', style: context.cntText.posterSm),
+                            Text(
+                              'Desde dezembro de 2024',
+                              style: context.cntText.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: CntSpace.x4),
+                      const CntCardSurface(child: _text),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+    covers: const ['CntJourneyScope'],
+  ),
   CatalogStory(
     'CntCardSurface',
     StoryFamily.surface,
@@ -333,12 +402,12 @@ final surfaceStories = <CatalogStory>[
     (_) {
       Widget page({
         CntPageStatus status = CntPageStatus.ready,
-        List<Widget> after = const [],
+        bool full = false,
         Widget? notice,
         Widget? footer,
       }) => CntPageScaffold(
         status: status,
-        after: after,
+        arrange: _pageSurface,
         notice: notice,
         footer: footer,
         tabs: CntSegmentedTabs<int>(
@@ -350,14 +419,16 @@ final surfaceStories = <CatalogStory>[
         lead: const [
           CntMetric.hero(label: 'Patrimônio', value: CntAmount(184213.56)),
         ],
-        body: const [
-          CntSectionCard(title: 'Posições', child: _text),
-          CntSectionCard(
+        blocks: {
+          'positions': const CntSectionCard(title: 'Posições', child: _text),
+          'reading': const CntSectionCard(
             title: 'Leitura',
             child: CntReadingWidth(child: _text),
           ),
-        ],
-        aside: const [CntSectionCard(title: 'Atalhos', child: _text)],
+          'shortcuts': const CntSectionCard(title: 'Atalhos', child: _text),
+          if (full)
+            'moves': const CntSectionCard(title: 'Movimentações', child: _text),
+        },
         loading: const CntSkeleton(height: 200),
       );
       return [
@@ -409,14 +480,7 @@ final surfaceStories = <CatalogStory>[
           ),
           (
             '$label px, com seção na largura toda depois da coluna lateral',
-            StoryStage(
-              size: size,
-              child: page(
-                after: const [
-                  CntSectionCard(title: 'Movimentações', child: _text),
-                ],
-              ),
-            ),
+            StoryStage(size: size, child: page(full: true)),
           ),
           (
             '$label px, sem conexão',

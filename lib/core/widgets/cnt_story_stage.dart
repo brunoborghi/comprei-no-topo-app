@@ -1,9 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_dot_grid.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_entrance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stage.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -88,108 +88,113 @@ class _CntStoryStageState extends State<CntStoryStage>
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
+    return CntStage(
+      padding: EdgeInsets.zero,
+      builder: (context) => _content(context, wide: wide),
+    );
+  }
+
+  Widget _content(BuildContext context, {required bool wide}) {
     final c = context.cnt, t = context.cntText;
     final CntStoryStage(:slides, :index, :watermark) = widget;
-    final wide = MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
-    return CntCardSurface(
-      padding: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: DotGridPainter(c.borderStrong)),
-            ),
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: CustomPaint(painter: DotGridPainter(c.borderStrong)),
           ),
-          Positioned.fill(
-            child: ExcludeSemantics(
-              child: FractionallySizedBox(
-                alignment: Alignment.bottomRight,
-                heightFactor: wide ? .72 : .3,
-                child: FractionalTranslation(
-                  translation: const Offset(.02, .16),
-                  child: FittedBox(
-                    alignment: Alignment.bottomRight,
-                    child: Text(
-                      watermark,
-                      textScaler: TextScaler.noScaling,
-                      style: t.posterXl.copyWith(color: c.elevated),
+        ),
+        Positioned.fill(
+          child: ExcludeSemantics(
+            child: FractionallySizedBox(
+              alignment: Alignment.bottomRight,
+              heightFactor: wide ? .72 : .3,
+              child: FractionalTranslation(
+                translation: const Offset(.02, .16),
+                child: FittedBox(
+                  alignment: Alignment.bottomRight,
+                  child: Text(
+                    watermark,
+                    textScaler: TextScaler.noScaling,
+                    style: t.posterXl.copyWith(
+                      color: c.highContrast ? c.elevated : c.borderFaint,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.all(wide ? CntSpace.x10 : CntSpace.x5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ExcludeSemantics(
-                  child: Row(
-                    spacing: CntSpace.x1_5,
-                    children: [
-                      for (var i = 0; i < slides.length; i++)
-                        Expanded(
-                          child: SizedBox(
-                            height: CntSpace.x1,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: CntRadius.pills,
-                                color: i <= index
-                                    ? c.textPrimary
-                                    : c.borderStrong,
-                              ),
+        ),
+        Padding(
+          padding: EdgeInsets.all(wide ? CntSpace.x10 : CntSpace.x5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ExcludeSemantics(
+                child: Row(
+                  spacing: CntSpace.x1_5,
+                  children: [
+                    for (var i = 0; i < slides.length; i++)
+                      Expanded(
+                        child: SizedBox(
+                          height: CntSpace.x1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: CntRadius.pills,
+                              color: i <= index
+                                  ? c.textPrimary
+                                  : c.borderStrong,
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: CntSpace.x8),
-                enterRising(
-                  _turn,
-                  IndexedStack(
-                    index: index,
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      for (final (i, slide) in slides.indexed)
-                        TickerMode(enabled: i == index, child: _Slide(slide)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: CntSpace.x8),
-                Row(
-                  spacing: CntSpace.x2,
-                  children: [
-                    CntIconButton(
-                      icon: LucideIcons.arrowLeft,
-                      tooltip: 'Anterior',
-                      kind: CntIconButtonKind.outlined,
-                      size: CntControlSize.lg,
-                      onPressed: () => _step(-1),
-                    ),
-                    CntIconButton(
-                      icon: LucideIcons.arrowRight,
-                      tooltip: 'Próximo',
-                      kind: CntIconButtonKind.outlined,
-                      size: CntControlSize.lg,
-                      onPressed: () => _step(1),
-                    ),
-                    const SizedBox(width: CntSpace.x1),
-                    Flexible(
-                      child: Text(
-                        '${index + 1} de ${slides.length}',
-                        style: t.label,
                       ),
-                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: CntSpace.x8),
+              enterRising(
+                _turn,
+                IndexedStack(
+                  index: index,
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    for (final (i, slide) in slides.indexed)
+                      TickerMode(enabled: i == index, child: _Slide(slide)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: CntSpace.x8),
+              Row(
+                spacing: CntSpace.x2,
+                children: [
+                  CntIconButton(
+                    icon: LucideIcons.arrowLeft,
+                    tooltip: 'Anterior',
+                    kind: CntIconButtonKind.outlined,
+                    size: CntControlSize.lg,
+                    onPressed: () => _step(-1),
+                  ),
+                  CntIconButton(
+                    icon: LucideIcons.arrowRight,
+                    tooltip: 'Próximo',
+                    kind: CntIconButtonKind.outlined,
+                    size: CntControlSize.lg,
+                    onPressed: () => _step(1),
+                  ),
+                  const SizedBox(width: CntSpace.x1),
+                  Flexible(
+                    child: Text(
+                      '${index + 1} de ${slides.length}',
+                      style: t.label,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

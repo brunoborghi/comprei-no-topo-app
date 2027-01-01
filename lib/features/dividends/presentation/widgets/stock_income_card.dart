@@ -5,7 +5,6 @@ import '../../../../core/widgets/cnt_primitives.dart';
 import '../../../../core/widgets/cnt_disclosure.dart';
 import '../../../../core/widgets/cnt_key_value.dart';
 import '../../../../core/widgets/cnt_numbers.dart';
-import '../../../../core/widgets/cnt_page_scaffold.dart';
 import '../../../../core/theme/cnt_theme.dart';
 import '../../domain/services/stock_income.dart';
 import 'payment_reconciliation_card.dart';
@@ -59,11 +58,9 @@ class StockIncomeCard extends StatelessWidget {
             ],
             if (gross.isNotEmpty) ...[
               Text('Bruto antes de impostos e taxas', style: t.bodyStrong),
-              CntReadingWidth(
-                child: Text(
-                  'Estimativa pela posição anterior à data ex. Pode corresponder aos mesmos pagamentos acima. Não soma ao recebido. Conversão pelo dólar oficial de venda quando disponível.',
-                  style: t.label,
-                ),
+              Text(
+                'Estimativa pela posição anterior à data ex. Pode corresponder aos mesmos pagamentos acima. Não soma ao recebido. Conversão pelo dólar oficial de venda quando disponível.',
+                style: t.label,
               ),
               CntKeyValueList(
                 children: [
@@ -78,11 +75,9 @@ class StockIncomeCard extends StatelessWidget {
               ),
             ],
             if (paid.isEmpty && gross.isEmpty)
-              CntReadingWidth(
-                child: Text(
-                  'Ainda não há dados suficientes para confirmar os créditos desse ano.',
-                  style: t.label,
-                ),
+              Text(
+                'Ainda não há dados suficientes para confirmar os créditos desse ano.',
+                style: t.label,
               ),
           ],
         ),
