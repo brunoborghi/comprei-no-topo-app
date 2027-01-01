@@ -14,7 +14,7 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - **Saída:** propriedade criada, três fluxos, coleta ajustada, BigQuery vinculado.
 
 - [ ] 0.1 Passos 1 a 10 de `painel.md`, parte A. A chave secreta do fluxo Servidor vai direto para o Secret Manager (tarefa 2.1 da API).
-- [ ] 0.2 `flutterfire configure` e PR só com `lib/firebase_options.dart`, `google-services.json` e `GoogleService-Info.plist`. Sem dependência nova: nada é enviado ainda.
+- [x] 0.2 `flutterfire configure` e PR só com `lib/firebase_options.dart`, `google-services.json` e `GoogleService-Info.plist`. Sem dependência nova: nada é enviado ainda.
 
 ## Onda 1. Fundação (sozinha)
 
