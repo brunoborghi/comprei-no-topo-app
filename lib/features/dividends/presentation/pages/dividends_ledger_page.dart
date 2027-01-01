@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/navigation/cnt_insight_signals.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_paths.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';

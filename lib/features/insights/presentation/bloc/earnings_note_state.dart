@@ -22,6 +22,11 @@ final class EarningsNotePending extends EarningsNoteState {
   List<Object?> get props => [ai];
 }
 
+/// Não há balanço trimestral deste ativo: o bloco não existe.
+final class EarningsNoteAbsent extends EarningsNoteState {
+  const EarningsNoteAbsent();
+}
+
 final class EarningsNoteReady extends EarningsNoteState {
   const EarningsNoteReady(this.note);
 

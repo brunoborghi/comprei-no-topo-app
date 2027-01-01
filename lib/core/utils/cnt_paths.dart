@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/navigation/cnt_insight_signals.dart';
 import 'package:comprei_no_topo_app/core/navigation/cnt_path.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart'
     show monthNames;
@@ -95,6 +97,33 @@ CntPath? incomeStepPath(int? missingPct) =>
             'para o próximo degrau',
         target: CntPathTarget.income,
       );
+
+/// "VALE3 paga 32% menos", para a aba Achados. O achado de proventos de maior
+/// prioridade. [findings] vem de `CntInsightSignals.of`.
+CntPath? incomeInsightPath(Iterable<CntInsightSignal> findings) =>
+    _insightPath(findings, CntInsightArea.income);
+
+/// "ITUB4 e BBDC4 andam juntos", para a aba Achados. A maior posição e o desvio
+/// da meta já são caminhos da página.
+CntPath? riskInsightPath(Iterable<CntInsightSignal> findings) =>
+    _insightPath(findings, CntInsightArea.risk);
+
+CntPath? _insightPath(
+  Iterable<CntInsightSignal> findings,
+  CntInsightArea area,
+) {
+  for (final finding in findings) {
+    if (finding.area != area) continue;
+    return (
+      text: finding.path,
+      target: const CntPathTarget.destination(
+        AppDestination.bussola,
+        tab: 'achados',
+      ),
+    );
+  }
+  return null;
+}
 
 /// "Dezembro tem DARF a pagar", para o mês, que [onOpen] mostra. [dueMonths] vai
 /// de 1 a 12; com mais de um, vale o mais antigo. Se ele já é o mês à vista,

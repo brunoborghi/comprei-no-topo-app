@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/insights/domain/entities/mirror_reading.dart';
+import 'package:comprei_no_topo_app/features/insights/domain/services/behavior_mirror.dart';
 import 'package:equatable/equatable.dart';
 
 /// A aba Espelho.
@@ -10,7 +11,7 @@ final class MirrorView extends Equatable {
   });
 
   /// A partir de quantas compras há o que ler.
-  static const minPurchases = 12;
+  static const minPurchases = BehaviorMirror.minPurchases;
 
   /// Todas as compras da carteira.
   final int purchases;

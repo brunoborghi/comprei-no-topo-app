@@ -117,6 +117,7 @@ final class CntArrangeSurface {
     this.byLens = false,
     this.beside,
     this.grid,
+    this.lazy = false,
     this.parts = const [],
   });
 
@@ -144,6 +145,10 @@ final class CntArrangeSurface {
 
   /// Nula, a grade geral.
   final CntArrangeGrid? grid;
+
+  /// Fora do modo, monta só os blocos perto da tela, como uma lista. É o caso de
+  /// uma tela que já era uma lista. Falso, todos são montados ao abrir.
+  final bool lazy;
 
   /// As abas e os indicadores da mesma tela. "Restaurar padrão" vale para todos.
   final List<CntArrangeSurface> parts;

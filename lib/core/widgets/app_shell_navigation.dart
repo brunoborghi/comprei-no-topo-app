@@ -15,6 +15,17 @@ abstract final class _MenuMark {
   static _Mark? alerts(int count) =>
       count <= 0 ? null : (label: _alertLabel(count), tone: CntCountTone.alert);
 
+  /// O ponto do próprio destino.
+  static _Mark? of(
+    AppDestination item, {
+    required int alerts,
+    required bool findings,
+  }) => switch (item) {
+    AppDestination.explorar => _MenuMark.alerts(alerts),
+    AppDestination.bussola when findings => _MenuMark.findings,
+    _ => null,
+  };
+
   /// A aba "Mais" tem um ponto só. O nome diz tudo que há dentro, e o alerta de
   /// preço decide o tom.
   static _Mark? more({required int alerts, required bool findings}) =>
@@ -34,17 +45,21 @@ abstract final class _MenuMark {
 class _SidebarNavItem extends StatelessWidget {
   const _SidebarNavItem({
     super.key,
-    required this.destination,
-    required this.active,
+    required this.icon,
+    required this.label,
+    this.active,
     required this.rail,
     required this.labels,
     required this.closed,
-    required this.mark,
+    this.mark,
     required this.onTap,
   });
 
-  final AppDestination destination;
-  final bool active;
+  final IconData icon;
+  final String label;
+
+  /// Nulo no que não é um destino.
+  final bool? active;
   final bool rail;
 
   /// Opacidade do rótulo, enquanto a barra abre ou fecha.
@@ -61,9 +76,8 @@ class _SidebarNavItem extends StatelessWidget {
     final t = context.cntText;
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final mark = this.mark;
-    final name = mark == null
-        ? destination.label
-        : '${destination.label}, ${mark.label}';
+    final active = this.active ?? false;
+    final name = mark == null ? label : '$label, ${mark.label}';
 
     // Recolhida, o ícone fica no meio. No caminho, anda da margem até lá.
     final still = closed == 1;
@@ -105,7 +119,7 @@ class _SidebarNavItem extends StatelessWidget {
             spacing: CntSpace.x3,
             children: [
               _MenuIcon(
-                icon: destination.icon,
+                icon: icon,
                 size: CntSize.iconMd,
                 color: active ? c.chromeActiveBar : ink,
                 dot: rail ? mark?.tone : null,
@@ -116,7 +130,7 @@ class _SidebarNavItem extends StatelessWidget {
                     opacity: labels,
                     child: ExcludeSemantics(
                       child: Text(
-                        destination.label,
+                        label,
                         maxLines: largeText ? null : 1,
                         overflow: largeText
                             ? TextOverflow.clip
@@ -137,7 +151,7 @@ class _SidebarNavItem extends StatelessWidget {
 
     final item = Semantics(
       button: true,
-      selected: active,
+      selected: this.active,
       label: name,
       child: CntTapTarget(
         onTap: onTap,

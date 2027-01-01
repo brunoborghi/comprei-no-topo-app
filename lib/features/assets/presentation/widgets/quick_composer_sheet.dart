@@ -24,6 +24,7 @@ import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_vie
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_insights.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -160,6 +161,10 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
 
   /// Envolve o campo de data, que não recebe um nó de fora.
   final _dateFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
+
+  /// O teclado pode trocar a estrutura da folha. Com a chave, o painel da compra
+  /// muda de lugar sem perder o que já leu.
+  final _previewKey = GlobalKey();
 
   /// Ativo escolhido na busca, trazido de outra tela ou aceito como digitado.
   bool _chosen = false;

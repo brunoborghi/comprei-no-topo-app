@@ -50,6 +50,7 @@ class PortfolioOverviewPage extends StatefulWidget {
     this.wealthDaily = ScreenFactory.wealthDailyBloc,
     this.incomeFor,
     this.recall,
+    this.finding,
   });
 
   /// Os proventos, com a conta da tela Proventos. Nulo é indisponível aqui.
@@ -58,6 +59,9 @@ class PortfolioOverviewPage extends StatefulWidget {
   /// Uma linha acima do valor principal. Traz o próprio respiro abaixo dela e,
   /// sem o que mostrar, não ocupa altura.
   final Widget? recall;
+
+  /// O achado de maior prioridade, abaixo de [recall] e com a mesma regra.
+  final Widget? finding;
 
   final LoadBenchmarkHistory? Function() benchmark;
 
@@ -426,12 +430,16 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       ?CntLeadLine.optional(data.lead(masked: isMasked)),
                     // Juntos: vazio, o espaço não deixa um vão entre as seções.
                     CntArrangeLive(
-                      child: widget.recall == null
+                      child: widget.recall == null && widget.finding == null
                           ? strip
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                CntArrangeInert(child: widget.recall!),
+                                for (final slot in [
+                                  ?widget.recall,
+                                  ?widget.finding,
+                                ])
+                                  CntArrangeInert(child: slot),
                                 strip,
                               ],
                             ),
