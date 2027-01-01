@@ -334,6 +334,10 @@ class _RenderBoard extends RenderBox
       at != null && at is! RenderAbstractViewport;
       child = at, at = at.parent
     ) {
+      if (at is RenderSliver) {
+        final before = at.constraints.precedingScrollExtent;
+        return before.isFinite ? height + before : height;
+      }
       if (at is! RenderFlex || at.direction != Axis.vertical) continue;
       var before = at.childBefore(child as RenderBox);
       for (; before != null; before = at.childBefore(before)) {

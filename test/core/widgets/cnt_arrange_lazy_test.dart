@@ -45,8 +45,12 @@ class _Page extends StatefulWidget {
     this.height = 400,
     this.lazy = true,
     this.lead = 200,
+    this.margin = 0,
   });
   final double lead;
+
+  /// O que a página põe antes: respiro e avisos.
+  final double margin;
   final bool lazy;
   final double start, height;
 
@@ -75,24 +79,27 @@ class _PageState extends State<_Page> {
   Widget build(BuildContext context) => CustomScrollView(
     controller: scroll,
     slivers: [
-      SliverToBoxAdapter(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: lead),
-            CntArrangeBoard(
-              specs: _specs,
-              layout: layout,
-              arranging: arranging,
-              lazy: widget.lazy,
-              onHold: () => change(() => arranging = true),
-              onChanged: (next) => change(() => layout = next),
-              blocks: {
-                for (final spec in _specs)
-                  spec.id: _Block(spec.id, grown ?? widget.height),
-              },
-            ),
-          ],
+      SliverPadding(
+        padding: EdgeInsets.only(top: widget.margin),
+        sliver: SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: lead),
+              CntArrangeBoard(
+                specs: _specs,
+                layout: layout,
+                arranging: arranging,
+                lazy: widget.lazy,
+                onHold: () => change(() => arranging = true),
+                onChanged: (next) => change(() => layout = next),
+                blocks: {
+                  for (final spec in _specs)
+                    spec.id: _Block(spec.id, grown ?? widget.height),
+                },
+              ),
+            ],
+          ),
         ),
       ),
       const SliverToBoxAdapter(child: Text('cauda')),
@@ -147,6 +154,11 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('b 0').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('o respiro da página também conta', (tester) async {
+    await _pump(tester, page: const _Page(margin: 200));
+    expect(_Block.mounts.keys, ['a']);
   });
 
   testWidgets('ao rolar, o bloco aparece no mesmo quadro', (tester) async {
