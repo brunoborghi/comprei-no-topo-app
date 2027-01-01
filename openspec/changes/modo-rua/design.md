@@ -22,9 +22,9 @@ Respondidas em questionário, em 01/01/2027.
 | P-14 | Lugar na tela | Aba nova "Segurança" na gaveta Minha conta |
 | P-15 | Nome | "Modo rua" |
 
-## Decisões técnicas tomadas sem pergunta
+## Decisões técnicas confirmadas
 
-Para o responsável rever antes da execução. Cada uma pode virar pergunta.
+Propostas no plano e confirmadas pelo responsável em questionário, em 01/01/2027, todas na opção recomendada.
 
 | # | Decisão | Motivo |
 |---|---|---|
