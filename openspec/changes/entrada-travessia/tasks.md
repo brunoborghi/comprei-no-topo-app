@@ -63,10 +63,10 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 
 ## Onda 2C · Índice e painel de detalhe (paralela)
 
-- [ ] 2C.1 Conferir os textos das 16 áreas (objeto `FEATURES` do protótipo) com a spec de cada área e gravar em `cnt_landing.dart`. Registrar em `design.md`, numa tabela no fim, cada afirmação cortada e o motivo.
-- [ ] 2C.2 `landing/landing_index.dart`: grupos, itens e rodapé (D7).
-- [ ] 2C.3 `landing/landing_feature_panel.dart` com `showCntRightDrawer` e `surface: landing_feature`. A miniatura vem do contrato; sem miniatura, só o texto.
-- [ ] 2C.4 Testes: todo item do índice com destino usa `AppDestination.label` e `subtitle`; abrir e fechar pelo teclado devolve o foco ao item; nenhum texto contém "garantido", "lucro certo" nem percentual.
+- [x] 2C.1 Conferir os textos das 16 áreas (objeto `FEATURES` do protótipo) com a spec de cada área e gravar em `cnt_landing.dart`. Registrar em `design.md`, numa tabela no fim, cada afirmação cortada e o motivo.
+- [x] 2C.2 `landing/landing_index.dart`: grupos, itens e rodapé (D7).
+- [x] 2C.3 `landing/landing_feature_panel.dart` com `showCntRightDrawer` e `surface: landing_feature`. A miniatura vem do contrato; sem miniatura, só o texto. O parâmetro `surface` ainda não existe (`medicao-de-produto`): a ligação fica na 3.5.
+- [x] 2C.4 Testes: todo item do índice com destino usa `AppDestination.label` e `subtitle`; abrir e fechar pelo teclado devolve o foco ao item; nenhum texto contém "garantido", "lucro certo" nem percentual.
 
 **Aceite:** os 16 itens abrem o painel no desktop e a folha no celular.
 

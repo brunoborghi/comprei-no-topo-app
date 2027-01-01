@@ -241,3 +241,47 @@ Os textos do painel de detalhe das 16 áreas (subtítulo, parágrafo e três ite
 - **Peso antes do acesso:** as miniaturas trazem componentes de várias áreas para a primeira tela. Medir o tempo até o primeiro quadro na Web antes e depois; se piorar mais de 300 ms, as miniaturas passam a ser montadas depois do primeiro quadro.
 - **Rolagem presa no celular web:** a barra do navegador muda a altura da janela. O palco usa a altura do `MediaQuery`, e o percurso é recalculado sem mover a parada ativa.
 - **Texto grande:** com escala de texto acima de 1,3 o painel pode não caber sobre a cena. Nesse caso o painel rola por dentro e a miniatura sai.
+
+## Conferência dos textos das áreas (onda 2C, 01/01/2027)
+
+Cada afirmação do objeto `FEATURES` do protótipo foi comparada com a spec da área e com o código. Os textos gravados estão em `CntLandingGuide`, no fim de `lib/core/copy/cnt_landing.dart`. O que não aparece na tabela foi mantido no sentido, às vezes com outra redação.
+
+| Área | No protótipo | Agora | Motivo |
+|---|---|---|---|
+| Visão geral | "Leva às outras telas por até três caminhos" | Cortado | A Visão geral não tem `CntPathList` |
+| Visão geral | "Distância do pico" | "Distância do topo" | É o nome usado na spec da área |
+| Visão geral | Ordem dos blocos conforme a visão | Conforme a visão ou a que a pessoa montar | O modo Organizar já existe |
+| Bússola | Achados "desde a última leitura" | O que os achados medem: concentração, desvio da meta, renda e risco | O achado compara a carteira com limiares, não com a última leitura. "Novo" só marca o que a conta ainda não viu |
+| Bússola | "Quando a IA falha, a tela diz que falhou" | Cortado. Entrou que a IA explica o cálculo e não recomenda compra nem venda | Verdade, mas é detalhe de falha. O limite da IA diz mais a quem ainda não entrou |
+| Bússola | Perguntas prontas, junto da IA | "Respondidas por cálculo" | A resposta é do app, e a IA só explica se a pessoa pedir |
+| Bússola | "E se: o efeito de uma decisão antes de tomá-la" | Os mesmos aportes no CDI e no Ibovespa | A aba E se compara o passado. O antes e depois de uma compra é o painel do lançamento |
+| Meus ativos | Compra alfinetada "com data e preço médio" | "Na data em que aconteceu" | O alfinete marca a data. O preço médio é uma linha do gráfico, não de cada compra |
+| Meus ativos | "A partir de 1200 px" | "Em tela larga" | Medida técnica |
+| Proventos | "Agenda do que já foi anunciado" | "Recebido e a receber, sem misturar os dois" | Não há agenda em Proventos. O anunciado fica em "A receber", e a agenda é a do Panorama |
+| Proventos | "DY e rendimento sobre o custo, lado a lado" | Maiores pagadores por valor, DY ou Yield on Cost | São ordens do ranking, e o rótulo é o termo de mercado |
+| Extrato | "Desdobramentos e bonificações sem mexer no custo" | "Desdobramento, grupamento e bonificação ajustam o preço médio" | A bonificação pode somar custo |
+| Extrato | "Ajuste manual de eventos quando a fonte erra" | Cortado. Entrou a correção e a exclusão de movimentação | `corporateEventOverrides` é lido da API e entra no backup, mas nenhuma tela o edita |
+| Risco e metas | "Rebalanceamento pelo aporte" | "Aporte simulado nos ativos abaixo do peso ideal, sem vender" | É simulação: nada é executado |
+| Pendências | Dado "antigo" | "Estimado ou faltando" | São os casos que a tela lista |
+| Pendências | "De onde veio cada dado" | Cortado. Entrou o histórico de rentabilidade, com os meses estimados marcados | A tela não mostra a origem de cada dado |
+| Mercado | "Do gráfico direto para o Raio-X" | Cortado. Entraram as compras e o preço médio sobre as velas | O caminho só existe para ativo da carteira |
+| Panorama de mercado | "Com dados públicos do Banco Central e do Tesouro" | Cortado | Há outras fontes, e a série do Tesouro ou do fluxo pode ser de referência |
+| Explorar ativos | Busca de cripto | Ações, fundos imobiliários, fundos listados e ações dos Estados Unidos | São as classes de `ExploreScreener.classes` |
+| Explorar ativos | "Alertas de preço" | Alertas de preço, de variação no dia e de provento anunciado | O formulário tem os três |
+| Independência financeira | "Patrimônio alvo pelo gasto mensal" | Pela renda mensal desejada | É o parâmetro da tela |
+| Independência financeira | "Quanto da meta a renda de hoje já cobre" | Cortado. Entrou o Magic Number | O percentual da tela é do patrimônio sobre o alvo, não da renda |
+| Travessia | "O museu dos topos que você comprou e superou" | Compras perto da máxima, em travessia e superadas | A aba mostra também as que não foram superadas |
+| Imposto de Renda | "O que a Receita vai perguntar, já separado" | "O que a declaração pede, separado por ano", com o aviso de cálculo auxiliar | Há classes fora do cálculo, e a spec exige o aviso |
+| Imposto de Renda | "Vendas do mês, isenções e DARF" | Vendas em bolsa por mês, com a isenção e o imposto estimado | O valor é estimativa, e renda fixa e Tesouro ficam fora da apuração mensal |
+| Imposto de Renda | Rendimentos "tributados" | "De tributação exclusiva" | É a seção que o relatório traz |
+| Importação e exportação | "A leitura é feita por IA no servidor" | O arquivo é lido no aparelho. Em planilha desconhecida, a IA identifica as colunas sem receber os valores | A IA recebe só os cabeçalhos e a contagem de linhas |
+| Importação e exportação | "Importa transações, não saldos" | Linhas novas, repetidas e em conflito separadas na revisão | O backup em JSON leva também produtos e metas |
+| Importação e exportação | "Nenhuma chave de IA ou de mercado no aparelho" | Cortado | Detalhe interno, sem uso para quem lê |
+| Privacidade e aparência | "Ninguém mais a lê" | "A carteira é privada, e só você a vê" | O servidor lê a carteira para calcular. É a frase do cartão de acesso |
+| Privacidade e aparência | Temas "Grafite e Claro" | Tema escuro, claro e alto contraste | São os nomes em Minha conta |
+| Widget no Android | "A linha do patrimônio" | A variação do dia e a linha dos últimos 30 dias | É o que o widget 4 × 2 desenha |
+| Widget no Android | "Toque para abrir na Visão geral" | "Toque na variação para abrir a Visão geral" | O toque na faixa troca o cartão |
+
+**Widget:** o 4 × 2 está no código, e a conferência em aparelho com a API publicada (tarefa 2.9 de `widget-android`) segue aberta. Os outros tamanhos não existem e não são citados.
+
+**Painel de detalhe:** `showLandingFeature`, em `landing/landing_feature_panel.dart`, é o único caminho para abri-lo, com a origem `stop` ou `index`. O catálogo de eventos e o parâmetro `surface` das camadas ainda não existem: a origem é recebida e não é enviada. A ligação é da tarefa 3.5.
