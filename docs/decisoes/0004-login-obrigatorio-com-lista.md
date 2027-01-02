@@ -15,7 +15,7 @@ O app começou com um modo visitante, com uma carteira de exemplo guardada no ap
 - Modo visitante. Existiu no início e foi retirado.
 - Login com e-mail e senha. Ficou fora do escopo na proposta da tela de entrada.
 
-O motivo de retirar o visitante e de o acesso ser por lista, e não aberto a qualquer conta Google, não está escrito. **Pergunta ao titular.** Um plano posterior fala em até dez pessoas na lista.
+O visitante saiu e o acesso é por lista, e não aberto a qualquer conta Google, porque o uso é privado e o custo e a cota de mercado e de IA ficam sob controle. Motivo informado pelo titular em 02/01/2027; não havia registro anterior. Um plano posterior fala em até dez pessoas na lista.
 
 ## Decisão
 

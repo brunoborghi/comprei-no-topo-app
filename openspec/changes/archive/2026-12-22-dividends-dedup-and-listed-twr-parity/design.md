@@ -8,7 +8,7 @@ See `proposal.md` for motivation. The BFF already builds `dividendsSummary` and 
 2. FII cross-source cleanup only drops CVM when another source shares the same `exDate` month. CVM uses month-end of the reference date; B3 uses `lastDatePrior`. When those months differ, both events survive.
 3. `ReplayDividendsAndEntry` (asset TWR) sums every corporate event and never calls the FII month filter used by the ledger and by `ComputeListedClassTwrPct`.
 
-On the Flutter side, `DividendsLedgerCubit` maps every BFF entry to `status: 'Pago'`. The page then cannot separate `Anunciado` from `Recebido`. The 21/12/2026 screenshot shows `Anunciado R$ 0,00` while PETR4 December `1.210` matches an Investidor 10 `A Receber` dividend.
+On the Flutter side, `DividendsLedgerCubit` maps every BFF entry to `status: 'Pago'`. The page then cannot separate `Anunciado` from `Recebido`. The 21/12/2026 screenshot shows `Anunciado R$ 0,00` while a PETR4 December entry matches an Investidor 10 `A Receber` dividend.
 
 Renda Fixa and Previdência already sit close to the reference wallet. Listed-class `Rent.` does not. FIIs at **+61%** vs **+20%** is consistent with monthly yield counted twice inside the TWR quota.
 
@@ -57,7 +57,7 @@ Renda Fixa and Previdência already sit close to the reference wallet. Listed-cl
 
 ### 5. Acceptance uses the real wallet, with two tiers
 - **Decision:**
-  - Hard checks after reconcile: no FII ticker-month near 2x (`HGRU11` Jun–Dec 2026 = `361`, not `722`); `Recebido 2026` excludes `A Receber`; `VGIP11` remains aligned.
+  - Hard checks after reconcile: no FII ticker-month near 2x (`HGRU11` Jun–Dec 2026 = `100`, not `200`); `Recebido 2026` excludes `A Receber`; `VGIP11` remains aligned.
   - Soft checks: class `Rent.` for FIIs, Ações BR and Stocks moves toward the Investidor 10 headers. Remaining Stocks/Ações gaps are recorded with the residual cause (missing event, close series, FX) instead of forcing a numeric match in the first patch.
 - **Rationale:** Investidor 10 is the user's comparison baseline, but its class TWR internals are not fully specified. Dividend identity is objectively testable from quantity × official amount.
 

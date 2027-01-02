@@ -14,7 +14,7 @@ O botão fica no alto da tela e também em **Minha conta**, aba Preferências.
 
 O percentual do Magic Number é a exceção entre os percentuais. O número de cotas necessárias é público, e o percentual diria quantas você tem.
 
-Duas telas cobrem um pouco mais: [Independência financeira](telas/independencia-financeira.md) esconde também o prazo e a data de chegada, e o mapa de [Proventos](telas/proventos.md) esconde a intensidade das cores.
+Duas telas cobrem um pouco mais, por regra: [Independência financeira](telas/independencia-financeira.md) esconde também o prazo e a data de chegada, e o mapa de [Proventos](telas/proventos.md) esconde a intensidade das cores.
 
 Ocultar vale para a tela. Um arquivo exportado leva os valores, mesmo com eles ocultos.
 
