@@ -15,7 +15,7 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - [x] 1.2 Job `alert` em `deploy-web-render.yml` conforme a seção 2 ("Aviso de `main` quebrada"). Criar o rótulo `main-quebrada`.
 - [x] 1.3 Provar o aviso num ramo de teste com `workflow_dispatch`: forçar `verify` a falhar, conferir a issue; rodar de novo passando, conferir o fechamento. Feito em 02/01/2027, com um ramo descartável sem o job de publicação (issue 225).
 - [x] 1.4 (feito em 02/01/2027, com a autorização do titular; só esse campo mudou nos dois rulesets, e PRs atrás da main com a CI verde passaram a constar como prontos) **Depois** de 1.2 na `main` e da tarefa 1.2 da API: mudar `strict_required_status_checks_policy` para `false` no ruleset `protect-main` dos dois repositórios. É configuração do GitHub: pedir a autorização do titular antes, mostrar o ruleset antes e depois.
-- [ ] 1.5 Conferir com um PR atrás da `main`: o merge é aceito, `reuse` responde "o PR não continha a main atual", `verify` roda inteiro e o deploy publica.
+- [x] 1.5 (conferido em 02/01/2027 com os PRs 220, 223 e 229 do app e 172 da API, integrados atrás da `main`: o deploy registrou "o código do merge difere do PR", que é a condição anterior à citada aqui, rodou a verificação inteira e publicou) Conferir com um PR atrás da `main`: o merge é aceito, `reuse` responde "o PR não continha a main atual", `verify` roda inteiro e o deploy publica.
 
 ## Onda 2. CI seletiva, grupos balanceados e imagens (uma sessão no app; a API em paralelo)
 
@@ -26,7 +26,7 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - [x] 2.1 `tool/ci/changed.cjs` e o teste, com as listas e os casos da seção 3.
 - [x] 2.2 `ci-pr.yml`: job `changes`; condições em `static`, `unit`, `golden`, `integration` e `android`; o job `web` some e o passo dele entra em `integration`. Acrescentar `changed.test.cjs` ao passo que já roda `reuse-verification.test.cjs`.
 - [x] 2.3 Job final `ci`: aceitar `skipped` só no que `changes` dispensou (seção 3). O nome do check não muda.
-- [ ] 2.4 Provar com três PRs de teste: só `docs/`; `docs/` mais um arquivo de `lib/`; um arquivo de `android/`. Anotar os jobs que rodaram em `docs/esteira.md`.
+- [x] 2.4 (PRs 230, 231 e 232, em 02/01/2027) Provar com três PRs de teste: só `docs/`; `docs/` mais um arquivo de `lib/`; um arquivo de `android/`. Anotar os jobs que rodaram em `docs/esteira.md`.
 - [x] 2.5 `test-shards.cjs`: divisão por duração e o modo `timings` (seção 4). Testes: mesma entrada dá a mesma divisão; arquivo sem tempo recebe a mediana; a união dos grupos é a lista inteira, sem repetição.
 - [x] 2.6 Gerar o primeiro `tool/ci/test-timings.json` com o artefato `flutter-tests-<sha>` de uma execução recente da `main`. (Usado o do último PR integrado: na `main` a verificação é reaproveitada e não gera relatório.)
 - [x] 2.7 Diagnóstico das 20 falhas mais recentes de `Reference Images` (seção 5), em `docs/esteira.md`.
