@@ -23,6 +23,15 @@ Para mudar as listas, edite `changed.cjs` e acrescente o caso em `changed.test.c
 
 Os testes de unidade e de widget rodam em quatro grupos. `tool/ci/test-shards.cjs` divide os arquivos pela duração registrada em `tool/ci/test-timings.json`: do mais lento para o mais rápido, cada um vai para o grupo com a menor soma. Arquivo novo, sem tempo, recebe a mediana.
 
+Dentro do grupo, os arquivos rodam agrupados: o modo `bundle` gera quatro arquivos de entrada (`test/.bundle_<grupo>_<parte>_test.dart`, fora do controle de versão), e cada um importa uma parte dos arquivos e chama o `main()` de cada arquivo num grupo com o caminho dele. O grupo compila quatro vezes, em vez de uma por arquivo.
+
+O que muda para quem escreve teste:
+
+- Os arquivos de uma parte rodam no mesmo processo, em fila. Estado global que um arquivo deixa para trás chega ao seguinte. O `GetIt` é limpo ao fim de cada arquivo pelo arquivo gerado; qualquer outro estado global é do teste limpar, com `tearDown` ou `addTearDown`.
+- Arquivo que precisa de um processo só dele entra em `tool/ci/unbundled.txt`, com o motivo. Hoje são quatro: os dois que só têm testes de integração e os dois que só registram testes com dados privados no ambiente.
+- O job final continua exigindo que todo arquivo de teste conste no relatório. Agrupado, o arquivo consta pelo grupo que leva o caminho dele.
+- Para reproduzir localmente o que a CI roda: `node tool/ci/test-shards.cjs bundle 0 4 4` e passe ao `flutter test` os arquivos que ele listar.
+
 ```bash
 node tool/ci/test-shards.cjs balance 4
 ```
@@ -34,19 +43,25 @@ gh run download <execução> -p 'flutter-tests-*' -D build/tempos
 node tool/ci/test-shards.cjs timings build/tempos/*/unit-*.json
 ```
 
+O modo `timings` lê os dois formatos de relatório. No agrupado, o tempo de cada arquivo é a soma dos testes dele, sem a compilação.
+
 ## Imagens de referência
 
 As imagens versionadas são as do Linux da CI. No Windows e no macOS a suavização de borda difere, e a comparação falha.
 
-Quando uma tela muda de propósito:
+Quando uma tela muda de propósito, faça o push do código e peça o redesenho no ramo:
 
 ```bash
-gh workflow run update-goldens.yml -f branch=<ramo do PR>
+gh workflow run update-goldens.yml --ref <ramo do PR>
+gh run watch <execução>
+gh run download <execução> -n reference-images -D build/imagens
+cp -r build/imagens/. .
+git add test/golden web/share.png
 ```
 
-O workflow `Update Reference Images` redesenha as imagens no ramo, grava o commit `test(golden): imagens redesenhadas no CI` e pede a CI desse commit. Reveja as imagens uma a uma no diff do PR. Ele recusa `main` e `deploy/web`, e não grava nada se nenhuma imagem mudou.
+O workflow `Update Reference Images` redesenha as imagens no Linux, em dois a três minutos, e entrega só as que mudaram, com o caminho que têm no repositório. Ele não grava nada: quem está no ramo confere cada imagem, faz o commit e o push. Sem artefato, nenhuma imagem mudou.
 
-O commit é feito com o token do workflow, que não dispara a CI do PR. Por isso o workflow pede a CI do ramo, e o deploy aceita essa execução como verificação do PR, nas mesmas condições da outra.
+O workflow só tem permissão de leitura. A primeira versão gravava o commit com o token do workflow; na prova de 02/01/2027 esse commit deixou o PR bloqueado, com uma execução à espera de aprovação, e foi abandonada.
 
 ### Diagnóstico de 02/01/2027
 
@@ -59,6 +74,32 @@ As 20 falhas mais recentes de `Reference Images`, de 31/12/2026 a 02/01/2027:
 | Instável | 3 | `cnt_arranging_raio_x` falhou por 0,01% a 0,02% em três ramos que não tocavam nela: a história dependia do dia. Corrigida com data fixa |
 
 As duas primeiras causas custavam uma execução inteira da CI para descobrir e outra para confirmar. O workflow acima troca a primeira por um redesenho de poucos minutos. Nenhuma tolerância foi aberta.
+
+## Ensaio de compilação agrupada (onda 3)
+
+Feito em 02/01/2027. `node tool/ci/test-shards.cjs bundle <grupo> 4 4` gera quatro arquivos de entrada por grupo, fora do controle de versão. Cada um importa uma parte dos arquivos de teste e chama o `main()` de cada arquivo dentro de um grupo com o caminho dele. Assim o grupo compila quatro vezes, em vez de uma por arquivo.
+
+Dois ajustes saíram do ensaio na máquina de desenvolvimento:
+
+- Um arquivo de entrada só não serve: os 127 arquivos compilaram em 31 s, mas rodaram em fila num processo e o grupo levou 388 s. Por isso as quatro partes.
+- Um arquivo falhou por herdar o que outro registrou no `GetIt`, que é global. O arquivo gerado limpa o `GetIt` ao fim de cada arquivo de teste. Depois disso, nenhuma falha.
+
+O teste de respiro (`test/widgetbook/respiro_cases.dart`, 671 casos) levava 200 s num arquivo só e segurava o grupo em que caía. Passou a rodar em quatro arquivos, com os mesmos casos, conferidos pelo nome: 85 s na máquina de desenvolvimento.
+
+Resultado na CI, passo de teste, com o respiro já dividido:
+
+| Medida | Um arquivo por vez | Agrupado |
+|---|---|---|
+| Falhas | 0 em 8 execuções | 0 em 22 execuções |
+| Grupo 0 | 315 e 332 s | mediana de 244 s em 13 execuções, de 188 a 284 s |
+| Quatro grupos na mesma execução, do mais rápido ao mais lento | 332 a 436 s | 181 a 301 s, três vezes cada |
+| Quatro grupos na mesma execução, mediana | 385 s | 250 s |
+
+- A compilação deixou de pesar: 20 a 27 s por grupo, contra cerca de 300 s.
+- O que limita agora é o processador da máquina da CI: ela roda duas partes por vez, e pedir quatro processos não mudou o tempo do grupo 0 (mediana de 230 s com quatro, 236 s sem).
+- A queda é de 31% no grupo mais lento e de 35% na mediana. O critério de aceite era 40%.
+
+O titular decidiu adotar assim mesmo, em 02/01/2027: um terço a menos no caminho mais longo do PR, sem falha em 22 execuções. Os quatro grupos continuam: nenhum caiu abaixo de três minutos, que era a condição para reduzir o número.
 
 ## Medir
 
@@ -136,5 +177,45 @@ Jobs com falha, fora o job final: Reference Images 17, Contracts & Analyze 3, Un
 - A fila de máquinas não é gargalo: a espera é de segundos. A assinatura de um plano com mais jobs simultâneos não encurtaria o PR hoje.
 - No app, o tempo do PR é o do grupo de teste mais lento.
 - As imagens de referência respondem pela maior parte das falhas do app.
+
+Conferido em 2027-01-02.
+
+## Prova da onda 2
+
+Feita em 02/01/2027, depois do merge do PR 229. "Trabalho" é a soma dos jobs; "execução" é o tempo de relógio, com a espera por máquina.
+
+### CI seletiva
+
+| PR | Altera | O que rodou | Trabalho | Execução |
+|---|---|---|---|---|
+| 230 | só `docs/` | classificador 10 s, verificadores Node 16 s, job final 17 s. Análise, testes, imagens, builds e Android dispensados | 43 s | 89 s |
+| 231 (descartado) | `docs/` e um arquivo de `lib/` | tudo, menos o job Android | 1.895 s | 612 s |
+| 232 (descartado) | um arquivo de `android/` | tudo, com os testes Kotlin | 2.341 s | 758 s |
+
+Antes da onda 2, o PR só de documentação rodava a suíte inteira: mediana de 533 s.
+
+### Grupos de teste
+
+| Execução | Grupos, do mais rápido ao mais lento | Diferença |
+|---|---|---|
+| Linha de base (120 execuções) | | 85% |
+| PR 229, primeira | 357, 367, 453 e 476 s | 33% |
+| PR 229, depois de juntar a `main` | 399, 404, 444 e 452 s | 13% |
+| PR 231 | 371, 386, 392 e 405 s | 9% |
+| PR 232 | 403, 431, 459 e 471 s | 17% |
+
+### Imagens de referência
+
+A primeira versão do workflow, que gravava o commit no ramo, redesenhou a imagem trocada em 159 s e recusou a `main`, mas deixou o PR 233 bloqueado para merge. A versão adotada, que entrega um artefato, foi provada num ramo descartável: 145 s, artefato com a única imagem que mudou, idêntica à da `main`.
+
+### Merge atrás da `main`
+
+Os PRs 220, 223 e 229 do app e o 172 da API foram integrados sem estar atualizados com a `main`. Em todos, o deploy registrou "o código do merge difere do PR", rodou a verificação inteira e só então publicou. No 220 e no 229 a verificação já usou o workflow novo, chamado pelo deploy, e rodou todos os jobs.
+
+### Fila de máquinas
+
+Com quatro PRs de prova abertos ao mesmo tempo e outras entregas em curso, a espera por máquina apareceu pela primeira vez: de 32 a 278 s por job nos PRs 231 e 232, e 118 s no job final de um PR da API. No PR 232 a execução levou 758 s para 471 s do job mais longo. A linha de base, medida com menos PRs simultâneos, tinha mediana de 3 s.
+
+É o dado que faltava para a decisão sobre o plano pago (D2): a fila não pesa num PR sozinho, mas pesa quando várias sessões entregam ao mesmo tempo, que é como este projeto trabalha. O critério da proposta (espera acima de 60 s no percentil 90 depois da onda 2) deve ser medido com `measure.cjs` nos próximos dias de uso normal.
 
 Conferido em 2027-01-02.

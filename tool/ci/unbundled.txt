@@ -1,0 +1,6 @@
+# Arquivos de teste que rodam sozinhos, fora dos arquivos agrupados.
+# Um por linha, com o motivo depois de #.
+test/features/e01_contract_test.dart          # todos os testes têm a etiqueta integration: sozinho, consta no relatório do grupo
+test/features/stage23_acceptance_test.dart    # idem
+test/investor_history_replay_test.dart        # só registra testes com dados privados no ambiente: sozinho, consta no relatório
+test/investor_import_replay_test.dart         # idem

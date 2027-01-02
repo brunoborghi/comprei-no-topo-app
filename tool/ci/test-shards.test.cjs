@@ -2,7 +2,7 @@
 const { execFileSync } = require('node:child_process');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { testFiles, isGolden, shard, groups, missing, timingsFrom } = require('./test-shards.cjs');
+const { testFiles, isGolden, shard, groups, missing, timingsFrom, bundleSource } = require('./test-shards.cjs');
 
 test('os testes de imagem ficam fora dos grupos', () => {
   const list = (...args) => execFileSync(process.execPath, ['tool/ci/test-shards.cjs', 'list', ...args], { encoding: 'utf8' })
@@ -55,4 +55,42 @@ test('os tempos somam os testes e a carga de cada arquivo', () => {
     line({ type: 'testDone', testID: 4, time: 1350 }),
   ].join('\n');
   assert.deepEqual(timingsFrom([report]), { 'test/a_test.dart': 2.5, 'test/b/b_test.dart': 1.3 });
+});
+test('o arquivo agrupado importa cada teste e o chama num grupo com o caminho', () => {
+  const source = bundleSource(['test/a_test.dart', 'test/b/c_test.dart']);
+  assert.match(source, /import 'a_test.dart' as t0;\nimport 'b\/c_test.dart' as t1;/);
+  assert.match(source, /group\('test\/a_test.dart', \(\) \{\n    tearDownAll\(GetIt.instance.reset\);\n    t0.main\(\);\n  \}\);/);
+  assert.match(source, /group\('test\/b\/c_test.dart', \(\) \{/);
+});
+test('arquivo agrupado consta no relatório pelo grupo de primeiro nível', () => {
+  const line = event => JSON.stringify(event);
+  const report = [
+    line({ type: 'suite', suite: { id: 0, path: '/repo/test/.bundle_0_test.dart' } }),
+    line({ type: 'group', group: { id: 1, name: '', testCount: 3 } }),
+    line({ type: 'group', group: { id: 2, name: 'test/a_test.dart', testCount: 2 } }),
+    line({ type: 'group', group: { id: 3, name: 'test/a_test.dart interno', testCount: 1 } }),
+    line({ type: 'group', group: { id: 4, name: 'test/vazio_test.dart', testCount: 0 } }),
+    line({ type: 'suite', suite: { id: 5, path: '/repo/test/sozinho_test.dart' } }),
+  ].join('\n');
+  assert.deepEqual(missing(['test/a_test.dart', 'test/b_test.dart', 'test/vazio_test.dart', 'test/sozinho_test.dart'], [report]),
+    ['test/b_test.dart', 'test/vazio_test.dart']);
+});
+test('no relatório agrupado, o tempo vai para o arquivo de cada grupo', () => {
+  const line = event => JSON.stringify(event);
+  const report = [
+    line({ type: 'suite', suite: { id: 0, path: '/repo/test/.bundle_0_1_test.dart' } }),
+    line({ type: 'testStart', test: { id: 1, suiteID: 0, groupIDs: [], name: 'loading /repo/test/.bundle_0_1_test.dart' }, time: 0 }),
+    line({ type: 'testDone', testID: 1, hidden: true, time: 20000 }),
+    line({ type: 'group', group: { id: 2, name: '', testCount: 3 } }),
+    line({ type: 'group', group: { id: 3, name: 'test/a_test.dart', testCount: 2 } }),
+    line({ type: 'group', group: { id: 4, name: 'test/a_test.dart interno', testCount: 1 } }),
+    line({ type: 'group', group: { id: 5, name: 'test/b/b_test.dart', testCount: 1 } }),
+    line({ type: 'testStart', test: { id: 6, suiteID: 0, groupIDs: [2, 3], name: 'test/a_test.dart soma' }, time: 20000 }),
+    line({ type: 'testDone', testID: 6, time: 21000 }),
+    line({ type: 'testStart', test: { id: 7, suiteID: 0, groupIDs: [2, 3, 4], name: 'test/a_test.dart interno caso' }, time: 21000 }),
+    line({ type: 'testDone', testID: 7, time: 21500 }),
+    line({ type: 'testStart', test: { id: 8, suiteID: 0, groupIDs: [2, 5], name: 'test/b/b_test.dart outro' }, time: 21500 }),
+    line({ type: 'testDone', testID: 8, time: 23700 }),
+  ].join('\n');
+  assert.deepEqual(timingsFrom([report]), { 'test/a_test.dart': 1.5, 'test/b/b_test.dart': 2.2 });
 });
