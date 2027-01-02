@@ -6,7 +6,7 @@ Convenções: nomes em inglês e `snake_case` (T1); sucesso e falha separados (T
 
 ## 1. Parâmetros
 
-36 dimensões e 2 métricas, de 50 e 50 possíveis.
+37 dimensões e 2 métricas, de 50 e 50 possíveis.
 
 | Parâmetro | Tipo | Valores |
 |---|---|---|
@@ -20,7 +20,8 @@ Convenções: nomes em inglês e `snake_case` (T1); sucesso e falha separados (T
 | `format` | enum | `xlsx`, `csv`, `json`, `pdf`, `png` |
 | `kind` | enum | Lista por evento, na coluna do evento |
 | `feature` | enum | `asset_analysis`, `market_briefing`, `import_mapping` (a Bússola acrescenta os dela) |
-| `source` | enum | `native_backup`, `native_statement`, `preset`, `ai`, `local_fallback` |
+| `source` | enum | `native_backup`, `native_statement`, `preset`, `ai`, `local_fallback`. Na entrada, lista por evento |
+| `stop` | enum | Parada da entrada: `partida`, `euforia`, `topo`, `arrependimento`, `paciencia`, `novo-topo`, `chegada` |
 | `stage` | enum | `read`, `ai`, `review`, `apply` |
 | `failure` | id | Nome do tipo de `Failure` em `snake_case` (`ai_quota_or_timeout`, `permission`, `network`...) |
 | `reason` | enum | Lista por evento |
@@ -72,7 +73,7 @@ Nome enviado: `<tela>` ou `<tela>/<aba>`. Parâmetros: `area`, `tab`, e `ticker`
 
 ## 3. Camadas (`surface_open`)
 
-Parâmetros: `surface`, `area`, `ticker` quando houver.
+Parâmetros: `surface`, `area`, `ticker` quando houver. Com `landing_feature`, também `feature` (o identificador da área, `LandingFeature.id`) e `source`: `stop`, `index`.
 
 | `surface` | O que abre | Onde |
 |---|---|---|
@@ -121,6 +122,7 @@ Parâmetros: `surface`, `area`, `ticker` quando houver.
 | `terms_help` | Lista de termos (`showCntTermsHelp`) | `cnt_term_help.dart` |
 | `cvm_period` | Período da CVM, no celular | `cvm_financials_section.dart` |
 | `admin_review` | "Revisar alterações" do Admin | `admin_settings_tab.dart` |
+| `landing_feature` | Detalhe de uma área, na entrada (`entrada-travessia`) | `landing_feature_panel.dart` |
 | `confirm` | Confirmações. Não envia | vários |
 
 O Raio-X não está nesta tabela: é tela (seção 2). O contrato o traz como `raio_x`, com `kind: screen`, porque ele abre pelas mesmas primitivas. Não envia `surface_open`.
@@ -138,6 +140,15 @@ O Raio-X não está nesta tabela: é tela (seção 2). O contrato o traz como `r
 | `analytics_opt_out` | A pessoa desliga a chave. Enviado antes de desligar | – |
 
 Sessão restaurada (`AuthStarted`) não gera `login`. O GA conta a sessão sozinho.
+
+Da entrada (`entrada-travessia`, capacidade `app-branding-and-splash`), todos antes do login e sem `user_id`. Cada um vem de uma `LandingAction` (`landing_action.dart`):
+
+| Evento | Quando | Parâmetros |
+|---|---|---|
+| `landing_stop_view` | `LandingStopSeen`: a parada fica ativa pela primeira vez na visita | `stop` |
+| `landing_stop_jump` | `LandingStopChosen`: toque na faixa de paradas | `stop` |
+| `landing_sign_in_start` | `LandingSignInStarted`: toque em uma ação de entrar | `source`: `header`, `arrival`, `index` |
+| `landing_tour_start` | `LandingTourStarted`: toque em "Conhecer o app" | – |
 
 ### 4.2 Navegação e descoberta
 

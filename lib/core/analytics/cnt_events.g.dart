@@ -44,15 +44,43 @@ abstract final class CntEvents {
   /// A pessoa desliga a chave. Enviado antes de desligar.
   static CntEvent analyticsOptOut() => const CntEvent._('analytics_opt_out', {});
 
-  /// A pessoa abre uma camada de surfaces. Confirmação e Raio-X não enviam.
+  /// LandingStopSeen: a parada fica ativa pela primeira vez na visita. As que só passam num salto não contam.
+  static CntEvent landingStopView({
+    required StopTag stop,
+  }) => CntEvent._('landing_stop_view', {
+    'stop': stop.id,
+  });
+
+  /// LandingStopChosen: toque na faixa de paradas.
+  static CntEvent landingStopJump({
+    required StopTag stop,
+  }) => CntEvent._('landing_stop_jump', {
+    'stop': stop.id,
+  });
+
+  /// LandingSignInStarted: toque em uma ação de entrar.
+  static CntEvent landingSignInStart({
+    required LandingSignInStartSource source,
+  }) => CntEvent._('landing_sign_in_start', {
+    'source': source.id,
+  });
+
+  /// LandingTourStarted: toque em Conhecer o app.
+  static CntEvent landingTourStart() => const CntEvent._('landing_tour_start', {});
+
+  /// A pessoa abre uma camada de surfaces. Confirmação e Raio-X não enviam. feature e source só com surface landing_feature.
   static CntEvent surfaceOpen({
     required CntSurface surface,
     required CntScreen area,
     String? ticker,
+    SurfaceOpenFeature? feature,
+    SurfaceOpenSource? source,
   }) => CntEvent._('surface_open', {
     'surface': surface.id,
     'area': area.id,
     'ticker': ?_ticker(ticker),
+    'feature': ?feature?.id,
+    'source': ?source?.id,
   });
 
   /// Toque num caminho de CntPathList.
@@ -1139,6 +1167,58 @@ enum AccessDeniedReason {
   accessRevoked('access_revoked');
 
   const AccessDeniedReason(this.id);
+  final String id;
+}
+
+enum StopTag {
+  partida('partida'),
+  euforia('euforia'),
+  topo('topo'),
+  arrependimento('arrependimento'),
+  paciencia('paciencia'),
+  novoTopo('novo-topo'),
+  chegada('chegada');
+
+  const StopTag(this.id);
+  final String id;
+}
+
+enum LandingSignInStartSource {
+  header('header'),
+  arrival('arrival'),
+  vIndex('index');
+
+  const LandingSignInStartSource(this.id);
+  final String id;
+}
+
+enum SurfaceOpenFeature {
+  visaoGeral('visao-geral'),
+  bussola('bussola'),
+  ativos('ativos'),
+  proventos('proventos'),
+  extrato('extrato'),
+  risco('risco'),
+  pendencias('pendencias'),
+  mercado('mercado'),
+  noticias('noticias'),
+  explorar('explorar'),
+  fire('fire'),
+  travessia('travessia'),
+  ir('ir'),
+  importar('importar'),
+  privacidade('privacidade'),
+  widget('widget');
+
+  const SurfaceOpenFeature(this.id);
+  final String id;
+}
+
+enum SurfaceOpenSource {
+  stop('stop'),
+  vIndex('index');
+
+  const SurfaceOpenSource(this.id);
   final String id;
 }
 

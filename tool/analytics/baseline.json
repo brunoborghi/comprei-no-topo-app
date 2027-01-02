@@ -177,6 +177,10 @@
     "news_filter_change",
     "calendar_filter_change",
     "stress_scenario_change",
-    "stress_input_change"
+    "stress_input_change",
+    "landing_stop_view",
+    "landing_stop_jump",
+    "landing_sign_in_start",
+    "landing_tour_start"
   ]
 }

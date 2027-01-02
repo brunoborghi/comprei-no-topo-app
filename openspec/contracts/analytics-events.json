@@ -13,6 +13,7 @@
     "kind": { "type": "enum", "values": "event", "dimension": true },
     "feature": { "type": "enum", "values": ["asset_analysis", "market_briefing", "import_mapping"], "dimension": true },
     "source": { "type": "enum", "values": ["native_backup", "native_statement", "preset", "ai", "local_fallback"], "dimension": true },
+    "stop": { "type": "enum", "values": ["partida", "euforia", "topo", "arrependimento", "paciencia", "novo-topo", "chegada"], "dimension": true },
     "stage": { "type": "enum", "values": ["read", "ai", "review", "apply"], "dimension": true },
     "failure": { "type": "id", "dimension": true },
     "reason": { "type": "enum", "values": "event", "dimension": true },
@@ -109,6 +110,7 @@
     { "id": "terms_help", "kind": "layer" },
     { "id": "cvm_period", "kind": "layer" },
     { "id": "admin_review", "kind": "layer" },
+    { "id": "landing_feature", "kind": "layer" },
     { "id": "confirm", "kind": "confirm" }
   ],
   "events": [
@@ -160,14 +162,55 @@
       "params": []
     },
     {
+      "name": "landing_stop_view",
+      "capability": "app-branding-and-splash",
+      "since": "entrada-travessia",
+      "status": "planned",
+      "origin": "app",
+      "when": "LandingStopSeen: a parada fica ativa pela primeira vez na visita. As que só passam num salto não contam",
+      "params": ["stop"]
+    },
+    {
+      "name": "landing_stop_jump",
+      "capability": "app-branding-and-splash",
+      "since": "entrada-travessia",
+      "status": "planned",
+      "origin": "app",
+      "when": "LandingStopChosen: toque na faixa de paradas",
+      "params": ["stop"]
+    },
+    {
+      "name": "landing_sign_in_start",
+      "capability": "app-branding-and-splash",
+      "since": "entrada-travessia",
+      "status": "planned",
+      "origin": "app",
+      "when": "LandingSignInStarted: toque em uma ação de entrar",
+      "params": ["source"],
+      "values": { "source": ["header", "arrival", "index"] }
+    },
+    {
+      "name": "landing_tour_start",
+      "capability": "app-branding-and-splash",
+      "since": "entrada-travessia",
+      "status": "planned",
+      "origin": "app",
+      "when": "LandingTourStarted: toque em Conhecer o app",
+      "params": []
+    },
+    {
       "name": "surface_open",
       "capability": "shell-and-design-system",
       "since": "medicao-de-produto",
       "status": "planned",
       "origin": "app",
-      "when": "A pessoa abre uma camada de surfaces. Confirmação e Raio-X não enviam",
-      "params": ["surface", "area", "ticker"],
-      "optional": ["ticker"]
+      "when": "A pessoa abre uma camada de surfaces. Confirmação e Raio-X não enviam. feature e source só com surface landing_feature",
+      "params": ["surface", "area", "ticker", "feature", "source"],
+      "optional": ["ticker", "feature", "source"],
+      "values": {
+        "feature": ["visao-geral", "bussola", "ativos", "proventos", "extrato", "risco", "pendencias", "mercado", "noticias", "explorar", "fire", "travessia", "ir", "importar", "privacidade", "widget"],
+        "source": ["stop", "index"]
+      }
     },
     {
       "name": "path_open",

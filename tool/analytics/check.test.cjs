@@ -55,9 +55,12 @@ test('V2: parâmetro desconhecido, proibido ou de tipo aberto', () => {
 });
 
 test('V3: dimensões, métricas e propriedades', () => {
+  // O catálogo cresce: o teste conta a partir do que ele tem.
+  const dimensions = Object.values(real.catalog.params).filter(param => param.dimension).length;
+  const over = real.catalog.limits.eventDimensions + 1;
   fails(changed(input => {
-    for (let i = 0; i < 15; i++) input.catalog.params['flag_' + i] = {type: 'bool', dimension: true};
-  }), 'V3', '51 dimensões');
+    for (let i = dimensions; i < over; i++) input.catalog.params['flag_' + i] = {type: 'bool', dimension: true};
+  }), 'V3', over + ' dimensões');
   fails(changed(input => { input.catalog.limits.eventMetrics = 1; }), 'V3', '2 métricas');
   fails(changed(input => { input.catalog.limits.userProperties = 15; }), 'V3', '16 propriedades');
 });
@@ -177,7 +180,9 @@ test('evento retirado e de servidor não geram código no app', () => {
 
 test('--console lista só o que falta registrar', () => {
   const left = missing(real.catalog, {dimensions: ['area'], metrics: ['duration_ms'], userProperties: []});
-  assert.equal(left.dimensions.length, 35);
+  const dimensions = Object.values(real.catalog.params).filter(param => param.dimension).length;
+  assert.equal(left.dimensions.length, dimensions - 1);
+  assert.ok(!left.dimensions.includes('area'));
   assert.deepEqual(left.metrics, ['query_length']);
   assert.equal(left.userProperties.length, 16);
 });

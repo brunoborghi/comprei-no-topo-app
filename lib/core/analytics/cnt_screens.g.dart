@@ -111,6 +111,7 @@ enum CntSurface {
   termsHelp('terms_help'),
   cvmPeriod('cvm_period'),
   adminReview('admin_review'),
+  landingFeature('landing_feature'),
   confirm('confirm', sends: false);
 
   const CntSurface(this.id, {this.sends = true});
