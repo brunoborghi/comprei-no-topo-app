@@ -18,15 +18,15 @@ A API `.NET 10` MUST persistir e hidratar `yieldCurve` nas transações e ativos
 ### Requirement: Consolidação fiel de Previdência Privada e ativos sem cotação em bolsa
 O motor de consolidação MUST NOT congelar o preço atual de ativos de `Previdência / Outros` no valor unitário do primeiro aporte histórico. Na ausência de saldo manual informado, `balanceBrl` MUST ser igual ao capital líquido aplicado (`investedBrl`), e quando o investidor informar o saldo atual via `PUT /api/v1/portfolio/assets/{ticker}/valuation`, esse valor MUST ser preservado nas consolidações subsequentes.
 
-#### Scenario: 76 aportes mensais de Previdência Privada (`PREV-IFM-B3`)
-- **GIVEN** 76 aportes mensais de `PREV-IFM-B3` (2020–2026) com `quantidade = 1` por aporte e soma total de `R$ 63.007,54`
+#### Scenario: 80 aportes mensais de Previdência Privada (`PREV-IFM-B3`)
+- **GIVEN** 80 aportes mensais de `PREV-IFM-B3` (2020–2026) com `quantidade = 1` por aporte e soma total de `R$ 48.000,00`
 - **WHEN** o motor consolida a posição sem saldo manual prévio
-- **THEN** `investedBrl` é `R$ 63.007,54` e `balanceBrl` é `R$ 63.007,54` (jamais `76 × valor_do_primeiro_aporte`)
+- **THEN** `investedBrl` é `R$ 48.000,00` e `balanceBrl` é `R$ 48.000,00` (jamais `80 × valor_do_primeiro_aporte`)
 
 #### Scenario: Atualização manual de saldo atual da Previdência Privada
-- **GIVEN** a posição consolidada `PREV-IFM-B3` com `investedBrl = R$ 63.007,54`
-- **WHEN** o investidor atualiza o saldo atual para `R$ 82.058,66` via `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation`
-- **THEN** o ativo passa a refletir `balanceBrl = R$ 82.058,66` e mantém o valor atualizado após novas leituras e consolidações
+- **GIVEN** a posição consolidada `PREV-IFM-B3` com `investedBrl = R$ 48.000,00`
+- **WHEN** o investidor atualiza o saldo atual para `R$ 60.000,00` via `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation`
+- **THEN** o ativo passa a refletir `balanceBrl = R$ 60.000,00` e mantém o valor atualizado após novas leituras e consolidações
 
 ### Requirement: Posição consolidada materializada e série histórica mensal real desde a 1ª movimentação
 A API `.NET 10` MUST materializar o resumo consolidado da carteira (incluindo a curva mensal de patrimônio e capital aplicado desde o mês da primeira movimentação cadastrada até o mês atual) sempre que uma movimentação for adicionada, importada, excluída ou reconciliada (`POST /api/v1/portfolio/reconcile`), e o aplicativo Flutter MUST renderizar o gráfico de Evolução Patrimonial usando essa série real com seletores de horizonte até `Tudo`.

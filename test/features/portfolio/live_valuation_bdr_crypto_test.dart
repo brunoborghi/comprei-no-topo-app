@@ -135,9 +135,9 @@ void main() {
           _asset(
             ticker: 'PREV-IFM-B3',
             assetClass: AssetClass.previdenciaOutros,
-            quantity: 76,
-            avgPrice: 829,
-            investedBrl: 63007.54,
+            quantity: 80,
+            avgPrice: 600,
+            investedBrl: 48000.00,
           ),
         ],
       );

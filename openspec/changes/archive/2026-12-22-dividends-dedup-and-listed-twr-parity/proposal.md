@@ -2,7 +2,7 @@
 
 ## Why
 
-Na carteira real, o patrimônio por classe já está próximo do Investidor 10, mas a **Rentabilidade (`Rent.`)** das classes listadas e o **total de proventos de 2026** divergem de forma material. Em 21/12/2026 o CNT mostrou `Recebido em 2026` **R$ 68.674,65** contra **R$ 52.883,72** no print do Investidor 10 e **R$ 55.268,11** líquidos pagos no CSV detalhado. O heatmap denuncia o padrão: `HGRU11`, `VISC11`, `XPLG11`, `VRTA11` e `BTLG11` aparecem ~**2x**, enquanto `VGIP11`, `PMLL11` e `RECR11` batem. A `Rent.` de FIIs foi **+61,08%** vs **+20,21%**, Ações BR **+212,07%** vs **+135,59%** e Stocks EUA **+245,23%** vs **+396,58%**. Previdência e Renda Fixa já estão próximas.
+Numa carteira de conferência, o patrimônio por classe já estava próximo do de uma plataforma de referência, mas a **Rentabilidade (`Rent.`)** das classes listadas e o **total de proventos de 2026** divergiam de forma material. O total recebido no ano aparecia acima do da referência e do extrato detalhado. O heatmap denunciava o padrão: parte dos FIIs aparecia ~**2x**, enquanto outros batiam. A `Rent.` de FIIs, de Ações BR e de Stocks EUA também divergia. Previdência e Renda Fixa já estavam próximas.
 
 O mesmo fluxo de eventos corporativos alimenta o ledger de proventos e o TWR mensal das classes listadas. Enquanto um rendimento de FII entrar duas vezes, o KPI de renda infla e a cota de rentabilidade também.
 
@@ -11,7 +11,7 @@ O mesmo fluxo de eventos corporativos alimenta o ledger de proventos e o TWR men
 - **Identidade canônica de evento de provento:** mesclar B3, Yahoo, Brapi e CVM pelo mesmo fato econômico (`ticker` + tipo + competência mensal + valor por cota), e não só pela chave frágil `kind_exDate_amount`.
 - **Uma série deduplicada para ledger e TWR:** o replay de dividendos do ativo listado (`ReplayDividendsAndEntry`) passa a usar o mesmo filtro de competência já aplicado no ledger e no TWR da classe.
 - **Recebido vs Anunciado:** preservar `status` do BFF no Flutter (`Pago` vs `A Receber`); hoje o cubit marca todo lançamento BFF como `Pago`, o que zera `Anunciado` e soma PETR4/BTLG11 de dezembro no recebido.
-- **Cobertura de proventos de ações:** recuperar pagamentos omitidos ou deslocados (`VALE3`, `PETR4`, `TRXF11` nov–dez, `GARE11` R$ 249).
+- **Cobertura de proventos de ações:** recuperar pagamentos omitidos ou deslocados (`VALE3`, `PETR4`, `TRXF11` nov–dez, `GARE11`).
 - **Rentabilidade das classes listadas:** depois da série de proventos correta, recalibrar o TWR de FIIs, Ações BR, Stocks EUA, BDRs e Cripto para a carteira real, incluindo fechamentos mensais, PTAX e posições encerradas.
 - **Validação da carteira real:** reconciliar e conferir classes, heatmap 2026 e tickers âncora contra o Investidor 10. Renda Fixa e Previdência permanecem nos motores atuais, salvo regressão.
 

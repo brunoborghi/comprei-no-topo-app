@@ -65,23 +65,23 @@ A API `.NET 10` MUST persistir e hidratar `yieldCurve`, calcular a rentabilidade
 ### Requirement: Consolidação fiel de Previdência Privada e ativos sem cotação em bolsa
 O motor de consolidação MUST NOT congelar o preço de `Previdência / Outros` no primeiro aporte. Quando houver `yieldCurve` configurada sem `manualBalanceBrl` ativo, MUST aplicar capitalização composta global sobre todas as movimentações históricas; sem curva nem saldo manual, `balanceBrl` MUST igualar `investedBrl`. Quando `manualBalanceBrl` for informado, prevalece até ser limpo explicitamente.
 
-#### Scenario: 76 aportes mensais de Previdência Privada (`PREV-IFM-B3`)
-- **GIVEN** 76 aportes mensais de `PREV-IFM-B3` (2020–2026) com `quantidade = 1` por aporte e soma total de `R$ 63.007,54`
+#### Scenario: 80 aportes mensais de Previdência Privada (`PREV-IFM-B3`)
+- **GIVEN** 80 aportes mensais de `PREV-IFM-B3` (2020–2026) com `quantidade = 1` por aporte e soma total de `R$ 48.000,00`
 - **WHEN** o motor consolida a posição sem curva nem saldo manual prévio
-- **THEN** `investedBrl` é `R$ 63.007,54` e `balanceBrl` é `R$ 63.007,54` (jamais `76 × valor_do_primeiro_aporte`)
+- **THEN** `investedBrl` é `R$ 48.000,00` e `balanceBrl` é `R$ 48.000,00` (jamais `80 × valor_do_primeiro_aporte`)
 
 #### Scenario: Atualização manual de saldo atual da Previdência Privada
-- **GIVEN** a posição consolidada `PREV-IFM-B3` com `investedBrl = R$ 63.007,54`
-- **WHEN** o investidor atualiza o saldo atual para `R$ 82.058,66` via `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation`
-- **THEN** o ativo passa a refletir `balanceBrl = R$ 82.058,66` e mantém o valor atualizado após novas leituras e consolidações
+- **GIVEN** a posição consolidada `PREV-IFM-B3` com `investedBrl = R$ 48.000,00`
+- **WHEN** o investidor atualiza o saldo atual para `R$ 60.000,00` via `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation`
+- **THEN** o ativo passa a refletir `balanceBrl = R$ 60.000,00` e mantém o valor atualizado após novas leituras e consolidações
 
 #### Scenario: Previdência Privada com curva configurada e sem saldo manual
-- **GIVEN** a posição `PREV-IFM-B3` com 76 aportes mensais totalizando `R$ 63.007,54`, `yieldCurve = { curveType: "pct_cdi", rateValue: 100 }` e `manualBalanceBrl = null`
+- **GIVEN** a posição `PREV-IFM-B3` com 80 aportes mensais totalizando `R$ 48.000,00`, `yieldCurve = { curveType: "pct_cdi", rateValue: 100 }` e `manualBalanceBrl = null`
 - **WHEN** o motor consolida a posição
-- **THEN** `balanceBrl` reflete a capitalização composta acumulada sobre cada um dos 76 aportes conforme suas datas reais (maior que `investedBrl`), e `grossProfitBrl` / `netBalanceBrl` são calculados automaticamente
+- **THEN** `balanceBrl` reflete a capitalização composta acumulada sobre cada um dos 80 aportes conforme suas datas reais (maior que `investedBrl`), e `grossProfitBrl` / `netBalanceBrl` são calculados automaticamente
 
 #### Scenario: Limpeza de saldo manual para reativar cálculo por curva
-- **GIVEN** a posição `PREV-IFM-B3` previamente salva com `manualBalanceBrl = 82058.66`
+- **GIVEN** a posição `PREV-IFM-B3` previamente salva com `manualBalanceBrl = 60000.00`
 - **WHEN** o investidor envia `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation` com `yieldCurve` preenchida e `clearManualBalance: true`
 - **THEN** a API limpa `manualBalanceBrl` para `null`, recalcula o saldo pela curva composta sobre as movimentações e retorna o ativo atualizado
 
@@ -90,7 +90,7 @@ O aplicativo Flutter MUST disponibilizar no Raio-X de `Previdência / Outros` e 
 
 #### Scenario: Configuração de curva anual ou saldo atual em `PREV-IFM-B3`
 - **GIVEN** o ativo `PREV-IFM-B3` (`Previdência / Outros`) selecionado no Raio-X
-- **WHEN** o usuário configura uma curva anual (ex.: `Prefixado 12% a.a.` ou `100% CDI`) ou informa o saldo atual (`R$ 82.058,66`) e salva
+- **WHEN** o usuário configura uma curva anual (ex.: `Prefixado 12% a.a.` ou `100% CDI`) ou informa o saldo atual (`R$ 60.000,00`) e salva
 - **THEN** o aplicativo envia `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation`, a API persiste e reconsolida o ativo com a curva/saldo configurado e atualiza a carteira na tela
 
 #### Scenario: Configuração apenas da curva em `PREV-IFM-B3` sem travar saldo manual

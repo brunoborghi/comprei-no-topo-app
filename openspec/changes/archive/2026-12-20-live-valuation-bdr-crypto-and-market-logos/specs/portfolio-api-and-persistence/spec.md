@@ -23,7 +23,7 @@ O aplicativo Flutter MUST disponibilizar no Raio-X de ativos de `Previdência / 
 
 #### Scenario: Configuração de curva anual ou saldo atual em `PREV-IFM-B3`
 - **GIVEN** o ativo `PREV-IFM-B3` (`Previdência / Outros`) selecionado no Raio-X
-- **WHEN** o usuário configura uma curva anual (ex.: `Prefixado 12% a.a.` ou `100% CDI`) ou informa o saldo atual (`R$ 82.058,66`) e salva
+- **WHEN** o usuário configura uma curva anual (ex.: `Prefixado 12% a.a.` ou `100% CDI`) ou informa o saldo atual (`R$ 60.000,00`) e salva
 - **THEN** o aplicativo envia `PUT /api/v1/portfolio/assets/PREV-IFM-B3/valuation`, a API persiste e reconsolida o ativo com a curva/saldo configurado e atualiza a carteira na tela
 
 ### Requirement: Exibição de logos oficiais dos ativos no Mercado ao Vivo

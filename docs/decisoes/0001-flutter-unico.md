@@ -14,7 +14,7 @@ O produto nasceu como protótipo web em React, com um servidor Node, no Google A
 - **Um app Flutter para as três plataformas.** Escolhida.
 - Manter o protótipo web e fazer o Flutter só para celular. Foi o arranjo de transição: o protótipo seguia como fonte das telas. Acabou quando ele saiu do escopo.
 
-Não há registro de comparação com React Native, com apps nativos ou com uma Web em outra tecnologia. **Pergunta ao titular.**
+O motivo da escolha é ter um código só para as três plataformas. Motivo informado pelo titular em 02/01/2027; não havia registro anterior. Não houve comparação escrita com React Native, com apps nativos ou com uma Web em outra tecnologia.
 
 ## Decisão
 
