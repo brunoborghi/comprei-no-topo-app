@@ -505,7 +505,10 @@
   "test/widgetbook/lead_waiting_test.dart": 5.4,
   "test/widgetbook/portfolio_filters_test.dart": 8.4,
   "test/widgetbook/primeira_dobra_test.dart": 2.7,
-  "test/widgetbook/respiro_test.dart": 202,
+  "test/widgetbook/respiro_1_test.dart": 50.5,
+  "test/widgetbook/respiro_2_test.dart": 50.5,
+  "test/widgetbook/respiro_3_test.dart": 50.5,
+  "test/widgetbook/respiro_test.dart": 50.5,
   "test/widgetbook/skeleton_preview_test.dart": 5,
   "test/widgetbook/story_boards_test.dart": 34.1
 }

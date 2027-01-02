@@ -1,0 +1,2 @@
+# Arquivos de teste que rodam sozinhos, fora do arquivo agrupado.
+# Um por linha, com o motivo depois de #.

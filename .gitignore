@@ -125,3 +125,6 @@ android/key.properties
 /openspec/changes/archive/2026-12-29-stage-2-14e-financial-acceptance/retomada.md
 /openspec/changes/archive/2026-12-29-stage-2-14e-financial-acceptance/rodada-mensal.md
 /tool/parity/input/
+
+# Arquivo de entrada gerado para os grupos de teste
+/test/.bundle_*_test.dart

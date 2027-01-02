@@ -42,3 +42,8 @@ test('CI de outro gatilho ou de outro commit não vale', async () => {
   assert.equal(await verified({ runs: [run(3, 'success', 'completed', 'schedule')] }), false);
   assert.equal(await verified({ runs: [run(3, 'success', 'completed', 'pull_request', 'outro')] }), false);
 });
+test('execução à espera de aprovação não apaga a CI pedida à mão', async () => {
+  const dispatched = run(3, 'success', 'completed', 'workflow_dispatch');
+  assert.equal(await verified({ runs: [dispatched, run(4, 'action_required')] }), true);
+  assert.equal(await verified({ runs: [run(4, 'action_required')] }), false);
+});
