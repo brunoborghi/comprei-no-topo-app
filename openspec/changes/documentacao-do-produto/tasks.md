@@ -60,10 +60,10 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Arquivos:** `docs/ajuda/**`.
 - **Depende de:** onda 1.
 
-- [ ] 5.1 Listar as áreas do menu a partir do roteador e da barra lateral. Uma página por área em `ajuda/telas/`, no formato da seção 5.
-- [ ] 5.2 `como-calculamos/`: os oito temas da seção 5. Cada fórmula é conferida contra a especificação da API e contra um teste de domínio que a exercita; o exemplo usa números sintéticos.
+- [x] 5.1 Listar as áreas do menu a partir do roteador e da barra lateral. Uma página por área em `ajuda/telas/`, no formato da seção 5.
+- [x] 5.2 `como-calculamos/`: os oito temas da seção 5. Cada fórmula é conferida contra a especificação da API e contra um teste de domínio que a exercita; o exemplo usa números sintéticos.
 - [ ] 5.3 Capturas pelo endereço das imagens geradas (D7, seção 12.5). Depende da tarefa 6.4. Onde não houver história de tela no catálogo, a página fica sem captura e a falta é listada no PR.
-- [ ] 5.4 `primeiros-passos.md` e `privacidade.md`. O texto de privacidade é conferido contra `.agents/rules/10-product-analytics.md` e contra a regra da máscara em `AGENTS.md`.
+- [x] 5.4 `primeiros-passos.md` e `privacidade.md`. O texto de privacidade é conferido contra `.agents/rules/10-product-analytics.md` e contra a regra da máscara em `AGENTS.md`.
 
 ## Onda 6. Design System: base (sozinha)
 
