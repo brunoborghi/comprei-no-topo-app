@@ -20,7 +20,7 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - [x] 1.5 `docs/index.md`: um parágrafo e um caminho por leitor (seção 1).
 - [x] 1.6 `README.md` novo (seção 7). O conteúdo de Render, keystore, SHA-1 e domínio de login vai para `docs/guias/publicar-web.md`, `publicar-android.md` e `login-na-web.md`, sem perder nenhuma instrução.
 - [x] 1.7 Configuração do site em `docs/site/` e `docs-site.yml` (seção 8). Pedir ao titular para ligar o GitHub Pages no repositório (origem: GitHub Actions). Feito em 02/01/2027: configuração, `tool/docs/site_stage.cjs` e workflow; o site gera em modo estrito. O titular ligou o Pages no mesmo dia, e o site está em https://brunoborghi.github.io/comprei-no-topo-app/ com 21 páginas do app e 20 da API.
-- [ ] 1.8 Conferir o site publicado em 390 e em 1440 de largura: navegação, busca e um diagrama Mermaid. Conferido em 02/01/2027, em 375 e 1440: navegação e busca. Falta o diagrama: nenhuma página publicada tem Mermaid ainda; conferir quando a onda 2 trouxer o primeiro.
+- [x] 1.8 Conferir o site publicado em 390 e em 1440 de largura: navegação, busca e um diagrama Mermaid. Conferido em 02/01/2027, em 375 e 1440: navegação e busca. O diagrama de contexto de `arquitetura/visao-geral.md` foi conferido no site publicado depois do merge da onda 2.
 - [x] 1.9 Apagar `C:\Users\bruno\AGENTS.md` (T6, decisão do titular em 02/01/2027). Antes, mostrar ao titular o caminho e as primeiras linhas e conferir que é o arquivo desatualizado (cita Syncfusion e `google_fonts`). Não tocar no `AGENTS.md` de nenhum repositório.
 
 ## Onda 2. Arquitetura e decisões (paralela)
