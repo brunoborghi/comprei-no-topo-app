@@ -60,7 +60,17 @@ O DebugView fica no GA4, em Administrador → DebugView. [Documentação](https:
 - **iOS:** argumento `-FIRDebugEnabled` no esquema do Xcode. Para desligar, `-FIRDebugDisabled`.
 - **Web:** a extensão Google Analytics Debugger do Chrome.
 
-Ainda a conferir (tarefa 1.11): os eventos automáticos chegam; `user_id` presente; a chave desligada para o envio; na Web, `page_location` sem query nem fragmento e o que vai em `page_referrer`, que ficou no padrão do SDK (`document.referrer`).
+Na Web, o app local não passa da entrada: a API de produção só aceita as origens publicadas (`CORS_ALLOWED_ORIGINS`) e recusa `GET /api/auth/me` vindo de `localhost`. O que depende da conta dentro se confere no endereço publicado.
+
+Conferido em 02/01/2027, na Web, num build local com `ANALYTICS=on`, até a tela de entrada (tarefa 1.11):
+
+- O script do Google só carrega depois que a coleta liga, no fluxo `G-JQVST3KV22`.
+- `send_page_view`, `allow_google_signals` e `allow_ad_personalization_signals` vão como falsos.
+- `page_location` leva só origem e caminho: aberto em `/ativos` com query e fragmento, foi `/ativos`.
+- `user_id` nulo sem conta, e continua nulo quando o login do Google passa e a API não confirma a conta.
+- Nenhuma requisição de coleta saiu. Sem `page_view` e sem eventos próprios, a Web não tem o que enviar nesta onda.
+
+Ainda a conferir, no primeiro deploy: `user_id` presente com a conta dentro; a chave desligada para o envio; a chegada no DebugView; o que vai em `page_referrer`, que ficou no padrão do SDK (`document.referrer`); e o Android inteiro.
 
 ## Acrescentar um evento
 
