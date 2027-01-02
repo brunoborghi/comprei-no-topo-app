@@ -68,14 +68,29 @@ Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
 - [x] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
 - [x] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
 
+### 2E. Fechamento da Onda 2
+
+Feito depois das quatro frentes, num PR só de contrato e documentos.
+
+- [x] 2E.1 Contrato da rota do widget (tarefa A.2.4 da API): em `openapi.yaml`, o `200` aceita `PortfolioWidgetView`, com `locked: false`, ou `PortfolioWidgetLock`, com `locked: true` e a hora. Captura da API `4799ca2` copiada para `tool/contracts/contracts.runtime.json`, com `runtime.sha256` e `reference.json`. `node tool/contracts/check.cjs` verde, também com `--api` contra a `main` da API.
+- [x] 2E.2 Falha de leitura do modo na API: o widget recebe `503` e mantém o retrato anterior; o push sai genérico. Decisão do responsável em 02/01/2027, registrada em D3 da API. Nada muda no Kotlin: `WidgetRefresh` só grava o bloqueio numa resposta `200` com `locked: true`.
+- [x] 2E.3 Toque no push com o modo ligado: a mensagem chega sem `ticker`. Conferido no código: `PushService.taps` é `Stream<void>` e `AppNotices` só abre os avisos, sem ler os dados da mensagem.
+- [x] 2E.4 Donos que faltaram na lista das frentes. 2A criou `lib/app/open_session.dart`. 2B ficou com `lib/app/account_tools.dart`, que liga a aba à gaveta da conta. 2D acrescentou `PasskeyEnrollment` a `domain/repositories/unlock_gate.dart`, `createPasskey` e `removePasskey` a `presentation/bloc/street_cubit.dart`, e o teste da passkey ao passo do Chrome em `.github/workflows/ci-pr.yml`.
+
+Publicado em 02/01/2027: regras do Firestore, pelo responsável; Onda 2 da API na `main` (PR 172 de lá). PRs do app: 219 (2C), 223 (2D), 222 (2A) e 220 (2B).
+
 ## 3. Onda 3 · Endurecimento e aceite
 
-Depende das quatro frentes na `main` e da Onda 2 da API publicada.
+Depende das quatro frentes na `main` e da Onda 2 da API publicada. As duas condições valem desde 02/01/2027.
 
 - [ ] 3.1 T-03: em `unlocked`, `FLAG_SECURE` ligado por um canal `comprei_no_topo/street`; desligado em `off` e `home`. Teste em Kotlin.
 - [ ] 3.2 T-06: chave do Keystore invalidada por mudança de biometria, motivo `biometricsChanged` e "Confirmar nova biometria" em rede segura. Testes em Kotlin e de `StreetPolicy`.
 - [ ] 3.3 Catálogo Widgetbook: tela de bloqueio em cada motivo e a aba em cada estado de D8.
 - [ ] 3.4 Ajuda e busca: "modo rua", "bloqueio", "biometria" e "rede segura" levam à aba Segurança.
+- [ ] 3.8 Botão "Abrir os ajustes" na tela de bloqueio, nos motivos `noPermission`, `locationOff` e `noBiometrics` (pendente de 2A.4): método nativo no canal `comprei_no_topo/street`, ponte em Dart, porta no domínio, método no `StreetCubit` e a ação em `street_lock_page.dart`. Testes em Kotlin e de widget.
+- [ ] 3.9 Medição (regra 8 de `AGENTS.md`): os eventos da seção "Medição" de `proposal.md` entram em `openspec/contracts/analytics-events.json` quando o catálogo estiver na `main` (mudança `medicao-de-produto`). Nenhum parâmetro leva rede, ponto, apelido nem motivo com dado do aparelho.
+- [ ] 3.10 Decisão do responsável, em questionário: remover um ponto de acesso isolado de uma rede. D5 prevê a ação como imediata; D8 e a aba só têm Renomear e Remover a rede inteira. Ou a aba ganha a ação, ou D5 perde a linha.
+- [ ] 3.11 Fora desta mudança, a registrar numa correção própria: ao sair da conta, ou ao bloquear durante a leitura da carteira, `PortfolioRepositoryImpl.watchPortfolio` solta o erro "Sessão alterada" sem tratamento. A carteira é limpa nos dois casos. O defeito é anterior ao modo rua.
 - [ ] 3.5 Aceite comum do app.
 - [ ] 3.6 No aparelho do responsável: ligar em casa; sair para dados móveis com o app aberto; abrir na rua; 1 minuto fora do app; pedir para desligar na rua e confirmar depois de 1 hora; trocar de faixa do roteador; negar a permissão; desligar a localização; widget bloqueado; push genérico; Chrome do computador e do celular.
 - [ ] 3.7 `validacao.md` com o que foi observado em 3.6 e uma semana de uso. Arquivar a mudança.
