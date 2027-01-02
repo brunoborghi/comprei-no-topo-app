@@ -2,7 +2,6 @@ name: CI (Pull Request)
 
 on:
   workflow_call:
-  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -96,9 +95,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Os arquivos do grupo rodam em quatro arquivos de entrada gerados, que
+      # compilam uma vez cada, em vez de uma compilação por arquivo de teste.
       - name: Run unit and widget tests
         run: |
-          node tool/ci/test-shards.cjs list ${{ matrix.shard }} 4 > "$RUNNER_TEMP/files.txt"
+          node tool/ci/test-shards.cjs bundle ${{ matrix.shard }} 4 4 > "$RUNNER_TEMP/files.txt"
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           flutter test --no-pub --exclude-tags integration --file-reporter json:unit-${{ matrix.shard }}.json "${files[@]}"
 

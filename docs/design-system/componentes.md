@@ -44,7 +44,7 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 - **Ajuda depois de um rótulo.** `CntTermHelpButton` fica a 8 do rótulo. No cabeçalho de coluna usa `beside: false`: a coluna tem largura fixa, e o realce encosta no próprio nome.
 - **Seta do hover.** `CntDataRow` reserva o lugar da seta (`CntDataRow.arrowWidth`), e só a opacidade muda. O cabeçalho das colunas usa `arrow: true` para acompanhar. A linha com seta ou sinal próprio usa `arrow: false`.
 
-`test/widgetbook/respiro_test.dart` mede a regra com o ponteiro em cada alvo das histórias. Exceções, na mesma lista do teste:
+`test/widgetbook/respiro_cases.dart` mede a regra com o ponteiro em cada alvo das histórias. Exceções, na mesma lista do teste:
 
 | Exceção | Motivo |
 |---|---|

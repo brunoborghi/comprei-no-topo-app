@@ -1,0 +1,4 @@
+import 'respiro_cases.dart';
+
+/// Parte 3 de [respiroParts] da regra de respiro. Ver `respiro_cases.dart`.
+void main() => respiroTests(2);

@@ -30,7 +30,7 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - [x] 2.5 `test-shards.cjs`: divisão por duração e o modo `timings` (seção 4). Testes: mesma entrada dá a mesma divisão; arquivo sem tempo recebe a mediana; a união dos grupos é a lista inteira, sem repetição.
 - [x] 2.6 Gerar o primeiro `tool/ci/test-timings.json` com o artefato `flutter-tests-<sha>` de uma execução recente da `main`. (Usado o do último PR integrado: na `main` a verificação é reaproveitada e não gera relatório.)
 - [x] 2.7 Diagnóstico das 20 falhas mais recentes de `Reference Images` (seção 5), em `docs/esteira.md`.
-- [ ] 2.8 `update-goldens.yml` conforme a seção 5. Provar num ramo de teste com uma imagem alterada de propósito.
+- [x] 2.8 (provado em 02/01/2027; o desenho mudou depois da prova, ver a seção 5) `update-goldens.yml` conforme a seção 5. Provar num ramo de teste com uma imagem alterada de propósito.
 - [x] 2.9 `AGENTS.md`, invariante 7, e a regra 05: rodar os verificadores Node e `flutter analyze` antes do push; um push por rodada de correção. Hoje 39 de 200 execuções são canceladas por push seguido.
 - [x] 2.10 `docs/esteira.md`: como a CI decide o que roda, como atualizar os tempos, como redesenhar as imagens, o que fazer com a issue `main-quebrada`.
 
@@ -40,9 +40,9 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - **Depende de:** onda 2.
 - **Saída:** a compilação agrupada adotada nos quatro grupos, ou o ensaio descartado com os números.
 
-- [ ] 3.1 Modo `bundle` e a adaptação do `check` (seção 6).
-- [ ] 3.2 Rodar o grupo 0 agrupado, cinco vezes, num ramo. Anotar tempo e falhas.
-- [ ] 3.3 Critério da seção 6. Se passar: aplicar aos quatro grupos, refazer `test-timings.json` e reduzir o número de grupos se o tempo de cada um cair abaixo de 3 min. Se não passar: reverter e registrar.
+- [x] 3.1 Modo `bundle` e a adaptação do `check` (seção 6).
+- [x] 3.2 Rodar o grupo 0 agrupado, cinco vezes, num ramo. Anotar tempo e falhas. (Feito três vezes: 13 execuções do grupo 0 e 3 de cada um dos outros, 22 ao todo, sem falha. Números em `docs/esteira.md`.)
+- [x] 3.3 Critério da seção 6. O critério não foi atingido: queda de 31% a 35%, contra 40%, sem nenhuma falha em 22 execuções. O titular decidiu adotar assim mesmo, em 02/01/2027. Aplicado aos quatro grupos; `test-timings.json` refeito com os relatórios agrupados; os quatro grupos ficam, porque nenhum caiu abaixo de 3 min.
 
 ## Onda 4. Fecho (sozinha)
 
