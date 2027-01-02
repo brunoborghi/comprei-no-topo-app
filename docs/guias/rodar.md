@@ -17,8 +17,6 @@ O ambiente do [Primeiro dia](../comecar/primeiro-dia.md), com `flutter pub get` 
 
 ## Simulação
 
-**Não abre em 02/01/2027.** O build compila, mas o app para na tela "Modo rua", com "Não foi possível ler o modo rua da sua conta": a simulação ainda não traz o modo rua fictício. Até o conserto em `tool/ux_sim/`, use o [catálogo](widgetbook.md) para ver as telas. Os passos abaixo são os que valem depois dele.
-
 1. Gere o build. `API_BASE_URL` precisa apontar para `localhost`: a simulação recusa outro endereço.
 
    ```bash
@@ -67,7 +65,7 @@ O iOS tem projeto em `ios/`, mas nenhum workflow o compila.
 ## Como conferir
 
 - App na Web: a tela de entrada aparece. No console do navegador, o erro de CORS em `/api/health` é esperado com a API de produção.
-- Simulação, depois do conserto: a Visão geral abre com uma carteira, sem pedir login.
+- Simulação: a Visão geral abre com uma carteira, sem pedir login.
 
 As demais opções de build estão em [Variáveis](../referencia/variaveis.md). Não use `ANALYTICS=on` no dia a dia: os eventos vão para a propriedade de produção. Ver [Medição](medicao.md#ligar-num-build-local).
 

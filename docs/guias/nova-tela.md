@@ -31,7 +31,7 @@ Para quem vai acrescentar uma tela ao menu do app. Ao fim, ela abre pelo menu e 
 
 ## Como conferir
 
-1. Veja a tela no catálogo, em todos os estados. Depois, chegue a ela pelo menu, pela busca e pelo endereço num app com sessão: a [simulação](rodar.md#simulação), se já estiver consertada, ou [uma API sua](rodar.md#app-com-outra-api). A API fictícia só responde às rotas de [server.cjs](../../tool/ux_sim/server.cjs): acrescente a sua.
+1. Veja a tela no catálogo, em todos os estados. Depois, chegue a ela pelo menu, pela busca e pelo endereço num app com sessão: a [simulação](rodar.md#simulação) ou [uma API sua](rodar.md#app-com-outra-api). A API fictícia só responde às rotas de [server.cjs](../../tool/ux_sim/server.cjs): acrescente a sua.
 2. Percorra com o teclado, com o texto ampliado, com os valores ocultos e nos dois temas.
 3. Rode os comandos de [Antes do push](entregar.md#antes-do-push).
 4. Acrescente a tela a [Rotas do app](../referencia/rotas-do-app.md).
