@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -51,7 +51,7 @@ jobs:
       - run: flutter pub get
       - name: Draw the catalog stories
         run: flutter test --no-pub --total-shards 4 --shard-index ${{ matrix.shard }} tool/docs/capture.dart
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-img-${{ matrix.shard }}
           path: build/docs-img
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -72,7 +72,7 @@ jobs:
       # Sem CDN: o catálogo só busca arquivos da própria origem (ver tool/docs/catalog_stage.cjs).
       - name: Build the component catalog
         run: flutter build web --no-pub -t widgetbook/main.dart --base-href /comprei-no-topo-app/catalogo/ --no-web-resources-cdn -o build/catalogo
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-catalog
           path: build/catalogo
@@ -84,26 +84,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: brunoborghi/comprei-no-topo-api
           path: build/api
           sparse-checkout: docs
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install the generator
         run: pip install --disable-pip-version-check -r docs/site/requirements.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: docs-img-*
           merge-multiple: true
           path: build/docs-img
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: docs-catalog
           path: build/catalogo
@@ -123,7 +123,7 @@ jobs:
         run: zensical build --clean --strict --config-file build/docs-site/zensical.toml
       - name: Add the catalog
         run: node tool/docs/catalog_stage.cjs --from build/catalogo --out build/docs-site/site/catalogo
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: build/docs-site/site
 
@@ -141,4 +141,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
