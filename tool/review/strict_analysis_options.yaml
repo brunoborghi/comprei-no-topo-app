@@ -1,0 +1,86 @@
+# Conjunto mais rígido de lints, só para medir (revisao-geral, onda 0).
+# O `flutter analyze` do dia a dia não lê este arquivo. As regras que entram de
+# vez são escolhidas na onda 4, com os números de docs/revisao/2027-01/insumos.md.
+#
+# Para medir, use uma cópia do repositório, nunca a árvore de trabalho:
+#   git archive HEAD | tar x -C <copia>
+#   cp tool/review/strict_analysis_options.yaml <copia>/analysis_options.yaml
+#   cd <copia> && flutter pub get && dart analyze --format=json lib test
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - '**/*.g.dart'
+    - '**/*.config.dart'
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - openspec/**
+
+linter:
+  rules:
+    # Já ligadas no projeto
+    unawaited_futures: true
+    cancel_subscriptions: true
+
+    # Assincronia e recursos
+    avoid_slow_async_io: true
+    avoid_void_async: true
+    close_sinks: true
+    discarded_futures: true
+
+    # Erros
+    avoid_catches_without_on_clauses: true
+    avoid_catching_errors: true
+    only_throw_errors: true
+    throw_in_finally: true
+    use_rethrow_when_possible: true
+
+    # Tipos e nulabilidade
+    always_declare_return_types: true
+    avoid_dynamic_calls: true
+    cast_nullable_to_non_nullable: true
+    null_check_on_nullable_type_parameter: true
+    tighten_type_of_initializing_formals: true
+    type_annotate_public_apis: true
+    unnecessary_null_checks: true
+
+    # Correção
+    avoid_equals_and_hash_code_on_mutable_classes: true
+    avoid_type_to_string: true
+    literal_only_boolean_expressions: true
+    no_adjacent_strings_in_list: true
+    no_self_assignments: true
+    parameter_assignments: true
+    test_types_in_equals: true
+    unnecessary_statements: true
+
+    # Imutabilidade e desempenho de widget
+    avoid_unnecessary_containers: true
+    prefer_const_constructors: true
+    prefer_const_constructors_in_immutables: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_final_in_for_each: true
+    prefer_final_locals: true
+    use_colored_box: true
+    use_decorated_box: true
+
+    # Clareza
+    always_use_package_imports: true
+    avoid_positional_boolean_parameters: true
+    avoid_redundant_argument_values: true
+    combinators_ordering: true
+    directives_ordering: true
+    noop_primitive_operations: true
+    prefer_single_quotes: true
+    unnecessary_lambdas: true
+    unnecessary_parenthesis: true
+    unreachable_from_main: true
+    use_named_constants: true
+    use_super_parameters: true

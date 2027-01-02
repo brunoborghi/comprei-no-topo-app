@@ -11,13 +11,13 @@ Seis ondas, da 0 à 5. A parte da API está na mudança `revisao-geral` de `comp
 - **Arquivos:** `.gitignore`, `.github/dependabot.yml`, `.github/workflows/scorecard.yml`, `tool/review/metrics.cjs`, `tool/review/strict_analysis_options.yaml`, `docs/revisao/2027-01/insumos.md`.
 - **Saída:** os números da seção 6 gravados; proteções de configuração ligadas.
 
-- [ ] 0.1 Conferir a versão atual de cada lista e ferramenta da proposta (MASVS, ASVS, API Security Top 10, Scorecard, gitleaks, osv-scanner, `bloc_lint`) e anotar em `insumos.md` a versão usada e o link.
-- [ ] 0.2 `.gitignore`: `/.revisao/`.
-- [ ] 0.3 Rodar as ferramentas da seção 6 que valem para o app e gravar os números. Saída bruta de gitleaks e osv-scanner em `.revisao/`.
-- [ ] 0.4 Se o gitleaks achar segredo: parar, avisar o titular fora do repositório e seguir a seção 5 (trocar o segredo primeiro).
-- [ ] 0.5 `tool/review/metrics.cjs` (seção 6) e a saída dele em `insumos.md`.
-- [ ] 0.6 `.github/dependabot.yml` (pub e GitHub Actions; semanal; agrupado por tipo) e `scorecard.yml` (semanal e à mão, fora do PR).
-- [ ] 0.7 Com a autorização do titular: ligar os alertas e as atualizações de segurança do Dependabot e o relato privado de vulnerabilidade, nos dois repositórios. A varredura de segredos e o bloqueio no push já estão ligados: só conferir. Mostrar a configuração antes e depois.
+- [x] 0.1 Conferir a versão atual de cada lista e ferramenta da proposta (MASVS, ASVS, API Security Top 10, Scorecard, gitleaks, osv-scanner, `bloc_lint`) e anotar em `insumos.md` a versão usada e o link.
+- [x] 0.2 `.gitignore`: `/.revisao/`.
+- [x] 0.3 Rodar as ferramentas da seção 6 que valem para o app e gravar os números. Saída bruta de gitleaks e osv-scanner em `.revisao/`.
+- [x] 0.4 Se o gitleaks achar segredo: parar, avisar o titular fora do repositório e seguir a seção 5 (trocar o segredo primeiro).
+- [x] 0.5 `tool/review/metrics.cjs` (seção 6) e a saída dele em `insumos.md`.
+- [x] 0.6 `.github/dependabot.yml` (pub e GitHub Actions; semanal; agrupado por tipo) e `scorecard.yml` (semanal e à mão, fora do PR).
+- [x] 0.7 Com a autorização do titular: ligar os alertas e as atualizações de segurança do Dependabot e o relato privado de vulnerabilidade, nos dois repositórios. A varredura de segredos e o bloqueio no push já estão ligados: só conferir. Mostrar a configuração antes e depois.
 
 ## Onda 1. Auditoria (quatro sessões no app, só de leitura; a API em paralelo)
 

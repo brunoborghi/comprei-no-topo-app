@@ -1,0 +1,39 @@
+# Atualização semanal de dependências (revisao-geral, onda 0).
+# Menores e correções chegam juntas num PR; versões maiores, em outro.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      pub-menores:
+        update-types: [minor, patch]
+      pub-maiores:
+        update-types: [major]
+    ignore:
+      # A 13 exige compilar contra o Android 37. Ver AGENTS.md, seção 2.
+      - dependency-name: permission_handler
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      actions-menores:
+        update-types: [minor, patch]
+      actions-maiores:
+        update-types: [major]

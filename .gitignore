@@ -128,3 +128,6 @@ android/key.properties
 
 # Arquivo de entrada gerado para os grupos de teste
 /test/.bundle_*_test.dart
+
+# Saída bruta das ferramentas de segurança e achados em aberto: nunca versionar
+/.revisao/
