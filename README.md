@@ -22,9 +22,11 @@ flutter test
 
 ## CI/CD — Duas Esteiras Independentes
 
+Como a CI decide o que roda, como redesenhar as imagens de referência, como medir e o que fazer quando a `main` quebra: [docs/esteira.md](docs/esteira.md).
+
 ### 1. Flutter Web → Render Static Site (`.github/workflows/deploy-web-render.yml`)
 - **Gatilhos**: `push` na branch `main` ou disparo manual (`workflow_dispatch`).
-- **Pipeline**: `flutter analyze` → `flutter test` → `flutter build web --release --dart-define=API_BASE_URL=...` → publica `build/web` na branch órfã `deploy/web`.
+- **Pipeline**: confere se a CI do PR já aprovou exatamente este código; se não, roda a CI inteira → `flutter build web --release --dart-define=API_BASE_URL=...` → publica `build/web` na branch órfã `deploy/web`. Se a verificação falha, nada é publicado e uma issue `main-quebrada` é aberta.
 - **Configuração no Render (uma única vez após o primeiro run criar `deploy/web`)**:
   1. Crie um **Static Site** conectado ao repositório `brunoborghi/comprei-no-topo-app`.
   2. **Branch**: `deploy/web`
@@ -96,7 +98,8 @@ A branch `main` dos 3 repositórios (`comprei-no-topo-api`, `comprei-no-topo-app
   - `comprei-no-topo-app`: `CI (Flutter Analyze & Test)`
   - `comprei-no-topo-web`: `CI (Web TypeCheck)`
 - **CD de produção**: continua disparando apenas em `push` para `main` (após merge do PR aprovado pelo CI).
-- **Paralelismo no app**: análise, quatro grupos de testes, Chrome e bundle Web rodam em jobs separados. O check obrigatório exige todos e confere se cada arquivo de teste foi executado.
+- **CI seletiva no app**: PR só de documentação roda os verificadores e termina; o job Android só roda quando o módulo muda. Com código, rodam em paralelo a análise, quatro grupos de testes, as imagens de referência e os contratos com o build Web. O check obrigatório exige todos os que deviam rodar e confere se cada arquivo de teste foi executado.
+- **Ramo atualizado não é exigido**: um PR pode entrar atrás da `main`. Nesse caso o deploy roda a verificação inteira antes de publicar.
 - **Reaproveitamento**: os deploys dispensam a repetição da CI somente quando a CI do PR aprovou exatamente o mesmo código (`tool/ci/reuse-verification.cjs`). Em caso de dúvida, executam a verificação completa.
 
 ### Ativar o Ruleset `protect-main` (perfil dev solo)
@@ -107,7 +110,7 @@ Via **GitHub UI** (em cada repositório: **Settings → Rules → Rulesets → N
 - **Rules**:
   - Marcar **Restrict deletions** e **Block force pushes**
   - Marcar **Require a pull request before merging** (`Required approvals = 0`)
-  - Marcar **Require status checks to pass** (`Require branches to be up to date before merging` = ON) e adicionar o check do repositório (`CI (.NET 10 Build & Test)`, `CI (Flutter Analyze & Test)` ou `CI (Web TypeCheck)`).
+  - Marcar **Require status checks to pass** (`Require branches to be up to date before merging` = OFF) e adicionar o check do repositório (`CI (.NET 10 Build & Test)`, `CI (Flutter Analyze & Test)` ou `CI (Web TypeCheck)`).
 
 Via **PowerShell (`gh api`)** (requer GitHub CLI `gh` autenticado):
 
@@ -140,7 +143,7 @@ foreach ($R in $REPOS) {
       @{
         type = "required_status_checks"
         parameters = @{
-          strict_required_status_checks_policy = $true
+          strict_required_status_checks_policy = $false
           required_status_checks = @(
             @{ context = $R.Check }
           )

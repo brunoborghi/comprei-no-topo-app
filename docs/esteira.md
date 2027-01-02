@@ -218,4 +218,42 @@ Com quatro PRs de prova abertos ao mesmo tempo e outras entregas em curso, a esp
 
 É o dado que faltava para a decisão sobre o plano pago (D2): a fila não pesa num PR sozinho, mas pesa quando várias sessões entregam ao mesmo tempo, que é como este projeto trabalha. O critério da proposta (espera acima de 60 s no percentil 90 depois da onda 2) deve ser medido com `measure.cjs` nos próximos dias de uso normal.
 
+## Medição preliminar depois das ondas 2 e 3
+
+De 02/01/2027, no mesmo dia das mudanças. São poucas execuções: serve de primeiro sinal, não de fecho. A medição que fecha a mudança (tarefas 4.1 e 4.2) é a de `measure.cjs` com as ondas na `main` há três dias.
+
+| Medida | Linha de base | Meta | Primeiras execuções |
+|---|---|---|---|
+| App, PR de código, do push ao check final | mediana 533 s | 420 s ou menos | 368 s na única execução com a compilação agrupada; 483 a 757 s nas cinco anteriores, só com a onda 2 |
+| App, PR só de documentação | igual ao de código | 60 s ou menos | 37, 53 e 89 s |
+| App, diferença entre os grupos de teste | 85% | 20% ou menos | 9% a 17% com a onda 2; 40% na única execução agrupada (244 a 342 s) |
+| API, PR só de documentação | igual ao de código | 60 s ou menos | 41 e 43 s |
+| API, job de build e testes de unidade | mediana 290 s | 240 s ou menos | 251 e 349 s |
+| Espera por máquina | percentil 90 de 21 s | 60 s ou menos | até 278 s com quatro PRs de prova abertos ao mesmo tempo; 2 a 59 s nas demais |
+
+O que ainda não se sabe:
+
+- se a diferença entre os grupos volta a 20% ou menos com os tempos refeitos pelos relatórios agrupados, que só entraram na última execução;
+- se o job de unidade da API fica abaixo de 240 s sem a cobertura: as duas medidas divergem;
+- quanto a fila pesa num dia normal, sem as provas desta mudança.
+
+## GitHub Pro: o que muda para esta esteira
+
+Lido em 02/01/2027 na página de planos da conta, que está no plano Free. O Pro custa 4 dólares por mês.
+
+| Item da página | Free | Pro | Pesa aqui? |
+|---|---|---|---|
+| Minutos de Actions | 2.000 por mês | 3.000 por mês | Não, enquanto os repositórios forem públicos: neles os minutos são gratuitos nos dois planos |
+| Regras de repositório, donos de código, Pages, revisores e lembretes | só em repositório público | também em privado | Só se os repositórios virarem privados |
+| Packages | 500 MB | 2 GB | Não usamos |
+| Codespaces | sem cota | 180 horas de núcleo e 20 GB | Não usamos |
+
+A página não cita o limite de jobs simultâneos, que é o que pesa na fila. Pela documentação do Actions conferida no mesmo dia, são 20 no Free e 40 no Pro.
+
+- Um PR de código do app usa até nove jobs. Dois PRs ao mesmo tempo cabem em 20; do terceiro em diante, há fila.
+- Na prova da onda 2, com quatro PRs abertos ao mesmo tempo e outras entregas em curso, a espera chegou a 278 s por job, e uma execução levou 758 s para 471 s do job mais longo.
+- O ganho do Pro é esse: com 40 jobs, quatro PRs de código simultâneos cabem sem fila. Num PR sozinho, não muda nada.
+
+Se os repositórios virarem privados (decisão em aberto na `revisao-geral`), a conta muda: o `protect-main` e o site da documentação passam a exigir o Pro, e os minutos deixam de ser gratuitos. Uma execução de código do app soma de 32 a 39 minutos de jobs; 3.000 minutos dariam para menos de cem execuções por mês, e a linha de base mostra duzentas em poucos dias.
+
 Conferido em 2027-01-02.

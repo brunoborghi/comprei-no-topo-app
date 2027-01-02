@@ -48,7 +48,7 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 
 - **Depende de:** ondas 2 e 3 na `main` há três dias, e a onda 3 da API.
 
-- [ ] 4.1 `measure.cjs` nos dois repositórios. Comparar com as metas da seção 1 em `docs/esteira.md`.
+- [ ] 4.1 (medição preliminar de 02/01/2027 em `docs/esteira.md`; a que fecha é a partir de 05/01/2027) `measure.cjs` nos dois repositórios. Comparar com as metas da seção 1 em `docs/esteira.md`.
 - [ ] 4.2 Conferir o critério de D2: se a espera por máquina passou de 60 s no percentil 90, levar a assinatura do GitHub Pro ao titular, com o plano atual da conta, o preço conferido na hora e o ganho esperado. Se não passou, registrar que o Pro não se justifica.
-- [ ] 4.3 `README.md`: trocar a descrição da esteira pelo link para `docs/esteira.md`. Se `documentacao-do-produto` já reorganizou `docs/`, o arquivo vai para o lugar novo.
+- [x] 4.3 `README.md`: trocar a descrição da esteira pelo link para `docs/esteira.md`. Se `documentacao-do-produto` já reorganizou `docs/`, o arquivo vai para o lugar novo.
 - [ ] 4.4 Aplicar o delta em `openspec/specs/repo-governance-and-cicd/spec.md` e arquivar.
