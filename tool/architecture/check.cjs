@@ -17,6 +17,11 @@ const composition = new Set([
   'lib/core/di/injection.config.dart',
   'lib/core/di/register_module.dart',
 ]);
+// The sample wallet. It composes views like the catalog does, and only the
+// catalog and the signed-out page can show it.
+const showcase = 'lib/shared/showcase/';
+const showcaseReader = file => file.startsWith(showcase) || file.startsWith('lib/widgetbook/') ||
+  file==='lib/app/landing.dart' || file.startsWith('lib/app/landing/');
 function scan(files) {
   const names = new Set(files.map(([file])=>file));
   const findings = new Set(), graph = new Map();
@@ -48,13 +53,14 @@ function scan(files) {
           continue;
         }
         if (!names.has(dest)) note('unresolved');
+        if (dest.startsWith(showcase) && !showcaseReader(file)) note('showcase');
         const to = info(dest);
         // A feature owns its presentation. Other layers cannot re-export it.
         // Composition can import concrete types. DI also has stricter limits below.
         const ownUi = from.feature===to.feature && from.layer==='presentation';
         const importOnly = directive[0].trimStart().startsWith('import');
         const composingUi = importOnly && (file.startsWith('lib/app/') ||
-          file.startsWith('lib/widgetbook/') || composition.has(file));
+          file.startsWith('lib/widgetbook/') || file.startsWith(showcase) || composition.has(file));
         if (to.feature && to.layer==='presentation' && !ownUi && !composingUi) note('cross-ui');
         const portfolioApi = to.feature==='portfolio' && ['domain','application'].includes(to.layer);
         if (portfolioContract && !portfolioApi && !/^lib\/core\/(contracts|error)\//.test(dest))
@@ -147,6 +153,13 @@ for (const file of [control, sharedCubit, port, 'lib/core/preferences/choices.da
   }
 }
 assert.deepEqual(scan([[control, "import '../contracts/port.dart';"], [port, "import 'dart:typed_data';"]]), []);
+const sample = showcase+'sample.dart', sampleView = 'lib/features/a/presentation/models/view.dart';
+const readsSample = "import 'package:comprei_no_topo_app/shared/showcase/sample.dart';";
+assert.deepEqual(scan([[sample, "import '../../features/a/presentation/models/view.dart';"], [sampleView, '']]), []);
+for (const file of ['lib/app/landing.dart','lib/app/landing/miniatures.dart','lib/widgetbook/previews.dart'])
+  assert.deepEqual(scan([[file, readsSample], [sample, '']]), []);
+for (const file of ['lib/app/app.dart', sampleView])
+  assert.deepEqual(scan([[file, readsSample], [sample, '']]), ['showcase | '+file+' -> '+sample]);
 const generated = 'lib/core/di/injection.config.dart';
 const page = 'lib/features/auth/presentation/pages/profile.dart';
 const bloc = 'lib/features/auth/presentation/bloc/auth_bloc.dart';

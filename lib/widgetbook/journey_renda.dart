@@ -3,7 +3,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_income_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_card.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_renda_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_renda_fixture.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A aba Renda com os números fictícios do protótipo, para aprovação visual.

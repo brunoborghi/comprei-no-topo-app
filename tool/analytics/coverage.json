@@ -274,5 +274,13 @@
   "lib/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart": {
     "status": "pending",
     "wave": 6
+  },
+  "lib/features/street_mode/presentation/bloc/street_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/shared/showcase/showcase_scope.dart": {
+    "status": "exempt",
+    "reason": "Cubit fixo das miniaturas da entrada: mostra valores de exemplo e não recebe ação da pessoa."
   }
 }

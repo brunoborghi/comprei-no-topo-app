@@ -24,8 +24,7 @@ import '../support/overview_lens_fixture.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue:
-      '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10c-visao-geral',
+  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10c-visao-geral',
 );
 
 class _Portfolio extends Mock implements PortfolioBloc {}

@@ -5,7 +5,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/cnt_primitives.dart';
-import 'catalog_fixtures.dart' show catalogWealth;
+
+import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart';
+
 import '../core/widgets/cnt_analytical_charts.dart';
 
 class SkeletonPreview extends StatefulWidget {
@@ -110,7 +112,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                           )
                         : area == SkeletonArea.overview
                         ? const CntSummitChart(
-                            data: catalogWealth,
+                            data: showcaseWealth,
                             isMasked: false,
                             height: _chartHeight,
                           )

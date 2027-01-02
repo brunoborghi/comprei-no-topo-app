@@ -60,6 +60,9 @@ dependencies:
   pdf: ^3.12.0
   firebase_messaging: ^17.2.0
   firebase_analytics: ^13.2.0
+  network_info_plus: ^8.2.2
+  # A 13 exige compilar contra o Android 37 (V-02 de modo-rua).
+  permission_handler: ">=12.0.0 <13.0.0"
 
 dev_dependencies:
   webview_flutter_platform_interface: ^2.15.1

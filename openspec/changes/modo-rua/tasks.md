@@ -20,14 +20,14 @@ Não depende da API. Nada desta onda vai para a `main` além de `prova.md`. Se 0
 
 Depende da Onda 0 aprovada e da tarefa A.1.3 da API (regras publicadas). Dono único de `pubspec.yaml`, `AGENTS.md`, `android/app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `lib/core/di/` e `openspec/contracts/firestore-contract.json`.
 
-- [ ] 1.1 Pacotes `network_info_plus` 8 e `permission_handler` 12 (V-02), e `androidx.biometric:biometric` em `android/app/build.gradle.kts` (V-01); tabela de stack de `AGENTS.md`. Permissões `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_WIFI_STATE` e `USE_BIOMETRIC` no manifesto. `MainActivity` como `FlutterFragmentActivity`.
-- [ ] 1.2 Contrato: `safety` e `trustedNetworks` em `firestore-contract.json`, com os campos de D4, iguais às regras publicadas pela API (D1 de lá). `node tool/contracts/check.cjs` verde.
-- [ ] 1.3 Testes e D1: entidades e `StreetPolicy`. Uma linha de teste por estado e por motivo; a validade de 1 minuto com `clock`; rede que muda com o app aberto; leitura vazia, lenta e com `02:00:00:00:00:00`.
-- [ ] 1.4 Testes e D3: `NetworkFingerprint`. Mesmo sal e mesma rede dão o mesmo hash; nome com e sem aspas dá o mesmo hash; identificador em maiúsculas e minúsculas dá o mesmo hash; nome certo com ponto novo é `newPoint`.
-- [ ] 1.5 Testes e D4, D5: `StreetRepository` sobre o Firestore nomeado, com a cópia local por titular. Pedido pendente com a hora do servidor; pronto depois de 1 hora; vencido depois de 24 horas; pedido novo substitui o anterior.
-- [ ] 1.6 D6: interface `UnlockGate` e `NetworkReader`; implementação Android: `network_info_plus` para a rede e o canal nativo `comprei_no_topo/street` para a biometria, com `availability` e `unlock` em Kotlin (`BiometricPrompt`, só `BIOMETRIC_STRONG`) e teste unitário do módulo Android para cada resultado; implementação Web de `NetworkReader` que devolve "sem leitura"; `passkey_unlock_gate.dart` criado devolvendo "indisponível" (a frente 2D preenche). Registro por plataforma em `lib/core/di/`.
-- [ ] 1.7 Testes (`bloc_test`) e D2: `StreetCubit` completo, com leitura da conta, leitura da rede, desbloqueio, volta do segundo plano, pedido, confirmação e cancelamento. Fornecido em `lib/app/app.dart` sem mudar o comportamento ainda: com o modo desligado, nada muda.
-- [ ] 1.8 Aceite comum do app. Em aparelho, com o APK do CI: toque em notificação abre o app com a atividade nova; aparelho sem biometria forte cadastrada devolve `noneEnrolled`; cinco erros seguidos, sem cancelar, devolvem o bloqueio.
+- [x] 1.1 Pacotes `network_info_plus` 8 e `permission_handler` 12 (V-02), e `androidx.biometric:biometric` em `android/app/build.gradle.kts` (V-01); tabela de stack de `AGENTS.md`. Permissões `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_WIFI_STATE` e `USE_BIOMETRIC` no manifesto. `MainActivity` como `FlutterFragmentActivity`.
+- [x] 1.2 Contrato: `safety` e `trustedNetworks` em `firestore-contract.json`, com os campos de D4, iguais às regras publicadas pela API (D1 de lá). `node tool/contracts/check.cjs` verde.
+- [x] 1.3 Testes e D1: entidades e `StreetPolicy`. Uma linha de teste por estado e por motivo; a validade de 1 minuto com `clock`; rede que muda com o app aberto; leitura vazia, lenta e com `02:00:00:00:00:00`.
+- [x] 1.4 Testes e D3: `NetworkFingerprint`. Mesmo sal e mesma rede dão o mesmo hash; nome com e sem aspas dá o mesmo hash; identificador em maiúsculas e minúsculas dá o mesmo hash; nome certo com ponto novo é `newPoint`.
+- [x] 1.5 Testes e D4, D5: `StreetRepository` sobre o Firestore nomeado, com a cópia local por titular. Pedido pendente com a hora do servidor; pronto depois de 1 hora; vencido depois de 24 horas; pedido novo substitui o anterior.
+- [x] 1.6 D6: interface `UnlockGate` e `NetworkReader`; implementação Android: `network_info_plus` para a rede e o canal nativo `comprei_no_topo/street` para a biometria, com `availability` e `unlock` em Kotlin (`BiometricPrompt`, só `BIOMETRIC_STRONG`) e teste unitário do módulo Android para cada resultado; implementação Web de `NetworkReader` que devolve "sem leitura"; `passkey_unlock_gate.dart` criado devolvendo "indisponível" (a frente 2D preenche). Registro por plataforma em `lib/core/di/`.
+- [x] 1.7 Testes (`bloc_test`) e D2: `StreetCubit` completo, com leitura da conta, leitura da rede, desbloqueio, volta do segundo plano, pedido, confirmação e cancelamento. Fornecido em `lib/app/app.dart` sem mudar o comportamento ainda: com o modo desligado, nada muda.
+- [ ] 1.8 Aceite comum do app. Em aparelho, com o APK do CI: toque em notificação abre o app com a atividade nova; aparelho sem biometria forte cadastrada devolve `noneEnrolled`; cinco erros seguidos, sem cancelar, devolvem o bloqueio. Feita a parte da máquina; falta a parte em aparelho, do responsável.
 
 ## 2. Onda 2 · Quatro frentes em paralelo
 
@@ -56,10 +56,10 @@ Dona de `lib/features/auth/presentation/widgets/auth_account_button.dart`, `pres
 
 Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widget/`, `android/app/src/test/` e `lib/app/home_widget_sync.dart`.
 
-- [ ] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
-- [ ] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
-- [ ] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
-- [ ] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
+- [x] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
+- [x] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
+- [x] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
+- [x] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
 
 ### 2D. Passkey na Web
 

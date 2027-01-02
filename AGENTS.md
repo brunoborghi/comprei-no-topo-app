@@ -14,7 +14,7 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
 2. `openspec/contracts/openapi.yaml` (contratos HTTP 1:1 do backend **.NET 10 Cloud Run**)
-3. `openspec/contracts/design-tokens.json` (contrato visual 5.0.0, gerado do tema Flutter: paleta, cores por papel, tipografia, medidas e movimento)
+3. `openspec/contracts/design-tokens.json` (contrato visual 5.1.0, gerado do tema Flutter: paleta, cores por papel, tipografia, medidas e movimento)
 4. `openspec/specs/<capability>/spec.md` (requisitos do app, com cenários Given/When/Then, incluindo `auth-and-security`). O que a API cumpre está em `openspec/specs/` de `comprei-no-topo-api`
 5. `openspec/flutter-baseline.md` e `openspec/flutter-overrides.md` (baseline real do Flutter e customizações Categoria A protegidas)
 6. `openspec/changes/<change-id>/` (mudanças ativas do app). As da API ficam no repositório dela. Uma entrega que mexe nos dois tem uma mudança em cada um, com o mesmo nome: ver [project.md](openspec/project.md), seção 2
@@ -38,6 +38,7 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 | Importação / Exportação & Links | `file_picker`, `excel_community`, CSV local, `share_plus`, `url_launcher`, `web` |
 | Tipografia & Ícones | Fontes embarcadas em `assets/fonts`, com estilos em cache em `CntTextStyles`: **`Bricolage Grotesque`** (display, a partir de `16px`; arquivo recortado de 239 KB, eixos `wght` 400–800, `wdth` 96–100, `opsz` 12–96) e **`IBM Plex Sans` + `FontFeature.tabularFigures()`** em todo o restante. `IBM Plex Mono` APENAS no badge `⌘K` e no eixo interno do TradingView. Sem `google_fonts` e sem busca de fonte em execução + `lucide_icons_flutter` |
 | Widget da tela inicial (Android) | Kotlin em `android/app/src/main/kotlin/.../widget/`: `WorkManager`, sessão nativa do Firebase e `Canvas`. Ponte em `lib/app/home_widget_sync.dart`. Cores e medidas geradas por `node tool/design/widget_tokens.cjs --update` |
+| Modo rua (rede e biometria) | `network_info_plus` 8 e `permission_handler` **12** (a 13 exige compilar contra o Android 37) para ler o Wi-Fi no Android. Biometria forte pelo canal próprio `comprei_no_topo/street`, com `androidx.biometric` 1.1.0. Sem `local_auth`. Ver `openspec/changes/modo-rua/design.md` |
 | Internacionalização / Moeda | `intl` (`pt_BR`, `R$ #,##0.00`, `fontFeatures: [FontFeature.tabularFigures()]`) |
 | Testes | `flutter_test`, `bloc_test`, `mocktail`. Contrato visual, paleta e literais: `design_tokens_publication_test.dart`, `palette_check_test.dart` e `tool/design/literals_check.cjs` |
 
@@ -65,6 +66,7 @@ lib/
     ├── market_news/             # Cotações live, TradingView v5 local, Buscador, Notícias, Focus BCB
     ├── insights/                # Bússola: achados, carta, perguntas, Espelho, E se, tese e painel de compra
     ├── journey/                 # Travessia: marcos da carteira, abas e retrospectiva do ano
+    ├── street_mode/             # Modo rua: rede segura, estado do portão, biometria e pedidos com espera
     ├── explore_fire_tax/        # Explorar Mercado, Simulador FIRE, Calculadora IR (DARF / Isenções)
     └── ai_import_export/        # Análise IA (Ativo + Briefing), Importador IA (JSON/CSV/XLSX), Exportador
 ```

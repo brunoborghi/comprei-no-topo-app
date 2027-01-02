@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/landing.dart';
 import 'package:comprei_no_topo_app/core/contracts/api_health.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -14,8 +15,11 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/copy/measurement_copy.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_page.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_route.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -30,6 +34,18 @@ import 'package:provider/provider.dart';
 
 /// Entrada e conta.
 const entradaScreens = <ScreenStory>[
+  ScreenStory('Entrada', [
+    ScreenState('Partida', _partida),
+    ScreenState('Euforia', _euforia),
+    ScreenState('Topo', _topo),
+    ScreenState('Arrependimento', _arrependimento),
+    ScreenState('Paciência', _paciencia),
+    ScreenState('Novo topo', _novoTopo),
+    ScreenState('Chegada', _chegada),
+    ScreenState('Celular, na Chegada', _phone),
+    ScreenState('Chegada, entrando', _arrivalBusy),
+    ScreenState('Chegada, com erro', _arrivalFailed),
+  ]),
   ScreenStory('Entrada e acesso', [
     ScreenState('Pronta', _signIn),
     ScreenState('Conferindo a sessão', _checking),
@@ -95,6 +111,34 @@ const _unread = PortfolioState(
   readFailed: true,
 );
 
+Widget _partida(BuildContext _) => const LandingPreview(LandingStop.partida);
+Widget _euforia(BuildContext _) => const LandingPreview(LandingStop.euforia);
+Widget _topo(BuildContext _) => const LandingPreview(LandingStop.topo);
+Widget _arrependimento(BuildContext _) =>
+    const LandingPreview(LandingStop.arrependimento);
+Widget _paciencia(BuildContext _) =>
+    const LandingPreview(LandingStop.paciencia);
+Widget _novoTopo(BuildContext _) => const LandingPreview(LandingStop.novoTopo);
+Widget _chegada(BuildContext _) => const LandingPreview(LandingStop.chegada);
+Widget _arrivalBusy(BuildContext _) =>
+    const LandingPreview(LandingStop.chegada, busy: true);
+Widget _arrivalFailed(BuildContext _) =>
+    LandingPreview(LandingStop.chegada, error: const NetworkFailure().message);
+Widget _phone(BuildContext context) => ColoredBox(
+  color: context.cnt.canvas,
+  child: Center(
+    child: SizedBox.fromSize(
+      size: _phoneSize,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(size: _phoneSize),
+        child: const LandingPreview(LandingStop.chegada),
+      ),
+    ),
+  ),
+);
+
+const _phoneSize = Size(390, 844);
+
 Widget _signIn(BuildContext _) => EntrancePreview(_guest);
 Widget _checking(BuildContext _) => EntrancePreview(AuthState.initial());
 Widget _signingIn(BuildContext _) =>
@@ -135,6 +179,29 @@ Widget _accountOffline(BuildContext _) =>
 Widget _accountSignedOut(BuildContext _) =>
     AccountPreview(_guest, portfolio: const PortfolioState());
 
+/// A entrada aberta em [stop], com as miniaturas.
+class LandingPreview extends StatelessWidget {
+  const LandingPreview(this.stop, {super.key, this.busy = false, this.error});
+
+  final LandingStop stop;
+  final bool busy;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => BlocProvider<AuthBloc>(
+    key: ValueKey((stop, busy, error)),
+    create: (_) => _StillAuth(_guest),
+    child: LandingRoute(
+      child: LandingPage(
+        isBusy: busy,
+        errorMessage: error,
+        start: stop,
+        showcase: const AppLandingShowcase(),
+      ),
+    ),
+  );
+}
+
 /// O portão de entrada parado em [auth].
 class EntrancePreview extends StatelessWidget {
   const EntrancePreview(this.auth, {super.key});
@@ -145,7 +212,10 @@ class EntrancePreview extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider<AuthBloc>(
     key: ValueKey(auth),
     create: (_) => _StillAuth(auth),
-    child: const AuthLoginGate(child: SizedBox.shrink()),
+    child: const AuthLoginGate(
+      showcase: AppLandingShowcase(),
+      child: SizedBox.shrink(),
+    ),
   );
 }
 

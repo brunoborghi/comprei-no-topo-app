@@ -75,6 +75,62 @@ class WidgetRefreshTest {
     }
 
     @Test
+    fun `locking erases the snapshot and nothing is asked until the app unlocks`() {
+        assertFalse(store.locked)
+        run { _, _ -> WidgetReply.Fresh(Samples.json(), "\"1\"") }
+        store.turn = WidgetTurn(1, now.plusSeconds(60))
+        store.locked = true
+        assertNull(store.saved())
+        assertNull(store.turn)
+        val untouched = object : WidgetSession {
+            override val uid get() = error("locked")
+            override fun token(renew: Boolean) = error("locked")
+        }
+        assertFalse(WidgetRefresh(store, untouched, { _, _ -> error("locked") }).run())
+        // Signing out does not open what only the account can open.
+        store.clear()
+        assertTrue(WidgetStore(RuntimeEnvironment.getApplication()).locked)
+        store.locked = false
+        assertFalse(store.failed)
+        run { _, etag -> assertNull(etag); WidgetReply.Fresh(Samples.json(), null) }
+        assertEquals(Samples.json(), store.saved()?.body)
+    }
+
+    @Test
+    fun `a read already under way cannot bring the snapshot back`() {
+        for (reply in listOf(WidgetReply.Fresh(Samples.json(), null), WidgetReply.Same)) {
+            store.locked = false
+            run { _, _ -> WidgetReply.Fresh(Samples.json(), "\"1\"") }
+            assertFalse(run { _, _ -> store.locked = true; reply })
+            assertNull(store.saved())
+            assertTrue(store.locked)
+        }
+    }
+
+    @Test
+    fun `the route locks the widget when another device turned the mode on`() {
+        run { _, _ -> WidgetReply.Fresh(Samples.json(), "\"1\"") }
+        assertFalse(run { _, _ -> WidgetReply.Fresh(Samples.LOCKED, "\"locked\"") })
+        assertTrue(store.locked)
+        assertNull(store.saved())
+        assertFalse(run { _, _ -> error("locked") })
+    }
+
+    @Test
+    fun `the route with the mode off says so and changes nothing else`() {
+        val body = Samples.json { put("locked", false) }
+        assertFalse(run { _, _ -> WidgetReply.Fresh(body, null) })
+        assertFalse(store.locked)
+        assertEquals(body, store.saved()?.body)
+    }
+
+    @Test
+    fun `a locked answer for the account that left locks nobody`() {
+        assertFalse(run { _, _ -> session.uid = "b"; WidgetReply.Fresh(Samples.LOCKED, null) })
+        assertFalse(store.locked)
+    }
+
+    @Test
     fun `reads the route with the token and the tag`() {
         val asked = mutableListOf<List<String>>()
         val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))

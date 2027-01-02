@@ -20,8 +20,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
+import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
@@ -29,85 +29,6 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/ris
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-
-const catalogSummary = PortfolioSummaryEntity(
-  totalBalanceBrl: 428750.42,
-  totalInvestedBrl: 361200,
-  totalProfitBrl: 67550.42,
-  totalProfitPct: 18.7,
-  weightedDy12mPct: 7.4,
-  projectedAnnualDividendsBrl: 31720,
-  weightedFundamentalScore: 78,
-  estimatedVolatilityPct: 14.2,
-  estimatedSharpe: 1.18,
-  top3ConcentrationPct: 41.5,
-  allocations: [],
-  topGainers: [],
-  topLosers: [],
-  topPositions: [],
-);
-
-const catalogWealth = <WealthPoint>[
-  WealthPoint(label: 'Jan', wealth: 280000, invested: 250000),
-  WealthPoint(label: 'Abr', wealth: 312000, invested: 275000),
-  WealthPoint(label: 'Jul', wealth: 348500, invested: 301000),
-  WealthPoint(label: 'Out', wealth: 401200, invested: 340000),
-  WealthPoint(label: 'Dez', wealth: 428750, invested: 361200),
-];
-
-/// Fechamentos mensais de 2025 e 2026. O topo é agosto de 2026 e o último
-/// ponto é o patrimônio de [catalogSummary].
-const catalogMonthlyWealth = <WealthPoint>[
-  WealthPoint(label: '2025-01', wealth: 231400, invested: 215000),
-  WealthPoint(label: '2025-02', wealth: 236900, invested: 221500),
-  WealthPoint(label: '2025-03', wealth: 233200, invested: 228000),
-  WealthPoint(label: '2025-04', wealth: 241800, invested: 233500),
-  WealthPoint(label: '2025-05', wealth: 252600, invested: 240000),
-  WealthPoint(label: '2025-06', wealth: 249100, invested: 246500),
-  WealthPoint(label: '2025-07', wealth: 258700, invested: 252000),
-  WealthPoint(label: '2025-08', wealth: 268300, invested: 258500),
-  WealthPoint(label: '2025-09', wealth: 266900, invested: 265000),
-  WealthPoint(label: '2025-10', wealth: 276200, invested: 271000),
-  WealthPoint(label: '2025-11', wealth: 288400, invested: 277500),
-  WealthPoint(label: '2025-12', wealth: 296500, invested: 284000),
-  WealthPoint(label: '2026-01', wealth: 312000, invested: 290500),
-  WealthPoint(label: '2026-02', wealth: 308400, invested: 297000),
-  WealthPoint(label: '2026-03', wealth: 326700, invested: 303000),
-  WealthPoint(label: '2026-04', wealth: 345900, invested: 310000),
-  WealthPoint(label: '2026-05', wealth: 368200, invested: 316500),
-  WealthPoint(label: '2026-06', wealth: 391400, invested: 323000),
-  WealthPoint(label: '2026-07', wealth: 417800, invested: 329000),
-  WealthPoint(label: '2026-08', wealth: 440600, invested: 335500),
-  WealthPoint(label: '2026-09', wealth: 421300, invested: 342000),
-  WealthPoint(label: '2026-10', wealth: 404700, invested: 348000),
-  WealthPoint(label: '2026-11', wealth: 412900, invested: 355000),
-  WealthPoint(label: '2026-12', wealth: 428750.42, invested: 361200),
-];
-
-/// Percentuais por classe, na ordem fixa do contrato visual.
-const catalogAllocation = <String, double>{
-  'Ações BR': 34,
-  'FIIs': 21,
-  'Stocks EUA': 12,
-  'BDRs': 5,
-  'ETFs': 7,
-  'Cripto': 4,
-  'Tesouro': 8,
-  'Renda Fixa': 6,
-  'Previdência / Outros': 3,
-};
-
-/// Números da primeira dobra que não fazem parte de [catalogSummary].
-const catalogOverview = (
-  dayChangeBrl: 2895.84,
-  dayChangePct: .68,
-  income12mBrl: 29840.0,
-  returnPct: 21.3,
-  returnAboveCdiPp: 5.8,
-  nextIncomeBrl: 2310.0,
-  independencePct: 15.0,
-  triggeredAlerts: 2,
-);
 
 class CatalogShellPreview extends StatelessWidget {
   const CatalogShellPreview({super.key, required this.body, this.alerts = 0});
@@ -151,61 +72,6 @@ enum CatalogSection {
 
   final String label;
   final String subtitle;
-}
-
-const _catalogPositions = <_CatalogPosition>[
-  _CatalogPosition(
-    ticker: 'WEGE3',
-    name: 'WEG',
-    weightPct: 31.3,
-    dyPct: 2.4,
-    balanceBrl: 134198.38,
-    variationPct: 1.12,
-    profitabilityPct: 22.4,
-    sparkline: [32.1, 33.4, 34.0, 35.2, 36.8, 38.4],
-  ),
-  _CatalogPosition(
-    ticker: 'HGLG11',
-    name: 'CSHG Logística',
-    weightPct: 18.6,
-    dyPct: 8.7,
-    balanceBrl: 79747.58,
-    variationPct: -0.42,
-    profitabilityPct: 9.8,
-    sparkline: [162, 161, 159, 160, 158, 157],
-  ),
-  _CatalogPosition(
-    ticker: 'AAPL',
-    name: 'Apple',
-    weightPct: 12.1,
-    dyPct: 0.5,
-    balanceBrl: 51878.80,
-    variationPct: 0.86,
-    profitabilityPct: 14.2,
-    sparkline: [178, 181, 179, 184, 186, 188],
-  ),
-];
-
-class _CatalogPosition {
-  const _CatalogPosition({
-    required this.ticker,
-    required this.name,
-    required this.weightPct,
-    required this.dyPct,
-    required this.balanceBrl,
-    required this.variationPct,
-    required this.profitabilityPct,
-    required this.sparkline,
-  });
-
-  final String ticker;
-  final String name;
-  final double weightPct;
-  final double dyPct;
-  final double balanceBrl;
-  final double variationPct;
-  final double profitabilityPct;
-  final List<double> sparkline;
 }
 
 class CatalogSectionCanvas extends StatelessWidget {
@@ -335,7 +201,7 @@ class CatalogKpiPreview extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const ExecutiveKpiStrip(
-            summary: catalogSummary,
+            summary: showcaseSummary,
             assetCount: 18,
             totalProfitabilityPct: 21.31,
             monthlyReturn: -.64,
@@ -345,7 +211,7 @@ class CatalogKpiPreview extends StatelessWidget {
           title('Carteira com ativos sem preço'),
           const SizedBox(height: 12),
           const ExecutiveKpiStrip(
-            summary: catalogSummary,
+            summary: showcaseSummary,
             assetCount: 18,
             unpricedCount: 2,
             partial: true,
@@ -450,7 +316,7 @@ class _OverviewFixture extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const ExecutiveKpiStrip(
-          summary: catalogSummary,
+          summary: showcaseSummary,
           assetCount: 18,
           totalProfitabilityPct: 18.7,
         ),
@@ -458,7 +324,7 @@ class _OverviewFixture extends StatelessWidget {
         CntSectionCard(
           title: 'Evolução',
           child: CntSummitChart(
-            data: catalogWealth,
+            data: showcaseWealth,
             isMasked: context.select<PrivacyCubit, bool>((c) => c.state),
           ),
         ),
@@ -467,7 +333,7 @@ class _OverviewFixture extends StatelessWidget {
           title: 'Maiores posições',
           child: Column(
             children: [
-              for (final position in _catalogPositions)
+              for (final position in showcasePositions)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
@@ -527,7 +393,7 @@ class _AssetsFixture extends StatelessWidget {
           subtitle: '${CntFormat.percent(31.3, decimals: 1)} da carteira',
           child: Column(
             children: [
-              for (final position in _catalogPositions)
+              for (final position in showcasePositions)
                 _CatalogAssetRow(position: position, isMasked: isMasked),
             ],
           ),
@@ -542,7 +408,7 @@ class _AssetsFixture extends StatelessWidget {
 class _CatalogAssetRow extends StatelessWidget {
   const _CatalogAssetRow({required this.position, required this.isMasked});
 
-  final _CatalogPosition position;
+  final ShowcasePosition position;
   final bool isMasked;
 
   @override
@@ -646,7 +512,7 @@ class _DividendsFixture extends StatelessWidget {
           title: 'Agenda de pagadores',
           child: Column(
             children: [
-              for (final ticker in const ['HGLG11', 'WEGE3', 'ITUB4'])
+              for (final ticker in const ['CUME11', 'TOPO3', 'PICO4'])
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
@@ -655,7 +521,7 @@ class _DividendsFixture extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(child: Text(ticker, style: t.bodyStrong)),
                       CntMaskedValue(
-                        AppFormatters.brl(ticker == 'HGLG11' ? 312.40 : 186.10),
+                        AppFormatters.brl(ticker == 'CUME11' ? 312.40 : 186.10),
                         style: t.bodyStrong,
                       ),
                     ],
@@ -700,7 +566,7 @@ class _RiskFixture extends StatelessWidget {
             _CatalogKpi(
               label: 'Concentração Top 3',
               value: Text(CntFormat.percent(41.5, decimals: 1), style: t.kpiSm),
-              caption: const Text('WEGE3, HGLG11 e AAPL'),
+              caption: const Text('TOPO3, CUME11 e TRVS34'),
             ),
           ],
         ),
@@ -709,7 +575,7 @@ class _RiskFixture extends StatelessWidget {
           title: 'Diagrama do Cerrado',
           child: Column(
             children: [
-              for (final position in _catalogPositions)
+              for (final position in showcasePositions)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
@@ -760,13 +626,13 @@ class _MarketFixture extends StatelessWidget {
               Text(r'S&P 500 US$ 5.412,10', style: t.bodyStrong),
               Text(r'Dólar R$ 5,48', style: t.bodyStrong),
               Text('IFIX 3.412', style: t.bodyStrong),
-              Text(r'BTC R$ 612.400,00', style: t.bodyStrong),
+              Text(r'Euro R$ 6,02', style: t.bodyStrong),
             ],
           ),
         ),
         const SizedBox(height: 16),
         CntSectionCard(
-          title: emptyWallet ? 'IBOV' : 'WEGE3',
+          title: emptyWallet ? 'IBOV' : 'TOPO3',
           subtitle: emptyWallet
               ? 'Índice de referência sem carteira listada'
               : 'Maior peso listado da carteira fictícia',
@@ -805,20 +671,20 @@ class _MarketQuoteExample extends StatefulWidget {
 }
 
 class _MarketQuoteExampleState extends State<_MarketQuoteExample> {
-  String selected = 'WEGE3';
+  String selected = 'TOPO3';
 
   @override
   Widget build(BuildContext context) => MarketQuoteStrip(
     quotes: const [
-      (ticker: 'WEGE3', change: 1.12),
-      (ticker: 'AMR', change: 15.20),
-      (ticker: 'ANT', change: 6.68),
-      (ticker: 'AURE3', change: 2.47),
-      (ticker: 'B3SA3', change: 4.43),
-      (ticker: 'BBAS3', change: -2.88),
-      (ticker: 'BBSE3', change: 3.65),
-      (ticker: 'BRK-B', change: 5.40),
-      (ticker: 'BTC-USD', change: -1.27),
+      (ticker: 'TOPO3', change: 1.12),
+      (ticker: 'NEVE3', change: 15.20),
+      (ticker: 'ABRG11', change: 6.68),
+      (ticker: 'MRCO11', change: 2.47),
+      (ticker: 'CRST11', change: 4.43),
+      (ticker: 'TRLH3', change: -2.88),
+      (ticker: 'PICO4', change: 3.65),
+      (ticker: 'SERR11', change: 5.40),
+      (ticker: 'GRTA34', change: -1.27),
     ],
     selectedSymbol: selected,
     nowUtc: DateTime.utc(2026, 12, 18, 23),
@@ -840,14 +706,17 @@ class _NewsFixture extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('WEG anuncia expansão fabril no Sul', style: t.bodyStrong),
-              Text('Valor · WEGE3', style: t.label),
+              Text(
+                'Companhia do Topo anuncia fábrica no Sul',
+                style: t.bodyStrong,
+              ),
+              Text('Valor · TOPO3', style: t.label),
               const SizedBox(height: 12),
               Text(
                 'FII de logística reduz vacância no trimestre',
                 style: t.bodyStrong,
               ),
-              Text('InfoMoney · HGLG11', style: t.label),
+              Text('InfoMoney · CUME11', style: t.label),
             ],
           ),
         ),
@@ -893,9 +762,9 @@ class _ExploreFixture extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           for (final row in const [
-            ('BBAS3', 'P/L 5,18', 'ROE 18,4%', 'DY 9,2%'),
-            ('ITUB4', 'P/L 8,40', 'ROE 19,1%', 'DY 6,8%'),
-            ('HGLG11', 'P/VP 0,98', 'Vacância 2,1%', 'DY 8,7%'),
+            ('TRLH3', 'P/L 5,18', 'ROE 18,4%', 'DY 9,2%'),
+            ('PICO4', 'P/L 8,40', 'ROE 19,1%', 'DY 6,8%'),
+            ('CUME11', 'P/VP 0,98', 'Vacância 2,1%', 'DY 8,7%'),
           ])
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),

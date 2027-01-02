@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "eea8227a403d42e641d0e42123bbd1a6384ce42a3ac0e68eeb514b31b67bfee3",
+    "fieldsDigest": "11b7bf3cc23939416207244195b5850d8cd9043592a979bbef74b05b31233dbb",
     "routes": {
       "DELETE /api/v1/ai/theses/{ticker}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
@@ -630,6 +630,8 @@
     "priceAlerts": "c26b61bc382a94cd1076b06bc369ec40e5f1c50e22c04f9ef65592e02a356fd1",
     "notices": "f352df358033a63e39bcfd495137ba7a20b313e102d1e62281cbf151f6fdf20b",
     "devices": "86635f5933ab73af126e0a0e4686f2bca788fa2836b799af1496ae39657af1ac",
+    "safety": "c59071c500236bce86745e2e4347bb5aea698fff045e0e19b1e2152854048c35",
+    "trustedNetworks": "f782a3a5c4682e097ec9cb4655acf481418ebd7a53c2b141349f4b63f6c2809a",
     "corporateEventOverrides": "424c1cb28dc6be433fd55bb182dda94db479d855b655e01d4cf36298d6995344",
     "portfolioBackups": "05562408df779d272149c2cbf3955afe8df87df75595b8aab039c64182207e2e",
     "portfolioBackupParts": "437dac1a5b4f35e0ac337f562a02386699ac85933ca2f7b1d98776847d8dca87",
@@ -655,6 +657,6 @@
     "marketBrapiUsageDays": "71dabc9c2dd40bc770a1020a5ed75a4d05f1686d107b6536b334c6edc901af48",
     "marketAiUsageDays": "6f0f937c8a3da09c84eea9e082dbe0ff32df35b92d9accfff485f59dbc2e9e1f"
   },
-  "store": "c87b2936bc26710fd95b04c44c74f05a0a518622ffdf9f343d22d5618e3da3fd",
+  "store": "83de890f6bf6565a9c5efddfce486bbf5bcea96b8515352c193c110b55bc1987",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }

@@ -32,6 +32,7 @@ internal data class WidgetFace(
     val start: WidgetItem?,
     val end: WidgetItem?,
     val spoken: String,
+    val locked: Boolean = false,
 ) {
     companion object {
         val ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
@@ -48,6 +49,22 @@ internal data class WidgetFace(
             start = WidgetItem(if (waiting) "Buscando os dados" else "Abra o app para atualizar", ""),
             end = null,
             spoken = if (waiting) "Comprei no Topo. Buscando os dados." else "Comprei no Topo. Sem dado. Abra o app para atualizar.",
+        )
+
+        /** The street mode is on. Takes no snapshot, so it has nothing to give away. */
+        fun locked() = WidgetFace(
+            label = "Modo rua",
+            time = "",
+            old = false,
+            figure = "",
+            tone = WidgetTone.NEUTRAL,
+            support = "Toque para abrir",
+            partial = false,
+            series = emptyList(),
+            start = null,
+            end = null,
+            spoken = "Comprei no Topo. Modo rua ligado. Toque para abrir.",
+            locked = true,
         )
 
         fun of(

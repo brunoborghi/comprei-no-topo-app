@@ -5,11 +5,11 @@ import 'package:comprei_no_topo_app/features/journey/presentation/models/journey
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_content.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_share_card.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_renda_fixture.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_topos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_prototype_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_renda_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_topos_fixture.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A página inteira com os números fictícios do protótipo. Sem [onShare], a ação
