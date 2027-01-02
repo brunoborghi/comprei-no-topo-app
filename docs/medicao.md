@@ -96,10 +96,10 @@ O perfil (`users/{uid}`) tem dois campos opcionais: `analyticsEnabled` (ausente 
 
 As regras do banco nomeado ficam no repositório da API, em `tools/firestore/named.rules`. Conferido em 01/01/2027, lendo o arquivo:
 
-- A lista de campos do perfil é fechada, na criação e na alteração. As regras publicadas recusam os dois campos.
-- A branch `claude/medicao-regras-perfil` da API os aceita, como booleanos. Ainda não foi publicada.
+- A lista de campos do perfil é fechada, na criação e na alteração. As regras publicadas até então recusavam os dois campos.
+- A branch `claude/medicao-regras-perfil` da API os aceita, como booleanos. Entrou na main pelo PR 168 e foi publicada pelo titular em 02/01/2027, do commit `9dd12fde`.
 
-**As regras novas precisam ser publicadas antes do deploy do app que grava os campos.** O procedimento está em `docs/E02.md`, no repositório da API. Voltar às regras antigas depois que um perfil tiver um dos campos bloqueia toda gravação dele, porque a lista vale para o documento inteiro.
+As regras novas precisam estar publicadas antes do deploy do app que grava os campos. Em 02/01/2027 o deploy da Web saiu primeiro, e as regras vieram no mesmo dia. O procedimento está em `docs/E02.md`, no repositório da API. Voltar às regras antigas depois que um perfil tiver um dos campos bloqueia toda gravação dele, porque a lista vale para o documento inteiro.
 
 O app grava cada campo só quando ele muda: `analyticsEnabled` quando a pessoa mexe na chave, e `analyticsNoticeSeen` quando o aviso aparece. A criação do perfil e as outras preferências não levam nenhum dos dois. Com as regras antigas:
 
