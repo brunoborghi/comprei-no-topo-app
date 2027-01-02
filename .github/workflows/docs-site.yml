@@ -1,0 +1,75 @@
+name: Documentation Site
+
+# Gera o site da documentação e publica no GitHub Pages.
+# Junta `docs/` deste repositório e `docs/` da API, quando ela já tem a porta de entrada.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'tool/docs/**'
+      - '.github/workflows/docs-site.yml'
+  schedule:
+    # Uma vez por dia, para pegar o que mudou na documentação da API.
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: brunoborghi/comprei-no-topo-api
+          path: build/api
+          sparse-checkout: docs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the generator
+        run: pip install --disable-pip-version-check -r docs/site/requirements.txt
+      - name: Check the links
+        run: node tool/docs/links_check.cjs
+      - name: Stage the pages
+        run: |
+          if [ -f build/api/docs/index.md ]; then
+            node tool/docs/site_stage.cjs --out build/docs-site --api build/api
+          else
+            echo "A API ainda não tem docs/index.md: o site sai só com o app."
+            node tool/docs/site_stage.cjs --out build/docs-site
+          fi
+      - name: Build in strict mode
+        run: zensical build --clean --strict --config-file build/docs-site/zensical.toml
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/docs-site/site
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

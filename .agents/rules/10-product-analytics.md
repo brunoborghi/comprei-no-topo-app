@@ -1,6 +1,6 @@
 # 10. Medição de produto (Google Analytics 4)
 
-Vale desde 01/01/2027 para toda entrega nova. O desenho completo está em `openspec/changes/medicao-de-produto/` (depois de arquivada, em `openspec/specs/product-analytics/spec.md`) e o guia de uso em `docs/medicao.md`, criado na onda 1 daquela mudança.
+Vale desde 01/01/2027 para toda entrega nova. O desenho completo está em `openspec/changes/medicao-de-produto/` (depois de arquivada, em `openspec/specs/product-analytics/spec.md`) e o guia de uso em `docs/guias/medicao.md`, criado na onda 1 daquela mudança.
 
 ## Regra
 

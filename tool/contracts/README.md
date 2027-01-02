@@ -1,8 +1,8 @@
 # Contrato do Flutter · E06
 
-Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entregar a evidência gerencial na própria resposta. A captura da E06 classifica 86 rotas e inclui as consultas de resumo e posições com o mesmo escopo de investidor da carteira. A abertura aceita os parâmetros opcionais `includeIncomeEvidence`, `returnsRevision` e `useProjection`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
+Na [leitura conjunta da carteira](../../docs/arquitetura/leituras-da-carteira.md) a API pode entregar a evidência gerencial na própria resposta. A captura da E06 classifica 86 rotas e inclui as consultas de resumo e posições com o mesmo escopo de investidor da carteira. A abertura aceita os parâmetros opcionais `includeIncomeEvidence`, `returnsRevision` e `useProjection`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
 
-O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contrato HTTP. O índice diário `ledgerDaysV1` e a [conversão reversível](../../docs/e06-leituras.md#adoção-e-reversão-por-titular) são internos à API. A coleção `transactions` mantém os mesmos campos lógicos para o aplicativo. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
+O [extrato da E06](../../docs/arquitetura/leituras-da-carteira.md#extrato-paginado) preserva o contrato HTTP. O índice diário `ledgerDaysV1` e a [conversão reversível](../../docs/arquitetura/leituras-da-carteira.md#adoção-e-reversão-por-titular) são internos à API. A coleção `transactions` mantém os mesmos campos lógicos para o aplicativo. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
 
 A captura atual classifica 126 rotas e é a da API `4799ca2`, com SHA-256 `6e2b3e4f3eb693799a190a6f00ac64a8dab2cfd5b613d9b21b1ed14f47800abc`.
 
@@ -78,7 +78,7 @@ flutter test --update-goldens --dart-define=GOLDEN_TEXT=true --tags golden test/
 
 O primeiro comando acusa componente sem história ou sem imagem, e imagem sem história. O terceiro regrava as referências depois de uma mudança intencional. O último também grava em `build/golden` as mesmas pranchas com o texto real, só para conferência. Versione apenas as imagens que mudaram de propósito e aprove-as uma a uma na revisão do PR.
 
-No CI, os testes de imagem têm fila própria (`node tool/ci/test-shards.cjs list golden`). Quando falham, o artefato `golden-diff` traz as diferenças e as imagens como o CI as desenha. Se a mudança é intencional e a imagem local difere da do CI, vale a do CI: rode o workflow `Update Reference Images` no ramo (`gh workflow run update-goldens.yml --ref <ramo>`), que redesenha no Linux e entrega as imagens no artefato `reference-images`, sem esperar a CI falhar. Ver `docs/esteira.md`.
+No CI, os testes de imagem têm fila própria (`node tool/ci/test-shards.cjs list golden`). Quando falham, o artefato `golden-diff` traz as diferenças e as imagens como o CI as desenha. Se a mudança é intencional e a imagem local difere da do CI, vale a do CI: rode o workflow `Update Reference Images` no ramo (`gh workflow run update-goldens.yml --ref <ramo>`), que redesenha no Linux e entrega as imagens no artefato `reference-images`, sem esperar a CI falhar. Ver `docs/guias/esteira.md`.
 
 Para criar um componente: escreva a história com `CatalogStory`, na família certa de `lib/widgetbook/stories`, rode o terceiro comando e confira a prancha. Peças sem desenho próprio entram na lista de exceções de `catalog_check.cjs`, com o motivo.
 

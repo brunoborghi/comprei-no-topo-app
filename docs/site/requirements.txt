@@ -1,0 +1,2 @@
+# Versão fixa: o gerador está em 0.1.x e pode mudar de comportamento entre versões.
+zensical==0.1.9

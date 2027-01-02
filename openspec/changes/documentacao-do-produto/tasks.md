@@ -13,13 +13,13 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Arquivos:** `docs/**` (movidos), `docs/index.md`, `docs/site/**`, `README.md`, `AGENTS.md`, `.agents/rules/*.md` (só links), `tool/docs/links_check.cjs` e o teste, `.github/workflows/docs-site.yml`, `.github/workflows/ci-pr.yml`.
 - **Saída:** a estrutura nova no lugar, com as páginas de hoje nos lugares novos; site no ar com o que já existe; README novo.
 
-- [ ] 1.1 Ler as referências da proposta (Diátaxis, arc42, C4, MADR, Standard Readme) e os quatro produtos de comparação. Anotar em `docs/decisoes/0000-como-documentamos.md` o que foi adotado de cada um e o que foi deixado de fora, em até uma página.
-- [ ] 1.2 Escolher o gerador do site (T2) pelos requisitos da seção 8, conferindo na documentação atual de cada candidato se está mantido. Registrar a escolha no mesmo arquivo da 1.1.
-- [ ] 1.3 Criar as pastas da seção 2 e mover os arquivos conforme a tabela, com `git mv`. Corrigir quem cita os caminhos antigos: `AGENTS.md`, `.agents/rules/`, `openspec/`, `test/`, `tool/`.
-- [ ] 1.4 `tool/docs/links_check.cjs` e `links_check.test.cjs` (seção 9). Acrescentar ao passo dos verificadores Node em `ci-pr.yml`. Se a onda 2 de `esteira-rapida` estiver aberta, esperar o merge dela antes de tocar o workflow.
-- [ ] 1.5 `docs/index.md`: um parágrafo e um caminho por leitor (seção 1).
-- [ ] 1.6 `README.md` novo (seção 7). O conteúdo de Render, keystore, SHA-1 e domínio de login vai para `docs/guias/publicar-web.md`, `publicar-android.md` e `login-na-web.md`, sem perder nenhuma instrução.
-- [ ] 1.7 Configuração do site em `docs/site/` e `docs-site.yml` (seção 8). Pedir ao titular para ligar o GitHub Pages no repositório (origem: GitHub Actions).
+- [x] 1.1 Ler as referências da proposta (Diátaxis, arc42, C4, MADR, Standard Readme) e os quatro produtos de comparação. Anotar em `docs/decisoes/0000-como-documentamos.md` o que foi adotado de cada um e o que foi deixado de fora, em até uma página.
+- [x] 1.2 Escolher o gerador do site (T2) pelos requisitos da seção 8, conferindo na documentação atual de cada candidato se está mantido. Registrar a escolha no mesmo arquivo da 1.1.
+- [x] 1.3 Criar as pastas da seção 2 e mover os arquivos conforme a tabela, com `git mv`. Corrigir quem cita os caminhos antigos: `AGENTS.md`, `.agents/rules/`, `openspec/`, `test/`, `tool/`.
+- [x] 1.4 `tool/docs/links_check.cjs` e `links_check.test.cjs` (seção 9). Acrescentar ao passo dos verificadores Node em `ci-pr.yml`. Se a onda 2 de `esteira-rapida` estiver aberta, esperar o merge dela antes de tocar o workflow.
+- [x] 1.5 `docs/index.md`: um parágrafo e um caminho por leitor (seção 1).
+- [x] 1.6 `README.md` novo (seção 7). O conteúdo de Render, keystore, SHA-1 e domínio de login vai para `docs/guias/publicar-web.md`, `publicar-android.md` e `login-na-web.md`, sem perder nenhuma instrução.
+- [ ] 1.7 Configuração do site em `docs/site/` e `docs-site.yml` (seção 8). Pedir ao titular para ligar o GitHub Pages no repositório (origem: GitHub Actions). Feito em 02/01/2027: configuração, `tool/docs/site_stage.cjs` e workflow; o site gera em modo estrito. Falta o titular ligar o Pages.
 - [ ] 1.8 Conferir o site publicado em 390 e em 1440 de largura: navegação, busca e um diagrama Mermaid.
 - [ ] 1.9 Apagar `C:\Users\bruno\AGENTS.md` (T6, decisão do titular em 02/01/2027). Antes, mostrar ao titular o caminho e as primeiras linhas e conferir que é o arquivo desatualizado (cita Syncfusion e `google_fonts`). Não tocar no `AGENTS.md` de nenhum repositório.
 

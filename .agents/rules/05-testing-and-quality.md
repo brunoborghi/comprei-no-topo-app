@@ -42,6 +42,7 @@ flutter analyze
 flutter test --exclude-tags integration
 node tool/architecture/check.cjs
 node tool/design/literals_check.cjs
+node tool/docs/links_check.cjs
 ```
 
 `tool/architecture/check.cjs` precisa de `js-yaml` no `NODE_PATH`. Ver `tool/contracts/README.md`.
@@ -52,9 +53,10 @@ A CI de um PR com código leva minutos, e cada push seguido cancela a execução
 
 - Rode antes do push o que falha rápido: os verificadores Node acima e o `flutter analyze`.
 - Junte as correções de uma rodada num push só.
-- Não desenhe imagem de referência no Windows nem no macOS: ela difere da do Linux e a CI falha. Rode o workflow `Update Reference Images` no ramo (`gh workflow run update-goldens.yml --ref <ramo>`), baixe o artefato `reference-images` e versione as imagens depois de conferir. Passo a passo em `docs/esteira.md`.
+- Não desenhe imagem de referência no Windows nem no macOS: ela difere da do Linux e a CI falha. Rode o workflow `Update Reference Images` no ramo (`gh workflow run update-goldens.yml --ref <ramo>`), baixe o artefato `reference-images` e versione as imagens depois de conferir. Passo a passo em `docs/guias/esteira.md`.
 - Na CI, os arquivos de teste de um grupo rodam no mesmo processo. Não deixe estado global para trás: limpe com `tearDown` ou `addTearDown` o que o teste registrar ou alterar fora dele.
-- PR só de documentação (`docs/`, `openspec/changes/`, `openspec/specs/`, `.agents/`, Markdown da raiz) não roda testes nem builds. Como a CI decide está em `docs/esteira.md`.
+- Ao mover ou renomear uma página de `docs/`, corrija quem a cita no mesmo PR: `links_check.cjs` falha com link relativo para arquivo ou seção que não existe. Onde cada tipo de página mora está em `docs/decisoes/0000-como-documentamos.md`.
+- PR só de documentação (`docs/`, `openspec/changes/`, `openspec/specs/`, `.agents/`, Markdown da raiz) não roda testes nem builds. Como a CI decide está em `docs/guias/esteira.md`.
 
 E para entregas de onda (Onda 0, 1, 2, 3), validar compilação multiplataforma:
 ```bash

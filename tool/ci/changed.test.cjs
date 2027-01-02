@@ -7,12 +7,12 @@ const all = { code: true, android: true };
 const docs = { code: false, android: false };
 
 test('só documentação dispensa a suíte de código', () => {
-  assert.deepEqual(classify(['docs/esteira.md', 'openspec/changes/x/tasks.md', 'openspec/specs/a/spec.md',
+  assert.deepEqual(classify(['docs/guias/esteira.md', 'openspec/changes/x/tasks.md', 'openspec/specs/a/spec.md',
     'README.md', 'AGENTS.md', '.agents/rules/05-testing-and-quality.md', 'openspec/project.md',
     '.github/pull_request_template.md', 'docs/design-system/marca/simbolo.svg']), docs);
 });
 test('documentação com código roda a suíte', () => {
-  assert.deepEqual(classify(['docs/esteira.md', 'lib/main.dart']), { code: true, android: false });
+  assert.deepEqual(classify(['docs/guias/esteira.md', 'lib/main.dart']), { code: true, android: false });
 });
 test('contrato, ferramenta e teste contam como código', () => {
   for (const file of ['openspec/contracts/openapi.yaml', 'tool/ci/changed.cjs', 'test/a_test.dart', 'assets/fonts/a.ttf',

@@ -1,0 +1,86 @@
+# Site da documentação. Gerado por `.github/workflows/docs-site.yml`.
+# `node tool/docs/site_stage.cjs --out build/docs-site` copia este arquivo e monta as páginas em `docs/` ao lado dele.
+# A navegação é desta página: quem cria página nova entrega a lista no PR, e o fecho a inclui aqui.
+
+[project]
+site_name = "Comprei no Topo"
+site_description = "Documentação do Comprei no Topo: produto, ajuda, design system e desenvolvimento."
+site_url = "https://brunoborghi.github.io/comprei-no-topo-app/"
+repo_url = "https://github.com/brunoborghi/comprei-no-topo-app"
+repo_name = "comprei-no-topo-app"
+docs_dir = "docs"
+site_dir = "site"
+copyright = "Comprei no Topo. Todos os direitos reservados."
+
+nav = [
+  { "Início" = "index.md" },
+  { "Design System" = [
+    { "Tokens" = "design-system/tokens.md" },
+    { "Componentes" = "design-system/componentes.md" },
+    { "Padrões" = "design-system/padroes.md" },
+    { "Gráficos" = "design-system/graficos.md" },
+    { "Acessibilidade" = "design-system/acessibilidade.md" },
+    { "Pendências" = "design-system/pendencias.md" },
+    { "Marca" = "design-system/marca/README.md" },
+  ] },
+  { "Desenvolvimento" = [
+    { "Arquitetura" = [
+      { "Limites e dependências" = "arquitetura/limites-e-dependencias.md" },
+      { "Autoridade financeira" = "arquitetura/autoridade-financeira.md" },
+      { "Leituras da carteira" = "arquitetura/leituras-da-carteira.md" },
+      { "Ciclo de vida" = "arquitetura/ciclo-de-vida.md" },
+    ] },
+    { "Guias" = [
+      { "Entregar uma mudança" = "guias/entregar.md" },
+      { "Esteira" = "guias/esteira.md" },
+      { "Medição" = "guias/medicao.md" },
+      { "Publicar a Web" = "guias/publicar-web.md" },
+      { "Publicar o APK do Android" = "guias/publicar-android.md" },
+      { "Configurar o login na Web" = "guias/login-na-web.md" },
+      { "Proteger a main" = "guias/proteger-a-main.md" },
+    ] },
+  ] },
+  { "Decisões" = [
+    { "Como documentamos" = "decisoes/0000-como-documentamos.md" },
+  ] },
+]
+
+[project.theme]
+language = "pt-BR"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Usar o tema escuro"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Usar o tema claro"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tasklist.custom_checkbox = true

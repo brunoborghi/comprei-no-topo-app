@@ -5,12 +5,12 @@ Foram arquivadas 70 mudanças em `openspec/changes/archive/2026-12-29-<nome>/`. 
 ## Onde ficou o que falta
 
 - `openspec/changes/homologacao-financeira-fiscal/`, em `comprei-no-topo-api`: carteira real, documentos independentes, custo, reversão e fiscal.
-- [homologacao-carteira-real](../openspec/changes/homologacao-carteira-real/tasks.md): Travessia, tela e CSV com a carteira real.
-- [acessibilidade-em-aparelho](../openspec/changes/acessibilidade-em-aparelho/tasks.md): aparelho, leitor de tela e pessoas.
+- [homologacao-carteira-real](../../openspec/changes/homologacao-carteira-real/tasks.md): Travessia, tela e CSV com a carteira real.
+- [acessibilidade-em-aparelho](../../openspec/changes/acessibilidade-em-aparelho/tasks.md): aparelho, leitor de tela e pessoas.
 
 ## Separação por repositório
 
-No mesmo dia, o OpenSpec passou a ser um por repositório. A regra está em [project.md](../openspec/project.md), seção 2. As especificações `portfolio-api-and-persistence`, `market-data-pipeline`, `dividend-coverage`, `domestic-reconciliation`, `international-income` e `financial-acceptance` foram para a API. O que nelas era do app está em `portfolio-client`. Os arquivos das mudanças antigas continuam aqui e citam os nomes da época.
+No mesmo dia, o OpenSpec passou a ser um por repositório. A regra está em [project.md](../../openspec/project.md), seção 2. As especificações `portfolio-api-and-persistence`, `market-data-pipeline`, `dividend-coverage`, `domestic-reconciliation`, `international-income` e `financial-acceptance` foram para a API. O que nelas era do app está em `portfolio-client`. Os arquivos das mudanças antigas continuam aqui e citam os nomes da época.
 
 ## Requisitos ajustados antes de arquivar
 

@@ -18,12 +18,12 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 
 ## Onda 1. Fundação (sozinha)
 
-- **Arquivos:** `pubspec.yaml`; `openspec/contracts/analytics-events.json`; `openspec/contracts/firestore-contract.json`; `tool/analytics/**`; `lib/core/analytics/**`; `lib/core/config/` (`EnvConfig`); `lib/core/di/**`; `lib/app/analytics/analytics_gate.dart`; `lib/main.dart`; `lib/app/app.dart`; `lib/features/auth/domain/entities/user_profile_entity.dart`, `data/models/user_profile_model.dart`, os dois datasources e o repositório de auth; `auth_account_button.dart`, `account_appearance.dart` e o arquivo de textos; `android/app/src/main/AndroidManifest.xml`; `ios/Runner/Info.plist`; `.github/workflows/*.yml`; `tool/architecture/check.cjs`; `test/core/analytics/**`; `docs/medicao.md`.
+- **Arquivos:** `pubspec.yaml`; `openspec/contracts/analytics-events.json`; `openspec/contracts/firestore-contract.json`; `tool/analytics/**`; `lib/core/analytics/**`; `lib/core/config/` (`EnvConfig`); `lib/core/di/**`; `lib/app/analytics/analytics_gate.dart`; `lib/main.dart`; `lib/app/app.dart`; `lib/features/auth/domain/entities/user_profile_entity.dart`, `data/models/user_profile_model.dart`, os dois datasources e o repositório de auth; `auth_account_button.dart`, `account_appearance.dart` e o arquivo de textos; `android/app/src/main/AndroidManifest.xml`; `ios/Runner/Info.plist`; `.github/workflows/*.yml`; `tool/architecture/check.cjs`; `test/core/analytics/**`; `docs/guias/medicao.md`.
 - **Requisitos:** "Catálogo de eventos como contrato", "Eventos gerados do catálogo", "Medição só em produção", "Controle da pessoa pela conta", "Aviso único de medição", "Identidade da conta", "Dados que nunca saem", "Medição não bloqueia a interface", "Eventos do servidor no catálogo", "Verificador de medição no CI", "Chave de medição em Minha conta".
 - **Depende de:** onda 0.
 - **Saída:** com `ANALYTICS=on`, o app envia só os eventos automáticos do SDK, com `user_id`, e respeita a chave. Nenhum evento próprio ainda.
 
-- [x] 1.1 `flutter pub add firebase_analytics`. Conferir na documentação atual do pacote: plataformas, chaves de manifesto e de `Info.plist` para coleta desligada por padrão, para desligar identificador de publicidade e personalização de anúncios, e como o Web trata o `page_view` inicial. Anotar o que foi conferido em `docs/medicao.md`.
+- [x] 1.1 `flutter pub add firebase_analytics`. Conferir na documentação atual do pacote: plataformas, chaves de manifesto e de `Info.plist` para coleta desligada por padrão, para desligar identificador de publicidade e personalização de anúncios, e como o Web trata o `page_view` inicial. Anotar o que foi conferido em `docs/guias/medicao.md`.
 - [x] 1.2 Transcrever [catalogo.md](catalogo.md) para `openspec/contracts/analytics-events.json`, no formato de `design.md`, seção 3. Todos os eventos com `status: planned`, `capability`, `origin` (`app`, `android` ou `server`) e `since: medicao-de-produto`. Conferir cada lista de valores contra o enum real no código (`TransactionType`, `AssetClass`, `OverviewHorizon`, `CntTvTimeframe`, `PositionOrder`, `PayerSort`, `JourneyKind`, `PushStatus`, enums de aba) e corrigir o catálogo onde o código diferir.
 - [x] 1.3 `tool/analytics/generate.cjs`: gera `cnt_events.g.dart` e `cnt_screens.g.dart` (`CntSurface`, `CntTrack`, `CntOption`, enums de valores), o arquivo de constantes Kotlin do widget e `tool/analytics/server-events.json` (só os eventos de origem `server`, para a API copiar). Modo de comparação sem `--update`.
 - [x] 1.4 `tool/analytics/check.cjs` com as regras V1 a V11 de `design.md`, seção 10, e `check.test.cjs` com um caso de falha por regra. `coverage.json` com todo Bloc e Cubit existente, `status: pending` e o campo `wave` (3 a 8). `baseline.json` zerado, com a lista `legacyChanges` das mudanças abertas antes desta (dispensadas da V10 até a tarefa 9.2, que esvazia a lista). `registered.json` vazio. Modo `--console`.
@@ -31,14 +31,14 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - [x] 1.6 `EnvConfig.analyticsOn` (`--dart-define=ANALYTICS=on`, padrão desligado) e o registro na DI. `widgetbook/main.dart` e `tool/ux_sim/main.dart` recebem `RecordingAnalytics` ou `NoopAnalytics`, nunca o Firebase. Passar `ANALYTICS=on` em `deploy-web-render.yml` e `build-android-apk.yml`; teste (ou verificação em `check.cjs`) de que `ci-pr.yml` não passa.
 - [x] 1.7 Manifesto e `Info.plist`: coleta desligada por padrão, sem identificador de publicidade, sem personalização de anúncios (chaves conferidas na 1.1).
 - [x] 1.8 `AnalyticsGate` conforme a tabela de `design.md`, seção 6.2. Testes: cada linha da tabela; troca de conta (o `user_id` muda antes do primeiro evento); saída da conta limpa identidade e propriedades.
-- [x] 1.9 Perfil: `analyticsEnabled` e `analyticsNoticeSeen` em `UserProfileEntity`, no modelo e em `firestore-contract.json` (`users.fields`, opcionais, padrão `true` e `false`). `node tool/contracts/check.cjs` verde. **Antes do merge:** localizar as regras de segurança do Firestore nomeado (console do Firebase ou repositório da API) e confirmar que aceitam os dois campos; se validarem lista fechada, a alteração das regras é publicada antes do deploy do app. Registrar em `docs/medicao.md` onde as regras estão e o que foi conferido.
+- [x] 1.9 Perfil: `analyticsEnabled` e `analyticsNoticeSeen` em `UserProfileEntity`, no modelo e em `firestore-contract.json` (`users.fields`, opcionais, padrão `true` e `false`). `node tool/contracts/check.cjs` verde. **Antes do merge:** localizar as regras de segurança do Firestore nomeado (console do Firebase ou repositório da API) e confirmar que aceitam os dois campos; se validarem lista fechada, a alteração das regras é publicada antes do deploy do app. Registrar em `docs/guias/medicao.md` onde as regras estão e o que foi conferido.
 - [x] 1.10 Chave "Ajudar a melhorar o app" em Minha conta, aba Preferências, e o aviso único por `showCntMoment` (`design.md`, seção 6.4). Textos em arquivo de `presentation/copy/`. História no Widgetbook com a chave ligada e desligada; capturas em 390, 1440 e 2560 nos dois temas no PR.
 - [ ] 1.11 Conferir no DebugView, num build local com `ANALYTICS=on`, em Web e Android: eventos automáticos chegam, `user_id` presente, chave desligada para o envio, e o que o `page_view` inicial da Web carrega. Se trouxer query, aplicar a saída de `design.md`, seção 8, e conferir de novo.
-  - Web até a entrada: conferida em 02/01/2027 num build local (`docs/medicao.md`, "Ver no DebugView"). Sem `page_view` inicial, e `page_location` sem query nem fragmento.
+  - Web até a entrada: conferida em 02/01/2027 num build local (`docs/guias/medicao.md`, "Ver no DebugView"). Sem `page_view` inicial, e `page_location` sem query nem fragmento.
   - Falta, no primeiro deploy: `user_id` com a conta dentro, a chave desligada e o DebugView na Web, porque a API de produção recusa `localhost` (CORS); e o Android.
 - [x] 1.12 `tool/architecture/check.cjs`: `package:firebase_analytics` só em `lib/core/analytics/data/`; `lib/core/analytics` proibido em `lib/features/*/domain/`.
 - [x] 1.13 `ci-pr.yml`: `node tool/analytics/generate.cjs`, `node tool/analytics/check.cjs` e `node --test tool/analytics/check.test.cjs` no passo "Contratos revisados da API e Flutter".
-- [x] 1.14 `docs/medicao.md`: como ligar num build local, como ver no DebugView, como acrescentar um evento (os seis passos de `design.md`, seção 11), como apagar os dados de uma conta.
+- [x] 1.14 `docs/guias/medicao.md`: como ligar num build local, como ver no DebugView, como acrescentar um evento (os seis passos de `design.md`, seção 11), como apagar os dados de uma conta.
 
 ## Onda 2. Telas, camadas e controles (sozinha)
 
@@ -83,7 +83,7 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - **Eventos:** [catalogo.md](catalogo.md), seção 4.8, menos o widget; `export_completed` de `ledger` e `retrospective`.
 
 - [ ] 5.1 Testes antes do código, incluindo: `journey_recall_dismissed` envia o tipo e nunca o identificador do marco; nenhum evento nasce de marco atingido.
-- [ ] 5.2 Tradutores de `JourneyClosingCubit`, `JourneyIncomeCubit`, `JourneyRecallCubit`, `PushCubit` e `NoticesBloc`; `push_opened` em `PushService.taps`. Anotar em `docs/medicao.md`, como melhoria futura, que o toque não informa o tipo do aviso, e por isso o funil com `notice_sent` é por conta e por dia.
+- [ ] 5.2 Tradutores de `JourneyClosingCubit`, `JourneyIncomeCubit`, `JourneyRecallCubit`, `PushCubit` e `NoticesBloc`; `push_opened` em `PushService.taps`. Anotar em `docs/guias/medicao.md`, como melhoria futura, que o toque não informa o tipo do aviso, e por isso o funil com `notice_sent` é por conta e por dia.
 - [ ] 5.3 `coverage.json` da onda.
 
 ## Onda 6. Mercado, Explorar, FIRE, IR e Risco
@@ -127,7 +127,7 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - [ ] 9.1 Todos os eventos do catálogo passam a `status: active`. Remover de `check.cjs` as exceções de `planned` e `pending`. `check.cjs` verde: todo evento com uso em `lib/` (ou Kotlin) e em `test/`, todo Bloc decidido.
 - [ ] 9.2 Acrescentar `## Medição` à `proposal.md` de cada mudança aberta em `openspec/changes/` (24 pastas em 01/01/2027, fora `archive/`), com os eventos que ela acrescenta ou "Sem medição nova:" e o motivo. Regra V10 verde.
 - [ ] 9.3 `jornada-de-ia`: para cada onda ainda aberta, acrescentar ao `tasks.md` dela a tarefa de medição, com os eventos propostos (`feature` novos em `ai_*`, achado aberto, carta lida, tese gravada, pergunta respondida, painel de compra exibido). Os eventos entram no catálogo no PR de cada onda de lá.
-- [ ] 9.4 `.agents/workflows/implement-wave.md`, `apply-openspec-change.md` e `verify-architecture.md`: incluir o passo de medição e os dois comandos de `tool/analytics`. `docs/arquitetura-e-design.md`: um parágrafo apontando para `docs/medicao.md` e para a regra 10.
+- [ ] 9.4 `.agents/workflows/implement-wave.md`, `apply-openspec-change.md` e `verify-architecture.md`: incluir o passo de medição e os dois comandos de `tool/analytics`. `docs/arquitetura-e-design.md`: um parágrafo apontando para `docs/guias/medicao.md` e para a regra 10.
 - [ ] 9.5 Consultas de [painel.md](painel.md), seção C4, em `tool/analytics/sql/`.
 
 ## Onda 10. Painel (titular, com sessão de navegador se quiser)
@@ -139,4 +139,4 @@ Onze ondas, da 0 à 10, mais a parte da API, que está na mudança `medicao-de-p
 - [ ] 10.2 Parte C1: coleção "Produto" com os 16 relatórios e a visão geral. Conferir que as rotinas do servidor não aparecem como usuário ativo.
 - [ ] 10.3 Parte C2: as seis Explorações. Parte C5: alerta de velocidade de erros do Crashlytics.
 - [ ] 10.4 Rodar as seis consultas do BigQuery e conferir os números contra os relatórios do GA4.
-- [ ] 10.5 Primeira leitura semanal registrada em `docs/medicao.md`: o que os números mostraram e o que mudou no plano de produto por causa deles.
+- [ ] 10.5 Primeira leitura semanal registrada em `docs/guias/medicao.md`: o que os números mostraram e o que mudou no plano de produto por causa deles.

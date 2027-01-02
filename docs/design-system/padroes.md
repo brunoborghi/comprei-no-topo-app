@@ -301,7 +301,7 @@ Os três primeiros funcionam por inventário que só pode diminuir, como `tool/a
 | Mudança de valor de token | PR próprio, com as imagens alteradas e o verificador de paleta verde |
 | Retirada | Marca-se `@Deprecated` com o substituto, mantém-se por uma onda e remove-se |
 | Nome | `Cnt` mais o substantivo em inglês, como hoje. Variante é enumeração, não construtor com outro nome, a não ser os atalhos de `CntButton` |
-| Documento | `docs/arquitetura-e-design.md` aponta para [tokens.md](tokens.md), [componentes.md](componentes.md) e [graficos.md](graficos.md), com cópia em `docs/design-system/`, que passa a ser a única quando esta mudança for arquivada |
+| Documento | `docs/arquitetura/limites-e-dependencias.md` aponta para [tokens.md](tokens.md), [componentes.md](componentes.md) e [graficos.md](graficos.md), com cópia em `docs/design-system/`, que passa a ser a única quando esta mudança for arquivada |
 | Quem decide | Mudança de direção (cor, fonte, forma) é do responsável. Mudança dentro da direção é de quem implementa, com imagem de referência |
 
 ## 11. Como saber que deu certo

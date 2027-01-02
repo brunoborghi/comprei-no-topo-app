@@ -1,6 +1,6 @@
 # Medição de produto
 
-Identificadores da propriedade do Google Analytics 4 do Comprei no Topo. Nenhum deles é segredo. O plano está em [openspec/changes/medicao-de-produto](../openspec/changes/medicao-de-produto/proposal.md) e a regra em [.agents/rules/10-product-analytics.md](../.agents/rules/10-product-analytics.md).
+Identificadores da propriedade do Google Analytics 4 do Comprei no Topo. Nenhum deles é segredo. O plano está em [openspec/changes/medicao-de-produto](../../openspec/changes/medicao-de-produto/proposal.md) e a regra em [.agents/rules/10-product-analytics.md](../../.agents/rules/10-product-analytics.md).
 
 | Item | Valor |
 | :--- | :--- |
@@ -16,7 +16,7 @@ A chave secreta do Measurement Protocol do fluxo "Servidor" é segredo: fica só
 
 ## Como a propriedade está configurada
 
-Feito em 01/01/2027, pelo roteiro de [painel.md](../openspec/changes/medicao-de-produto/painel.md), parte A.
+Feito em 01/01/2027, pelo roteiro de [painel.md](../../openspec/changes/medicao-de-produto/painel.md), parte A.
 
 - Fuso de São Paulo (GMT-03:00) e moeda BRL.
 - Retenção de 14 meses para dados de evento e de usuário.
