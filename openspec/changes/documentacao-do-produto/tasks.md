@@ -28,10 +28,10 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Arquivos:** `docs/arquitetura/**`, `docs/decisoes/0001` a `0012`.
 - **Depende de:** onda 1.
 
-- [ ] 2.1 As seis páginas da seção 6, com os diagramas C4 de contexto, de contêineres e de componentes do app em Mermaid. Conferir cada caixa e cada seta contra o código: `lib/core/di/`, `lib/core/network/`, `tool/architecture/check.cjs` e os workflows.
-- [ ] 2.2 Dividir `docs/arquitetura-e-design.md` conforme a tabela da seção 2. O arquivo antigo fica como índice de links.
-- [ ] 2.3 Os doze ADRs da seção 6. Cada um cita a proposta arquivada ou o trecho de `AGENTS.md` de onde a decisão veio. Sem inventar motivo: o que não estiver escrito em lugar nenhum vira pergunta ao titular, em questionário.
-- [ ] 2.4 Se o relatório de `revisao-geral` já existir, `arquitetura/riscos.md` resume os achados de arquitetura em aberto. Se não, a página lista só as exceções dos inventários (`tool/architecture/baseline.json`, `tool/contracts/exceptions.json`, inventário de literais).
+- [x] 2.1 As seis páginas da seção 6, com os diagramas C4 de contexto, de contêineres e de componentes do app em Mermaid. Conferir cada caixa e cada seta contra o código: `lib/core/di/`, `lib/core/network/`, `tool/architecture/check.cjs` e os workflows.
+- [x] 2.2 Dividir `docs/arquitetura-e-design.md` conforme a tabela da seção 2. O arquivo antigo fica como índice de links.
+- [x] 2.3 Os doze ADRs da seção 6. Cada um cita a proposta arquivada ou o trecho de `AGENTS.md` de onde a decisão veio. Sem inventar motivo: o que não estiver escrito em lugar nenhum vira pergunta ao titular, em questionário.
+- [x] 2.4 Se o relatório de `revisao-geral` já existir, `arquitetura/riscos.md` resume os achados de arquitetura em aberto. Se não, a página lista só as exceções dos inventários (`tool/architecture/baseline.json`, `tool/contracts/exceptions.json`, inventário de literais).
 
 ## Onda 3. Começar, guias e referência (paralela)
 
