@@ -274,7 +274,7 @@ Gravadas por `user_properties.dart` a cada mudança, inclusive as vindas de `syn
 - **O que sai:** nomes de tela, identificadores de camada e de controle, tipos de operação, classe e ticker do ativo, formatos, tipos de falha, durações, faixas de contagem, preferências de interface, o UID como `user_id`. Em Android e iOS, também o relatório de erro do Crashlytics: tipo, rastro, modelo do aparelho e versão do sistema.
 - **O que nunca sai:** valor em dinheiro, quantidade, preço, peso percentual da posição, rentabilidade, texto digitado, mensagem de erro, URL, e-mail, nome, iniciais. Com valores ocultos ligados, a medição é a mesma: ela já não carrega nada do que a máscara cobre.
 - **Publicidade:** Google Signals desligado, personalização de anúncios desligada na propriedade e no app, sem identificador de publicidade no Android e sem AdSupport no iOS.
-- **Retenção:** 14 meses no GA4 (o máximo do plano gratuito). BigQuery sandbox: 60 dias por tabela. Crashlytics: 90 dias, fixo.
+- **Retenção:** 14 meses no GA4 (o máximo do plano gratuito). BigQuery: sem expiração das tabelas. Crashlytics: 90 dias, fixo.
 - **Servidor:** a API só envia evento ligado a uma conta depois de ler `analyticsEnabled` do perfil dela. Desligou, a API também para (seção 9.1).
 - **Apagar os dados de uma conta:** pelo GA4, em Explorar → Explorador de usuários → a pessoa (pelo `user_id`) → Excluir usuário. O roteiro fica em `docs/medicao.md`. Desligar a chave para de enviar; não apaga o passado.
 - **Web, primeiro carregamento:** o SDK Web do Firebase envia um `page_view` automático ao iniciar, com a URL da página. Como o app usa hash e a query pode trazer `q` e `ticker`, a onda 1 precisa conferir no DebugView o que esse evento carrega. Se trouxer a query, neutralizar por uma destas saídas, nesta ordem de preferência: (a) desligar o `page_view` automático na configuração do SDK Web, se o plugin expuser; (b) fixar `page_location` sem fragmento em `web/index.html` antes de o SDK carregar; (c) o app limpar `q` da URL antes de ligar a coleta. A medição aprimorada do fluxo Web (mudança de histórico, busca no site, cliques de saída, rolagem, formulários, downloads) fica toda desligada no console ([painel.md](painel.md), passo 5).
@@ -346,7 +346,7 @@ O texto normativo está em `.agents/rules/10-product-analytics.md`.
 | Regras do Firestore recusarem o campo novo do perfil | Tarefa 1.9, antes do deploy |
 | Medição custar quadros | `log` não bloqueia; nada em `build()`; hover fora; teste de que a troca de aba não espera o plugin |
 | Ondas paralelas editando o catálogo | O catálogo inteiro e os arquivos gerados são escritos na onda 1. As ondas 3 a 8 não tocam neles |
-| Sandbox do BigQuery apagar tabelas em 60 dias | Aceito (D10). As consultas guardadas usam janela de até 60 dias |
+| BigQuery passar da cota gratuita (10 GB guardados, 1 TB de consulta por mês) | Improvável no volume do app. As consultas guardadas filtram por `_TABLE_SUFFIX`, e o titular confere o uso no ritmo mensal de leitura |
 | Rastro do Crashlytics carregar dado da tela | Só tipo e rastro, nunca a mensagem (seção 7.1); teste de que a mensagem não sai |
 | Rastro ilegível no Android por ofuscação | Envio de símbolos no workflow do APK, conferido com um erro de teste na tarefa 7.8 |
 | Evento de servidor inflar a contagem de usuários ativos | A API não envia tempo de engajamento; conferir no GA4 na onda 10 que rotinas não viram usuário ativo |
