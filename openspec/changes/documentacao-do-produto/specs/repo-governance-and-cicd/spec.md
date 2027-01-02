@@ -46,3 +46,34 @@ Toda decisão de arquitetura tomada a partir desta mudança MUST ter um registro
 - **GIVEN** uma mudança OpenSpec cujo `design.md` escolhe entre opções de arquitetura
 - **WHEN** a mudança é arquivada
 - **THEN** existe um registro em `docs/decisoes/` com a decisão e o link da mudança
+
+### Requirement: Documentação do Design System por componente
+O repositório MUST manter em `docs/design-system/` uma página para cada componente público com história no catálogo e para cada gráfico, além dos fundamentos, padrões, conteúdo e acessibilidade. A referência de tokens MUST ser gerada de `openspec/contracts/design-tokens.json`. A CI de Pull Request MUST falhar quando um componente não tiver página, quando uma página citar um componente que não existe ou quando a referência de tokens divergir do contrato.
+
+#### Scenario: Componente novo sem página
+- **GIVEN** um Pull Request que acrescenta um componente público com história no catálogo
+- **WHEN** a CI é executada sem a página dele em `docs/design-system/`
+- **THEN** o verificador falha e nomeia o componente
+
+#### Scenario: Componente renomeado
+- **GIVEN** uma página que cita um componente que deixou de existir em `lib/`
+- **WHEN** a CI é executada
+- **THEN** o verificador falha e nomeia a página e o componente
+
+#### Scenario: Token alterado no tema
+- **GIVEN** um Pull Request que muda um valor do tema e publica o contrato
+- **WHEN** a CI é executada sem regenerar a referência de tokens
+- **THEN** o verificador falha
+
+### Requirement: Catálogo e imagens publicados com o site
+O workflow do site MUST publicar o catálogo de componentes e as imagens da documentação, desenhadas com as fontes do produto a partir das histórias do catálogo. O catálogo publicado MUST NOT exigir conta nem chamar a API, o Firebase ou a medição. Nenhuma imagem da documentação MUST ser versionada.
+
+#### Scenario: Página de componente no site
+- **GIVEN** a página de um componente no site publicado
+- **WHEN** a pessoa a abre
+- **THEN** vê a imagem do componente nos dois temas, com texto legível, e o link que abre a história no catálogo
+
+#### Scenario: Catálogo sem conta
+- **GIVEN** uma pessoa sem conta no produto
+- **WHEN** ela abre o catálogo publicado
+- **THEN** as histórias aparecem com dados de exemplo e nenhuma requisição vai à API, ao Firebase ou ao Google Analytics
