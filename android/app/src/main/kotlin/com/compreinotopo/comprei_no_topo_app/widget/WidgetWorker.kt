@@ -31,7 +31,8 @@ internal class WidgetWorker(context: Context, params: WorkerParameters) : Worker
     }
 
     private class NativeSession : WidgetSession {
-        private val auth = FirebaseAuth.getInstance().also(::waitForUser)
+        /** Lazy: a locked widget does not even look for the session. */
+        private val auth by lazy { FirebaseAuth.getInstance().also(::waitForUser) }
 
         override val uid get() = auth.currentUser?.uid
 

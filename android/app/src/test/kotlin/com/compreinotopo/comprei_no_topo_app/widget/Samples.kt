@@ -10,6 +10,9 @@ internal object Samples {
     val closed: Instant = Instant.parse("2027-03-10T21:30:00Z")
     val nextMorning: Instant = Instant.parse("2027-03-11T10:45:00Z")
 
+    /** The whole answer of the route with the street mode on. */
+    const val LOCKED = """{ "locked": true, "asOf": "2027-03-10T17:30:00Z" }"""
+
     private val line = listOf(
         100.0, 100.6, 101.5, 101.1, 102.3, 103.4, 103.0, 104.2, 105.6, 106.4, 107.8, 107.1, 108.9, 110.2, 109.0,
         107.2, 105.1, 103.6, 102.2, 101.5, 102.4, 103.1, 102.6, 103.9, 104.8, 104.2, 105.3, 106.0, 105.6, 106.7,
