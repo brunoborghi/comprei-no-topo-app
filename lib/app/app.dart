@@ -47,6 +47,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_offline_notice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_action.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_measures.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
@@ -94,6 +96,12 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
   }
 
   void _openPath(CntPathTarget target) => openPath(_router, target);
+
+  /// A entrada conta o que a pessoa fez; a medição decide se sai.
+  void _landingAction(LandingAction action) {
+    final event = landingEvent(action);
+    if (event != null) getIt<Analytics>().log(event);
+  }
 
   /// Só onde há medição: sem ela, não há do que avisar.
   void _entered() {
@@ -360,6 +368,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                               signal: _connection,
                               child: AuthLoginGate(
                                 onEntered: _entered,
+                                onLandingAction: _landingAction,
                                 showcase: const AppLandingShowcase(),
                                 preferences: getIt<DevicePreferences>(),
                                 child:

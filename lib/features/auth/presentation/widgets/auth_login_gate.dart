@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_action.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_page.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_route.dart';
@@ -31,6 +32,7 @@ class AuthLoginGate extends StatefulWidget {
     this.showcase = const LandingShowcase.empty(),
     this.preferences,
     this.onEntered,
+    this.onLandingAction,
   });
 
   final Widget child;
@@ -44,6 +46,9 @@ class AuthLoginGate extends StatefulWidget {
 
   /// A primeira tela da conta está à vista, já sem as boas-vindas por cima.
   final VoidCallback? onEntered;
+
+  /// O que a pessoa fez na entrada, para a medição.
+  final ValueChanged<LandingAction>? onLandingAction;
 
   @override
   State<AuthLoginGate> createState() => _AuthLoginGateState();
@@ -186,6 +191,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
                 errorMessage: state.errorMessage,
                 showcase: widget.showcase,
                 returning: widget.preferences?.returning ?? false,
+                onAction: widget.onLandingAction,
               ),
             ),
           );

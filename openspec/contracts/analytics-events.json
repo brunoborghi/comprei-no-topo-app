@@ -165,7 +165,7 @@
       "name": "landing_stop_view",
       "capability": "app-branding-and-splash",
       "since": "entrada-travessia",
-      "status": "planned",
+      "status": "active",
       "origin": "app",
       "when": "LandingStopSeen: a parada fica ativa pela primeira vez na visita. As que só passam num salto não contam",
       "params": ["stop"]
@@ -174,7 +174,7 @@
       "name": "landing_stop_jump",
       "capability": "app-branding-and-splash",
       "since": "entrada-travessia",
-      "status": "planned",
+      "status": "active",
       "origin": "app",
       "when": "LandingStopChosen: toque na faixa de paradas",
       "params": ["stop"]
@@ -183,7 +183,7 @@
       "name": "landing_sign_in_start",
       "capability": "app-branding-and-splash",
       "since": "entrada-travessia",
-      "status": "planned",
+      "status": "active",
       "origin": "app",
       "when": "LandingSignInStarted: toque em uma ação de entrar",
       "params": ["source"],
@@ -193,7 +193,7 @@
       "name": "landing_tour_start",
       "capability": "app-branding-and-splash",
       "since": "entrada-travessia",
-      "status": "planned",
+      "status": "active",
       "origin": "app",
       "when": "LandingTourStarted: toque em Conhecer o app",
       "params": []

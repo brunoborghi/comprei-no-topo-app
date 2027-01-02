@@ -29,7 +29,7 @@ Feito em 01/01/2027, pelo roteiro de [painel.md](../openspec/changes/medicao-de-
 
 ## O que o app faz hoje
 
-Com `ANALYTICS=on`, saem só os eventos automáticos do SDK e o UID da conta como `user_id`. Nenhum evento próprio ainda: eles entram a partir da onda 2.
+Com `ANALYTICS=on`, saem os eventos automáticos do SDK, o UID da conta como `user_id` e os eventos da entrada (`landing_stop_view`, `landing_stop_jump`, `landing_sign_in_start`, `landing_tour_start` e `surface_open` do painel de detalhe), todos antes do login e sem `user_id`. Os demais eventos próprios entram a partir da onda 2.
 
 | Situação | Coleta |
 | :--- | :--- |
@@ -68,7 +68,7 @@ Conferido em 02/01/2027, na Web, num build local com `ANALYTICS=on`, até a tela
 - `send_page_view`, `allow_google_signals` e `allow_ad_personalization_signals` vão como falsos.
 - `page_location` leva só origem e caminho: aberto em `/ativos` com query e fragmento, foi `/ativos`.
 - `user_id` nulo sem conta, e continua nulo quando o login do Google passa e a API não confirma a conta.
-- Nenhuma requisição de coleta saiu. Sem `page_view` e sem eventos próprios, a Web não tem o que enviar nesta onda.
+- Os eventos da entrada saem: rolando a página e tocando numa parada, `landing_stop_view` e `landing_stop_jump` chegam ao SDK com `stop`, e a requisição de coleta vai para `G-JQVST3KV22` sem `uid` e com o endereço sem query. O salto não conta as paradas do caminho.
 
 Ainda a conferir, no primeiro deploy: `user_id` presente com a conta dentro; a chave desligada para o envio; a chegada no DebugView; o que vai em `page_referrer`, que ficou no padrão do SDK (`document.referrer`); e o Android inteiro.
 

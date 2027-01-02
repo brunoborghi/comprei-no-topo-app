@@ -141,7 +141,7 @@ O Raio-X não está nesta tabela: é tela (seção 2). O contrato o traz como `r
 
 Sessão restaurada (`AuthStarted`) não gera `login`. O GA conta a sessão sozinho.
 
-Da entrada (`entrada-travessia`, capacidade `app-branding-and-splash`), todos antes do login e sem `user_id`. Cada um vem de uma `LandingAction` (`landing_action.dart`):
+Da entrada (`entrada-travessia`, capacidade `app-branding-and-splash`), todos antes do login e sem `user_id`. Já ligados (`landing_measures.dart`). Cada um vem de uma `LandingAction` (`landing_action.dart`):
 
 | Evento | Quando | Parâmetros |
 |---|---|---|
