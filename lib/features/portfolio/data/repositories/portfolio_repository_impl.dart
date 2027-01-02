@@ -34,10 +34,18 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       yield* _localDataSource.watchLocalSnapshot();
       return;
     }
-    yield await _apiDataSource.fetchPortfolio(
-      ownerId: ownerId,
-      forSubscription: true,
-    );
+    try {
+      yield await _apiDataSource.fetchPortfolio(
+        ownerId: ownerId,
+        forSubscription: true,
+      );
+    } on DioException catch (error, trace) {
+      if (error.type != DioExceptionType.cancel) rethrow;
+      // A sessão mudou durante a leitura. Lançado aqui, o erro sairia pelo
+      // `cancel()` da assinatura, que o bloc não espera. Pelo stream, ele só
+      // chega a quem ainda ouve.
+      yield* Stream.error(error, trace);
+    }
   }
 
   @override
