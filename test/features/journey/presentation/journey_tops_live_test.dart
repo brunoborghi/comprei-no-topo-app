@@ -17,7 +17,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_ma
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_prototype_fixture.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

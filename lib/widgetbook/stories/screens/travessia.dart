@@ -10,10 +10,10 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_renda_fixture.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_topos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_renda_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_topos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';

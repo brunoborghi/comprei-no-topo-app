@@ -22,7 +22,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
 import 'package:comprei_no_topo_app/features/journey/domain/services/journey_next.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_nota.dart';

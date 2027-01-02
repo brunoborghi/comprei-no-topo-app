@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -96,7 +97,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(CntStartupLoader), findsNothing);
-    expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.widgetWithText(CntButton, 'Entrar'), findsOneWidget);
     expect(find.text('Workspace'), findsNothing);
   });
 

@@ -64,6 +64,15 @@ Map<String, Color> semanticColors(CntColors c) => {
   'selection': c.selection,
 };
 
+/// As cores do fundo da entrada, iguais nos dois temas. O céu fica em
+/// `CntAurora.sky`.
+const auroraColors = {
+  'sunDisc': CntAurora.sunDisc,
+  'sunGlow': CntAurora.sunGlow,
+  'sunRim': CntAurora.sunRim,
+  'euphoriaGlow': CntAurora.euphoriaGlow,
+};
+
 Map<String, TextStyle> textRoles(CntTextStyles t) => {
   'posterXl': t.posterXl,
   'poster': t.poster,
