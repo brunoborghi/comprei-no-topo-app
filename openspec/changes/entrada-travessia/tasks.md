@@ -46,7 +46,7 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 - [x] 2A.1a Fundo Aurora (D2.1): céu, estrelas, clarão da euforia, sol, três cadeias, paralaxe da rolagem e do ponteiro, véus de leitura. Testes: o mesmo progresso e o mesmo ponteiro pintam a mesma imagem; a cadeia da frente anda mais que a do fundo; contraste AA do título e do texto nas sete paradas.
 - [x] 2A.2 `CntHiker` com as poses de D3, inclusive a feliz, e as faíscas da chegada. Teste: a mesma posição desenha a mesma pose (nenhuma dependência de tempo).
 - [x] 2A.3 Histórias no catálogo: "CntHiker" (as seis poses) e "CntTrekScene" (as sete paradas e três posições de meio de trecho).
-- [ ] 2A.4 Imagens de referência em `test/golden/marca/cnt_trek_scene` e `cnt_hiker`, nos dois temas, geradas no CI Linux. **Falta só gerar:** o CI desenha as imagens apenas em PR, e a 2A não abre um. No PR da integração, a fila "Reference Images" falha e publica as quatro no artefato `golden-diff`; revisar, versionar e marcar. Até lá, `catalog_check.cjs` acusa as quatro.
+- [x] 2A.4 Imagens de referência em `test/golden/marca/cnt_trek_scene` e `cnt_hiker`, nos dois temas, geradas no CI Linux. Geradas pelo CI no PR 221, revisadas e versionadas.
 - [x] 2A.5 `docs/design-system/componentes.md`: os dois componentes.
 
 **Aceite:** comparar com o protótipo (direção Aurora) nas sete paradas; nenhuma cor fora do tema; o pintor não repinta com a rolagem parada.
@@ -57,7 +57,7 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 - [x] 2B.2 `lib/app/landing.dart`: `AppLandingShowcase`, com a miniatura de cada recurso nos dois tamanhos, conforme D6. Ligar em `lib/app/app.dart` é da onda 3 (o arquivo é da onda 1): até lá, testar pela história do catálogo.
 - [x] 2B.3 Selo "Carteira de exemplo" em toda miniatura.
 - [x] 2B.4 Teste: montar cada miniatura com um `Dio` e um Firestore que falham ao primeiro uso, e nenhum falha. Teste: nenhuma miniatura mostra código de ativo real (lista dos códigos de `catalog_fixtures.dart` de antes da troca).
-- [ ] 2B.5 Imagens de referência do catálogo que mudarem por causa dos códigos novos: regenerar no CI Linux. Mudam duas, a regenerar no PR: `cnt_arranged_journey_claro.png` e `cnt_arranged_journey_escuro.png`, em `test/golden/superficie/cnt_arranged_journey/`.
+- [x] 2B.5 Imagens de referência do catálogo que mudarem por causa dos códigos novos: regenerar no CI Linux. Mudaram duas, geradas pelo CI no PR 221 e revisadas: `cnt_arranged_journey_claro.png` e `cnt_arranged_journey_escuro.png`, em `test/golden/superficie/cnt_arranged_journey/`.
 
 **Aceite:** as cinco miniaturas de parada e a de cada área com bloco pronto aparecem na história do catálogo, nos dois temas, em 440 px e em 720 px de largura.
 
@@ -78,7 +78,7 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 - [x] 3.4 Janela baixa, escala de texto 1,3 e 2,0, tablet em pé e deitado (D1 e Riscos). Testes de 1440 × 900 a 844 × 390: nada estoura, a miniatura cabe inteira no palco, sai acima de 1,3, e o painel rola por dentro até o recurso em foco.
 - [ ] 3.5 Medição: tradutor em `lib/features/auth/presentation/analytics/` e teste com `RecordingAnalytics`; tirar o `planned`. Se a onda 1 de `medicao-de-produto` não estiver entregue, deixar a tarefa aberta e anotar aqui. **Aberta:** `analytics-events.json` e `tool/analytics/` ainda não existem na `main`, e nada foi criado. Os cinco pontos já chegam a um lugar só, `LandingPage(onAction:)`, como `LandingAction` (`landing_action.dart`), com teste. Falta traduzir cada um, ligar no portão e dar `surface` ao painel.
 - [x] 3.6 História "Entrada" do catálogo com as sete paradas, o celular na Chegada e o acesso ocupado e com erro.
-- [ ] 3.7 `web/index.html`: `meta description` e imagem de compartilhamento (a cena na Partida, 1200 × 630). A imagem é `web/share.png`, desenhada e conferida por `test/golden/share_image_test.dart` na fila "Reference Images", que agora também a publica no artefato.
+- [x] 3.7 `web/index.html`: `meta description` e imagem de compartilhamento (a cena na Partida, 1200 × 630). A imagem é `web/share.png`, desenhada e conferida por `test/golden/share_image_test.dart` na fila "Reference Images", que agora também a publica no artefato. Gerada no PR 221.
 - [ ] 3.8 Desempenho: tempo até o primeiro quadro na Web antes e depois; rolagem a 60 quadros por segundo em perfil no Chrome e em um Android intermediário, com o fundo Aurora; se cair, aplicar a imagem guardada de D4. Anotar os números aqui. **Aberta só pelo Android intermediário, que não foi medido.** Na Web, em 01/01/2027, num PC com RTX 4080 SUPER, 1440 × 900, servidor local, sem cache de arquivos:
 
   | Medida | Antes (`main`, `f82a4dd9`) | Depois |

@@ -399,8 +399,8 @@ class _Statements implements MarketIntelligenceRepository {
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-final _now = DateTime.now().toUtc();
-final _today = DateTime.utc(_now.year, _now.month, _now.day);
+/// Dia fixo: a imagem de referência muda se os dados seguirem o relógio.
+final _today = DateTime.utc(2027);
 const _stock = 'CNTA3', _foreign = 'CNTO', _cdb = 'CDB-FICTICIO';
 const _realEstate = 'CNTF11';
 
