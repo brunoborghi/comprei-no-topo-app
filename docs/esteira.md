@@ -38,15 +38,19 @@ node tool/ci/test-shards.cjs timings build/tempos/*/unit-*.json
 
 As imagens versionadas são as do Linux da CI. No Windows e no macOS a suavização de borda difere, e a comparação falha.
 
-Quando uma tela muda de propósito:
+Quando uma tela muda de propósito, faça o push do código e peça o redesenho no ramo:
 
 ```bash
-gh workflow run update-goldens.yml -f branch=<ramo do PR>
+gh workflow run update-goldens.yml --ref <ramo do PR>
+gh run watch <execução>
+gh run download <execução> -n reference-images -D build/imagens
+cp -r build/imagens/. .
+git add test/golden web/share.png
 ```
 
-O workflow `Update Reference Images` redesenha as imagens no ramo, grava o commit `test(golden): imagens redesenhadas no CI` e pede a CI desse commit. Reveja as imagens uma a uma no diff do PR. Ele recusa `main` e `deploy/web`, e não grava nada se nenhuma imagem mudou.
+O workflow `Update Reference Images` redesenha as imagens no Linux, em dois a três minutos, e entrega só as que mudaram, com o caminho que têm no repositório. Ele não grava nada: quem está no ramo confere cada imagem, faz o commit e o push. Sem artefato, nenhuma imagem mudou.
 
-O commit é feito com o token do workflow, que não dispara a CI do PR. Por isso o workflow pede a CI do ramo, e o deploy aceita essa execução como verificação do PR, nas mesmas condições da outra.
+O workflow só tem permissão de leitura. A primeira versão gravava o commit com o token do workflow; na prova de 02/01/2027 esse commit deixou o PR bloqueado, com uma execução à espera de aprovação, e foi abandonada.
 
 ### Diagnóstico de 02/01/2027
 

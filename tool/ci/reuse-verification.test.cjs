@@ -3,13 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { findVerifiedRun } = require('./reuse-verification.cjs');
 
-const run = (run_number, conclusion, status = 'completed', event = 'pull_request', head_sha = 'head') =>
-  ({ run_number, conclusion, status, event, head_sha, html_url: 'run' });
-
 function api(change = {}) {
   const data = {
     headTree: 'tree', mergeSha: 'merge', behind: 0,
-    runs: [run(2, 'success')], ...change,
+    runs: [{ run_number: 2, status: 'completed', conclusion: 'success', html_url: 'run' }], ...change,
   };
   return async path => {
     if (path === 'commits/merge') return { commit: { tree: { sha: 'tree' } }, parents: [{ sha: 'main' }] };
@@ -23,6 +20,7 @@ function api(change = {}) {
   };
 }
 const verified = async change => Boolean((await findVerifiedRun(api(change), 'merge')).url);
+const run = (run_number, conclusion, status = 'completed') => ({ run_number, conclusion, status, html_url: 'run' });
 
 test('reaproveita somente o mesmo código com CI aprovada', async () => assert.equal(await verified(), true));
 test('código diferente exige verificação', async () => assert.equal(await verified({ headTree: 'outra' }), false));
@@ -32,18 +30,4 @@ test('PR sem CI exige verificação', async () => assert.equal(await verified({ 
 test('a última CI prevalece sobre um sucesso anterior', async () => {
   assert.equal(await verified({ runs: [run(1, 'success'), run(2, 'failure')] }), false);
   assert.equal(await verified({ runs: [run(1, 'success'), run(2, null, 'in_progress')] }), false);
-});
-test('a CI pedida à mão no ramo vale como a do PR', async () => {
-  assert.equal(await verified({ runs: [run(3, 'success', 'completed', 'workflow_dispatch')] }), true);
-  assert.equal(await verified({ runs: [run(1, 'success'), run(3, 'failure', 'completed', 'workflow_dispatch')] }), false);
-});
-test('CI de outro gatilho ou de outro commit não vale', async () => {
-  assert.equal(await verified({ runs: [run(3, 'success', 'completed', 'push')] }), false);
-  assert.equal(await verified({ runs: [run(3, 'success', 'completed', 'schedule')] }), false);
-  assert.equal(await verified({ runs: [run(3, 'success', 'completed', 'pull_request', 'outro')] }), false);
-});
-test('execução à espera de aprovação não apaga a CI pedida à mão', async () => {
-  const dispatched = run(3, 'success', 'completed', 'workflow_dispatch');
-  assert.equal(await verified({ runs: [dispatched, run(4, 'action_required')] }), true);
-  assert.equal(await verified({ runs: [run(4, 'action_required')] }), false);
 });

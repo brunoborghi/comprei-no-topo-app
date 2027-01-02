@@ -1,21 +1,16 @@
 name: Update Reference Images
 
-# Redesenha as imagens de referência no Linux da CI e grava o commit no ramo.
-# As imagens continuam sendo revistas uma a uma, no diff do PR.
+# Redesenha as imagens de referência no Linux da CI, no ramo em que foi
+# disparado, e entrega as que mudaram num artefato. Não grava nada no
+# repositório: quem está no ramo baixa, confere e faz o commit.
 on:
   workflow_dispatch:
-    inputs:
-      branch:
-        description: Ramo do PR (nunca main nem deploy/web)
-        required: true
-        type: string
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
-  group: update-goldens-${{ inputs.branch }}
+  group: update-goldens-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,19 +18,9 @@ jobs:
     name: Redraw Reference Images
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      BRANCH: ${{ inputs.branch }}
     steps:
-      - name: Refuse protected branches
-        run: |
-          case "$BRANCH" in
-            main|deploy/web|refs/*|"") echo "::error::Ramo recusado: $BRANCH"; exit 1 ;;
-          esac
-
       - name: Checkout the branch
         uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.branch }}
 
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
@@ -50,19 +35,23 @@ jobs:
       - name: Redraw the reference images
         run: flutter test --no-pub --update-goldens --tags golden test/golden
 
-      # O commit feito com o token do workflow não dispara a CI do PR.
-      # Por isso a CI é pedida aqui, no mesmo ramo.
-      - name: Commit and request CI
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # Só as imagens que mudaram, com o caminho que têm no repositório.
+      - name: Collect the changed images
+        id: changed
         run: |
-          git add test/golden web/share.png
-          if git diff --cached --quiet; then
-            echo "::notice::Nenhuma imagem mudou"
-            exit 0
-          fi
-          git diff --cached --name-status
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "test(golden): imagens redesenhadas no CI"
-          git push origin "HEAD:refs/heads/$BRANCH"
-          gh workflow run ci-pr.yml --ref "$BRANCH"
+          mkdir -p "$RUNNER_TEMP/images"
+          git add --intent-to-add test/golden web/share.png
+          git diff --name-only -z -- test/golden web/share.png | xargs -0 -r cp --parents -t "$RUNNER_TEMP/images"
+          count=$(git diff --name-only -- test/golden web/share.png | wc -l)
+          git diff --name-status -- test/golden web/share.png
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "::notice::$count imagens mudaram"
+
+      - name: Upload the changed images
+        if: steps.changed.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-images
+          path: ${{ runner.temp }}/images
+          include-hidden-files: true
+          retention-days: 7

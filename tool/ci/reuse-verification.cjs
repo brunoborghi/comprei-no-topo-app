@@ -17,14 +17,8 @@ async function findVerifiedRun(get, sha) {
   const compared = await get(`compare/${commit.parents[0].sha}...${pull.head.sha}`);
   if (compared.behind_by !== 0) return { reason: 'o PR não continha a main atual' };
 
-  // A CI pedida à mão no ramo (depois de redesenhar as imagens) roda a suíte
-  // inteira na ponta do PR, que aqui tem o mesmo conteúdo do merge.
-  const { workflow_runs: all } = await get(
-    `actions/workflows/ci-pr.yml/runs?head_sha=${pull.head.sha}&per_page=20`);
-  // O commit gravado pelo workflow das imagens cria uma execução de PR que
-  // fica à espera de aprovação e nunca roda. Ela não conta.
-  const runs = all.filter(run => run.head_sha === pull.head.sha && run.conclusion !== 'action_required' &&
-    ['pull_request', 'workflow_dispatch'].includes(run.event));
+  const { workflow_runs: runs } = await get(
+    `actions/workflows/ci-pr.yml/runs?head_sha=${pull.head.sha}&event=pull_request&per_page=20`);
   const latest = [...runs].sort((a, b) => b.run_number - a.run_number)[0];
   if (latest?.status !== 'completed' || latest.conclusion !== 'success') {
     return { reason: 'a última CI do PR não terminou com sucesso' };

@@ -102,11 +102,16 @@ Workflow `update-goldens.yml`, `workflow_dispatch` com a entrada `branch`:
 - Faz checkout do ramo, roda `flutter test --update-goldens --tags golden test/golden`, e grava um commit `test(golden): imagens redesenhadas no CI` só com `test/golden/**`, se houver diferença.
 - As imagens aparecem no diff do PR, onde continuam sendo revistas uma a uma.
 
-Ajustes feitos na execução (02/01/2027):
+Revisto na prova (02/01/2027). A versão acima foi implementada e provada: redesenhou a imagem em 159 s, gravou o commit, pediu a CI do ramo e recusou a `main`. Mas o PR ficou bloqueado para merge com o check obrigatório aprovado: o commit feito com o token do workflow criou uma execução de PR à espera de aprovação, e o ruleset pede aprovação extra para mudança sem autoria atribuída.
 
-- O commit inclui `web/share.png`, que um dos testes de imagem grava fora de `test/golden/`.
-- Commit feito com o token do workflow não dispara a CI do PR. O workflow pede a CI do ramo (`workflow_dispatch` em `ci-pr.yml`, com `actions: write`), que roda a suíte inteira.
-- `reuse-verification.cjs` passa a aceitar essa execução, além da do PR, com as mesmas condições: mesmo commit, mesma árvore do merge, PR contendo a `main` anterior. Sem isso, todo PR com imagem redesenhada repetiria a verificação no deploy.
+O desenho adotado não grava no repositório:
+
+- `workflow_dispatch` sem entrada, disparado no próprio ramo (`--ref`). `permissions: contents: read`.
+- Redesenha e entrega no artefato `reference-images` só as imagens que mudaram, com o caminho do repositório. Inclui `web/share.png`, que um dos testes grava fora de `test/golden/`.
+- Quem está no ramo baixa, confere, faz o commit e o push. A CI do PR roda como em qualquer push.
+- `reuse-verification.cjs` voltou ao que era antes da onda 2.
+
+O ganho em relação ao fluxo antigo continua: as imagens do Linux saem em dois a três minutos, sem esperar uma execução inteira da CI falhar para obtê-las no artefato `golden-diff`.
 
 Se o diagnóstico mostrar (c), a causa é corrigida no teste. Nenhuma tolerância é aberta.
 
