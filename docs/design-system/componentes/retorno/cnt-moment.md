@@ -19,9 +19,9 @@ O destaque de um marco, como um novo Topo: um aviso flutuante maior, com a arte 
 
 | Variante | Quando escolher |
 |---|---|
-| Sem ação | Os quatro momentos: novo Topo, meta de independência atingida, importação concluída e primeiro registro. Fica 6 segundos |
-| Com ação | O aviso de medição, que usa o mesmo destaque. Fica 12 segundos |
-| `CntMomentArt` sozinha | Uma tela de conclusão, como a da importação. Com `play` falso, fica parada |
+| Aviso sem ação | Novo Topo, meta de independência atingida e primeiro registro. Fica 6 segundos |
+| Aviso com ação | O aviso de medição, que usa o mesmo destaque. Fica 12 segundos |
+| `CntMomentArt` sozinha | Importação concluída: a arte fica dentro da tela de conclusão, sem aviso. Com `play` falso, fica parada |
 
 **De onde vem a sombra e o lugar na tela.** São os de [CntToast](cnt-toast.md).
 
@@ -38,7 +38,7 @@ O destaque de um marco, como um novo Topo: um aviso flutuante maior, com a arte 
 
 Use para:
 
-- um dos quatro momentos.
+- um dos quatro momentos: novo Topo, meta atingida, importação concluída e primeiro registro.
 
 Não use para:
 
