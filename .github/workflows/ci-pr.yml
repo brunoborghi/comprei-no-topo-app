@@ -133,7 +133,7 @@ jobs:
           cat "$RUNNER_TEMP/files.txt"
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           start=$(date +%s)
-          flutter test --no-pub --exclude-tags integration --file-reporter json:bundled-${{ matrix.run }}.json "${files[@]}"
+          nproc; flutter test --no-pub -j 4 --exclude-tags integration --file-reporter json:bundled-${{ matrix.run }}.json "${files[@]}"
           echo "::notice::Grupo 0 agrupado: $(( $(date +%s) - start )) s"
       - if: always()
         uses: actions/upload-artifact@v4
