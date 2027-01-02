@@ -3895,6 +3895,7 @@
 "firestoreApp","trustedNetworks","nameHash","String","true","false","",""
 "firestoreApp","trustedNetworks","points","List<String>","true","false","",""
 "firestoreApp","trustedNetworks","points[]","String","","false","",""
+"firestoreApp","trustedNetworks","pointLabels","Map<String, String>","false","false","",""
 "firestoreApp","trustedNetworks","createdAt","DateTime","true","false","",""
 "firestoreApp","trustedNetworks","updatedAt","DateTime","true","false","",""
 "firestoreApp","users","ownerId","String","true","false","",""

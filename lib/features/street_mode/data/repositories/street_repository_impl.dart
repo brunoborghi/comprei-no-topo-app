@@ -160,6 +160,33 @@ final class StreetRepositoryImpl implements StreetRepository {
   });
 
   @override
+  Future<Result<StreetAccount>> renamePoint(
+    String ownerId,
+    StreetAccount account,
+    String networkId,
+    String pointHash,
+    String label,
+  ) async {
+    final name = label.trim();
+    if (name.length > TrustedNetwork.maxLabel) {
+      return const Err(
+        ValidationFailure(
+          message: 'O nome do ponto tem até ${TrustedNetwork.maxLabel} letras.',
+        ),
+      );
+    }
+    return _run(ownerId, _writeFailed, () async {
+      await _remote.renamePoint(ownerId, networkId, pointHash, name);
+      return account.withNetworks([
+        for (final network in account.networks)
+          network.id == networkId
+              ? network.withPointLabel(pointHash, name)
+              : network,
+      ]);
+    });
+  }
+
+  @override
   Future<Result<StreetAccount>> removePoint(
     String ownerId,
     StreetAccount account,

@@ -1,5 +1,5 @@
 {
-  "version": "1.11.0",
+  "version": "1.12.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -356,10 +356,17 @@
           "maxItems": 12,
           "items": { "dart": "String", "pattern": "^[0-9a-f]{64}$" }
         },
+        "pointLabels": {
+          "dart": "Map<String, String>",
+          "firestore": "Map<String, String>",
+          "required": false,
+          "maxItems": 12,
+          "notes": "Name of 1 to 40 characters by access point hash. Every key is present in points."
+        },
         "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       },
-      "notes": "Modo rua. Up to 10 per owner, a limit kept by the app. Hashes only: the Wi-Fi name and the access point never leave the device. The label is typed by the owner. Lists use limit up to 10."
+      "notes": "Modo rua. Up to 10 per owner, a limit kept by the app. Hashes only: the Wi-Fi name and the access point never leave the device. The label is typed by the owner. pointLabels is the name the owner gave to each access point; the rules check the map, its size and its keys, and the app keeps the length of each name. It is absent when no point has a name. Lists use limit up to 10."
     },
     "corporateEventOverrides": {
       "sdkAccess": "denied",

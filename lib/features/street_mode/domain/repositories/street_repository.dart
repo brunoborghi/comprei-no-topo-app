@@ -7,7 +7,7 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/entities/trusted
 /// na fila.
 abstract interface class StreetRepository {
   /// A última conta lida neste aparelho: o modo, o sal e os hashes, sem os
-  /// apelidos e sem o pedido.
+  /// apelidos, sem os nomes dos pontos e sem o pedido.
   StreetAccount? copy(String ownerId);
 
   Future<Result<StreetAccount>> load(String ownerId);
@@ -59,7 +59,16 @@ abstract interface class StreetRepository {
     String networkId,
   );
 
-  /// Sem o último ponto, a rede sai junto.
+  /// Dá nome a um ponto de acesso. Em branco, ele volta a ficar sem nome.
+  Future<Result<StreetAccount>> renamePoint(
+    String ownerId,
+    StreetAccount account,
+    String networkId,
+    String pointHash,
+    String label,
+  );
+
+  /// O nome do ponto sai junto. Sem o último ponto, a rede também.
   Future<Result<StreetAccount>> removePoint(
     String ownerId,
     StreetAccount account,

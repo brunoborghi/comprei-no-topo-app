@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/screens/explorar.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/imposto.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/independencia.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/mercado.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/screens/modo_rua.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/moldura.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/panorama_calendario.dart';
@@ -65,6 +66,7 @@ const screenStories = <ScreenStory>[
   ...travessiaScreens,
   ...entradaScreens,
   ...entradaMiniaturasScreens,
+  ...modoRuaScreens,
   ...molduraScreens,
   ...plataformaScreens,
   ...administracaoScreens,

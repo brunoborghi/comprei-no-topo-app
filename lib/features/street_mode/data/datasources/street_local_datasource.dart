@@ -6,7 +6,7 @@ import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A cópia do modo rua neste aparelho, por titular: se está ligado, o sal e os
-/// hashes. Sem apelido, sem pedido e sem desbloqueio.
+/// hashes. Sem apelido, sem nome de ponto, sem pedido e sem desbloqueio.
 @lazySingleton
 final class StreetLocalDataSource {
   const StreetLocalDataSource(this._store);

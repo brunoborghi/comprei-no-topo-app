@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -8,10 +9,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_settings.dart';
@@ -19,6 +21,7 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/trusted_network.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/services/network_fingerprint.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_state_view.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +31,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'street_pending_card.dart';
+import 'street_points.dart';
 
 /// A etapa aberta abaixo da chave.
 enum _Step {
@@ -39,7 +43,17 @@ enum _Step {
 
   /// O apelido da rede atual, no pedido feito na rua.
   network,
+
+  /// O nome do ponto que um pedido confirmado acabou de incluir.
+  point,
 }
+
+/// Dá nome a um ponto de acesso. Em branco, tira o nome.
+typedef StreetPointRename = Future<Result<void>> Function(
+  String networkId,
+  String pointHash,
+  String label,
+);
 
 /// O conteúdo da aba Segurança.
 class StreetSettingsPanel extends StatefulWidget {
@@ -47,11 +61,15 @@ class StreetSettingsPanel extends StatefulWidget {
     super.key,
     required this.reader,
     required this.gate,
+    this.onRenamePoint,
     this.platform,
   });
 
   final NetworkReader reader;
   final UnlockGate gate;
+
+  /// Nula, a aba não oferece dar nome aos pontos.
+  final StreetPointRename? onRenamePoint;
 
   /// Nula, vale a do aparelho.
   final StreetPlatform? platform;
@@ -65,8 +83,13 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
   late final StreetCubit _cubit = context.read<StreetCubit>();
   final _label = TextEditingController();
   final _labelFocus = FocusNode();
+  final _pointName = TextEditingController();
+  final _pointFocus = FocusNode();
 
   _Step? _step;
+
+  /// O ponto de [_Step.point].
+  String? _newPoint;
   String? _error, _labelError;
 
   /// Uma etapa em curso fora do cubit: a permissão ou a leitura.
@@ -74,6 +97,11 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
 
   /// Por que não há Wi-Fi legível com o modo ligado. Nulo antes da leitura.
   ({bool allowed, bool locationOn})? _wifi;
+
+  /// O ponto em que o aparelho está. A conta diz só a rede.
+  String? _currentPoint;
+  int _reads = 0;
+  StreamSubscription<void>? _moves;
 
   /// A passkey deste navegador. Nula antes da leitura.
   UnlockAvailability? _passkey;
@@ -91,10 +119,20 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
     super.initState();
     if (_platform == StreetPlatform.web) unawaited(_readPasskey());
     unawaited(_readWifi(_cubit.state));
+    // Trocar de ponto na mesma rede não muda o estado do cubit.
+    if (_android) {
+      _moves = widget.reader.changes.listen(
+        (_) => unawaited(_readWifi(_cubit.state)),
+        onError: (Object _) {},
+      );
+    }
   }
 
   @override
   void dispose() {
+    unawaited(_moves?.cancel());
+    _pointName.dispose();
+    _pointFocus.dispose();
     _label.dispose();
     _labelFocus.dispose();
     super.dispose();
@@ -109,20 +147,23 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
     }
   }
 
-  /// Só com o modo ligado e sem Wi-Fi legível. Desligado, a aba não lê a rede.
+  /// Por que não há Wi-Fi, ou em que ponto o aparelho está. Com o modo
+  /// desligado, a aba não lê a rede.
   Future<void> _readWifi(StreetStateView view) async {
-    if (!_android ||
-        !(view.account?.settings.enabled ?? false) ||
-        view.onWifi) {
-      return;
-    }
+    final settings = view.account?.settings;
+    if (!_android || settings == null || !settings.enabled) return;
+    final read = ++_reads;
     final reading = (await widget.reader.read()).dataOrNull;
-    if (!mounted) return;
-    setState(
-      () => _wifi = reading == null
+    if (!mounted || read != _reads) return;
+    setState(() {
+      _wifi = reading == null
           ? null
-          : (allowed: reading.allowed, locationOn: reading.locationOn),
-    );
+          : (allowed: reading.allowed, locationOn: reading.locationOn);
+      _currentPoint = NetworkFingerprint.mark(
+        settings.salt,
+        reading,
+      )?.pointHash;
+    });
   }
 
   void _changed(BuildContext context, StreetStateView view) {
@@ -149,8 +190,8 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
     if (!mounted) return;
     final failure = result.failureOrNull;
     setState(
-      () => _error = failure == null ||
-              (failure is AuthFailure && failure.isCancelled)
+      () => _error =
+          failure == null || (failure is AuthFailure && failure.isCancelled)
           ? null
           : failure.message,
     );
@@ -239,14 +280,18 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
       _error = missing;
       _labelError = null;
       _label.clear();
+      _pointName.clear();
     });
     _focusLabel();
   }
 
   /// O `autofocus` não tira o foco da chave ou do botão que abriu o campo.
   void _focusLabel() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted && (_step == _Step.first || _step == _Step.network)) {
+    if (!mounted) return;
+    if (_step == _Step.first || _step == _Step.network) {
       _labelFocus.requestFocus();
+    } else if (_step == _Step.point) {
+      _pointFocus.requestFocus();
     }
   });
 
@@ -280,7 +325,92 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
           ? _cubit.enable(label: label)
           : _cubit.requestNetwork(label: label),
     );
-    if (done && mounted) setState(() => _step = null);
+    if (!done || !mounted) return;
+    setState(() => _step = null);
+    if (step != _Step.first) return;
+    // A rede recém-cadastrada tem um ponto só.
+    final network = _cubit.state.account?.networks.lastOrNull;
+    if (network != null) await _namePoint(network.points.last);
+  }
+
+  // Nome do ponto
+
+  TrustedNetwork? _networkOf(String pointHash) => _cubit.state.account?.networks
+      .where((network) => network.points.contains(pointHash))
+      .firstOrNull;
+
+  /// Grava o nome digitado para um ponto que já entrou. Em branco, ele fica com
+  /// o número.
+  Future<void> _namePoint(String pointHash) async {
+    final name = _pointName.text.trim(), rename = widget.onRenamePoint;
+    final network = _networkOf(pointHash);
+    if (name.isEmpty || rename == null || network == null) return;
+    final saved = await _run(() => rename(network.id, pointHash, name));
+    if (!saved && mounted) {
+      setState(
+        () => _error =
+            'O ponto foi cadastrado, mas o nome não foi salvo. Renomeie o '
+            'ponto na lista.',
+      );
+    }
+  }
+
+  Future<void> _confirm() async {
+    final point = _cubit.state.request?.mark?.pointHash;
+    final done = await _run(_cubit.confirmRequest);
+    if (!done || !mounted || point == null || widget.onRenamePoint == null) {
+      return;
+    }
+    setState(() {
+      _step = _Step.point;
+      _newPoint = point;
+      _pointName.clear();
+    });
+    _focusLabel();
+  }
+
+  Future<void> _submitPoint() async {
+    final point = _newPoint;
+    if (_working || _cubit.state.busy || point == null) return;
+    setState(() => _step = null);
+    await _namePoint(point);
+  }
+
+  Future<void> _renamePoint(TrustedNetwork network, String pointHash) async {
+    final name = await showCntDialog<String>(
+      context: context,
+      builder: (_) => StreetPointDialog(network: network, pointHash: pointHash),
+    );
+    if (name == null ||
+        name == (network.pointLabels[pointHash] ?? '') ||
+        !mounted) {
+      return;
+    }
+    await _run(() => widget.onRenamePoint!(network.id, pointHash, name));
+  }
+
+  Future<void> _removePoint(TrustedNetwork network, String pointHash) async {
+    final enabled = _cubit.state.account?.settings.enabled ?? false;
+    final yes = await showCntDialog<bool>(
+      context: context,
+      builder: (_) => CntActionDialog(
+        title: 'Remover ${streetPointName(network, pointHash)}?',
+        content: Text(
+          !enabled
+              ? 'Ele sai dos pontos de ${network.label}.'
+              : pointHash == _currentPoint
+              ? 'Você está neste ponto: o app bloqueia agora. Incluir de '
+                    'novo leva 1 hora.'
+              : 'Nele, o app passa a abrir só com biometria. Incluir de novo '
+                    'leva 1 hora.',
+        ),
+        action: 'Remover',
+        destructive: true,
+      ),
+    );
+    if (yes == true && mounted) {
+      await _run(() => _cubit.removePoint(network.id, pointHash));
+    }
   }
 
   Future<void> _askNetwork() async {
@@ -380,33 +510,34 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
   // Desenho
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<StreetCubit, StreetStateView>(
-    listener: _changed,
-    builder: (context, view) {
-      final account = view.account;
-      if (_platform == StreetPlatform.other) return _elsewhere(account);
-      if (view.loadFailed) {
-        return CntLoadFailure(
-          subject: 'o modo rua',
-          onRetry: () => unawaited(_cubit.retry()),
-        );
-      }
-      // A cópia deste aparelho não guarda os apelidos.
-      final loading =
-          account == null ||
-          account.networks.any((network) => network.label.isEmpty);
-      return CntPending(
-        loading: loading,
-        label: 'Carregando o modo rua',
-        placeholder: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: CntSpace.x3,
-          children: [CntBone(.5, CntSpace.x4), CntBone(.9, CntSpace.x3)],
-        ),
-        child: loading ? const SizedBox.shrink() : _content(view, account),
+  Widget build(BuildContext context) =>
+      BlocConsumer<StreetCubit, StreetStateView>(
+        listener: _changed,
+        builder: (context, view) {
+          final account = view.account;
+          if (_platform == StreetPlatform.other) return _elsewhere(account);
+          if (view.loadFailed) {
+            return CntLoadFailure(
+              subject: 'o modo rua',
+              onRetry: () => unawaited(_cubit.retry()),
+            );
+          }
+          // A cópia deste aparelho não guarda os apelidos.
+          final loading =
+              account == null ||
+              account.networks.any((network) => network.label.isEmpty);
+          return CntPending(
+            loading: loading,
+            label: 'Carregando o modo rua',
+            placeholder: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x3,
+              children: [CntBone(.5, CntSpace.x4), CntBone(.9, CntSpace.x3)],
+            ),
+            child: loading ? const SizedBox.shrink() : _content(view, account),
+          );
+        },
       );
-    },
-  );
 
   Widget _elsewhere(StreetAccount? account) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -444,7 +575,11 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
         if (_error case final error?)
           CntNotice(type: CntNoticeType.error, message: error),
         if (_step case final step?)
-          step == _Step.location ? _whyLocation(busy) : _labelForm(step, busy),
+          switch (step) {
+            _Step.location => _whyLocation(busy),
+            _Step.first || _Step.network => _labelForm(step, busy),
+            _Step.point => _pointForm(busy),
+          },
         if (enabled && _android) _whereabouts(view, busy),
         if (request != null)
           StreetPendingCard(
@@ -457,7 +592,7 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
             remaining: () => _cubit.requestRemaining,
             busy: busy,
             onCancel: () => unawaited(_run(_cubit.cancelRequest)),
-            onConfirm: () => unawaited(_run(_cubit.confirmRequest)),
+            onConfirm: () => unawaited(_confirm()),
             onRetry: () => unawaited(_cubit.retry()),
           ),
         if (_android && (enabled || account.networks.isNotEmpty))
@@ -499,6 +634,7 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
 
   Widget _labelForm(_Step step, bool busy) {
     final first = step == _Step.first;
+    final named = first && widget.onRenamePoint != null;
     return CntCardSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -515,12 +651,21 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
             inputFormatters: [
               LengthLimitingTextInputFormatter(TrustedNetwork.maxLabel),
             ],
-            textInputAction: TextInputAction.done,
+            textInputAction: named
+                ? TextInputAction.next
+                : TextInputAction.done,
             onChanged: (_) {
               if (_labelError != null) setState(() => _labelError = null);
             },
-            onSubmitted: (_) => unawaited(_submitLabel()),
+            onSubmitted: named ? null : (_) => unawaited(_submitLabel()),
           ),
+          if (named)
+            StreetPointField(
+              controller: _pointName,
+              focusNode: _pointFocus,
+              enabled: !busy,
+              onSubmitted: () => unawaited(_submitLabel()),
+            ),
           if (!first)
             Text(
               'O pedido fica pronto em 1 hora. Depois, confirme aqui.',
@@ -531,6 +676,42 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
               label: first ? 'Ligar modo rua' : 'Pedir cadastro',
               loading: busy,
               onPressed: () => unawaited(_submitLabel()),
+            ),
+            secondary: [_dismiss(busy)],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pointForm(bool busy) {
+    final point = _newPoint!, network = _networkOf(point);
+    return CntCardSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x3,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              network == null
+                  ? 'Pedido confirmado.'
+                  : 'Pedido confirmado. O ponto entrou em ${network.label}.',
+              style: context.cntText.body,
+            ),
+          ),
+          StreetPointField(
+            controller: _pointName,
+            focusNode: _pointFocus,
+            number: network == null ? null : streetPointNumber(network, point),
+            enabled: !busy,
+            onSubmitted: () => unawaited(_submitPoint()),
+          ),
+          CntActionGroup(
+            primary: CntButton(
+              label: 'Salvar nome',
+              loading: busy,
+              onPressed: () => unawaited(_submitPoint()),
             ),
             secondary: [_dismiss(busy)],
           ),
@@ -607,59 +788,59 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x2,
       children: [
-        Semantics(
-          header: true,
-          child: Text('Redes seguras', style: t.bodyStrong),
+        Row(
+          children: [
+            Flexible(
+              child: Semantics(
+                header: true,
+                child: Text('Redes seguras', style: t.bodyStrong),
+              ),
+            ),
+            const CntTermHelpButton(CntTerm.redeSegura),
+          ],
         ),
         if (networks.isEmpty)
           Text('Nenhuma rede cadastrada.', style: t.body)
         else
-          Column(
+          CntDisclosureGroup(
             children: [
               for (final network in networks)
-                CntDataRow(
+                CntDisclosure(
                   key: ValueKey(network.id),
-                  divider: network != networks.last,
-                  child: Row(
-                    spacing: CntSpace.x3,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: CntSpace.x0_5,
-                          children: [
-                            Text(network.label, style: t.bodyStrong),
-                            Text(
-                              network.points.length == 1
-                                  ? '1 ponto de acesso'
-                                  : '${network.points.length} pontos de acesso',
-                              style: t.label,
-                            ),
-                          ],
-                        ),
+                  title: network.label,
+                  subtitle: network.points.length == 1
+                      ? '1 ponto de acesso'
+                      : '${network.points.length} pontos de acesso',
+                  action: CntActionMenu<bool>(
+                    label: 'Ações de ${network.label}',
+                    entries: const [
+                      CntMenuItem(
+                        value: false,
+                        label: 'Renomear',
+                        icon: CntIcons.edit,
                       ),
-                      CntActionMenu<bool>(
-                        label: 'Ações de ${network.label}',
-                        entries: const [
-                          CntMenuItem(
-                            value: false,
-                            label: 'Renomear',
-                            icon: CntIcons.edit,
-                          ),
-                          CntMenuItem(
-                            value: true,
-                            label: 'Remover',
-                            icon: CntIcons.delete,
-                            destructive: true,
-                          ),
-                        ],
-                        onSelected: busy
-                            ? null
-                            : (remove) => unawaited(
-                                remove ? _remove(network) : _rename(network),
-                              ),
+                      CntMenuItem(
+                        value: true,
+                        label: 'Remover',
+                        icon: CntIcons.delete,
+                        destructive: true,
                       ),
                     ],
+                    onSelected: busy
+                        ? null
+                        : (remove) => unawaited(
+                            remove ? _remove(network) : _rename(network),
+                          ),
+                  ),
+                  child: StreetPoints(
+                    network: network,
+                    current: _currentPoint,
+                    busy: busy,
+                    onRename: widget.onRenamePoint == null
+                        ? null
+                        : (point) => unawaited(_renamePoint(network, point)),
+                    onRemove: (point) =>
+                        unawaited(_removePoint(network, point)),
                   ),
                 ),
             ],
@@ -718,9 +899,8 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
               CntButton.secondary(
                 label: ready ? 'Remover' : 'Criar',
                 loading: busy,
-                onPressed: () => unawaited(
-                  ready ? _removePasskey() : _createPasskey(),
-                ),
+                onPressed: () =>
+                    unawaited(ready ? _removePasskey() : _createPasskey()),
               ),
           ],
         ),

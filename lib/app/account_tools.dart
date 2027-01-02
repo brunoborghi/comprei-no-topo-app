@@ -10,10 +10,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Open a follow-up from the live caller, never from the dismissed account route.
-Future<void> showAccountTools(BuildContext context) async {
+///
+/// Com [security], a conta abre na aba Segurança.
+Future<void> showAccountTools(
+  BuildContext context, {
+  bool security = false,
+}) async {
   final origin = context.read<AuthBloc>().state;
   final next = await AuthControlSheet.show(
     context,
+    onSecurity: security,
     // Montado só quando a aba abre.
     security: Builder(
       builder: (_) => StreetSettingsPanel(
