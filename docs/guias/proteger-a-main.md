@@ -1,74 +1,107 @@
 # Proteger a main
 
-Para quem cria ou confere a regra `protect-main` de um repositório. Ao fim, você sabe o que a regra exige e como aplicá-la.
+Para quem cria ou confere a regra `protect-main` de um repositório. Ao fim, a `main` só recebe mudança por PR com a CI verde.
 
-## O que vale na `main`
+## O que a regra exige
 
-A branch `main` dos 3 repositórios (`comprei-no-topo-api`, `comprei-no-topo-app` e `comprei-no-topo-web`) segue **GitHub Flow** protegido:
+Vale igual em `comprei-no-topo-app` e `comprei-no-topo-api`:
 
-- **Convenção de branches**: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `chore/<slug>`.
-- **Validação obrigatória em PR (`ci-pr.yml`)**:
-  - `comprei-no-topo-api`: `CI (.NET 10 Build & Test)`
-  - `comprei-no-topo-app`: `CI (Flutter Analyze & Test)`
-  - `comprei-no-topo-web`: `CI (Web TypeCheck)`
-- **CD de produção**: continua disparando apenas em `push` para `main` (após merge do PR aprovado pelo CI).
-- **CI seletiva no app**: PR só de documentação roda os verificadores e termina; o job Android só roda quando o módulo muda. Com código, rodam em paralelo a análise, quatro grupos de testes, as imagens de referência e os contratos com o build Web. O check obrigatório exige todos os que deviam rodar e confere se cada arquivo de teste foi executado.
-- **Ramo atualizado não é exigido**: um PR pode entrar atrás da `main`. Nesse caso o deploy roda a verificação inteira antes de publicar.
-- **Reaproveitamento**: os deploys dispensam a repetição da CI somente quando a CI do PR aprovou exatamente o mesmo código (`tool/ci/reuse-verification.cjs`). Em caso de dúvida, executam a verificação completa.
+- mudança só por pull request, sem número mínimo de aprovações;
+- o check obrigatório do repositório verde;
+- ninguém apaga a `main` nem reescreve o histórico dela;
+- ninguém está isento, nem o titular.
 
-## Ativar o Ruleset `protect-main` (perfil dev solo)
+| Repositório | Check obrigatório |
+|---|---|
+| `comprei-no-topo-app` | `CI (Flutter Analyze & Test)` |
+| `comprei-no-topo-api` | `CI (.NET 10 Build & Test)` |
 
-Via **GitHub UI** (em cada repositório: **Settings → Rules → Rulesets → New branch ruleset**):
-- **Ruleset Name**: `protect-main` | **Enforcement status**: `Active`
-- **Target branches**: `Include default branch` (`main`)
-- **Rules**:
-  - Marcar **Restrict deletions** e **Block force pushes**
-  - Marcar **Require a pull request before merging** (`Required approvals = 0`)
-  - Marcar **Require status checks to pass** (`Require branches to be up to date before merging` = OFF) e adicionar o check do repositório (`CI (.NET 10 Build & Test)`, `CI (Flutter Analyze & Test)` ou `CI (Web TypeCheck)`).
+O ramo não precisa estar atualizado com a `main`. Se entrar atrás dela, o deploy roda a verificação inteira antes de publicar. Ver [esteira](esteira.md#quando-a-main-quebra).
 
-Via **PowerShell (`gh api`)** (requer GitHub CLI `gh` autenticado):
+O check é procurado pelo nome. Renomear o job sem mudar a regra trava todos os PRs.
+
+## Pré-requisito
+
+`gh` autenticado com permissão de administração no repositório.
+
+## Conferir a regra
+
+1. Liste as regras e anote o número da `protect-main`:
+
+   ```bash
+   gh api repos/brunoborghi/comprei-no-topo-app/rulesets --jq '.[] | "\(.id) \(.name) \(.enforcement)"'
+   ```
+
+2. Veja o conteúdo:
+
+   ```bash
+   gh api repos/brunoborghi/comprei-no-topo-app/rulesets/<número>
+   ```
+
+## Criar ou corrigir
+
+As duas regras já existem. Mudar uma delas é decisão do titular.
+
+Pela tela, em **Settings → Rules → Rulesets**:
+
+1. **New branch ruleset**, ou a `protect-main` existente. Nome `protect-main`, **Enforcement status** `Active`.
+2. **Target branches:** `Include default branch`.
+3. Marque **Restrict deletions** e **Block force pushes**.
+4. Marque **Require a pull request before merging**, com `Required approvals` em 0.
+5. Marque **Require status checks to pass**, deixe **Require branches to be up to date before merging** desmarcado e acrescente o check da tabela.
+
+Pela linha de comando, no PowerShell:
 
 ```powershell
-$REPOS = @(
-  @{ Name = "brunoborghi/comprei-no-topo-api"; Check = "CI (.NET 10 Build & Test)" },
-  @{ Name = "brunoborghi/comprei-no-topo-app"; Check = "CI (Flutter Analyze & Test)" },
-  @{ Name = "brunoborghi/comprei-no-topo-web"; Check = "CI (Web TypeCheck)" }
-)
+$repo = "brunoborghi/comprei-no-topo-app"
+$check = "CI (Flutter Analyze & Test)"
 
-foreach ($R in $REPOS) {
-  $body = @{
-    name = "protect-main"
-    target = "branch"
-    enforcement = "active"
-    conditions = @{ ref_name = @{ include = @("~DEFAULT_BRANCH"); exclude = @() } }
-    rules = @(
-      @{ type = "deletion" },
-      @{ type = "non_fast_forward" },
-      @{
-        type = "pull_request"
-        parameters = @{
-          required_approving_review_count = 0
-          dismiss_stale_reviews_on_push = $false
-          require_code_owner_review = $false
-          require_last_push_approval = $false
-          required_review_thread_resolution = $false
-        }
-      },
-      @{
-        type = "required_status_checks"
-        parameters = @{
-          strict_required_status_checks_policy = $false
-          required_status_checks = @(
-            @{ context = $R.Check }
-          )
-        }
+$body = @{
+  name = "protect-main"
+  target = "branch"
+  enforcement = "active"
+  conditions = @{ ref_name = @{ include = @("~DEFAULT_BRANCH"); exclude = @() } }
+  rules = @(
+    @{ type = "deletion" },
+    @{ type = "non_fast_forward" },
+    @{
+      type = "pull_request"
+      parameters = @{
+        required_approving_review_count = 0
+        dismiss_stale_reviews_on_push = $false
+        require_code_owner_review = $false
+        require_last_push_approval = $false
+        required_review_thread_resolution = $false
       }
-    )
-  } | ConvertTo-Json -Depth 10
+    },
+    @{
+      type = "required_status_checks"
+      parameters = @{
+        strict_required_status_checks_policy = $false
+        required_status_checks = @(@{ context = $check })
+      }
+    }
+  )
+} | ConvertTo-Json -Depth 10
 
-  Write-Output "Aplicando Ruleset em $($R.Name)..."
-  $body | gh api "repos/$($R.Name)/rulesets" --method POST --input -
+$id = gh api "repos/$repo/rulesets" --jq '.[] | select(.name == \"protect-main\") | .id'
+if ($id) {
+  $body | gh api "repos/$repo/rulesets/$id" --method PUT --input -
+} else {
+  $body | gh api "repos/$repo/rulesets" --method POST --input -
 }
 ```
+
+Para a API, troque `$repo` e `$check`. O trecho corrige a regra que existe, em vez de criar outra com o mesmo nome.
+
+## Nome dos ramos
+
+A regra não cobra nome de ramo. A convenção é o tipo e o assunto: `feat/<assunto>`, `fix/<assunto>`, `refactor/<assunto>`, `chore/<assunto>` e `docs/<assunto>`.
+
+## Como conferir
+
+Os dois comandos de [Conferir a regra](#conferir-a-regra) mostram `active` e o check certo. Num PR com a CI em curso, o botão de merge fica bloqueado.
+
+Em 02/01/2027, a regra dos dois repositórios foi lida pela API do GitHub e está como descrito aqui. O trecho de PowerShell não foi executado, para não alterar a regra.
 
 Conferido em 2027-01-02.

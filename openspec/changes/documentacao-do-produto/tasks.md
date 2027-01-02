@@ -20,7 +20,7 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - [x] 1.5 `docs/index.md`: um parágrafo e um caminho por leitor (seção 1).
 - [x] 1.6 `README.md` novo (seção 7). O conteúdo de Render, keystore, SHA-1 e domínio de login vai para `docs/guias/publicar-web.md`, `publicar-android.md` e `login-na-web.md`, sem perder nenhuma instrução.
 - [x] 1.7 Configuração do site em `docs/site/` e `docs-site.yml` (seção 8). Pedir ao titular para ligar o GitHub Pages no repositório (origem: GitHub Actions). Feito em 02/01/2027: configuração, `tool/docs/site_stage.cjs` e workflow; o site gera em modo estrito. O titular ligou o Pages no mesmo dia, e o site está em https://brunoborghi.github.io/comprei-no-topo-app/ com 21 páginas do app e 20 da API.
-- [ ] 1.8 Conferir o site publicado em 390 e em 1440 de largura: navegação, busca e um diagrama Mermaid. Conferido em 02/01/2027, em 375 e 1440: navegação e busca. Falta o diagrama: nenhuma página publicada tem Mermaid ainda; conferir quando a onda 2 trouxer o primeiro.
+- [x] 1.8 Conferir o site publicado em 390 e em 1440 de largura: navegação, busca e um diagrama Mermaid. Conferido em 02/01/2027, em 375 e 1440: navegação e busca. O diagrama de contexto de `arquitetura/visao-geral.md` foi conferido no site publicado depois do merge da onda 2.
 - [x] 1.9 Apagar `C:\Users\bruno\AGENTS.md` (T6, decisão do titular em 02/01/2027). Antes, mostrar ao titular o caminho e as primeiras linhas e conferir que é o arquivo desatualizado (cita Syncfusion e `google_fonts`). Não tocar no `AGENTS.md` de nenhum repositório.
 
 ## Onda 2. Arquitetura e decisões (paralela)
@@ -28,42 +28,42 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Arquivos:** `docs/arquitetura/**`, `docs/decisoes/0001` a `0012`.
 - **Depende de:** onda 1.
 
-- [ ] 2.1 As seis páginas da seção 6, com os diagramas C4 de contexto, de contêineres e de componentes do app em Mermaid. Conferir cada caixa e cada seta contra o código: `lib/core/di/`, `lib/core/network/`, `tool/architecture/check.cjs` e os workflows.
-- [ ] 2.2 Dividir `docs/arquitetura-e-design.md` conforme a tabela da seção 2. O arquivo antigo fica como índice de links.
-- [ ] 2.3 Os doze ADRs da seção 6. Cada um cita a proposta arquivada ou o trecho de `AGENTS.md` de onde a decisão veio. Sem inventar motivo: o que não estiver escrito em lugar nenhum vira pergunta ao titular, em questionário.
-- [ ] 2.4 Se o relatório de `revisao-geral` já existir, `arquitetura/riscos.md` resume os achados de arquitetura em aberto. Se não, a página lista só as exceções dos inventários (`tool/architecture/baseline.json`, `tool/contracts/exceptions.json`, inventário de literais).
+- [x] 2.1 As seis páginas da seção 6, com os diagramas C4 de contexto, de contêineres e de componentes do app em Mermaid. Conferir cada caixa e cada seta contra o código: `lib/core/di/`, `lib/core/network/`, `tool/architecture/check.cjs` e os workflows.
+- [x] 2.2 Dividir `docs/arquitetura-e-design.md` conforme a tabela da seção 2. O arquivo antigo fica como índice de links.
+- [x] 2.3 Os doze ADRs da seção 6. Cada um cita a proposta arquivada ou o trecho de `AGENTS.md` de onde a decisão veio. Sem inventar motivo: o que não estiver escrito em lugar nenhum vira pergunta ao titular, em questionário.
+- [x] 2.4 Se o relatório de `revisao-geral` já existir, `arquitetura/riscos.md` resume os achados de arquitetura em aberto. Se não, a página lista só as exceções dos inventários (`tool/architecture/baseline.json`, `tool/contracts/exceptions.json`, inventário de literais).
 
 ## Onda 3. Começar, guias e referência (paralela)
 
 - **Arquivos:** `docs/comecar/**`, `docs/guias/**`, `docs/referencia/**`.
 - **Depende de:** onda 1.
 
-- [ ] 3.1 `comecar/primeiro-dia.md`: do clone ao primeiro PR verde. Executar cada passo numa cópia limpa do repositório e corrigir o texto onde o passo falhar.
-- [ ] 3.2 Guias: `rodar.md`, `testar.md`, `entregar.md`, `nova-tela.md`, `novo-evento-de-medicao.md`, `imagens-de-referencia.md`, `mudanca-openspec.md`, `widgetbook.md`. Os de publicação vieram da onda 1.
-- [ ] 3.3 Referência: `contratos.md`, `verificadores.md` (um por linha: o que roda, o que garante, como atualizar o inventário), `variaveis.md` (`--dart-define`, variáveis e segredos dos workflows, só os nomes), `rotas-do-app.md`, `estrutura-de-pastas.md`.
-- [ ] 3.4 `verificadores.md` e `variaveis.md` são conferidos contra `tool/` e `.github/workflows/`: nenhum verificador ou variável fora da lista.
+- [x] 3.1 `comecar/primeiro-dia.md`: do clone ao primeiro PR verde. Executar cada passo numa cópia limpa do repositório e corrigir o texto onde o passo falhar.
+- [x] 3.2 Guias: `rodar.md`, `testar.md`, `entregar.md`, `nova-tela.md`, `novo-evento-de-medicao.md`, `imagens-de-referencia.md`, `mudanca-openspec.md`, `widgetbook.md`. Os de publicação vieram da onda 1.
+- [x] 3.3 Referência: `contratos.md`, `verificadores.md` (um por linha: o que roda, o que garante, como atualizar o inventário), `variaveis.md` (`--dart-define`, variáveis e segredos dos workflows, só os nomes), `rotas-do-app.md`, `estrutura-de-pastas.md`.
+- [x] 3.4 `verificadores.md` e `variaveis.md` são conferidos contra `tool/` e `.github/workflows/`: nenhum verificador ou variável fora da lista.
 
 ## Onda 4. Negócio (paralela)
 
 - **Arquivos:** `docs/produto/**`.
 - **Depende de:** onda 1.
 
-- [ ] 4.1 Levantar das fontes da seção 4 o que já está escrito sobre visão, público e rumo. O que faltar ou estiver contraditório vira um questionário ao titular, com a opção recomendada primeiro. Nada de visão ou de rumo é escrito sem resposta dele.
-- [ ] 4.2 `visao.md` e `publico.md`, em até uma tela cada.
-- [ ] 4.3 `capacidades.md`: gerar a tabela a partir de `openspec/specs/` dos dois repositórios e das mudanças abertas. Conferir que toda especificação aparece uma vez.
-- [ ] 4.4 `glossario.md`: todos os termos de `CntTerm` e os termos do produto da seção 4. Conferir contra o código que nenhum termo de `CntTerm` ficou de fora.
-- [ ] 4.5 `metricas.md` e `rumo.md`.
-- [ ] 4.6 Leitura final por alguém que não conhece o código: nenhuma palavra que peça o repositório aberto para entender. O verificador de links já barra caminho de `lib/`.
+- [x] 4.1 Levantar das fontes da seção 4 o que já está escrito sobre visão, público e rumo. O que faltar ou estiver contraditório vira um questionário ao titular, com a opção recomendada primeiro. Nada de visão ou de rumo é escrito sem resposta dele.
+- [x] 4.2 `visao.md` e `publico.md`, em até uma tela cada.
+- [x] 4.3 `capacidades.md`: gerar a tabela a partir de `openspec/specs/` dos dois repositórios e das mudanças abertas. Conferir que toda especificação aparece uma vez.
+- [x] 4.4 `glossario.md`: todos os termos de `CntTerm` e os termos do produto da seção 4. Conferir contra o código que nenhum termo de `CntTerm` ficou de fora.
+- [x] 4.5 `metricas.md` e `rumo.md`.
+- [x] 4.6 Leitura final por alguém que não conhece o código: nenhuma palavra que peça o repositório aberto para entender. O verificador de links já barra caminho de `lib/`.
 
 ## Onda 5. Ajuda de quem usa (paralela)
 
 - **Arquivos:** `docs/ajuda/**`.
 - **Depende de:** onda 1.
 
-- [ ] 5.1 Listar as áreas do menu a partir do roteador e da barra lateral. Uma página por área em `ajuda/telas/`, no formato da seção 5.
-- [ ] 5.2 `como-calculamos/`: os oito temas da seção 5. Cada fórmula é conferida contra a especificação da API e contra um teste de domínio que a exercita; o exemplo usa números sintéticos.
+- [x] 5.1 Listar as áreas do menu a partir do roteador e da barra lateral. Uma página por área em `ajuda/telas/`, no formato da seção 5.
+- [x] 5.2 `como-calculamos/`: os oito temas da seção 5. Cada fórmula é conferida contra a especificação da API e contra um teste de domínio que a exercita; o exemplo usa números sintéticos.
 - [ ] 5.3 Capturas pelo endereço das imagens geradas (D7, seção 12.5). Depende da tarefa 6.4. Onde não houver história de tela no catálogo, a página fica sem captura e a falta é listada no PR.
-- [ ] 5.4 `primeiros-passos.md` e `privacidade.md`. O texto de privacidade é conferido contra `.agents/rules/10-product-analytics.md` e contra a regra da máscara em `AGENTS.md`.
+- [x] 5.4 `primeiros-passos.md` e `privacidade.md`. O texto de privacidade é conferido contra `.agents/rules/10-product-analytics.md` e contra a regra da máscara em `AGENTS.md`.
 
 ## Onda 6. Design System: base (sozinha)
 
