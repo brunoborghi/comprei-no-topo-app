@@ -6,9 +6,9 @@ O Comprei no Topo acompanha uma carteira de investimentos: mostra o que a pessoa
 
 | Você é | Comece por | O que encontra |
 |---|---|---|
-| Sócio ou investidor | Produto (em escrita) | O que o produto é, para quem, o que já faz e para onde vai |
-| Quem usa o app | Ajuda (em escrita) | Como fazer cada coisa e o que cada número significa |
-| Dev que chega | [Entregar uma mudança](guias/entregar.md) e [Limites e dependências](arquitetura/limites-e-dependencias.md) | Como rodar, testar e entregar; como o sistema é montado |
+| Sócio ou investidor | [Visão](produto/visao.md) e [capacidades](produto/capacidades.md) | O que o produto é, para quem, o que já faz e para onde vai |
+| Quem usa o app | [Primeiros passos](ajuda/primeiros-passos.md) | Como fazer cada coisa e o que cada número significa |
+| Dev que chega | [Primeiro dia](comecar/primeiro-dia.md) e a [visão geral da arquitetura](arquitetura/visao-geral.md) | Como rodar, testar e entregar; como o sistema é montado |
 | Titular e agentes | [Como documentamos](decisoes/0000-como-documentamos.md) e as [regras do repositório](../AGENTS.md) | Qual é a regra, onde está e por que foi decidida assim |
 
 ## O que já está aqui
