@@ -6,15 +6,15 @@ Medidas pelo `tool/ci/measure.cjs` nas 100 execuções mais recentes de `ci-pr.y
 
 | Medida | Hoje (app) | Meta |
 |---|---|---|
-| Do push ao check final, PR de código, mediana | 8 a 12 min de execução, mais até 10 min de fila | 7 min ou menos, fila incluída |
+| Do push ao check final, PR de código, mediana | 533 s (cerca de 9 min) | 7 min ou menos |
 | Do push ao check final, PR só de documentação | igual ao de código | 1 min ou menos |
-| Espera por máquina, percentil 90 | até 625 s | 60 s ou menos |
-| Diferença entre o grupo de teste mais lento e o mais rápido | 290 s contra 630 s | 20% ou menos |
+| Espera por máquina, percentil 90 | 21 s | continuar em 60 s ou menos |
+| Diferença entre o grupo de teste mais lento e o mais rápido | 85% | 20% ou menos |
 | Execuções causadas por atualização de ramo | a maioria | nenhuma exigida |
 
-Para a API: job `Build, Format & Unit Tests` em 4 min ou menos (hoje 6 a 7,5 min) e PR só de documentação em 1 min ou menos.
+Para a API: job `Build, Format & Unit Tests` em 4 min ou menos (hoje 290 s na mediana e 404 s no percentil 90) e PR só de documentação em 1 min ou menos.
 
-Se a meta de fila não for atingida, o fecho leva a decisão D2 de volta ao titular com o valor do plano pago.
+A fila não é gargalo hoje. Se a espera passar de 60 s no percentil 90 depois da onda 2, o fecho leva a assinatura do GitHub Pro ao titular (D2).
 
 ## 2. Merge sem ramo atualizado
 

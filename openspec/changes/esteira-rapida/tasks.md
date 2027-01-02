@@ -11,9 +11,9 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - **Arquivos:** `tool/ci/measure.cjs`, `docs/esteira.md`, `.github/workflows/deploy-web-render.yml`.
 - **Saída:** linha de base gravada, aviso de `main` quebrada funcionando, ruleset sem a exigência.
 
-- [ ] 1.1 `tool/ci/measure.cjs` conforme a seção 7. Rodar para os dois repositórios e gravar a saída em `docs/esteira.md` como linha de base, com a data.
-- [ ] 1.2 Job `alert` em `deploy-web-render.yml` conforme a seção 2 ("Aviso de `main` quebrada"). Criar o rótulo `main-quebrada`.
-- [ ] 1.3 Provar o aviso num ramo de teste com `workflow_dispatch`: forçar `verify` a falhar, conferir a issue; rodar de novo passando, conferir o fechamento.
+- [x] 1.1 `tool/ci/measure.cjs` conforme a seção 7. Rodar para os dois repositórios e gravar a saída em `docs/esteira.md` como linha de base, com a data.
+- [x] 1.2 Job `alert` em `deploy-web-render.yml` conforme a seção 2 ("Aviso de `main` quebrada"). Criar o rótulo `main-quebrada`.
+- [x] 1.3 Provar o aviso num ramo de teste com `workflow_dispatch`: forçar `verify` a falhar, conferir a issue; rodar de novo passando, conferir o fechamento. Feito em 02/01/2027, com um ramo descartável sem o job de publicação (issue 225).
 - [ ] 1.4 **Depois** de 1.2 na `main` e da tarefa 1.2 da API: mudar `strict_required_status_checks_policy` para `false` no ruleset `protect-main` dos dois repositórios. É configuração do GitHub: pedir a autorização do titular antes, mostrar o ruleset antes e depois.
 - [ ] 1.5 Conferir com um PR atrás da `main`: o merge é aceito, `reuse` responde "o PR não continha a main atual", `verify` roda inteiro e o deploy publica.
 
@@ -49,6 +49,6 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - **Depende de:** ondas 2 e 3 na `main` há três dias, e a onda 3 da API.
 
 - [ ] 4.1 `measure.cjs` nos dois repositórios. Comparar com as metas da seção 1 em `docs/esteira.md`.
-- [ ] 4.2 Se a meta de fila não foi atingida: levar D2 ao titular com o plano atual da conta, o valor do plano pago e o ganho esperado.
+- [ ] 4.2 Conferir o critério de D2: se a espera por máquina passou de 60 s no percentil 90, levar a assinatura do GitHub Pro ao titular, com o plano atual da conta, o preço conferido na hora e o ganho esperado. Se não passou, registrar que o Pro não se justifica.
 - [ ] 4.3 `README.md`: trocar a descrição da esteira pelo link para `docs/esteira.md`. Se `documentacao-do-produto` já reorganizou `docs/`, o arquivo vai para o lugar novo.
 - [ ] 4.4 Aplicar o delta em `openspec/specs/repo-governance-and-cicd/spec.md` e arquivar.
