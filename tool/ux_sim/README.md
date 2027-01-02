@@ -16,6 +16,6 @@ Abrir `http://localhost:7391/?theme=light&scale=200#/visao-geral`.
 - `scale`: 100 a 200.
 - Situação dos dados: abrir `http://localhost:7391/__cenario?nome=parcial` e recarregar o app. Valores: `completo`, `parcial`, `vazio`, `erro` e `lento`.
 
-As escritas respondem 501. Preços, rentabilidades e valores fiscais são inventados e não servem para conferir cálculo.
+As escritas respondem 501. O modo rua vem desligado, sem avisos e sem fechamentos da Travessia. Preços, rentabilidades e valores fiscais são inventados e não servem para conferir cálculo.
 
 As velas passam pelos preços das duas compras fictícias de cada ativo: a primeira num vale e a segunda num pico. As ações brasileiras têm dez exercícios de resultados, com um ano sem dado e um de prejuízo.

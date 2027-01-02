@@ -12,10 +12,16 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/auth/data/models/user_profile_model.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
+import 'package:comprei_no_topo_app/features/journey/data/datasources/journey_settings_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/notices/data/repositories/notices_repository_impl.dart';
+import 'package:comprei_no_topo_app/features/notices/domain/entities/notice_entity.dart';
+import 'package:comprei_no_topo_app/features/notices/domain/repositories/notices_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/data/datasources/cerrado_notes_store.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_remote_datasource.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_settings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -146,6 +152,31 @@ class _Notes implements CerradoNotesStore {
   }
 }
 
+/// Modo rua desligado. As gravações falham: não há Firestore.
+class _Street extends StreetRemoteDataSource {
+  const _Street(super.firestore);
+  @override
+  Future<StreetAccount> read(String ownerId) async => StreetAccount();
+  @override
+  Future<StreetSettings> readSettings(String ownerId) async =>
+      const StreetSettings();
+}
+
+/// Nenhum aviso.
+class _Notices extends NoticesRepositoryImpl {
+  const _Notices(super.firestore);
+  @override
+  Stream<Result<List<NoticeEntity>>> watch(String ownerId) =>
+      Stream.value(const Success([]));
+}
+
+/// Conta sem degraus de renda nem fechamentos.
+class _Journey extends JourneySettingsStore {
+  const _Journey(super.firestore);
+  @override
+  Future<Map<String, dynamic>?> read(String owner) async => {'ownerId': owner};
+}
+
 /// Alertas de preço ficam no armazenamento local da simulação.
 class _Market extends LiveMarketRepositoryImpl {
   _Market(super.dio, super.firestore, super.prefs);
@@ -199,6 +230,12 @@ Future<void> main() async {
     ..registerSingleton<AuthRemoteDataSource>(_AuthSource(auth))
     ..unregister<CerradoNotesStore>()
     ..registerSingleton<CerradoNotesStore>(_Notes())
+    ..unregister<StreetRemoteDataSource>()
+    ..registerSingleton<StreetRemoteDataSource>(_Street(firestore))
+    ..unregister<NoticesRepository>()
+    ..registerSingleton<NoticesRepository>(_Notices(firestore))
+    ..unregister<JourneySettingsStore>()
+    ..registerSingleton<JourneySettingsStore>(_Journey(firestore))
     ..unregister<LiveMarketRepository>()
     ..registerLazySingleton<LiveMarketRepository>(
       () => _Market(getIt<Dio>(), firestore, getIt<SharedPreferences>()),

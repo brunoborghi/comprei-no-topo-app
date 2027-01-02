@@ -124,9 +124,23 @@ function financials(t) {
     cashFlows:ys.map((y,i)=>({year:y,operatingCfBn:g(1.7,1.12,i),investingCfBn:g(-.8,1.1,i),financingCfBn:g(-.5,1.1,i),freeCashFlowBn:hole(i)?null:g(.9,1.12,i)})),
     documents:[{id:'1',date:last+1+'-03-20',category:'DFP',title:'Demonstrações financeiras de '+last,url:'https://example.com/dfp'}] };
 }
+// Indicadores inventados, fixos por posição na lista. Filtra, ordena e pagina como a API.
+function screener(q) {
+  const kind = {acoes:'Ações BR',fiis:'FIIs','fundos-listados':'FIIs'}[q.get('market')], search = (q.get('search')||'').toUpperCase(), sector = q.get('sector');
+  const all = listed.filter(a=>a[2]===kind).map((a,i)=>({symbol:a[0],name:a[1],assetClass:a[2],sector:a[3],price:a[7],changePct:a[8],
+    metrics:kind==='FIIs'?{pvp:round(.86+i*.05),dividendYieldPct:a[9],lastDividend:round(a[7]*a[9]/1200),equityBn:round(5.2-i*.7)}
+      :{pl:round(6.4+i*3.1),pvp:round(1.1+i*.6),dividendYieldPct:a[9],roePct:round(21-i*1.9),netMarginPct:round(24-i*2.3),ebitdaMarginPct:round(36-i*2.8),netDebtToEbitda:round(.4+i*.3),evEbitda:round(4.8+i*1.4),revenueGrowthPct:round(13-i*2.1),marketCapBn:round(410/(i+1))}}));
+  const value = (r,k) => r.metrics[k] ?? r[k] ?? null, by = q.get('sortBy'), dir = q.get('sortOrder')==='asc' ? 1 : -1;
+  const inRange = (r) => [...q].every(([k,v])=>{ const m=/^(.+)(Min|Max)$/.exec(k); if(!m) return true; const x=value(r,m[1]); return x!==null&&(m[2]==='Min'?x>=+v:x<=+v); });
+  const rows = all.filter(r=>(r.symbol.includes(search)||r.name.toUpperCase().includes(search))&&(!sector||r.sector===sector)&&inRange(r));
+  if (by) rows.sort((a,b)=>{ const x=value(a,by), y=value(b,by); return dir*(typeof x==='string'?x.localeCompare(y):x-y); });
+  const page = +q.get('page')||1, limit = +q.get('limit')||10;
+  return {items:rows.slice((page-1)*limit,page*limit),totalCount:rows.length,page,hasMore:page*limit<rows.length,sectors:[...new Set(all.map(r=>r.sector))],source:'brapi',fetchedAt:iso};
+}
 function route(p, q) {
   if (p==='/api/auth/me') return {authenticated:true,authorized:true,uid:U,email:'marina.exemplo@example.com',name:'Marina Exemplo',roles:['investor'],isAdmin:false,authProvider:'sim',scopes:[]};
   if (/health$/.test(p)) return {status:'ok',ok:true,service:'sim',version:'sim'};
+  if (p==='/api/v1/config') return {revision:1,values:{}};
   if (p==='/api/v1/portfolio') return portfolio();
   if (p==='/api/v1/portfolio/benchmarks') return {indices:['^BVSP','^GSPC'].map((s,i)=>({symbol:s,name:i?'S&P 500':'Ibovespa',currency:i?'USD':'BRL',returnsPct:Object.fromEntries(Array.from({length:23},(_,k)=>[month(22-k),round((rnd()-.4)*6)]))}))};
   if (p==='/api/v1/portfolio/ledger') { let r = txs().map(t=>({id:t.id,date:t.date,instrument:t.ticker,assetClass:t.assetClass,type:t.type,source:'manual',status:t.status,amountBrl:t.totalBrl})).sort((a,b)=>b.date.localeCompare(a.date));
@@ -137,6 +151,7 @@ function route(p, q) {
   if (p==='/api/market/quotes') { const l=(q.get('tickers')||'').split(',').filter(Boolean); return {quotes:Object.fromEntries(l.map(t=>[t,quote(t)])),liveCount:l.length,requestedCount:l.length,fetchedAt:iso}; }
   if (p==='/api/market/search') { const s=(q.get('q')||'').toUpperCase(); return {items:listed.filter(a=>a[0].includes(s)||a[1].toUpperCase().includes(s)).map(item)}; }
   if (p==='/api/market/catalog') { const mk=q.get('market'); const s=(q.get('search')||'').toUpperCase(); const l=listed.filter(a=>(!mk||mk==='todos'||(mk.includes('fii')?a[2]==='FIIs':true))&&(a[0].includes(s)||a[1].toUpperCase().includes(s))); return {items:l.map(item),sectors:[...new Set(l.map(a=>a[3]))],status:'complete',nextCursor:null,unknownCount:0,totalCount:l.length,brapiTokenConfigured:true,fetchedAt:iso}; }
+  if (p==='/api/market/screener') return screener(q);
   if (p.startsWith('/api/market/profile/')) { const t=decodeURIComponent(p.split('/').pop()), a=listed.find(x=>x[0]===t)||px[t]; if(!a) return null; const f=a[2]==='FIIs'; return {ticker:t,name:a[1],assetClass:a[2],sector:a[3],exchange:'B3',currency:a[4],price:a[7],changePct:a[8],fiftyTwoWeekHigh:a[7]*1.2,fiftyTwoWeekLow:a[7]*.75,dy12m:a[9],fundamentals:{pl:f?null:9.8,pvp:f?.94:1.7,lpa:f?null:a[7]/9.8,vpa:a[7]/1.7,valorMercadoBi:f?4.1:112,liquidezMediaM:88,roePct:f?null:17.3,dividendYieldPct:a[9]},sparkline:quote(t).sparkline,annualDps5y:fixed(a[2])?[]:yearlyDps(a).map(y=>y[1]),events:fixed(a[2])?[]:yearlyDps(a).filter(y=>y[1]>0).map(([y,v])=>({id:t+y,ticker:t,kind:'dividend',exDate:y+'-05-10',paymentDate:y+'-06-10',amountPerShare:v,label:'Dividendo',source:'brapi'})),source:'brapi',brapiEnhanced:true,fetchedAt:iso}; }
   if (p.startsWith('/api/market/financials/')) return financials(decodeURIComponent(p.split('/').pop()));
   if (p==='/api/market/candles') { const s=q.get('symbol'), z=quote(s), at=candlePath(s,z.price), n=at.days; let v=at(n); const bars=[]; for(let i=n;i>=0;i--){const o=v;v=i?at(i)*(1+(rnd()-.5)*.02):z.price;bars.push({time:Math.floor((now-i*864e5)/1000),open:round(o),high:round(Math.max(o,v)*1.008),low:round(Math.min(o,v)*.992),close:round(v),volume:Math.round(1e6+rnd()*4e6)});} return {symbol:s,resolvedSymbol:s,name:(px[s]||IDX[s]||[s,s])[px[s]?1:0],exchange:'B3',currency:z.currency,clock:clock(),seriesChangePct:12.1,regularMarketPrice:z.price,previousClose:round(z.price/(1+z.changePct/100)),changePct:z.changePct,dayHigh:z.price*1.01,dayLow:z.price*.985,range:q.get('range'),interval:q.get('interval'),isIntraday:false,fetchedAt:iso,bars}; }
