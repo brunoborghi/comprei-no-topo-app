@@ -87,7 +87,11 @@ Por isso, na Web, o adaptador fala com a tag por `lib/core/analytics/data/web_ta
 
 Conferido no build local, antes da entrada: nenhum `page_view`; `landing_stop_view` com `dl` sem query, `npa=1`, `ngs=1`, sem `uid` e sem `dr`. O `user_id` pelo comando global foi visto chegar como `uid` numa página de teste com a mesma tag, com o envio interceptado.
 
-Ainda a conferir, depois do deploy desta correção: `uid` nas requisições com a conta dentro; a chegada no DebugView; e o Android inteiro.
+Conferido em produção depois do deploy, com a conta dentro: nenhum `page_view`, e a tag guarda o `user_id` da conta, o endereço sem query e a personalização desligada (`gtag('get', …)`).
+
+Com a conta dentro nenhuma requisição sai até a onda 2: o app não tem evento depois da entrada, e o `page_view` descartado era o único. Quem abre o app já logado não conta como sessão até o `screen_view` existir.
+
+Ainda a conferir: `uid` numa requisição com a conta dentro, depois da onda 2; a chegada no DebugView; e o Android inteiro.
 
 ## Acrescentar um evento
 
