@@ -7,7 +7,7 @@ Veja `proposal.md`. Esta é a **Onda A** da evolução pós-importação real da
 ## Goals / Non-Goals
 
 **Goals:**
-- Eliminar o bug de `CurrentPrice` congelado no 1º aporte em `Previdência / Outros` (`PREV-IFM-B3` sobe imediatamente para `R$ 63.007,54` aplicado) e permitir atualização manual de saldo/curva via API.
+- Eliminar o bug de `CurrentPrice` congelado no 1º aporte em `Previdência / Outros` (`PREV-IFM-B3` sobe imediatamente para `R$ 48.000,00` aplicado) e permitir atualização manual de saldo/curva via API.
 - Persistir e hidratar `yieldCurve` no Firestore (`transactions` e `assets`) e calcular juros compostos em dias úteis (`252 du/ano`) para Renda Fixa (`pct_cdi`, `ipca_plus`, `cdi_plus`, `prefixado`).
 - Buscar PU do mercado secundário para títulos do `Tesouro` (`TESOURO-IPCA45`, etc.) com cache resiliente.
 - Materializar `users/{uid}/consolidated/summary` (KPIs + série mensal real desde a 1ª transação) sempre que houver movimentação/importação/exclusão ou chamada a `POST /api/v1/portfolio/reconcile`.
@@ -62,6 +62,6 @@ Veja `proposal.md`. Esta é a **Onda A** da evolução pós-importação real da
 ## Migration Plan
 
 1. **API `.NET 10` (`comprei-no-topo-api`, branch `feat/consolidated-valuation-and-history`)**:
-   - Atualizar `Domain`, `Application`, `Infrastructure` e `Api` + testes xUnit cobrindo Renda Fixa (`100%`/`120% CDI`), Previdência (`PREV-IFM-B3` 76 aportes + saldo manual), Tesouro PU e série mensal desde 2020.
+   - Atualizar `Domain`, `Application`, `Infrastructure` e `Api` + testes xUnit cobrindo Renda Fixa (`100%`/`120% CDI`), Previdência (`PREV-IFM-B3` 80 aportes + saldo manual), Tesouro PU e série mensal desde 2020.
 2. **APP Flutter (`comprei-no-topo-app`, branch `feat/consolidated-history-and-valuation-ui`)**:
    - Mapear `consolidatedHistory` + `yieldCurve` + `reconcilePortfolio` + `updateAssetValuation`, atualizar o gráfico de Evolução Patrimonial (`6M`, `1A`, `2A`, `5A`, `Tudo`) e adicionar testes unitários.

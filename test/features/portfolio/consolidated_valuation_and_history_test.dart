@@ -188,7 +188,7 @@ void main() {
       await ds.updateAssetValuation(
         ownerId: 'fixture',
         ticker: 'prev-ifm-b3',
-        manualBalanceBrl: 82058.66,
+        manualBalanceBrl: 60000.00,
       );
 
       verify(
@@ -208,7 +208,7 @@ void main() {
               'fixture',
             ),
           ),
-          data: {'manualBalanceBrl': 82058.66},
+          data: {'manualBalanceBrl': 60000.00},
         ),
       ).called(1);
     });
