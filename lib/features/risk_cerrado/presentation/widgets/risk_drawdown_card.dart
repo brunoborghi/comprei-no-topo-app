@@ -16,11 +16,15 @@ import 'package:material_ui/material_ui.dart';
 /// A maior queda: a frase e, quando o patrimônio mensal acompanha a queda, a
 /// linha dele com o topo, o nível tracejado e o vão.
 class RiskDrawdownCard extends StatelessWidget {
-  const RiskDrawdownCard(this.view, {super.key});
+  const RiskDrawdownCard(this.view, {super.key, this.plotHeight});
 
   static const _peakLabel = 'Maior patrimônio do período';
 
   final RiskDrawdownView view;
+
+  /// Com ela, sobram a frase e o desenho, nessa altura: sem leitura, botões nem
+  /// a nota de baixo.
+  final double? plotHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -48,28 +52,32 @@ class RiskDrawdownCard extends StatelessWidget {
             // percentual, que o saldo mensal mediria diferente.
             CntReadings(
               shown: false,
-              child: CntSummitChart(
-                data: points,
-                isMasked: context.select<PrivacyCubit, bool>(
-                  (cubit) => cubit.state,
-                ),
-                readout: CntReadout.none,
-                gap: CntSummitGap.never,
-                pins: [
-                  CntSummitPin(
-                    peak,
-                    nearTop: true,
-                    spoken: _peakLabel,
-                    label: (context) =>
-                        Text(_peakLabel, style: context.cntText.caption),
+              child: SizedBox(
+                height: plotHeight,
+                child: CntSummitChart(
+                  data: points,
+                  isMasked: context.select<PrivacyCubit, bool>(
+                    (cubit) => cubit.state,
                   ),
-                ],
+                  readout: CntReadout.none,
+                  gap: CntSummitGap.never,
+                  pins: [
+                    CntSummitPin(
+                      peak,
+                      nearTop: true,
+                      spoken: _peakLabel,
+                      label: (context) =>
+                          Text(_peakLabel, style: context.cntText.caption),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Text(
-              'Linha pelo saldo de fim de mês, com aportes e retiradas',
-              style: CntMetric.captionStyle(context),
-            ),
+            if (plotHeight == null)
+              Text(
+                'Linha pelo saldo de fim de mês, com aportes e retiradas',
+                style: CntMetric.captionStyle(context),
+              ),
           ],
         ],
       ),

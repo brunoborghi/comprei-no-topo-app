@@ -48,6 +48,10 @@ abstract interface class DevicePreferences {
   /// leva ticker nem valor.
   Set<String> journeySeen(String ownerId);
 
+  /// Alguém já entrou neste aparelho: a entrada abre no acesso, e não no
+  /// começo da história. Não diz quem foi.
+  bool get returning;
+
   /// A organização das telas de [ownerId], em JSON. Nula, vale o padrão.
   String? layout(String ownerId);
 
@@ -67,5 +71,6 @@ abstract interface class DevicePreferences {
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
   Future<void> markJourneySeen(String ownerId, String id);
+  Future<void> markReturning();
   Future<void> setLayout(String ownerId, String? json);
 }

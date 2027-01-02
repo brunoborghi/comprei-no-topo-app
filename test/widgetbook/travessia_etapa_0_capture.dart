@@ -6,7 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_share_card.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tabs.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_prototype_fixture.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';

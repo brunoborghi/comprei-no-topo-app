@@ -48,7 +48,7 @@ Map<String, Object> designTokens() {
   };
   final font = File(displayFontAsset).readAsBytesSync();
   return {
-    'version': '5.0.0',
+    'version': '5.1.0',
     'identity': {
       'name': 'Cume',
       'displayFamily': 'Bricolage Grotesque',
@@ -83,6 +83,14 @@ Map<String, Object> designTokens() {
         themes,
         (c) => _colors(CntChartTheme.fromColors(c).indicators),
       ),
+    },
+    // O fundo da entrada, igual nos dois temas.
+    'aurora': {
+      'sky': [
+        for (final (:at, :top, :horizon) in CntAurora.sky)
+          {'at': _number(at), 'top': _color(top), 'horizon': _color(horizon)},
+      ],
+      ..._colors(auroraColors),
     },
     'typography': _typography(),
     'space': _numbers(spaceTokens),

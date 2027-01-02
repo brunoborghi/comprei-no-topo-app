@@ -41,9 +41,13 @@ enum _Filter {
 /// A aba Linha: o patrimônio mês a mês com os marcos como alfinetes, e a
 /// história inteira abaixo. É um sliver, para `CntPageScaffold.slivers`.
 class JourneyLineTab extends StatefulWidget {
-  const JourneyLineTab(this.view, {super.key});
+  const JourneyLineTab(this.view, {super.key, this.plotHeight});
 
   final JourneyLineView view;
+
+  /// Com ela, sobram a leitura do alto e o desenho, nessa altura: sem filtro,
+  /// marcos do mês nem a história. Para a miniatura da entrada.
+  final double? plotHeight;
 
   @override
   State<JourneyLineTab> createState() => _JourneyLineTabState();
@@ -114,7 +118,12 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
         ? _picked
         : months.keys.lastOrNull;
     final wide = MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
-    final inset = wide ? CntSpace.x8 : CntSpace.x5;
+    final plotHeight = widget.plotHeight, brief = plotHeight != null;
+    final inset = brief
+        ? CntSpace.x4
+        : wide
+        ? CntSpace.x8
+        : CntSpace.x5;
     final today = points.lastIndexWhere((p) => p.wealth != null);
     final head = _Head(
       reading: _reading,
@@ -133,7 +142,9 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.only(bottom: context.cntDensity.sectionGap),
+            padding: EdgeInsets.only(
+              bottom: brief ? 0 : context.cntDensity.sectionGap,
+            ),
             child: JourneyBlocks(JourneyTab.line, {
               JourneyBlock.chart: CntStage(
                 padding: EdgeInsets.zero,
@@ -145,9 +156,11 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
                         inset,
                         inset,
                         inset,
-                        CntSpace.x4,
+                        brief ? CntSpace.x2 : CntSpace.x4,
                       ),
-                      child: wide
+                      child: brief
+                          ? head
+                          : wide
                           ? Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: CntSpace.x6,
@@ -169,6 +182,7 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
                             ),
                     ),
                     CntJourneyChart(
+                      height: plotHeight,
                       data: points,
                       pins: [
                         for (final MapEntry(:key, :value) in months.entries)
@@ -201,20 +215,25 @@ class _JourneyLineTabState extends State<JourneyLineTab> {
                           text,
                       ].join(', '),
                     ),
-                    const CntDivider(),
-                    _MonthMarks(
-                      month: selected == null ? null : points[selected].date,
-                      marks: months[selected] ?? const [],
-                      inset: inset,
-                      voice: voice,
-                    ),
+                    if (!brief) ...[
+                      const CntDivider(),
+                      _MonthMarks(
+                        month: selected == null ? null : points[selected].date,
+                        marks: months[selected] ?? const [],
+                        inset: inset,
+                        voice: voice,
+                      ),
+                    ],
                   ],
                 ),
               ),
             }),
           ),
         ),
-        JourneyInertSliver(sliver: CntJourneyTimeline(_timeline(shown, voice))),
+        if (!brief)
+          JourneyInertSliver(
+            sliver: CntJourneyTimeline(_timeline(shown, voice)),
+          ),
       ],
     );
   }

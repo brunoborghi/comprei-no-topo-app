@@ -1,7 +1,7 @@
-/// FIXTURE DE PROTÓTIPO da etapa 0 de `travessia-3-trilha-da-renda`.
+/// Dados de exemplo da etapa 0 de `travessia-3-trilha-da-renda`.
 ///
-/// Números fictícios da aba Renda de `prototipo/Main.dc.html`. Só o catálogo e
-/// os testes usam este arquivo: nenhuma tela do app pode importá-lo.
+/// Números fictícios da aba Renda de `prototipo/Main.dc.html`. Só o
+/// catálogo, os testes e as miniaturas da entrada usam este arquivo.
 library;
 
 import 'dart:math' as math;
@@ -35,10 +35,10 @@ final journeyIncome = JourneyIncomeView(
       ),
   ],
   snowball: const [
-    JourneySnowball(ticker: 'MXRF11', magicPct: 100, incomePct: 31),
-    JourneySnowball(ticker: 'KNCR11', magicPct: 64, incomePct: 18),
-    JourneySnowball(ticker: 'ITSA4', magicPct: 22, incomePct: 14),
-    JourneySnowball(ticker: 'TAEE11', magicPct: 9, incomePct: 11),
+    JourneySnowball(ticker: 'CUME11', magicPct: 100, incomePct: 31),
+    JourneySnowball(ticker: 'MRCO11', magicPct: 64, incomePct: 18),
+    JourneySnowball(ticker: 'PICO4', magicPct: 22, incomePct: 14),
+    JourneySnowball(ticker: 'ABRG11', magicPct: 9, incomePct: 11),
   ],
 );
 

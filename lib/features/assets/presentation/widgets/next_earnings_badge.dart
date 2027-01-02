@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -80,7 +81,7 @@ class _NextEarningsBadgeState extends State<NextEarningsBadge> {
         bloc: _cubit,
         builder: (context, state) => switch (state) {
           (event: final event?, loading: _) => CntBadge(
-            nextEarningsLabel(event, today: DateTime.now()),
+            nextEarningsLabel(event, today: clock.now()),
             variant: CntBadgeVariant.outline,
           ),
           (event: null, loading: true) => const CntSkeleton(

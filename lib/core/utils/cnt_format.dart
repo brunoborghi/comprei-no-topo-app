@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
 
 /// Moeda de um valor, com o símbolo e o nome lido pelo leitor de tela.
@@ -255,7 +256,7 @@ final class CntFormat {
   /// de ontem" ou "Fechamento de 26/12".
   static String quoteAge(DateTime at, {DateTime? now}) {
     final time = at.toLocal();
-    final today = (now ?? DateTime.now()).toLocal();
+    final today = (now ?? clock.now()).toLocal();
     final minutes = today.difference(time).inMinutes;
     // Relógio do aparelho atrasado não vira um tempo negativo.
     if (minutes < 1) return 'Agora';

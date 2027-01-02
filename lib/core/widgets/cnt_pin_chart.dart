@@ -23,8 +23,6 @@ class CntPinChart extends StatefulWidget {
     this.pinLabel = 'Você comprou aqui',
     this.interactive = true,
     this.endInset = defaultEndInset,
-    this.moments = false,
-    this.scrub,
   });
 
   static const defaultEndInset = 28.0;
@@ -41,14 +39,6 @@ class CntPinChart extends StatefulWidget {
 
   /// Room kept after the last point, so its mark is not cut by the edge.
   final double endInset;
-
-  /// Rule the time by the five moments of the story, light the one under the
-  /// cursor and say its line. The caller names them under the chart.
-  final bool moments;
-
-  /// Where the cursor is, from 0 to 1 of the series. Give one to follow the
-  /// cursor from outside, or to move it.
-  final ValueNotifier<double?>? scrub;
 
   static const description =
       'Ilustração: o preço sobe, a compra é marcada no topo, o preço cai e '
@@ -68,9 +58,9 @@ class _CntPinChartState extends State<CntPinChart>
     vsync: this,
     duration: widget.revealDuration ?? CntMotion.regular.story,
   );
-  final ValueNotifier<double?> _ownScrub = ValueNotifier<double?>(null);
 
-  ValueNotifier<double?> get _scrub => widget.scrub ?? _ownScrub;
+  /// Where the cursor is, from 0 to 1 of the series.
+  final _scrub = ValueNotifier<double?>(null);
 
   void _point(Offset local) {
     final width = (context.size?.width ?? 0) - widget.endInset;
@@ -91,7 +81,7 @@ class _CntPinChartState extends State<CntPinChart>
   @override
   void dispose() {
     _own.dispose();
-    _ownScrub.dispose();
+    _scrub.dispose();
     super.dispose();
   }
 
@@ -109,7 +99,6 @@ class _CntPinChartState extends State<CntPinChart>
           scrub: _scrub,
           endInset: widget.endInset,
           pinLabel: widget.pinLabel,
-          moments: widget.moments,
           labelStyle: label,
           levelStyle: styles.overline.copyWith(color: c.chromeMuted, height: 1),
           textScaler: MediaQuery.textScalerOf(context),
@@ -148,7 +137,6 @@ class _PinChartPainter extends CustomPainter {
     required this.scrub,
     required this.endInset,
     required this.pinLabel,
-    required this.moments,
     required this.labelStyle,
     required this.levelStyle,
     required this.textScaler,
@@ -163,7 +151,6 @@ class _PinChartPainter extends CustomPainter {
   final ValueListenable<double?> scrub;
   final double endInset;
   final String pinLabel;
-  final bool moments;
   final TextStyle labelStyle, levelStyle;
   final TextScaler textScaler;
   final Color line, pin, guide, tagFill, tagBorder;
@@ -226,26 +213,12 @@ class _PinChartPainter extends CustomPainter {
     final pointer = v < 1 ? null : scrub.value;
     final ruled = Offset(0, CntPinStory.padTop - 8);
 
-    // Time, without dates: a few quiet vertical rules. With the moments they
-    // stand where one ends and the next begins.
+    // Time, without dates: a few quiet vertical rules.
     final rule = Paint()
       ..color = fadedInk(guide, CntPinMarks.rule * _span(v, 0, .2))
       ..strokeWidth = CntStroke.hairline;
-    if (moments && pointer != null) {
-      final now = CntPinStory.momentAt(pointer);
-      final last = now == CntPinStory.moments.length - 1;
-      canvas.drawRect(
-        Rect.fromLTRB(
-          CntPinStory.moments[now].from * story,
-          ruled.dy,
-          last ? size.width : CntPinStory.momentEnd(now) * story,
-          size.height,
-        ),
-        Paint()..color = fadedInk(guide, CntPinMarks.rule),
-      );
-    }
-    for (var i = 1; i <= (moments ? CntPinStory.moments.length - 1 : 5); i++) {
-      final x = story * (moments ? CntPinStory.moments[i].from : i / 6);
+    for (var i = 1; i <= 5; i++) {
+      final x = story * i / 6;
       canvas.drawLine(Offset(x, ruled.dy), Offset(x, size.height), rule);
     }
 
@@ -388,10 +361,7 @@ class _PinChartPainter extends CustomPainter {
     );
     canvas.drawCircle(mark, 6.5, Paint()..color = fadedInk(line, .28));
     canvas.drawCircle(mark, 3.5, Paint()..color = guide);
-    final said = moments
-        ? CntPinStory.moments[CntPinStory.momentAt(x)].line
-        : CntPinStory.moment(x);
-    if (said != null) _tag(canvas, size, said, mark, centered: true);
+    _tag(canvas, size, CntPinStory.moment(x), mark, centered: true);
   }
 
   @override
@@ -400,7 +370,6 @@ class _PinChartPainter extends CustomPainter {
       scrub != old.scrub ||
       endInset != old.endInset ||
       pinLabel != old.pinLabel ||
-      moments != old.moments ||
       labelStyle != old.labelStyle ||
       levelStyle != old.levelStyle ||
       textScaler != old.textScaler ||

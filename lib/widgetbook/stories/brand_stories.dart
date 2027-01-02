@@ -106,15 +106,9 @@ final brandStories = <CatalogStory>[
     'A linha e o alfinete: a compra no topo, o vale e o que veio depois.\n'
         'Fica sobre grafite nos dois temas. Sem eixo, sem código, sem número.',
     (context) => [
-      for (final (label, height, pin, moments) in [
-        ('Entrada no celular e boas-vindas', 280.0, 'Você comprou aqui', false),
-        (
-          'Entrada larga, com os cinco momentos',
-          280.0,
-          'Você comprou aqui',
-          true,
-        ),
-        ('Baixo, com outro texto', 160.0, 'Sua compra', false),
+      for (final (label, height, pin) in [
+        ('Boas-vindas', 280.0, 'Você comprou aqui'),
+        ('Baixo, com outro texto', 160.0, 'Sua compra'),
       ])
         (
           label,
@@ -123,7 +117,7 @@ final brandStories = <CatalogStory>[
             child: SizedBox(
               height: height,
               width: double.infinity,
-              child: CntPinChart(pinLabel: pin, moments: moments),
+              child: CntPinChart(pinLabel: pin),
             ),
           ),
         ),

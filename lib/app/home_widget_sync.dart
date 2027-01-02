@@ -5,6 +5,8 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_state_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Avisa o widget da tela inicial do Android (`HomeWidgetChannel.kt`). Quem lê a
 /// carteira e desenha é o Kotlin: daqui só saem a aparência, os valores ocultos,
-/// o pedido de atualização e a saída da conta. Nas outras plataformas não faz nada.
+/// o modo rua, o pedido de atualização e a saída da conta. Nas outras plataformas não faz nada.
 class AppHomeWidgetSync extends StatefulWidget {
   const AppHomeWidgetSync({
     super.key,
@@ -42,7 +44,14 @@ class _AppHomeWidgetSyncState extends State<AppHomeWidgetSync> {
     AppHomeWidgetSync.channel.setMethodCallHandler((call) async {
       if (call.method == 'openOverview' && mounted) widget.onOpenOverview();
     });
-    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        // O widget pode ter sido bloqueado pela rota, e bloqueado ele não lê. O
+        // modo vai de novo, e a leitura seguinte confirma.
+        _sendLook();
+        _refresh();
+      },
+    );
     _sendLook();
     _refresh();
   }
@@ -67,10 +76,20 @@ class _AppHomeWidgetSyncState extends State<AppHomeWidgetSync> {
     );
   }
 
+  /// Nulo enquanto a conta não respondeu: o widget mantém o que tem. Uma cópia
+  /// deste aparelho basta para bloquear, nunca para desbloquear.
+  static bool? _locked(StreetStateView street) =>
+      switch (street.account?.settings.enabled) {
+        true => true,
+        false when !street.loadFailed => false,
+        _ => null,
+      };
+
   void _sendLook() => _send('look', {
     'light': context.read<ThemeCubit>().state == ThemeMode.light,
     'highContrast': context.read<A11yCubit>().state.highContrast,
     'masked': context.read<PrivacyCubit>().state,
+    'locked': ?_locked(context.read<StreetCubit>().state),
   });
 
   void _refresh() {
@@ -87,6 +106,11 @@ class _AppHomeWidgetSyncState extends State<AppHomeWidgetSync> {
         BlocListener<A11yCubit, A11yState>(
           listenWhen: (previous, current) =>
               previous.highContrast != current.highContrast,
+          listener: (_, _) => _sendLook(),
+        ),
+        BlocListener<StreetCubit, StreetStateView>(
+          listenWhen: (previous, current) =>
+              _locked(previous) != _locked(current),
           listener: (_, _) => _sendLook(),
         ),
         BlocListener<AuthBloc, AuthState>(

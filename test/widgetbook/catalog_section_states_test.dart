@@ -43,7 +43,7 @@ void main() {
     expect(find.text('Meus ativos'), findsWidgets);
     expect(find.text('Patrimônio'), findsNothing);
     expect(find.text('Nota fundamentalista'), findsNothing);
-    expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
+    expect(find.text('TOPO3 · 31,3%'), findsOneWidget);
     expect(find.text('Rentabilidade 22,40%'), findsOneWidget);
     expect(find.byType(CntAssetLogo), findsWidgets);
   });
@@ -117,8 +117,8 @@ void main() {
       state: CatalogSectionState.populated,
     );
 
-    expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
-    expect(find.text('WEGE3 · •••%'), findsNothing);
+    expect(find.text('TOPO3 · 31,3%'), findsOneWidget);
+    expect(find.text('TOPO3 · •••%'), findsNothing);
   });
 
   testWidgets(
@@ -130,7 +130,7 @@ void main() {
         state: CatalogSectionState.privacy,
       );
 
-      expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
+      expect(find.text('TOPO3 · 31,3%'), findsOneWidget);
       expect(find.textContaining('Rentabilidade'), findsWidgets);
       expect(find.text('R\$ •••••'), findsWidgets);
       expect(find.textContaining('DY 2,4%'), findsOneWidget);

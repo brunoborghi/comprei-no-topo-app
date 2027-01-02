@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +24,7 @@ class PrimeiraDobra extends StatelessWidget {
         CntSectionCard(
           title: 'Evolução do patrimônio',
           child: CntSummitChart(
-            data: catalogMonthlyWealth,
+            data: showcaseMonthlyWealth,
             isMasked: context.watch<PrivacyCubit>().state,
           ),
         ),

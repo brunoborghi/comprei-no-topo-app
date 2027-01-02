@@ -4,7 +4,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/models/journey
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_share_card.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_prototype_fixture.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,7 +140,7 @@ void main() {
     expect(written(tester), isNot(contains(money)));
     expect(spoken(tester), isNot(contains(money)));
     // Percentual, contagem, data e ticker continuam.
-    for (final kept in ['+38%', '12 de 12', '31 mai', 'MXRF11', '1,4%']) {
+    for (final kept in ['+38%', '12 de 12', '31 mai', 'CUME11', '1,4%']) {
       expect(written(tester), contains(kept));
     }
     semantics.dispose();
