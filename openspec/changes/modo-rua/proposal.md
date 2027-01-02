@@ -47,6 +47,20 @@ O estudo de 01/01/2027 comparou o Modo Rua do Nubank, o Modo Protegido do Itaú,
 - **Passkey presa ao domínio.** A passkey vale para o domínio em que foi criada. A mudança `login-oauth-dominio-proprio` da API pode trocar o domínio; nesse caso a passkey é recriada.
 - **iOS sem barreira.** A chave é da conta, mas o iPhone fica fora desta mudança: com o modo ligado, ele continua abrindo como hoje.
 
+## Medição
+
+Acrescentada em 02/01/2027, depois da regra 8 de `AGENTS.md`. O catálogo `openspec/contracts/analytics-events.json` ainda não está na `main`; os eventos entram nele na tarefa 3.9, e até lá nada é enviado.
+
+| Evento | Quando | Parâmetros |
+| :-- | :-- | :-- |
+| `street_mode_changed` | O modo é ligado ou desligado na aba Segurança | `enabled` (sim ou não) |
+| `street_lock_shown` | A tela de bloqueio aparece | `reason` (um dos motivos de D1) e `platform` |
+| `street_unlock_result` | Termina uma tentativa de desbloqueio | `result` (`ok`, `canceled`, `locked` ou `failed`) e `platform` |
+| `street_network_requested` | Pedido de cadastrar rede ou incluir ponto | `kind` (`network` ou `point`) |
+| `street_network_confirmed` | O pedido é confirmado depois da espera | `kind` |
+
+Nunca sai do aparelho: nome de rede, identificador de ponto de acesso, hash, apelido, número de redes ou de pontos, e-mail e qualquer valor da carteira.
+
 ## Fora de escopo
 
 - iOS. Decisão do responsável em 01/01/2027 (P-08). Ler o Wi-Fi no iOS exige a capacidade Access WiFi Information, de conta paga da Apple.
