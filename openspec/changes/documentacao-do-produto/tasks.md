@@ -1,6 +1,6 @@
 # Tarefas
 
-Sete ondas. A parte da API está na mudança `documentacao-do-produto` de `comprei-no-topo-api`. As decisões citadas (D, T) estão em [proposal.md](proposal.md). As seções citadas são de [design.md](design.md).
+Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `comprei-no-topo-api`. As decisões citadas (D, T) estão em [proposal.md](proposal.md). As seções citadas são de [design.md](design.md).
 
 **Antes de começar qualquer onda:** `git fetch` e conferir a distância até `origin/main`.
 
@@ -62,31 +62,64 @@ Sete ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 
 - [ ] 5.1 Listar as áreas do menu a partir do roteador e da barra lateral. Uma página por área em `ajuda/telas/`, no formato da seção 5.
 - [ ] 5.2 `como-calculamos/`: os oito temas da seção 5. Cada fórmula é conferida contra a especificação da API e contra um teste de domínio que a exercita; o exemplo usa números sintéticos.
-- [ ] 5.3 Capturas de `test/golden/` para `docs/ajuda/img/` (T4). Onde não houver imagem de referência da tela, a página fica sem captura e a falta é listada no PR.
+- [ ] 5.3 Capturas pelo endereço das imagens geradas (D7, seção 12.5). Depende da tarefa 6.4. Onde não houver história de tela no catálogo, a página fica sem captura e a falta é listada no PR.
 - [ ] 5.4 `primeiros-passos.md` e `privacidade.md`. O texto de privacidade é conferido contra `.agents/rules/10-product-analytics.md` e contra a regra da máscara em `AGENTS.md`.
 
-## Onda 6. Fecho (sozinha)
+## Onda 6. Design System: base (sozinha)
 
-- **Depende de:** ondas 2 a 5 e a onda 2 da API.
+- **Arquivos:** `tool/docs/ds_tokens.cjs`, `tool/docs/ds_check.cjs`, `tool/docs/ds-baseline.json` e os testes; `tool/docs/capture.dart`; `tool/design/catalog_check.cjs`; `docs/design-system/index.md`, `_modelo-componente.md`, `fundamentos/_gerado/**` e as três páginas-piloto; `docs/historico/design-system/**`; `docs/site/**`; `.github/workflows/docs-site.yml`; `.github/workflows/ci-pr.yml`; `AGENTS.md` e `.agents/rules/03` e `06` (só links).
+- **Depende de:** onda 1.
+- **Saída:** geradores, verificador, captura e catálogo publicado funcionando; modelo de página validado em três componentes.
 
-- [ ] 6.1 Navegação do site e `docs/index.md` com todas as páginas entregues.
-- [ ] 6.2 Conferência cruzada: termos do glossário usados do mesmo jeito em `produto/` e `ajuda/`; nenhum fato repetido em duas páginas com texto diferente.
-- [ ] 6.3 `AGENTS.md`: a seção 5 aponta para `docs/index.md` e para os guias. Nenhuma regra removida.
-- [ ] 6.4 Modelo de PR: a linha "documentação atualizada ou não se aplica".
-- [ ] 6.5 Conferir com o titular o endereço final do site (o do GitHub Pages ou um domínio próprio). É o padrão de `HELP_URL` na onda 7.
+- [ ] 6.1 Ler como Carbon, Material 3, Polaris e GOV.UK Design System organizam fundamentos, componentes, padrões e conteúdo, e a anatomia da página de componente de cada um. Acrescentar a `docs/decisoes/0000-como-documentamos.md` o que foi adotado e o que ficou de fora.
+- [ ] 6.2 Criar a estrutura da seção 12.2. Mover `tokens.md`, `componentes.md`, `graficos.md`, `padroes.md`, `acessibilidade.md` e `pendencias.md` para `docs/historico/design-system/` com `git mv`. Corrigir quem os cita: `AGENTS.md`, `.agents/rules/`, comentários de `tool/design/`, `docs/`. `marca/` fica.
+- [ ] 6.3 `tool/docs/ds_tokens.cjs` e o teste (seção 12.4). Gerar `fundamentos/_gerado/`. Acrescentar o modo de comparação ao passo dos verificadores Node.
+- [ ] 6.4 `tool/docs/capture.dart` (seção 12.5). Conferir três imagens geradas abrindo o arquivo: texto legível, fontes do produto, os dois temas.
+- [ ] 6.5 Build do catálogo em `docs-site.yml`, publicado em `/catalogo`, e a cópia das imagens para `/img` (seção 12.6). Conferir no navegador que o catálogo abre sem conta e que a aba de rede não mostra chamada à API, ao Firebase nem ao Google Analytics. Anotar o formato do endereço de uma história.
+- [ ] 6.6 `tool/design/catalog_check.cjs` exporta a lista de componentes, sem mudar o que verifica. `tool/docs/ds_check.cjs`, o inventário e o teste, com um caso de falha por regra (seção 12.7).
+- [ ] 6.7 `_modelo-componente.md` (seção 12.3) e três páginas-piloto completas: `CntButton`, `CntAmount` e um gráfico. Conferir cada afirmação contra o arquivo do componente e a história. Ver as três no site em 390 e 1440 e ajustar o modelo antes da onda 7.
+- [ ] 6.8 Medir o passo dos verificadores Node antes e depois. Se `ds_tokens` e `ds_check` somarem mais de 10 s, dizer no PR.
 
-## Onda 7. Item "Ajuda" no app (sozinha)
+## Onda 7. Design System: conteúdo (seis sessões em paralelo)
+
+- **Arquivos:** uma pasta de `docs/design-system/` por sessão, conforme a seção 12.8.
+- **Depende de:** onda 6.
+- **Saída:** todo componente e todo gráfico com página; fundamentos, padrões, conteúdo e acessibilidade escritos.
+
+**Regra de todas as sessões:** o código vale mais que o texto antigo. Cada página é escrita com o arquivo do componente e a história abertos. Onde `docs/historico/design-system/` disser uma coisa e o código outra, a página descreve o código e a divergência entra numa lista no PR. Nenhuma sessão muda código, tema ou história.
+
+- [ ] 7.1 **7A.** `index.md` e as oito páginas de `fundamentos/`: cada uma inclui as tabelas geradas e explica os papéis. `marca.md` reúne o símbolo, os quatro pesos, a cor, as assinaturas e onde não usar, a partir de `marca/README.md` conferido contra `CntBrandMark` e `CntPinChart`.
+- [ ] 7.2 **7B.** Componentes de Ações, Entrada e Navegação.
+- [ ] 7.3 **7C.** Componentes de Dados.
+- [ ] 7.4 **7D.** Componentes de Superfície, Retorno, Camadas e Marca.
+- [ ] 7.5 **7E.** `graficos/gramatica.md` e uma página por gráfico, com os conjuntos de dados de teste. O gráfico do TradingView tem página própria, que explica a ponte e o que o tema controla nele.
+- [ ] 7.6 **7F.** `padroes/` (página e primeira dobra, estados, formulários, números e texto, tabela que vira lista, filtros), `conteudo/` (vocabulário de `CntTerm`, tom seco e descontraído, frases de abertura e caminhos, valores ocultos), `acessibilidade.md` e `contribuir.md`.
+- [ ] 7.7 **7F.** `pendencias.md` (T14): conferir contra o código cada item aberto de `docs/historico/design-system/pendencias.md`. O que foi resolvido sai; o que continua entra na página nova, com uma linha cada.
+- [ ] 7.8 Cada sessão roda `node tool/docs/ds_check.cjs` e `node tool/docs/links_check.cjs` e lista no PR as divergências entre o texto antigo e o código.
+
+## Onda 8. Fecho (sozinha)
+
+- **Depende de:** ondas 2 a 5, onda 7 e a onda 2 da API.
+
+- [ ] 8.1 Navegação do site e `docs/index.md` com todas as páginas entregues.
+- [ ] 8.2 Conferência cruzada: termos do glossário usados do mesmo jeito em `produto/` e `ajuda/`; nenhum fato repetido em duas páginas com texto diferente.
+- [ ] 8.0 Zerar `tool/docs/ds-baseline.json` e conferir que `ds_check.cjs` passa sem ele. Juntar as listas de divergência da onda 7 e levar ao titular as que pedem decisão: corrigir o código, ou aceitar o que o código faz.
+- [ ] 8.3 `AGENTS.md`: a seção 5 aponta para `docs/index.md` e para os guias. Nenhuma regra removida.
+- [ ] 8.4 Modelo de PR: a linha "documentação atualizada ou não se aplica".
+- [ ] 8.5 Conferir com o titular o endereço final do site (o do GitHub Pages ou um domínio próprio). É o padrão de `HELP_URL` na onda 9.
+
+## Onda 9. Item "Ajuda" no app (sozinha)
 
 - **Arquivos:** `lib/core/config/env_config.dart`; o menu de Minha conta e o menu Mais; o arquivo de textos; `openspec/contracts/analytics-events.json` e o Dart gerado; `tool/analytics/coverage.json` se pedir; Widgetbook; `test/` e `test/golden/`; `.github/workflows/deploy-web-render.yml` e `build-android-apk.yml` (só se o endereço não for o padrão).
-- **Depende de:** onda 6; onda 1 de `medicao-de-produto` na `main`.
+- **Depende de:** onda 8; onda 1 de `medicao-de-produto` na `main`.
 - **Requisitos:** "Ajuda acessível pelo menu" (delta em `shell-and-design-system`).
 - **Saída:** quem usa o app chega à ajuda em dois toques.
 
-- [ ] 7.1 `EnvConfig.helpUrl` (seção 10) e o teste dele.
-- [ ] 7.2 Evento `help_open` no catálogo, com `source` e os dois valores. `node tool/analytics/generate.cjs --update` e `node tool/analytics/check.cjs` verdes.
-- [ ] 7.3 Os dois itens "Ajuda", conforme a seção 10. Testes de widget.
-- [ ] 7.4 História no Widgetbook e imagens de referência dos dois menus, nos dois temas. Capturas em 390 e 1440 no PR.
-- [ ] 7.5 Conferir em Web e Android que o site abre fora do app e que o evento chega com o `source` certo.
-- [ ] 7.6 Aplicar os deltas em `openspec/specs/repo-governance-and-cicd/spec.md` e `openspec/specs/shell-and-design-system/spec.md` e arquivar.
+- [ ] 9.1 `EnvConfig.helpUrl` (seção 10) e o teste dele.
+- [ ] 9.2 Evento `help_open` no catálogo, com `source` e os dois valores. `node tool/analytics/generate.cjs --update` e `node tool/analytics/check.cjs` verdes.
+- [ ] 9.3 Os dois itens "Ajuda", conforme a seção 10. Testes de widget.
+- [ ] 9.4 História no Widgetbook e imagens de referência dos dois menus, nos dois temas. Capturas em 390 e 1440 no PR.
+- [ ] 9.5 Conferir em Web e Android que o site abre fora do app e que o evento chega com o `source` certo.
+- [ ] 9.6 Aplicar os deltas em `openspec/specs/repo-governance-and-cicd/spec.md` e `openspec/specs/shell-and-design-system/spec.md` e arquivar.
 
-**A onda 7 termina com** `flutter analyze`, `flutter test --exclude-tags integration`, `flutter test --tags golden test/golden`, `node tool/design/literals_check.cjs`, `node tool/design/material_check.cjs`, `node tool/design/catalog_check.cjs`, `node tool/architecture/check.cjs` e os verificadores de medição, tudo verde.
+**A onda 9 termina com** `flutter analyze`, `flutter test --exclude-tags integration`, `flutter test --tags golden test/golden`, `node tool/design/literals_check.cjs`, `node tool/design/material_check.cjs`, `node tool/design/catalog_check.cjs`, `node tool/architecture/check.cjs` e os verificadores de medição, tudo verde.
