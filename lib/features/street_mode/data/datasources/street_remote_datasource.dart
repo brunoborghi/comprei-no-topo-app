@@ -117,7 +117,10 @@ class StreetRemoteDataSource {
     // Toda leitura vem antes da primeira gravação.
     final points = networkId == null
         ? null
-        : {...await _points(tx, ownerId, networkId), request.mark!.pointHash};
+        : {
+            ...(await _network(tx, ownerId, networkId)).network.points,
+            request.mark!.pointHash,
+          };
     if (points != null && points.length > TrustedNetwork.maxPoints) {
       throw _changed;
     }
@@ -150,18 +153,45 @@ class StreetRemoteDataSource {
   Future<void> removeNetwork(String ownerId, String networkId) =>
       _write((tx) async => tx.delete(_networks(ownerId).doc(networkId)));
 
+  Future<void> renamePoint(
+    String ownerId,
+    String networkId,
+    String pointHash,
+    String label,
+  ) => _write((tx) async {
+    final (:network, named: _) = await _network(tx, ownerId, networkId);
+    if (!network.points.contains(pointHash)) {
+      throw const StreetConflict('Este ponto foi removido em outro aparelho.');
+    }
+    tx.update(
+      _networks(ownerId).doc(networkId),
+      TrustedNetworkModel.changed(
+        labels: network.withPointLabel(pointHash, label).pointLabels,
+      ),
+    );
+  });
+
   Future<void> removePoint(
     String ownerId,
     String networkId,
     String pointHash,
   ) => _write((tx) async {
-    final points = await _points(tx, ownerId, networkId)
-      ..remove(pointHash);
+    final (:network, :named) = await _network(tx, ownerId, networkId);
+    final left = network.copyWith(
+      points: [...network.points]..remove(pointHash),
+    );
     final doc = _networks(ownerId).doc(networkId);
-    if (points.isEmpty) {
+    if (left.points.isEmpty) {
       tx.delete(doc);
     } else {
-      tx.update(doc, TrustedNetworkModel.changed(points: points));
+      tx.update(
+        doc,
+        TrustedNetworkModel.changed(
+          points: left.points,
+          // As regras recusam um nome sem ponto.
+          labels: named ? left.pointLabels : null,
+        ),
+      );
     }
   });
 
@@ -171,7 +201,8 @@ class StreetRemoteDataSource {
         (await tx.get(_street(ownerId))).data(),
       );
 
-  Future<List<String>> _points(
+  /// A rede e se o documento traz o campo dos nomes.
+  Future<({TrustedNetwork network, bool named})> _network(
     Transaction tx,
     String ownerId,
     String networkId,
@@ -180,11 +211,10 @@ class StreetRemoteDataSource {
     if (data == null) {
       throw const StreetConflict('Esta rede foi removida em outro aparelho.');
     }
-    return TrustedNetworkModel.fromFirestore(
-      ownerId,
-      networkId,
-      data,
-    ).points.toList();
+    return (
+      network: TrustedNetworkModel.fromFirestore(ownerId, networkId, data),
+      named: data.containsKey(TrustedNetworkModel.pointLabels),
+    );
   }
 
   void _save(

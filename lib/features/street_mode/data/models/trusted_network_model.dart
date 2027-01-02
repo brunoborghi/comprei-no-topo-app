@@ -20,8 +20,23 @@ abstract final class TrustedNetworkModel {
       label: label,
       nameHash: nameHash,
       points: points.whereType<String>().toList(),
+      pointLabels: _pointLabels(data[pointLabels]),
     );
   }
+
+  /// O campo só existe quando algum ponto tem nome.
+  static const pointLabels = 'pointLabels';
+
+  /// Um nome fora do contrato vale como nenhum: o ponto continua seguro.
+  static Map<String, String> _pointLabels(Object? stored) => {
+    if (stored is Map)
+      for (final MapEntry(:key, :value) in stored.entries)
+        if (key is String &&
+            value is String &&
+            value.isNotEmpty &&
+            value.length <= TrustedNetwork.maxLabel)
+          key: value,
+  };
 
   static Map<String, Object> created(
     String ownerId,
@@ -36,9 +51,15 @@ abstract final class TrustedNetworkModel {
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
-  static Map<String, Object> changed({String? label, List<String>? points}) => {
+  static Map<String, Object> changed({
+    String? label,
+    List<String>? points,
+    Map<String, String>? labels,
+  }) => {
     'label': ?label,
     'points': ?points,
+    if (labels != null)
+      pointLabels: labels.isEmpty ? FieldValue.delete() : labels,
     'updatedAt': FieldValue.serverTimestamp(),
   };
 }

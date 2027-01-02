@@ -119,6 +119,12 @@ enum CntTerm {
     technical: 'Modo de privacidade',
     help: 'Cobre dinheiro e quantidades na tela. Percentuais, nomes e datas continuam à vista.',
   ),
+  redeSegura(
+    label: 'Rede segura',
+    shortLabel: 'Rede segura',
+    technical: 'Wi-Fi cadastrado no modo rua',
+    help: 'Com o modo rua ligado, o app abre sem biometria só nos Wi-Fi que você cadastrou. Cada um tem seus pontos de acesso, como o roteador e os repetidores. Um ponto novo só vale depois de incluído.',
+  ),
   reacaoBolsa(
     label: 'Beta',
     shortLabel: 'Beta',

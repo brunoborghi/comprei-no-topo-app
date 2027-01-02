@@ -33,9 +33,10 @@ class _Db extends Fake implements FirebaseFirestore {
 
   void put(String path, _Json data) => docs[path] = {
     for (final MapEntry(:key, :value) in data.entries)
-      key: value == FieldValue.serverTimestamp()
-          ? Timestamp.fromDate(now)
-          : value,
+      if (value != FieldValue.delete())
+        key: value == FieldValue.serverTimestamp()
+            ? Timestamp.fromDate(now)
+            : value,
   };
 
   @override
@@ -505,6 +506,103 @@ void main() {
       );
       expect(current.networks, isEmpty);
       expect(db.docs.containsKey(_casa), isFalse);
+    });
+
+    test('dar nome a um ponto, trocar e tirar', () async {
+      seed();
+      final point = homeMark.pointHash;
+      var current = await ok(
+        repository.renamePoint('A', account(), 'casa', point, ' Sala '),
+      );
+      expect(current.networks.single.pointLabels, {point: 'Sala'});
+      expect(db.docs[_casa]!['pointLabels'], {point: 'Sala'});
+      expect(db.docs[_casa]!['points'], [point]);
+      expect(await ok(repository.load('A')), current);
+      // A cópia deste aparelho acompanha os pontos, sem os nomes.
+      expect(repository.copy('A')!.networks.single.points, [point]);
+      expect(prefs.getKeys().map(prefs.get).join(), isNot(contains('Sala')));
+
+      current = await ok(
+        repository.renamePoint('A', current, 'casa', point, 'Quarto'),
+      );
+      expect(db.docs[_casa]!['pointLabels'], {point: 'Quarto'});
+      current = await ok(
+        repository.renamePoint('A', current, 'casa', point, '  '),
+      );
+      expect(current.networks.single.pointLabels, isEmpty);
+      expect(db.docs[_casa]!.containsKey('pointLabels'), isFalse);
+    });
+
+    test('o nome do ponto tem até 40 letras', () async {
+      seed();
+      final point = homeMark.pointHash;
+      final long = await repository.renamePoint(
+        'A',
+        account(),
+        'casa',
+        point,
+        'a' * 41,
+      );
+      expect(long.failureOrNull, isA<ValidationFailure>());
+      expect(db.docs[_casa]!.containsKey('pointLabels'), isFalse);
+      await ok(repository.renamePoint('A', account(), 'casa', point, 'a' * 40));
+      expect(db.docs[_casa]!['pointLabels'], {point: 'a' * 40});
+    });
+
+    test('não dá nome a um ponto já removido', () async {
+      seed();
+      final result = await repository.renamePoint(
+        'A',
+        account(),
+        'casa',
+        awayMark.pointHash,
+        'Sala',
+      );
+      expect(result.failureOrNull, isA<ConflictFailure>());
+      expect(db.docs[_casa]!.containsKey('pointLabels'), isFalse);
+    });
+
+    test('remover um ponto apaga o nome dele na mesma gravação', () async {
+      seed();
+      final (kept, gone) = (awayMark.pointHash, homeMark.pointHash);
+      db.docs[_casa]!.addAll({
+        'points': [gone, kept],
+        'pointLabels': {gone: 'Sala', kept: 'Quarto'},
+      });
+      var current = await ok(repository.load('A'));
+      current = await ok(repository.removePoint('A', current, 'casa', gone));
+      expect(current.networks.single.pointLabels, {kept: 'Quarto'});
+      expect(db.docs[_casa]!['points'], [kept]);
+      expect(db.docs[_casa]!['pointLabels'], {kept: 'Quarto'});
+      expect(await ok(repository.load('A')), current);
+    });
+
+    test('sem nomes na rede, remover um ponto não grava o campo', () async {
+      seed();
+      db.docs[_casa]!['points'] = [homeMark.pointHash, awayMark.pointHash];
+      final current = await ok(repository.load('A'));
+      await ok(
+        repository.removePoint('A', current, 'casa', homeMark.pointHash),
+      );
+      expect(db.docs[_casa]!.containsKey('pointLabels'), isFalse);
+    });
+
+    test('confirmar um ponto mantém os nomes da rede', () async {
+      seed();
+      final labels = {homeMark.pointHash: 'Sala'};
+      db.docs[_casa]!['pointLabels'] = labels;
+      final pending = await ok(
+        repository.requestNetwork(
+          'A',
+          await ok(repository.load('A')),
+          mark: awayMark,
+          label: 'Casa',
+          networkId: 'casa',
+        ),
+      );
+      final current = await ok(repository.confirm('A', pending));
+      expect(current.network('casa')!.pointLabels, labels);
+      expect(await ok(repository.load('A')), current);
     });
 
     test('a falha não muda nada', () async {

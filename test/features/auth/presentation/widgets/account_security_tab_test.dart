@@ -169,6 +169,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('pela busca, a conta abre direto em Segurança', (tester) async {
+    for (final (state, shown) in [(connected, true), (guest, false)]) {
+      await open(
+        tester,
+        state,
+        const Size(1200, 900),
+        onOpen: (context) => AuthControlSheet.show(
+          context,
+          onSecurity: true,
+          security: const Text('conteúdo do modo rua'),
+        ),
+      );
+      expect(
+        find.text('conteúdo do modo rua'),
+        shown ? findsOneWidget : findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('sem conta, a aba não abre', (tester) async {
     await open(tester, guest, const Size(1200, 900));
     await tester.tap(find.text('Segurança'), warnIfMissed: false);

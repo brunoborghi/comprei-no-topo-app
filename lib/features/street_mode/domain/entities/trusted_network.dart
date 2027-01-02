@@ -19,7 +19,11 @@ final class TrustedNetwork extends Equatable {
     required this.label,
     required this.nameHash,
     required List<String> points,
-  }) : points = List.unmodifiable(points);
+    Map<String, String> pointLabels = const {},
+  }) : points = List.unmodifiable(points),
+       pointLabels = Map.unmodifiable({
+         for (final point in points) point: ?pointLabels[point],
+       });
 
   static const maxPoints = 12;
   static const maxLabel = 40;
@@ -27,16 +31,32 @@ final class TrustedNetwork extends Equatable {
   final String id;
   final String label;
   final String nameHash;
+
+  /// Na ordem de cadastro.
   final List<String> points;
 
-  TrustedNetwork copyWith({String? label, List<String>? points}) =>
-      TrustedNetwork(
-        id: id,
-        label: label ?? this.label,
-        nameHash: nameHash,
-        points: points ?? this.points,
-      );
+  /// O nome que a pessoa deu a cada ponto, pelo hash dele. Um nome sem ponto em
+  /// [points] é ignorado.
+  final Map<String, String> pointLabels;
+
+  TrustedNetwork copyWith({
+    String? label,
+    List<String>? points,
+    Map<String, String>? pointLabels,
+  }) => TrustedNetwork(
+    id: id,
+    label: label ?? this.label,
+    nameHash: nameHash,
+    points: points ?? this.points,
+    pointLabels: pointLabels ?? this.pointLabels,
+  );
+
+  /// Em branco, o ponto volta a ficar sem nome.
+  TrustedNetwork withPointLabel(String pointHash, String label) => copyWith(
+    pointLabels: {...pointLabels, pointHash: label}
+      ..removeWhere((_, label) => label.isEmpty),
+  );
 
   @override
-  List<Object?> get props => [id, label, nameHash, points];
+  List<Object?> get props => [id, label, nameHash, points, pointLabels];
 }

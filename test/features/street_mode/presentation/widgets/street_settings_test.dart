@@ -11,7 +11,9 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/entities/trusted
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/services/network_fingerprint.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_points.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +27,9 @@ class _Repository implements StreetRepository {
   _Repository(this.data);
   StreetAccount data;
   var fails = false;
+
+  /// Falso, dar nome a um ponto falha.
+  var renames = true;
   DateTime now = DateTime.utc(2027, 1, 1, 12);
   final writes = <String>[];
 
@@ -113,12 +118,33 @@ class _Repository implements StreetRepository {
     a.withNetworks([...a.networks.where((n) => n.id != id)]),
   );
   @override
+  Future<Result<StreetAccount>> renamePoint(
+    String o,
+    StreetAccount a,
+    String id,
+    String hash,
+    String label,
+  ) async => renames
+      ? _put(
+          'renamePoint:$id:$label',
+          a.withNetwork(a.network(id)!.withPointLabel(hash, label)),
+        )
+      : const Err(NetworkFailure());
+  @override
   Future<Result<StreetAccount>> removePoint(
     String o,
     StreetAccount a,
     String id,
     String hash,
-  ) => throw UnimplementedError();
+  ) {
+    final network = a.network(id)!;
+    return _put(
+      'removePoint:$id',
+      a.withNetwork(
+        network.copyWith(points: [...network.points]..remove(hash)),
+      ),
+    );
+  }
 }
 
 class _Reader implements NetworkReader {
@@ -317,6 +343,286 @@ void main() {
     });
   });
 
+  group('pontos de acesso', () {
+    const here = 'Você está neste ponto';
+    final second = NetworkFingerprint.mark(salt, newPoint)!.pointHash;
+    setUp(() {
+      repository.data = account(
+        networks: [
+          TrustedNetwork(
+            id: 'casa',
+            label: 'Casa',
+            nameHash: homeMark.nameHash,
+            points: [homeMark.pointHash, second],
+            pointLabels: {second: 'Sala'},
+          ),
+        ],
+      );
+    });
+
+    Future<void> point(WidgetTester tester, String name, String action) async {
+      await tester.tap(find.byTooltip('Ações de $name em Casa'));
+      await tester.pumpAndSettle();
+      await tap(tester, action);
+    }
+
+    testWidgets('a rede abre a lista, com nome, número e o ponto atual', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      expect(find.text('2 pontos de acesso'), findsOneWidget);
+      expect(find.text('Pontos de acesso'), findsNothing);
+      await tap(tester, 'Casa');
+      expect(find.text('Pontos de acesso'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ponto 1\n$here'), findsOneWidget);
+      expect(find.text('Sala'), findsOneWidget);
+      expect(find.text('Ponto 2'), findsNothing);
+      // Nem o identificador nem o hash aparecem.
+      expect(find.textContaining(homePoint), findsNothing);
+      expect(find.textContaining(homeMark.pointHash), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('trocar de ponto na mesma rede muda a marca', (tester) async {
+      await open(tester);
+      await tap(tester, 'Casa');
+      final mark = find.text(here);
+      expect(
+        tester.getCenter(mark).dy,
+        lessThan(tester.getCenter(find.text('Sala')).dy),
+      );
+      reader.now = newPoint;
+      reader.system.add(null);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(mark).dy,
+        greaterThan(tester.getCenter(find.text('Sala')).dy),
+      );
+    });
+
+    testWidgets('renomear é imediato, e em branco volta ao número', (
+      tester,
+    ) async {
+      await open(tester);
+      await tap(tester, 'Casa');
+      await point(tester, 'Sala', 'Renomear');
+      expect(find.text('Em branco, fica Ponto 2.'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), ' Quarto ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repository.writes, ['renamePoint:casa:Quarto']);
+      expect(find.text('Quarto'), findsOneWidget);
+      await point(tester, 'Quarto', 'Renomear');
+      await tester.enterText(find.byType(EditableText), '');
+      await tap(tester, 'Salvar');
+      expect(find.text('Ponto 2'), findsOneWidget);
+      expect(gate.prompts, 0);
+    });
+
+    testWidgets('o campo aceita até 40 letras', (tester) async {
+      await open(tester);
+      await tap(tester, 'Casa');
+      await point(tester, 'Ponto 1', 'Renomear');
+      await tester.enterText(find.byType(EditableText), 'a' * 60);
+      await tap(tester, 'Salvar');
+      expect(repository.writes, ['renamePoint:casa:${'a' * 40}']);
+    });
+
+    testWidgets('remover pergunta, é imediato e renumera', (tester) async {
+      reader.now = newPoint;
+      await open(tester);
+      await tap(tester, 'Casa');
+      await point(tester, 'Ponto 1', 'Remover');
+      expect(find.text('Remover Ponto 1?'), findsOneWidget);
+      expect(find.textContaining('abrir só com biometria'), findsOneWidget);
+      await tap(tester, 'Cancelar');
+      expect(repository.writes, isEmpty);
+      await point(tester, 'Ponto 1', 'Remover');
+      await tap(tester, 'Remover');
+      expect(repository.writes, ['removePoint:casa']);
+      expect(gate.prompts, 0);
+      // Ficou um ponto só.
+      expect(
+        find.text('Para tirar o último ponto, remova a rede.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Ações de Sala em Casa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Renomear'), findsOneWidget);
+      expect(find.text('Remover'), findsNothing);
+    });
+
+    testWidgets('remover o ponto atual avisa do bloqueio', (tester) async {
+      await open(tester);
+      await tap(tester, 'Casa');
+      await point(tester, 'Ponto 1', 'Remover');
+      expect(find.textContaining('o app bloqueia agora'), findsOneWidget);
+      await tap(tester, 'Remover');
+      expect(find.text(outside), findsOneWidget);
+      expect(find.text(here), findsNothing);
+    });
+
+    testWidgets('teclado: abre a rede e o menu do ponto', (tester) async {
+      await open(tester);
+      Future<void> until(String label) async {
+        for (var i = 0; i < 12; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final at = FocusManager.instance.primaryFocus!.context!;
+          final target = find.byElementPredicate((e) => e == at);
+          final named = label.startsWith('Ações')
+              ? find.ancestor(of: target, matching: find.byTooltip(label))
+              : find.descendant(of: target, matching: find.text(label));
+          if (named.evaluate().isNotEmpty) return;
+        }
+        fail('o foco não chega a "$label"');
+      }
+
+      await until('Casa');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Sala'), findsOneWidget);
+      await until('Ações de Sala em Casa');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Renomear'), findsOneWidget);
+    });
+
+    Future<void> confirm(WidgetTester tester, String network) async {
+      reader.now = network == 'casa'
+          ? reading(point: '0a:00:00:00:00:03')
+          : awayReading;
+      await open(tester, unlocked: true);
+      await tap(
+        tester,
+        network == 'casa'
+            ? 'Incluir este ponto em Casa'
+            : 'Cadastrar esta rede',
+      );
+      if (network != 'casa') {
+        // Na rua, o nome do ponto só é pedido na confirmação.
+        expect(find.text('Nome deste ponto'), findsNothing);
+        await tester.enterText(find.byType(EditableText), 'Trabalho');
+        await tap(tester, 'Pedir cadastro');
+      }
+      repository.now = repository.now.add(const Duration(hours: 1));
+      await cubit.returnedToScreen();
+      await tester.pump(const Duration(seconds: 1));
+      await tap(tester, 'Confirmar');
+    }
+
+    testWidgets('confirmar um ponto pede o nome, depois da biometria', (
+      tester,
+    ) async {
+      await confirm(tester, 'casa');
+      expect(gate.prompts, 2);
+      expect(repository.writes.last, 'confirm');
+      expect(find.textContaining('O ponto entrou em Casa'), findsOneWidget);
+      expect(find.text('Em branco, fica Ponto 3.'), findsOneWidget);
+      tester.testTextInput.enterText('Varanda');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repository.writes.last, 'renamePoint:casa:Varanda');
+      expect(find.byType(EditableText), findsNothing);
+      expect(find.text('3 pontos de acesso'), findsOneWidget);
+    });
+
+    testWidgets('confirmar uma rede pede o nome, que pode ficar em branco', (
+      tester,
+    ) async {
+      await confirm(tester, 'nova');
+      expect(find.text('Em branco, fica Ponto 1.'), findsOneWidget);
+      await tap(tester, 'Salvar nome');
+      expect(repository.writes.last, 'confirm');
+      expect(find.byType(EditableText), findsNothing);
+      expect(find.text('Você está em: Trabalho'), findsOneWidget);
+    });
+
+    testWidgets('confirmar o desligamento não pede nome', (tester) async {
+      reader.now = awayReading;
+      await open(tester, unlocked: true);
+      await tap(tester, 'Modo rua');
+      repository.now = repository.now.add(const Duration(hours: 1));
+      await cubit.returnedToScreen();
+      await tester.pump(const Duration(seconds: 1));
+      await tap(tester, 'Confirmar');
+      expect(repository.writes.last, 'confirm');
+      expect(find.byType(EditableText), findsNothing);
+    });
+
+    testWidgets('na primeira ativação, o nome vem junto do apelido', (
+      tester,
+    ) async {
+      repository.data = StreetAccount();
+      await open(tester);
+      await tap(tester, 'Modo rua');
+      expect(find.byType(EditableText), findsNWidgets(2));
+      await tester.enterText(find.byType(EditableText).first, 'Casa');
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      expect(repository.writes, isEmpty);
+      tester.testTextInput.enterText('Sala');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repository.writes, ['enable:Casa', 'renamePoint:nova:Sala']);
+      expect(gate.prompts, 1);
+      await tap(tester, 'Casa');
+      expect(find.text('Sala'), findsOneWidget);
+    });
+
+    testWidgets('o nome que não salva não desfaz o cadastro', (tester) async {
+      repository.data = StreetAccount();
+      repository.renames = false;
+      await open(tester);
+      await tap(tester, 'Modo rua');
+      await tester.enterText(find.byType(EditableText).first, 'Casa');
+      await tester.enterText(find.byType(EditableText).last, 'Sala');
+      await tap(tester, 'Ligar modo rua');
+      expect(isOn(tester), isTrue);
+      expect(find.textContaining('o nome não foi salvo'), findsOneWidget);
+    });
+
+    for (final (size, scale) in const [
+      (Size(320, 800), 2.0),
+      (Size(390, 844), 1.0),
+      (Size(768, 1024), 1.3),
+      (Size(1440, 900), 1.0),
+    ]) {
+      for (final dark in [true, false]) {
+        testWidgets('a lista cabe em ${size.width.toInt()} a $scale, '
+            '${dark ? 'escuro' : 'claro'}', (tester) async {
+          await open(tester, dark: dark, size: size, scale: scale);
+          await tap(tester, 'Casa');
+          expect(find.text(here), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          // Pela cor de cada texto: em nomes curtos, a amostragem de pixels do
+          // textContrastGuideline acha a borda suavizada da letra, não a tinta.
+          final texts = find.descendant(
+            of: find.byType(StreetPoints),
+            matching: find.byType(RichText),
+          );
+          final colors = tester.element(find.byType(StreetPoints)).cnt;
+          final checked = <String>{};
+          for (final text in tester.widgetList<RichText>(texts)) {
+            final ink = text.text.style!.color!;
+            expect(ink.a, 1);
+            for (final ground in [colors.canvas, colors.card]) {
+              expect(
+                _contrast(ink, ground),
+                greaterThanOrEqualTo(4.5),
+                reason: text.text.toPlainText(),
+              );
+            }
+            checked.add(text.text.toPlainText());
+          }
+          expect(checked, containsAll(['Ponto 1', 'Sala', here]));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        });
+      }
+    }
+  });
+
   group('ligar', () {
     setUp(() => repository.data = StreetAccount());
 
@@ -336,7 +642,7 @@ void main() {
       await tap(tester, 'Ligar modo rua');
       expect(find.text('Escreva um apelido, como Casa.'), findsOneWidget);
       expect(gate.prompts, 0);
-      await tester.enterText(find.byType(EditableText), 'Casa');
+      await tester.enterText(find.byType(EditableText).first, 'Casa');
       await tap(tester, 'Ligar modo rua');
       expect(gate.prompts, 1);
       expect(repository.writes, ['enable:Casa']);
@@ -368,7 +674,7 @@ void main() {
       await open(tester);
       await tap(tester, 'Modo rua');
       expect(find.text('Por que a localização'), findsNothing);
-      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.byType(EditableText), findsNWidgets(2));
       await tap(tester, 'Agora não');
       expect(find.byType(EditableText), findsNothing);
       expect(isOn(tester), isFalse);
@@ -386,7 +692,7 @@ void main() {
       gate.outcome = UnlockOutcome.canceled;
       await open(tester);
       await tap(tester, 'Modo rua');
-      await tester.enterText(find.byType(EditableText), 'Casa');
+      await tester.enterText(find.byType(EditableText).first, 'Casa');
       await tap(tester, 'Ligar modo rua');
       expect(isOn(tester), isFalse);
       expect(find.text('Verificação cancelada.'), findsNothing);
@@ -540,7 +846,10 @@ void main() {
 
     testWidgets('cria a passkey, liga e não mostra redes', (tester) async {
       await web(tester);
-      expect(find.textContaining('ou com o PIN deste aparelho'), findsOneWidget);
+      expect(
+        find.textContaining('ou com o PIN deste aparelho'),
+        findsOneWidget,
+      );
       await tap(tester, 'Modo rua');
       expect(find.textContaining('Crie a passkey'), findsOneWidget);
       expect(repository.writes, isEmpty);
@@ -575,10 +884,16 @@ void main() {
       passkey.created = UnlockOutcome.canceled;
       await web(tester);
       await tap(tester, 'Criar');
-      expect(find.textContaining('Não foi possível criar a passkey'), findsNothing);
+      expect(
+        find.textContaining('Não foi possível criar a passkey'),
+        findsNothing,
+      );
       passkey.created = UnlockOutcome.failed;
       await tap(tester, 'Criar');
-      expect(find.textContaining('Não foi possível criar a passkey'), findsOneWidget);
+      expect(
+        find.textContaining('Não foi possível criar a passkey'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('sem suporte, não oferece criar', (tester) async {
@@ -609,8 +924,12 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
-    // O campo recebe o foco ao abrir, e Enter envia.
+    // O apelido recebe o foco ao abrir. Enter leva ao nome do ponto e, ali,
+    // envia.
     tester.testTextInput.enterText('Casa');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(repository.writes, isEmpty);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(repository.writes, ['enable:Casa']);
@@ -645,4 +964,9 @@ void main() {
       );
     }
   }
+}
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+  return x > y ? x / y : y / x;
 }

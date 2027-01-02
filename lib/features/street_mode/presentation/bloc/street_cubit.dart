@@ -537,6 +537,16 @@ class StreetCubit extends Cubit<StreetStateView> {
             _repository.removePoint(owner, account, networkId, pointHash),
       );
 
+  /// Em branco, tira o nome do ponto.
+  Future<Result<void>> renamePoint(
+    String networkId,
+    String pointHash,
+    String label,
+  ) => _tighten(
+    (owner, account) =>
+        _repository.renamePoint(owner, account, networkId, pointHash, label),
+  );
+
   Future<Result<void>> cancelRequest() => _tighten(_repository.cancelRequest);
 
   Future<Result<void>> _tighten(

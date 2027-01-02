@@ -41,7 +41,14 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _CommandTransfer { record, importExport, account, products, calendar }
+enum _CommandTransfer {
+  record,
+  importExport,
+  account,
+  security,
+  products,
+  calendar,
+}
 
 final class _MarketLookup {
   const _MarketLookup(this.query);
@@ -65,6 +72,8 @@ class CntCommandBar extends StatefulWidget {
     // dialog that has already been popped and will soon be deactivated.
     if (transfer == _CommandTransfer.account) {
       await showAccountTools(context);
+    } else if (transfer == _CommandTransfer.security) {
+      await showAccountTools(context, security: true);
     } else if (transfer == _CommandTransfer.products) {
       await CustomProductsOverlay.show(context);
     } else if (transfer is PortfolioAssetEntity) {
@@ -147,13 +156,17 @@ class _LayerPage extends StatelessWidget {
   );
 }
 
-/// Nomes antigos dos comandos, que a busca ainda aceita.
+/// Nomes antigos dos comandos e outros termos que a busca aceita.
 final _formerNames = {
   CntIcons.hideValues: _privacyNames,
   CntIcons.showValues: _privacyNames,
   LucideIcons.table2: 'Bancada',
   LucideIcons.chartCandlestick: 'Lente Preço',
   LucideIcons.building2: 'Lente Negócio',
+  LucideIcons.shieldCheck:
+      '${CntTerm.redeSegura.label}, redes seguras, '
+      '${CntTerm.redeSegura.technical}, ponto de acesso, pontos de acesso, '
+      'segurança',
 };
 
 final _privacyNames =
@@ -412,6 +425,13 @@ class _CntCommandBarState extends State<CntCommandBar> {
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.account);
                 },
+              ),
+              (
+                icon: LucideIcons.shieldCheck,
+                title: 'Modo rua',
+                subtitle: 'Bloqueio por biometria fora das redes seguras',
+                onTap: () =>
+                    Navigator.of(context).pop(_CommandTransfer.security),
               ),
             ]
             .where((act) {

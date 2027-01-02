@@ -65,10 +65,11 @@ final class AuthControlSheet {
   }
 
   /// [security] é o conteúdo da aba Segurança. Vem de `lib/app`: esta feature
-  /// não conhece a do modo rua.
+  /// não conhece a do modo rua. Com [onSecurity], o painel abre nela.
   static Future<AccountPanel?> show(
     BuildContext context, {
     Widget? security,
+    bool onSecurity = false,
     bool useRootNavigator = true,
   }) => showCntRightDrawer<AccountPanel>(
     context: context,
@@ -76,7 +77,7 @@ final class AuthControlSheet {
     title: 'Minha conta',
     // Preferências e atalhos: metade de uma janela larga sobraria.
     maxWidth: CntPanelSize.sm.width,
-    body: _ControlSheetBody(security: security),
+    body: _ControlSheetBody(security: security, onSecurity: onSecurity),
     footer: _signedOut(context.read<AuthBloc>().state)
         ? null
         : const _SignOut(),
@@ -91,15 +92,18 @@ bool _connected(AuthState auth) => auth.isAuthenticated && !auth.isForbidden;
 bool _signedOut(AuthState auth) => !_checking(auth) && !_connected(auth);
 
 class _ControlSheetBody extends StatefulWidget {
-  const _ControlSheetBody({this.security});
+  const _ControlSheetBody({this.security, this.onSecurity = false});
   final Widget? security;
+  final bool onSecurity;
 
   @override
   State<_ControlSheetBody> createState() => _ControlSheetBodyState();
 }
 
 class _ControlSheetBodyState extends State<_ControlSheetBody> {
-  _AccountTab _tab = _AccountTab.preferences;
+  late _AccountTab _tab = widget.security != null && widget.onSecurity
+      ? _AccountTab.security
+      : _AccountTab.preferences;
 
   @override
   Widget build(BuildContext context) {
