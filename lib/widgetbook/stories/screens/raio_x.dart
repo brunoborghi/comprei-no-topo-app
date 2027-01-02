@@ -748,7 +748,8 @@ DynamicAssetProfileEntity _profile(String ticker, {required bool full}) {
     events: events,
     source: 'fictícia',
     brapiEnhanced: false,
-    fetchedAt: _today,
+    // De dias antes: "Hoje" e "ontem" mudariam o texto conforme o relógio.
+    fetchedAt: _today.subtract(const Duration(days: 2)),
     fiftyTwoWeekLow: full ? price * .78 : null,
     fiftyTwoWeekHigh: full ? price * 1.12 : null,
     dy12m: full ? 6.84 : null,
