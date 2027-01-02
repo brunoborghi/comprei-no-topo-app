@@ -131,6 +131,17 @@ void main() {
       );
     });
 
+    test('biometricsChanged fecha até o que já estava desbloqueado', () {
+      expect(
+        _decide(
+          network: awayReading,
+          biometricsChanged: true,
+          pass: const StreetPass(),
+        ),
+        const StreetState.locked(StreetReason.biometricsChanged),
+      );
+    });
+
     test('web: sempre rua, mesmo com uma leitura', () {
       for (final unlock in [
         UnlockAvailability.ready,

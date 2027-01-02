@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/trusted_network.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/services/network_fingerprint.dart';
@@ -18,13 +19,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// O modo rua da sessão. Com o modo desligado na conta, não lê a rede nem a
 /// biometria. O desbloqueio vive só aqui, em memória.
 class StreetCubit extends Cubit<StreetStateView> {
-  StreetCubit(this._repository, this._reader, this._gate, this._platform)
-    : super(const StreetStateView());
+  StreetCubit(
+    this._repository,
+    this._reader,
+    this._gate,
+    this._platform, {
+    this._device = const NoStreetDevice(),
+  }) : super(const StreetStateView());
 
   final StreetRepository _repository;
   final NetworkReader _reader;
   final UnlockGate _gate;
   final StreetPlatform _platform;
+  final StreetDevice _device;
   static const _policy = StreetPolicy();
 
   String? _owner;
@@ -41,6 +48,7 @@ class StreetCubit extends Cubit<StreetStateView> {
 
   NetworkReading? _reading;
   UnlockAvailability? _availability;
+  bool _biometricsChanged = false;
   bool _sensed = false;
   int _senses = 0;
   StreamSubscription<void>? _changes;
@@ -84,6 +92,7 @@ class StreetCubit extends Cubit<StreetStateView> {
     _owner = null;
     _account = null;
     _confirmed = _loadFailed = _sensed = _lockedOut = _busy = false;
+    _biometricsChanged = false;
     _reading = null;
     _availability = null;
     _pass = null;
@@ -123,13 +132,48 @@ class StreetCubit extends Cubit<StreetStateView> {
 
   Future<void> _sense() async {
     final session = _session, sense = ++_senses;
-    final (reading, availability) = await (_readNetwork(), _readGate()).wait;
+    final (reading, availability, changed) = await (
+      _readNetwork(),
+      _readGate(),
+      _readChanged(),
+    ).wait;
     // Uma leitura mais nova já começou.
     if (!_isCurrent(session) || sense != _senses) return;
     _reading = reading;
     _availability = availability;
+    _biometricsChanged = changed;
     _sensed = true;
     _evaluate();
+    _adopt();
+  }
+
+  /// O aparelho que ativou o modo antes da chave existir, ou que o recebeu de
+  /// outro, passa a reconhecer a biometria de agora quando está em rede segura.
+  /// Sem nenhuma, a que for cadastrada depois terá de ser confirmada.
+  void _adopt() {
+    final binding = _binding;
+    if (binding == null || !_active) return;
+    if (_availability == UnlockAvailability.noneEnrolled ||
+        _confirmed && state.status == StreetStatus.home) {
+      unawaited(binding.adopt().then((_) {}, onError: (Object _) {}));
+    }
+  }
+
+  BiometricBinding? get _binding => switch (_gate) {
+    final BiometricBinding binding => binding,
+    _ => null,
+  };
+
+  /// Sem resposta, vale "não mudou": o desbloqueio confere a chave de novo.
+  Future<bool> _readChanged() async {
+    final binding = _binding;
+    if (binding == null) return false;
+    try {
+      final result = await binding.changed().timeout(StreetPolicy.readLimit);
+      return result.dataOrNull ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<NetworkReading?> _readNetwork() async {
@@ -174,6 +218,7 @@ class StreetCubit extends Cubit<StreetStateView> {
             availability: _availability ?? UnlockAvailability.noHardware,
             pass: _pass,
             lockedOut: _lockedOut,
+            biometricsChanged: _biometricsChanged,
           );
     if (!waiting && street.status != StreetStatus.unlocked) _pass = null;
     _active ? _follow() : _unfollow();
@@ -195,6 +240,7 @@ class StreetCubit extends Cubit<StreetStateView> {
         sameName: match.sameName,
         onWifi: mark != null,
         availability: _availability,
+        biometricsChanged: _active && _biometricsChanged,
         requestPhase: requestPhase,
         busy: _busy,
         loadFailed: _loadFailed,
@@ -245,10 +291,41 @@ class StreetCubit extends Cubit<StreetStateView> {
     return asked;
   });
 
-  Future<Result<void>> _ask(String reason, int session) async {
+  /// "Confirmar nova biometria". Só em rede segura, e não desbloqueia nada.
+  Future<Result<void>> confirmBiometrics() => _exclusive((session) async {
+    if (state.status != StreetStatus.home || !_biometricsChanged) {
+      return const Err(_notNow);
+    }
+    final asked = await _ask('Confirmar a nova biometria', session, bind: true);
+    if (asked.isSuccess) await _sense();
+    return asked;
+  });
+
+  /// Abre o ajuste do sistema que resolve o motivo do bloqueio. Ao voltar ao
+  /// app, [returnedToScreen] lê tudo de novo.
+  Future<Result<void>> openSettings() async => switch (state.reason) {
+    StreetReason.noPermission => await _device.openSettings(
+      StreetSettingsKind.app,
+    ),
+    StreetReason.locationOff => await _device.openSettings(
+      StreetSettingsKind.location,
+    ),
+    StreetReason.noBiometrics => await _device.openSettings(
+      StreetSettingsKind.biometrics,
+    ),
+    _ => const Err(_notNow),
+  };
+
+  /// Com [bind], a biometria aceita passa a ser a reconhecida neste aparelho.
+  Future<Result<void>> _ask(
+    String reason,
+    int session, {
+    bool bind = false,
+  }) async {
+    final binding = bind ? _binding : null;
     UnlockOutcome outcome;
     try {
-      final result = await _gate.unlock(reason);
+      final result = await (binding?.bind(reason) ?? _gate.unlock(reason));
       outcome = result.dataOrNull ?? UnlockOutcome.failed;
     } catch (_) {
       outcome = UnlockOutcome.failed;
@@ -257,7 +334,18 @@ class StreetCubit extends Cubit<StreetStateView> {
     switch (outcome) {
       case UnlockOutcome.ok:
         _lockedOut = false;
+        if (bind) _biometricsChanged = false;
         return const Success(null);
+      case UnlockOutcome.changed:
+        _biometricsChanged = true;
+        _evaluate();
+        return const Err(
+          AuthFailure(
+            message:
+                'A biometria deste aparelho mudou. Confirme a nova em uma '
+                'rede segura.',
+          ),
+        );
       case UnlockOutcome.canceled:
         return const Err(
           AuthFailure(message: 'Verificação cancelada.', isCancelled: true),
@@ -339,7 +427,7 @@ class StreetCubit extends Cubit<StreetStateView> {
     final name = first ? _label(label) : null;
     if (first && name == null) return const Err(_badLabel);
 
-    final asked = await _ask('Ligar o modo rua', session);
+    final asked = await _ask('Ligar o modo rua', session, bind: true);
     if (asked.isErr) return asked;
     // Antes de gravar: o modo liga já com a resposta, sem passar por bloqueado.
     _reading = reading;

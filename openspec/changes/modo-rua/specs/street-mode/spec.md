@@ -222,6 +222,17 @@ O app no Android SHALL impedir captura de tela enquanto o estado for desbloquead
 - **THEN** o app segue bloqueado, com o aviso de que a biometria do aparelho mudou
 - **AND** a confirmação da nova biometria só é oferecida em rede segura
 
+#### Scenario: Aparelho que ativou o modo antes da chave
+- **GIVEN** o modo ligado e um aparelho que ainda não reconheceu nenhuma biometria
+- **WHEN** o app abre em rede segura
+- **THEN** o aparelho passa a reconhecer a biometria cadastrada, sem pedir nada
+- **AND** uma biometria cadastrada depois disso bloqueia o app na rua
+
+#### Scenario: Primeira biometria cadastrada com o modo ligado
+- **GIVEN** o modo ligado e um aparelho sem biometria, na tela de bloqueio
+- **WHEN** o investidor cadastra uma biometria pelos ajustes e volta ao app fora de rede segura
+- **THEN** o app segue bloqueado e pede a confirmação em uma rede segura
+
 #### Scenario: Abrir os ajustes
 - **GIVEN** a tela de bloqueio com o motivo de permissão negada, localização desligada ou sem biometria
 - **WHEN** o investidor toca em "Abrir os ajustes"

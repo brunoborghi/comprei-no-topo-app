@@ -31,7 +31,13 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         homeWidget = HomeWidgetChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
-        street = StreetChannel(this, flutterEngine.dartExecutor.binaryMessenger, StrongBiometrics(this))
+        val biometrics = StrongBiometrics(this)
+        street = StreetChannel(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+            biometrics,
+            ActivityStreetDevice(this, biometrics),
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

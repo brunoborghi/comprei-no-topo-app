@@ -206,7 +206,7 @@ Textos e componentes do design system; nada de cor, medida ou duração fora de 
   - `locationOff`: "Com a localização desligada, o app não consegue ler o Wi-Fi."
   - `noBiometrics`: "Este aparelho não tem biometria cadastrada. Fora de uma rede segura, o app fica fechado."
   - `biometricsLocked`: "A biometria está travada pelo sistema. Tente de novo em instantes."
-  - `biometricsChanged`: "A biometria deste aparelho mudou. Abra o app em uma rede segura para confirmar."
+  - `biometricsChanged`: "A biometria deste aparelho mudou. Abra o app em uma rede segura para confirmar." Abaixo: "Lá, toque em "Confirmar nova biometria" em Minha conta, na aba Segurança."
   - `web`: "No navegador, o modo rua pede a passkey em toda abertura."
 - Botão primário "Desbloquear" (ou "Usar passkey" na Web). Ações secundárias conforme D1. "Sair da conta" sempre disponível.
 - Com pedido pronto: linha "Seu pedido está pronto" e botão "Confirmar".
@@ -233,17 +233,19 @@ Catálogo Widgetbook: tela de bloqueio em cada motivo, e a aba em cada estado (d
 lib/features/street_mode/
 ├── domain/
 │   ├── entities/       street_settings.dart, trusted_network.dart, network_reading.dart, street_state.dart
-│   ├── repositories/   street_repository.dart, network_reader.dart, unlock_gate.dart
+│   ├── repositories/   street_repository.dart, network_reader.dart, unlock_gate.dart, street_device.dart
 │   └── services/       street_policy.dart, network_fingerprint.dart
 ├── data/
 │   ├── models/         street_settings_model.dart, trusted_network_model.dart
 │   ├── datasources/    street_remote_datasource.dart, street_local_datasource.dart,
-│   │                   wifi_network_reader.dart, biometric_unlock_gate.dart, passkey_unlock_gate.dart (Web)
+│   │                   wifi_network_reader.dart, biometric_unlock_gate.dart, passkey_unlock_gate.dart (Web),
+│   │                   street_device_channel.dart
 │   └── repositories/   street_repository_impl.dart
 └── presentation/
     ├── bloc/           street_cubit.dart, street_state_view.dart
     ├── pages/          street_lock_page.dart
-    └── widgets/        street_gate.dart, street_settings.dart, street_pending_card.dart
+    └── widgets/        street_gate.dart, street_settings.dart, street_pending_card.dart,
+                        street_biometrics_notice.dart
 ```
 
 `domain/` não importa Flutter, Firebase nem plugin. A ligação das implementações por plataforma fica em `lib/core/di/`.
@@ -294,6 +296,27 @@ O pedido pendente em `safety/street` não muda: o nome é dado na confirmação,
 - **Chave do Keystore** (T-06): uma chave AES por instalação, com `setUserAuthenticationRequired(true)` e `setInvalidatedByBiometricEnrollment(true)`. O `unlock` passa a usar `CryptoObject`. `KeyPermanentlyInvalidatedException` devolve o resultado `changed`. A chave não cifra nada que o app guarde: serve só para o sistema avisar que a biometria mudou. Aparelho sem a chave, por ter ativado o modo antes da Onda 3, cria a chave no primeiro desbloqueio em rede segura; na rua, segue desbloqueando sem ela até lá.
 - **`openSettings`**: `app` abre os detalhes do app nos ajustes; `location` abre os ajustes de localização; `biometrics` abre o cadastro de biometria, e a tela de segurança onde o cadastro direto não existe. Ao voltar, o `AppLifecycleListener` que já existe lê o estado de novo.
 
+### Decidido na implementação da 3A
+
+O desenho não cobria estes casos. Em todos valeu o lado seguro: na dúvida, fora de rede segura, o app fica fechado.
+
+| # | Caso | O que o app faz |
+|---|---|---|
+| N-01 | Em rede segura não há desbloqueio, então "a chave nasce no primeiro desbloqueio em rede segura" nunca aconteceria | O aparelho sem chave a cria em silêncio ao chegar em rede segura, com a conta já lida. Passa a reconhecer a biometria cadastrada naquele momento. Na rua, até lá, desbloqueia sem ela, como previsto |
+| N-02 | Retirar o bloqueio de tela pode apagar a chave, e o aparelho pareceria um que nunca a teve | Um arquivo em `noBackupFilesDir` diz qual chave foi reconhecida. Com o arquivo e sem a chave, o resultado é `changed` |
+| N-03 | Aparelho sem biometria cadastrada, com o modo ligado | O arquivo registra "nenhuma". A biometria cadastrada depois conta como mudança e pede confirmação em rede segura. Sem isso, "Abrir os ajustes" seria um caminho para quem só sabe o PIN |
+| N-04 | Digital cadastrada com o app desbloqueado na rua | `biometricsChanged` vem antes da validade de 1 minuto: o app fecha na volta |
+| N-05 | "Confirmar nova biometria" cancelada | A chave nova só vale depois da biometria aceita. Cancelar, falhar ou fechar o app mantém `changed` |
+| N-06 | Desligar o modo em casa com a biometria mudada | Recusado até a confirmação |
+| N-07 | Ligar o modo | Sempre recria a chave: ligar só aperta |
+| N-08 | Erro do Keystore ao usar a chave | Conta como `changed`. Nada é gravado: a leitura seguinte decide de novo |
+| N-09 | Sair de `unlocked` | `FLAG_SECURE` só sai depois do quadro seguinte, com a tela de bloqueio já desenhada |
+
+- **Canal `comprei_no_topo/street`:** além de `setSecure` e `openSettings`, ganha `biometricsChanged` (a situação da chave, lida junto com a rede), `bind` (pede a biometria e reconhece a de agora) e `adopt` (N-01 e N-03). `unlock` e `bind` devolvem também `changed`.
+- **Porta `BiometricBinding`**, ao lado de `PasskeyEnrollment`: `changed()`, `bind(reason)` e `adopt()`. `UnlockGate` não muda.
+- **Lugar de "Confirmar nova biometria":** aviso no alto da aba Segurança (`presentation/widgets/street_biometrics_notice.dart`), montado em `lib/app/account_tools.dart`. A tela de bloqueio diz onde encontrá-lo.
+- **"Abrir os ajustes" em `noBiometrics`** aparece também sem sensor forte, e então abre a tela de segurança: é o caso do aparelho que só tem rosto de classe fraca.
+
 ### Ligação entre as frentes
 
 `street_cubit.dart` é da 3A. A 3B entrega a lista de pontos com as ações por callback. Depois da 3A na `main`, a 3B traz a `main` e acrescenta ao cubit um único método, `renamePoint(String networkId, String pointHash, String label)`, no mesmo padrão de `removePoint`.
@@ -305,6 +328,8 @@ Escritos para não prometer mais do que o desenho entrega.
 - **Barreira no aparelho.** Um token válido continua lendo a API e o Firestore em qualquer rede. Quem extrai o token, altera o app ou usa um aparelho com root passa.
 - **A espera de 1 hora é cumprida pelo app.** Com o token em mãos, dá para gravar direto no banco.
 - **Rede clonada.** Quem conhece o nome e o identificador do ponto de acesso de casa monta um ponto igual.
+- **Miniatura feita em casa.** A captura só é recusada na rua. A miniatura do seletor de apps guardada em rede segura continua lá até o app ser aberto de novo.
+- **Aparelho ainda sem a chave.** Quem ativou o modo antes da Onda 3 e não passou por uma rede segura depois de atualizar ainda desbloqueia com qualquer biometria forte.
 - **Dados em disco.** O cache offline do Firestore e as preferências não são cifrados pelo app.
 - **Passkey na Web.** O navegador escolhe como verificar o usuário e aceita o PIN ou a senha do aparelho: na prova, o Windows usou só o PIN do Windows Hello e o Android oferecia o PIN ao lado da digital. A página não tem como exigir biometria. Quem sabe o PIN do aparelho abre o app no navegador e cria uma passkey em navegador novo. A regra "só biometria forte" (V-01) vale no app Android, não na Web.
 - **iOS.** Fora desta mudança: o iPhone abre como hoje mesmo com o modo ligado.
