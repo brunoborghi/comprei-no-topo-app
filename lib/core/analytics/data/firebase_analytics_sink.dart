@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/analytics/analytics.dart';
 import 'package:comprei_no_topo_app/core/analytics/cnt_event.dart';
 import 'package:comprei_no_topo_app/core/analytics/cnt_screens.g.dart';
+import 'package:comprei_no_topo_app/core/analytics/data/web_tag.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
@@ -10,20 +11,33 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 /// Erro do SDK não sai daqui. As chamadas vão em fila: no Android o plugin usa
 /// várias threads, e um evento poderia passar à frente da troca de conta.
 final class FirebaseAnalyticsSink implements Analytics {
-  FirebaseAnalyticsSink({FirebaseAnalytics Function()? sdk, bool web = kIsWeb})
-    : _open = sdk ?? _instance,
-      _started = !web;
+  FirebaseAnalyticsSink({
+    FirebaseAnalytics Function()? sdk,
+    bool web = kIsWeb,
+    WebTag Function()? tag,
+    Uri Function()? page,
+  }) : _open = sdk ?? _instance,
+       _tag = web ? tag ?? _pageTag : null,
+       _page = page ?? _address,
+       _started = !web;
 
   static FirebaseAnalytics _instance() => FirebaseAnalytics.instanceFor(
     app: Firebase.app(),
     webOptions: kIsWeb ? webOptions(Uri.base) : null,
   );
 
+  static Uri _address() => Uri.base;
+
+  static WebTag _pageTag() =>
+      openPageTag(Firebase.app().options.measurementId ?? '');
+
   /// Na Web o SDK mandaria um `page_view` ao iniciar e levaria o endereço em
   /// cada evento. O primeiro fica desligado e o endereço vai sem query nem
   /// fragmento, que trazem o texto da busca e o ticker.
+  ///
+  /// A tag só obedece a estes valores pelo comando global ([WebTag.set]).
   @visibleForTesting
-  static Map<String, dynamic> webOptions(Uri page) => {
+  static Map<String, Map<String, Object?>> webOptions(Uri page) => {
     'config': {
       'send_page_view': false,
       'page_location': '${page.origin}${page.path}',
@@ -33,6 +47,10 @@ final class FirebaseAnalyticsSink implements Analytics {
   };
 
   final FirebaseAnalytics Function() _open;
+
+  /// Só na Web.
+  final WebTag Function()? _tag;
+  final Uri Function() _page;
   Future<void> _queue = Future.value();
   bool _enabled = false;
 
@@ -90,8 +108,18 @@ final class FirebaseAnalyticsSink implements Analytics {
     if (_started) _sendProperty(property, value);
   }
 
-  void _sendProperty(CntUserProperty property, String? value) =>
+  void _sendProperty(CntUserProperty property, String? value) {
+    final tag = _tag;
+    if (tag == null) {
       _run((sdk) => sdk.setUserProperty(name: property.id, value: value));
+      return;
+    }
+    final all = {
+      for (final entry in _properties.entries) entry.key.id: entry.value,
+      if (value == null) property.id: null,
+    };
+    _run((_) async => tag().userProperties(all));
+  }
 
   @override
   Future<void> identify(String? userId) {
@@ -99,8 +127,21 @@ final class FirebaseAnalyticsSink implements Analytics {
     return _started ? _sendUser(userId) : Future.value();
   }
 
-  Future<void> _sendUser(String? userId) =>
-      _run((sdk) => sdk.setUserId(id: userId));
+  // Sem conta anterior não há o que limpar, e o evento iria com a conta vazia.
+  bool _tagged = false;
+
+  void _tagUser(WebTag tag, String? userId) {
+    if (userId == null && !_tagged) return;
+    _tagged = userId != null;
+    tag.set({'user_id': userId});
+  }
+
+  Future<void> _sendUser(String? userId) {
+    final tag = _tag;
+    return tag == null
+        ? _run((sdk) => sdk.setUserId(id: userId))
+        : _run((_) async => _tagUser(tag(), userId));
+  }
 
   @override
   Future<void> setEnabled(bool enabled) {
@@ -111,8 +152,27 @@ final class FirebaseAnalyticsSink implements Analytics {
           : Future.value();
     }
     _started = true;
-    _run((sdk) => sdk.setAnalyticsCollectionEnabled(true));
-    _properties.forEach(_sendProperty);
-    return _sendUser(_userId);
+    final tag = _tag;
+    if (tag == null) {
+      _run((sdk) => sdk.setAnalyticsCollectionEnabled(true));
+      _properties.forEach(_sendProperty);
+      return _sendUser(_userId);
+    }
+    // Desligar pelo SDK abre o SDK e põe a configuração dele na fila da tag,
+    // com o envio preso: o `page_view` que ela dispara não sai.
+    _run((sdk) {
+      tag().hold();
+      return sdk.setAnalyticsCollectionEnabled(false);
+    });
+    _run((_) async {
+      final page = tag()
+        ..set(webOptions(_page())['config']!)
+        ..userProperties({
+          for (final entry in _properties.entries) entry.key.id: entry.value,
+        });
+      _tagUser(page, _userId);
+      await page.release(() => _enabled);
+    });
+    return _queue;
   }
 }

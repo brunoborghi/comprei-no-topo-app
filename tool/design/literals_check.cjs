@@ -15,6 +15,9 @@ const space = new Set([0, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64]);
 
 // Valores que não são do design system: arquivo → regra → motivo.
 const exempt = {
+  'lib/core/analytics/data/web_tag_web.dart': {
+    duration: 'espera pela configuração do SDK na fila da tag; não é movimento de tela',
+  },
   'lib/core/network/dio_client.dart': {
     duration: 'espera entre tentativas da rede, em `delayMs`; não é movimento de tela',
   },
