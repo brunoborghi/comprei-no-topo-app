@@ -36,7 +36,7 @@ Veja `proposal.md`. Esta change resolve integralmente os 6 pontos de inconsistê
 - **Decisão**:
   - Em `SecurityRaioXPane`: quando `asset.assetClass` for `previdenciaOutros`, `rendaFixa` ou `tesouro`, exibir botão **"Configurar Curva / Saldo"** abrindo um modal/bottom-sheet com:
     - Seletor de curva (`% do CDI`, `IPCA +`, `Prefixado`, `CDI +`) + campo numérico da taxa anual (ex.: `100`, `120`, `12.5`)
-    - Campo opcional **Saldo Atual Manual (R$)** (ex.: `82058.66` para `PREV-IFM-B3`)
+    - Campo opcional **Saldo Atual Manual (R$)** (ex.: `60000.00` para `PREV-IFM-B3`)
     - Ao salvar, dispara `PortfolioAssetValuationUpdated(ticker: asset.ticker, manualBalanceBrl: ..., yieldCurve: ...)`!
 
 ### 4. Logos no Mercado ao Vivo

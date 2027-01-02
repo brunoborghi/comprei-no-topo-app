@@ -3,7 +3,7 @@
 ## Why
 
 Após a importação real das 1.682 movimentações (2020–2026), surgiram 4 lacunas críticas na consolidação e exibição patrimonial:
-1. **Previdência Privada (`PREV-IFM-B3`) exibindo ~R$ 30 mil em vez de R$ 63.007,54 aplicados / R$ 82.058,66 atuais**: `PortfolioConsolidationEngine` congelava `CurrentPrice` no valor do 1º aporte de 2020 (`R$ 402,94`) e multiplicava por 76 aportes (`76 × 402,94 = R$ 30.623,44`), além de não permitir atualizar o saldo/cota atual de planos sem cotação em bolsa.
+1. **Previdência Privada (`PREV-IFM-B3`) exibindo ~R$ 32 mil em vez de R$ 48.000,00 aplicados / R$ 60.000,00 atuais**: `PortfolioConsolidationEngine` congelava `CurrentPrice` no valor do 1º aporte de 2020 (`R$ 400,00`) e multiplicava por 80 aportes (`80 × 400,00 = R$ 32.000,00`), além de não permitir atualizar o saldo/cota atual de planos sem cotação em bolsa.
 2. **Renda Fixa (Caixinhas Nu `100% CDI`, `120% CDI`) e Tesouro Direto sem rentabilidade**: `FirestorePortfolioRepository` não persistia nem lia `yieldCurve` (retornando `null` hardcoded), e o motor de consolidação não aplicava juros compostos diários pela curva contratada nem consultava o PU de mercado secundário do Tesouro Direto.
 3. **Recálculo ao vivo custoso no cliente**: a carteira precisa trabalhar com **posição consolidada persistida** no Firestore, atualizada automaticamente pela API `.NET 10` a cada movimentação/importação/ajuste (e recalculável sob demanda via endpoint).
 4. **Gráfico de Evolução Patrimonial limitado a 2024–2026**: `portfolio_overview_page.dart` ainda gera uma série sintética fixa de 18 meses em vez de exibir o histórico mensal real desde a 1ª movimentação cadastrada (2020).

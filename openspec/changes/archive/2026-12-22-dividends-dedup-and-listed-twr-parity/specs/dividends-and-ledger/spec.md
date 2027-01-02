@@ -6,7 +6,7 @@
 O workspace `Proventos e Extrato` MUST calcular `Recebido` do ano-calendário, a média mensal derivada e o heatmap apenas com proventos `Pago` da série consolidada. Lançamentos `A Receber` MUST aparecer em `Anunciado` e MUST NOT entrar no total recebido. O mesmo rendimento mensal de FII MUST aparecer uma única vez na célula do heatmap.
 
 #### Scenario: Heatmap de FII sem rendimento duplicado
-- **GIVEN** a carteira real em 2026 com posição de `HGRU11` e rendimento mensal oficial de junho a dezembro igual a `R$ 361,00`
+- **GIVEN** uma carteira em 2026 com posição de `HGRU11` e rendimento mensal oficial de junho a dezembro igual a `R$ 100,00`
 - **WHEN** o usuário abre o `Mapa Anual (Heatmap)` no ano 2026
 - **THEN** cada célula mensal de `HGRU11` nesse intervalo mostra o valor de um único pagamento, e não o dobro
 
