@@ -34,7 +34,7 @@ Para o livro financeiro:
 - O verificador de arquitetura recusa a instância padrão e qualquer coleção do livro no app.
 - As regras do banco nomeado ficam no repositório da API. Campo novo no perfil exige publicar a regra antes do app.
 - Resposta atrasada da conta anterior é descartada, e o recibo pendente só é recuperado pelo próprio titular.
-- Há dois bancos para cuidar. A persistência da API passou para o banco do projeto dela em 20/12/2026, e o motivo de separar os projetos não está escrito. **Pergunta ao titular.**
+- Há dois bancos para cuidar. A persistência da API passou para o banco do projeto dela em 20/12/2026, para isolar o livro financeiro do acesso do app: só a API lê e grava nele. Motivo informado pelo titular em 02/01/2027; não havia registro anterior.
 
 ## De onde veio
 
