@@ -110,6 +110,38 @@ jobs:
           path: unit-${{ matrix.shard }}.json
           retention-days: 1
 
+  # ENSAIO da onda 3, temporário: o grupo 0 agrupado, cinco vezes.
+  bundled:
+    name: Bundled group 0 (${{ matrix.run }})
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Run the bundled group
+        run: |
+          node tool/ci/test-shards.cjs bundle 0 4 4 > "$RUNNER_TEMP/files.txt"
+          cat "$RUNNER_TEMP/files.txt"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          start=$(date +%s)
+          flutter test --no-pub --exclude-tags integration --file-reporter json:bundled-${{ matrix.run }}.json "${files[@]}"
+          echo "::notice::Grupo 0 agrupado: $(( $(date +%s) - start )) s"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundled-${{ matrix.run }}
+          path: bundled-${{ matrix.run }}.json
+          retention-days: 3
+
   # Fila própria para não atrasar os testes de unidade. Tolerância zero.
   golden:
     name: Reference Images
