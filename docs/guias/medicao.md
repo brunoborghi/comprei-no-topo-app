@@ -1,5 +1,7 @@
 # Medição de produto
 
+Para quem liga, confere ou administra a medição. Ao fim, você sabe como a propriedade está configurada, como ver os eventos chegando e como apagar os dados de uma conta.
+
 Identificadores da propriedade do Google Analytics 4 do Comprei no Topo. Nenhum deles é segredo. O plano está em [openspec/changes/medicao-de-produto](../../openspec/changes/medicao-de-produto/proposal.md) e a regra em [.agents/rules/10-product-analytics.md](../../.agents/rules/10-product-analytics.md).
 
 | Item | Valor |
@@ -70,16 +72,26 @@ Conferido em 02/01/2027, na Web, num build local com `ANALYTICS=on`, até a tela
 - `user_id` nulo sem conta, e continua nulo quando o login do Google passa e a API não confirma a conta.
 - Os eventos da entrada saem: rolando a página e tocando numa parada, `landing_stop_view` e `landing_stop_jump` chegam ao SDK com `stop`, e a requisição de coleta vai para `G-JQVST3KV22` sem `uid` e com o endereço sem query. O salto não conta as paradas do caminho.
 
-Ainda a conferir, no primeiro deploy: `user_id` presente com a conta dentro; a chave desligada para o envio; a chegada no DebugView; o que vai em `page_referrer`, que ficou no padrão do SDK (`document.referrer`); e o Android inteiro.
+### A tag do Google na Web
+
+Conferido em 02/01/2027, no endereço publicado e num build de produção local. O `gtag.js` do fluxo Web não trata a configuração do SDK do Firebase como a documentação dele descreve:
+
+- A primeira configuração do SDK (`config` com `update: true`) dispara um `page_view` com o endereço real, query inclusive. `send_page_view`, `page_location` e `allow_ad_personalization_signals` dessa configuração não valem para ele.
+- O fluxo ignora configuração repetida, e é por ela que o SDK define `user_id` e propriedades do usuário. Nenhum dos dois chegava às requisições.
+
+Por isso, na Web, o adaptador fala com a tag por `lib/core/analytics/data/web_tag.dart`:
+
+- O envio fica preso (`ga-disable-<id>`) até a configuração do SDK entrar na fila da tag. O `page_view` dela é descartado. Se a configuração não aparecer em 10 s, o envio continua preso.
+- Endereço sem query, `user_id` e propriedades vão pelo comando global (`gtag('set', …)`), que a tag aplica a todo evento seguinte. As propriedades vão sempre juntas, porque a tag troca o conjunto inteiro.
+- Evento pedido enquanto o envio está preso espera no adaptador e sai depois.
+
+Conferido no build local, antes da entrada: nenhum `page_view`; `landing_stop_view` com `dl` sem query, `npa=1`, `ngs=1`, sem `uid` e sem `dr`. O `user_id` pelo comando global foi visto chegar como `uid` numa página de teste com a mesma tag, com o envio interceptado.
+
+Ainda a conferir, depois do deploy desta correção: `uid` nas requisições com a conta dentro; a chegada no DebugView; e o Android inteiro.
 
 ## Acrescentar um evento
 
-1. Na proposta, a seção `## Medição`: a pergunta de produto, os eventos e as telas novos e o que muda nos existentes. Sem nada a medir, `Sem medição nova:` e o motivo.
-2. O evento entra em `openspec/contracts/analytics-events.json`, com `capability` e `since`. Depois, `node tool/analytics/generate.cjs --update`. Os arquivos `.g.dart` não se editam à mão.
-3. Rota nova entra em `screens`, camada nova recebe `surface` e Bloc novo entra em `tool/analytics/coverage.json`.
-4. O tradutor e o teste dele vão no mesmo PR da tela. `node tool/analytics/check.cjs` confere.
-5. Dimensão nova é registrada no console do GA4. `node tool/analytics/check.cjs --console` lista o que falta. Depois do registro, atualize `tool/analytics/registered.json`.
-6. Depois do deploy, confira o evento no DebugView e, se for evento-chave, marque-o.
+O passo a passo está em [Criar um evento de medição](novo-evento-de-medicao.md).
 
 ## Apagar os dados de uma conta
 
@@ -120,3 +132,5 @@ Conferido em 01/01/2027, com `firebase_analytics` 13.2.0.
   - O SDK acrescenta a permissão `AD_ID` ([ajuda do Google](https://support.google.com/analytics/answer/11593727)). O manifesto a remove, com as duas de `ADSERVICES`.
 - **iOS**, `Info.plist` ([coleta](https://firebase.google.com/docs/analytics/configure-data-collection)): `FIREBASE_ANALYTICS_COLLECTION_ENABLED`, `GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS` e `FirebaseAutomaticScreenReportingEnabled`, todas `false`. Não há chave para o IDFA: ele sai deixando o AdSupport fora do build, com `FIREBASE_ANALYTICS_WITHOUT_ADID=true flutter build ios`. Não há build de iOS no CI; quem fizer um precisa passar a variável.
 - **Web** ([page_view](https://developers.google.com/analytics/devguides/collection/ga4/views), [configuração](https://developers.google.com/analytics/devguides/collection/ga4/reference/config)): o SDK envia um `page_view` ao iniciar, a menos que `send_page_view` seja `false`. `page_location` é, por padrão, o endereço da página. O plugin aceita a configuração em `webOptions`: o app desliga o `page_view`, fixa `page_location` em origem e caminho e desliga Google Signals e personalização. É a saída (a) de `design.md`, seção 8. O script do Google só é carregado quando a coleta liga pela primeira vez.
+
+Conferido em 2027-01-02.

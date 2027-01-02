@@ -49,17 +49,7 @@ O modo `timings` lê os dois formatos de relatório. No agrupado, o tempo de cad
 
 As imagens versionadas são as do Linux da CI. No Windows e no macOS a suavização de borda difere, e a comparação falha.
 
-Quando uma tela muda de propósito, faça o push do código e peça o redesenho no ramo:
-
-```bash
-gh workflow run update-goldens.yml --ref <ramo do PR>
-gh run watch <execução>
-gh run download <execução> -n reference-images -D build/imagens
-cp -r build/imagens/. .
-git add test/golden web/share.png
-```
-
-O workflow `Update Reference Images` redesenha as imagens no Linux, em dois a três minutos, e entrega só as que mudaram, com o caminho que têm no repositório. Ele não grava nada: quem está no ramo confere cada imagem, faz o commit e o push. Sem artefato, nenhuma imagem mudou.
+Quando o desenho muda de propósito, o workflow `Update Reference Images` redesenha as imagens no Linux, em dois a três minutos, e entrega só as que mudaram. O passo a passo está em [Atualizar as imagens de referência](imagens-de-referencia.md).
 
 O workflow só tem permissão de leitura. A primeira versão gravava o commit com o token do workflow; na prova de 02/01/2027 esse commit deixou o PR bloqueado, com uma execução à espera de aprovação, e foi abandonada.
 
