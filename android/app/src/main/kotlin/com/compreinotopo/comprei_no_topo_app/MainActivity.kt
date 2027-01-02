@@ -46,3 +46,5 @@ class MainActivity : FlutterFragmentActivity() {
         if (intent.action == HomeWidget.OPEN_OVERVIEW) homeWidget?.openOverview()
     }
 }
+
+// prova da CI seletiva, descartável
