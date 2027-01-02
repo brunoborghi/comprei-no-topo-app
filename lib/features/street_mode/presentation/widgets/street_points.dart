@@ -25,7 +25,7 @@ class StreetPoints extends StatelessWidget {
     super.key,
     required this.network,
     required this.onRemove,
-    this.onRename,
+    required this.onRename,
     this.current,
     this.busy = false,
   });
@@ -35,10 +35,7 @@ class StreetPoints extends StatelessWidget {
   /// O hash do ponto em que o aparelho está.
   final String? current;
   final bool busy;
-  final ValueChanged<String> onRemove;
-
-  /// Nulo, a lista não oferece renomear.
-  final ValueChanged<String>? onRename;
+  final ValueChanged<String> onRename, onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -61,31 +58,28 @@ class StreetPoints extends StatelessWidget {
               spacing: CntSpace.x3,
               children: [
                 Expanded(child: _name(context, point)),
-                if (!last || onRename != null)
-                  CntActionMenu<bool>(
-                    label:
-                        'Ações de ${streetPointName(network, point)} em '
-                        '${network.label}',
-                    entries: [
-                      if (onRename != null)
-                        const CntMenuItem(
-                          value: false,
-                          label: 'Renomear',
-                          icon: CntIcons.edit,
-                        ),
-                      if (!last)
-                        const CntMenuItem(
-                          value: true,
-                          label: 'Remover',
-                          icon: CntIcons.delete,
-                          destructive: true,
-                        ),
-                    ],
-                    onSelected: busy
-                        ? null
-                        : (remove) =>
-                              remove ? onRemove(point) : onRename!(point),
-                  ),
+                CntActionMenu<bool>(
+                  label:
+                      'Ações de ${streetPointName(network, point)} em '
+                      '${network.label}',
+                  entries: [
+                    const CntMenuItem(
+                      value: false,
+                      label: 'Renomear',
+                      icon: CntIcons.edit,
+                    ),
+                    if (!last)
+                      const CntMenuItem(
+                        value: true,
+                        label: 'Remover',
+                        icon: CntIcons.delete,
+                        destructive: true,
+                      ),
+                  ],
+                  onSelected: busy
+                      ? null
+                      : (remove) => remove ? onRemove(point) : onRename(point),
+                ),
               ],
             ),
           ),

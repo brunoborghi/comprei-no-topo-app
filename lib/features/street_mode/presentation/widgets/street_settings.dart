@@ -48,28 +48,17 @@ enum _Step {
   point,
 }
 
-/// Dá nome a um ponto de acesso. Em branco, tira o nome.
-typedef StreetPointRename = Future<Result<void>> Function(
-  String networkId,
-  String pointHash,
-  String label,
-);
-
 /// O conteúdo da aba Segurança.
 class StreetSettingsPanel extends StatefulWidget {
   const StreetSettingsPanel({
     super.key,
     required this.reader,
     required this.gate,
-    this.onRenamePoint,
     this.platform,
   });
 
   final NetworkReader reader;
   final UnlockGate gate;
-
-  /// Nula, a aba não oferece dar nome aos pontos.
-  final StreetPointRename? onRenamePoint;
 
   /// Nula, vale a do aparelho.
   final StreetPlatform? platform;
@@ -342,10 +331,12 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
   /// Grava o nome digitado para um ponto que já entrou. Em branco, ele fica com
   /// o número.
   Future<void> _namePoint(String pointHash) async {
-    final name = _pointName.text.trim(), rename = widget.onRenamePoint;
+    final name = _pointName.text.trim();
     final network = _networkOf(pointHash);
-    if (name.isEmpty || rename == null || network == null) return;
-    final saved = await _run(() => rename(network.id, pointHash, name));
+    if (name.isEmpty || network == null) return;
+    final saved = await _run(
+      () => _cubit.renamePoint(network.id, pointHash, name),
+    );
     if (!saved && mounted) {
       setState(
         () => _error =
@@ -358,9 +349,7 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
   Future<void> _confirm() async {
     final point = _cubit.state.request?.mark?.pointHash;
     final done = await _run(_cubit.confirmRequest);
-    if (!done || !mounted || point == null || widget.onRenamePoint == null) {
-      return;
-    }
+    if (!done || !mounted || point == null) return;
     setState(() {
       _step = _Step.point;
       _newPoint = point;
@@ -386,7 +375,7 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
         !mounted) {
       return;
     }
-    await _run(() => widget.onRenamePoint!(network.id, pointHash, name));
+    await _run(() => _cubit.renamePoint(network.id, pointHash, name));
   }
 
   Future<void> _removePoint(TrustedNetwork network, String pointHash) async {
@@ -634,7 +623,6 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
 
   Widget _labelForm(_Step step, bool busy) {
     final first = step == _Step.first;
-    final named = first && widget.onRenamePoint != null;
     return CntCardSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -651,15 +639,15 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
             inputFormatters: [
               LengthLimitingTextInputFormatter(TrustedNetwork.maxLabel),
             ],
-            textInputAction: named
+            textInputAction: first
                 ? TextInputAction.next
                 : TextInputAction.done,
             onChanged: (_) {
               if (_labelError != null) setState(() => _labelError = null);
             },
-            onSubmitted: named ? null : (_) => unawaited(_submitLabel()),
+            onSubmitted: first ? null : (_) => unawaited(_submitLabel()),
           ),
-          if (named)
+          if (first)
             StreetPointField(
               controller: _pointName,
               focusNode: _pointFocus,
@@ -841,9 +829,8 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
                       network: network,
                       current: _currentPoint,
                       busy: busy,
-                      onRename: widget.onRenamePoint == null
-                          ? null
-                          : (point) => unawaited(_renamePoint(network, point)),
+                      onRename: (point) =>
+                          unawaited(_renamePoint(network, point)),
                       onRemove: (point) =>
                           unawaited(_removePoint(network, point)),
                     ),

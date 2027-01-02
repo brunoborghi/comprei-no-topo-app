@@ -238,7 +238,6 @@ class _Tab extends StatelessWidget {
         reader: _Wifi(reading),
         gate: const _Gate(),
         platform: platform,
-        onRenamePoint: (_, _, _) async => const Success(null),
       ),
     ),
   );

@@ -1039,6 +1039,30 @@ void main() {
       verify(() => repository.rename('A', any(), 'casa', 'Lar')).called(1);
     });
 
+    test('renomear um ponto grava na hora e atualiza a conta', () async {
+      reader.now = reading();
+      final casa = account().network('casa')!, point = casa.points.first;
+      final named = account(networks: [casa.withPointLabel(point, 'Sala')]);
+      when(() => repository.renamePoint(any(), any(), any(), any(), any()))
+          .thenAnswer((_) async => Success(named));
+      final cubit = await started();
+      expect(
+        (await cubit.renamePoint('casa', point, 'Sala')).isSuccess,
+        isTrue,
+      );
+      verify(
+        () => repository.renamePoint('A', account(), 'casa', point, 'Sala'),
+      ).called(1);
+      expect(cubit.state.account, named);
+      expect(gate.prompts, 0);
+
+      when(() => repository.renamePoint(any(), any(), any(), any(), any()))
+          .thenAnswer((_) async => failed);
+      expect((await cubit.renamePoint('casa', point, '')).isErr, isTrue);
+      expect(cubit.state.account, named);
+      expect(cubit.state.busy, isFalse);
+    });
+
     test('a falha ao gravar mantém a conta como estava', () async {
       reader.now = reading();
       when(() => repository.removeNetwork(any(), any(), any()))

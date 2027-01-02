@@ -27,6 +27,9 @@ class _Repository implements StreetRepository {
   _Repository(this.data);
   StreetAccount data;
   var fails = false;
+
+  /// Falso, dar nome a um ponto falha.
+  var renames = true;
   DateTime now = DateTime.utc(2027, 1, 1, 12);
   final writes = <String>[];
 
@@ -121,10 +124,12 @@ class _Repository implements StreetRepository {
     String id,
     String hash,
     String label,
-  ) => _put(
-    'renamePoint:$id:$label',
-    a.withNetwork(a.network(id)!.withPointLabel(hash, label)),
-  );
+  ) async => renames
+      ? _put(
+          'renamePoint:$id:$label',
+          a.withNetwork(a.network(id)!.withPointLabel(hash, label)),
+        )
+      : const Err(NetworkFailure());
   @override
   Future<Result<StreetAccount>> removePoint(
     String o,
@@ -202,10 +207,8 @@ void main() {
   late _Reader reader;
   late _Gate gate;
   late StreetCubit cubit;
-  late bool renames;
 
   setUp(() {
-    renames = true;
     repository = _Repository(account());
     reader = _Reader();
     gate = _Gate();
@@ -216,7 +219,6 @@ void main() {
     StreetPlatform platform = StreetPlatform.android,
     bool unlocked = false,
     bool dark = true,
-    bool naming = false,
     Size size = const Size(460, 900),
     double scale = 1,
   }) async {
@@ -244,19 +246,6 @@ void main() {
                 platform: platform,
                 reader: reader,
                 gate: gate,
-                onRenamePoint: naming
-                    ? (id, hash, label) async {
-                        final saved = await repository.renamePoint(
-                          'A',
-                          repository.data,
-                          id,
-                          hash,
-                          label,
-                        );
-                        await cubit.retry();
-                        return renames ? saved : const Err(NetworkFailure());
-                      }
-                    : null,
               ),
             ),
           ),
@@ -381,7 +370,7 @@ void main() {
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
-      await open(tester, naming: true);
+      await open(tester);
       expect(find.text('2 pontos de acesso'), findsOneWidget);
       expect(find.text('Pontos de acesso'), findsNothing);
       await tap(tester, 'Casa');
@@ -415,7 +404,7 @@ void main() {
     testWidgets('renomear é imediato, e em branco volta ao número', (
       tester,
     ) async {
-      await open(tester, naming: true);
+      await open(tester);
       await tap(tester, 'Casa');
       await point(tester, 'Sala', 'Renomear');
       expect(find.text('Em branco, fica Ponto 2.'), findsOneWidget);
@@ -432,7 +421,7 @@ void main() {
     });
 
     testWidgets('o campo aceita até 40 letras', (tester) async {
-      await open(tester, naming: true);
+      await open(tester);
       await tap(tester, 'Casa');
       await point(tester, 'Ponto 1', 'Renomear');
       await tester.enterText(find.byType(EditableText), 'a' * 60);
@@ -442,7 +431,7 @@ void main() {
 
     testWidgets('remover pergunta, é imediato e renumera', (tester) async {
       reader.now = newPoint;
-      await open(tester, naming: true);
+      await open(tester);
       await tap(tester, 'Casa');
       await point(tester, 'Ponto 1', 'Remover');
       expect(find.text('Remover Ponto 1?'), findsOneWidget);
@@ -474,16 +463,8 @@ void main() {
       expect(find.text(here), findsNothing);
     });
 
-    testWidgets('sem a ligação de renomear, não a oferece', (tester) async {
-      repository.data = account();
-      await open(tester);
-      await tap(tester, 'Casa');
-      expect(find.text('Ponto 1'), findsOneWidget);
-      expect(find.byTooltip('Ações de Ponto 1 em Casa'), findsNothing);
-    });
-
     testWidgets('teclado: abre a rede e o menu do ponto', (tester) async {
-      await open(tester, naming: true);
+      await open(tester);
       Future<void> until(String label) async {
         for (var i = 0; i < 12; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -512,7 +493,7 @@ void main() {
       reader.now = network == 'casa'
           ? reading(point: '0a:00:00:00:00:03')
           : awayReading;
-      await open(tester, unlocked: true, naming: true);
+      await open(tester, unlocked: true);
       await tap(
         tester,
         network == 'casa'
@@ -560,7 +541,7 @@ void main() {
 
     testWidgets('confirmar o desligamento não pede nome', (tester) async {
       reader.now = awayReading;
-      await open(tester, unlocked: true, naming: true);
+      await open(tester, unlocked: true);
       await tap(tester, 'Modo rua');
       repository.now = repository.now.add(const Duration(hours: 1));
       await cubit.returnedToScreen();
@@ -574,7 +555,7 @@ void main() {
       tester,
     ) async {
       repository.data = StreetAccount();
-      await open(tester, naming: true);
+      await open(tester);
       await tap(tester, 'Modo rua');
       expect(find.byType(EditableText), findsNWidgets(2));
       await tester.enterText(find.byType(EditableText).first, 'Casa');
@@ -592,8 +573,8 @@ void main() {
 
     testWidgets('o nome que não salva não desfaz o cadastro', (tester) async {
       repository.data = StreetAccount();
-      renames = false;
-      await open(tester, naming: true);
+      repository.renames = false;
+      await open(tester);
       await tap(tester, 'Modo rua');
       await tester.enterText(find.byType(EditableText).first, 'Casa');
       await tester.enterText(find.byType(EditableText).last, 'Sala');
@@ -611,13 +592,7 @@ void main() {
       for (final dark in [true, false]) {
         testWidgets('a lista cabe em ${size.width.toInt()} a $scale, '
             '${dark ? 'escuro' : 'claro'}', (tester) async {
-          await open(
-            tester,
-            naming: true,
-            dark: dark,
-            size: size,
-            scale: scale,
-          );
+          await open(tester, dark: dark, size: size, scale: scale);
           await tap(tester, 'Casa');
           expect(find.text(here), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -667,7 +642,7 @@ void main() {
       await tap(tester, 'Ligar modo rua');
       expect(find.text('Escreva um apelido, como Casa.'), findsOneWidget);
       expect(gate.prompts, 0);
-      await tester.enterText(find.byType(EditableText), 'Casa');
+      await tester.enterText(find.byType(EditableText).first, 'Casa');
       await tap(tester, 'Ligar modo rua');
       expect(gate.prompts, 1);
       expect(repository.writes, ['enable:Casa']);
@@ -699,7 +674,7 @@ void main() {
       await open(tester);
       await tap(tester, 'Modo rua');
       expect(find.text('Por que a localização'), findsNothing);
-      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.byType(EditableText), findsNWidgets(2));
       await tap(tester, 'Agora não');
       expect(find.byType(EditableText), findsNothing);
       expect(isOn(tester), isFalse);
@@ -717,7 +692,7 @@ void main() {
       gate.outcome = UnlockOutcome.canceled;
       await open(tester);
       await tap(tester, 'Modo rua');
-      await tester.enterText(find.byType(EditableText), 'Casa');
+      await tester.enterText(find.byType(EditableText).first, 'Casa');
       await tap(tester, 'Ligar modo rua');
       expect(isOn(tester), isFalse);
       expect(find.text('Verificação cancelada.'), findsNothing);
@@ -949,8 +924,12 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
-    // O campo recebe o foco ao abrir, e Enter envia.
+    // O apelido recebe o foco ao abrir. Enter leva ao nome do ponto e, ali,
+    // envia.
     tester.testTextInput.enterText('Casa');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(repository.writes, isEmpty);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(repository.writes, ['enable:Casa']);
