@@ -25,7 +25,7 @@ Seis ondas, da 0 à 5. A parte da API está na mudança `revisao-geral` de `comp
 - **Depende de:** onda 0.
 - **Saída:** os achados de cada frente, no formato da seção 1.
 
-- [ ] 1.1 **A1.** Camadas e dependências (seção 3). Inclui conferir, uma a uma, se cada exceção de `tool/architecture/baseline.json` ainda se justifica.
+- [x] 1.1 **A1.** Camadas e dependências (seção 3). Inclui conferir, uma a uma, se cada exceção de `tool/architecture/baseline.json` ainda se justifica.
 - [ ] 1.2 **A2.** Os 85 arquivos de estado contra os 14 itens da seção 4. Entregar também a tabela arquivo por item, com passa, falha ou não se aplica.
 - [ ] 1.3 **A3.** Código limpo e testes (seção 3), a partir das listas de `metrics.cjs`.
 - [ ] 1.4 **A4.** Segurança do app contra o MASVS (seção 3). Uma linha por controle: atende, não atende, não se aplica, com a evidência.
