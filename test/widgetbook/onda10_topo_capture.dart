@@ -36,7 +36,8 @@ import '../support/cvm_stub.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10a',
+  defaultValue:
+      '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10a',
 );
 
 class _Portfolio extends Mock implements PortfolioBloc {}

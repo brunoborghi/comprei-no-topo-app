@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/home_widget_sync.dart';
 import 'package:comprei_no_topo_app/app/insights/findings.dart';
+import 'package:comprei_no_topo_app/app/landing.dart';
 import 'package:comprei_no_topo_app/app/notices.dart';
 import 'package:comprei_no_topo_app/core/notifications/push_service.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
@@ -338,6 +339,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                             child: ConnectionScope(
                               signal: _connection,
                               child: AuthLoginGate(
+                                showcase: const AppLandingShowcase(),
+                                preferences: getIt<DevicePreferences>(),
                                 child:
                                     BlocSelector<AuthBloc, AuthState, String?>(
                                       selector: (state) => state.isAuthenticated

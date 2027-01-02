@@ -20,7 +20,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.dark(),
-        home: const CntAssetLogo(ticker: 'WEGE3'),
+        home: const CntAssetLogo(ticker: 'TOPO3'),
       ),
     );
     expect(find.byKey(const ValueKey('monogram')), findsOneWidget);
@@ -103,7 +103,7 @@ void main() {
       expect(find.text('Visão geral'), findsWidgets);
       expect(find.text('Patrimônio'), findsWidgets);
       expect(find.byType(CntAssetLogo), findsWidgets);
-      expect(find.text('WEGE3'), findsWidgets);
+      expect(find.text('TOPO3'), findsWidgets);
     },
   );
 }

@@ -3,7 +3,7 @@
 // flutter test --update-goldens test/widgetbook/travessia_4_5_etapa_0_capture.dart
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';

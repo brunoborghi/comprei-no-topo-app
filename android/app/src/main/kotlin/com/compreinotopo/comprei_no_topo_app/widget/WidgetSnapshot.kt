@@ -1,6 +1,7 @@
 package com.compreinotopo.comprei_no_topo_app.widget
 
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -30,6 +31,13 @@ internal data class WidgetSnapshot(
     data class Card(val id: String, val from: Instant, val to: Instant, val priority: Int)
 
     companion object {
+        /** With the street mode on, the route says only this, and nothing of the portfolio. */
+        fun isLocked(text: String) = try {
+            JSONObject(text).optBoolean("locked")
+        } catch (_: JSONException) {
+            false
+        }
+
         /** Throws on a shape it does not know, and the caller keeps the snapshot it had. */
         fun parse(text: String): WidgetSnapshot {
             val json = JSONObject(text)

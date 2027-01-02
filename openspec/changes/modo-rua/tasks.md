@@ -56,10 +56,10 @@ Dona de `lib/features/auth/presentation/widgets/auth_account_button.dart`, `pres
 
 Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widget/`, `android/app/src/test/` e `lib/app/home_widget_sync.dart`.
 
-- [ ] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
-- [ ] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
-- [ ] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
-- [ ] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
+- [x] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
+- [x] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
+- [x] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
+- [x] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
 
 ### 2D. Passkey na Web
 

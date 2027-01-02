@@ -17,7 +17,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journe
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_card.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_step_slot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/fire_goal.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_prototype_fixture.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
