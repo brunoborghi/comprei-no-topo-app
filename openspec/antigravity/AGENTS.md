@@ -9,7 +9,7 @@
 
 O produto ativo usa a API .NET e o app Flutter em Web, Android e iOS. O protótipo React/Node foi retirado do escopo. As cópias do antigo protótipo e os procedimentos de sincronização são históricos. Não use esses arquivos como fonte, não execute sincronização reversa e não importe alterações de UI a partir deles.
 
-Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. A [E10](docs/e10.md) encerrou o congelamento em 27/12/2026. Novas funcionalidades preservam a fronteira da API e os controles do design system.
+Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. A [E10](docs/historico/e10.md) encerrou o congelamento em 27/12/2026. Novas funcionalidades preservam a fronteira da API e os controles do design system.
 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)

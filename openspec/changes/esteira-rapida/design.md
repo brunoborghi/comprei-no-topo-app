@@ -93,7 +93,7 @@ Soma dos quatro grupos hoje: cerca de 1.570 s. Balanceado, cada um fica perto de
 
 ## 5. Imagens de referência
 
-Primeiro o diagnóstico: classificar as 20 falhas mais recentes de `Reference Images` em (a) tela mudou e a imagem não foi atualizada, (b) imagem gerada fora do Linux e (c) instável. O resultado vai para `docs/esteira.md`.
+Primeiro o diagnóstico: classificar as 20 falhas mais recentes de `Reference Images` em (a) tela mudou e a imagem não foi atualizada, (b) imagem gerada fora do Linux e (c) instável. O resultado vai para `docs/guias/esteira.md`.
 
 Workflow `update-goldens.yml`, `workflow_dispatch` com a entrada `branch`:
 
@@ -125,7 +125,7 @@ Ensaio num grupo só, num ramo:
 - O relatório passa a nomear o arquivo agrupado. O modo `check` compara com a lista de arquivos que o grupo importou.
 - Arquivos que dependem de estado global próprio ficam fora do agrupamento e rodam como hoje. A lista fica em `tool/ci/unbundled.txt`, com o motivo de cada um.
 
-Critério de aceite: o grupo cai 40% ou mais, e cinco execuções seguidas passam sem falha nova. Se não passar, o ensaio é descartado e o resultado fica registrado em `docs/esteira.md`.
+Critério de aceite: o grupo cai 40% ou mais, e cinco execuções seguidas passam sem falha nova. Se não passar, o ensaio é descartado e o resultado fica registrado em `docs/guias/esteira.md`.
 
 Resultado (02/01/2027): 22 execuções sem falha e queda de 31% a 35%. O titular decidiu adotar abaixo do critério. O que mudou em relação ao desenho acima: cada grupo gera quatro arquivos de entrada, não um, porque um só roda os testes em fila; o arquivo gerado limpa o `GetIt` ao fim de cada arquivo de teste; e o relatório identifica o arquivo pelo grupo de primeiro nível, sem lista à parte.
 
@@ -140,7 +140,7 @@ Resultado (02/01/2027): 22 execuções sem falha e queda de 31% a 35%. O titular
 - jobs que mais falham;
 - execuções por PR.
 
-Saída em texto e, com `--json`, em JSON. A linha de base de 01/01/2027 e cada medição nova ficam em `docs/esteira.md`.
+Saída em texto e, com `--json`, em JSON. A linha de base de 01/01/2027 e cada medição nova ficam em `docs/guias/esteira.md`.
 
 ## 8. Divisão em repositórios (D3)
 

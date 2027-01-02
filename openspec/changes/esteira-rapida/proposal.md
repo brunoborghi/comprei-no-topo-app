@@ -55,7 +55,7 @@ Sem medição nova: a mudança é de esteira e não cria tela, camada, ação da
 
 - **Configuração do GitHub (titular autoriza):** ruleset `protect-main` dos dois repositórios.
 - **App, código alterado:** `.github/workflows/ci-pr.yml`, `.github/workflows/deploy-web-render.yml`, `tool/ci/test-shards.cjs` e o teste dele.
-- **App, código novo:** `tool/ci/changed.cjs`, `tool/ci/measure.cjs`, `tool/ci/test-timings.json`, `.github/workflows/update-goldens.yml`, `docs/esteira.md`.
+- **App, código novo:** `tool/ci/changed.cjs`, `tool/ci/measure.cjs`, `tool/ci/test-timings.json`, `.github/workflows/update-goldens.yml`, `docs/guias/esteira.md`.
 - **API:** a mudança `esteira-rapida` de `comprei-no-topo-api`.
 - **Specs:** delta em `repo-governance-and-cicd`.
 - **Regras:** `AGENTS.md` (uma linha sobre rodar os verificadores antes do push) e `.agents/rules/05-testing-and-quality.md`.

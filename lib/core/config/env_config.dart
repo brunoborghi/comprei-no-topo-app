@@ -19,7 +19,7 @@ final class EnvConfig {
   );
 
   /// Medição de produto. Só os builds de produção passam
-  /// `--dart-define=ANALYTICS=on`. Ver `docs/medicao.md`.
+  /// `--dart-define=ANALYTICS=on`. Ver `docs/guias/medicao.md`.
   static const bool analyticsOn = String.fromEnvironment('ANALYTICS') == 'on';
 
   static const String defaultApiBaseUrl =

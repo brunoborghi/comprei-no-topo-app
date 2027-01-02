@@ -9,7 +9,7 @@
 
 O produto ativo usa a API .NET e o app Flutter em Web, Android e iOS. O protótipo React/Node foi retirado do escopo. As cópias do antigo protótipo e os procedimentos de sincronização são históricos. Não use esses arquivos como fonte, não execute sincronização reversa e não importe alterações de UI a partir deles.
 
-Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. A [E10](docs/e10.md) encerrou o congelamento em 27/12/2026. Novas funcionalidades preservam a fronteira da API e os controles do design system.
+A documentação começa em [docs/index.md](docs/index.md). Leia [Limites e dependências](docs/arquitetura/limites-e-dependencias.md), [Entregar uma mudança](docs/guias/entregar.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. A [E10](docs/historico/e10.md) encerrou o congelamento em 27/12/2026. Novas funcionalidades preservam a fronteira da API e os controles do design system.
 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
@@ -127,7 +127,7 @@ features/<feature>/
    - Zero `dynamic` não justificado em `domain/` e `presentation/bloc/`.
    - Zero lógica de negócio ou cálculo financeiro dentro de `Widget.build()`.
    - Toda alteração deve passar por `flutter analyze` (0 erros/warnings) e `flutter test` (100% verde).
-   - Antes do push, rode os verificadores Node e o `flutter analyze`, e envie um push por rodada de correção: cada push seguido cancela a CI em curso e recomeça do zero. Imagem de referência não é desenhada fora do Linux: use o workflow `Update Reference Images`. Ver [docs/esteira.md](docs/esteira.md).
+   - Antes do push, rode os verificadores Node e o `flutter analyze`, e envie um push por rodada de correção: cada push seguido cancela a CI em curso e recomeça do zero. Imagem de referência não é desenhada fora do Linux: use o workflow `Update Reference Images`. Ver [docs/guias/esteira.md](docs/guias/esteira.md).
 8. **Medição de produto obrigatória (desde 01/01/2027):**
    - Toda entrega que cria ou muda tela, camada, ação da pessoa ou Bloc traz a medição dela. Toda `proposal.md` tem a seção `## Medição`, com os eventos ou com `Sem medição nova:` e o motivo.
    - A fonte é `openspec/contracts/analytics-events.json`; o Dart dos eventos é gerado dele. Zero nome de evento, parâmetro ou tela escrito à mão, e `package:firebase_analytics` só em `lib/core/analytics/data/`.

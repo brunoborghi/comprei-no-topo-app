@@ -15,7 +15,7 @@ Duas partes feitas no navegador, pelo titular ou por uma sessão com o navegador
 9. **Fluxo do servidor.** Administrador → Fluxos de dados → Adicionar fluxo → Web, nome "Servidor", URL da API, medição aprimorada toda desligada. Nesse fluxo: Chaves secretas da API do Measurement Protocol → Criar. Guardar o `measurement_id` (não é segredo) e a chave (é segredo: vai para o Secret Manager, tarefa 2.1 da API, e não entra em nenhum arquivo).
 10. **Crashlytics.** Console do Firebase → Crashlytics → ativar para os apps Android e iOS. O painel só mostra dados depois do primeiro erro recebido de um build com o SDK (onda 7).
 
-Saída da onda 0: o ID da propriedade e os `measurementId` (app Web e fluxo Servidor) anotados em `docs/medicao.md` (não são segredo).
+Saída da onda 0: o ID da propriedade e os `measurementId` (app Web e fluxo Servidor) anotados em `docs/guias/medicao.md` (não são segredo).
 
 ## Parte B. Depois do primeiro deploy com medição (onda 10)
 
