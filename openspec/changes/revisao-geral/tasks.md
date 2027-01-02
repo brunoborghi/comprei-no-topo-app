@@ -17,7 +17,7 @@ Seis ondas, da 0 à 5. A parte da API está na mudança `revisao-geral` de `comp
 - [x] 0.4 Se o gitleaks achar segredo: parar, avisar o titular fora do repositório e seguir a seção 5 (trocar o segredo primeiro).
 - [x] 0.5 `tool/review/metrics.cjs` (seção 6) e a saída dele em `insumos.md`.
 - [x] 0.6 `.github/dependabot.yml` (pub e GitHub Actions; semanal; agrupado por tipo) e `scorecard.yml` (semanal e à mão, fora do PR).
-- [ ] 0.7 Com a autorização do titular: ligar os alertas e as atualizações de segurança do Dependabot e o relato privado de vulnerabilidade, nos dois repositórios. A varredura de segredos e o bloqueio no push já estão ligados: só conferir. Mostrar a configuração antes e depois.
+- [x] 0.7 Com a autorização do titular: ligar os alertas e as atualizações de segurança do Dependabot e o relato privado de vulnerabilidade, nos dois repositórios. A varredura de segredos e o bloqueio no push já estão ligados: só conferir. Mostrar a configuração antes e depois.
 
 ## Onda 1. Auditoria (quatro sessões no app, só de leitura; a API em paralelo)
 
