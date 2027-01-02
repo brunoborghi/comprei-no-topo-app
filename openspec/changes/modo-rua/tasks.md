@@ -79,18 +79,41 @@ Feito depois das quatro frentes, num PR só de contrato e documentos.
 
 Publicado em 02/01/2027: regras do Firestore, pelo responsável; Onda 2 da API na `main` (PR 172 de lá). PRs do app: 219 (2C), 223 (2D), 222 (2A) e 220 (2B).
 
-## 3. Onda 3 · Endurecimento e aceite
+## 3. Onda 3 · Endurecimento, pontos com nome e aceite
 
-Depende das quatro frentes na `main` e da Onda 2 da API publicada. As duas condições valem desde 02/01/2027.
+Depende das quatro frentes na `main` e da Onda 2 da API publicada. As duas condições valem desde 02/01/2027. Ler "Decisões da Onda 3" no `design.md` antes de começar.
 
-- [ ] 3.1 T-03: em `unlocked`, `FLAG_SECURE` ligado por um canal `comprei_no_topo/street`; desligado em `off` e `home`. Teste em Kotlin.
-- [ ] 3.2 T-06: chave do Keystore invalidada por mudança de biometria, motivo `biometricsChanged` e "Confirmar nova biometria" em rede segura. Testes em Kotlin e de `StreetPolicy`.
-- [ ] 3.3 Catálogo Widgetbook: tela de bloqueio em cada motivo e a aba em cada estado de D8.
-- [ ] 3.4 Ajuda e busca: "modo rua", "bloqueio", "biometria" e "rede segura" levam à aba Segurança.
-- [ ] 3.8 Botão "Abrir os ajustes" na tela de bloqueio, nos motivos `noPermission`, `locationOff` e `noBiometrics` (pendente de 2A.4): método nativo no canal `comprei_no_topo/street`, ponte em Dart, porta no domínio, método no `StreetCubit` e a ação em `street_lock_page.dart`. Testes em Kotlin e de widget.
-- [ ] 3.9 Medição (regra 8 de `AGENTS.md`): os eventos da seção "Medição" de `proposal.md` entram em `openspec/contracts/analytics-events.json` quando o catálogo estiver na `main` (mudança `medicao-de-produto`). Nenhum parâmetro leva rede, ponto, apelido nem motivo com dado do aparelho.
-- [ ] 3.10 Decisão do responsável, em questionário: remover um ponto de acesso isolado de uma rede. D5 prevê a ação como imediata; D8 e a aba só têm Renomear e Remover a rede inteira. Ou a aba ganha a ação, ou D5 perde a linha.
-- [ ] 3.11 Fora desta mudança, a registrar numa correção própria: ao sair da conta, ou ao bloquear durante a leitura da carteira, `PortfolioRepositoryImpl.watchPortfolio` solta o erro "Sessão alterada" sem tratamento. A carteira é limpa nos dois casos. O defeito é anterior ao modo rua.
-- [ ] 3.5 Aceite comum do app.
-- [ ] 3.6 No aparelho do responsável: ligar em casa; sair para dados móveis com o app aberto; abrir na rua; 1 minuto fora do app; pedir para desligar na rua e confirmar depois de 1 hora; trocar de faixa do roteador; negar a permissão; desligar a localização; widget bloqueado; push genérico; Chrome do computador e do celular.
+Ordem: as frentes 3A e 3B rodam em paralelo, cada uma numa sessão e num PR, sem arquivo de `lib/` em comum. A frente 3B só é mesclada depois da tarefa A.3.3 da API (regras com `pointLabels` publicadas pelo responsável) e depois da 3A. A frente 3C roda sozinha, no fim.
+
+### 3A. Parte nativa
+
+Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/StreetChannel.kt`, `StreetBiometrics.kt`, dos arquivos Kotlin novos que criar fora de `widget/` e dos testes deles; de `data/datasources/biometric_unlock_gate.dart`, `domain/repositories/unlock_gate.dart`, `domain/services/street_policy.dart`, `presentation/bloc/street_cubit.dart`, `presentation/pages/street_lock_page.dart`, `presentation/street_texts.dart` e `lib/app/app.dart`. Cria `domain/repositories/street_device.dart` e `data/datasources/street_device_channel.dart`, com o registro em `lib/core/di/`.
+
+- [ ] 3.1 T-03: em `unlocked`, `FLAG_SECURE` ligado pelo canal `comprei_no_topo/street` (método `setSecure`); desligado em `off` e `home`. A porta é `StreetDevice.setSecure(bool)`; quem chama é um ouvinte do `StreetCubit` em `lib/app/app.dart`. Na Web e no iPhone a porta não faz nada. Teste em Kotlin e teste do ouvinte.
+- [ ] 3.2 T-06: chave do Android Keystore criada na primeira ativação, com `setInvalidatedByBiometricEnrollment(true)`, e usada no `BiometricPrompt` por `CryptoObject`. Chave invalidada devolve `changed` no canal, que vira o motivo `biometricsChanged`. "Confirmar nova biometria" só aparece em rede segura, recria a chave e pede a biometria. Testes em Kotlin e de `StreetPolicy` e `StreetCubit`.
+- [ ] 3.8 Botão "Abrir os ajustes" na tela de bloqueio: `noPermission` abre os ajustes do app, `locationOff` os de localização e `noBiometrics` o cadastro de biometria do sistema (com a tela de segurança como reserva). Método `openSettings(kind)` no canal, `StreetDevice.openSettings`, método no `StreetCubit` e a ação em `street_lock_page.dart`. Ao voltar ao app, o estado é lido de novo. Testes em Kotlin e de widget.
+- [ ] 3.12 Aceite comum do app e os testes do módulo Android. PR próprio, sem mesclar.
+
+### 3B. Aba, pontos com nome, catálogo e ajuda
+
+Dona de `domain/entities/trusted_network.dart`, `domain/repositories/street_repository.dart`, `data/models/trusted_network_model.dart`, `data/datasources/street_remote_datasource.dart`, `street_local_datasource.dart`, `data/repositories/street_repository_impl.dart`, `presentation/widgets/street_settings.dart`, `street_pending_card.dart`, do arquivo novo `presentation/widgets/street_points.dart`, de `openspec/contracts/firestore-contract.json`, `tool/contracts/README.md` e `reference.json`, das histórias novas em `lib/widgetbook/` e dos arquivos de ajuda e busca. Não edita `street_cubit.dart` antes de a 3A estar na `main`.
+
+- [ ] 3.10 Decisão do responsável em 02/01/2027 (V-04): lista de pontos com nome. Entidade e modelo com `pointLabels`; `StreetRepository.renamePoint`; `removePoint` apaga também o nome. Testes de modelo e de repositório: nome ausente, nome de ponto que não existe mais, limite de 40 caracteres.
+- [ ] 3.13 Contrato: `pointLabels` em `trustedNetworks`, contrato Firestore 1.12.0, igual à regra da API (D1 de lá, tarefa A.3.1). `node tool/contracts/check.cjs` verde.
+- [ ] 3.14 Testes de widget e D8: cada rede abre a lista "Pontos de acesso". Cada linha mostra o nome, ou "Ponto N" na ordem de cadastro, a marca "Você está neste ponto" e as ações Renomear e Remover. O último ponto não tem Remover: a aba oferece remover a rede. Ao confirmar um pedido de rede ou de ponto, o cartão pede o nome do ponto, opcional. As ações chegam por callback até a 3A entrar na `main`; depois disso, a 3B traz a `main` e acrescenta ao `StreetCubit` só o método `renamePoint`.
+- [ ] 3.3 Catálogo Widgetbook: tela de bloqueio em cada motivo, a aba em cada estado de D8 e a lista de pontos com e sem nome. Dados sintéticos e data fixa, sem `DateTime.now()`.
+- [ ] 3.4 Ajuda e busca: "modo rua", "bloqueio", "biometria", "rede segura" e "ponto de acesso" levam à aba Segurança.
+- [ ] 3.15 Aceite comum do app. PR próprio, sem mesclar.
+
+### 3C. Aceite final
+
+Sozinha, depois de 3A e 3B na `main` e de A.3.3.
+
+- [ ] 3.5 Aceite comum do app com tudo junto.
+- [ ] 3.6 No aparelho do responsável: ligar em casa; sair para dados móveis com o app aberto; abrir na rua; 1 minuto fora do app; pedir para desligar na rua e confirmar depois de 1 hora; trocar de faixa do roteador e dar nome ao ponto novo; renomear e remover um ponto; negar a permissão e usar "Abrir os ajustes"; desligar a localização; cadastrar uma digital nova e confirmar a biometria em casa; captura de tela recusada na rua; widget bloqueado; push genérico; Chrome do computador e do celular.
 - [ ] 3.7 `validacao.md` com o que foi observado em 3.6 e uma semana de uso. Arquivar a mudança.
+
+### Fora da Onda 3
+
+- [ ] 3.9 Medição (regra 8 de `AGENTS.md`). Decisão do responsável em 02/01/2027: a Onda 3 segue sem medição. Os eventos da seção "Medição" de `proposal.md` entram em `openspec/contracts/analytics-events.json` numa entrega curta, depois que o catálogo estiver na `main` (mudança `medicao-de-produto`). Nenhum parâmetro leva rede, ponto, apelido, nome de ponto nem motivo com dado do aparelho.
+- [ ] 3.11 "Sessão alterada". Decisão do responsável em 02/01/2027: correção à parte, em sessão e PR próprios, fora desta mudança. Ao sair da conta, ou ao bloquear durante a leitura da carteira, `PortfolioRepositoryImpl.watchPortfolio` solta o erro sem tratamento. A carteira é limpa nos dois casos. O defeito é anterior ao modo rua.

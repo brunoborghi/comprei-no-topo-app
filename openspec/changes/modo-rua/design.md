@@ -248,6 +248,56 @@ lib/features/street_mode/
 
 `domain/` não importa Flutter, Firebase nem plugin. A ligação das implementações por plataforma fica em `lib/core/di/`.
 
+## Decisões da Onda 3
+
+Tomadas pelo responsável em 02/01/2027, em questionário, depois da Onda 2 na `main`.
+
+| # | Decisão | Efeito |
+|---|---|---|
+| V-04 | A aba mostra a lista de pontos de cada rede, e cada ponto pode ter um nome dado pelo investidor | Campo novo `pointLabels` em `trustedNetworks`, regra nova na API e nova publicação das regras |
+| V-05 | A Onda 3 segue sem medição | Tarefa 3.9 fica para depois do catálogo de eventos |
+| V-06 | "Sessão alterada" é corrigida à parte | Tarefa 3.11, fora desta mudança |
+| V-07 | Duas frentes em paralelo, 3A e 3B, e o aceite sozinho no fim | Donos por arquivo no `tasks.md` |
+
+### Pontos com nome (V-04)
+
+O ponto continua guardado só como hash. O nome é texto do investidor, como o apelido da rede, e vai para a conta para aparecer nos outros aparelhos.
+
+`/users/{userId}/trustedNetworks/{networkId}` ganha um campo opcional:
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `pointLabels` | Map<String, String> | Opcional. Até 12 entradas. Cada chave é um hash presente em `points`; cada valor tem de 1 a 40 caracteres |
+
+- A regra da API confere que é mapa, o tamanho e que as chaves estão em `points`. O tamanho de cada nome é do app, como o formato de cada ponto.
+- Documento sem o campo é válido: as redes já cadastradas seguem funcionando, e os pontos delas aparecem como "Ponto N".
+- "Ponto N" segue a posição do hash em `points`, que é a ordem de cadastro. Remover um ponto renumera os seguintes.
+- Remover um ponto apaga o nome dele na mesma gravação. Um nome cuja chave não está em `points` é ignorado na leitura.
+- O nome do ponto nunca vai para log, teste versionado, medição, push nem tela de bloqueio.
+
+Em D5, entram duas linhas: "Renomear ponto", imediato nos dois casos, e "Remover ponto", que já estava lá, passa a ter ação na aba. Nenhuma das duas afrouxa.
+
+Em D8, a aba Segurança muda assim:
+
+- Cada rede da lista abre "Pontos de acesso".
+- Cada linha: o nome ou "Ponto N", a marca "Você está neste ponto" quando o hash do ponto conectado é o dela, e as ações Renomear e Remover.
+- O último ponto de uma rede não tem Remover. A aba diz "Para tirar o último ponto, remova a rede."
+- Ao confirmar um pedido de rede ou de ponto, depois da espera e da biometria, o cartão pede "Nome deste ponto", opcional, com o exemplo "Sala". Em branco, fica "Ponto N".
+- Na primeira ativação, em rede segura, o mesmo campo aparece junto do apelido da rede.
+
+O pedido pendente em `safety/street` não muda: o nome é dado na confirmação, e não no pedido.
+
+### Parte nativa
+
+- **Porta nova `StreetDevice`** (`domain/repositories/street_device.dart`): `setSecure(bool)` e `openSettings(StreetSettingsKind)`, com `app`, `location` e `biometrics`. A implementação Android fala com o canal `comprei_no_topo/street`; a da Web e a do iPhone não fazem nada e devolvem sucesso.
+- **`FLAG_SECURE`** (T-03): ligado só em `unlocked`. Em `locked` a tela de bloqueio não tem dado a proteger, e em `home` o investidor disse que o lugar é seguro.
+- **Chave do Keystore** (T-06): uma chave AES por instalação, com `setUserAuthenticationRequired(true)` e `setInvalidatedByBiometricEnrollment(true)`. O `unlock` passa a usar `CryptoObject`. `KeyPermanentlyInvalidatedException` devolve o resultado `changed`. A chave não cifra nada que o app guarde: serve só para o sistema avisar que a biometria mudou. Aparelho sem a chave, por ter ativado o modo antes da Onda 3, cria a chave no primeiro desbloqueio em rede segura; na rua, segue desbloqueando sem ela até lá.
+- **`openSettings`**: `app` abre os detalhes do app nos ajustes; `location` abre os ajustes de localização; `biometrics` abre o cadastro de biometria, e a tela de segurança onde o cadastro direto não existe. Ao voltar, o `AppLifecycleListener` que já existe lê o estado de novo.
+
+### Ligação entre as frentes
+
+`street_cubit.dart` é da 3A. A 3B entrega a lista de pontos com as ações por callback. Depois da 3A na `main`, a 3B traz a `main` e acrescenta ao cubit um único método, `renamePoint(String networkId, String pointHash, String label)`, no mesmo padrão de `removePoint`.
+
 ## Limites
 
 Escritos para não prometer mais do que o desenho entrega.

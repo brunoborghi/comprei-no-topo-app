@@ -190,3 +190,40 @@ A gaveta Minha conta SHALL ter a aba "Segurança" com a chave do modo rua, o est
 - **WHEN** o investidor abre a aba Segurança no iPhone
 - **THEN** a aba informa que o modo rua ainda não funciona no iPhone e que está ligado nos outros aparelhos
 - **AND** o app no iPhone abre sem a tela de bloqueio
+
+#### Scenario: Pontos com nome
+- **GIVEN** uma rede segura com dois pontos, um deles com o nome "Sala"
+- **WHEN** o investidor abre os pontos de acesso da rede
+- **THEN** a lista mostra "Sala" e "Ponto 2", com Renomear e Remover em cada um
+- **AND** o ponto em que o aparelho está aparece marcado
+
+#### Scenario: Último ponto
+- **GIVEN** uma rede segura com um só ponto
+- **WHEN** o investidor abre os pontos de acesso da rede
+- **THEN** o ponto não tem a ação Remover, e a aba orienta a remover a rede
+
+#### Scenario: Nome ao confirmar
+- **GIVEN** um pedido de ponto novo pronto para confirmar
+- **WHEN** o investidor confirma com a biometria e digita um nome
+- **THEN** o ponto entra na rede com esse nome, visível nos outros aparelhos da conta
+
+### Requirement: Endurecimento no Android
+O app no Android SHALL impedir captura de tela enquanto o estado for desbloqueado na rua, SHALL bloquear com o aviso de biometria alterada quando uma biometria nova for cadastrada no aparelho, e SHALL oferecer na tela de bloqueio um atalho para o ajuste do sistema que resolve o motivo.
+
+#### Scenario: Captura de tela na rua
+- **GIVEN** o modo ligado e o app desbloqueado fora de rede segura
+- **WHEN** o investidor tenta capturar a tela
+- **THEN** o sistema recusa a captura
+- **AND** em rede segura a captura funciona
+
+#### Scenario: Digital nova
+- **GIVEN** o modo ligado e uma digital cadastrada no aparelho depois da ativação
+- **WHEN** o investidor tenta desbloquear na rua
+- **THEN** o app segue bloqueado, com o aviso de que a biometria do aparelho mudou
+- **AND** a confirmação da nova biometria só é oferecida em rede segura
+
+#### Scenario: Abrir os ajustes
+- **GIVEN** a tela de bloqueio com o motivo de permissão negada, localização desligada ou sem biometria
+- **WHEN** o investidor toca em "Abrir os ajustes"
+- **THEN** o sistema abre o ajuste correspondente
+- **AND** ao voltar, o app lê o estado de novo
