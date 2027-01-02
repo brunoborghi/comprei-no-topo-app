@@ -103,17 +103,26 @@ Dona de `domain/entities/trusted_network.dart`, `domain/repositories/street_repo
 - [x] 3.14 Testes de widget e D8: cada rede abre a lista "Pontos de acesso". Cada linha mostra o nome, ou "Ponto N" na ordem de cadastro, a marca "Você está neste ponto" e as ações Renomear e Remover. O último ponto não tem Remover: a aba oferece remover a rede. Ao confirmar um pedido de rede ou de ponto, o cartão pede o nome do ponto, opcional. As ações chegam por callback até a 3A entrar na `main`; depois disso, a 3B traz a `main` e acrescenta ao `StreetCubit` só o método `renamePoint`. Ligada ao `StreetCubit.renamePoint` em 02/01/2027, com a 3A na `main`.
 - [x] 3.3 Catálogo Widgetbook: tela de bloqueio em cada motivo, a aba em cada estado de D8 e a lista de pontos com e sem nome. Dados sintéticos e data fixa, sem `DateTime.now()`.
 - [x] 3.4 Ajuda e busca: "modo rua", "bloqueio", "biometria", "rede segura" e "ponto de acesso" levam à aba Segurança.
-- [ ] 3.15 Aceite comum do app. PR próprio, sem mesclar.
+- [x] 3.15 Aceite comum do app. PR próprio, sem mesclar. Feito no PR 239: CI verde com a 3A e a `main` dentro, em 02/01/2027.
+
+Desvios da 3B, registrados aqui porque não pedem mudança de código agora:
+
+- O contrato Firestore ficou na 1.13.0, porque a `medicao-de-produto` já tinha usado a 1.12.0.
+- Arquivos fora da lista da frente: `lib/app/account_tools.dart` e `auth_account_button.dart` (a busca abre a conta na aba Segurança), `lib/core/copy/cnt_terms.dart` (ajuda "Rede segura") e `campos.csv`, exigido pelo verificador de contratos.
+- A cópia local não guarda os nomes dos pontos, como já não guardava os apelidos das redes.
+- O ponto atual é descoberto na aba pelo leitor de Wi-Fi, porque o estado do cubit só informa a rede.
+- `StreetCubit.renamePoint` segue o padrão de `removePoint` e não recusa o pedido com o app bloqueado. A aba não abre nesse estado, então a pessoa não chega lá.
 
 ### 3C. Aceite final
 
 Sozinha, depois de 3A e 3B na `main` e de A.3.3.
 
 - [ ] 3.5 Aceite comum do app com tudo junto.
-- [ ] 3.6 No aparelho do responsável: ligar em casa; sair para dados móveis com o app aberto; abrir na rua; 1 minuto fora do app; pedir para desligar na rua e confirmar depois de 1 hora; trocar de faixa do roteador e dar nome ao ponto novo; renomear e remover um ponto; negar a permissão e usar "Abrir os ajustes"; desligar a localização; cadastrar uma digital nova e confirmar a biometria em casa; captura de tela recusada na rua; widget bloqueado; push genérico; Chrome do computador e do celular.
+- [ ] 3.6 Passo a passo em `roteiro-aparelho.md`, que também cobre as pendências de aparelho das tarefas 1.8 e A.2.6. No aparelho do responsável: ligar em casa; sair para dados móveis com o app aberto; abrir na rua; 1 minuto fora do app; pedir para desligar na rua e confirmar depois de 1 hora; trocar de faixa do roteador e dar nome ao ponto novo; renomear e remover um ponto; negar a permissão e usar "Abrir os ajustes"; desligar a localização; cadastrar uma digital nova e confirmar a biometria em casa; captura de tela recusada na rua; widget bloqueado; push genérico; Chrome do computador e do celular.
 - [ ] 3.7 `validacao.md` com o que foi observado em 3.6 e uma semana de uso. Arquivar a mudança.
 
 ### Fora da Onda 3
 
 - [ ] 3.9 Medição (regra 8 de `AGENTS.md`). Decisão do responsável em 02/01/2027: a Onda 3 segue sem medição. Os eventos da seção "Medição" de `proposal.md` entram em `openspec/contracts/analytics-events.json` numa entrega curta, depois que o catálogo estiver na `main` (mudança `medicao-de-produto`). Nenhum parâmetro leva rede, ponto, apelido, nome de ponto nem motivo com dado do aparelho.
-- [ ] 3.11 "Sessão alterada". Decisão do responsável em 02/01/2027: correção à parte, em sessão e PR próprios, fora desta mudança. Ao sair da conta, ou ao bloquear durante a leitura da carteira, `PortfolioRepositoryImpl.watchPortfolio` solta o erro sem tratamento. A carteira é limpa nos dois casos. O defeito é anterior ao modo rua.
+- [x] 3.11 "Sessão alterada". Decisão do responsável em 02/01/2027: correção à parte, em sessão e PR próprios, fora desta mudança. Ao sair da conta, ou ao bloquear durante a leitura da carteira, `PortfolioRepositoryImpl.watchPortfolio` solta o erro sem tratamento. A carteira é limpa nos dois casos. O defeito é anterior ao modo rua.
+  - Corrigido no PR 241, em 02/01/2027, só em `portfolio_repository_impl.dart`: o cancelamento por troca de sessão sai pelo stream, e só chega a quem ainda ouve. Os demais erros seguem para o registro.
