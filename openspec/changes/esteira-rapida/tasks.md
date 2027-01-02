@@ -14,7 +14,7 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 - [x] 1.1 `tool/ci/measure.cjs` conforme a seção 7. Rodar para os dois repositórios e gravar a saída em `docs/esteira.md` como linha de base, com a data.
 - [x] 1.2 Job `alert` em `deploy-web-render.yml` conforme a seção 2 ("Aviso de `main` quebrada"). Criar o rótulo `main-quebrada`.
 - [x] 1.3 Provar o aviso num ramo de teste com `workflow_dispatch`: forçar `verify` a falhar, conferir a issue; rodar de novo passando, conferir o fechamento. Feito em 02/01/2027, com um ramo descartável sem o job de publicação (issue 225).
-- [ ] 1.4 **Depois** de 1.2 na `main` e da tarefa 1.2 da API: mudar `strict_required_status_checks_policy` para `false` no ruleset `protect-main` dos dois repositórios. É configuração do GitHub: pedir a autorização do titular antes, mostrar o ruleset antes e depois.
+- [x] 1.4 (feito em 02/01/2027, com a autorização do titular; só esse campo mudou nos dois rulesets, e PRs atrás da main com a CI verde passaram a constar como prontos) **Depois** de 1.2 na `main` e da tarefa 1.2 da API: mudar `strict_required_status_checks_policy` para `false` no ruleset `protect-main` dos dois repositórios. É configuração do GitHub: pedir a autorização do titular antes, mostrar o ruleset antes e depois.
 - [ ] 1.5 Conferir com um PR atrás da `main`: o merge é aceito, `reuse` responde "o PR não continha a main atual", `verify` roda inteiro e o deploy publica.
 
 ## Onda 2. CI seletiva, grupos balanceados e imagens (uma sessão no app; a API em paralelo)
