@@ -218,4 +218,23 @@ Com quatro PRs de prova abertos ao mesmo tempo e outras entregas em curso, a esp
 
 É o dado que faltava para a decisão sobre o plano pago (D2): a fila não pesa num PR sozinho, mas pesa quando várias sessões entregam ao mesmo tempo, que é como este projeto trabalha. O critério da proposta (espera acima de 60 s no percentil 90 depois da onda 2) deve ser medido com `measure.cjs` nos próximos dias de uso normal.
 
+## Medição preliminar depois das ondas 2 e 3
+
+De 02/01/2027, no mesmo dia das mudanças. São poucas execuções: serve de primeiro sinal, não de fecho. A medição que fecha a mudança (tarefas 4.1 e 4.2) é a de `measure.cjs` com as ondas na `main` há três dias.
+
+| Medida | Linha de base | Meta | Primeiras execuções |
+|---|---|---|---|
+| App, PR de código, do push ao check final | mediana 533 s | 420 s ou menos | 368 s na única execução com a compilação agrupada; 483 a 757 s nas cinco anteriores, só com a onda 2 |
+| App, PR só de documentação | igual ao de código | 60 s ou menos | 37, 53 e 89 s |
+| App, diferença entre os grupos de teste | 85% | 20% ou menos | 9% a 17% com a onda 2; 40% na única execução agrupada (244 a 342 s) |
+| API, PR só de documentação | igual ao de código | 60 s ou menos | 41 e 43 s |
+| API, job de build e testes de unidade | mediana 290 s | 240 s ou menos | 251 e 349 s |
+| Espera por máquina | percentil 90 de 21 s | 60 s ou menos | até 278 s com quatro PRs de prova abertos ao mesmo tempo; 2 a 59 s nas demais |
+
+O que ainda não se sabe:
+
+- se a diferença entre os grupos volta a 20% ou menos com os tempos refeitos pelos relatórios agrupados, que só entraram na última execução;
+- se o job de unidade da API fica abaixo de 240 s sem a cobertura: as duas medidas divergem;
+- quanto a fila pesa num dia normal, sem as provas desta mudança.
+
 Conferido em 2027-01-02.
