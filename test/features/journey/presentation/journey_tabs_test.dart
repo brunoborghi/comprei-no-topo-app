@@ -15,8 +15,8 @@ import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journe
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_retrospective_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_prototype.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_prototype_fixture.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_topos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_prototype_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_topos_fixture.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';

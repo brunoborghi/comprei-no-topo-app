@@ -113,6 +113,9 @@ void main() {
       expect(next.sidebarCollapsed, isFalse);
       await next.setSidebarCollapsed(true);
       expect(SharedDevicePreferences(store).sidebarCollapsed, isTrue);
+      expect(next.returning, isFalse);
+      await next.markReturning();
+      expect(SharedDevicePreferences(store).returning, isTrue);
       await page.setPageSize(13);
       await guest.savePreferences(textScale: 500);
       expect(services<DevicePreferences>().pageSize, 10);

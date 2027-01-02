@@ -19,6 +19,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_remote_settings.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/screens/screen_story.dart';
@@ -249,7 +250,7 @@ ReturnSeries _returns(
   scope: scope,
   key: key,
   points: [
-    for (final (i, point) in catalogMonthlyWealth.indexed)
+    for (final (i, point) in showcaseMonthlyWealth.indexed)
       ReturnPoint(
         input: ReturnInput(month: point.label, cdiPct: .9),
         returnPct: pct(i),
@@ -300,7 +301,7 @@ final _snapshot = PortfolioSnapshot(
     _asset('BTC', 'Bitcoin', AssetClass.cripto, 25000, 31450.42, day: -2.1),
   ],
   consolidatedHistory: [
-    for (final point in catalogMonthlyWealth)
+    for (final point in showcaseMonthlyWealth)
       MonthlyWealthPointEntity(
         month: point.label,
         label: point.label,
@@ -332,11 +333,11 @@ final _snapshot = PortfolioSnapshot(
         referencePaymentsThrough: null,
         fromOrigin: false,
         months: [
-          for (final (i, point) in catalogMonthlyWealth.indexed)
+          for (final (i, point) in showcaseMonthlyWealth.indexed)
             ManagementMonth(
               month: point.label,
               quality: 'verified',
-              provisional: i == catalogMonthlyWealth.length - 1,
+              provisional: i == showcaseMonthlyWealth.length - 1,
               returnPct: _returnOf(i),
             ),
         ],

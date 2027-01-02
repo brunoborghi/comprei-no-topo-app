@@ -9,5 +9,5 @@ Aceite comum: `flutter analyze` com 0 problemas, `flutter test` 100% verde fora 
 - [x] 5 Testes da entrada: geometria da cena, os cinco momentos, o cursor compartilhado, o Google no primeiro viewport, sem laço e com movimento reduzido.
 - [x] 6 Catálogo e `docs/design-system/componentes.md`.
 - [x] 7 Gerar no CI Linux as duas imagens de `test/golden/marca/cnt_pin_chart`.
-- [ ] 8 Conferir em aparelho: celular baixo, tablet em pé e deitado, e a Web em 1366 × 650.
-- [ ] 9 Depois de publicado: aplicar os deltas em `openspec/specs/` e arquivar a mudança.
+- [x] 8 Conferir em aparelho: celular baixo, tablet em pé e deitado, e a Web em 1366 × 650. **Substituída em 01/01/2027 por `entrada-travessia`, sem ter sido feita:** a cena desta mudança sai do app, e a conferência em aparelho da entrada nova é a tarefa 3.10 de lá.
+- [x] 9 Depois de publicado: aplicar os deltas em `openspec/specs/` e arquivar a mudança. Feito em 01/01/2027, na onda 0 de `entrada-travessia`.

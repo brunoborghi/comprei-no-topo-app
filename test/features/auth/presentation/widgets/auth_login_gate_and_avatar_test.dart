@@ -1,24 +1,29 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
-import 'package:flutter/gestures.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_scene.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_strip.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -97,303 +102,178 @@ void main() {
       expect(find.text('Workspace'), findsNothing);
     });
 
-    testWidgets(
-      'renders Fintech Showcase login on mobile and dispatches Google sign-in',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-
-        final state = AuthState(
-          status: AuthStatus.guest,
-          session: AuthSessionEntity.guest(UserProfileEntity.guest()),
-        );
-        whenListen(
-          authBloc,
-          Stream<AuthState>.value(state),
-          initialState: state,
-        );
-
-        await tester.pumpWidget(
-          _wrapWithTheme(
-            BlocProvider<AuthBloc>.value(
-              value: authBloc,
-              child: const AuthLoginGate(child: Text('Workspace')),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Todo mundo já'), findsOneWidget);
-        expect(find.text('comprou no topo.'), findsOneWidget);
-        expect(find.byType(CntPinChart), findsOneWidget);
-        expect(find.bySemanticsLabel(CntPinChart.description), findsOneWidget);
-        expect(find.text('Continuar com Google'), findsOneWidget);
-        expect(find.text('Workspace'), findsNothing);
-
-        await tester.ensureVisible(find.text('Continuar com Google'));
-        await tester.tap(find.text('Continuar com Google'));
-        await tester.pump();
-
-        verify(() => authBloc.add(const AuthSignInWithGoogleRequested()))
-            .called(1);
-      },
+    final guest = AuthState(
+      status: AuthStatus.guest,
+      session: AuthSessionEntity.guest(UserProfileEntity.guest()),
     );
+    final enter = find.widgetWithText(CntButton, 'Entrar');
+    final google = find.widgetWithText(CntButton, 'Entrar com Google');
 
-    testWidgets('renders Fintech Showcase login as one scene on desktop', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      final state = AuthState(
-        status: AuthStatus.guest,
-        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+    Future<void> pumpEntrance(
+      WidgetTester tester,
+      Size size, {
+      Stream<AuthState>? states,
+      DevicePreferences? preferences,
+      ThemeData? theme,
+      bool still = true,
+    }) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      whenListen(
+        authBloc,
+        states ?? Stream<AuthState>.value(guest),
+        initialState: guest,
       );
-      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
-
       await tester.pumpWidget(
         _wrapWithTheme(
           BlocProvider<AuthBloc>.value(
             value: authBloc,
-            child: const AuthLoginGate(child: Text('Workspace')),
-          ),
-          theme: CntTheme.light(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Acesse sua carteira'), findsOneWidget);
-      expect(find.text('Evolução consolidada'), findsNothing);
-      expect(find.text('+24,8%'), findsNothing);
-      expect(find.textContaining('12M'), findsNothing);
-      expect(find.text('Continuar com Google'), findsOneWidget);
-    });
-
-    testWidgets(
-      'Google aparece no primeiro viewport no mobile e no split 768',
-      (tester) async {
-        Future<void> pumpAt(Size size) async {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1.0;
-          final state = AuthState(
-            status: AuthStatus.guest,
-            session: AuthSessionEntity.guest(UserProfileEntity.guest()),
-          );
-          whenListen(
-            authBloc,
-            Stream<AuthState>.value(state),
-            initialState: state,
-          );
-          await tester.pumpWidget(
-            _wrapWithTheme(
-              BlocProvider<AuthBloc>.value(
-                value: authBloc,
-                child: const AuthLoginGate(child: Text('Workspace')),
+            child: MediaQuery(
+              data: MediaQueryData(size: size, disableAnimations: still),
+              child: AuthLoginGate(
+                preferences: preferences,
+                child: const Text('Workspace'),
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-          final google = tester.getRect(find.text('Continuar com Google'));
-          expect(google.top, greaterThanOrEqualTo(0));
-          expect(google.bottom, lessThanOrEqualTo(size.height));
-          expect(find.text('Continuar com Google'), findsOneWidget);
-        }
-
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await pumpAt(const Size(390, 844));
-        await pumpAt(const Size(800, 900));
-        expect(find.text('Todo mundo já'), findsOneWidget);
-        expect(find.text('Acesse sua carteira'), findsOneWidget);
-      },
-    );
-
-    testWidgets('telefone baixo mantém o Google no primeiro viewport', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(360, 640);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final state = AuthState(
-        status: AuthStatus.guest,
-        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
-      );
-      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BlocProvider<AuthBloc>.value(
-            value: authBloc,
-            child: const AuthLoginGate(child: Text('Workspace')),
           ),
+          theme: theme,
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+    }
 
-      expect(tester.takeException(), isNull);
-      final google = tester.getRect(find.text('Continuar com Google'));
-      expect(google.bottom, lessThanOrEqualTo(640));
-      // The scene gives up copy before it pushes the action down.
-      expect(find.text('Comprei no Topo'), findsOneWidget);
+    double progress(WidgetTester tester) =>
+        tester.widget<LandingScene>(find.byType(LandingScene)).progress.value;
+
+    testWidgets('"Entrar" fica à vista em todas as paradas e inicia o acesso', (
+      tester,
+    ) async {
+      await pumpEntrance(tester, const Size(1440, 900));
+      expect(find.text('Workspace'), findsNothing);
+      for (final stop in LandingStop.values) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(LandingStrip),
+            matching: find.text(stop.copy.name),
+          ),
+        );
+        await tester.pump();
+        expect(progress(tester), closeTo(stop.index, 1e-6));
+        expect(find.text(stop.copy.title), findsOneWidget);
+        await tester.tap(enter);
+        await tester.pump();
+      }
+      verify(() => authBloc.add(const AuthSignInWithGoogleRequested()))
+          .called(7);
     });
 
-    testWidgets('entrada do login assenta e não deixa animação em loop', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final state = AuthState(
-        status: AuthStatus.guest,
-        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+    testWidgets('o cartão de acesso fica na Chegada', (tester) async {
+      await pumpEntrance(
+        tester,
+        const Size(1440, 900),
+        theme: CntTheme.light(),
       );
-      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BlocProvider<AuthBloc>.value(
-            value: authBloc,
-            child: const AuthLoginGate(child: Text('Workspace')),
-          ),
-        ),
-      );
-      // The action is usable before the scene finishes drawing.
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Continuar com Google'));
+      expect(google, findsNothing);
+      await tester.tap(find.text('Chegada'));
+      await tester.pump();
+      expect(find.textContaining('O acesso é por convite.'), findsOneWidget);
+      await tester.tap(google);
       verify(() => authBloc.add(const AuthSignInWithGoogleRequested()))
           .called(1);
+    });
 
-      await tester.pump(const Duration(milliseconds: 2900));
-      expect(tester.binding.transientCallbackCount, 0);
-      // Cada momento da história diz o que o app faz naquela hora.
-      for (final text in [
-        'Euforia',
-        'Mercado ao vivo',
-        'Topo',
-        'Meus ativos',
-        'Arrependimento',
-        'Risco e metas',
-        'Paciência',
-        'Proventos',
-        'Novo topo',
-        'Travessia',
-      ]) {
-        expect(find.text(text), findsOneWidget);
+    testWidgets('o app instalado no celular abre no acesso', (tester) async {
+      for (final size in [const Size(390, 844), const Size(360, 640)]) {
+        await pumpEntrance(tester, size);
+        expect(progress(tester), 6);
+        expect(google.hitTestable(), findsOneWidget);
+        expect(enter.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
       }
     });
 
-    testWidgets('passar por um momento destaca o momento e apaga os outros', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final state = AuthState(
-        status: AuthStatus.guest,
-        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
-      );
-      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BlocProvider<AuthBloc>.value(
-            value: authBloc,
-            child: const AuthLoginGate(child: Text('Workspace')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      double shown(String text) => tester
-          .widgetList<Opacity>(
-            find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
-          )
-          .map((opacity) => opacity.opacity)
-          .reduce((a, b) => a * b);
-      expect(shown('Proventos'), 1);
-      expect(shown('Mercado ao vivo'), 1);
-
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      await mouse.moveTo(tester.getCenter(find.text('Proventos')));
+    testWidgets('erro do acesso pelo cabeçalho leva à Chegada', (tester) async {
+      final states = StreamController<AuthState>();
+      addTearDown(states.close);
+      await pumpEntrance(tester, const Size(1440, 900), states: states.stream);
+      await tester.tap(find.text('Topo'));
       await tester.pump();
-      expect(shown('Proventos'), 1);
-      expect(shown('Mercado ao vivo'), CntOpacity.dimmed);
+      await tester.tap(enter);
 
-      // No gráfico o cursor é o mesmo: o momento sob ele continua aceso.
-      final chart = tester.getRect(find.byType(CntPinChart));
-      await mouse.moveTo(chart.centerLeft + const Offset(40, 0));
+      states.add(guest.copyWith(status: AuthStatus.authenticating));
       await tester.pump();
-      expect(shown('Mercado ao vivo'), 1);
-      expect(shown('Proventos'), CntOpacity.dimmed);
+      await tester.pump();
+      // A página não é remontada: a pessoa continua onde estava.
+      expect(progress(tester), closeTo(2, 1e-6));
+      expect(find.bySemanticsLabel('Autenticando'), findsOneWidget);
 
-      await mouse.moveTo(const Offset(700, 20));
+      states.add(guest.copyWith(errorMessage: 'Não deu para entrar.'));
       await tester.pump();
-      expect(shown('Proventos'), 1);
-      expect(shown('Mercado ao vivo'), 1);
+      await tester.pump();
+      await tester.pump();
+      expect(progress(tester), 6);
+      expect(find.text('Não deu para entrar.'), findsOneWidget);
+      expect(google.hitTestable(), findsOneWidget);
     });
 
-    testWidgets('movimento reduzido mostra o login pronto, sem animar', (
+    testWidgets('o primeiro acesso concluído faz a entrada abrir na Chegada', (
       tester,
     ) async {
-      final state = AuthState(
-        status: AuthStatus.guest,
-        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+      SharedPreferences.setMockInitialValues({});
+      final preferences = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
       );
-      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BlocProvider<AuthBloc>.value(
-            value: authBloc,
-            child: const MediaQuery(
-              data: MediaQueryData(
-                size: Size(800, 600),
-                disableAnimations: true,
-              ),
-              child: AuthLoginGate(child: Text('Workspace')),
-            ),
+      final states = StreamController<AuthState>();
+      addTearDown(states.close);
+      await pumpEntrance(
+        tester,
+        const Size(1440, 900),
+        states: states.stream,
+        preferences: preferences,
+      );
+      expect(progress(tester), 0);
+      expect(preferences.returning, isFalse);
+
+      states.add(
+        AuthState(
+          status: AuthStatus.authenticated,
+          session: AuthSessionEntity(
+            mode: AuthSessionMode.authenticated,
+            profile: UserProfileEntity.guest().copyWith(ownerId: 'uid_1'),
+            hasExistingCloudProfile: true,
           ),
         ),
       );
-      expect(find.text('Continuar com Google'), findsOneWidget);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Workspace'), findsOneWidget);
+      expect(preferences.returning, isTrue);
+
+      states.add(guest);
+      await tester.pumpAndSettle();
+      expect(progress(tester), 6);
+    });
+
+    testWidgets('a entrada não anima sozinha nem mostra resultado', (
+      tester,
+    ) async {
+      await pumpEntrance(tester, const Size(1440, 900), still: false);
       expect(tester.binding.transientCallbackCount, 0);
-    });
-
-    testWidgets('login gate não mostra retorno nem curva de vitrine', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      final state = AuthState(
-        status: AuthStatus.guest,
-        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
-      );
-      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
-
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BlocProvider<AuthBloc>.value(
-            value: authBloc,
-            child: const AuthLoginGate(child: Text('Workspace')),
+      for (final stop in LandingStop.values) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(LandingStrip),
+            matching: find.text(stop.copy.name),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('+24,8%'), findsNothing);
-      expect(find.text('+24,8% 12M'), findsNothing);
-      expect(find.textContaining('12M'), findsNothing);
-      expect(find.text('Carteira vs CDI'), findsNothing);
-      expect(find.text('Continuar com Google'), findsOneWidget);
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('%'), findsNothing);
+        expect(find.textContaining(r'R$'), findsNothing);
+      }
+      expect(tester.binding.transientCallbackCount, 0);
     });
 
     testWidgets('renders Restricted Access screen and dispatches sign-out', (

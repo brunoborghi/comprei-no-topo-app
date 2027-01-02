@@ -7,6 +7,16 @@ import 'package:material_ui/material_ui.dart';
 abstract final class CntPinStory {
   static const peakX = .34, troughX = .56;
 
+  /// As sete paradas da entrada, na série: Partida, Euforia, Topo,
+  /// Arrependimento, Paciência, Novo topo e Chegada.
+  static const stops = [.03, .17, peakX, troughX, campX, .93, .985];
+
+  /// O acampamento da Paciência, na entrada.
+  static const campX = .73;
+
+  /// O caminhante chegou ao topo: o alfinete sai da mão dele e fica fincado.
+  static bool planted(double x) => x >= peakX - .001;
+
   /// Faixa de valores que ocupa a altura do desenho.
   static const low = .13, high = .97;
   static const padTop = 44.0, padBottom = 10.0;
@@ -75,43 +85,18 @@ abstract final class CntPinStory {
     )!;
   }
 
-  /// Os cinco momentos da história: onde cada um começa na série, o nome e a
-  /// frase do cursor. O topo não tem frase: o alfinete já fala por ele.
-  static const moments = <({double from, String name, String? line})>[
-    (from: 0, name: 'Euforia', line: 'Todo mundo está comprando'),
-    (from: .26, name: 'Topo', line: null),
-    (from: .40, name: 'Arrependimento', line: 'Dá vontade de vender tudo'),
-    (from: .62, name: 'Paciência', line: 'Quem ficou seguiu aportando'),
-    (from: .86, name: 'Novo topo', line: 'O topo antigo ficou para trás'),
+  /// Os cinco momentos da história: onde cada um começa na série, e o nome.
+  static const moments = <({double from, String name})>[
+    (from: 0, name: 'Euforia'),
+    (from: .26, name: 'Topo'),
+    (from: .40, name: 'Arrependimento'),
+    (from: .62, name: 'Paciência'),
+    (from: .86, name: 'Novo topo'),
   ];
 
-  /// O momento em [x] da série.
-  static int momentAt(double x) {
-    for (var i = moments.length - 1; i > 0; i--) {
-      if (x >= moments[i].from) return i;
-    }
-    return 0;
-  }
-
-  /// Onde o momento [index] termina na série.
-  static double momentEnd(int index) =>
-      index + 1 < moments.length ? moments[index + 1].from : 1;
-
-  static String moment(double x) => moments[momentAt(x)].name;
-
-  /// Em que ponto da revelação a linha chega a [x] da série.
-  static double reached(double x) {
-    var from = 0.0, to = 1.0;
-    for (var i = 0; i < 24; i++) {
-      final mid = (from + to) / 2;
-      if (drawn(mid) < x) {
-        from = mid;
-      } else {
-        to = mid;
-      }
-    }
-    return to;
-  }
+  /// O nome do momento em [x] da série.
+  static String moment(double x) =>
+      moments.lastWhere((moment) => x >= moment.from).name;
 
   /// Onde a linha volta a passar pelo topo antigo: o fim do vale.
   static final double recross = () {

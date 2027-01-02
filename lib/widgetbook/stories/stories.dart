@@ -27,6 +27,7 @@ import 'package:comprei_no_topo_app/widgetbook/stories/navigation_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/signature_a_stories.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/surface_stories.dart';
+import 'package:comprei_no_topo_app/widgetbook/stories/trek_stories.dart';
 
 final catalogStories = <CatalogStory>[
   ...actionStories,
@@ -38,6 +39,7 @@ final catalogStories = <CatalogStory>[
   ...layerStories,
   ...appStories,
   ...brandStories,
+  ...trekStories,
   ...chartStories,
   ...chartNewAStories,
   ...chartNewBStories,
