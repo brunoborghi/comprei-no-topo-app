@@ -164,7 +164,7 @@ O perfil `/users/{userId}` não ganha campo: a regra dele está perto do limite 
 
 ## D6. Biometria e passkey
 
-`UnlockGate` é a interface em `domain/repositories/`: `availability()` e `unlock(reason)`.
+`UnlockGate` é a interface em `domain/repositories/`: `availability()` e `unlock(reason)`. Ao lado dela, `PasskeyEnrollment` tem `create()` e `remove()`, só para o portão da Web; as telas chegam a ela por `createPasskey()` e `removePasskey()` do `StreetCubit`.
 
 **Android** (canal nativo `comprei_no_topo/street`, V-01):
 
