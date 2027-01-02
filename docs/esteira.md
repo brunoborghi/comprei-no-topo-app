@@ -138,3 +138,5 @@ Jobs com falha, fora o job final: Reference Images 17, Contracts & Analyze 3, Un
 - As imagens de referência respondem pela maior parte das falhas do app.
 
 Conferido em 2027-01-02.
+
+Prova descartável.

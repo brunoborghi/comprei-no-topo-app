@@ -16,3 +16,5 @@ Future<void> main() async {
   await configureDependencies();
   runApp(const CompreiNoTopoApp());
 }
+
+// prova da CI seletiva, descartável
