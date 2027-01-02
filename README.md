@@ -47,9 +47,9 @@ A porta de entrada é [docs/index.md](docs/index.md). Um caminho por leitor:
 
 | Você é | Comece por |
 |---|---|
-| Sócio ou investidor | `docs/produto/` (em escrita) |
-| Quem usa o app | `docs/ajuda/` (em escrita) |
-| Dev que chega | [Limites e dependências](docs/arquitetura/limites-e-dependencias.md) e os [guias](docs/guias/entregar.md) |
+| Sócio ou investidor | [Visão](docs/produto/visao.md) e [capacidades](docs/produto/capacidades.md) |
+| Quem usa o app | [Primeiros passos](docs/ajuda/primeiros-passos.md) |
+| Dev que chega | [Primeiro dia](docs/comecar/primeiro-dia.md), a [arquitetura](docs/arquitetura/visao-geral.md) e os [guias](docs/guias/entregar.md) |
 | Titular e agentes | [AGENTS.md](AGENTS.md), [openspec/](openspec/project.md) e as [decisões](docs/decisoes/0000-como-documentamos.md) |
 
 Guias de operação:
