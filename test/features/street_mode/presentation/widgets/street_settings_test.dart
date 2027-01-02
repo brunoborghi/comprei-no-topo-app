@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/str
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/services/network_fingerprint.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_points.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -620,7 +621,27 @@ void main() {
           await tap(tester, 'Casa');
           expect(find.text(here), findsOneWidget);
           expect(tester.takeException(), isNull);
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          // Pela cor de cada texto: em nomes curtos, a amostragem de pixels do
+          // textContrastGuideline acha a borda suavizada da letra, não a tinta.
+          final texts = find.descendant(
+            of: find.byType(StreetPoints),
+            matching: find.byType(RichText),
+          );
+          final colors = tester.element(find.byType(StreetPoints)).cnt;
+          final checked = <String>{};
+          for (final text in tester.widgetList<RichText>(texts)) {
+            final ink = text.text.style!.color!;
+            expect(ink.a, 1);
+            for (final ground in [colors.canvas, colors.card]) {
+              expect(
+                _contrast(ink, ground),
+                greaterThanOrEqualTo(4.5),
+                reason: text.text.toPlainText(),
+              );
+            }
+            checked.add(text.text.toPlainText());
+          }
+          expect(checked, containsAll(['Ponto 1', 'Sala', here]));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         });
       }
@@ -964,4 +985,9 @@ void main() {
       );
     }
   }
+}
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+  return x > y ? x / y : y / x;
 }
