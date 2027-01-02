@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/core/error/failure.dart';
-import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -33,7 +31,6 @@ void main() {
     ThemeData? theme,
     double scale = 1,
     Future<void> Function()? onAllowLocation,
-    Future<Result<void>> Function()? onCreatePasskey,
     Future<void> Function(StreetReason)? onOpenSettings,
   }) async {
     cubit = world.cubit(platform);
@@ -50,7 +47,7 @@ void main() {
             child: StreetLockPage(
               web: platform == StreetPlatform.web,
               onSignOut: () => signOuts++,
-              onCreatePasskey: onCreatePasskey,
+              onCreatePasskey: cubit.createPasskey,
               onOpenSettings: onOpenSettings,
               onAllowLocation: () async {
                 permissions++;
@@ -181,29 +178,21 @@ void main() {
     testWidgets('web, sem passkey: cria, e só então oferece o uso', (
       tester,
     ) async {
-      final world = StreetWorld()..available = UnlockAvailability.noneEnrolled;
-      Result<void> answer = const Err(AuthFailure(message: 'Falhou.'));
-      await show(
-        tester,
-        world,
-        platform: StreetPlatform.web,
-        onCreatePasskey: () async {
-          if (answer.isSuccess) {
-            world.available = UnlockAvailability.ready;
-            await cubit.returnedToScreen();
-          }
-          return answer;
-        },
-      );
+      final world = StreetWorld()
+        ..available = UnlockAvailability.noneEnrolled
+        ..creation = UnlockOutcome.failed;
+      await show(tester, world, platform: StreetPlatform.web);
       expect(buttons(tester), [StreetTexts.createPasskey, signOut]);
       await tester.tap(find.text(StreetTexts.createPasskey));
       await tester.pumpAndSettle();
-      expect(find.text('Falhou.'), findsOneWidget);
-      answer = const Success(null);
+      const failed = 'Não foi possível criar a passkey.';
+      expect(find.text(failed), findsOneWidget);
+      world.creation = UnlockOutcome.ok;
       await tester.tap(find.text(StreetTexts.createPasskey));
       await tester.pumpAndSettle();
-      expect(find.text('Falhou.'), findsNothing);
+      expect(find.text(failed), findsNothing);
       expect(buttons(tester), [StreetTexts.usePasskey, signOut]);
+      expect(cubit.state.status, StreetStatus.locked);
       expect(world.prompts, 0);
     });
 
@@ -211,16 +200,10 @@ void main() {
       testWidgets('web, passkey apagada no sistema ($outcome): oferece criar', (
         tester,
       ) async {
-        final world = StreetWorld()..outcome = outcome;
-        Result<void> answer = const Err(
-          AuthFailure(message: 'Cancelada.', isCancelled: true),
-        );
-        await show(
-          tester,
-          world,
-          platform: StreetPlatform.web,
-          onCreatePasskey: () async => answer,
-        );
+        final world = StreetWorld()
+          ..outcome = outcome
+          ..creation = UnlockOutcome.canceled;
+        await show(tester, world, platform: StreetPlatform.web);
         expect(buttons(tester), [StreetTexts.usePasskey, signOut]);
         await tester.tap(find.text(StreetTexts.usePasskey));
         await tester.pumpAndSettle();
@@ -236,19 +219,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(buttons(tester), both);
 
-        answer = const Success(null);
+        world.creation = UnlockOutcome.ok;
         await tester.tap(find.text(StreetTexts.createPasskey));
         await tester.pumpAndSettle();
         expect(buttons(tester), [StreetTexts.usePasskey, signOut]);
         expect(world.prompts, 1);
       });
     }
-
-    testWidgets('web, sem a ação de criar, não há botão morto', (tester) async {
-      final world = StreetWorld()..available = UnlockAvailability.noneEnrolled;
-      await show(tester, world, platform: StreetPlatform.web);
-      expect(buttons(tester), [signOut]);
-    });
 
     testWidgets('com a ação de ajustes, o botão leva o motivo', (tester) async {
       final opened = <StreetReason>[];
@@ -442,6 +419,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(world.prompts, 2);
+    // Entre os dois fica "Criar passkey", oferecido depois da recusa.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();

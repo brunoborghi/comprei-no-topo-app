@@ -10,7 +10,7 @@ Duas partes feitas no navegador, pelo titular ou por uma sessão com o navegador
 4. **Sem publicidade.** Administrador → Coleta de dados → Google Signals: desligado. Personalização de anúncios: desligada em todas as regiões.
 5. **Fluxo Web sem medição aprimorada.** Administrador → Fluxos de dados → Web → Medição aprimorada: desligar tudo (visualizações por mudança de histórico, rolagem, cliques de saída, busca no site, formulários, vídeo, downloads). O app envia as telas por conta própria.
 6. **Identidade.** Administrador → Identidade dos relatórios → "Combinada" se disponível sem Signals; senão "Observada". O `user_id` vem do app.
-7. **BigQuery.** Criar o sandbox do BigQuery no mesmo projeto Google (sem conta de faturamento). Administrador → Vinculações de produtos → BigQuery → vincular, exportação diária, incluir identificadores de usuário. Exportação contínua (streaming) não existe no sandbox: deixar desligada.
+7. **BigQuery.** O projeto está no plano Blaze, então não há sandbox (D10). Ativar a API do BigQuery no projeto. Administrador → Vinculações de produtos → BigQuery → vincular ao próprio projeto, local Estados Unidos, exportação diária de eventos e de dados do usuário. Identificadores de publicidade e exportação contínua (streaming): desligados.
 8. **Acesso.** Conferir que só a conta do titular tem papel na propriedade.
 9. **Fluxo do servidor.** Administrador → Fluxos de dados → Adicionar fluxo → Web, nome "Servidor", URL da API, medição aprimorada toda desligada. Nesse fluxo: Chaves secretas da API do Measurement Protocol → Criar. Guardar o `measurement_id` (não é segredo) e a chave (é segredo: vai para o Secret Manager, tarefa 2.1 da API, e não entra em nenhum arquivo).
 10. **Crashlytics.** Console do Firebase → Crashlytics → ativar para os apps Android e iOS. O painel só mostra dados depois do primeiro erro recebido de um build com o SDK (onda 7).
@@ -88,7 +88,7 @@ Um recurso conta como usado no período quando a conta tem pelo menos um destes 
 
 ### C4. Consultas no BigQuery
 
-Guardadas em `tool/analytics/sql/`, com janela de até 60 dias (sandbox). O conjunto de dados é `analytics_<ID da propriedade>`.
+Guardadas em `tool/analytics/sql/`, sempre com filtro de `_TABLE_SUFFIX`, para a consulta ler só os dias pedidos. O conjunto de dados é `analytics_<ID da propriedade>`.
 
 | Arquivo | Responde |
 |---|---|

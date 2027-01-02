@@ -27,7 +27,7 @@ class StreetLockPage extends StatefulWidget {
     super.key,
     required this.onAllowLocation,
     required this.onSignOut,
-    this.onCreatePasskey,
+    required this.onCreatePasskey,
     this.onOpenSettings,
     this.web = kIsWeb,
   });
@@ -38,8 +38,8 @@ class StreetLockPage extends StatefulWidget {
   final VoidCallback onSignOut;
 
   /// Cria a passkey deste navegador. Não desbloqueia: criada, a tela passa a
-  /// oferecer o uso dela. Nulo, não há botão.
-  final Future<Result<void>> Function()? onCreatePasskey;
+  /// oferecer o uso dela.
+  final Future<Result<void>> Function() onCreatePasskey;
 
   /// Abre no sistema o ajuste que o motivo pede: a localização ou a biometria.
   /// Nulo, a tela só diz onde ligar.
@@ -120,7 +120,7 @@ class _StreetLockPageState extends State<StreetLockPage> {
   Future<void> _unlock() => _run(_Action.unlock, _cubit.unlock);
 
   Future<void> _createPasskey() =>
-      _run(_Action.passkey, widget.onCreatePasskey!);
+      _run(_Action.passkey, widget.onCreatePasskey);
 
   Future<void> _openSettings(StreetReason reason) =>
       _run(_Action.settings, () async {
@@ -250,8 +250,7 @@ class _StreetLockPageState extends State<StreetLockPage> {
                               loading: _running == _Action.unlock,
                               onPressed: idle(_unlock, _Action.unlock),
                             ),
-                          if (_needsPasskey(state) &&
-                              widget.onCreatePasskey != null)
+                          if (_needsPasskey(state))
                             CntButton(
                               label: StreetTexts.createPasskey,
                               loadingLabel: StreetTexts.waiting,
@@ -263,8 +262,7 @@ class _StreetLockPageState extends State<StreetLockPage> {
                             ),
                           if (reason == StreetReason.web &&
                               unlock != null &&
-                              _passkeyRefused &&
-                              widget.onCreatePasskey != null)
+                              _passkeyRefused)
                             CntButton.secondary(
                               label: StreetTexts.createPasskey,
                               loadingLabel: StreetTexts.waiting,

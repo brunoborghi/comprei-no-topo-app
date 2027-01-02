@@ -9,7 +9,7 @@ import 'package:comprei_no_topo_app/features/journey/domain/services/journey_nex
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_next_source.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_note_header.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O alto da Travessia sem a nota, com os passos que o app calcularia.

@@ -61,7 +61,7 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntStage`, `CntJourneyScope`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntFlowGrid`, `CntPageScaffold` |
 | [F. Retorno](#f-retorno) | `CntNotice`, `CntOfflineNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
 | [G. Camadas](#g-camadas) | painel lateral, `showCntDialog`, folha inferior, `CntTooltip`, `CntPopover`, calendário |
-| [H. Marca](#h-marca) | `CntPin`, `CntEndDot`, `CntPinArt`, `CntPinChart`, `CntBrandMark`, `CntIcon` |
+| [H. Marca](#h-marca) | `CntPin`, `CntEndDot`, `CntPinArt`, `CntPinChart`, `CntTrekScene`, `CntHiker`, `CntBrandMark`, `CntIcon` |
 
 ## A. Ações
 
@@ -845,14 +845,39 @@ Em nenhum outro lugar. Card, menu, título e navegação não levam alfinete.
 
 ### CntPinChart — A história do nome
 
-A ilustração completa e animada da tela de entrada e das boas-vindas. O ritmo não muda. O desenho fala a língua dos gráficos do app e do logotipo: a linha, o alfinete na compra, o topo antigo tracejado com o rótulo "TOPO" e o vale hachurado até a linha voltar a passar por ele. Lê `CntStroke`, `CntMotion`, `paintHatchLines` e as funções de `cnt_pin_marks.dart`, para a ilustração e os gráficos reais nunca divergirem.
+A ilustração completa e animada das boas-vindas. A entrada conta a mesma história em outra cena, guiada pela rolagem (`entrada-travessia`). O ritmo não muda. O desenho fala a língua dos gráficos do app e do logotipo: a linha, o alfinete na compra, o topo antigo tracejado com o rótulo "TOPO" e o vale hachurado até a linha voltar a passar por ele. Lê `CntStroke`, `CntMotion`, `paintHatchLines` e as funções de `cnt_pin_marks.dart`, para a ilustração e os gráficos reais nunca divergirem.
 
 | | |
 |---|---|
-| Momentos | A história tem cinco momentos, em `CntPinStory.moments`: Euforia, Topo, Arrependimento, Paciência e Novo topo. Com `moments`, as réguas ficam onde um termina e o outro começa, o momento sob o cursor acende e o cursor diz a frase dele. Quem chama dá nome a eles sob a ilustração |
-| Cursor | `scrub` é a posição do cursor, de 0 a 1 da série. A tela de entrada usa o mesmo cursor na ilustração e na faixa dos momentos |
+| Momentos | A história tem cinco momentos, em `CntPinStory.moments`: Euforia, Topo, Arrependimento, Paciência e Novo topo. O cursor diz o nome do momento sob ele |
 | Fim | A área sob a linha se apaga antes do último ponto: depois dele não há linha |
 | Regras | Sem eixo, sem código, sem número. Não representa a posição de ninguém. Uma revelação só, sem laço; pronta no primeiro quadro com movimento reduzido |
+
+### CntTrekScene — Novo (entrada-travessia)
+
+A cena da entrada: o caminhante percorre a linha do patrimônio sob um céu que muda com ela. Usa a série de `CntPinStory`, a câmera de `CntTrek` e as marcas de `cnt_pin_marks.dart`.
+
+| | |
+|---|---|
+| Entradas | `progress`, de 0 a 6, e `pointer`, de −1 a 1. Nada mais: os mesmos valores pintam a mesma imagem. Com os dois parados, nenhum quadro é pintado |
+| Camadas | Céu, estrelas, sol, clarão da euforia, três cadeias de montanhas e véus de leitura. Depois: o que falta andar, nível do topo, vale, linha andada, proventos, acampamento, marcos, alfinete, ponto de chegada, faíscas e caminhante |
+| Cores | As do tema escuro nos dois temas (`graphite`), e `CntAurora` para céu, sol e clarão. As opacidades do sol e do clarão já estão no token |
+| Medidas | As de `CntTrekView`. Abaixo de 768 px de largura, as do celular |
+| Movimento | Só o da rolagem e o do ponteiro. Com movimento reduzido, ignora o ponteiro e o passo não muda |
+| Leitura | Fora da árvore. Quem usa descreve a ilustração uma vez, como `LandingScene` |
+| Regras | Só na entrada, na janela inteira. Sem eixo, sem código, sem número. O texto sobre ela mantém contraste AA nas sete paradas: `landing_scene_test.dart` mede |
+
+### CntHiker — Novo (entrada-travessia)
+
+O caminhante da entrada, a traço, com o alfinete como cajado. Na cena, quem o desenha é `paintHiker`; o widget serve ao catálogo.
+
+| | |
+|---|---|
+| Tamanhos | `tall`, 58 px, e `small`, 44 px no celular. As outras medidas são partes da altura |
+| Pose | `CntHikerPose`: fase do passo, sentado, cabisbaixo, feliz e com o cajado. `CntHikerPose.at` dá a pose de uma posição da linha |
+| Passo | Vem da distância andada, nunca do relógio. Parado na rolagem, parado na tela |
+| Cores | Traço em `chromeText`, mochila em `primaryButtonBg`, cajado em `pin` |
+| Regras | Sem nome e sem roupa. Sem rosto até a Chegada, onde sorri. Não aparece dentro do app: lá, a Travessia não comemora |
 
 ### CntBrandMark — Logotipo Travessia
 

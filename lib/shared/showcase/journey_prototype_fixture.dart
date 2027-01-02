@@ -1,7 +1,7 @@
-/// FIXTURE DE PROTÓTIPO da etapa 0 de `travessia-1-motor-e-retrospectiva`.
+/// Dados de exemplo da etapa 0 de `travessia-1-motor-e-retrospectiva`.
 ///
 /// Números fictícios de `prototipo/Main.dc.html` e `Compartilhar.dc.html`. Só o
-/// catálogo e os testes usam este arquivo: nenhuma tela do app pode importá-lo.
+/// catálogo, os testes e as miniaturas da entrada usam este arquivo.
 /// Traz só os marcos e as telas que esta mudança entrega. Os de topos por
 /// ativo, renda e hábitos são das próximas.
 library;
@@ -24,8 +24,8 @@ final journeyPrototype = JourneyView(
       bestIncomeMonth: 11,
       incomeGrowthPct: 210,
       summitMonths: _months('000000001101'),
-      topPayer: (ticker: 'MXRF11', sharePct: 44),
-      mostBought: (ticker: 'MXRF11', purchases: 6),
+      topPayer: (ticker: 'CUME11', sharePct: 44),
+      mostBought: (ticker: 'CUME11', purchases: 6),
       fromSummitPct: 3.2,
       investingYears: 1,
       wealth: const [43, 47, 52, 50, 46, 44, 49, 55, 61, 66, 64, 70],
@@ -41,8 +41,8 @@ final journeyPrototype = JourneyView(
       bestIncomeMonth: 12,
       incomeGrowthPct: 52,
       summitMonths: _months('000000101011'),
-      topPayer: (ticker: 'MXRF11', sharePct: 31),
-      mostBought: (ticker: 'WEGE3', purchases: 5),
+      topPayer: (ticker: 'CUME11', sharePct: 31),
+      mostBought: (ticker: 'TOPO3', purchases: 5),
       fromSummitPct: 0,
       investingYears: 2,
       wealth: const [76, 82, 88, 85, 91, 97, 103, 101, 108, 114, 119, 126],
@@ -66,8 +66,8 @@ final journeyPrototype = JourneyView(
       bestIncomeMonth: 5,
       incomeGrowthPct: 38,
       summitMonths: _months('011100011100'),
-      topPayer: (ticker: 'MXRF11', sharePct: 24),
-      mostBought: (ticker: 'ITSA4', purchases: 7),
+      topPayer: (ticker: 'CUME11', sharePct: 24),
+      mostBought: (ticker: 'PICO4', purchases: 7),
       fromSummitPct: 1.4,
       summitMonth: 10,
       investingYears: 3,

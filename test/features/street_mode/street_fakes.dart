@@ -16,7 +16,7 @@ import 'street_fixture.dart';
 class _Repository extends Mock implements StreetRepository {}
 
 /// O modo rua de verdade sobre conta, rede e biometria de mentira.
-class StreetWorld implements NetworkReader, UnlockGate {
+class StreetWorld implements NetworkReader, UnlockGate, PasskeyEnrollment {
   StreetWorld({StreetAccount? account, this.fails = false}) {
     registerFallbackValue(StreetAccount());
     now = account ?? _street;
@@ -42,6 +42,9 @@ class StreetWorld implements NetworkReader, UnlockGate {
   UnlockAvailability available = UnlockAvailability.ready;
   UnlockOutcome outcome = UnlockOutcome.ok;
   Completer<void>? prompt;
+
+  /// A resposta do navegador ao pedido de criar a passkey.
+  UnlockOutcome creation = UnlockOutcome.ok;
   var prompts = 0;
   final _system = StreamController<void>.broadcast(sync: true);
 
@@ -64,6 +67,15 @@ class StreetWorld implements NetworkReader, UnlockGate {
 
   @override
   Future<Result<UnlockAvailability>> availability() async => Success(available);
+
+  @override
+  Future<Result<UnlockOutcome>> create() async {
+    if (creation == UnlockOutcome.ok) available = UnlockAvailability.ready;
+    return Success(creation);
+  }
+
+  @override
+  Future<Result<void>> remove() async => const Success(null);
 
   @override
   Future<Result<UnlockOutcome>> unlock(String reason) async {

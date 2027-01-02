@@ -161,6 +161,20 @@ class WidgetFaceTest {
         assertEquals(WidgetItem("Do topo", "−3,18%"), Samples.face(empty).start)
     }
 
+    @Test
+    fun `the locked face says the mode and how to open, and nothing of the portfolio`() {
+        val face = WidgetFace.locked()
+        assertTrue(face.locked)
+        assertEquals("Modo rua", face.label)
+        assertEquals("Toque para abrir", face.support)
+        assertEquals("Comprei no Topo. Modo rua ligado. Toque para abrir.", face.spoken)
+        assertEquals("", face.figure + face.time)
+        assertTrue(face.series.isEmpty())
+        assertNull(face.start)
+        assertNull(face.end)
+        assertFalse(Samples.face().locked)
+    }
+
     private fun card(id: String) = JSONObject().put("id", id).put("from", "2027-03-10T03:00:00Z")
         .put("to", "2027-03-14T03:00:00Z").put("priority", 10)
 }

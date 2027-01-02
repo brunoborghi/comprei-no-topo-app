@@ -58,15 +58,18 @@ class PositionSummit extends StatelessWidget {
     required this.transactions,
     required this.masked,
     this.rangeShown = false,
-  }) : _part = null;
+  }) : _part = null,
+       plotHeight = null;
 
-  /// Só o gráfico do saldo, com os alfinetes.
+  /// Só o gráfico do saldo, com os alfinetes. Com [plotHeight], fica só o
+  /// desenho, nessa altura: sem título, leitura nem botões.
   const PositionSummit.chart({
     super.key,
     required this.asset,
     required this.points,
     required this.transactions,
     required this.masked,
+    this.plotHeight,
   }) : rangeShown = false,
        _part = _SummitPart.chart;
 
@@ -78,6 +81,7 @@ class PositionSummit extends StatelessWidget {
     required this.masked,
     this.rangeShown = false,
   }) : points = const [],
+       plotHeight = null,
        _part = _SummitPart.purchases;
 
   /// Nula mostra as duas partes.
@@ -86,6 +90,7 @@ class PositionSummit extends StatelessWidget {
   final List<WealthPoint> points;
   final List<PortfolioTransactionEntity> transactions;
   final bool masked;
+  final double? plotHeight;
 
   /// A faixa de 52 semanas já está em outro lugar da tela.
   final bool rangeShown;
@@ -160,6 +165,17 @@ class _PositionSummitState extends State<_PositionSummit> {
   @override
   Widget build(BuildContext context) {
     final title = context.cntText.sectionTitle;
+    final chart = CntSummitChart(
+      key: ValueKey(_of.asset.ticker),
+      title: 'Valor da posição',
+      seriesLabel: 'Posição',
+      data: _of.points,
+      isMasked: _of.masked,
+      pins: [for (final (:index, :mark) in _pins) _pin(index, mark)],
+    );
+    if (_of.plotHeight case final height?) {
+      return SizedBox(height: height, child: chart);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CntSpace.x4,
@@ -169,14 +185,7 @@ class _PositionSummitState extends State<_PositionSummit> {
             header: true,
             child: Text('Valor da posição', style: title),
           ),
-          CntSummitChart(
-            key: ValueKey(_of.asset.ticker),
-            title: 'Valor da posição',
-            seriesLabel: 'Posição',
-            data: _of.points,
-            isMasked: _of.masked,
-            pins: [for (final (:index, :mark) in _pins) _pin(index, mark)],
-          ),
+          chart,
         ],
         if (_of._part != _SummitPart.chart && widget.state.reading.total > 0)
           Column(

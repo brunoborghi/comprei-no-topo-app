@@ -38,6 +38,14 @@ void main() {
       _declared('cnt_theme.dart', 'CntColors', color),
     );
     expect(
+      auroraColors.keys.toSet(),
+      _declared(
+        'cnt_aurora.dart',
+        'CntAurora',
+        RegExp(r'^  static const (\w+) = Color', multiLine: true),
+      ),
+    );
+    expect(
       textRoles(CntTheme.darkTextStyles).keys.toSet(),
       _declared(
         'cnt_theme.dart',

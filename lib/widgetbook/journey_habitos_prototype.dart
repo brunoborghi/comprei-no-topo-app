@@ -12,7 +12,7 @@ import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journe
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_habits_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_header.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_note_header.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/fundamentals_readings.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_fundamentals.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -412,17 +413,22 @@ void main() {
     expect(api.asked, isEmpty);
   });
 
-  test('fechar durante a espera não consulta', () async {
-    final bloc = ExploreCatalogBloc(
-      QueryExploreCatalog(quotes),
-      SearchScreener(api),
-      LoadExploreProfiles(quotes),
-    )..add(const CatalogRequested());
-    await bloc.stream.firstWhere((s) => s.search.status == ExploreStatus.ready);
-    bloc.add(CatalogRequested(criteria: _acoes.withQuery('x')));
-    await pumpEventQueue();
-    await bloc.close();
-    await Future<void>.delayed(_wait * 1.1);
-    expect(api.asked, hasLength(1));
+  test('fechar durante a espera não consulta', () {
+    fakeAsync((time) {
+      final bloc = ExploreCatalogBloc(
+        QueryExploreCatalog(quotes),
+        SearchScreener(api),
+        LoadExploreProfiles(quotes),
+      )..add(const CatalogRequested());
+      time.elapse(Duration.zero);
+      expect(bloc.state.search.status, ExploreStatus.ready);
+      bloc.add(CatalogRequested(criteria: _acoes.withQuery('x')));
+      time.elapse(Duration.zero);
+      expect(time.pendingTimers, hasLength(1));
+      unawaited(bloc.close());
+      time.elapse(_wait);
+      expect(api.asked, hasLength(1));
+      expect(time.pendingTimers, isEmpty);
+    });
   });
 }

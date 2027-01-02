@@ -13,7 +13,7 @@
 | D7 | Onde fica o painel | GA4 (coleção de relatórios e Explorações) mais exportação para o BigQuery |
 | D8 | Desenvolvimento e testes | Só produção envia, por `--dart-define=ANALYTICS=on`. Uma propriedade só |
 | D9 | Alcance da chave | Pela conta, com campo novo no perfil (`users/{uid}`) |
-| D10 | BigQuery | Sandbox, com janela de 60 dias e custo zero. Sem conta de faturamento |
+| D10 | BigQuery | Mudada em 01/01/2027. O projeto Firebase está no plano Blaze, onde o sandbox não existe. Fica a exportação diária no próprio projeto, sem expiração das tabelas, dentro da cota gratuita do BigQuery (10 GB guardados e 1 TB de consulta por mês) |
 | D11 | Widget do Android | Medir no Kotlin: adicionado, removido, troca de cartão e abertura do app |
 | D12 | Vigência da regra | O texto (AGENTS.md, regra 10, modelo de PR, project.md) vale desde esta proposta. O bloqueio no CI entra na onda 1 |
 

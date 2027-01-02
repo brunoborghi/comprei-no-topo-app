@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/copy/cnt_readings.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/home_widget_sync.dart';
 import 'package:comprei_no_topo_app/app/insights/findings.dart';
+import 'package:comprei_no_topo_app/app/landing.dart';
 import 'package:comprei_no_topo_app/app/notices.dart';
 import 'package:comprei_no_topo_app/app/open_session.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
@@ -326,8 +327,13 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                               child: ConnectionScope(
                                 signal: _connection,
                                 child: AuthLoginGate(
+                                  showcase: const AppLandingShowcase(),
+                                  preferences: getIt<DevicePreferences>(),
                                   child: StreetGate(
                                     onAllowLocation: allowLocation,
+                                    onCreatePasskey: context
+                                        .read<StreetCubit>()
+                                        .createPasskey,
                                     onSignOut: () => context
                                         .read<AuthBloc>()
                                         .add(const AuthSignOutRequested()),

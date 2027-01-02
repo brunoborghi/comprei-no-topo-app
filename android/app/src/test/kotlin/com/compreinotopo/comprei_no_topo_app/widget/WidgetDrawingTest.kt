@@ -8,6 +8,9 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import com.compreinotopo.comprei_no_topo_app.widget.Samples.day
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +89,23 @@ class WidgetDrawingTest {
     @Test fun smallest() = check("minimo", Samples.face(), width = 250f, height = 110f)
 
     @Test fun narrow() = check("estreito", Samples.face(), width = 170f, height = 170f)
+
+    @Test fun locked() = check("bloqueado", WidgetFace.locked())
+
+    @Test fun lockedLight() = check("bloqueado-claro", WidgetFace.locked(), dark.copy(light = true))
+
+    @Test fun lockedHighContrast() = check("bloqueado-contraste", WidgetFace.locked(), dark.copy(highContrast = true))
+
+    /** The text and the mark keep apart at the largest text in the lowest widget. */
+    @Test
+    fun lockedFitsTheSmallest() {
+        val image = WidgetDrawing(WidgetTokens.dark, fonts, 1.3f).draw(WidgetFace.locked(), 170f, 110f, 2f)
+        val rows = (0 until image.height).map { y -> (0 until image.width).any { Color.alpha(image.getPixel(it, y)) > 0 } }
+        val blocks = rows.indices.count { rows[it] && (it == 0 || !rows[it - 1]) }
+        assertEquals("the mark and two lines", 3, blocks)
+        assertFalse(rows.first() || rows.last())
+        assertTrue((0 until image.height).none { Color.alpha(image.getPixel(image.width - 1, it)) > 0 })
+    }
 
     /** The picture in the widget picker of the launcher. */
     @Test fun preview() = check("../../main/res/drawable-nodpi/widget_preview", Samples.face())

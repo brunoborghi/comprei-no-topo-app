@@ -13,12 +13,18 @@ internal class HomeWidgetChannel(private val context: Context, messenger: Binary
             if (HomeWidget.isSupported) {
                 when (call.method) {
                     "look" -> {
-                        WidgetStore(context).look = WidgetLook(
+                        val store = WidgetStore(context)
+                        store.look = WidgetLook(
                             light = call.argument<Boolean>("light") == true,
                             highContrast = call.argument<Boolean>("highContrast") == true,
                             masked = call.argument<Boolean>("masked") != false,
                         )
+                        // Absent while the app has not read the mode: what was kept holds.
+                        val locked = call.argument<Boolean>("locked") ?: store.locked
+                        val opened = store.locked && !locked
+                        store.locked = locked
                         HomeWidget.redrawAll(context)
+                        if (opened) HomeWidget.refresh(context)
                     }
                     "refresh" -> HomeWidget.refresh(context)
                     "clear" -> {

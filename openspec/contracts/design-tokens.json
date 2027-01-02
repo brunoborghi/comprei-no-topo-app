@@ -1,5 +1,5 @@
 {
-  "version": "5.0.0",
+  "version": "5.1.0",
   "identity": {
     "name": "Cume",
     "displayFamily": "Bricolage Grotesque",
@@ -597,6 +597,39 @@
         "trendLine": "#487C8E"
       }
     }
+  },
+  "aurora": {
+    "sky": [
+      {
+        "at": 0,
+        "top": "#140C2A",
+        "horizon": "#53308A"
+      },
+      {
+        "at": 0.34,
+        "top": "#1D0F33",
+        "horizon": "#A04474"
+      },
+      {
+        "at": 0.56,
+        "top": "#040406",
+        "horizon": "#0F0F1B"
+      },
+      {
+        "at": 0.73,
+        "top": "#0B0B20",
+        "horizon": "#2A2F6A"
+      },
+      {
+        "at": 1,
+        "top": "#221851",
+        "horizon": "#E07C5C"
+      }
+    ],
+    "sunDisc": "#FFECC8",
+    "sunGlow": "rgba(255, 214, 150, 0.75)",
+    "sunRim": "rgba(247, 140, 110, 0.4)",
+    "euphoriaGlow": "rgba(255, 118, 180, 0.28)"
   },
   "typography": {
     "posterXl": {

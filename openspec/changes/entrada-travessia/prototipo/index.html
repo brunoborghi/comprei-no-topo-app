@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprei no Topo · protótipo da entrada em travessia</title>
+<meta name="claude:search" content="Protótipo da página de entrada do Comprei no Topo, um app de carteira de investimentos. Ao rolar, um caminhante percorre a linha do patrimônio por cinco momentos (euforia, topo, arrependimento, paciência, novo topo) e cada parada apresenta recursos do app. Cena escura em grafite com linha violeta e alfinete coral; landing page com rolagem narrada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --chrome: #08080B; --canvas: #0E0E12; --card: #19191E; --elev: #212127;
+    --text: #F1F1F4; --muted: #B9BAC2; --faint: #91919B;
+    --border: rgba(255,255,255,.07); --border2: rgba(255,255,255,.12); --border3: rgba(255,255,255,.22);
+    --primary: #AF97FF; --soft: rgba(175,151,255,.14); --cta: #7B3AEC; --cta-hover: #8852F7;
+    --pin: #FF7686; --pos: #4BDBA0; --warn: #F7C243;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "IBM Plex Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--chrome); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #C6B9FE; outline-offset: 2px; border-radius: 8px; }
+
+  .trek { height: 760vh; position: relative; }
+  .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .bar { position: absolute; top: 0; left: 0; right: 0; height: 64px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; z-index: 3; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 650; font-size: 18px; letter-spacing: -.01em; }
+  .brand svg { width: 34px; height: 34px; }
+  .bar-right { display: flex; align-items: center; gap: 14px; }
+  .proto { font-size: 12px; color: var(--faint); border: 1px solid var(--border2); border-radius: 999px; padding: 3px 10px; }
+  .dirs { display: flex; border: 1px solid var(--border2); border-radius: 999px; padding: 3px; background: rgba(8,8,11,.6); }
+  .dirs button { font-size: 12px; color: var(--faint); padding: 4px 11px; border-radius: 999px; }
+  .dirs button.on { background: var(--soft); color: var(--text); font-weight: 600; }
+  .enter { height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border3); font-weight: 600; font-size: 14px; }
+  .enter:hover { background: rgba(255,255,255,.05); }
+
+  .panels { position: absolute; top: 64px; left: 0; right: 0; bottom: 46vh; z-index: 2; }
+  .panel { position: absolute; inset: 0; padding: 20px 48px 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 48px; align-items: start; opacity: 0; visibility: hidden; will-change: opacity, transform; }
+  .over { font-size: 13px; font-weight: 600; color: var(--primary); letter-spacing: .01em; margin: 0 0 10px; }
+  .panel h2 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 4.8vw, 68px); line-height: .96; letter-spacing: -.04em; margin: 0 0 14px; max-width: 14ch; text-wrap: balance; }
+  .panel.first h2 { font-size: clamp(38px, 5.6vw, 80px); max-width: 12ch; }
+  .lead { font-family: var(--display); font-weight: 500; font-size: clamp(18px, 1.9vw, 26px); line-height: 1.25; letter-spacing: -.01em; margin: 0 0 10px; }
+  .say { color: var(--muted); max-width: 52ch; margin: 0 0 16px; }
+  .feats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .feat { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border2); border-radius: 999px; font-weight: 500; font-size: 14px; background: rgba(8,8,11,.6); }
+  .feat:hover { border-color: rgba(175,151,255,.5); background: var(--soft); }
+  .feat i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+  .hint { display: inline-flex; gap: 8px; align-items: center; color: var(--faint); font-size: 13px; margin-top: 6px; }
+
+  .mini { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .mini-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .mini-head b { font-family: var(--display); font-weight: 650; font-size: 17px; }
+  .mini-head span { font-size: 12px; color: var(--faint); }
+  .row { display: grid; grid-template-columns: 1fr 64px 64px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .row small { color: var(--faint); font-size: 12px; margin-left: 6px; }
+  .row .r { text-align: right; }
+  .up { color: var(--pos); } .down { color: var(--pin); }
+  .tag { font-size: 11px; color: var(--pin); border: 1px solid rgba(255,118,134,.4); border-radius: 999px; padding: 1px 7px; margin-left: 6px; }
+  .quotes { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .meter { display: grid; grid-template-columns: 84px 1fr 78px; gap: 10px; align-items: center; font-size: 13px; padding: 5px 0; }
+  .track { height: 8px; border-radius: 999px; background: var(--elev); position: relative; }
+  .track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--primary); }
+  .track u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+  .note { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 13px; color: var(--text); }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 84px; margin-bottom: 10px; }
+  .bars b { flex: 1; background: var(--pos); border-radius: 4px 4px 0 0; opacity: .85; }
+  .marco { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .marco i { width: 9px; height: 9px; transform: rotate(45deg); background: var(--primary); flex: none; }
+  .marco small { color: var(--faint); margin-left: auto; font-size: 12px; }
+
+  .access h3 { font-family: var(--display); font-weight: 650; font-size: 22px; margin: 0 0 6px; }
+  .access p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .google { width: 100%; height: 48px; border-radius: 12px; background: var(--cta); color: #fff; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .google:hover { background: var(--cta-hover); }
+  .google span.g { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #4285F4; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .fine { font-size: 12px; color: var(--faint); margin-top: 10px; min-height: 18px; }
+
+  .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; display: flex; border-top: 1px solid var(--border); background: rgba(8,8,11,.82); z-index: 3; }
+  .strip button { flex: 1; font-size: 13px; color: var(--faint); border-top: 2px solid transparent; margin-top: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+  .strip button.on { color: var(--text); border-top-color: var(--primary); font-weight: 600; }
+  .strip button.done { color: var(--muted); }
+
+  .index { background: var(--canvas); padding: 88px 48px 64px; border-top: 1px solid var(--border); }
+  .index h2 { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 4vw, 60px); letter-spacing: -.035em; line-height: 1; margin: 0 0 10px; }
+  .index > p { color: var(--muted); max-width: 60ch; margin: 0 0 40px; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 32px; }
+  .group h3 { font-family: var(--display); font-weight: 650; font-size: 17px; margin: 0 0 8px; }
+  .item { display: block; width: 100%; text-align: left; padding: 12px 0; border-top: 1px solid var(--border); }
+  .item b { display: block; font-weight: 600; }
+  .item span { color: var(--muted); font-size: 14px; }
+  .item:hover b { color: var(--primary); }
+  .foot { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: center; color: var(--faint); font-size: 13px; }
+  .foot .google { width: auto; padding: 0 20px; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 10; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--card); border-left: 1px solid var(--border2); transform: translateX(100%); transition: transform .32s cubic-bezier(.2,0,.38,.9); z-index: 11; padding: 24px 28px; overflow-y: auto; }
+  body.open .scrim { opacity: 1; pointer-events: auto; }
+  body.open .drawer { transform: none; }
+  .drawer .x { float: right; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border2); font-size: 18px; }
+  .drawer .where { font-size: 13px; color: var(--primary); font-weight: 600; margin: 4px 0 8px; }
+  .drawer h3 { font-family: var(--display); font-weight: 700; font-size: 32px; letter-spacing: -.02em; line-height: 1.1; margin: 0 0 6px; }
+  .drawer .sub { color: var(--muted); margin: 0 0 18px; }
+  .drawer p { margin: 0 0 14px; }
+  .drawer ul { margin: 0 0 20px; padding: 0; list-style: none; }
+  .drawer li { padding: 10px 0 10px 18px; border-top: 1px solid var(--border); position: relative; color: var(--muted); }
+  .drawer li::before { content: ""; position: absolute; left: 0; top: 19px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+  .stub { border: 1px dashed var(--border3); border-radius: 16px; padding: 28px 16px; text-align: center; color: var(--faint); font-size: 13px; }
+
+  @media (max-width: 899px) {
+    .bar { height: 56px; padding: 0 16px; }
+    .brand { font-size: 0; gap: 0; }
+    .dirs button { padding: 4px 8px; }
+    .panels { top: 56px; bottom: 40vh; }
+    .panel { grid-template-columns: minmax(0, 1fr); padding: 12px 20px 0; gap: 14px; }
+    .panel .mini:not(.access) { display: none; }
+    .say { font-size: 14px; }
+    .strip button { font-size: 0; }
+    .strip button.on { font-size: 13px; flex: 3; }
+    .index { padding: 56px 20px 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .drawer, .scrim { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="trek" id="trek">
+  <div class="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" fill="none" role="img" aria-label="Comprei no Topo"><path d="M31.1 29.5h3.2M37.7 29.5h3.2M48.1 29.5h3.2M54.7 29.5h3.2" stroke="#F1F1F4" stroke-opacity=".42" stroke-width="1.6"/><path d="M8.17 51L22.5 29.5L33.5 46L55.5 13" stroke="#AF97FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="29.5" r="5.2" fill="#FC7182"/></svg>
+        Comprei no Topo
+      </div>
+      <div class="bar-right">
+        <div class="dirs" id="dirs" role="group" aria-label="Direção visual"><button data-style="aurora" class="on">Aurora</button><button data-style="noite">Noite</button><button data-style="contorno">Contorno</button><button data-style="sobrio">Sóbrio</button></div>
+        <button class="enter" id="enter">Entrar</button>
+      </div>
+    </header>
+
+    <div class="panels" id="panels"></div>
+    <nav class="strip" id="strip" aria-label="Momentos da travessia"></nav>
+  </div>
+</div>
+
+<section class="index" id="tudo">
+  <h2>Tudo que o app faz</h2>
+  <p>As mesmas áreas que você encontra no menu depois de entrar. Toque em qualquer uma para ver o que ela resolve.</p>
+  <div class="groups" id="groups"></div>
+  <div class="foot">
+    <span>Acesso por convite. Sua carteira é privada, e só você a vê.</span>
+    <button class="google" data-google><span class="g">G</span>Entrar com Google</button>
+  </div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <button class="x" id="dClose" aria-label="Fechar">×</button>
+  <div class="where" id="dWhere"></div>
+  <h3 id="dTitle"></h3>
+  <p class="sub" id="dSub"></p>
+  <p id="dBody"></p>
+  <ul id="dList"></ul>
+  <div class="stub">Aqui entra a miniatura viva da tela, com a carteira de exemplo.</div>
+</aside>
+
+<script>
+// ---------- Conteúdo ----------
+const FEATURES = {
+  visao: { name: 'Visão geral', group: 'Carteira', sub: 'Patrimônio, resultado e alocação',
+    body: 'A primeira tela depois de entrar. Abre com uma frase calculada pela sua carteira e leva às outras telas por até três caminhos.',
+    list: ['Patrimônio, valor investido e resultado sobre o custo', 'Rentabilidade, maior patrimônio e distância do pico', 'Ordem dos blocos conforme a visão: Técnica ou Fundamentos'] },
+  bussola: { name: 'Bússola', group: 'Carteira', sub: 'O que mudou e merece atenção',
+    body: 'Achados calculados da sua carteira, explicados em texto. A IA roda no servidor e, quando falha, a tela diz que falhou: nunca entra análise inventada no lugar.',
+    list: ['Achados: o que mudou desde a última leitura', 'Carta da semana e perguntas prontas', 'Espelho e "E se": o efeito de uma decisão antes de tomá-la'] },
+  ativos: { name: 'Meus ativos', group: 'Carteira', sub: 'Posições, cotações e resultado',
+    body: 'Cada compra fica alfinetada no gráfico do ativo, com data e preço médio. Inclusive aquela.',
+    list: ['Raio-X do ativo: fundamentos, resultados, notícias e tese', 'Colunas que mudam com a visão, sem esconder dado', 'Tabela densa, com teclado, a partir de 1200 px'] },
+  extrato: { name: 'Extrato', group: 'Carteira', sub: 'Compras, vendas, aportes e proventos',
+    body: 'Tudo o que entrou e saiu, em ordem. É dele que o app recalcula preço médio, posição e renda.',
+    list: ['Lançamento rápido de compra, venda e aporte', 'Desdobramentos e bonificações aplicados sem mexer no custo', 'Ajuste manual de eventos quando a fonte erra'] },
+  importar: { name: 'Importação e exportação', group: 'Em todo o app', sub: 'Planilha para dentro, arquivo para fora',
+    body: 'Traga o histórico por XLSX, CSV ou JSON. A leitura é feita por IA no servidor, e você confere tudo antes de gravar.',
+    list: ['Importa transações, não saldos: o histórico fica inteiro', 'Exporta a carteira em mais de um formato', 'Nenhuma chave de IA ou de mercado fica no aparelho'] },
+  proventos: { name: 'Proventos', group: 'Carteira', sub: 'Recebidos, a receber e projetados',
+    body: 'A renda que chega enquanto a linha não volta: dividendos, JCP e rendimentos, por mês e por ativo.',
+    list: ['Agenda do que já foi anunciado', 'DY e rendimento sobre o custo, lado a lado', 'Matriz mensal e maiores pagadores'] },
+  risco: { name: 'Risco e metas', group: 'Carteira', sub: 'Volatilidade, concentração e metas de alocação',
+    body: 'Troca o susto por método: quanto a carteira balança, onde está concentrada e para onde vai o próximo aporte.',
+    list: ['Diagrama do Cerrado: nota e peso-alvo por ativo', 'Rebalanceamento pelo aporte, sem vender', 'Volatilidade, Sharpe, correlação e pior queda'] },
+  pendencias: { name: 'Pendências', group: 'Carteira', sub: 'Dados a conferir e em atualização',
+    body: 'O app avisa quando um dado está antigo, estimado ou faltando, em vez de mostrar um número bonito e errado.',
+    list: ['O que precisa da sua conferência', 'O que está sendo atualizado agora', 'De onde veio cada dado'] },
+  mercado: { name: 'Mercado', group: 'Mercado e notícias', sub: 'Cotações e gráficos',
+    body: 'Gráfico de velas com indicadores e o tempo da vela, para olhar antes de decidir.',
+    list: ['B3, Estados Unidos e cripto', 'IBOV e IFIX como referência', 'Do gráfico direto para o Raio-X do ativo'] },
+  panorama: { name: 'Panorama de mercado', group: 'Mercado e notícias', sub: 'Manchetes, juros, inflação e agenda',
+    body: 'O contexto em um lugar só, com dados públicos do Banco Central e do Tesouro.',
+    list: ['Notícias e Boletim Focus', 'Indicadores, juros e Tesouro', 'Fluxo da B3 e calendário'] },
+  explorar: { name: 'Explorar ativos', group: 'Mercado e notícias', sub: 'Busca, comparação e alertas de preço',
+    body: 'Para estudar o que ainda não está na carteira.',
+    list: ['Busca de ações, FIIs, ativos dos EUA e cripto', 'Comparador de até quatro ativos', 'Alertas de preço'] },
+  fire: { name: 'Independência financeira', group: 'Planejamento', sub: 'Patrimônio alvo, prazo e renda passiva',
+    body: 'Um simulador para saber a distância até o ponto em que a renda cobre o custo de vida. É conta, não promessa.',
+    list: ['Patrimônio alvo pelo gasto mensal', 'Prazo conforme aporte e taxa', 'Quanto da meta a renda de hoje já cobre'] },
+  travessia: { name: 'Travessia', group: 'Planejamento', sub: 'Marcos e retrospectiva',
+    body: 'O registro do caminho. Os marcos premiam comportamento, nunca resultado nem giro, e não há confete: o app lembra e fala pouco.',
+    list: ['Linha: os marcos alfinetados mês a mês', 'Topos: o museu dos topos que você comprou e superou', 'Renda, hábitos e a retrospectiva do ano'] },
+  ir: { name: 'Imposto de Renda', group: 'Planejamento', sub: 'Vendas, bens e rendimentos para a declaração',
+    body: 'O que a Receita vai perguntar, já separado.',
+    list: ['Vendas do mês, isenções e DARF', 'Bens e direitos em 31 de dezembro', 'Rendimentos isentos e tributados'] },
+  privacidade: { name: 'Privacidade e aparência', group: 'Em todo o app', sub: 'Valores ocultos, temas e conta',
+    body: 'Um toque esconde dinheiro e quantidade em todas as telas. Percentuais e dados de mercado continuam visíveis.',
+    list: ['Temas Grafite e Claro', 'Entrada com Google, por convite', 'A carteira é sua: ninguém mais a lê'] },
+  widget: { name: 'Widget no Android', group: 'Em todo o app', sub: 'A carteira na tela inicial',
+    body: 'A linha do patrimônio sem abrir o app, respeitando os valores ocultos.',
+    list: ['Atualiza sozinho, em segundo plano', 'Mesmas cores do tema do app', 'Toque para abrir na Visão geral'] },
+};
+
+const CHAPTERS = [
+  { nav: 'Partida', first: true, over: 'Investir é uma travessia', title: 'Todo mundo já comprou no topo.',
+    lead: 'O que importa é o que você faz depois.',
+    say: 'São cinco momentos, e o app tem um lugar em cada um. O caminhante é você.', hint: true },
+  { nav: 'Euforia', over: '1 · Euforia', title: 'Todo mundo está comprando.',
+    say: 'Você sobe junto. Antes do próximo passo, dá para olhar o terreno.',
+    feats: ['mercado', 'panorama', 'explorar'], mini: 'mercado' },
+  { nav: 'Topo', over: '2 · Topo', title: 'Você comprou aqui.',
+    say: 'Acontece. O alfinete fica no gráfico, com data e preço, e a carteira passa a ter memória.',
+    feats: ['ativos', 'extrato', 'importar'], mini: 'ativos' },
+  { nav: 'Arrependimento', over: '3 · Arrependimento', title: 'Dá vontade de vender tudo.',
+    say: 'O vale é onde se decide pior. Aqui o app troca o susto por leitura.',
+    feats: ['risco', 'bussola', 'pendencias'], mini: 'risco' },
+  { nav: 'Paciência', over: '4 · Paciência', title: 'Quem ficou seguiu aportando.',
+    say: 'Enquanto a linha não volta, a renda chega. E dá para contar.',
+    feats: ['proventos', 'ir', 'widget'], mini: 'proventos' },
+  { nav: 'Novo topo', over: '5 · Novo topo', title: 'O topo antigo ficou para trás.',
+    say: 'A Travessia guarda os marcos do caminho: o que você fez, não quanto ganhou.',
+    feats: ['travessia', 'fire', 'visao'], mini: 'travessia' },
+  { nav: 'Chegada', over: 'Sua vez', title: 'A sua linha começa aqui.',
+    say: 'O caminho acima é o de todo mundo. O seu fica guardado depois de entrar.', mini: 'access' },
+];
+
+const MINIS = {
+  mercado: () => `<div class="mini"><div class="mini-head"><b>Mercado</b><span>IBOV · diário</span></div>${candles()}
+    <div class="quotes"><span>IBOV <b class="up">+0,84%</b></span><span>S&amp;P 500 <b class="up">+0,31%</b></span><span>BTC <b class="down">−1,20%</b></span></div></div>`,
+  ativos: () => `<div class="mini"><div class="mini-head"><b>Meus ativos</b><span>Peso · Resultado</span></div>
+    <div class="row"><span>ITSA4<small>Ações</small></span><span class="r">18%</span><span class="r up">+12,4%</span></div>
+    <div class="row"><span>IVVB11<small>ETF</small><span class="tag">no topo</span></span><span class="r">22%</span><span class="r down">−6,8%</span></div>
+    <div class="row"><span>HGLG11<small>FII</small></span><span class="r">14%</span><span class="r up">+3,1%</span></div>
+    <div class="row"><span>IPCA+ 2035<small>Tesouro</small></span><span class="r">31%</span><span class="r up">+9,0%</span></div></div>`,
+  risco: () => `<div class="mini"><div class="mini-head"><b>Metas de alocação</b><span>Atual · Meta</span></div>
+    ${meter('Ações', 38, 35)}${meter('FIIs', 14, 20)}${meter('Exterior', 22, 20)}${meter('Renda fixa', 26, 25)}
+    <div class="note">Bússola: FIIs estão 6 p.p. abaixo da meta. O próximo aporte resolve sem vender nada.</div></div>`,
+  proventos: () => `<div class="mini"><div class="mini-head"><b>Proventos</b><span>12 meses</span></div>
+    <div class="bars">${[34, 41, 38, 52, 47, 58, 55, 66, 61, 74, 70, 88].map(h => `<b style="height:${h}%"></b>`).join('')}</div>
+    <div class="row"><span>HGLG11<small>Rendimento</small></span><span class="r"></span><span class="r">15/01</span></div>
+    <div class="row"><span>ITSA4<small>JCP</small></span><span class="r"></span><span class="r">28/01</span></div></div>`,
+  travessia: () => `<div class="mini"><div class="mini-head"><b>Travessia</b><span>Marcos</span></div>
+    <div class="marco"><i></i>Doze meses seguidos de aporte<small>Hábito</small></div>
+    <div class="marco"><i style="background:var(--pin)"></i>Queda atravessada sem vender<small>Queda</small></div>
+    <div class="marco"><i style="background:var(--pos)"></i>Recorde de proventos no mês<small>Renda</small></div>
+    <div class="marco"><i></i>Topo antigo superado<small>Topo</small></div></div>`,
+  access: () => `<div class="mini access"><h3>Entrar</h3>
+    <p>Use a conta Google autorizada. O acesso é por convite. Sua carteira é privada, e só você a vê.</p>
+    <button class="google" data-google><span class="g">G</span>Entrar com Google</button>
+    <div class="fine" data-fine></div></div>`,
+};
+
+function meter(name, now, goal) {
+  return `<div class="meter"><span>${name}</span><div class="track"><b style="width:${now * 2}%"></b><u style="left:${goal * 2}%"></u></div><span style="text-align:right;color:var(--muted)">${now}% · ${goal}%</span></div>`;
+}
+function candles() {
+  let out = '', price = 50;
+  for (let i = 0; i < 26; i++) {
+    const move = Math.sin(i * 1.7) * 5 + Math.sin(i * .45 + 1) * 4 + 1.1;
+    const open = price, close = price + move; price = close;
+    const hi = Math.max(open, close) + 3 + (i % 3), lo = Math.min(open, close) - 3 - (i % 2);
+    const c = close >= open ? '#4BDBA0' : '#FF7686', x = 6 + i * 15.6;
+    const y = v => 104 - (v - 30) * 1.25;
+    out += `<line x1="${x}" x2="${x}" y1="${y(hi)}" y2="${y(lo)}" stroke="${c}" stroke-width="1.2"/><rect x="${x - 4}" y="${y(Math.max(open, close))}" width="8" height="${Math.max(2, Math.abs(close - open) * 1.25)}" fill="${c}" rx="1"/>`;
+  }
+  return `<svg viewBox="0 0 410 110" width="100%" aria-hidden="true">${out}</svg>`;
+}
+
+// ---------- Montagem ----------
+const panelsEl = document.getElementById('panels'), stripEl = document.getElementById('strip');
+const feat = id => `<button class="feat" data-feat="${id}"><i></i>${FEATURES[id].name}</button>`;
+CHAPTERS.forEach((c, k) => {
+  const el = document.createElement('section');
+  el.className = 'panel' + (c.first ? ' first' : '');
+  el.innerHTML = `<div class="copy"><p class="over">${c.over}</p><h2>${c.title}</h2>
+    ${c.lead ? `<p class="lead">${c.lead}</p>` : ''}<p class="say">${c.say}</p>
+    ${c.feats ? `<div class="feats">${c.feats.map(feat).join('')}</div>` : ''}
+    ${c.hint ? '<div class="hint">Role para atravessar ↓</div>' : ''}</div>
+    ${c.mini ? MINIS[c.mini]() : '<div></div>'}`;
+  panelsEl.appendChild(el);
+  const b = document.createElement('button');
+  b.textContent = c.nav;
+  b.onclick = () => goTo(k);
+  stripEl.appendChild(b);
+});
+const groups = {};
+['visao', 'bussola', 'ativos', 'proventos', 'extrato', 'risco', 'pendencias', 'mercado', 'panorama', 'explorar', 'fire', 'travessia', 'ir', 'importar', 'privacidade', 'widget']
+  .forEach(id => (groups[FEATURES[id].group] ||= []).push(id));
+document.getElementById('groups').innerHTML = Object.entries(groups).map(([g, ids]) =>
+  `<div class="group"><h3>${g}</h3>${ids.map(id => `<button class="item" data-feat="${id}"><b>${FEATURES[id].name}</b><span>${FEATURES[id].sub}</span></button>`).join('')}</div>`).join('');
+
+// ---------- Painel de detalhe ----------
+let lastFocus = null;
+function openFeature(id) {
+  const f = FEATURES[id];
+  dWhere.textContent = f.group; dTitle.textContent = f.name; dSub.textContent = f.sub; dBody.textContent = f.body;
+  dList.innerHTML = f.list.map(t => `<li>${t}</li>`).join('');
+  lastFocus = document.activeElement;
+  document.body.classList.add('open'); dClose.focus();
+}
+function closeFeature() { document.body.classList.remove('open'); lastFocus?.focus(); }
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-feat]');
+  if (f) return openFeature(f.dataset.feat);
+  const g = e.target.closest('[data-google]');
+  if (g) {
+    const fine = document.querySelector('[data-fine]');
+    if (fine) fine.textContent = 'Protótipo: aqui abre o acesso com Google.';
+    goTo(CHAPTERS.length - 1);
+  }
+});
+scrim.onclick = closeFeature; dClose.onclick = closeFeature;
+addEventListener('keydown', e => e.key === 'Escape' && closeFeature());
+enter.onclick = () => goTo(CHAPTERS.length - 1);
+
+// ---------- A série (a mesma de CntPinStory) ----------
+const LOW = .13, HIGH = .97, PEAK = .34, TROUGH = .56, CAMP = .73;
+function value(x) {
+  let base;
+  if (x <= PEAK) { const t = x / PEAK; base = .20 + .54 * t * t * (.55 + .45 * t); }
+  else if (x <= TROUGH) { const t = (x - PEAK) / (TROUGH - PEAK); base = .74 - .40 * (1 - (1 - t) * (1 - t)); }
+  else { const t = (x - TROUGH) / (1 - TROUGH); base = .34 + .58 * t * t * (3 - 2 * t); }
+  const calm = Math.min(1, Math.abs(x - PEAK) / .05) * Math.min(1, (1 - x) / .04);
+  return base + calm * (.022 * Math.sin(x * 61 + 1.3) + .014 * Math.sin(x * 137 + .4) + .010 * Math.sin(x * 23));
+}
+const STEPS = 320, PTS = Array.from({ length: STEPS + 1 }, (_, i) => [i / STEPS, value(i / STEPS)]);
+const PEAK_V = value(PEAK);
+let RECROSS = 1;
+for (let i = Math.round(TROUGH * STEPS); i <= STEPS; i++) if (PTS[i][1] >= PEAK_V) { RECROSS = PTS[i][0]; break; }
+const STOPS = [.03, .17, PEAK, TROUGH, CAMP, .93, .985];
+
+// ---------- Cena ----------
+const trek = document.getElementById('trek'), cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const near = (x, c, w = .012) => clamp(1 - Math.abs(x - c) / w);
+let W = 0, H = 0;
+
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  frame();
+}
+function progress() {
+  const span = trek.offsetHeight - innerHeight;
+  return clamp((scrollY - trek.offsetTop) / span);
+}
+function goTo(k) {
+  const span = trek.offsetHeight - innerHeight;
+  scrollTo({ top: trek.offsetTop + span * k / (CHAPTERS.length - 1) });
+}
+
+function frame() {
+  const t = progress() * (STOPS.length - 1);
+  const i = Math.min(Math.floor(t), STOPS.length - 2), f = t - i;
+  const g = clamp((f - .18) / .64), hx = lerp(STOPS[i], STOPS[i + 1], g * g * (3 - 2 * g));
+  draw(hx);
+  const active = Math.round(t);
+  [...panelsEl.children].forEach((el, k) => {
+    const o = clamp(1 - Math.abs(t - k) * 2.6);
+    el.style.opacity = o; el.style.visibility = o > 0 ? 'visible' : 'hidden';
+    el.style.pointerEvents = o > .6 ? 'auto' : 'none';
+    el.style.transform = `translateY(${(k - t) * 26}px)`;
+    el.setAttribute('aria-hidden', k !== active);
+  });
+  [...stripEl.children].forEach((b, k) => { b.className = k === active ? 'on' : k < active ? 'done' : ''; });
+}
+
+function draw(hx) {
+  const phone = W < 900;
+  const worldW = Math.max(W * 2.4, phone ? 1400 : 1900), pad = W * .14;
+  const wx = x => pad + x * (worldW - 2 * pad);
+  const cam = clamp(wx(hx) - W * (phone ? .42 : .36), 0, worldW - W);
+  const sx = x => wx(x) - cam;
+  const top = H * (phone ? .63 : .57) + 24, hh = H * (phone ? .22 : .28);
+  const sy = v => top + (1 - (v - LOW) / (HIGH - LOW)) * hh;
+  const at = x => { const p = clamp(x) * STEPS, a = Math.floor(Math.min(p, STEPS - 1)); return lerp(PTS[a][1], PTS[a + 1][1], p - a); };
+  const trace = (from, to) => {
+    ctx.beginPath(); ctx.moveTo(sx(from), sy(at(from)));
+    for (const [x, v] of PTS) if (x > from && x < to) ctx.lineTo(sx(x), sy(v));
+    ctx.lineTo(sx(to), sy(at(to)));
+  };
+  const floor = top + hh + 60, topY = sy(PEAK_V);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  backdrop(hx, cam, worldW, top, hh);
+  const glow = STYLE === 'sobrio' ? 0 : STYLE === 'contorno' ? 7 : 18;
+
+  // O que ainda não foi andado.
+  trace(hx, 1); ctx.setLineDash([2, 8]); ctx.strokeStyle = 'rgba(241,241,244,.16)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+
+  // O nível do topo e o vale.
+  if (hx >= PEAK - .002) {
+    ctx.beginPath(); ctx.moveTo(sx(PEAK), topY); ctx.lineTo(sx(1) + pad, topY);
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(241,241,244,.24)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '600 11px "IBM Plex Sans", sans-serif'; ctx.fillStyle = '#91919B'; ctx.textBaseline = 'alphabetic';
+    ctx.save(); ctx.translate(Math.max(sx(PEAK) + 96, 16), topY - 8); ctx.fillText('T O P O', 0, 0); ctx.restore();
+    const end = Math.min(hx, RECROSS);
+    if (end > PEAK) {
+      ctx.save();
+      trace(PEAK, end); ctx.lineTo(sx(end), topY); ctx.closePath(); ctx.clip();
+      ctx.beginPath();
+      for (let k = -H; k < W + H; k += 9) { ctx.moveTo(k, 0); ctx.lineTo(k - H, H); }
+      ctx.strokeStyle = 'rgba(255,118,134,.32)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // A linha andada: o patrimônio é o rastro.
+  trace(0, hx); ctx.lineTo(sx(hx), floor); ctx.lineTo(sx(0), floor); ctx.closePath();
+  const fill = ctx.createLinearGradient(0, top, 0, floor);
+  fill.addColorStop(0, 'rgba(175,151,255,.18)'); fill.addColorStop(1, 'rgba(175,151,255,0)');
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.save(); ctx.shadowColor = 'rgba(175,151,255,.85)'; ctx.shadowBlur = glow;
+  trace(0, hx); ctx.strokeStyle = '#AF97FF'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+
+  // Proventos que chegam durante a espera.
+  for (let x = .60; x <= .86; x += .026) {
+    if (x > hx) break;
+    ctx.beginPath(); ctx.arc(sx(x), sy(at(x)) - 16, 3.2, 0, 7); ctx.fillStyle = '#4BDBA0'; ctx.fill();
+  }
+
+  // O acampamento da paciência.
+  { const x = sx(CAMP + .018), y = sy(at(CAMP + .018)); ctx.save(); ctx.globalAlpha = hx > CAMP - .06 ? 1 : .35;
+    ctx.strokeStyle = '#B9BAC2'; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(x - 22, y); ctx.lineTo(x, y - 32); ctx.lineTo(x + 22, y); ctx.moveTo(x, y - 32); ctx.lineTo(x + 5, y); ctx.moveTo(x - 30, y); ctx.lineTo(x + 30, y); ctx.stroke();
+    const fx = sx(CAMP - .012), fy = sy(at(CAMP - .012)) + 2;
+    ctx.beginPath(); ctx.moveTo(fx - 7, fy); ctx.lineTo(fx + 7, fy - 5); ctx.moveTo(fx + 7, fy); ctx.lineTo(fx - 7, fy - 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx - 5, fy - 6); ctx.quadraticCurveTo(fx, fy - 24, fx + 5, fy - 6); ctx.closePath(); ctx.fillStyle = '#F7C243'; ctx.fill();
+    ctx.restore(); }
+
+  // Os marcos das paradas.
+  STOPS.slice(1, 6).forEach(x => {
+    if (x === PEAK) return;
+    const px = sx(x), py = sy(at(x)) + 18;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4);
+    if (hx >= x - .001) { ctx.fillStyle = '#AF97FF'; ctx.fillRect(-4, -4, 8, 8); }
+    else { ctx.strokeStyle = 'rgba(241,241,244,.3)'; ctx.lineWidth = 1.4; ctx.strokeRect(-4, -4, 8, 8); }
+    ctx.restore();
+  });
+
+  // O alfinete fincado no topo.
+  const planted = hx >= PEAK - .001;
+  if (planted) {
+    const px = sx(PEAK), py = topY;
+    ctx.beginPath(); ctx.arc(px, py - 40, 15, 0, 7); ctx.fillStyle = 'rgba(255,118,134,.18)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 40); ctx.strokeStyle = '#FF7686'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.save(); ctx.shadowColor = '#FF7686'; ctx.shadowBlur = glow;
+    ctx.beginPath(); ctx.arc(px, py - 40, 7.5, 0, 7); ctx.fillStyle = '#FF7686'; ctx.fill(); ctx.restore();
+    ctx.font = '600 12px "IBM Plex Sans", sans-serif';
+    const label = 'Você comprou aqui', w = ctx.measureText(label).width + 20;
+    pill(px - w / 2, py - 88, w, 26, 13); ctx.fillStyle = '#19191E'; ctx.fill(); ctx.strokeStyle = 'rgba(255,118,134,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#F1F1F4'; ctx.textBaseline = 'middle'; ctx.fillText(label, px - w / 2 + 10, py - 74.5);
+  }
+
+  // O ponto de chegada.
+  if (hx >= .975) {
+    const px = sx(hx) + 34, py = sy(at(hx)) - 6;
+    ctx.beginPath(); ctx.arc(px, py, 12, 0, 7); ctx.strokeStyle = 'rgba(175,151,255,.45)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.shadowColor = '#AF97FF'; ctx.shadowBlur = glow * 1.4;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = '#AF97FF'; ctx.fill(); ctx.restore();
+  }
+  const joy = STYLE === 'sobrio' ? 0 : clamp((hx - .962) / .02);
+  if (joy > 0) {
+    const cx = sx(hx), cy = sy(at(hx)) - (phone ? 44 : 58);
+    [[-34, -18, 5, '#F7C243'], [30, -30, 6, '#AF97FF'], [-14, -44, 4, '#AF97FF'], [44, 2, 4, '#F7C243'], [-46, 10, 3.5, '#4BDBA0'], [10, -58, 3.5, '#4BDBA0']].forEach(([dx, dy, r, c]) => {
+      ctx.save(); ctx.globalAlpha = joy; ctx.translate(cx + dx * (.6 + .4 * joy), cy + dy * (.6 + .4 * joy)); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 10;
+      ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? r * .35 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.restore();
+    });
+  }
+
+  hiker(sx(hx), sy(at(hx)), {
+    size: phone ? 44 : 58,
+    slope: Math.atan2(sy(at(hx + .004)) - sy(at(hx - .004)), sx(hx + .004) - sx(hx - .004)),
+    phase: wx(hx) / 11,
+    sit: Math.max(near(hx, TROUGH), near(hx, CAMP)),
+    droop: near(hx, TROUGH),
+    staff: !planted,
+    back: STYLE === 'sobrio' && hx >= .98,
+    joy,
+  });
+}
+
+function pill(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+// O caminhante: sem rosto, a traço. O passo vem da distância andada, não do relógio.
+function hiker(x, y, o) {
+  const S = o.size, sit = o.sit;
+  ctx.save(); ctx.translate(x, y);
+  if (o.back) ctx.scale(-1, 1);
+  ctx.rotate(clamp(-o.slope * .3, -.22, .22) * (1 - sit));
+  ctx.strokeStyle = '#F1F1F4'; ctx.fillStyle = '#F1F1F4'; ctx.lineWidth = S * .055; ctx.lineCap = 'round';
+  const joy = o.joy || 0;
+  const swing = Math.sin(o.phase) * .55 * (1 - sit) * (1 - joy);
+  const hipY = -lerp(.45, .20, sit) * S, hipX = -sit * .08 * S;
+  const leg = a => { ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX + Math.sin(a) * .45 * S, hipY + Math.cos(a) * .45 * S); ctx.stroke(); };
+  leg(lerp(swing, 1.25, sit) + joy * .32); leg(lerp(-swing, 1.0, sit) - joy * .32);
+  const shX = hipX + (.04 + o.droop * .08) * S, shY = hipY - .36 * S;
+  // Mochila.
+  ctx.save(); ctx.fillStyle = '#7B3AEC'; pill(shX - .22 * S, shY + .02 * S, .17 * S, .26 * S, .05 * S); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
+  ctx.beginPath(); ctx.arc(shX + (.03 + o.droop * .06) * S, shY - (.13 - o.droop * .03) * S, .09 * S, 0, 7); ctx.fill();
+  if (joy > .3) { ctx.save(); ctx.strokeStyle = '#08080B'; ctx.lineWidth = S * .028; ctx.beginPath(); ctx.arc(shX + .03 * S, shY - .135 * S, .05 * S, .18 * Math.PI, .82 * Math.PI); ctx.stroke(); ctx.restore(); }
+  // Braços.
+  const arm = (a, len) => { ctx.beginPath(); ctx.moveTo(shX, shY + .04 * S); ctx.lineTo(shX + Math.sin(a) * len * S, shY + .04 * S + Math.cos(a) * len * S); ctx.stroke(); };
+  if (o.staff) {
+    const hx = shX + .22 * S, hy = shY + .16 * S;
+    ctx.beginPath(); ctx.moveTo(shX, shY + .04 * S); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.save(); ctx.strokeStyle = '#FF7686'; ctx.fillStyle = '#FF7686'; ctx.lineWidth = S * .04;
+    ctx.beginPath(); ctx.moveTo(hx + .06 * S, 0); ctx.lineTo(hx - .02 * S, -1.08 * S); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx - .02 * S, -1.1 * S, .075 * S, 0, 7); ctx.fill(); ctx.restore();
+  } else arm(lerp(lerp(-swing * .8, .9, sit), 2.5, joy), .3 + joy * .04);
+  arm(lerp(lerp(swing * .8, .7, sit), -2.5, joy), .28 + joy * .06);
+  ctx.restore();
+}
+
+// ---------- Direções visuais: céu, montanhas, brilho e paralaxe ----------
+let STYLE = 'aurora', MX = 0;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixA = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const CHROME = [8, 8, 11];
+// Céu por posição da travessia: [posição, alto, horizonte].
+const SKY = {
+  noite: [[0, '#0A0912', '#2A1A4E'], [.34, '#0D0A18', '#45215C'], [.56, '#040406', '#0C0C15'], [.73, '#07070F', '#171736'], [1, '#0C0A1E', '#4A3396']],
+  aurora: [[0, '#140C2A', '#53308A'], [.34, '#1D0F33', '#A04474'], [.56, '#040406', '#0F0F1B'], [.73, '#0B0B20', '#2A2F6A'], [1, '#221851', '#E07C5C']],
+  contorno: [[0, '#08080B', '#0F0F14'], [1, '#08080B', '#14131C']],
+};
+function sky(x) {
+  const fr = SKY[STYLE]; let i = 0;
+  while (i < fr.length - 2 && x > fr[i + 1][0]) i++;
+  const a = fr[i], b = fr[i + 1], t = clamp((x - a[0]) / (b[0] - a[0]));
+  return [mixA(hex(a[1]), hex(b[1]), t), mixA(hex(a[2]), hex(b[2]), t)];
+}
+const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+const ridge = (u, seed) => .58 * (1 - Math.abs(Math.sin(u + seed))) + .30 * (1 - Math.abs(Math.sin(u * 2.13 + seed * 2.7))) + .12 * (1 - Math.abs(Math.sin(u * 4.7 + seed)));
+
+function backdrop(hx, cam, worldW, top, hh) {
+  if (STYLE === 'sobrio') return;
+  const [cTop, cHor] = sky(hx), hor = top + hh * .5, line = STYLE === 'contorno';
+  const g = ctx.createLinearGradient(0, 0, 0, hor + 90);
+  g.addColorStop(0, css(cTop)); g.addColorStop(1, css(cHor));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const night = clamp((hx - .28) / .24) * (1 - clamp((hx - .88) / .1) * .75);
+  const rise = clamp((hx - .62) / .36), left = worldW - W - cam;
+
+  if (line) {
+    for (let y = 18; y < hor; y += 30) for (let x = -30; x < W + 30; x += 30) {
+      ctx.fillStyle = 'rgba(241,241,244,.07)'; ctx.fillRect(x - ((cam * .03 + MX * 3) % 30), y, 1.5, 1.5);
+    }
+    const cx = W * .72 + left * .06 - MX * 6, cy = hor - 30 - rise * 70;
+    for (let r = 28; r < 190; r += 26) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = `rgba(175,151,255,${.06 + .16 * rise * (1 - r / 220)})`; ctx.lineWidth = 1.2; ctx.stroke(); }
+  } else {
+    for (let i = 0; i < 120; i++) {
+      const x = ((rnd(i) * W * 1.4 - cam * .04 - MX * 5) % W + W) % W, y = rnd(i + 500) * hor * .92, r = .5 + rnd(i + 900) * 1.1;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = `rgba(241,241,244,${(.15 + rnd(i + 70) * .65) * (STYLE === 'aurora' ? .25 + .5 * night : .3 + .7 * night)})`; ctx.fill();
+    }
+    if (STYLE === 'noite') {
+      const mx = W * .55 + left * .02 - MX * 4, my = H * .15, a = clamp((hx - .42) / .16);
+      const m = ctx.createRadialGradient(mx, my, 0, mx, my, 150); m.addColorStop(0, `rgba(198,185,254,${.30 * a})`); m.addColorStop(1, 'rgba(198,185,254,0)');
+      ctx.fillStyle = m; ctx.fillRect(mx - 150, my - 150, 300, 300);
+      ctx.beginPath(); ctx.arc(mx, my, 20, 0, 7); ctx.fillStyle = `rgba(233,230,255,${.92 * a})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + 8, my - 5, 17, 0, 7); ctx.fillStyle = css(mixA(cTop, cHor, .2), a); ctx.fill();
+      const dx = W * .74 + left * .08, d = ctx.createRadialGradient(dx, hor, 0, dx, hor, 340);
+      d.addColorStop(0, `rgba(175,151,255,${.42 * rise})`); d.addColorStop(1, 'rgba(175,151,255,0)'); ctx.fillStyle = d; ctx.fillRect(0, 0, W, H);
+    } else {
+      const sxn = W * .70 + left * .08 - MX * 6, syn = hor + 70 - rise * 170;
+      const s = ctx.createRadialGradient(sxn, syn, 0, sxn, syn, 420);
+      s.addColorStop(0, `rgba(255,214,150,${.75 * rise})`); s.addColorStop(.25, `rgba(247,140,110,${.40 * rise})`); s.addColorStop(1, 'rgba(175,151,255,0)');
+      ctx.fillStyle = s; ctx.fillRect(0, 0, W, H);
+      ctx.beginPath(); ctx.arc(sxn, syn, 30, 0, 7); ctx.fillStyle = `rgba(255,236,200,${rise})`; ctx.fill();
+      const e = ctx.createRadialGradient(W * .3 - cam * .05, hor - 20, 0, W * .3 - cam * .05, hor - 20, 360), ea = 1 - clamp(hx / .45);
+      e.addColorStop(0, `rgba(255,118,180,${.28 * ea})`); e.addColorStop(1, 'rgba(255,118,180,0)'); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Três cadeias de montanhas, cada uma mais devagar que a da frente.
+  [[.10, .30, 520, 1.3, .42], [.22, .22, 380, 4.1, .66], [.42, .15, 300, 7.7, .86]].forEach(([par, amp, scale, seed, dark], n) => {
+    const base = hor + 30 + n * 34, ys = [];
+    for (let x = -10; x <= W + 10; x += 6) ys.push([x, base - H * amp * ridge((x + cam * par + MX * par * 40) / scale, seed)]);
+    ctx.beginPath(); ctx.moveTo(-10, H); ys.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(W + 10, H); ctx.closePath();
+    ctx.fillStyle = line ? css(CHROME) : css(mixA(cHor, CHROME, dark)); ctx.fill();
+    if (line) {
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ys.forEach(([x, y], i) => i ? ctx.lineTo(x, y + k * 13) : ctx.moveTo(x, y + k * 13)); ctx.strokeStyle = `rgba(241,241,244,${(.20 - k * .035) * (.55 + n * .25)})`; ctx.lineWidth = k ? 1 : 1.4; ctx.stroke(); }
+    } else {
+      ctx.beginPath(); ys.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = css(mixA(cHor, [255, 255, 255], .35), .10 + .14 * rise); ctx.lineWidth = 1; ctx.stroke();
+    }
+  });
+
+  // O texto e a faixa continuam legíveis.
+  const t = ctx.createLinearGradient(0, 0, W * .75, 0); t.addColorStop(0, 'rgba(8,8,11,.62)'); t.addColorStop(1, 'rgba(8,8,11,0)');
+  ctx.fillStyle = t; ctx.fillRect(0, 0, W, top);
+  const b = ctx.createLinearGradient(0, H - 130, 0, H); b.addColorStop(0, 'rgba(8,8,11,0)'); b.addColorStop(1, 'rgba(8,8,11,.92)');
+  ctx.fillStyle = b; ctx.fillRect(0, H - 130, W, 130);
+}
+dirs.onclick = e => {
+  const b = e.target.closest('[data-style]'); if (!b) return;
+  STYLE = b.dataset.style; [...dirs.children].forEach(x => x.classList.toggle('on', x === b)); frame();
+};
+
+let queued = false;
+addEventListener('pointermove', e => { MX = (e.clientX / innerWidth - .5) * 2; if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } }, { passive: true });
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } }, { passive: true });
+addEventListener('resize', resize);
+document.fonts?.ready.then(resize);
+resize();
+</script>
+</body>
+</html>

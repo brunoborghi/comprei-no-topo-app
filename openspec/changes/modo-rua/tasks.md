@@ -40,7 +40,7 @@ Dona de `lib/app/app.dart`, `lib/app/notices.dart`, `presentation/widgets/street
 - [x] 2A.1 Testes de widget e D2: `StreetGate` entre `AuthLoginGate` e `AssetLogoScope`. Em `locked` e `unknown`, nenhuma rota é montada.
 - [x] 2A.2 Testes e D2, itens 3 e 4: a hidratação de `app.dart` só dispara em `off`, `home` ou `unlocked`. Ao bloquear com o app aberto, carteira e alertas são limpos e as requisições em curso canceladas; ao desbloquear, recarregam. Teste que prova que nenhuma chamada a `/api/*` de carteira nem assinatura de alertas acontece em `locked`.
 - [x] 2A.3 D2, item 6: `AppNotices` só assina em estado aberto.
-- [x] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor. Botão de abrir os ajustes pendente, Onda 3: por ora a tela diz onde ligar. "Criar passkey neste navegador" depende da 2D: a tela recebe a ação por parâmetro.
+- [x] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor. Botão de abrir os ajustes pendente, Onda 3: por ora a tela diz onde ligar.
 - [x] 2A.5 Leitor de tela, teclado na Web e os três breakpoints.
 
 ### 2B. Aba Segurança
@@ -56,17 +56,17 @@ Dona de `lib/features/auth/presentation/widgets/auth_account_button.dart`, `pres
 
 Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widget/`, `android/app/src/test/` e `lib/app/home_widget_sync.dart`.
 
-- [ ] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
-- [ ] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
-- [ ] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
-- [ ] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
+- [x] 2C.1 Testes em Kotlin e D7: `locked` no canal e no `WidgetStore`; retrato apagado ao bloquear; `WidgetWorker` sem chamada de rede quando bloqueado.
+- [x] 2C.2 Testes e D7: resposta `locked: true` da rota (tarefa A.2.3 da API) grava o bloqueio. Até a rota existir, o teste usa a resposta combinada em D3 da API.
+- [x] 2C.3 Face bloqueada em `WidgetFace`, com as três imagens de referência e a descrição para o leitor de tela.
+- [x] 2C.4 `home_widget_sync.dart` envia `locked` a cada mudança do modo na conta.
 
 ### 2D. Passkey na Web
 
 Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
 
-- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
-- [ ] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
+- [x] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
+- [x] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
 
 ## 3. Onda 3 · Endurecimento e aceite
 

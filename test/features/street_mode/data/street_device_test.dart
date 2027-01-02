@@ -1,7 +1,6 @@
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/biometric_unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/no_network_reader.dart';
-import 'package:comprei_no_topo_app/features/street_mode/data/datasources/passkey_unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_channel.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/wifi_network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/network_reading.dart';
@@ -10,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:network_info_plus/network_info_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../street_fixture.dart';
 
@@ -158,18 +156,5 @@ void main() {
     const web = NoNetworkReader();
     expect((await web.read()).dataOrNull, const NetworkReading.none());
     expect(await web.changes.isEmpty, isTrue);
-  });
-
-  test('a passkey ainda não está disponível', () async {
-    SharedPreferences.setMockInitialValues({});
-    final gate = PasskeyUnlockGate(
-      owner: () => 'A',
-      store: await SharedPreferences.getInstance(),
-    );
-    expect(
-      (await gate.availability()).dataOrNull,
-      UnlockAvailability.noHardware,
-    );
-    expect((await gate.unlock('')).dataOrNull, UnlockOutcome.failed);
   });
 }

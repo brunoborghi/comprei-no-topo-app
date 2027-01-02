@@ -25,7 +25,8 @@ import '../support/raiox_fixture.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10d',
+  defaultValue:
+      '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10d',
 );
 
 /// A área útil: a janela menos a barra lateral, o cabeçalho e as margens.

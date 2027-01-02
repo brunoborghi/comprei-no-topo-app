@@ -25,3 +25,12 @@ abstract interface class UnlockGate {
   /// [reason] aparece na tela do sistema. Não leva apelido de rede nem valor.
   Future<Result<UnlockOutcome>> unlock(String reason);
 }
+
+/// Cadastro da passkey deste navegador. Só o portão da Web o tem.
+abstract interface class PasskeyEnrollment {
+  /// Cria a passkey. Não desbloqueia: isso é de [UnlockGate.unlock].
+  Future<Result<UnlockOutcome>> create();
+
+  /// Esquece a passkey neste navegador.
+  Future<Result<void>> remove();
+}

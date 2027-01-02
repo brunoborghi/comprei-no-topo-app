@@ -12,12 +12,15 @@ import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/auth/data/models/user_profile_model.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/notices/domain/repositories/notices_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/pages/street_lock_page.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/street_texts.dart';
@@ -169,7 +172,10 @@ void main() {
 
   setUpAll(() => initializeDateFormatting('pt_BR'));
 
-  Future<void> start(WidgetTester tester) async {
+  Future<void> start(
+    WidgetTester tester, {
+    StreetPlatform platform = StreetPlatform.android,
+  }) async {
     tester.view
       ..physicalSize = const Size(1200, 900)
       ..devicePixelRatio = 1;
@@ -201,7 +207,7 @@ void main() {
           ..httpClientAdapter = api,
       ),
     );
-    swap<StreetCubit>(world.cubit);
+    swap<StreetCubit>(() => world.cubit(platform));
     getIt<Dio>().httpClientAdapter = api;
     await tester.pumpWidget(const CompreiNoTopoApp());
     for (var i = 0; i < 10; i++) {
@@ -281,6 +287,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('na Web sem passkey, cria, usa e só então carrega', (
+    tester,
+  ) async {
+    world = StreetWorld()..available = UnlockAvailability.noneEnrolled;
+    await start(tester, platform: StreetPlatform.web);
+    await tester.tap(find.text(StreetTexts.createPasskey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(StreetLockPage), findsOneWidget);
+    expect(private(), isEmpty);
+    await tester.tap(find.text(StreetTexts.usePasskey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(private(), contains('/api/v1/portfolio'));
+    await close(tester);
+  });
+
   testWidgets('sair da conta pela tela de bloqueio leva à entrada', (
     tester,
   ) async {
@@ -291,7 +315,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.byType(StreetLockPage), findsNothing);
-    expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.byType(LandingPage), findsOneWidget);
     expect(private(), isEmpty);
     await close(tester);
   });

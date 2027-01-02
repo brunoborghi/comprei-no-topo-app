@@ -31,9 +31,10 @@ void main() {
         child: MaterialApp(
           theme: CntTheme.light(),
           // No lugar do app: acima do Navigator.
-          builder: (_, child) => StreetGate(
+          builder: (context, child) => StreetGate(
             onAllowLocation: () async {},
             onSignOut: () {},
+            onCreatePasskey: context.read<StreetCubit>().createPasskey,
             child: child!,
           ),
           home: _Route(onMount: () => mounts++),
