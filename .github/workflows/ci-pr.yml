@@ -57,7 +57,9 @@ jobs:
           node --test tool/contracts/check.test.cjs
           node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs tool/ci/measure.test.cjs tool/ci/main-alert.test.cjs tool/ci/changed.test.cjs
           node tool/docs/links_check.cjs
-          node --test tool/docs/links_check.test.cjs tool/docs/site_stage.test.cjs
+          node tool/docs/ds_tokens.cjs
+          node tool/docs/ds_check.cjs
+          node --test tool/docs/links_check.test.cjs tool/docs/site_stage.test.cjs tool/docs/ds_tokens.test.cjs tool/docs/ds_check.test.cjs tool/docs/catalog_stage.test.cjs
 
       - name: Setup Flutter SDK
         if: needs.changes.outputs.code == 'true'

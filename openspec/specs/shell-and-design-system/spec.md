@@ -1285,7 +1285,7 @@ Um gráfico com entrada MUST se revelar uma única vez, na montagem. Trocar de p
 - **THEN** ele se revela uma vez, em `deliberate`
 
 ### Requirement: Exceções de movimento registradas
-Toda animação em laço fora de esqueleto e indicador de espera, e todo conteúdo de aba que entra com movimento, MUST estar registrado como exceção em `docs/design-system/padroes.md`, com a mudança que o aprovou.
+Toda animação em laço fora de esqueleto e indicador de espera, e todo conteúdo de aba que entra com movimento, MUST estar registrado como exceção em `docs/historico/design-system/padroes.md`, com a mudança que o aprovou.
 
 #### Scenario: Laços da Travessia
 - **WHEN** alguém lê a seção de movimento de `padroes.md`

@@ -1,7 +1,9 @@
 name: Documentation Site
 
 # Gera o site da documentação e publica no GitHub Pages.
-# Junta `docs/` deste repositório e `docs/` da API, quando ela já tem a porta de entrada.
+# Junta `docs/` deste repositório e `docs/` da API, quando ela já tem a porta de entrada,
+# as imagens desenhadas das histórias (`/img`) e o catálogo de componentes (`/catalogo`).
+# Mudança só em `lib/` não dispara: a execução diária traz as imagens e o catálogo para o dia.
 
 on:
   push:
@@ -9,6 +11,15 @@ on:
     paths:
       - 'docs/**'
       - 'tool/docs/**'
+      - 'widgetbook/**'
+      - '.github/workflows/docs-site.yml'
+  # Num PR que mexe na geração, gera tudo e não publica.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/site/**'
+      - 'tool/docs/**'
+      - 'widgetbook/**'
       - '.github/workflows/docs-site.yml'
   schedule:
     # Uma vez por dia, para pegar o que mudou na documentação da API.
@@ -19,12 +30,57 @@ permissions:
   contents: read
 
 concurrency:
-  group: docs-site
+  group: docs-site-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  images:
+    name: Draw Images (${{ matrix.shard }})
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Draw the catalog stories
+        run: flutter test --no-pub --total-shards 4 --shard-index ${{ matrix.shard }} tool/docs/capture.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-img-${{ matrix.shard }}
+          path: build/docs-img
+          retention-days: 1
+
+  catalog:
+    name: Build Catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      # Sem CDN: o catálogo só busca arquivos da própria origem (ver tool/docs/catalog_stage.cjs).
+      - name: Build the component catalog
+        run: flutter build web --no-pub -t widgetbook/main.dart --base-href /comprei-no-topo-app/catalogo/ --no-web-resources-cdn -o build/catalogo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-catalog
+          path: build/catalogo
+          retention-days: 1
+
   build:
     name: Build Site
+    needs: [images, catalog]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,18 +98,31 @@ jobs:
           python-version: '3.13'
       - name: Install the generator
         run: pip install --disable-pip-version-check -r docs/site/requirements.txt
-      - name: Check the links
-        run: node tool/docs/links_check.cjs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: docs-img-*
+          merge-multiple: true
+          path: build/docs-img
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-catalog
+          path: build/catalogo
+      - name: Check the links, the images and the catalog addresses
+        run: |
+          node tool/docs/links_check.cjs
+          node tool/docs/ds_check.cjs --built build/docs-img
       - name: Stage the pages
         run: |
           if [ -f build/api/docs/index.md ]; then
-            node tool/docs/site_stage.cjs --out build/docs-site --api build/api
+            node tool/docs/site_stage.cjs --out build/docs-site --img build/docs-img --api build/api
           else
             echo "A API ainda não tem docs/index.md: o site sai só com o app."
-            node tool/docs/site_stage.cjs --out build/docs-site
+            node tool/docs/site_stage.cjs --out build/docs-site --img build/docs-img
           fi
       - name: Build in strict mode
         run: zensical build --clean --strict --config-file build/docs-site/zensical.toml
+      - name: Add the catalog
+        run: node tool/docs/catalog_stage.cjs --from build/catalogo --out build/docs-site/site/catalogo
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/docs-site/site

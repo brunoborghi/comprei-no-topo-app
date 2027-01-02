@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 // Prepara a pasta que o gerador do site lê.
 //
-//   node tool/docs/site_stage.cjs --out build/docs-site [--api ../comprei-no-topo-api]
+//   node tool/docs/site_stage.cjs --out build/docs-site [--api ../comprei-no-topo-api] [--img build/docs-img]
 //
 // Monta em `<out>` o projeto do gerador: a configuração de `docs/site/` e, em
 // `<out>/docs`, as páginas. `docs/` do app vai para a raiz e, se informado,
-// `docs/` da API vai para `desenvolvimento/api/`. Fica de fora o que não é página do site: `docs/site/`
-// e `docs/historico/`. No caminho, ajusta os links de cada página:
+// `docs/` da API vai para `desenvolvimento/api/`. Fica de fora o que não é página do site: `docs/site/`,
+// `docs/historico/` e o modelo de página do Design System. No caminho, ajusta os links de cada página:
 //   - o que aponta para fora do site (código, `openspec/`, histórico) vira link do GitHub;
-//   - a âncora troca o identificador do GitHub pelo do gerador, que tira os acentos.
+//   - a âncora troca o identificador do GitHub pelo do gerador, que tira os acentos;
+//   - com `--img`, a imagem citada pelo endereço do site vira arquivo ao lado das páginas. O modo
+//     estrito passa a exigir que ela exista, e o site local mostra a imagem recém-gerada.
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 const { slug, headings, external } = require('./links_check.cjs');
 
-const SKIP = ['site/', 'historico/'];
+const SKIP = ['site/', 'historico/', 'design-system/_modelo-'];
+const { SITE } = require('./ds_check.cjs');
 
 // O identificador que o gerador dá a um título (Python-Markdown, extensão `toc`).
 function siteSlug(heading) {
@@ -78,6 +81,12 @@ function rewrite(text, file, source, inSite, isDir, anchorsOf) {
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
 }
 
+// `https://…/img/a.png` numa página de `<pages>` vira o caminho relativo até `<pages>/img/a.png`.
+function localImages(text, file) {
+  const up = '../'.repeat(file.split('/').length - 1);
+  return text.replaceAll(`](${SITE}img/`, `](${up}img/`);
+}
+
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -119,7 +128,7 @@ function main() {
   const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
   const out = value('--out');
   if (!out) {
-    console.error('Uso: node tool/docs/site_stage.cjs --out <pasta> [--api <checkout da API>]');
+    console.error('Uso: node tool/docs/site_stage.cjs --out <pasta> [--api <checkout da API>] [--img <imagens geradas>]');
     process.exit(2);
   }
   fs.rmSync(out, { recursive: true, force: true });
@@ -127,6 +136,15 @@ function main() {
   const app = stage('.', { repo: 'brunoborghi/comprei-no-topo-app', docs: 'docs' }, pages);
   fs.copyFileSync(path.join('docs', 'site', 'zensical.toml'), path.join(out, 'zensical.toml'));
   console.log(`App: ${app} páginas.`);
+  const img = value('--img');
+  if (img) {
+    for (const abs of walk(pages)) {
+      if (!abs.endsWith('.md')) continue;
+      const file = path.relative(pages, abs).split(path.sep).join('/');
+      fs.writeFileSync(abs, localImages(fs.readFileSync(abs, 'utf8'), file));
+    }
+    fs.cpSync(img, path.join(pages, 'img'), { recursive: true, filter: (file) => !file.endsWith('.json') });
+  }
   const api = value('--api');
   if (api) {
     const n = stage(api, { repo: 'brunoborghi/comprei-no-topo-api', docs: 'docs' }, path.join(pages, 'desenvolvimento', 'api'));
@@ -134,6 +152,6 @@ function main() {
   }
 }
 
-module.exports = { siteSlug, anchorMap, rewrite };
+module.exports = { siteSlug, anchorMap, rewrite, localImages };
 
 if (require.main === module) main();

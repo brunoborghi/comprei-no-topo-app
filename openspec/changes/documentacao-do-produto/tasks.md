@@ -71,14 +71,26 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Depende de:** onda 1.
 - **Saída:** geradores, verificador, captura e catálogo publicado funcionando; modelo de página validado em três componentes.
 
-- [ ] 6.1 Ler como Carbon, Material 3, Polaris e GOV.UK Design System organizam fundamentos, componentes, padrões e conteúdo, e a anatomia da página de componente de cada um. Acrescentar a `docs/decisoes/0000-como-documentamos.md` o que foi adotado e o que ficou de fora.
-- [ ] 6.2 Criar a estrutura da seção 12.2. Mover `tokens.md`, `componentes.md`, `graficos.md`, `padroes.md`, `acessibilidade.md` e `pendencias.md` para `docs/historico/design-system/` com `git mv`. Corrigir quem os cita: `AGENTS.md`, `.agents/rules/`, comentários de `tool/design/`, `docs/`. `marca/` fica.
-- [ ] 6.3 `tool/docs/ds_tokens.cjs` e o teste (seção 12.4). Gerar `fundamentos/_gerado/`. Acrescentar o modo de comparação ao passo dos verificadores Node.
-- [ ] 6.4 `tool/docs/capture.dart` (seção 12.5). Conferir três imagens geradas abrindo o arquivo: texto legível, fontes do produto, os dois temas.
-- [ ] 6.5 Build do catálogo em `docs-site.yml`, publicado em `/catalogo`, e a cópia das imagens para `/img` (seção 12.6). Conferir no navegador que o catálogo abre sem conta e que a aba de rede não mostra chamada à API, ao Firebase nem ao Google Analytics. Anotar o formato do endereço de uma história.
-- [ ] 6.6 `tool/design/catalog_check.cjs` exporta a lista de componentes, sem mudar o que verifica. `tool/docs/ds_check.cjs`, o inventário e o teste, com um caso de falha por regra (seção 12.7).
-- [ ] 6.7 `_modelo-componente.md` (seção 12.3) e três páginas-piloto completas: `CntButton`, `CntAmount` e um gráfico. Conferir cada afirmação contra o arquivo do componente e a história. Ver as três no site em 390 e 1440 e ajustar o modelo antes da onda 7.
-- [ ] 6.8 Medir o passo dos verificadores Node antes e depois. Se `ds_tokens` e `ds_check` somarem mais de 10 s, dizer no PR.
+- [x] 6.1 Ler como Carbon, Material 3, Polaris e GOV.UK Design System organizam fundamentos, componentes, padrões e conteúdo, e a anatomia da página de componente de cada um. Acrescentar a `docs/decisoes/0000-como-documentamos.md` o que foi adotado e o que ficou de fora.
+- [x] 6.2 Criar a estrutura da seção 12.2. Mover `tokens.md`, `componentes.md`, `graficos.md`, `padroes.md`, `acessibilidade.md` e `pendencias.md` para `docs/historico/design-system/` com `git mv`. Corrigir quem os cita: `AGENTS.md`, `.agents/rules/`, comentários de `tool/design/`, `docs/`. `marca/` fica.
+- [x] 6.3 `tool/docs/ds_tokens.cjs` e o teste (seção 12.4). Gerar `fundamentos/_gerado/`. Acrescentar o modo de comparação ao passo dos verificadores Node.
+- [x] 6.4 `tool/docs/capture.dart` (seção 12.5). Conferir três imagens geradas abrindo o arquivo: texto legível, fontes do produto, os dois temas.
+- [x] 6.5 Build do catálogo em `docs-site.yml`, publicado em `/catalogo`, e a cópia das imagens para `/img` (seção 12.6). Conferir no navegador que o catálogo abre sem conta e que a aba de rede não mostra chamada à API, ao Firebase nem ao Google Analytics. Anotar o formato do endereço de uma história.
+- [x] 6.6 `tool/design/catalog_check.cjs` exporta a lista de componentes, sem mudar o que verifica. `tool/docs/ds_check.cjs`, o inventário e o teste, com um caso de falha por regra (seção 12.7).
+- [x] 6.7 `_modelo-componente.md` (seção 12.3) e três páginas-piloto completas: `CntButton`, `CntAmount` e um gráfico. Conferir cada afirmação contra o arquivo do componente e a história. Ver as três no site em 390 e 1440 e ajustar o modelo antes da onda 7.
+- [x] 6.8 Medir o passo dos verificadores Node antes e depois. Se `ds_tokens` e `ds_check` somarem mais de 10 s, dizer no PR.
+
+Endereços para as ondas 5 e 7, sob `https://brunoborghi.github.io/comprei-no-topo-app/`:
+
+- Imagem de componente: `img/<família>/<nome>-claro.png` e `-escuro.png`. Exemplo: `img/acoes/cnt-button-claro.png`. Com `#only-light` e `#only-dark` no fim, o site mostra a do tema em uso.
+- Imagem de tela, no tema claro: `img/telas/<área>-390.png` e `-1440.png`. As áreas estão em `_screens`, em `tool/docs/capture.dart`. O gráfico do TradingView não sai na imagem.
+- História: `catalogo/#/?path=componentes%2Fa%C3%A7%C3%B5es%2Fcntbutton%2Festados`. O caminho de cada uma está em `build/docs-img/catalogo.json`, e `storyUrl`, em `tool/docs/ds_check.cjs`, calcula o endereço. `&theme={name:Claro}` abre no tema claro.
+
+O que mudou em relação ao plano:
+
+- Há uma página por história. As peças que a história cobre (`covers`) são citadas nessa página, sem página própria. São 179 páginas, e não as contagens da seção 12.8.
+- Entraram dois arquivos fora da lista: `tool/docs/catalog_stage.cjs`, que fecha o catálogo publicado à própria origem, e `widgetbook/main.dart`, que não inicializava as datas nem pintava o fundo das telas.
+- Falta conferir depois do merge: os endereços no ar, porque o site só é publicado a partir de `main`.
 
 ## Onda 7. Design System: conteúdo (seis sessões em paralelo)
 

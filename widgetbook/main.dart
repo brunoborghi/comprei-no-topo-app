@@ -37,13 +37,15 @@ import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 import 'settings_addon.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('pt_BR');
   runApp(const CatalogApp());
 }
 
@@ -105,7 +107,14 @@ class CatalogApp extends StatelessWidget {
             final data = theme.startsWith('light')
                 ? CntTheme.light(highContrast: highContrast)
                 : CntTheme.dark(highContrast: highContrast);
-            return Theme(data: data, child: child);
+            // A tela não pinta o próprio fundo: no app, quem pinta é a moldura.
+            return Theme(
+              data: data,
+              child: ColoredBox(
+                color: data.scaffoldBackgroundColor,
+                child: child,
+              ),
+            );
           },
         ),
         ...catalogSettingsAddons(),

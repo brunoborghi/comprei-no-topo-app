@@ -119,20 +119,33 @@ assert.deepEqual(problems({
 const read = (folder, extension) => fs.readdirSync(path.join(root, folder), {recursive: true})
   .map(file => file.replaceAll('\\', '/')).filter(file => file.endsWith(extension));
 const source = (folder, file) => fs.readFileSync(path.join(root, folder, file), 'utf8');
-const widgets = sources.flatMap(folder => read(folder, '.dart').flatMap(file => components(source(folder, file))));
-const declared = read('lib/widgetbook/stories', '.dart')
-  .filter(file => /^arrange_|_stories\.dart$/.test(file)).flatMap(file => stories(source('lib/widgetbook/stories', file)));
-const found = problems({
-  components: widgets,
-  stories: declared,
-  folders: families(source('lib/widgetbook/stories', 'story.dart')),
-  // `failures` é a saída local de um teste que falhou.
-  images: read('test/golden', '.png').filter(file => !file.startsWith('failures/')),
-  exempt,
-});
-if (found.length) {
-  console.error('Catálogo incompleto:\n' + found.join('\n'));
-  process.exitCode = 1;
-} else {
-  console.log(`${widgets.length} componentes: ${declared.length} histórias, ${declared.length * themes.length} imagens, ${Object.keys(exempt).length} exceções`);
+
+/// O catálogo lido do código. `tool/docs/ds_check.cjs` usa a mesma lista para
+/// exigir a página de cada componente.
+function catalog() {
+  return {
+    components: sources.flatMap(folder => read(folder, '.dart').flatMap(file => components(source(folder, file)))),
+    stories: read('lib/widgetbook/stories', '.dart')
+      .filter(file => /^arrange_|_stories\.dart$/.test(file)).flatMap(file => stories(source('lib/widgetbook/stories', file))),
+    folders: families(source('lib/widgetbook/stories', 'story.dart')),
+    exempt,
+  };
 }
+
+function main() {
+  const all = catalog();
+  const found = problems({
+    ...all,
+    // `failures` é a saída local de um teste que falhou.
+    images: read('test/golden', '.png').filter(file => !file.startsWith('failures/')),
+  });
+  if (found.length) {
+    console.error('Catálogo incompleto:\n' + found.join('\n'));
+    process.exitCode = 1;
+  } else {
+    console.log(`${all.components.length} componentes: ${all.stories.length} histórias, ${all.stories.length * themes.length} imagens, ${Object.keys(exempt).length} exceções`);
+  }
+}
+
+module.exports = {catalog};
+if (require.main === module) main();

@@ -15,7 +15,7 @@ O Comprei no Topo acompanha uma carteira de investimentos: mostra o que a pessoa
 
 - **Arquitetura:** [limites e dependências](arquitetura/limites-e-dependencias.md), [autoridade financeira](arquitetura/autoridade-financeira.md), [leituras da carteira](arquitetura/leituras-da-carteira.md) e [ciclo de vida](arquitetura/ciclo-de-vida.md).
 - **Guias:** [entregar uma mudança](guias/entregar.md), [esteira](guias/esteira.md), [medição](guias/medicao.md), [publicar a Web](guias/publicar-web.md), [publicar o APK do Android](guias/publicar-android.md), [configurar o login na Web](guias/login-na-web.md) e [proteger a main](guias/proteger-a-main.md).
-- **Design System:** [tokens](design-system/tokens.md), [componentes](design-system/componentes.md), [padrões](design-system/padroes.md), [gráficos](design-system/graficos.md) e [acessibilidade](design-system/acessibilidade.md).
+- **Design System:** [o que é e onde está cada regra](design-system/index.md), com as tabelas de tokens, as páginas de componentes e o catálogo.
 - **Decisões:** [como documentamos](decisoes/0000-como-documentamos.md).
 - **Histórico:** documentos de etapas encerradas, em [historico/](historico/e10.md). Não são regra em vigor.
 

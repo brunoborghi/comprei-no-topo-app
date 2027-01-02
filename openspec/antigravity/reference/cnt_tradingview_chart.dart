@@ -1,5 +1,5 @@
 // HISTÓRICO. A ponte em uso está em lib/features/market_news/presentation/widgets/tradingview/
-// e o contrato das mensagens em docs/design-system/graficos.md, seção 6. O tema, os marcadores,
+// e o contrato das mensagens em docs/historico/design-system/graficos.md, seção 6. O tema, os marcadores,
 // o contador da vela e a altura do gráfico não estão neste arquivo.
 //
 // Reference Cross-Platform TradingView Lightweight Charts v5 Widget & Helpers for Flutter

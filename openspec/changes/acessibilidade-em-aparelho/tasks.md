@@ -2,7 +2,7 @@
 
 ## 1. Aparelho
 
-- [ ] 1.1 TalkBack no Android e VoiceOver no iOS, com o roteiro de `docs/design-system/acessibilidade.md` (experiência 6.3; fase 5, 2.3 e 3.1).
+- [ ] 1.1 TalkBack no Android e VoiceOver no iOS, com o roteiro de `docs/historico/design-system/acessibilidade.md` (experiência 6.3; fase 5, 2.3 e 3.1).
 - [ ] 1.2 Teclado aberto, gestos, áreas seguras, rotação e folhas de ajuda (experiência 6.2; fase 5, H3.3.7 e H3.4.1).
 - [ ] 1.3 Conta, tema, fechamento e foco com texto a 200%, com e sem perfil administrativo (fase 4, 3.3; fase 5, H4.3.3).
 - [ ] 1.4 Importação, venda e registro em build publicado e ambiente isolado: abertura, falha recuperável e tentativa única (fase 1, 2.2 e 3.5 a 3.8).

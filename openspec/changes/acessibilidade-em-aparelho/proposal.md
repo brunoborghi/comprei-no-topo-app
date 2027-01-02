@@ -14,4 +14,4 @@ Nenhum comportamento. São conferências que pedem aparelho Android ou iOS, leit
 - [ux-phase-5](../archive/2026-12-29-ux-phase-5-accessibility-quality/tasks.md), com o [roteiro de testes](../archive/2026-12-29-ux-phase-5-accessibility-quality/roteiro.md), e as fases [1](../archive/2026-12-29-ux-phase-1-transaction-integrity/tasks.md), [3](../archive/2026-12-29-ux-phase-3-core-journeys/tasks.md) e [4](../archive/2026-12-29-ux-phase-4-navigation/tasks.md).
 - [improve-portfolio-ux](../archive/2026-12-29-improve-portfolio-ux/tasks.md).
 - [marca-travessia-android](../archive/2026-12-29-marca-travessia-android/tasks.md), tarefas 8 a 10.
-- As pendências do design system que também pedem aparelho estão em [pendencias.md](../../../docs/design-system/pendencias.md). Conferir tudo na mesma rodada.
+- As pendências do design system que também pedem aparelho estão em [pendencias.md](../../../docs/historico/design-system/pendencias.md). Conferir tudo na mesma rodada.

@@ -15,12 +15,38 @@ copyright = "Comprei no Topo. Todos os direitos reservados."
 nav = [
   { "Início" = "index.md" },
   { "Design System" = [
-    { "Tokens" = "design-system/tokens.md" },
-    { "Componentes" = "design-system/componentes.md" },
-    { "Padrões" = "design-system/padroes.md" },
-    { "Gráficos" = "design-system/graficos.md" },
-    { "Acessibilidade" = "design-system/acessibilidade.md" },
-    { "Pendências" = "design-system/pendencias.md" },
+    "design-system/index.md",
+    { "Tokens" = [
+      { "Cor por papel" = "design-system/fundamentos/_gerado/color.md" },
+      { "Paleta" = "design-system/fundamentos/_gerado/palette.md" },
+      { "Cor de dado" = "design-system/fundamentos/_gerado/data.md" },
+      { "Cor da Travessia" = "design-system/fundamentos/_gerado/scope.md" },
+      { "Céu da entrada" = "design-system/fundamentos/_gerado/aurora.md" },
+      { "Tipografia" = "design-system/fundamentos/_gerado/typography.md" },
+      { "Espaço" = "design-system/fundamentos/_gerado/space.md" },
+      { "Raio" = "design-system/fundamentos/_gerado/radius.md" },
+      { "Traço" = "design-system/fundamentos/_gerado/stroke.md" },
+      { "Medidas" = "design-system/fundamentos/_gerado/size.md" },
+      { "Larguras de mudança" = "design-system/fundamentos/_gerado/breakpoint.md" },
+      { "Densidade" = "design-system/fundamentos/_gerado/density.md" },
+      { "Elevação" = "design-system/fundamentos/_gerado/elevation.md" },
+      { "Movimento" = "design-system/fundamentos/_gerado/motion.md" },
+      { "Opacidade" = "design-system/fundamentos/_gerado/opacity.md" },
+      { "Gráfico" = "design-system/fundamentos/_gerado/chart.md" },
+      { "Modo Organizar" = "design-system/fundamentos/_gerado/arrange.md" },
+      { "Identidade" = "design-system/fundamentos/_gerado/identity.md" },
+    ] },
+    { "Componentes" = [
+      { "Ações" = [
+        { "CntButton" = "design-system/componentes/acoes/cnt-button.md" },
+      ] },
+      { "Dados" = [
+        { "CntAmount" = "design-system/componentes/dados/cnt-amount.md" },
+      ] },
+    ] },
+    { "Gráficos" = [
+      { "CntSummitChart" = "design-system/graficos/cnt-summit-chart.md" },
+    ] },
     { "Marca" = "design-system/marca/README.md" },
   ] },
   { "Desenvolvimento" = [

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { siteSlug, anchorMap, rewrite } = require('./site_stage.cjs');
+const { siteSlug, anchorMap, rewrite, localImages } = require('./site_stage.cjs');
 
 const source = { repo: 'dono/repo', docs: 'docs' };
 const pages = { 'docs/guias/a.md': '# A\n\n## Verificação local\n\n## Passos\n\n## Passos\n', 'docs/index.md': '# Início\n' };
@@ -39,4 +39,11 @@ test('link para fora do site vira link do GitHub', () => {
 test('link externo, imagem do site e código ficam como estão', () => {
   const text = '[a](https://example.com) ![i](img/x.svg) `[b](../lib/x.dart)`\n\n```md\n[c](../lib/y.dart)\n```\n';
   assert.equal(run(text), text);
+});
+
+test('imagem pelo endereço do site vira arquivo local, e o catálogo fica', () => {
+  const site = 'https://brunoborghi.github.io/comprei-no-topo-app/';
+  assert.equal(localImages(`![a](${site}img/acoes/a.png#only-light) [b](${site}catalogo/#/?path=x)`, 'design-system/componentes/a.md'),
+    `![a](../../img/acoes/a.png#only-light) [b](${site}catalogo/#/?path=x)`);
+  assert.equal(localImages(`![a](${site}img/a.png)`, 'index.md'), '![a](img/a.png)');
 });
