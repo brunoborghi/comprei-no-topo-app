@@ -102,7 +102,7 @@ O que mudou em relação ao plano:
 
 - [ ] 7.1 **7A.** `index.md` e as oito páginas de `fundamentos/`: cada uma inclui as tabelas geradas e explica os papéis. `marca.md` reúne o símbolo, os quatro pesos, a cor, as assinaturas e onde não usar, a partir de `marca/README.md` conferido contra `CntBrandMark` e `CntPinChart`.
 - [ ] 7.2 **7B.** Componentes de Ações, Entrada e Navegação.
-- [ ] 7.3 **7C.** Componentes de Dados.
+- [x] 7.3 **7C.** Componentes de Dados.
 - [ ] 7.4 **7D.** Componentes de Superfície, Retorno, Camadas e Marca.
 - [ ] 7.5 **7E.** `graficos/gramatica.md` e uma página por gráfico, com os conjuntos de dados de teste. O gráfico do TradingView tem página própria, que explica a ponte e o que o tema controla nele.
 - [ ] 7.6 **7F.** `padroes/` (página e primeira dobra, estados, formulários, números e texto, tabela que vira lista, filtros), `conteudo/` (vocabulário de `CntTerm`, tom seco e descontraído, frases de abertura e caminhos, valores ocultos), `acessibilidade.md` e `contribuir.md`.
