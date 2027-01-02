@@ -105,8 +105,8 @@ O que mudou em relação ao plano:
 - [ ] 7.3 **7C.** Componentes de Dados.
 - [ ] 7.4 **7D.** Componentes de Superfície, Retorno, Camadas e Marca.
 - [ ] 7.5 **7E.** `graficos/gramatica.md` e uma página por gráfico, com os conjuntos de dados de teste. O gráfico do TradingView tem página própria, que explica a ponte e o que o tema controla nele.
-- [ ] 7.6 **7F.** `padroes/` (página e primeira dobra, estados, formulários, números e texto, tabela que vira lista, filtros), `conteudo/` (vocabulário de `CntTerm`, tom seco e descontraído, frases de abertura e caminhos, valores ocultos), `acessibilidade.md` e `contribuir.md`.
-- [ ] 7.7 **7F.** `pendencias.md` (T14): conferir contra o código cada item aberto de `docs/historico/design-system/pendencias.md`. O que foi resolvido sai; o que continua entra na página nova, com uma linha cada.
+- [x] 7.6 **7F.** `padroes/` (página e primeira dobra, estados, formulários, números e texto, tabela que vira lista, filtros), `conteudo/` (vocabulário de `CntTerm`, tom seco e descontraído, frases de abertura e caminhos, valores ocultos), `acessibilidade.md` e `contribuir.md`.
+- [x] 7.7 **7F.** `pendencias.md` (T14): conferir contra o código cada item aberto de `docs/historico/design-system/pendencias.md`. O que foi resolvido sai; o que continua entra na página nova, com uma linha cada.
 - [ ] 7.8 Cada sessão roda `node tool/docs/ds_check.cjs` e `node tool/docs/links_check.cjs` e lista no PR as divergências entre o texto antigo e o código.
 
 ## Onda 8. Fecho (sozinha)
