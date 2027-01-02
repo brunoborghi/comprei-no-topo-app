@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/analytics/landing_action.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/models/landing_content.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_page.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/landing/landing_route.dart';
@@ -30,6 +31,8 @@ class AuthLoginGate extends StatefulWidget {
     required this.child,
     this.showcase = const LandingShowcase.empty(),
     this.preferences,
+    this.onEntered,
+    this.onLandingAction,
   });
 
   final Widget child;
@@ -40,6 +43,12 @@ class AuthLoginGate extends StatefulWidget {
   /// Guarda que este aparelho já teve um acesso. Sem ela, a entrada abre como na
   /// primeira visita.
   final DevicePreferences? preferences;
+
+  /// A primeira tela da conta está à vista, já sem as boas-vindas por cima.
+  final VoidCallback? onEntered;
+
+  /// O que a pessoa fez na entrada, para a medição.
+  final ValueChanged<LandingAction>? onLandingAction;
 
   @override
   State<AuthLoginGate> createState() => _AuthLoginGateState();
@@ -88,6 +97,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
   void _endWelcome() {
     if (!mounted) return;
     setState(() => _welcome = false);
+    _announceEntry();
     if (!_skipped) return;
     _skipped = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -105,6 +115,13 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
       if (first != _workspace) first?.requestFocus();
     });
   }
+
+  void _announceEntry() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || _welcome || !_inside(context.read<AuthBloc>().state)) {
+      return;
+    }
+    widget.onEntered?.call();
+  });
 
   static String? _firstName(AuthState state) {
     final name = state.session.profile.displayName.trim();
@@ -129,6 +146,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
       listener: (context, state) {
         if (_inside(state)) _remember();
         final greet = _inside(state) && _fromSignIn && !reduceMotion;
+        if (_inside(state) && !greet) _announceEntry();
         if (greet == _welcome) return;
         setState(() {
           _welcome = greet;
@@ -173,6 +191,7 @@ class _AuthLoginGateState extends State<AuthLoginGate> {
                 errorMessage: state.errorMessage,
                 showcase: widget.showcase,
                 returning: widget.preferences?.returning ?? false,
+                onAction: widget.onLandingAction,
               ),
             ),
           );

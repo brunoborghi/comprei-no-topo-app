@@ -32,6 +32,7 @@ import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_e
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/copy/measurement_copy.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -173,7 +174,12 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Appearance(ownerId: auth.session.profile.ownerId),
+                  _Appearance(
+                    ownerId: auth.session.profile.ownerId,
+                    measured: connected
+                        ? auth.session.profile.analyticsEnabled
+                        : null,
+                  ),
                   const _Arrangement(),
                 ],
               )

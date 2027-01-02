@@ -1,8 +1,11 @@
 part of 'auth_account_button.dart';
 
 class _Appearance extends StatelessWidget {
-  const _Appearance({required this.ownerId});
+  const _Appearance({required this.ownerId, required this.measured});
   final String ownerId;
+
+  /// A chave de medição. Nula sem conta: ela não tem onde ser gravada.
+  final bool? measured;
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +154,16 @@ class _Appearance extends StatelessWidget {
               value: prefs.playfulTone,
               onChanged: a11y.setPlayfulTone,
             ),
+            if (measured case final measured?)
+              CntPreferenceSwitch(
+                icon: LucideIcons.chartNoAxesColumn,
+                title: MeasurementCopy.title,
+                subtitle: MeasurementCopy.detail,
+                value: measured,
+                onChanged: (enabled) => auth.add(
+                  AuthMeasurementChosen(ownerId: ownerId, enabled: enabled),
+                ),
+              ),
           ],
         ),
       ],

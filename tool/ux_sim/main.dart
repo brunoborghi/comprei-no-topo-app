@@ -4,6 +4,8 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/app/app.dart';
+import 'package:comprei_no_topo_app/core/analytics/analytics.dart';
+import 'package:comprei_no_topo_app/core/analytics/noop_analytics.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -105,6 +107,8 @@ class _AuthSource implements AuthRemoteDataSource {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   }) async => _profile = UserProfileModel(
     ownerId: _uid,
     displayName: _profile.displayName,
@@ -116,6 +120,8 @@ class _AuthSource implements AuthRemoteDataSource {
     textScale: textScale ?? _profile.textScale,
     highContrast: highContrast ?? _profile.highContrast,
     reduceMotion: reduceMotion ?? _profile.reduceMotion,
+    analyticsEnabled: analyticsEnabled ?? _profile.analyticsEnabled,
+    analyticsNoticeSeen: analyticsNoticeSeen ?? _profile.analyticsNoticeSeen,
     createdAt: _profile.createdAt,
     updatedAt: DateTime.now().toUtc(),
   );
@@ -182,6 +188,9 @@ Future<void> main() async {
   final auth = _Auth();
   final firestore = _Firestore();
   getIt
+    // Nunca mede, nem compilada com ANALYTICS=on.
+    ..unregister<Analytics>()
+    ..registerSingleton<Analytics>(const NoopAnalytics())
     ..unregister<FirebaseAuth>()
     ..registerSingleton<FirebaseAuth>(auth)
     ..unregister<FirebaseFirestore>()

@@ -14,6 +14,8 @@ class UpdateUserPreferencesUseCase {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   }) {
     return _repository.updatePreferences(
       theme: theme,
@@ -22,6 +24,8 @@ class UpdateUserPreferencesUseCase {
       textScale: textScale,
       highContrast: highContrast,
       reduceMotion: reduceMotion,
+      analyticsEnabled: analyticsEnabled,
+      analyticsNoticeSeen: analyticsNoticeSeen,
     );
   }
 }
