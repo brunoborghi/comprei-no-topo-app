@@ -127,6 +127,7 @@ features/<feature>/
    - Zero `dynamic` não justificado em `domain/` e `presentation/bloc/`.
    - Zero lógica de negócio ou cálculo financeiro dentro de `Widget.build()`.
    - Toda alteração deve passar por `flutter analyze` (0 erros/warnings) e `flutter test` (100% verde).
+   - Antes do push, rode os verificadores Node e o `flutter analyze`, e envie um push por rodada de correção: cada push seguido cancela a CI em curso e recomeça do zero. Imagem de referência não é desenhada fora do Linux: use o workflow `Update Reference Images`. Ver [docs/esteira.md](docs/esteira.md).
 8. **Medição de produto obrigatória (desde 01/01/2027):**
    - Toda entrega que cria ou muda tela, camada, ação da pessoa ou Bloc traz a medição dela. Toda `proposal.md` tem a seção `## Medição`, com os eventos ou com `Sem medição nova:` e o motivo.
    - A fonte é `openspec/contracts/analytics-events.json`; o Dart dos eventos é gerado dele. Zero nome de evento, parâmetro ou tela escrito à mão, e `package:firebase_analytics` só em `lib/core/analytics/data/`.

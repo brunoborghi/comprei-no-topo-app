@@ -46,6 +46,15 @@ node tool/design/literals_check.cjs
 
 `tool/architecture/check.cjs` precisa de `js-yaml` no `NODE_PATH`. Ver `tool/contracts/README.md`.
 
+### Antes do push
+
+A CI de um PR com código leva minutos, e cada push seguido cancela a execução em curso e recomeça do zero. Em 02/01/2027, 39 de 200 execuções tinham sido canceladas assim.
+
+- Rode antes do push o que falha rápido: os verificadores Node acima e o `flutter analyze`.
+- Junte as correções de uma rodada num push só.
+- Não desenhe imagem de referência no Windows nem no macOS: ela difere da do Linux e a CI falha. Rode o workflow `Update Reference Images` no ramo (`gh workflow run update-goldens.yml -f branch=<ramo>`) e reveja as imagens no diff do PR.
+- PR só de documentação (`docs/`, `openspec/changes/`, `openspec/specs/`, `.agents/`, Markdown da raiz) não roda testes nem builds. Como a CI decide está em `docs/esteira.md`.
+
 E para entregas de onda (Onda 0, 1, 2, 3), validar compilação multiplataforma:
 ```bash
 flutter build web --release

@@ -102,6 +102,12 @@ Workflow `update-goldens.yml`, `workflow_dispatch` com a entrada `branch`:
 - Faz checkout do ramo, roda `flutter test --update-goldens --tags golden test/golden`, e grava um commit `test(golden): imagens redesenhadas no CI` só com `test/golden/**`, se houver diferença.
 - As imagens aparecem no diff do PR, onde continuam sendo revistas uma a uma.
 
+Ajustes feitos na execução (02/01/2027):
+
+- O commit inclui `web/share.png`, que um dos testes de imagem grava fora de `test/golden/`.
+- Commit feito com o token do workflow não dispara a CI do PR. O workflow pede a CI do ramo (`workflow_dispatch` em `ci-pr.yml`, com `actions: write`), que roda a suíte inteira.
+- `reuse-verification.cjs` passa a aceitar essa execução, além da do PR, com as mesmas condições: mesmo commit, mesma árvore do merge, PR contendo a `main` anterior. Sem isso, todo PR com imagem redesenhada repetiria a verificação no deploy.
+
 Se o diagnóstico mostrar (c), a causa é corrigida no teste. Nenhuma tolerância é aberta.
 
 ## 6. Compilação agrupada (ensaio)

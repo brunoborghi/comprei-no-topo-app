@@ -2,6 +2,7 @@ name: CI (Pull Request)
 
 on:
   workflow_call:
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -14,8 +15,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Só em PR há seleção por caminho. Na main e no disparo manual, roda tudo.
+  changes:
+    name: Changed Paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      code: ${{ steps.changed.outputs.code }}
+      android: ${{ steps.changed.outputs.android }}
+    steps:
+      # Dois commits: o merge de teste e os pais dele.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: changed
+        run: node tool/ci/changed.cjs
+
   static:
     name: Contracts & Analyze
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -35,9 +53,10 @@ jobs:
           node tool/design/widget_tokens.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
-          node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs tool/ci/measure.test.cjs tool/ci/main-alert.test.cjs
+          node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs tool/ci/measure.test.cjs tool/ci/main-alert.test.cjs tool/ci/changed.test.cjs
 
       - name: Setup Flutter SDK
+        if: needs.changes.outputs.code == 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -45,15 +64,19 @@ jobs:
           cache: true
 
       - name: Install dependencies
+        if: needs.changes.outputs.code == 'true'
         run: flutter pub get
 
       - name: Static analysis (flutter analyze)
+        if: needs.changes.outputs.code == 'true'
         run: flutter analyze
 
   # A compilação de cada arquivo domina o tempo. Por isso a divisão é por
   # arquivo: --total-shards compilaria a suíte inteira em todos os grupos.
   unit:
     name: Unit & Widget Tests (${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +113,8 @@ jobs:
   # Fila própria para não atrasar os testes de unidade. Tolerância zero.
   golden:
     name: Reference Images
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -139,7 +164,9 @@ jobs:
           retention-days: 1
 
   integration:
-    name: Typed Responses & Chrome
+    name: Typed Responses, Chrome & Web Bundle
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -168,6 +195,9 @@ jobs:
       - name: Verify the candlestick page in Chrome
         run: node tool/charts/tv_chart_check.cjs
 
+      - name: Verify production Web bundle
+        run: flutter build web --release --no-pub
+
       - name: Integration report
         if: always()
         uses: actions/upload-artifact@v4
@@ -176,29 +206,11 @@ jobs:
           path: integration.json
           retention-days: 1
 
-  web:
-    name: Production Web Bundle
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter SDK
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.50.3'
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Verify production Web bundle
-        run: flutter build web --release --no-pub
-
   # O widget da tela inicial é Kotlin: o flutter test não o alcança.
   android:
     name: Android Widget Tests
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -241,37 +253,41 @@ jobs:
   # Check obrigatório no ruleset protect-main. Não renomear.
   ci:
     name: CI (Flutter Analyze & Test)
-    needs: [static, unit, golden, integration, web, android]
+    needs: [changes, static, unit, golden, integration, android]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require every job
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "$RESULTS"
-          for result in $RESULTS; do test "$result" = success; done
-
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # Job pulado só passa quando o classificador o dispensou.
+      - name: Require every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
+          ANDROID: ${{ needs.changes.outputs.android }}
+        run: node tool/ci/changed.cjs gate
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Collect reports
+        if: needs.changes.outputs.code == 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: report-*
           merge-multiple: true
 
       - name: Require the complete suite
+        if: needs.changes.outputs.code == 'true'
         run: |
           for shard in 0 1 2 3; do node tool/contracts/check-reports.cjs "unit-$shard.json" integration.json; done
           node tool/contracts/check-reports.cjs golden.json integration.json
           node tool/ci/test-shards.cjs check unit-*.json golden.json
 
       - name: Test reports
+        if: needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: flutter-tests-${{ github.sha }}
