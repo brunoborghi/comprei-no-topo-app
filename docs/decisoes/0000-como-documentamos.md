@@ -47,6 +47,39 @@ Requisitos: Markdown comum, legível também no GitHub; diagramas Mermaid; busca
 
 Confirmado num ensaio local antes de adotar: o modo estrito aborta com página ou âncora que não existe; Mermaid e busca funcionam sem plugin.
 
+## Design System
+
+Conferido em 02/01/2027, nas páginas oficiais.
+
+| Sistema | Como divide o site | Página de botão |
+|---|---|---|
+| [Carbon](https://carbondesignsystem.com/components/button/usage/) | Fundamentos, Componentes, Padrões e Visualização de dados | Quatro abas: diretrizes, especificações, código e acessibilidade. Abre com uma demonstração ao vivo; depois vêm quando usar, quando não usar, variantes, anatomia e conteúdo. Os tokens ficam nas especificações |
+| [Material 3](https://m3.material.io/components/buttons/guidelines) | Fundamentos, Estilos e Componentes | Quatro abas: visão geral, especificações, diretrizes e acessibilidade. Estados, medidas e tokens ficam nas especificações |
+| [Polaris](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button) | O endereço antigo leva hoje à documentação de desenvolvedor da Shopify, com os componentes por função: ações, formulários, retorno, camadas e outras | Uma página só: propriedades, eventos, exemplos com prévia e código, boas práticas e limitações |
+| [GOV.UK](https://design-system.service.gov.uk/components/button/) | Estilos, Componentes, Padrões, Comunidade e Acessibilidade | Uma página só: exemplo ao vivo, quando usar, como funciona (com as variantes e a regra do texto), pesquisa e mudanças recentes |
+
+**Adotado:**
+
+- a divisão em fundamentos, componentes, gráficos, padrões, conteúdo e acessibilidade. O Carbon também separa a visualização de dados;
+- a página que abre com a imagem e leva ao componente funcionando, como no Carbon e no GOV.UK;
+- uma página só por componente, como no GOV.UK e no Polaris, com a ordem do Carbon: para que serve, anatomia, variantes, estados, uso, conteúdo, acessibilidade, tokens e código;
+- "quando não usar", sempre com o que usar no lugar;
+- acessibilidade como seção obrigatória, e não espalhada pelas variantes.
+
+**Deixado de fora:**
+
+- abas dentro da página: no GitHub elas não existem, e a busca do navegador não acha o que está fechado;
+- a tabela de propriedades do Polaris: seria cópia do código, e envelhece. A página aponta para o arquivo;
+- a pesquisa com usuários e a tabela de mudanças do GOV.UK: não temos a primeira, e a segunda é o histórico do git;
+- código para mais de uma plataforma: o produto tem uma base só, em Flutter.
+
+**O que é gerado e o que é conferido:**
+
+- As tabelas de tokens e as amostras de cor saem de `openspec/contracts/design-tokens.json`, por `tool/docs/ds_tokens.cjs`.
+- As imagens são desenhadas das histórias do catálogo na montagem do site, com as fontes do produto. Não são versionadas. As imagens de `test/golden/` têm o texto em blocos e servem só à comparação.
+- O catálogo é publicado em `/catalogo`, sem conta e com dados de exemplo. Uma política de conteúdo na página dele recusa qualquer chamada para fora do site.
+- `tool/docs/ds_check.cjs` cobra uma página por história, as seções obrigatórias, os endereços e a existência de todo componente citado.
+
 ## Consequências
 
 - O gerador está em 0.1.x. A versão é fixa, e subir de versão é um PR próprio. Se o projeto parar, a volta é barata: o conteúdo é Markdown comum e a navegação é uma lista.

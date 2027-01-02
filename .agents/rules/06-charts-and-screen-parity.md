@@ -50,7 +50,7 @@ Os gráficos analíticos vivem em `lib/core/widgets/`, sobre `CntChartFrame`, `C
 - Sem animação a cada mudança de filtro ou de controle (`Duration.zero`), com `RepaintBoundary` em volta.
 - Leitura por mouse, toque e teclado, com resumo para o leitor de tela. Com valores ocultos, dinheiro e quantidade somem também do tooltip e da semântica; percentuais ficam.
 
-O alvo de cada gráfico, com o nível do topo e o ponto de chegada, está em `docs/design-system/graficos.md`.
+Cada gráfico tem uma página em [docs/design-system/](../../docs/design-system/index.md). O que ainda não tem página está no [texto anterior](../../docs/historico/design-system/graficos.md): confira no código antes de usar.
 
 ---
 
