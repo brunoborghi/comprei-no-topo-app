@@ -42,7 +42,7 @@ part 'account_appearance.dart';
 part 'account_arrangement.dart';
 part 'account_portfolio.dart';
 
-enum _AccountTab { preferences, portfolio }
+enum _AccountTab { preferences, security, portfolio }
 
 enum AccountPanel { files, products }
 
@@ -63,8 +63,11 @@ final class AuthControlSheet {
     }
   }
 
+  /// [security] é o conteúdo da aba Segurança. Vem de `lib/app`: esta feature
+  /// não conhece a do modo rua.
   static Future<AccountPanel?> show(
     BuildContext context, {
+    Widget? security,
     bool useRootNavigator = true,
   }) => showCntRightDrawer<AccountPanel>(
     context: context,
@@ -72,7 +75,7 @@ final class AuthControlSheet {
     title: 'Minha conta',
     // Preferências e atalhos: metade de uma janela larga sobraria.
     maxWidth: CntPanelSize.sm.width,
-    body: const _ControlSheetBody(),
+    body: _ControlSheetBody(security: security),
     footer: _signedOut(context.read<AuthBloc>().state)
         ? null
         : const _SignOut(),
@@ -87,7 +90,8 @@ bool _connected(AuthState auth) => auth.isAuthenticated && !auth.isForbidden;
 bool _signedOut(AuthState auth) => !_checking(auth) && !_connected(auth);
 
 class _ControlSheetBody extends StatefulWidget {
-  const _ControlSheetBody();
+  const _ControlSheetBody({this.security});
+  final Widget? security;
 
   @override
   State<_ControlSheetBody> createState() => _ControlSheetBodyState();
@@ -100,7 +104,12 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
     final connected = _connected(auth);
-    final preferences = _tab == _AccountTab.preferences;
+    final security = widget.security;
+    // Sem conta não há modo rua a configurar.
+    final tab = _tab == _AccountTab.security && !connected
+        ? _AccountTab.preferences
+        : _tab;
+    final preferences = tab == _AccountTab.preferences;
     final ownerId = connected ? auth.session.profile.ownerId : null;
     final failed = auth.preferenceStatus == 'failed';
 
@@ -134,23 +143,28 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
           ),
         CntUnderlineTabs<_AccountTab>.labels(
           expand: true,
-          items: const [
+          items: [
             (id: _AccountTab.preferences, label: 'Preferências'),
+            if (security != null)
+              (id: _AccountTab.security, label: 'Segurança'),
             (id: _AccountTab.portfolio, label: 'Carteira'),
           ],
-          iconFor: (tab) => tab == _AccountTab.preferences
-              ? CntIcons.filter
-              : LucideIcons.wallet,
-          selected: _tab,
+          iconFor: (tab) => switch (tab) {
+            _AccountTab.preferences => CntIcons.filter,
+            _AccountTab.security => LucideIcons.shield,
+            _AccountTab.portfolio => LucideIcons.wallet,
+          },
+          disabled: {if (!connected) _AccountTab.security},
+          selected: tab,
           onChanged: (tab) => setState(() => _tab = tab),
         ),
         if (connected && failed)
           AccountPreferenceStatus(preferenceStatus: auth.preferenceStatus),
-        // As falhas e as ações de recuperação ficam nas duas abas.
+        // As falhas e as ações de recuperação ficam em todas as abas.
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ConnectionStatus(ownerId: ownerId, alertsOnly: preferences),
+            _ConnectionStatus(ownerId: ownerId, alertsOnly: tab != _AccountTab.portfolio),
             if (preferences)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -159,6 +173,8 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
                   const _Arrangement(),
                 ],
               )
+            else if (tab == _AccountTab.security)
+              security!
             else
               _PortfolioTools(auth: auth),
           ],
