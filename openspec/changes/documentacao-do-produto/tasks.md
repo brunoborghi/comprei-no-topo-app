@@ -48,12 +48,12 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Arquivos:** `docs/produto/**`.
 - **Depende de:** onda 1.
 
-- [ ] 4.1 Levantar das fontes da seção 4 o que já está escrito sobre visão, público e rumo. O que faltar ou estiver contraditório vira um questionário ao titular, com a opção recomendada primeiro. Nada de visão ou de rumo é escrito sem resposta dele.
-- [ ] 4.2 `visao.md` e `publico.md`, em até uma tela cada.
-- [ ] 4.3 `capacidades.md`: gerar a tabela a partir de `openspec/specs/` dos dois repositórios e das mudanças abertas. Conferir que toda especificação aparece uma vez.
-- [ ] 4.4 `glossario.md`: todos os termos de `CntTerm` e os termos do produto da seção 4. Conferir contra o código que nenhum termo de `CntTerm` ficou de fora.
-- [ ] 4.5 `metricas.md` e `rumo.md`.
-- [ ] 4.6 Leitura final por alguém que não conhece o código: nenhuma palavra que peça o repositório aberto para entender. O verificador de links já barra caminho de `lib/`.
+- [x] 4.1 Levantar das fontes da seção 4 o que já está escrito sobre visão, público e rumo. O que faltar ou estiver contraditório vira um questionário ao titular, com a opção recomendada primeiro. Nada de visão ou de rumo é escrito sem resposta dele.
+- [x] 4.2 `visao.md` e `publico.md`, em até uma tela cada.
+- [x] 4.3 `capacidades.md`: gerar a tabela a partir de `openspec/specs/` dos dois repositórios e das mudanças abertas. Conferir que toda especificação aparece uma vez.
+- [x] 4.4 `glossario.md`: todos os termos de `CntTerm` e os termos do produto da seção 4. Conferir contra o código que nenhum termo de `CntTerm` ficou de fora.
+- [x] 4.5 `metricas.md` e `rumo.md`.
+- [x] 4.6 Leitura final por alguém que não conhece o código: nenhuma palavra que peça o repositório aberto para entender. O verificador de links já barra caminho de `lib/`.
 
 ## Onda 5. Ajuda de quem usa (paralela)
 
