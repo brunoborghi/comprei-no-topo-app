@@ -100,7 +100,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           flutter build apk --release \
-            --dart-define=API_BASE_URL="${API_BASE_URL}"
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=ANALYTICS=on
 
       - name: Prepare versioned APK artifact
         run: |

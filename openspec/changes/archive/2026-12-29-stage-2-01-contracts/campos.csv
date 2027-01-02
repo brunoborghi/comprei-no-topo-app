@@ -3907,6 +3907,8 @@
 "firestoreApp","users","textScale","int","false","false","100|115|130|150|200",""
 "firestoreApp","users","highContrast","bool","false","false","",""
 "firestoreApp","users","reduceMotion","bool","false","false","",""
+"firestoreApp","users","analyticsEnabled","bool","false","false","",""
+"firestoreApp","users","analyticsNoticeSeen","bool","false","false","",""
 "firestoreApp","users","fireTarget","Map<String, dynamic>","false","false","",""
 "firestoreApp","users","targetRevision","int","false","false","",""
 "firestoreApp","users","classTargets","Map<String, double>","false","false","",""

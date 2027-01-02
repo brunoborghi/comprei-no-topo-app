@@ -37,6 +37,7 @@ final class AuthPreferencesRequested extends AuthEvent {
     this.textScale,
     this.highContrast,
     this.reduceMotion,
+    this.analyticsEnabled,
   });
 
   final String? ownerId;
@@ -46,6 +47,7 @@ final class AuthPreferencesRequested extends AuthEvent {
   final int? textScale;
   final bool? highContrast;
   final bool? reduceMotion;
+  final bool? analyticsEnabled;
 
   @override
   List<Object?> get props => [
@@ -56,5 +58,28 @@ final class AuthPreferencesRequested extends AuthEvent {
     textScale,
     highContrast,
     reduceMotion,
+    analyticsEnabled,
   ];
+}
+
+/// A pessoa mexeu em "Ajudar a melhorar o app". Desligar vale no mesmo instante;
+/// ligar vale quando a conta confirma.
+final class AuthMeasurementChosen extends AuthEvent {
+  const AuthMeasurementChosen({required this.ownerId, required this.enabled});
+
+  final String ownerId;
+  final bool enabled;
+
+  @override
+  List<Object?> get props => [ownerId, enabled];
+}
+
+/// O aviso único de medição apareceu para [ownerId].
+final class AuthMeasurementNoticeSeen extends AuthEvent {
+  const AuthMeasurementNoticeSeen(this.ownerId);
+
+  final String ownerId;
+
+  @override
+  List<Object?> get props => [ownerId];
 }

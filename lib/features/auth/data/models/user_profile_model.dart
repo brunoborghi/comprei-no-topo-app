@@ -23,6 +23,8 @@ final class UserProfileModel {
     this.watchlistIds = const [],
     this.compareTickers = const [],
     this.layout = const LayoutDocument(),
+    this.analyticsEnabled = true,
+    this.analyticsNoticeSeen = false,
   });
 
   final String ownerId;
@@ -41,6 +43,11 @@ final class UserProfileModel {
 
   /// Só leitura aqui: quem grava é `FirestoreLayoutRemote`, por superfície.
   final LayoutDocument layout;
+
+  /// Só leitura aqui: quem grava é `updateUserPreferences`, um campo de cada vez
+  /// e só quando ele muda. Na criação do perfil os dois ficam ausentes.
+  final bool analyticsEnabled;
+  final bool analyticsNoticeSeen;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -60,6 +67,8 @@ final class UserProfileModel {
       watchlistIds: entity.watchlistIds.take(100).toList(growable: false),
       compareTickers: entity.compareTickers.take(8).toList(growable: false),
       layout: entity.layout,
+      analyticsEnabled: entity.analyticsEnabled,
+      analyticsNoticeSeen: entity.analyticsNoticeSeen,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     );
@@ -103,6 +112,9 @@ final class UserProfileModel {
       watchlistIds: _parseStringList(map['watchlistIds'], maxItems: 100),
       compareTickers: _parseStringList(map['compareTickers'], maxItems: 8),
       layout: LayoutDocument.fromJson(map['layout']),
+      // Ausente vale o padrão: ligada, e aviso ainda não visto.
+      analyticsEnabled: map['analyticsEnabled'] != false,
+      analyticsNoticeSeen: map['analyticsNoticeSeen'] == true,
       createdAt: _parseDateTime(map['createdAt']),
       updatedAt: _parseDateTime(map['updatedAt']),
     );
@@ -146,6 +158,8 @@ final class UserProfileModel {
       watchlistIds: watchlistIds,
       compareTickers: compareTickers,
       layout: layout,
+      analyticsEnabled: analyticsEnabled,
+      analyticsNoticeSeen: analyticsNoticeSeen,
       createdAt: createdAt,
       updatedAt: updatedAt,
       isGuest: false,

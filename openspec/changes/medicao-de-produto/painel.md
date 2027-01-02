@@ -43,7 +43,7 @@ Relatórios → Biblioteca → Criar coleção "Produto", publicada no menu late
 | Qualidade | Erros mostrados | `area`, `kind`, `failure` | Usuários, contagem | `error_shown` |
 | Qualidade | Falhas de ação | Nome do evento, `failure` | Usuários, contagem | Eventos terminados em `_failed` |
 | Qualidade | Rede | `endpoint`, `status_code` | Contagem, usuários | `api_failed` |
-| Qualidade | Exceções | `type`, versão do app | Contagem, usuários | `app_exception` |
+| Qualidade | Exceções | `type`, versão do app | Contagem, usuários | `app_failure` |
 | Qualidade | Tempos | `timing` | Média de `duration_ms`, contagem | `load_timing` |
 | Servidor | Avisos | `kind`, `result` | Contagem, usuários | `notice_sent` |
 | Servidor | Rotinas | `job`, `result`, `failure` | Contagem, média de `duration_ms` | `server_job_completed`, `server_job_failed` |
@@ -59,7 +59,7 @@ Visão geral da coleção (cartões): usuários ativos em 1, 7 e 28 dias; razão
 | Adoção de recursos | Forma livre | Linhas: nome do evento (lista de C3). Colunas: mês. Valores: usuários ativos e eventos por usuário |
 | Aviso até a abertura | Funil, aberto | `notice_sent` com `result` = `sent` → `push_opened` → `screen_view` de qualquer tela, no mesmo dia. Por conta, não por aviso (design.md, seção 9.1) |
 | Caminhos | Caminho | A partir de `session_start`, por nome de tela. Segunda aba de trás para frente, a partir de `transaction_saved` |
-| Qualidade por versão | Forma livre | Linhas: versão do app e plataforma. Valores: usuários, `error_shown`, `app_exception`, `api_failed`, eventos `_failed`. Filtro opcional por `area` |
+| Qualidade por versão | Forma livre | Linhas: versão do app e plataforma. Valores: usuários, `error_shown`, `app_failure`, `api_failed`, eventos `_failed`. Filtro opcional por `area` |
 
 ### C3. Lista de recursos acompanhados
 
@@ -103,7 +103,7 @@ Percentis de tempo só existem aqui: os relatórios do GA4 dão média.
 
 ### C5. Crashlytics
 
-O detalhe dos erros de Android e iOS fica no console do Firebase, em Crashlytics, não no GA4. O caminho de leitura: o relatório "Qualidade por versão" do GA4 mostra que uma versão tem mais `app_exception`; o Crashlytics mostra qual erro, em qual linha e em quais aparelhos. Ligar o alerta de velocidade de erros do Crashlytics para o e-mail do titular.
+O detalhe dos erros de Android e iOS fica no console do Firebase, em Crashlytics, não no GA4. O caminho de leitura: o relatório "Qualidade por versão" do GA4 mostra que uma versão tem mais `app_failure`; o Crashlytics mostra qual erro, em qual linha e em quais aparelhos. Ligar o alerta de velocidade de erros do Crashlytics para o e-mail do titular.
 
 ### C6. Ritmo de leitura
 

@@ -42,6 +42,8 @@ final class CatalogAuthRepository implements AuthRepository {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   }) async {
     return Success(session.profile);
   }
