@@ -64,6 +64,32 @@ As 20 falhas mais recentes de `Reference Images`, de 31/12/2026 a 02/01/2027:
 
 As duas primeiras causas custavam uma execução inteira da CI para descobrir e outra para confirmar. O workflow acima troca a primeira por um redesenho de poucos minutos. Nenhuma tolerância foi aberta.
 
+## Ensaio de compilação agrupada (onda 3)
+
+Feito em 02/01/2027. `node tool/ci/test-shards.cjs bundle <grupo> 4 4` gera quatro arquivos de entrada por grupo, fora do controle de versão. Cada um importa uma parte dos arquivos de teste e chama o `main()` de cada arquivo dentro de um grupo com o caminho dele. Assim o grupo compila quatro vezes, em vez de uma por arquivo.
+
+Dois ajustes saíram do ensaio na máquina de desenvolvimento:
+
+- Um arquivo de entrada só não serve: os 127 arquivos compilaram em 31 s, mas rodaram em fila num processo e o grupo levou 388 s. Por isso as quatro partes.
+- Um arquivo falhou por herdar o que outro registrou no `GetIt`, que é global. O arquivo gerado limpa o `GetIt` ao fim de cada arquivo de teste. Depois disso, nenhuma falha.
+
+O teste de respiro (`test/widgetbook/respiro_cases.dart`, 671 casos) levava 200 s num arquivo só e segurava o grupo em que caía. Passou a rodar em quatro arquivos, com os mesmos casos, conferidos pelo nome: 85 s na máquina de desenvolvimento.
+
+Resultado na CI, passo de teste, com o respiro já dividido:
+
+| Medida | Um arquivo por vez | Agrupado |
+|---|---|---|
+| Falhas | 0 em 8 execuções | 0 em 22 execuções |
+| Grupo 0 | 315 e 332 s | mediana de 244 s em 13 execuções, de 188 a 284 s |
+| Quatro grupos na mesma execução, do mais rápido ao mais lento | 332 a 436 s | 181 a 301 s, três vezes cada |
+| Quatro grupos na mesma execução, mediana | 385 s | 250 s |
+
+- A compilação deixou de pesar: 20 a 27 s por grupo, contra cerca de 300 s.
+- O que limita agora é o processador da máquina da CI: ela roda duas partes por vez, e pedir quatro processos não mudou o tempo do grupo 0 (mediana de 230 s com quatro, 236 s sem).
+- A queda é de 31% no grupo mais lento e de 35% na mediana. O critério de aceite era 40%.
+
+A decisão sobre adotar está em `openspec/changes/esteira-rapida/tasks.md`, tarefa 3.3. Enquanto não for adotado, a CI continua rodando um arquivo por vez; o modo `bundle` fica disponível para uso local.
+
 ## Medir
 
 ```bash
