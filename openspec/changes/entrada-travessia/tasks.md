@@ -72,14 +72,24 @@ A página rola, o caminhante ainda é um ponto, os painéis só têm texto, e o 
 
 ## Onda 3 · Fechamento (sozinha)
 
-- [ ] 3.1 Ligar `AppLandingShowcase` em `lib/app/app.dart`. Tocar na miniatura e no recurso da parada abre o painel.
-- [ ] 3.2 Teclado e leitor de tela (D4): atalhos, ordem do foco, "Pular para o acesso", semântica só do painel ativo. Teste de semântica nas sete paradas.
-- [ ] 3.3 Movimento reduzido (D4). Teste: com a preferência, a pose é a parada e a faixa salta.
-- [ ] 3.4 Janela baixa, escala de texto 1,3 e 2,0, tablet em pé e deitado (D1 e Riscos).
-- [ ] 3.5 Medição: tradutor em `lib/features/auth/presentation/analytics/` e teste com `RecordingAnalytics`; tirar o `planned`. Se a onda 1 de `medicao-de-produto` não estiver entregue, deixar a tarefa aberta e anotar aqui.
-- [ ] 3.6 História "Entrada" do catálogo com as sete paradas, o celular na Chegada e o acesso ocupado e com erro.
-- [ ] 3.7 `web/index.html`: `meta description` e imagem de compartilhamento (a cena na Partida, 1200 × 630).
-- [ ] 3.8 Desempenho: tempo até o primeiro quadro na Web antes e depois; rolagem a 60 quadros por segundo em perfil no Chrome e em um Android intermediário, com o fundo Aurora; se cair, aplicar a imagem guardada de D4. Anotar os números aqui.
-- [ ] 3.9 `docs/design-system/padroes.md`, seção 5: a entrada como o lugar em que o movimento é guiado pela rolagem.
-- [ ] 3.10 Conferir em aparelho: celular baixo, tablet, Web em 1366 × 650, e o app instalado abrindo na Chegada.
+- [x] 3.1 Ligar `AppLandingShowcase` em `lib/app/app.dart`. Tocar na miniatura e no recurso da parada abre o painel. Faltava um `Navigator` acima do roteador: `LandingRoute` (D7). Teste no portão montado como no app, com o "voltar" do Android.
+- [x] 3.2 Teclado e leitor de tela (D4): atalhos, ordem do foco, "Pular para o acesso", semântica só do painel ativo. Teste de semântica nas sete paradas. Testes em `landing_controls_test.dart`.
+- [x] 3.3 Movimento reduzido (D4). Teste: com a preferência, o passo não muda, o painel não se desloca, o ponteiro não move o fundo e a faixa e as teclas saltam. As poses do vale, do acampamento e da Chegada ficam, como a 2A fez.
+- [x] 3.4 Janela baixa, escala de texto 1,3 e 2,0, tablet em pé e deitado (D1 e Riscos). Testes de 1440 × 900 a 844 × 390: nada estoura, a miniatura cabe inteira no palco, sai acima de 1,3, e o painel rola por dentro até o recurso em foco.
+- [ ] 3.5 Medição: tradutor em `lib/features/auth/presentation/analytics/` e teste com `RecordingAnalytics`; tirar o `planned`. Se a onda 1 de `medicao-de-produto` não estiver entregue, deixar a tarefa aberta e anotar aqui. **Aberta:** `analytics-events.json` e `tool/analytics/` ainda não existem na `main`, e nada foi criado. Os cinco pontos já chegam a um lugar só, `LandingPage(onAction:)`, como `LandingAction` (`landing_action.dart`), com teste. Falta traduzir cada um, ligar no portão e dar `surface` ao painel.
+- [x] 3.6 História "Entrada" do catálogo com as sete paradas, o celular na Chegada e o acesso ocupado e com erro.
+- [ ] 3.7 `web/index.html`: `meta description` e imagem de compartilhamento (a cena na Partida, 1200 × 630). A imagem é `web/share.png`, desenhada e conferida por `test/golden/share_image_test.dart` na fila "Reference Images", que agora também a publica no artefato.
+- [ ] 3.8 Desempenho: tempo até o primeiro quadro na Web antes e depois; rolagem a 60 quadros por segundo em perfil no Chrome e em um Android intermediário, com o fundo Aurora; se cair, aplicar a imagem guardada de D4. Anotar os números aqui. **Aberta só pelo Android intermediário, que não foi medido.** Na Web, em 01/01/2027, num PC com RTX 4080 SUPER, 1440 × 900, servidor local, sem cache de arquivos:
+
+  | Medida | Antes (`main`, `f82a4dd9`) | Depois |
+  |---|---|---|
+  | Primeiro quadro, build de release, mediana de 6 | 1.300 ms | 1.254 ms |
+  | Tela pronta (`cnt-app-ready`), mediana de 6 | 1.155 ms | 924 ms |
+  | `main.dart.js`, sem compressão | 8,91 MB | 9,04 MB (+1,4%) |
+
+  A variação entre execuções é maior que a diferença: a conclusão é que não piorou, bem abaixo do limite de 300 ms, e não que melhorou. Uma rodada anterior, com mais ruído, deu o mesmo sinal.
+
+  Rolagem em perfil no Chrome, da Partida à Chegada em cerca de 4 s: mediana de 16,7 ms por quadro. Na primeira passada, 19 de 254 quadros passaram de 20 ms, com máximo de 100 ms (em outra rodada, 24 de 248 e 117 ms). Na volta e na segunda ida, 5 e 7 quadros passaram, com máximo de 33,5 ms. O fundo é o mesmo nas três passadas, então ele sustenta os 60 quadros e a imagem guardada não foi aplicada. Os engasgos são só da primeira vez; a causa provável é a montagem das miniaturas, e isso não foi isolado.
+- [x] 3.9 `docs/design-system/padroes.md`, seção 5: a entrada como o lugar em que o movimento é guiado pela rolagem.
+- [ ] 3.10 Conferir em aparelho: celular baixo, tablet, Web em 1366 × 650, e o app instalado abrindo na Chegada. **Aberta:** é do dono do projeto.
 - [ ] 3.11 Depois de publicado: aplicar os deltas em `openspec/specs/` e arquivar.

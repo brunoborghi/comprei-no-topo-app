@@ -271,6 +271,7 @@ class DividendsMiniature extends StatelessWidget {
         );
       }(),
   ];
+  static const _chrome = 108.0;
   static final _total = _months.fold<double>(0, (sum, m) => sum + m.received);
 
   @override
@@ -280,7 +281,7 @@ class DividendsMiniature extends StatelessWidget {
       // No palco o desenho vem sem a leitura, e o total sobe para cá.
       subtitle: room == null ? null : '${CntFormat.brl(_total)} recebidos',
       child: SizedBox(
-        height: _plot(context, room, 108),
+        height: _plot(context, room, _chrome),
         child: CntStackedDividendsChart(
           data: _months,
           isMasked: false,
