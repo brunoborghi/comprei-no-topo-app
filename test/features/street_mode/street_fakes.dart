@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/entities/network
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_settings.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
@@ -16,7 +17,13 @@ import 'street_fixture.dart';
 class _Repository extends Mock implements StreetRepository {}
 
 /// O modo rua de verdade sobre conta, rede e biometria de mentira.
-class StreetWorld implements NetworkReader, UnlockGate, PasskeyEnrollment {
+class StreetWorld
+    implements
+        NetworkReader,
+        UnlockGate,
+        PasskeyEnrollment,
+        BiometricBinding,
+        StreetDevice {
   StreetWorld({StreetAccount? account, this.fails = false}) {
     registerFallbackValue(StreetAccount());
     now = account ?? _street;
@@ -54,7 +61,47 @@ class StreetWorld implements NetworkReader, UnlockGate, PasskeyEnrollment {
   }
 
   StreetCubit cubit([StreetPlatform platform = StreetPlatform.android]) =>
-      StreetCubit(repository, this, this, platform);
+      StreetCubit(repository, this, this, platform, device: this);
+
+  /// Uma digital foi cadastrada depois da reconhecida.
+  var fingerChanged = false;
+  var adoptions = 0;
+
+  /// Cada pedido de proteger a tela, na ordem.
+  final secured = <bool>[];
+  final opened = <StreetSettingsKind>[];
+  var settingsOpen = true;
+
+  @override
+  Future<Result<bool>> changed() async => Success(fingerChanged);
+
+  @override
+  Future<Result<UnlockOutcome>> bind(String reason) async {
+    prompts++;
+    await prompt?.future;
+    if (outcome == UnlockOutcome.ok) fingerChanged = false;
+    return Success(outcome);
+  }
+
+  @override
+  Future<Result<void>> adopt() async {
+    adoptions++;
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<void>> setSecure(bool secure) async {
+    secured.add(secure);
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<void>> openSettings(StreetSettingsKind kind) async {
+    opened.add(kind);
+    return settingsOpen
+        ? const Success(null)
+        : const Err(PermissionFailure(message: 'não abriu'));
+  }
 
   @override
   Stream<void> get changes => _system.stream;
@@ -81,6 +128,6 @@ class StreetWorld implements NetworkReader, UnlockGate, PasskeyEnrollment {
   Future<Result<UnlockOutcome>> unlock(String reason) async {
     prompts++;
     await prompt?.future;
-    return Success(outcome);
+    return Success(fingerChanged ? UnlockOutcome.changed : outcome);
   }
 }

@@ -301,6 +301,8 @@ import 'package:comprei_no_topo_app/features/street_mode/data/repositories/stree
     as _i250;
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart'
     as _i167;
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart'
+    as _i719;
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart'
     as _i15;
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart'
@@ -379,6 +381,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i167.NetworkReader>(
       () => registerModule.provideNetworkReader(),
+    );
+    gh.lazySingleton<_i719.StreetDevice>(
+      () => registerModule.provideStreetDevice(),
     );
     gh.lazySingleton<_i830.ArrangeHub>(() => _i830.ArrangeHub());
     gh.lazySingleton<_i766.FindingsCubit>(() => _i766.FindingsCubit());
@@ -642,6 +647,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i70.DeleteNotice>(),
       ),
     );
+    gh.lazySingleton<_i899.StreetCubit>(
+      () => registerModule.provideStreetCubit(
+        gh<_i15.StreetRepository>(),
+        gh<_i167.NetworkReader>(),
+        gh<_i854.UnlockGate>(),
+        gh<_i719.StreetDevice>(),
+      ),
+    );
     gh.factory<_i114.LiveMarketBloc>(
       () => _i114.LiveMarketBloc(gh<_i428.LoadMarketCandles>()),
     );
@@ -662,13 +675,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i696.LoadPortfolioExposure>(
       () => registerModule.provideLoadPortfolioExposure(
         gh<_i954.PortfolioExposureRepository>(),
-      ),
-    );
-    gh.lazySingleton<_i899.StreetCubit>(
-      () => registerModule.provideStreetCubit(
-        gh<_i15.StreetRepository>(),
-        gh<_i167.NetworkReader>(),
-        gh<_i854.UnlockGate>(),
       ),
     );
     gh.factory<_i562.MarketIndicesBloc>(

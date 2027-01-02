@@ -36,11 +36,13 @@ final class StreetPolicy {
             NetworkFingerprint.mark(account.settings.salt, reading),
           );
     if (match.trusted != null) return StreetState.home;
-    if (isValid(pass)) return StreetState.unlocked;
-
+    // Antes do desbloqueio: uma digital cadastrada com o app aberto na rua já
+    // o fecha.
     if (biometricsChanged) {
       return const StreetState.locked(StreetReason.biometricsChanged);
     }
+    if (isValid(pass)) return StreetState.unlocked;
+
     // Na Web, sem passkey criada, a própria tela oferece criar.
     final canVerify =
         availability == UnlockAvailability.ready ||

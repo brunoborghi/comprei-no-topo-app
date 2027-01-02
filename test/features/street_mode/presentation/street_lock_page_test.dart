@@ -5,9 +5,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_settings.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
-import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_state_view.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/pages/street_lock_page.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/street_texts.dart';
 import 'package:flutter/semantics.dart';
@@ -31,7 +31,6 @@ void main() {
     ThemeData? theme,
     double scale = 1,
     Future<void> Function()? onAllowLocation,
-    Future<void> Function(StreetReason)? onOpenSettings,
   }) async {
     cubit = world.cubit(platform);
     addTearDown(() => unawaited(cubit.close()));
@@ -48,7 +47,6 @@ void main() {
               web: platform == StreetPlatform.web,
               onSignOut: () => signOuts++,
               onCreatePasskey: cubit.createPasskey,
-              onOpenSettings: onOpenSettings,
               onAllowLocation: () async {
                 permissions++;
                 await onAllowLocation?.call();
@@ -89,21 +87,21 @@ void main() {
         (StreetWorld w) =>
             w.network = reading(name: null, point: null, allowed: false),
         'Sem a permissão de localização, o app não consegue ler o Wi-Fi.',
-        [unlock, StreetTexts.allowLocation, signOut],
+        [unlock, StreetTexts.allowLocation, StreetTexts.openSettings, signOut],
       ),
       (
         StreetReason.locationOff,
         (StreetWorld w) =>
             w.network = reading(name: null, point: null, locationOn: false),
         'Com a localização desligada, o app não consegue ler o Wi-Fi.',
-        [unlock, signOut],
+        [unlock, StreetTexts.openSettings, signOut],
       ),
       (
         StreetReason.noBiometrics,
         (StreetWorld w) => w.available = UnlockAvailability.noneEnrolled,
         'Este aparelho não tem biometria cadastrada. Fora de uma rede segura, '
             'o app fica fechado.',
-        [signOut],
+        [StreetTexts.openSettings, signOut],
       ),
     ]) {
       testWidgets(reason.name, (tester) async {
@@ -145,14 +143,11 @@ void main() {
       expect(cubit.state.status, StreetStatus.unlocked);
     });
 
-    testWidgets('biometricsChanged, que só a onda 3 produz', (tester) async {
-      await show(tester, StreetWorld());
-      cubit.emit(
-        const StreetStateView(
-          street: StreetState.locked(StreetReason.biometricsChanged),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets('biometricsChanged: diz onde confirmar, sem confirmar aqui', (
+      tester,
+    ) async {
+      await show(tester, StreetWorld()..fingerChanged = true);
+      expect(find.text(StreetTexts.confirmBiometricsAt), findsOneWidget);
       expect(
         find.text(
           'A biometria deste aparelho mudou. Abra o app em uma rede segura '
@@ -227,18 +222,30 @@ void main() {
       });
     }
 
-    testWidgets('com a ação de ajustes, o botão leva o motivo', (tester) async {
-      final opened = <StreetReason>[];
-      await show(
-        tester,
-        StreetWorld()
-          ..network = reading(name: null, point: null, locationOn: false),
-        onOpenSettings: (reason) async => opened.add(reason),
-      );
-      expect(buttons(tester), [unlock, StreetTexts.openSettings, signOut]);
-      await tester.tap(find.text(StreetTexts.openSettings));
+    testWidgets('abrir os ajustes, e a volta lê o estado de novo', (
+      tester,
+    ) async {
+      final world = StreetWorld()
+        ..network = reading(name: null, point: null, locationOn: false)
+        ..settingsOpen = false;
+      await show(tester, world);
+      await tester.tap(find.text('Abrir os ajustes'));
       await tester.pumpAndSettle();
-      expect(opened, [StreetReason.locationOff]);
+      expect(find.text('não abriu'), findsOneWidget);
+
+      world.settingsOpen = true;
+      await tester.tap(find.text('Abrir os ajustes'));
+      await tester.pumpAndSettle();
+      expect(find.text('não abriu'), findsNothing);
+      expect(world.opened, [
+        StreetSettingsKind.location,
+        StreetSettingsKind.location,
+      ]);
+
+      cubit.leftScreen();
+      world.network = reading();
+      await cubit.returnedToScreen();
+      expect(cubit.state.status, StreetStatus.home);
     });
 
     testWidgets('web sem suporte explica e não desbloqueia', (tester) async {

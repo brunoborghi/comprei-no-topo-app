@@ -13,12 +13,14 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * The street mode. The other side is lib/features/street_mode/data/datasources.
- * The app asks for the biometrics, and the system tells it that the Wi-Fi changed.
+ * The app asks for the biometrics and for what only the activity can do. The system tells it that the
+ * Wi-Fi changed.
  */
 internal class StreetChannel(
     context: Context,
     messenger: BinaryMessenger,
     private val biometrics: StreetBiometrics,
+    private val device: StreetDevice,
 ) {
     private val channel = MethodChannel(messenger, "comprei_no_topo/street")
     private val wifi = StreetWifi(context) { connected ->
@@ -30,6 +32,17 @@ internal class StreetChannel(
             when (call.method) {
                 "availability" -> result.success(biometrics.availability().value)
                 "unlock" -> biometrics.unlock(call.argument<String>("reason").orEmpty()) { result.success(it.value) }
+                "biometricsChanged" -> result.success(biometrics.changed())
+                "bind" -> biometrics.bind(call.argument<String>("reason").orEmpty()) { result.success(it.value) }
+                "adopt" -> {
+                    biometrics.adopt()
+                    result.success(null)
+                }
+                "setSecure" -> {
+                    device.setSecure(call.argument<Boolean>("secure") ?: true)
+                    result.success(null)
+                }
+                "openSettings" -> result.success(device.openSettings(call.argument<String>("kind").orEmpty()))
                 else -> result.notImplemented()
             }
         }
