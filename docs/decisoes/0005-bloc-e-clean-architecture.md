@@ -14,7 +14,7 @@ O app calcula preço médio, imposto, risco e rentabilidade. Essas contas precis
 - **Três camadas dentro de cada funcionalidade, com `flutter_bloc`.** Escolhida no primeiro commit.
 - Um repositório à parte só para os dados da CVM. Recusada: dividiria dados da mesma origem.
 
-Não há registro de comparação com Riverpod, Provider ou outra biblioteca de estado. **Pergunta ao titular.**
+O motivo de usar `flutter_bloc` é ter eventos e estados explícitos, fáceis de testar. Motivo informado pelo titular em 02/01/2027; não havia registro anterior. Não houve comparação escrita com Riverpod, Provider ou outra biblioteca de estado.
 
 ## Decisão
 
