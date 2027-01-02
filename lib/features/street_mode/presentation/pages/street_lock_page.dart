@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _Action { unlock, retry, location, confirm }
+enum _Action { unlock, passkey, retry, location, settings, confirm }
 
 /// A tela de bloqueio do modo rua: o motivo e o que dá para fazer. Nunca mostra
 /// apelido de rede, conta, foto ou dado da carteira. Fica fora do Navigator.
@@ -27,6 +27,8 @@ class StreetLockPage extends StatefulWidget {
     super.key,
     required this.onAllowLocation,
     required this.onSignOut,
+    this.onCreatePasskey,
+    this.onOpenSettings,
     this.web = kIsWeb,
   });
 
@@ -34,6 +36,14 @@ class StreetLockPage extends StatefulWidget {
 
   final Future<void> Function() onAllowLocation;
   final VoidCallback onSignOut;
+
+  /// Cria a passkey deste navegador. Não desbloqueia: criada, a tela passa a
+  /// oferecer o uso dela. Nulo, não há botão.
+  final Future<Result<void>> Function()? onCreatePasskey;
+
+  /// Abre no sistema o ajuste que o motivo pede: a localização ou a biometria.
+  /// Nulo, a tela só diz onde ligar.
+  final Future<void> Function(StreetReason reason)? onOpenSettings;
   final bool web;
 
   @override
@@ -44,6 +54,10 @@ class _StreetLockPageState extends State<StreetLockPage> {
   late final _cubit = context.read<StreetCubit>();
   _Action? _running;
   ({CntNoticeType type, String message})? _notice;
+
+  /// A passkey pode ter sido apagada no sistema, e o navegador não diz: a
+  /// recusa chega igual a um cancelamento. Depois dela, a tela oferece criar.
+  var _passkeyRefused = false;
 
   /// O pedido fica pronto com a tela aberta. O estado traz só uma foto da fase.
   Timer? _ready;
@@ -81,6 +95,11 @@ class _StreetLockPageState extends State<StreetLockPage> {
     if (!mounted) return;
     setState(() {
       _running = null;
+      _passkeyRefused = switch (action) {
+        _Action.unlock => !result.isSuccess,
+        _Action.passkey => _passkeyRefused && !result.isSuccess,
+        _ => _passkeyRefused,
+      };
       _notice = switch (result) {
         Success() when done != null => (
           type: CntNoticeType.success,
@@ -100,6 +119,15 @@ class _StreetLockPageState extends State<StreetLockPage> {
 
   Future<void> _unlock() => _run(_Action.unlock, _cubit.unlock);
 
+  Future<void> _createPasskey() =>
+      _run(_Action.passkey, widget.onCreatePasskey!);
+
+  Future<void> _openSettings(StreetReason reason) =>
+      _run(_Action.settings, () async {
+        await widget.onOpenSettings!(reason);
+        return const Success(null);
+      });
+
   Future<void> _retry() => _run(_Action.retry, () async {
     await _cubit.retry();
     return const Success(null);
@@ -118,11 +146,13 @@ class _StreetLockPageState extends State<StreetLockPage> {
     done: StreetTexts.requestConfirmed,
   );
 
+  static bool _needsPasskey(StreetStateView state) =>
+      state.reason == StreetReason.web &&
+      state.availability == UnlockAvailability.noneEnrolled;
+
   /// O rótulo de desbloqueio. Nulo quando não há desbloqueio.
   String? _unlockLabel(StreetStateView state) => switch (state.reason) {
-    StreetReason.web
-        when state.availability == UnlockAvailability.noneEnrolled =>
-      StreetTexts.createPasskey,
+    StreetReason.web when _needsPasskey(state) => null,
     StreetReason.web => StreetTexts.usePasskey,
     StreetReason.biometricsLocked => StreetTexts.tryAgain,
     final reason? when reason.canUnlock => StreetTexts.unlock,
@@ -146,6 +176,7 @@ class _StreetLockPageState extends State<StreetLockPage> {
         builder: (context, state) {
           final reason = state.reason;
           final unlock = _unlockLabel(state);
+          final hint = _hint(state);
           final busy = state.busy || _running != null;
           VoidCallback? idle(VoidCallback action, _Action own) =>
               busy && _running != own ? null : action;
@@ -183,7 +214,7 @@ class _StreetLockPageState extends State<StreetLockPage> {
                             ),
                           ),
                         ),
-                        if (_hint(state) case final hint?)
+                        if (hint != null)
                           Text(
                             hint,
                             textAlign: TextAlign.center,
@@ -219,6 +250,29 @@ class _StreetLockPageState extends State<StreetLockPage> {
                               loading: _running == _Action.unlock,
                               onPressed: idle(_unlock, _Action.unlock),
                             ),
+                          if (_needsPasskey(state) &&
+                              widget.onCreatePasskey != null)
+                            CntButton(
+                              label: StreetTexts.createPasskey,
+                              loadingLabel: StreetTexts.waiting,
+                              size: CntControlSize.lg,
+                              expand: true,
+                              autofocus: true,
+                              loading: _running == _Action.passkey,
+                              onPressed: idle(_createPasskey, _Action.passkey),
+                            ),
+                          if (reason == StreetReason.web &&
+                              unlock != null &&
+                              _passkeyRefused &&
+                              widget.onCreatePasskey != null)
+                            CntButton.secondary(
+                              label: StreetTexts.createPasskey,
+                              loadingLabel: StreetTexts.waiting,
+                              size: CntControlSize.lg,
+                              expand: true,
+                              loading: _running == _Action.passkey,
+                              onPressed: idle(_createPasskey, _Action.passkey),
+                            ),
                           if (reason == null)
                             CntButton(
                               label: StreetTexts.tryAgain,
@@ -237,6 +291,16 @@ class _StreetLockPageState extends State<StreetLockPage> {
                               expand: true,
                               loading: _running == _Action.location,
                               onPressed: idle(_allowLocation, _Action.location),
+                            ),
+                          if (hint != null && widget.onOpenSettings != null)
+                            CntButton.secondary(
+                              label: StreetTexts.openSettings,
+                              size: CntControlSize.lg,
+                              expand: true,
+                              onPressed: idle(
+                                () => _openSettings(reason!),
+                                _Action.settings,
+                              ),
                             ),
                           CntButton.ghost(
                             label: StreetTexts.signOut,

@@ -19,7 +19,9 @@ abstract final class StreetTexts {
   /// A conta não respondeu e este aparelho não tem cópia.
   static const unread = 'Não foi possível ler o modo rua da sua conta.';
 
-  /// O app ainda não sabe abrir estes ajustes: a tela diz onde estão.
+  static const openSettings = 'Abrir ajustes';
+
+  /// O que a pessoa liga fora do app.
   static const turnLocationOn =
       'Ligue a localização nos ajustes do aparelho e volte ao app.';
   static const enrollBiometrics =

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
@@ -15,12 +16,18 @@ class StreetGate extends StatelessWidget {
     super.key,
     required this.onAllowLocation,
     required this.onSignOut,
+    this.onCreatePasskey,
+    this.onOpenSettings,
     required this.child,
   });
 
   /// Abre a permissão de localização do sistema.
   final Future<void> Function() onAllowLocation;
   final VoidCallback onSignOut;
+
+  /// Ver [StreetLockPage.onCreatePasskey] e [StreetLockPage.onOpenSettings].
+  final Future<Result<void>> Function()? onCreatePasskey;
+  final Future<void> Function(StreetReason reason)? onOpenSettings;
   final Widget child;
 
   @override
@@ -37,6 +44,8 @@ class StreetGate extends StatelessWidget {
           _Gate.locked => StreetLockPage(
             onAllowLocation: onAllowLocation,
             onSignOut: onSignOut,
+            onCreatePasskey: onCreatePasskey,
+            onOpenSettings: onOpenSettings,
           ),
         },
       );
