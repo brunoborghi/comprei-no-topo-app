@@ -832,15 +832,21 @@ class _StreetSettingsPanelState extends State<StreetSettingsPanel> {
                             remove ? _remove(network) : _rename(network),
                           ),
                   ),
-                  child: StreetPoints(
-                    network: network,
-                    current: _currentPoint,
-                    busy: busy,
-                    onRename: widget.onRenamePoint == null
-                        ? null
-                        : (point) => unawaited(_renamePoint(network, point)),
-                    onRemove: (point) =>
-                        unawaited(_removePoint(network, point)),
+                  // Alinhado ao nome da rede, depois da seta.
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: CntSize.iconSm + CntSpace.x2,
+                    ),
+                    child: StreetPoints(
+                      network: network,
+                      current: _currentPoint,
+                      busy: busy,
+                      onRename: widget.onRenamePoint == null
+                          ? null
+                          : (point) => unawaited(_renamePoint(network, point)),
+                      onRemove: (point) =>
+                          unawaited(_removePoint(network, point)),
+                    ),
                   ),
                 ),
             ],
