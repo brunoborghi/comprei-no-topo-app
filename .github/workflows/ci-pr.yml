@@ -112,12 +112,13 @@ jobs:
 
   # ENSAIO da onda 3, temporário: o grupo 0 agrupado, cinco vezes.
   bundled:
-    name: Bundled group 0 (${{ matrix.run }})
+    name: Bundled group ${{ matrix.group }} (${{ matrix.run }})
     if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
-        run: [1, 2, 3, 4, 5]
+        group: [0, 1, 2, 3]
+        run: [1, 2, 3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -129,17 +130,17 @@ jobs:
       - run: flutter pub get
       - name: Run the bundled group
         run: |
-          node tool/ci/test-shards.cjs bundle 0 4 4 > "$RUNNER_TEMP/files.txt"
+          node tool/ci/test-shards.cjs bundle ${{ matrix.group }} 4 4 > "$RUNNER_TEMP/files.txt"
           cat "$RUNNER_TEMP/files.txt"
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           start=$(date +%s)
-          nproc; flutter test --no-pub -j 4 --exclude-tags integration --file-reporter json:bundled-${{ matrix.run }}.json "${files[@]}"
-          echo "::notice::Grupo 0 agrupado: $(( $(date +%s) - start )) s"
+          flutter test --no-pub --exclude-tags integration --file-reporter json:bundled-${{ matrix.group }}-${{ matrix.run }}.json "${files[@]}"
+          echo "::notice::Grupo ${{ matrix.group }} agrupado: $(( $(date +%s) - start )) s"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bundled-${{ matrix.run }}
-          path: bundled-${{ matrix.run }}.json
+          name: bundled-${{ matrix.group }}-${{ matrix.run }}
+          path: bundled-${{ matrix.group }}-${{ matrix.run }}.json
           retention-days: 3
 
   # Fila própria para não atrasar os testes de unidade. Tolerância zero.
