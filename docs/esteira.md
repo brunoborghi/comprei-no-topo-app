@@ -237,4 +237,23 @@ O que ainda não se sabe:
 - se o job de unidade da API fica abaixo de 240 s sem a cobertura: as duas medidas divergem;
 - quanto a fila pesa num dia normal, sem as provas desta mudança.
 
+## GitHub Pro: o que muda para esta esteira
+
+Lido em 02/01/2027 na página de planos da conta, que está no plano Free. O Pro custa 4 dólares por mês.
+
+| Item da página | Free | Pro | Pesa aqui? |
+|---|---|---|---|
+| Minutos de Actions | 2.000 por mês | 3.000 por mês | Não, enquanto os repositórios forem públicos: neles os minutos são gratuitos nos dois planos |
+| Regras de repositório, donos de código, Pages, revisores e lembretes | só em repositório público | também em privado | Só se os repositórios virarem privados |
+| Packages | 500 MB | 2 GB | Não usamos |
+| Codespaces | sem cota | 180 horas de núcleo e 20 GB | Não usamos |
+
+A página não cita o limite de jobs simultâneos, que é o que pesa na fila. Pela documentação do Actions conferida no mesmo dia, são 20 no Free e 40 no Pro.
+
+- Um PR de código do app usa até nove jobs. Dois PRs ao mesmo tempo cabem em 20; do terceiro em diante, há fila.
+- Na prova da onda 2, com quatro PRs abertos ao mesmo tempo e outras entregas em curso, a espera chegou a 278 s por job, e uma execução levou 758 s para 471 s do job mais longo.
+- O ganho do Pro é esse: com 40 jobs, quatro PRs de código simultâneos cabem sem fila. Num PR sozinho, não muda nada.
+
+Se os repositórios virarem privados (decisão em aberto na `revisao-geral`), a conta muda: o `protect-main` e o site da documentação passam a exigir o Pro, e os minutos deixam de ser gratuitos. Uma execução de código do app soma de 32 a 39 minutos de jobs; 3.000 minutos dariam para menos de cem execuções por mês, e a linha de base mostra duzentas em poucos dias.
+
 Conferido em 2027-01-02.
