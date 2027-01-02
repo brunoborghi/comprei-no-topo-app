@@ -1,38 +1,79 @@
 # Publicar o APK do Android
 
-Para quem gera uma versão do app para Android. Ao fim, você sabe disparar a geração, onde o APK aparece e como a assinatura é configurada.
+Para quem gera uma versão do app para Android. Ao fim, você tem um APK assinado e sabe onde baixá-lo.
 
-## Android APK Release (`.github/workflows/build-android-apk.yml`)
-- **Gatilhos**: `push` de tags `v*` (ex.: `git tag v1.0.0 && git push origin v1.0.0`) ou disparo manual (`workflow_dispatch`, com opção `publish_release`).
-- **Entrega**: disponibiliza `comprei-no-topo-<versão>.apk` como **Actions Artifact** e anexado à **GitHub Release** para download direto no celular.
-- **Assinatura Release segura (`android/app/build.gradle.kts`)**:
-  - Em CI, lê a keystore decodificada via `ANDROID_KEYSTORE_PATH` e variáveis `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`.
-  - Localmente, suporta `android/key.properties` (ignorado pelo `.gitignore`) com fallback seguro para `debug` quando ausente.
+O workflow é o [build-android-apk.yml](../../.github/workflows/build-android-apk.yml). Como o da Web, ele só compila depois de uma CI aprovada para o mesmo código, e com a medição ligada.
 
-## Gerar Keystore Release e extrair SHA-1 (uma única vez)
+## Pré-requisito
+
+A variável e os segredos da assinatura cadastrados no repositório. Os nomes estão em [Variáveis](../referencia/variaveis.md#no-github); o passo a passo, em [Configurar a assinatura](#configurar-a-assinatura-uma-única-vez).
+
+## Gerar uma versão
+
+1. Aumente `version` em [pubspec.yaml](../../pubspec.yaml), por PR. É ela que o Android mostra e compara. A tag não a altera.
+2. Crie e envie a tag a partir da `main`:
+
+   ```bash
+   git fetch origin
+   git tag v1.0.1 origin/main
+   git push origin v1.0.1
+   ```
+
+3. Baixe o APK da **GitHub Release** da tag, `comprei-no-topo-v1.0.1.apk`.
+
+## Gerar um APK para teste
 
 ```bash
-keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias comprei-no-topo
-
-# Extrair SHA-1 e SHA-256 para cadastrar no Firebase Console (App Android):
-keytool -list -v -keystore release.jks -alias comprei-no-topo
-
-# Converter para Base64 (PowerShell) para cadastrar no Secret ANDROID_KEYSTORE_BASE64:
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.jks")) | Set-Clipboard
+gh workflow run build-android-apk.yml --ref main -f publish_release=false
 ```
 
-> Nunca versione arquivos `*.jks`, `*.keystore` ou `android/key.properties` no Git.
+O arquivo sai como artefato da execução, com o nome `comprei-no-topo-dev-<commit>.apk`, e fica disponível por 30 dias. Com `publish_release=true`, ele também vai para a pré-versão `latest`.
 
-## Variáveis e Secrets no GitHub (`brunoborghi/comprei-no-topo-app`)
+## Configurar a assinatura (uma única vez)
 
-Em **Settings → Secrets and variables → Actions**:
+1. Gere a chave. Guarde o arquivo e as senhas fora do repositório: sem eles não há como atualizar um app já instalado.
 
-| Tipo | Nome | Descrição |
-| :--- | :--- | :--- |
-| **Variable** | `API_BASE_URL` | URL HTTPS da API `.NET 10` no Cloud Run (ex.: `https://comprei-no-topo-api-dotnet10-xxxx.run.app`) |
-| **Secret** | `ANDROID_KEYSTORE_BASE64` | Conteúdo da keystore `release.jks` codificado em Base64 |
-| **Secret** | `ANDROID_KEYSTORE_PASSWORD` | Senha da keystore (`storePassword`) |
-| **Secret** | `ANDROID_KEY_ALIAS` | Alias da chave (ex.: `comprei-no-topo`) |
-| **Secret** | `ANDROID_KEY_PASSWORD` | Senha da chave (`keyPassword`) |
+   ```bash
+   keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias comprei-no-topo
+   ```
+
+2. Veja as impressões SHA-1 e SHA-256 e cadastre as duas no app Android do console do Firebase. Sem a SHA-1, o login do Google falha no aparelho.
+
+   ```bash
+   keytool -list -v -keystore release.jks -alias comprei-no-topo
+   ```
+
+3. Copie a chave em Base64, no PowerShell:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\release.jks")) | Set-Clipboard
+   ```
+
+4. Cadastre em **Settings → Secrets and variables → Actions** de `brunoborghi/comprei-no-topo-app`:
+
+   | Tipo | Nome | Conteúdo |
+   |---|---|---|
+   | Variable | `API_BASE_URL` | URL HTTPS da API |
+   | Secret | `ANDROID_KEYSTORE_BASE64` | O texto do passo 3 |
+   | Secret | `ANDROID_KEYSTORE_PASSWORD` | Senha da keystore |
+   | Secret | `ANDROID_KEY_ALIAS` | Nome da chave, `comprei-no-topo` no comando acima |
+   | Secret | `ANDROID_KEY_PASSWORD` | Senha da chave |
+
+Para assinar na sua máquina, crie `android/key.properties` com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. O caminho de `storeFile` parte da pasta `android/`.
+
+Nunca versione `*.jks`, `*.keystore` nem `android/key.properties`. O `.gitignore` já os recusa.
+
+**Sem a chave, o build não falha:** ele usa a de depuração. Na CI, aparece o aviso `ANDROID_KEYSTORE_BASE64 não configurada`. Esse APK não atualiza um instalado com a chave de verdade, e o login não funciona nele.
+
+## Como conferir
+
+1. A execução terminou verde e sem o aviso da keystore.
+2. O certificado do APK é o da sua chave. O `apksigner` vem nas ferramentas do Android SDK:
+
+   ```bash
+   apksigner verify --print-certs comprei-no-topo-v1.0.1.apk
+   ```
+
+3. O APK instala por cima da versão anterior e o login conclui.
 
 Conferido em 2027-01-02.

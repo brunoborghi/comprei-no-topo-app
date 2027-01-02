@@ -38,10 +38,10 @@ Nove ondas. A parte da API está na mudança `documentacao-do-produto` de `compr
 - **Arquivos:** `docs/comecar/**`, `docs/guias/**`, `docs/referencia/**`.
 - **Depende de:** onda 1.
 
-- [ ] 3.1 `comecar/primeiro-dia.md`: do clone ao primeiro PR verde. Executar cada passo numa cópia limpa do repositório e corrigir o texto onde o passo falhar.
-- [ ] 3.2 Guias: `rodar.md`, `testar.md`, `entregar.md`, `nova-tela.md`, `novo-evento-de-medicao.md`, `imagens-de-referencia.md`, `mudanca-openspec.md`, `widgetbook.md`. Os de publicação vieram da onda 1.
-- [ ] 3.3 Referência: `contratos.md`, `verificadores.md` (um por linha: o que roda, o que garante, como atualizar o inventário), `variaveis.md` (`--dart-define`, variáveis e segredos dos workflows, só os nomes), `rotas-do-app.md`, `estrutura-de-pastas.md`.
-- [ ] 3.4 `verificadores.md` e `variaveis.md` são conferidos contra `tool/` e `.github/workflows/`: nenhum verificador ou variável fora da lista.
+- [x] 3.1 `comecar/primeiro-dia.md`: do clone ao primeiro PR verde. Executar cada passo numa cópia limpa do repositório e corrigir o texto onde o passo falhar.
+- [x] 3.2 Guias: `rodar.md`, `testar.md`, `entregar.md`, `nova-tela.md`, `novo-evento-de-medicao.md`, `imagens-de-referencia.md`, `mudanca-openspec.md`, `widgetbook.md`. Os de publicação vieram da onda 1.
+- [x] 3.3 Referência: `contratos.md`, `verificadores.md` (um por linha: o que roda, o que garante, como atualizar o inventário), `variaveis.md` (`--dart-define`, variáveis e segredos dos workflows, só os nomes), `rotas-do-app.md`, `estrutura-de-pastas.md`.
+- [x] 3.4 `verificadores.md` e `variaveis.md` são conferidos contra `tool/` e `.github/workflows/`: nenhum verificador ou variável fora da lista.
 
 ## Onda 4. Negócio (paralela)
 
