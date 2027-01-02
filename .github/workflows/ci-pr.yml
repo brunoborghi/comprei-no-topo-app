@@ -38,7 +38,7 @@ jobs:
           node --test tool/analytics/check.test.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
-          node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs
+          node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs tool/ci/measure.test.cjs tool/ci/main-alert.test.cjs
 
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
