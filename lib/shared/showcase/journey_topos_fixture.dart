@@ -1,12 +1,9 @@
-/// FIXTURE DE PROTÓTIPO da etapa 0 de `travessia-2-topos`.
+/// Dados de exemplo das abas Linha e Topos da Travessia.
 ///
-/// Números fictícios das abas Linha e Topos de `prototipo/Main.dc.html` e de
-/// `Lembranca.dc.html`, em `travessia-1-motor-e-retrospectiva`. Só o catálogo e
-/// os testes usam este arquivo: nenhuma tela do app pode importá-lo.
-///
-/// Os marcos de renda e de hábitos do protótipo são das próximas mudanças. Em
-/// junho de 2026 entrou "Compra durante queda", que o protótipo não tem: é um
-/// tipo desta mudança e mostra o alfinete com contagem.
+/// A Linha é a da carteira de exemplo: o patrimônio, as compras e os proventos
+/// são os de `showcase_portfolio.dart` e `showcase_snapshot.dart`. Os Topos e a
+/// lembrança vêm de `prototipo/Main.dc.html` e `Lembranca.dc.html`, em
+/// `travessia-1-motor-e-retrospectiva`, e só o catálogo e os testes os usam.
 library;
 
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -17,55 +14,58 @@ import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_journey_pin.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_tops_view.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_view.dart';
+import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart';
+import 'package:comprei_no_topo_app/shared/showcase/showcase_snapshot.dart';
 
-/// Em milhares, de março de 2023 a dezembro de 2026.
-const _wealth = <double>[
-  8, 11, 14, 18, 21, 26, 25, 29, 34, 38, 43, 47, 52, 50, 46, 44, //
-  49, 55, 61, 66, 64, 70, 76, 82, 88, 85, 91, 97, 103, 101, 108, 114, //
-  119, 126, 124, 129, 134, 131, 122, 118, 127, 136, 142, 150.4, 149, 148.32,
+/// Em milhares, de março de 2023 a dezembro de 2024: o que veio antes de
+/// [showcaseMonthlyWealth].
+const _before = <double>[
+  18, 24, 31, 38, 46, 57, 55, 64, 75, 84, //
+  95, 104, 116, 112, 103, 99, 112, 130, 152, 171, 196, 222,
 ];
+
+final _wealth = [
+  for (final value in _before) value * 1000,
+  for (final point in showcaseMonthlyWealth) point.wealth!,
+];
+
+/// O recorde de proventos, somado dos de junho de 2026.
+final _record = showcaseIncome
+    .where((tx) => tx.date.startsWith('2026-06'))
+    .fold<double>(0, (sum, tx) => sum + tx.totalBrl);
 
 final journeyLinePrototype = JourneyLineView(
   points: [
     for (final (i, value) in _wealth.indexed)
       if (DateTime.utc(2023, 4 + i, 0) case final end)
-        WealthPoint(
-          label: CntFormat.month(end),
-          wealth: value * 1000,
-          date: end,
-        ),
+        WealthPoint(label: CntFormat.month(end), wealth: value, date: end),
   ],
   marks: [
     JourneyMarkView(
       group: CntJourneyGroup.tops,
-      date: DateTime.utc(2026, 10, 31),
-      title: (voice) => voice.wealthSummit(3),
-      detail: 'Agosto a outubro',
-    ),
-    JourneyMarkView(
-      group: CntJourneyGroup.tops,
-      date: DateTime.utc(2026, 9, 12),
-      title: (voice) => voice.topOvercome('14 meses'),
-      detail: 'WEGE3 · 6,2% acima do preço pago',
-    ),
-    JourneyMarkView(
-      group: CntJourneyGroup.tops,
-      date: DateTime.utc(2026, 6, 4),
-      title: (voice) => voice.heldThroughDrop('23%'),
-      detail: 'ITSA4 · 118 dias do pico à recuperação',
-    ),
-    JourneyMarkView(
-      group: CntJourneyGroup.tops,
-      date: DateTime.utc(2026, 6, 4),
-      title: (voice) => voice.boughtTheDrop('23%'),
-      detail: 'ITSA4 · 2 compras',
+      date: DateTime.utc(2026, 8, 31),
+      title: (voice) => voice.wealthSummit(6),
+      detail: 'Março a agosto',
     ),
     JourneyMarkView(
       group: CntJourneyGroup.marks,
-      date: DateTime.utc(2026, 5, 31),
+      date: DateTime.utc(2026, 6, 30),
       title: (voice) => voice.incomeRecord,
-      amountBrl: 412.8,
-      detail: 'recebidos em maio',
+      amountBrl: _record,
+      detail: 'recebidos em junho',
+    ),
+    // Dois no mesmo mês, para o alfinete com contagem.
+    JourneyMarkView(
+      group: CntJourneyGroup.tops,
+      date: DateTime.utc(2026, 5, 21),
+      title: (voice) => voice.heldThroughDrop('18%'),
+      detail: 'TRVS34 · 172 dias do pico à recuperação',
+    ),
+    JourneyMarkView(
+      group: CntJourneyGroup.tops,
+      date: DateTime.utc(2026, 5, 21),
+      title: (voice) => voice.boughtTheDrop('18%'),
+      detail: 'TRVS34 · 1 compra',
     ),
     JourneyMarkView(
       group: CntJourneyGroup.marks,
@@ -75,21 +75,27 @@ final journeyLinePrototype = JourneyLineView(
     ),
     JourneyMarkView(
       group: CntJourneyGroup.tops,
-      date: DateTime.utc(2025, 12, 31),
-      title: (voice) => voice.wealthSummit(1),
-      detail: 'O ano terminou no ponto mais alto',
+      date: DateTime.utc(2026, 1, 31),
+      title: (voice) => voice.wealthSummit(4),
+      detail: 'Outubro de 2025 a janeiro',
+    ),
+    JourneyMarkView(
+      group: CntJourneyGroup.tops,
+      date: DateTime.utc(2025, 10, 15),
+      title: (voice) => voice.topOvercome('48 dias'),
+      detail: 'TOPO3 · 33,8% acima do preço pago',
     ),
     JourneyMarkView(
       group: CntJourneyGroup.marks,
-      date: DateTime.utc(2023, 8, 10),
+      date: DateTime.utc(2025, 6, 14),
       title: (voice) => voice.firstIncome,
-      detail: 'MXRF11',
+      detail: 'CUME11',
     ),
     JourneyMarkView(
       group: CntJourneyGroup.marks,
       date: DateTime.utc(2023, 3, 15),
       title: (voice) => voice.journeyStart,
-      detail: 'ITSA4',
+      detail: showcaseTreasury,
     ),
   ],
 );
@@ -118,14 +124,14 @@ final journeyTopsPrototype = JourneyTopsView(
   notEvaluated: 3,
   crossing: [
     _crossing(
-      'PETR4',
+      'NEVE3',
       const [100, 96, 91, 84, 80, 83, 86, 88.6],
       boughtOn: DateTime.utc(2026, 5, 8),
       days: 234,
       paid: 41.2,
     ),
     _crossing(
-      'BBAS3',
+      'TRLH3',
       const [100, 97, 93, 94, 95, 96.2],
       boughtOn: DateTime.utc(2026, 10, 20),
       days: 69,
@@ -134,28 +140,28 @@ final journeyTopsPrototype = JourneyTopsView(
   ],
   overcome: [
     _crossing(
-      'WEGE3',
+      'TOPO3',
       const [100, 94, 88, 82, 79, 83, 88, 93, 97, 101, 104, 106.2],
       boughtOn: DateTime.utc(2025, 7, 10),
       days: 429,
       paid: 52.1,
     ),
     _crossing(
-      'ITSA4',
+      'PICO4',
       const [100, 95, 89, 86, 90, 96, 101, 107, 110, 112.5],
       boughtOn: DateTime.utc(2025, 2, 3),
       days: 280,
       paid: 10.94,
     ),
     _crossing(
-      'IVVB11',
+      'TRVS34',
       const [100, 96, 92, 97, 103, 108, 113, 118.9],
       boughtOn: DateTime.utc(2024, 8, 19),
       days: 130,
       paid: 318.4,
     ),
     _crossing(
-      'TAEE11',
+      'ABRG11',
       const [100, 97, 95, 98, 101, 102, 103, 104.1],
       boughtOn: DateTime.utc(2024, 4, 2),
       days: 47,
@@ -167,5 +173,5 @@ final journeyTopsPrototype = JourneyTopsView(
 final journeyRecallPrototype = JourneyRecallView(
   id: 'prototipo',
   group: CntJourneyGroup.tops,
-  text: (voice) => voice.purchaseAnniversary(2, 'IVVB11', '18,9%'),
+  text: (voice) => voice.purchaseAnniversary(2, 'TRVS34', '18,9%'),
 );

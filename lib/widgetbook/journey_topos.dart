@@ -3,7 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_line_tab.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_recall_line.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/widgets/journey_tops_tab.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_topos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_topos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart'
     show storyNoop;
 import 'package:material_ui/material_ui.dart';

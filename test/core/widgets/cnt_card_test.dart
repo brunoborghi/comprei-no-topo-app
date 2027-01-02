@@ -8,8 +8,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
-import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart'
-    show catalogSummary;
+import 'package:comprei_no_topo_app/shared/showcase/showcase_portfolio.dart'
+    show showcaseSummary;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -338,7 +338,7 @@ void main() {
                 child: Scaffold(
                   body: SingleChildScrollView(
                     child: ExecutiveKpiStrip(
-                      summary: catalogSummary,
+                      summary: showcaseSummary,
                       assetCount: 18,
                       totalProfitabilityPct: 18.7,
                       monthlyReturn: -2.6,

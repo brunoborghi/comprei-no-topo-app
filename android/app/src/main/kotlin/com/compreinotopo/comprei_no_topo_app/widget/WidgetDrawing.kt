@@ -49,6 +49,10 @@ internal class WidgetDrawing(private val colours: WidgetColours, private val fon
         val left = PADDING
         val right = widthDp - PADDING
 
+        if (face.locked) {
+            locked(canvas, face, left, heightDp - PADDING)
+            return bitmap
+        }
         val header = PADDING + WidgetTokens.MARK / 2
         header(canvas, face, left, right, header)
         val strip = heightDp - PADDING - STRIP_HALF * scale
@@ -57,6 +61,16 @@ internal class WidgetDrawing(private val colours: WidgetColours, private val fon
         strip(canvas, face, left, right, strip)
         body(canvas, face, left, right, header + WidgetTokens.MARK / 2, rule)
         return bitmap
+    }
+
+    /** The mark stays where the other faces have it, and the two lines stand on the foot. */
+    private fun locked(canvas: Canvas, face: WidgetFace, left: Float, foot: Float) {
+        mark(canvas, left, PADDING)
+        val label = text(WidgetTokens.label, colours.textPrimary)
+        val support = text(WidgetTokens.caption, colours.textSecondary)
+        val last = foot - support.fontMetrics.descent
+        canvas.drawText(face.support, left, last, support)
+        canvas.drawText(face.label, left, last - CAP * support.textSize - WidgetTokens.SPACE_X2 * scale, label)
     }
 
     private fun header(canvas: Canvas, face: WidgetFace, left: Float, right: Float, middle: Float) {

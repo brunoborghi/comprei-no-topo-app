@@ -5,7 +5,7 @@ import 'package:comprei_no_topo_app/core/widgets/charts/cnt_year_rings.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_step_rail.dart';
 import 'package:comprei_no_topo_app/features/journey/presentation/models/journey_habits_view.dart';
-import 'package:comprei_no_topo_app/widgetbook/journey_habitos_fixture.dart';
+import 'package:comprei_no_topo_app/shared/showcase/journey_habitos_fixture.dart';
 import 'package:comprei_no_topo_app/widgetbook/journey_habitos_prototype.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -207,7 +207,7 @@ void main() {
         await next(tester, 'Fechar novembro');
         footer();
         expect(find.text('5 pagamentos no mês.'), findsOneWidget);
-        expect(find.text('KNCR11 em 14/11/2026'), findsOneWidget);
+        expect(find.text('MRCO11 em 14/11/2026'), findsOneWidget);
         final payment = find.textContaining('62,00', findRichText: true);
         expect(payment, masked ? findsNothing : findsOneWidget);
         final bars = tester.widget<CntMiniBars>(find.byType(CntMiniBars));
@@ -239,7 +239,7 @@ void main() {
         );
         await next(tester, 'Continuar');
         expect(find.text('Magic Number atingido'), findsOneWidget);
-        expect(find.text('MXRF11'), findsOneWidget);
+        expect(find.text('CUME11'), findsOneWidget);
         expect(tester.takeException(), isNull);
         handle.dispose();
       });

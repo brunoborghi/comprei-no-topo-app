@@ -60,6 +60,7 @@ internal class WidgetRefresh(
     private val now: () -> Instant = Instant::now,
 ) {
     fun run(): Boolean {
+        if (store.locked) return false
         val uid = session.uid
         if (uid == null) {
             store.clear()
@@ -71,7 +72,10 @@ internal class WidgetRefresh(
         // The account can change while the network answers.
         if (session.uid != uid) return false
         when (reply) {
-            is WidgetReply.Fresh -> if (readable(reply.body)) {
+            is WidgetReply.Fresh -> if (WidgetSnapshot.isLocked(reply.body)) {
+                store.locked = true
+                return false
+            } else if (readable(reply.body)) {
                 store.save(WidgetSaved(uid, reply.body, reply.etag, now()))
             } else {
                 store.failed = true

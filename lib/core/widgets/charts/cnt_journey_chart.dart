@@ -43,6 +43,7 @@ class CntJourneyChart extends StatefulWidget {
     required this.reading,
     required this.label,
     required this.describe,
+    this.height,
   });
 
   /// Um ponto por mês, em ordem, com a data. Passe a mesma lista enquanto o
@@ -65,6 +66,9 @@ class CntJourneyChart extends StatefulWidget {
 
   /// A leitura de um mês, para o leitor de tela. Sem reais quando ocultos.
   final String Function(int index) describe;
+
+  /// Sem altura, vale a da janela: ver [heightFor].
+  final double? height;
 
   static const heightWide = 440.0, heightMedium = 360.0, heightCompact = 280.0;
 
@@ -136,7 +140,7 @@ class _CntJourneyChartState extends State<CntJourneyChart> {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: CntJourneyChart.heightFor(context),
+    height: widget.height ?? CntJourneyChart.heightFor(context),
     child: LayoutBuilder(
       builder: (context, box) => CntEntrance(
         builder: (context, progress) => _plot(

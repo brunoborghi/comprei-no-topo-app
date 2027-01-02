@@ -119,8 +119,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/golden"
           if [ -d test/golden/failures ]; then mv test/golden/failures "$RUNNER_TEMP/golden/failures"; fi
           flutter test --no-pub --update-goldens --tags golden test/golden
-          git add --intent-to-add test/golden
-          git diff --name-only -z -- test/golden | xargs -0 -r cp --parents -t "$RUNNER_TEMP/golden"
+          git add --intent-to-add test/golden web/share.png
+          git diff --name-only -z -- test/golden web/share.png | xargs -0 -r cp --parents -t "$RUNNER_TEMP/golden"
 
       - name: Upload the differences
         if: failure()
