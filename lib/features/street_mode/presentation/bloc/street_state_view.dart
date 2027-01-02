@@ -13,6 +13,7 @@ final class StreetStateView extends Equatable {
     this.sameName,
     this.onWifi = false,
     this.availability,
+    this.biometricsChanged = false,
     this.requestPhase,
     this.busy = false,
     this.loadFailed = false,
@@ -35,6 +36,9 @@ final class StreetStateView extends Equatable {
   /// Nula antes da primeira leitura. Com o modo desligado, não é lida.
   final UnlockAvailability? availability;
 
+  /// A biometria do aparelho mudou. Em rede segura, a pessoa pode confirmá-la.
+  final bool biometricsChanged;
+
   /// Nula sem pedido, ou sem a hora do servidor.
   final StreetRequestPhase? requestPhase;
 
@@ -56,6 +60,7 @@ final class StreetStateView extends Equatable {
     sameName,
     onWifi,
     availability,
+    biometricsChanged,
     requestPhase,
     busy,
     loadFailed,

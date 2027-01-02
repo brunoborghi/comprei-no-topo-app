@@ -58,9 +58,11 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/domain/usecases/load_p
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/biometric_unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/no_network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/passkey_unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_device_channel.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/wifi_network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
@@ -436,11 +438,18 @@ abstract class RegisterModule {
       : const BiometricUnlockGate();
 
   @lazySingleton
+  StreetDevice provideStreetDevice() =>
+      _streetPlatform == StreetPlatform.android
+      ? const StreetDeviceChannel()
+      : const NoStreetDevice();
+
+  @lazySingleton
   StreetCubit provideStreetCubit(
     StreetRepository repository,
     NetworkReader reader,
     UnlockGate gate,
-  ) => StreetCubit(repository, reader, gate, _streetPlatform);
+    StreetDevice device,
+  ) => StreetCubit(repository, reader, gate, _streetPlatform, device: device);
 }
 
 StreetPlatform get _streetPlatform {

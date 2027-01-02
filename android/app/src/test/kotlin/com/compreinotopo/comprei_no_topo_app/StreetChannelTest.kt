@@ -30,7 +30,7 @@ import org.robolectric.shadows.ShadowBiometricManager
 import org.robolectric.shadows.ShadowNetwork
 import java.nio.ByteBuffer
 
-private class FakeBiometrics : StreetBiometrics {
+internal class FakeBiometrics : StreetBiometrics {
     var available = StreetAvailability.READY
     var outcome = StreetOutcome.OK
     var reason: String? = null
@@ -40,6 +40,23 @@ private class FakeBiometrics : StreetBiometrics {
         this.reason = reason
         done(outcome)
     }
+
+    var changed = false
+    var adoptions = 0
+    override fun changed() = changed
+    override fun bind(reason: String, done: (StreetOutcome) -> Unit) = unlock("bind $reason", done)
+    override fun adopt() {
+        adoptions++
+    }
+}
+
+private class FakeDevice : StreetDevice {
+    var shielded = false
+    val opened = mutableListOf<String>()
+    override fun setSecure(secure: Boolean) {
+        shielded = secure
+    }
+    override fun openSettings(kind: String) = opened.add(kind)
 }
 
 /** Keeps the handler of the channel and what goes to the Dart side. */
@@ -73,10 +90,11 @@ class StreetChannelTest {
     private val app: Application = RuntimeEnvironment.getApplication()
     private val biometrics = FakeBiometrics()
     private val messenger = FakeMessenger()
+    private val device = FakeDevice()
 
     @Test
     fun `availability answers each state`() {
-        StreetChannel(app, messenger, biometrics)
+        StreetChannel(app, messenger, biometrics, device)
         for ((state, value) in mapOf(
             StreetAvailability.READY to "ready",
             StreetAvailability.NONE_ENROLLED to "noneEnrolled",
@@ -89,13 +107,14 @@ class StreetChannelTest {
 
     @Test
     fun `unlock answers each outcome and passes the reason`() {
-        StreetChannel(app, messenger, biometrics)
+        StreetChannel(app, messenger, biometrics, device)
         for ((outcome, value) in mapOf(
             StreetOutcome.OK to "ok",
             StreetOutcome.CANCELED to "canceled",
             StreetOutcome.LOCKED_TEMPORARILY to "lockedTemporarily",
             StreetOutcome.LOCKED_PERMANENTLY to "lockedPermanently",
             StreetOutcome.FAILED to "failed",
+            StreetOutcome.CHANGED to "changed",
         )) {
             biometrics.outcome = outcome
             assertEquals(value, messenger.call("unlock", mapOf("reason" to "Abrir")))
@@ -104,8 +123,31 @@ class StreetChannelTest {
     }
 
     @Test
+    fun `the trusted biometrics go through the channel`() {
+        StreetChannel(app, messenger, biometrics, device)
+        assertEquals(false, messenger.call("biometricsChanged"))
+        biometrics.changed = true
+        assertEquals(true, messenger.call("biometricsChanged"))
+        assertEquals("ok", messenger.call("bind", mapOf("reason" to "Confirmar")))
+        assertEquals("bind Confirmar", biometrics.reason)
+        assertNull(messenger.call("adopt"))
+        assertEquals(1, biometrics.adoptions)
+    }
+
+    @Test
+    fun `the screen and the settings go through the channel`() {
+        StreetChannel(app, messenger, biometrics, device)
+        assertNull(messenger.call("setSecure", mapOf("secure" to true)))
+        assertTrue(device.shielded)
+        messenger.call("setSecure", mapOf("secure" to false))
+        assertFalse(device.shielded)
+        assertEquals(true, messenger.call("openSettings", mapOf("kind" to "location")))
+        assertEquals(listOf("location"), device.opened)
+    }
+
+    @Test
     fun `an unknown method is not implemented`() {
-        StreetChannel(app, messenger, biometrics)
+        StreetChannel(app, messenger, biometrics, device)
         assertNull(messenger.call("other"))
     }
 
@@ -125,7 +167,7 @@ class StreetChannelTest {
     @Test
     fun `each error of the prompt becomes an outcome`() {
         val outcomes = mutableListOf<StreetOutcome>()
-        val answer = StrongBiometrics.answer { outcomes += it }
+        val answer = StrongBiometrics.answer(null) { outcomes += it }
         answer.onAuthenticationFailed()
         assertTrue("a wrong finger keeps the prompt open", outcomes.isEmpty())
         for ((error, outcome) in mapOf(
@@ -234,7 +276,7 @@ class StreetChannelTest {
 
     @Test
     fun `the change reaches the app without the network in it`() {
-        val channel = StreetChannel(app, messenger, biometrics)
+        val channel = StreetChannel(app, messenger, biometrics, device)
         val callback = shadowOf(app.getSystemService(ConnectivityManager::class.java)).networkCallbacks.single()
         val network: Network = ShadowNetwork.newInstance(1)
         callback.onAvailable(network)

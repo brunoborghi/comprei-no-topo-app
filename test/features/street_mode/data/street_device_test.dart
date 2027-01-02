@@ -2,8 +2,10 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/biometric_unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/no_network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_channel.dart';
+import 'package:comprei_no_topo_app/features/street_mode/data/datasources/street_device_channel.dart';
 import 'package:comprei_no_topo_app/features/street_mode/data/datasources/wifi_network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/network_reading.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +54,7 @@ void main() {
         'lockedTemporarily',
         'lockedPermanently',
         'failed',
+        'changed',
       ]);
     });
 
@@ -69,6 +72,72 @@ void main() {
     test('erro da plataforma vira falha', () async {
       answer((_) => throw PlatformException(code: 'x'));
       expect((await gate.unlock('')).failureOrNull, isA<PermissionFailure>());
+    });
+  });
+
+  test('a biometria reconhecida passa pelo canal', () async {
+    const gate = BiometricUnlockGate();
+    final calls = <MethodCall>[];
+    answer((call) {
+      calls.add(call);
+      return switch (call.method) {
+        'biometricsChanged' => true,
+        'bind' => 'ok',
+        _ => null,
+      };
+    });
+    expect((await gate.changed()).dataOrNull, isTrue);
+    expect((await gate.bind('Confirmar')).dataOrNull, UnlockOutcome.ok);
+    expect((await gate.adopt()).isSuccess, isTrue);
+    expect(calls.map((call) => call.method), [
+      'biometricsChanged',
+      'bind',
+      'adopt',
+    ]);
+    expect(calls[1].arguments, {'reason': 'Confirmar'});
+    messenger.setMockMethodCallHandler(streetChannel, null);
+    expect((await gate.changed()).dataOrNull, isFalse);
+    expect((await gate.bind('')).dataOrNull, UnlockOutcome.failed);
+  });
+
+  group('tela e ajustes', () {
+    const device = StreetDeviceChannel();
+
+    test('o pedido leva o que o Android espera', () async {
+      final calls = <MethodCall>[];
+      answer((call) {
+        calls.add(call);
+        return call.method == 'openSettings' ? true : null;
+      });
+      expect((await device.setSecure(true)).isSuccess, isTrue);
+      for (final kind in StreetSettingsKind.values) {
+        expect((await device.openSettings(kind)).isSuccess, isTrue);
+      }
+      expect(calls.first.arguments, {'secure': true});
+      expect(calls.skip(1).map((call) => call.arguments), [
+        {'kind': 'app'},
+        {'kind': 'location'},
+        {'kind': 'biometrics'},
+      ]);
+    });
+
+    test('ajuste que não abre, erro ou canal ausente viram falha', () async {
+      answer((_) => false);
+      expect((await device.openSettings(StreetSettingsKind.app)).isErr, isTrue);
+      answer((_) => throw PlatformException(code: 'x'));
+      expect((await device.setSecure(true)).isErr, isTrue);
+      messenger.setMockMethodCallHandler(streetChannel, null);
+      expect((await device.setSecure(true)).isErr, isTrue);
+      expect((await device.openSettings(StreetSettingsKind.app)).isErr, isTrue);
+    });
+
+    test('Web e iPhone não fazem nada', () async {
+      const none = NoStreetDevice();
+      expect((await none.setSecure(true)).isSuccess, isTrue);
+      expect(
+        (await none.openSettings(StreetSettingsKind.app)).isSuccess,
+        isTrue,
+      );
     });
   });
 

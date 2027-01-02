@@ -54,7 +54,10 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_state_view.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_gate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -161,6 +164,12 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               context.read<ArrangeHub>().signedOut();
               context.read<LayoutCubit>().signedOut();
             },
+          ),
+          BlocListener<StreetCubit, StreetStateView>(
+            listenWhen: (previous, current) =>
+                (previous.status == StreetStatus.unlocked) !=
+                (current.status == StreetStatus.unlocked),
+            listener: (context, _) => _secureScreen(context),
           ),
           BlocListener<AuthBloc, AuthState>(
             listenWhen: shouldApplyAuthenticatedPreferences,
@@ -385,6 +394,23 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
       ),
     );
   }
+}
+
+/// Na rua e desbloqueado, o aparelho recusa captura de tela. A proteção entra
+/// na hora e só sai depois do quadro seguinte, já sem a carteira na tela.
+void _secureScreen(BuildContext context) {
+  final street = context.read<StreetCubit>();
+  final device = getIt<StreetDevice>();
+  bool unlocked() => street.state.status == StreetStatus.unlocked;
+  if (unlocked()) {
+    unawaited(device.setSecure(true));
+    return;
+  }
+  unawaited(
+    WidgetsBinding.instance.endOfFrame.then((_) async {
+      if (!unlocked()) await device.setSecure(false);
+    }),
+  );
 }
 
 /// Com o modo rua bloqueado, nenhum aviso cita a carteira.

@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/trusted_network.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_repository.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
@@ -17,6 +18,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../street_fakes.dart';
 import '../street_fixture.dart';
 
 class _Repository extends Mock implements StreetRepository {}
@@ -395,6 +397,150 @@ void main() {
       final cubit = await started(StreetPlatform.web);
       expect(cubit.state.reason, StreetReason.noBiometrics);
     });
+  });
+
+  group('biometria que mudou', () {
+    const changed = StreetState.locked(StreetReason.biometricsChanged);
+
+    Future<(StreetWorld, StreetCubit)> world(
+      void Function(StreetWorld world) arrange,
+    ) async {
+      final world = StreetWorld();
+      arrange(world);
+      final cubit = world.cubit();
+      addTearDown(cubit.close);
+      await cubit.sessionStarted('A');
+      return (world, cubit);
+    }
+
+    test('na rua, bloqueia e não oferece confirmar', () async {
+      final (w, cubit) = await world((w) => w.fingerChanged = true);
+      expect(cubit.state.street, changed);
+      expect((await cubit.unlock()).isErr, isTrue);
+      expect((await cubit.confirmBiometrics()).isErr, isTrue);
+      expect(w.prompts, 0);
+    });
+
+    test('descoberta só ao desbloquear, também bloqueia', () async {
+      final (w, cubit) = await world((_) {});
+      w.fingerChanged = true;
+      expect((await cubit.unlock()).failureOrNull, isA<AuthFailure>());
+      expect(cubit.state.street, changed);
+    });
+
+    test('digital nova com o app desbloqueado fecha na volta', () async {
+      final (w, cubit) = await world((_) {});
+      await cubit.unlock();
+      cubit.leftScreen();
+      w.fingerChanged = true;
+      await cubit.returnedToScreen();
+      expect(cubit.state.street, changed);
+    });
+
+    test('em casa abre, e confirmar volta a valer na rua', () async {
+      final (w, cubit) = await world(
+        (w) => w
+          ..fingerChanged = true
+          ..network = reading(),
+      );
+      expect(cubit.state.street, StreetState.home);
+      expect(cubit.state.biometricsChanged, isTrue);
+
+      w.outcome = UnlockOutcome.canceled;
+      expect((await cubit.confirmBiometrics()).isErr, isTrue);
+      expect(cubit.state.biometricsChanged, isTrue);
+
+      w.outcome = UnlockOutcome.ok;
+      expect((await cubit.confirmBiometrics()).isSuccess, isTrue);
+      expect(cubit.state.biometricsChanged, isFalse);
+      expect(cubit.state.street, StreetState.home);
+      expect((await cubit.confirmBiometrics()).isErr, isTrue);
+
+      w.moveTo(awayReading);
+      await pumpEventQueue();
+      expect((await cubit.unlock()).isSuccess, isTrue);
+    });
+
+    test('em casa, desligar pede a confirmação antes', () async {
+      final (w, cubit) = await world(
+        (w) => w
+          ..fingerChanged = true
+          ..network = reading(),
+      );
+      expect((await cubit.disable()).isErr, isTrue);
+      expect(cubit.state.street, StreetState.home);
+      verifyNever(() => w.repository.disable(any(), any()));
+    });
+
+    test('ligar reconhece a biometria de agora', () async {
+      final (w, cubit) = await world(
+        (w) => w
+          ..now = account(enabled: false)
+          ..fingerChanged = true,
+      );
+      when(
+        () => w.repository.enable(
+          any(),
+          any(),
+          salt: any(named: 'salt'),
+          mark: any(named: 'mark'),
+          label: any(named: 'label'),
+        ),
+      ).thenAnswer((_) async => Success(account()));
+      expect((await cubit.enable()).isSuccess, isTrue);
+      expect(w.fingerChanged, isFalse);
+      expect(cubit.state.street, StreetState.unlocked);
+    });
+
+    test('a chave nasce sem pedido só em rede segura', () async {
+      final (street, _) = await world((_) {});
+      expect(street.adoptions, 0);
+      final (home, _) = await world((w) => w.network = reading());
+      expect(home.adoptions, 1);
+      final (off, _) = await world((w) => w.now = account(enabled: false));
+      expect(off.adoptions, 0);
+      // A conta não respondeu: a cópia pode ter uma rede já removida.
+      final (copy, _) = await world((w) {
+        w
+          ..network = reading()
+          ..fails = true;
+        when(() => w.repository.copy(any())).thenReturn(account());
+      });
+      expect(copy.adoptions, 0);
+    });
+
+    test('sem biometria, a que vier depois terá de ser confirmada', () async {
+      final (w, _) = await world(
+        (w) => w.available = UnlockAvailability.noneEnrolled,
+      );
+      expect(w.adoptions, 1);
+    });
+  });
+
+  test('os ajustes seguem o motivo do bloqueio', () async {
+    for (final (arrange, kind) in <(void Function(StreetWorld), Object?)>[
+      (
+        (w) => w.network = reading(name: null, point: null, allowed: false),
+        StreetSettingsKind.app,
+      ),
+      (
+        (w) => w.network = reading(name: null, point: null, locationOn: false),
+        StreetSettingsKind.location,
+      ),
+      (
+        (w) => w.available = UnlockAvailability.noneEnrolled,
+        StreetSettingsKind.biometrics,
+      ),
+      ((_) {}, null),
+    ]) {
+      final world = StreetWorld();
+      arrange(world);
+      final cubit = world.cubit();
+      await cubit.sessionStarted('A');
+      expect((await cubit.openSettings()).isSuccess, kind != null);
+      expect(world.opened, [?kind]);
+      await cubit.close();
+    }
   });
 
   group('passkey deste navegador', () {

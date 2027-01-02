@@ -17,7 +17,6 @@ class StreetGate extends StatelessWidget {
     required this.onAllowLocation,
     required this.onSignOut,
     required this.onCreatePasskey,
-    this.onOpenSettings,
     required this.child,
   });
 
@@ -25,9 +24,8 @@ class StreetGate extends StatelessWidget {
   final Future<void> Function() onAllowLocation;
   final VoidCallback onSignOut;
 
-  /// Ver [StreetLockPage.onCreatePasskey] e [StreetLockPage.onOpenSettings].
+  /// Ver [StreetLockPage.onCreatePasskey].
   final Future<Result<void>> Function() onCreatePasskey;
-  final Future<void> Function(StreetReason reason)? onOpenSettings;
   final Widget child;
 
   @override
@@ -45,7 +43,6 @@ class StreetGate extends StatelessWidget {
             onAllowLocation: onAllowLocation,
             onSignOut: onSignOut,
             onCreatePasskey: onCreatePasskey,
-            onOpenSettings: onOpenSettings,
           ),
         },
       );

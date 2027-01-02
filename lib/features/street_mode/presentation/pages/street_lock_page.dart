@@ -28,7 +28,6 @@ class StreetLockPage extends StatefulWidget {
     required this.onAllowLocation,
     required this.onSignOut,
     required this.onCreatePasskey,
-    this.onOpenSettings,
     this.web = kIsWeb,
   });
 
@@ -41,9 +40,6 @@ class StreetLockPage extends StatefulWidget {
   /// oferecer o uso dela.
   final Future<Result<void>> Function() onCreatePasskey;
 
-  /// Abre no sistema o ajuste que o motivo pede: a localização ou a biometria.
-  /// Nulo, a tela só diz onde ligar.
-  final Future<void> Function(StreetReason reason)? onOpenSettings;
   final bool web;
 
   @override
@@ -108,7 +104,10 @@ class _StreetLockPageState extends State<StreetLockPage> {
         // Cancelar não é erro: a tela fica como estava.
         Err(failure: AuthFailure(isCancelled: true)) || Success() => null,
         // O motivo na tela já diz isso.
-        Err() when _cubit.state.reason == StreetReason.biometricsLocked => null,
+        Err()
+            when _cubit.state.reason == StreetReason.biometricsLocked ||
+                _cubit.state.reason == StreetReason.biometricsChanged =>
+          null,
         Err(:final failure) => (
           type: CntNoticeType.error,
           message: failure.message,
@@ -122,11 +121,7 @@ class _StreetLockPageState extends State<StreetLockPage> {
   Future<void> _createPasskey() =>
       _run(_Action.passkey, widget.onCreatePasskey);
 
-  Future<void> _openSettings(StreetReason reason) =>
-      _run(_Action.settings, () async {
-        await widget.onOpenSettings!(reason);
-        return const Success(null);
-      });
+  Future<void> _openSettings() => _run(_Action.settings, _cubit.openSettings);
 
   Future<void> _retry() => _run(_Action.retry, () async {
     await _cubit.retry();
@@ -166,8 +161,16 @@ class _StreetLockPageState extends State<StreetLockPage> {
     StreetReason.noBiometrics
         when state.availability == UnlockAvailability.noneEnrolled =>
       StreetTexts.enrollBiometrics,
+    StreetReason.biometricsChanged => StreetTexts.confirmBiometricsAt,
     _ => null,
   };
+
+  /// O sistema tem um ajuste que resolve o motivo. O navegador não abre nenhum.
+  bool _hasSettings(StreetReason? reason) =>
+      !widget.web &&
+      (reason == StreetReason.noPermission ||
+          reason == StreetReason.locationOff ||
+          reason == StreetReason.noBiometrics);
 
   @override
   Widget build(BuildContext context) =>
@@ -290,15 +293,12 @@ class _StreetLockPageState extends State<StreetLockPage> {
                               loading: _running == _Action.location,
                               onPressed: idle(_allowLocation, _Action.location),
                             ),
-                          if (hint != null && widget.onOpenSettings != null)
+                          if (_hasSettings(reason))
                             CntButton.secondary(
                               label: StreetTexts.openSettings,
                               size: CntControlSize.lg,
                               expand: true,
-                              onPressed: idle(
-                                () => _openSettings(reason!),
-                                _Action.settings,
-                              ),
+                              onPressed: idle(_openSettings, _Action.settings),
                             ),
                           CntButton.ghost(
                             label: StreetTexts.signOut,

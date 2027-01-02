@@ -1,6 +1,6 @@
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
 
-/// Os textos da tela de bloqueio. Nenhum leva apelido de rede, conta ou valor.
+/// Os textos da tela de bloqueio e do aviso de biometria. Nenhum leva apelido de rede, conta ou valor.
 abstract final class StreetTexts {
   static const title = 'Modo rua';
 
@@ -19,13 +19,24 @@ abstract final class StreetTexts {
   /// A conta não respondeu e este aparelho não tem cópia.
   static const unread = 'Não foi possível ler o modo rua da sua conta.';
 
-  static const openSettings = 'Abrir ajustes';
+  static const openSettings = 'Abrir os ajustes';
 
   /// O que a pessoa liga fora do app.
   static const turnLocationOn =
       'Ligue a localização nos ajustes do aparelho e volte ao app.';
   static const enrollBiometrics =
-      'Cadastre a biometria nos ajustes do aparelho e volte ao app.';
+      'Cadastre a biometria nos ajustes do aparelho e confirme-a em uma rede '
+      'segura.';
+
+  /// Onde a confirmação aparece, com o app aberto em rede segura.
+  static const confirmBiometricsAt =
+      'Lá, toque em "$confirmBiometrics" em Minha conta, na aba Segurança.';
+
+  static const confirmBiometrics = 'Confirmar nova biometria';
+  static const biometricsChanged =
+      'A biometria deste aparelho mudou. Até você confirmar, o app não abre '
+      'fora de uma rede segura.';
+  static const biometricsConfirmed = 'Nova biometria confirmada.';
 
   static String reason(StreetReason reason, {required bool web}) =>
       switch (reason) {

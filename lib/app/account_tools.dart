@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.da
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/network_reader.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_biometrics_notice.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,9 +17,16 @@ Future<void> showAccountTools(BuildContext context) async {
     context,
     // Montado só quando a aba abre.
     security: Builder(
-      builder: (_) => StreetSettingsPanel(
-        reader: getIt<NetworkReader>(),
-        gate: getIt<UnlockGate>(),
+      builder: (_) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const StreetBiometricsNotice(),
+          StreetSettingsPanel(
+            reader: getIt<NetworkReader>(),
+            gate: getIt<UnlockGate>(),
+          ),
+        ],
       ),
     ),
   );

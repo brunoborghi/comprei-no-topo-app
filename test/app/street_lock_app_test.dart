@@ -20,6 +20,7 @@ import 'package:comprei_no_topo_app/features/notices/domain/repositories/notices
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/entities/street_state.dart';
+import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/street_device.dart';
 import 'package:comprei_no_topo_app/features/street_mode/domain/repositories/unlock_gate.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/pages/street_lock_page.dart';
@@ -207,6 +208,7 @@ void main() {
           ..httpClientAdapter = api,
       ),
     );
+    swap<StreetDevice>(() => world);
     swap<StreetCubit>(() => world.cubit(platform));
     getIt<Dio>().httpClientAdapter = api;
     await tester.pumpWidget(const CompreiNoTopoApp());
@@ -284,6 +286,48 @@ void main() {
     expect(private().skip(asked), contains('/api/v1/portfolio'));
     expect(getIt<PortfolioBloc>().state.ownerId, _uid);
 
+    await close(tester);
+  });
+
+  testWidgets('a tela recusa captura só enquanto desbloqueada na rua', (
+    tester,
+  ) async {
+    world = StreetWorld();
+    await start(tester);
+    expect(world.secured, isEmpty);
+    await tester.tap(find.text(StreetTexts.unlock));
+    await tester.pump();
+    expect(world.secured, [true]);
+    // A carteira termina de carregar antes do próximo bloqueio.
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // Em casa: sai, depois do quadro seguinte.
+    world.moveTo(reading());
+    await tester.pump();
+    await tester.pump();
+    expect(world.secured, [true, false]);
+
+    // De casa para a rua: bloqueado, sem nada a proteger.
+    world.moveTo(awayReading);
+    await tester.pump();
+    await tester.pump();
+    expect(world.secured, [true, false]);
+
+    // Bloquear só tira a proteção com a tela de bloqueio já desenhada.
+    await tester.tap(find.text(StreetTexts.unlock));
+    await tester.pump();
+    expect(world.secured, [true, false, true]);
+    await tester.pump(const Duration(milliseconds: 50));
+    world
+      ..fingerChanged = true
+      ..moveTo(awayReading);
+    await tester.idle();
+    expect(getIt<StreetCubit>().state.status, StreetStatus.locked);
+    expect(world.secured, [true, false, true]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(StreetLockPage), findsOneWidget);
+    expect(world.secured, [true, false, true, false]);
     await close(tester);
   });
 

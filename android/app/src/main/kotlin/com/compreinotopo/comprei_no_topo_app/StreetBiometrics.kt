@@ -7,6 +7,7 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import javax.crypto.Cipher
 
 /** The values are the ones lib/features/street_mode reads from the channel. */
 internal enum class StreetAvailability(val value: String) {
@@ -29,7 +30,10 @@ internal enum class StreetOutcome(val value: String) {
     CANCELED("canceled"),
     LOCKED_TEMPORARILY("lockedTemporarily"),
     LOCKED_PERMANENTLY("lockedPermanently"),
-    FAILED("failed");
+    FAILED("failed"),
+
+    /** The biometrics of the device are not the ones this install trusted. */
+    CHANGED("changed");
 
     companion object {
         /** From BiometricPrompt.onAuthenticationError. */
@@ -49,6 +53,15 @@ internal interface StreetBiometrics {
 
     /** Calls [done] once. */
     fun unlock(reason: String, done: (StreetOutcome) -> Unit)
+
+    /** There are biometrics to use, but not the ones this install trusted. */
+    fun changed(): Boolean
+
+    /** Asks for the biometrics and, accepted, trusts the ones enrolled now. Calls [done] once. */
+    fun bind(reason: String, done: (StreetOutcome) -> Unit)
+
+    /** Trusts what is enrolled now, without asking. Only when nothing was trusted before. */
+    fun adopt()
 }
 
 /**
@@ -58,7 +71,10 @@ internal interface StreetBiometrics {
  * through FingerprintManagerCompat, which androidx.core 1.18 left empty: the
  * prompt would open and never answer.
  */
-internal class StrongBiometrics(private val activity: FragmentActivity) : StreetBiometrics {
+internal class StrongBiometrics(
+    private val activity: FragmentActivity,
+    private val key: StreetKey = StreetKey(activity),
+) : StreetBiometrics {
     private val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     override fun availability(): StreetAvailability {
@@ -69,10 +85,47 @@ internal class StrongBiometrics(private val activity: FragmentActivity) : Street
     }
 
     override fun unlock(reason: String, done: (StreetOutcome) -> Unit) {
-        // With the activity already in the background the prompt never answers.
-        if (!supported || activity.supportFragmentManager.isStateSaved) return done(StreetOutcome.FAILED)
-        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), answer(done))
-            .authenticate(prompt(reason, activity.getString(R.string.street_cancel)))
+        if (!canPrompt()) return done(StreetOutcome.FAILED)
+        when (val check = key.check()) {
+            // The mode was turned on before the key existed: see adopt().
+            StreetKeyCheck.Missing -> ask(reason, null, done)
+            StreetKeyCheck.Changed -> done(StreetOutcome.CHANGED)
+            is StreetKeyCheck.Ready -> ask(reason, check.cipher, done)
+        }
+    }
+
+    override fun changed() =
+        availability() == StreetAvailability.READY && key.check() == StreetKeyCheck.Changed
+
+    override fun bind(reason: String, done: (StreetOutcome) -> Unit) {
+        if (!canPrompt()) return done(StreetOutcome.FAILED)
+        try {
+            val alias = key.create()
+            ask(reason, key.cipher(alias)) { outcome -> done(if (outcome == StreetOutcome.OK) trust(alias) else outcome) }
+        } catch (_: Exception) {
+            done(StreetOutcome.FAILED)
+        }
+    }
+
+    override fun adopt() {
+        if (!supported || key.check() != StreetKeyCheck.Missing) return
+        if (availability() != StreetAvailability.READY || trust() != StreetOutcome.OK) key.trustNone()
+    }
+
+    private fun trust(alias: String? = null) = try {
+        key.trust(alias ?: key.create())
+        StreetOutcome.OK
+    } catch (_: Exception) {
+        StreetOutcome.FAILED
+    }
+
+    /** With the activity already in the background the prompt never answers. */
+    private fun canPrompt() = supported && !activity.supportFragmentManager.isStateSaved
+
+    private fun ask(reason: String, cipher: Cipher?, done: (StreetOutcome) -> Unit) {
+        val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), answer(cipher, done))
+        val info = prompt(reason, activity.getString(R.string.street_cancel))
+        if (cipher == null) prompt.authenticate(info) else prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
     }
 
     @Suppress("DEPRECATION")
@@ -92,10 +145,22 @@ internal class StrongBiometrics(private val activity: FragmentActivity) : Street
             .setAllowedAuthenticators(BIOMETRIC_STRONG)
             .build()
 
-        /** A finger that did not match is not an answer: the prompt stays open. */
-        fun answer(done: (StreetOutcome) -> Unit) = object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = done(StreetOutcome.OK)
+        /**
+         * A finger that did not match is not an answer: the prompt stays open.
+         * The system only lets [cipher] work when the biometrics were accepted for it.
+         */
+        fun answer(cipher: Cipher?, done: (StreetOutcome) -> Unit) = object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) =
+                done(if (cipher == null || works(cipher)) StreetOutcome.OK else StreetOutcome.FAILED)
+
             override fun onAuthenticationError(code: Int, text: CharSequence) = done(StreetOutcome.of(code))
+        }
+
+        private fun works(cipher: Cipher) = try {
+            cipher.doFinal(ByteArray(1))
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 }
