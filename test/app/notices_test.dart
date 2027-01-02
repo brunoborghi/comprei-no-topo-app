@@ -20,6 +20,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/notices/notices_support.dart';
+import '../features/street_mode/street_fakes.dart';
+import '../features/street_mode/street_fixture.dart';
 
 class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
@@ -50,6 +52,7 @@ void main() {
     String at = '/outra',
     List<AuthState> states = const [],
     bool mounted = true,
+    StreetWorld? street,
   }) async {
     repository = FakeNotices();
     push = FakePush();
@@ -72,6 +75,10 @@ void main() {
         ),
       ],
     );
+    final gate = (street ?? StreetWorld(account: account(enabled: false)))
+        .cubit();
+    addTearDown(() => unawaited(gate.close()));
+    await gate.sessionStarted('dono');
     final auth = _Auth();
     whenListen(auth, Stream.fromIterable(states), initialState: signedOut);
     // A assinatura nasceu no relógio do teste: esperar o fim dela trava.
@@ -84,6 +91,7 @@ void main() {
           BlocProvider<AuthBloc>.value(value: auth),
           BlocProvider.value(value: notices),
           BlocProvider.value(value: cubit),
+          BlocProvider.value(value: gate),
         ],
         child: AppNotices(
           router: router,
@@ -153,6 +161,25 @@ void main() {
       (notices.state.ownerId, cubit.state.status),
       (null, PushStatus.unknown),
     );
+  });
+
+  testWidgets('com o modo rua bloqueado, nenhum aviso é lido', (tester) async {
+    final street = StreetWorld();
+    await start(tester, states: [signedIn], street: street);
+    expect(repository.streams, isEmpty);
+    expect(
+      (notices.state.ownerId, cubit.state.status),
+      (null, PushStatus.unknown),
+    );
+    // Chega à rede segura, abre; sai dela, para.
+    street.moveTo(reading());
+    await tester.pumpAndSettle();
+    expect(repository.streams.keys, ['dono']);
+    expect(notices.state.ownerId, 'dono');
+    street.moveTo(awayReading);
+    await tester.pumpAndSettle();
+    expect(notices.state.ownerId, isNull);
+    expect(repository.streams['dono']!.hasListener, isFalse);
   });
 
   for (final width in [320.0, 360.0, 375.0, 1024.0, 1440.0]) {

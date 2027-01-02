@@ -37,11 +37,11 @@ Dependem da Onda 1 na `main`. Nenhuma frente edita arquivo de outra.
 
 Dona de `lib/app/app.dart`, `lib/app/notices.dart`, `presentation/widgets/street_gate.dart`, `presentation/pages/street_lock_page.dart` e `presentation/street_texts.dart`.
 
-- [ ] 2A.1 Testes de widget e D2: `StreetGate` entre `AuthLoginGate` e `AssetLogoScope`. Em `locked` e `unknown`, nenhuma rota é montada.
-- [ ] 2A.2 Testes e D2, itens 3 e 4: a hidratação de `app.dart` só dispara em `off`, `home` ou `unlocked`. Ao bloquear com o app aberto, carteira e alertas são limpos e as requisições em curso canceladas; ao desbloquear, recarregam. Teste que prova que nenhuma chamada a `/api/*` de carteira nem assinatura de alertas acontece em `locked`.
-- [ ] 2A.3 D2, item 6: `AppNotices` só assina em estado aberto.
-- [ ] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor.
-- [ ] 2A.5 Leitor de tela, teclado na Web e os três breakpoints.
+- [x] 2A.1 Testes de widget e D2: `StreetGate` entre `AuthLoginGate` e `AssetLogoScope`. Em `locked` e `unknown`, nenhuma rota é montada.
+- [x] 2A.2 Testes e D2, itens 3 e 4: a hidratação de `app.dart` só dispara em `off`, `home` ou `unlocked`. Ao bloquear com o app aberto, carteira e alertas são limpos e as requisições em curso canceladas; ao desbloquear, recarregam. Teste que prova que nenhuma chamada a `/api/*` de carteira nem assinatura de alertas acontece em `locked`.
+- [x] 2A.3 D2, item 6: `AppNotices` só assina em estado aberto.
+- [x] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor. Botão de abrir os ajustes pendente, Onda 3: por ora a tela diz onde ligar.
+- [x] 2A.5 Leitor de tela, teclado na Web e os três breakpoints.
 
 ### 2B. Aba Segurança
 

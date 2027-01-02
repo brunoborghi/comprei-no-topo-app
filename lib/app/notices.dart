@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
+import 'package:comprei_no_topo_app/app/open_session.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/bloc/notices_bloc.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/bloc/push_cubit.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/widgets/notices_inbox.dart';
@@ -35,7 +33,7 @@ Future<void> openNotices(BuildContext context) async {
   }
 }
 
-/// Segue a sessão, a volta ao app e o toque na notificação.
+/// Segue a sessão aberta (com o modo rua bloqueado, não lê avisos), a volta ao app e o toque na notificação.
 class AppNotices extends StatefulWidget {
   const AppNotices({
     super.key,
@@ -84,21 +82,14 @@ class _AppNoticesState extends State<AppNotices> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthState>(
-    listenWhen: (previous, current) =>
-        shouldHydrateAuthenticatedProfile(previous, current) ||
-        previous.isAuthenticated && !current.isAuthenticated,
-    listener: (context, state) {
-      final notices = context.read<NoticesBloc>();
-      final push = context.read<PushCubit>();
-      if (state.isAuthenticated) {
-        final owner = state.session.profile.ownerId;
-        notices.add(NoticesRequested(owner));
-        unawaited(push.sessionStarted(owner));
-      } else {
-        notices.add(const NoticesRequested(null));
-        push.sessionEnded();
-      }
+  Widget build(BuildContext context) => OpenSessionListener(
+    onOpened: (context, owner) {
+      context.read<NoticesBloc>().add(NoticesRequested(owner));
+      unawaited(context.read<PushCubit>().sessionStarted(owner));
+    },
+    onClosed: (context, _) {
+      context.read<NoticesBloc>().add(const NoticesRequested(null));
+      context.read<PushCubit>().sessionEnded();
     },
     child: widget.child,
   );
