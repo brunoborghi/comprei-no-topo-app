@@ -100,7 +100,7 @@ O que mudou em relação ao plano:
 
 **Regra de todas as sessões:** o código vale mais que o texto antigo. Cada página é escrita com o arquivo do componente e a história abertos. Onde `docs/historico/design-system/` disser uma coisa e o código outra, a página descreve o código e a divergência entra numa lista no PR. Nenhuma sessão muda código, tema ou história.
 
-- [ ] 7.1 **7A.** `index.md` e as oito páginas de `fundamentos/`: cada uma inclui as tabelas geradas e explica os papéis. `marca.md` reúne o símbolo, os quatro pesos, a cor, as assinaturas e onde não usar, a partir de `marca/README.md` conferido contra `CntBrandMark` e `CntPinChart`.
+- [x] 7.1 **7A.** `index.md` e as oito páginas de `fundamentos/`: cada uma inclui as tabelas geradas e explica os papéis. `marca.md` reúne o símbolo, os quatro pesos, a cor, as assinaturas e onde não usar, a partir de `marca/README.md` conferido contra `CntBrandMark` e `CntPinChart`.
 - [ ] 7.2 **7B.** Componentes de Ações, Entrada e Navegação.
 - [ ] 7.3 **7C.** Componentes de Dados.
 - [ ] 7.4 **7D.** Componentes de Superfície, Retorno, Camadas e Marca.
