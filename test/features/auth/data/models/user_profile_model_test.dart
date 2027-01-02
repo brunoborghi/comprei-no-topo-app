@@ -48,6 +48,31 @@ void main() {
       expect(entity.isGuest, isFalse);
     });
 
+    test('a medição ausente vale ligada, com o aviso por ver', () {
+      UserProfileEntity read(Map<String, dynamic> extra) =>
+          UserProfileModel.fromFirestore({
+            'email': 'a@example.com',
+            ...extra,
+          }, documentId: 'a').toEntity();
+      expect(read({}).analyticsEnabled, isTrue);
+      expect(read({}).analyticsNoticeSeen, isFalse);
+      final chosen = read({
+        'analyticsEnabled': false,
+        'analyticsNoticeSeen': true,
+      });
+      expect(chosen.analyticsEnabled, isFalse);
+      expect(chosen.analyticsNoticeSeen, isTrue);
+      // As regras antigas do banco recusam o perfil que traz estes campos.
+      for (final isCreate in [true, false]) {
+        final written = UserProfileModel.fromEntity(chosen)
+            .toFirestore(isCreate: isCreate);
+        expect(
+          written.keys.where((key) => key.startsWith('analytics')),
+          isEmpty,
+        );
+      }
+    });
+
     test(
       'tolerates legacy Firestore documents with missing optional fields',
       () {

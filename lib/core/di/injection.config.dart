@@ -11,6 +11,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
+import 'package:comprei_no_topo_app/core/analytics/analytics.dart' as _i831;
 import 'package:comprei_no_topo_app/core/contracts/api_health.dart' as _i1065;
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart' as _i337;
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart'
@@ -333,6 +334,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(
       () => registerModule.provideFirebaseAuth(),
     );
+    gh.lazySingleton<_i831.Analytics>(() => registerModule.provideAnalytics());
     gh.lazySingleton<_i974.FirebaseFirestore>(
       () => registerModule.provideFirestore(),
     );

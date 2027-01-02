@@ -28,7 +28,10 @@ As próximas entregas (Bússola, hiperpersonalização, previdência) são apost
 
 ## Medição
 
-Esta mudança é a própria medição. O catálogo inicial está em [catalogo.md](catalogo.md).
+Esta mudança é a própria medição. Ela responde quais telas e recursos são usados, onde a primeira carteira trava e quanto erro e espera a pessoa vê.
+
+- **Telas, camadas, eventos e propriedades:** todos os do catálogo inicial, em [catalogo.md](catalogo.md).
+- **Número que deve mudar:** nenhum ainda. A entrega cria a linha de base das próximas.
 
 ## Impacto
 

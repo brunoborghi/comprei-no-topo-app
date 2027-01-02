@@ -18,6 +18,10 @@ final class EnvConfig {
         'ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8',
   );
 
+  /// Medição de produto. Só os builds de produção passam
+  /// `--dart-define=ANALYTICS=on`. Ver `docs/medicao.md`.
+  static const bool analyticsOn = String.fromEnvironment('ANALYTICS') == 'on';
+
   static const String defaultApiBaseUrl =
       'https://comprei-no-topo-api-dotnet10-213953763714.us-west2.run.app';
 

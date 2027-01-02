@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/analytics/analytics.dart';
+import 'package:comprei_no_topo_app/core/analytics/data/firebase_analytics_sink.dart';
+import 'package:comprei_no_topo_app/core/analytics/noop_analytics.dart';
 import 'package:comprei_no_topo_app/core/notifications/push_service.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
@@ -83,6 +86,10 @@ abstract class RegisterModule {
 
   @lazySingleton
   FirebaseAuth provideFirebaseAuth() => FirebaseAuth.instance;
+
+  @lazySingleton
+  Analytics provideAnalytics() =>
+      EnvConfig.analyticsOn ? FirebaseAnalyticsSink() : const NoopAnalytics();
 
   /// Named Firestore instance shared 1:1 with the Web prototype.
   /// NEVER uses default `FirebaseFirestore.instance`.

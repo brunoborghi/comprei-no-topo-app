@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:comprei_no_topo_app/app/arrange.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -17,12 +19,14 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/copy/measurement_copy.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/account_preference_status.dart';
 import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
@@ -509,6 +513,53 @@ void main() {
     // Fica no aparelho: o perfil da conta não tem este campo.
     verifyNever(() => authBloc.add(any()));
     expect(find.textContaining('Só neste aparelho.'), findsNWidgets(3));
+  });
+
+  for (final measured in [true, false]) {
+    testWidgets('a chave de medição se anuncia e grava, ligada=$measured', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      when(() => authBloc.state).thenReturn(
+        AuthState(
+          status: AuthStatus.authenticated,
+          session: AuthSessionEntity(
+            mode: AuthSessionMode.authenticated,
+            profile: UserProfileEntity.guest().copyWith(
+              ownerId: 'u',
+              analyticsEnabled: measured,
+            ),
+          ),
+        ),
+      );
+      await openMenu(tester, const Size(390, 844));
+      final title = find.text(MeasurementCopy.title);
+      await tester.ensureVisible(title);
+      await tester.pumpAndSettle();
+      final node = tester.getSemantics(
+        find.ancestor(of: title, matching: find.byType(CntPreferenceSwitch)),
+      );
+      final data = node.getSemanticsData();
+      expect(data.label, contains(MeasurementCopy.title));
+      expect('${data.label}${data.hint}', contains(MeasurementCopy.detail));
+      expect(
+        data.flagsCollection.isToggled,
+        measured ? Tristate.isTrue : Tristate.isFalse,
+      );
+      await tester.tap(title);
+      verify(
+        () => authBloc.add(
+          AuthMeasurementChosen(ownerId: 'u', enabled: !measured),
+        ),
+      ).called(1);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('sem conta não há chave de medição', (tester) async {
+    await openMenu(tester, const Size(1200, 900));
+    expect(find.text('Tom descontraído'), findsOneWidget);
+    expect(find.text(MeasurementCopy.title), findsNothing);
   });
 
   testWidgets('mobile account menu exposes the four accessibility options', (

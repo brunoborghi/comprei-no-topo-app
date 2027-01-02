@@ -58,7 +58,13 @@ Produtos para comparar, a conferir na onda 1 (tarefa 1.1):
 
 ## Medição
 
-Um evento novo, pela onda 9: `help_open`, enviado quando a pessoa toca em "Ajuda". Parâmetro `source`, com os valores `account` e `more_menu`. Sem outro parâmetro: nenhuma URL sai (regra 10). Entra em `openspec/contracts/analytics-events.json` na mesma onda, e o Dart é gerado dele. As demais ondas não criam tela, camada, ação nem Bloc. O site é externo e não usa o Google Analytics do produto. O catálogo publicado roda com dados de exemplo, sem conta, sem API e sem medição.
+Um evento novo, pela onda 9:
+
+| Evento | Quando | Parâmetros |
+|---|---|---|
+| `help_open` | A pessoa toca em "Ajuda" | `source`: `account`, `more_menu` |
+
+Sem outro parâmetro: nenhuma URL sai (regra 10). Entra em `openspec/contracts/analytics-events.json` na mesma onda, e o Dart é gerado dele. As demais ondas não criam tela, camada, ação nem Bloc. O site é externo e não usa o Google Analytics do produto. O catálogo publicado roda com dados de exemplo, sem conta, sem API e sem medição.
 
 ## Impacto
 

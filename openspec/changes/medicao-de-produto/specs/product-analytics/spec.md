@@ -187,7 +187,7 @@ O app MUST manter como propriedades do usuário as preferências de interface, a
 - **THEN** `has_portfolio` é `false` e `positions_bucket` é `0`
 
 ### Requirement: Erros, exceções e tempos
-O app MUST enviar `error_shown` uma vez a cada exibição de falha de carga, de aviso de conexão e de manutenção, com a tela e o tipo. MUST enviar `api_failed` depois de esgotadas as novas tentativas, com o caminho normalizado e sem identificadores. MUST enviar `app_exception` para erro não tratado, com o tipo e sem mensagem nem rastro, limitado a cinco por sessão, sem alterar o tratamento de erro existente. MUST enviar `load_timing` nos pontos do catálogo.
+O app MUST enviar `error_shown` uma vez a cada exibição de falha de carga, de aviso de conexão e de manutenção, com a tela e o tipo. MUST enviar `api_failed` depois de esgotadas as novas tentativas, com o caminho normalizado e sem identificadores. MUST enviar `app_failure` para erro não tratado, com o tipo e sem mensagem nem rastro, limitado a cinco por sessão, sem alterar o tratamento de erro existente. MUST enviar `load_timing` nos pontos do catálogo.
 
 #### Scenario: Falha de carga
 - **WHEN** a tela de Proventos mostra falha de carga e é reconstruída três vezes
@@ -199,7 +199,7 @@ O app MUST enviar `error_shown` uma vez a cada exibição de falha de carga, de 
 
 #### Scenario: Laço de erro
 - **WHEN** a mesma exceção ocorre vinte vezes numa sessão
-- **THEN** no máximo cinco `app_exception` são enviados
+- **THEN** no máximo cinco `app_failure` são enviados
 
 ### Requirement: Relatório de erro com rastro
 Em Android e iOS, o app MUST enviar ao Crashlytics o erro não tratado com o tipo e o rastro. O relatório MUST NOT carregar a mensagem do erro, texto livre nem chave com valor. O Crashlytics MUST obedecer à mesma condição de build e à mesma preferência da conta que a medição, e MUST usar o mesmo identificador de conta. Na Web, o app MUST NOT chamar o Crashlytics.
@@ -217,7 +217,7 @@ Em Android e iOS, o app MUST enviar ao Crashlytics o erro não tratado com o tip
 
 #### Scenario: Web
 - **WHEN** ocorre um erro não tratado na Web
-- **THEN** `app_exception` é enviado
+- **THEN** `app_failure` é enviado
 - **AND** nenhuma chamada ao Crashlytics acontece
 
 ### Requirement: Controle local com evento próprio

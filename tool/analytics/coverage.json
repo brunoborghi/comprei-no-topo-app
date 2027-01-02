@@ -1,0 +1,286 @@
+{
+  "lib/app/journey_narration.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/core/presentation/bloc/market_search_bloc.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/bloc/settings_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/a11y_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/api_health_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/arrange_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/arrange_hub.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/arrange_tip_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/bench_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/layout_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/lens_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/page_size_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/privacy_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/core/presentation/cubit/theme_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/features/admin/presentation/bloc/admin_access_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/features/admin/presentation/bloc/admin_history_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/features/admin/presentation/bloc/admin_settings_bloc.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/features/admin/presentation/bloc/admin_usage_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/ai_import_export/presentation/bloc/file_export_bloc.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/ai_import_export/presentation/bloc/plan_revert_bloc.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/ai_import_export/presentation/bloc/plan_statement_bloc.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/ai_import_export/presentation/bloc/smart_import_bloc.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/assets/presentation/bloc/benchmark_months_cubit.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/cvm_financials_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/fii_insight_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/next_earnings_cubit.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/options_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/ownership_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/position_fundamentals_cubit.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/purchase_reading_cubit.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/security_news_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/security_profile_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/bloc/ticker_fundamentals_cubit.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/assets/presentation/widgets/bench_column_cells.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/auth/presentation/bloc/auth_bloc.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/features/dividends/presentation/bloc/dividends_ledger_bloc.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/dividends/presentation/bloc/ledger_bloc.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/insights/presentation/bloc/earnings_note_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/insights/presentation/bloc/findings_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/insights/presentation/bloc/letter_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/insights/presentation/bloc/mirror_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/insights/presentation/bloc/question_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/insights/presentation/bloc/thesis_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/insights/presentation/bloc/what_if_cubit.dart": {
+    "status": "pending",
+    "wave": 4
+  },
+  "lib/features/journey/presentation/bloc/journey_bloc.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/journey/presentation/bloc/journey_closing_cubit.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/journey/presentation/bloc/journey_habits_cubit.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/journey/presentation/bloc/journey_income_cubit.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/journey/presentation/bloc/journey_recall_cubit.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/journey/presentation/bloc/journey_tops_cubit.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/market_news/presentation/bloc/live_market_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/market_news/presentation/bloc/market_indices_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/market_news/presentation/bloc/market_overview_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/market_news/presentation/bloc/market_reference_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/market_news/presentation/bloc/market_series_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/market_news/presentation/bloc/news_focus_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/notices/presentation/bloc/notices_bloc.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/notices/presentation/bloc/push_cubit.dart": {
+    "status": "pending",
+    "wave": 5
+  },
+  "lib/features/portfolio/presentation/bloc/benchmark_cubit.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/portfolio/presentation/bloc/portfolio_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/portfolio/presentation/bloc/wealth_daily_bloc.dart": {
+    "status": "pending",
+    "wave": 3
+  },
+  "lib/features/risk_cerrado/presentation/bloc/portfolio_exposure_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart": {
+    "status": "pending",
+    "wave": 6
+  },
+  "lib/features/street_mode/presentation/bloc/street_cubit.dart": {
+    "status": "pending",
+    "wave": 7
+  },
+  "lib/shared/showcase/showcase_scope.dart": {
+    "status": "exempt",
+    "reason": "Cubit fixo das miniaturas da entrada: mostra valores de exemplo e não recebe ação da pessoa."
+  }
+}

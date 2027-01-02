@@ -282,6 +282,8 @@ class AuthRepositoryImpl implements AuthRepository {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
+    bool? analyticsEnabled,
+    bool? analyticsNoticeSeen,
   }) async {
     try {
       final expectedOwner = _remoteDataSource.currentUser?.uid;
@@ -308,6 +310,9 @@ class AuthRepositoryImpl implements AuthRepository {
         textScale: textScale,
         highContrast: highContrast,
         reduceMotion: reduceMotion,
+        // Da conta, não do aparelho: não passam pela gravação local.
+        analyticsEnabled: analyticsEnabled,
+        analyticsNoticeSeen: analyticsNoticeSeen,
       );
       return Success(remoteModel.toEntity().copyWith(photoUrl: user.photoURL));
     } on FirebaseException catch (e) {
