@@ -42,7 +42,7 @@ Quatro ondas. A parte da API está na mudança `esteira-rapida` de `comprei-no-t
 
 - [x] 3.1 Modo `bundle` e a adaptação do `check` (seção 6).
 - [x] 3.2 Rodar o grupo 0 agrupado, cinco vezes, num ramo. Anotar tempo e falhas. (Feito três vezes: 13 execuções do grupo 0 e 3 de cada um dos outros, 22 ao todo, sem falha. Números em `docs/esteira.md`.)
-- [ ] 3.3 (o critério não foi atingido: queda de 31% a 35%, contra 40%, sem nenhuma falha em 22 execuções. Aguardando a decisão do titular entre adotar assim mesmo e descartar.) Critério da seção 6. Se passar: aplicar aos quatro grupos, refazer `test-timings.json` e reduzir o número de grupos se o tempo de cada um cair abaixo de 3 min. Se não passar: reverter e registrar.
+- [x] 3.3 Critério da seção 6. O critério não foi atingido: queda de 31% a 35%, contra 40%, sem nenhuma falha em 22 execuções. O titular decidiu adotar assim mesmo, em 02/01/2027. Aplicado aos quatro grupos; `test-timings.json` refeito com os relatórios agrupados; os quatro grupos ficam, porque nenhum caiu abaixo de 3 min.
 
 ## Onda 4. Fecho (sozinha)
 

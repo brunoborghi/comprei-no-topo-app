@@ -23,6 +23,15 @@ Para mudar as listas, edite `changed.cjs` e acrescente o caso em `changed.test.c
 
 Os testes de unidade e de widget rodam em quatro grupos. `tool/ci/test-shards.cjs` divide os arquivos pela duração registrada em `tool/ci/test-timings.json`: do mais lento para o mais rápido, cada um vai para o grupo com a menor soma. Arquivo novo, sem tempo, recebe a mediana.
 
+Dentro do grupo, os arquivos rodam agrupados: o modo `bundle` gera quatro arquivos de entrada (`test/.bundle_<grupo>_<parte>_test.dart`, fora do controle de versão), e cada um importa uma parte dos arquivos e chama o `main()` de cada arquivo num grupo com o caminho dele. O grupo compila quatro vezes, em vez de uma por arquivo.
+
+O que muda para quem escreve teste:
+
+- Os arquivos de uma parte rodam no mesmo processo, em fila. Estado global que um arquivo deixa para trás chega ao seguinte. O `GetIt` é limpo ao fim de cada arquivo pelo arquivo gerado; qualquer outro estado global é do teste limpar, com `tearDown` ou `addTearDown`.
+- Arquivo que precisa de um processo só dele entra em `tool/ci/unbundled.txt`, com o motivo. Hoje são quatro: os dois que só têm testes de integração e os dois que só registram testes com dados privados no ambiente.
+- O job final continua exigindo que todo arquivo de teste conste no relatório. Agrupado, o arquivo consta pelo grupo que leva o caminho dele.
+- Para reproduzir localmente o que a CI roda: `node tool/ci/test-shards.cjs bundle 0 4 4` e passe ao `flutter test` os arquivos que ele listar.
+
 ```bash
 node tool/ci/test-shards.cjs balance 4
 ```
@@ -33,6 +42,8 @@ mostra a soma prevista de cada grupo. Quando `measure.cjs` mostrar mais de 20% e
 gh run download <execução> -p 'flutter-tests-*' -D build/tempos
 node tool/ci/test-shards.cjs timings build/tempos/*/unit-*.json
 ```
+
+O modo `timings` lê os dois formatos de relatório. No agrupado, o tempo de cada arquivo é a soma dos testes dele, sem a compilação.
 
 ## Imagens de referência
 
@@ -88,7 +99,7 @@ Resultado na CI, passo de teste, com o respiro já dividido:
 - O que limita agora é o processador da máquina da CI: ela roda duas partes por vez, e pedir quatro processos não mudou o tempo do grupo 0 (mediana de 230 s com quatro, 236 s sem).
 - A queda é de 31% no grupo mais lento e de 35% na mediana. O critério de aceite era 40%.
 
-A decisão sobre adotar está em `openspec/changes/esteira-rapida/tasks.md`, tarefa 3.3. Enquanto não for adotado, a CI continua rodando um arquivo por vez; o modo `bundle` fica disponível para uso local.
+O titular decidiu adotar assim mesmo, em 02/01/2027: um terço a menos no caminho mais longo do PR, sem falha em 22 execuções. Os quatro grupos continuam: nenhum caiu abaixo de três minutos, que era a condição para reduzir o número.
 
 ## Medir
 

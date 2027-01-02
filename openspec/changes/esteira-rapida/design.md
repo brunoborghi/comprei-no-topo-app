@@ -127,6 +127,8 @@ Ensaio num grupo só, num ramo:
 
 Critério de aceite: o grupo cai 40% ou mais, e cinco execuções seguidas passam sem falha nova. Se não passar, o ensaio é descartado e o resultado fica registrado em `docs/esteira.md`.
 
+Resultado (02/01/2027): 22 execuções sem falha e queda de 31% a 35%. O titular decidiu adotar abaixo do critério. O que mudou em relação ao desenho acima: cada grupo gera quatro arquivos de entrada, não um, porque um só roda os testes em fila; o arquivo gerado limpa o `GetIt` ao fim de cada arquivo de teste; e o relatório identifica o arquivo pelo grupo de primeiro nível, sem lista à parte.
+
 ## 7. Medidor
 
 `tool/ci/measure.cjs [--repo dono/nome] [--workflow ci-pr.yml] [--limit 100]`, com `gh api`:

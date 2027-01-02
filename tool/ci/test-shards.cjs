@@ -45,24 +45,32 @@ const shard = (files, index, total, timings = {}) => groups(files, total, timing
 
 const events = reports => reports.flatMap(report => report.trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)));
 
-// Segundos por arquivo: a soma dos testes, com a carga da suíte, que o
-// relatório traz como um teste oculto.
+// Segundos por arquivo: a soma dos testes. No relatório agrupado, o arquivo é
+// o grupo de primeiro nível, que leva o caminho dele, e a carga do arquivo
+// gerado não conta. Rodando sozinho, conta a carga da suíte, que o relatório
+// traz como um teste oculto.
+const isBundle = name => path.basename(name).startsWith('.bundle_');
 function timingsFrom(reports) {
-  const suites = new Map(), tests = new Map(), total = {};
+  const suites = new Map(), names = new Map(), tests = new Map(), total = {};
+  const relative = name => (name.startsWith('test/') ? name : name.slice(name.lastIndexOf('test/', name.lastIndexOf('/test/') + 1)));
   for (const event of events(reports)) {
     if (event.type === 'suite') suites.set(event.suite.id, event.suite.path.replaceAll('\\', '/'));
-    else if (event.type === 'testStart') tests.set(event.test.id, { suite: event.test.suiteID, time: event.time });
-    else if (event.type === 'testDone' && tests.has(event.testID)) {
-      const { suite, time } = tests.get(event.testID);
-      const name = suites.get(suite);
-      if (name) total[name] = (total[name] ?? 0) + (event.time - time);
+    else if (event.type === 'group') names.set(event.group.id, event.group.name);
+    else if (event.type === 'testStart') {
+      const suite = suites.get(event.test.suiteID);
+      const file = suite && isBundle(suite) ? names.get((event.test.groupIDs ?? [])[1]) : suite && relative(suite);
+      tests.set(event.test.id, { file, time: event.time });
+    } else if (event.type === 'testDone' && tests.has(event.testID)) {
+      const { file, time } = tests.get(event.testID);
+      if (file) total[file] = (total[file] ?? 0) + (event.time - time);
     }
   }
-  const relative = name => name.slice(name.lastIndexOf('test/', name.lastIndexOf('/test/') + 1));
   return Object.fromEntries(Object.entries(total)
-    .map(([name, ms]) => [name.startsWith('test/') ? name : relative(name), Math.round(ms / 100) / 10])
+    .map(([name, ms]) => [name, Math.round(ms / 100) / 10])
     .sort(([a], [b]) => (a < b ? -1 : 1)));
 }
+const readTimings = () => (fs.existsSync(TIMINGS) ? JSON.parse(fs.readFileSync(TIMINGS, 'utf8')) : {});
+
 // Arquivos que rodam sozinhos: uma linha por arquivo, com o motivo depois de #.
 const UNBUNDLED = path.join(__dirname, 'unbundled.txt');
 const unbundled = () => (fs.existsSync(UNBUNDLED) ? fs.readFileSync(UNBUNDLED, 'utf8').split(/\r?\n/)
@@ -78,7 +86,6 @@ function bundleSource(files) {
     ...imports, '', 'void main() {', ...calls, '}', ''].join('\n');
 }
 
-const readTimings = () => (fs.existsSync(TIMINGS) ? JSON.parse(fs.readFileSync(TIMINGS, 'utf8')) : {});
 
 // Um arquivo consta no relatório como suíte, quando roda sozinho, ou como o
 // grupo de primeiro nível que leva o caminho dele, quando roda agrupado.

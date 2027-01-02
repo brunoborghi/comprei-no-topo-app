@@ -75,3 +75,22 @@ test('arquivo agrupado consta no relatório pelo grupo de primeiro nível', () =
   assert.deepEqual(missing(['test/a_test.dart', 'test/b_test.dart', 'test/vazio_test.dart', 'test/sozinho_test.dart'], [report]),
     ['test/b_test.dart', 'test/vazio_test.dart']);
 });
+test('no relatório agrupado, o tempo vai para o arquivo de cada grupo', () => {
+  const line = event => JSON.stringify(event);
+  const report = [
+    line({ type: 'suite', suite: { id: 0, path: '/repo/test/.bundle_0_1_test.dart' } }),
+    line({ type: 'testStart', test: { id: 1, suiteID: 0, groupIDs: [], name: 'loading /repo/test/.bundle_0_1_test.dart' }, time: 0 }),
+    line({ type: 'testDone', testID: 1, hidden: true, time: 20000 }),
+    line({ type: 'group', group: { id: 2, name: '', testCount: 3 } }),
+    line({ type: 'group', group: { id: 3, name: 'test/a_test.dart', testCount: 2 } }),
+    line({ type: 'group', group: { id: 4, name: 'test/a_test.dart interno', testCount: 1 } }),
+    line({ type: 'group', group: { id: 5, name: 'test/b/b_test.dart', testCount: 1 } }),
+    line({ type: 'testStart', test: { id: 6, suiteID: 0, groupIDs: [2, 3], name: 'test/a_test.dart soma' }, time: 20000 }),
+    line({ type: 'testDone', testID: 6, time: 21000 }),
+    line({ type: 'testStart', test: { id: 7, suiteID: 0, groupIDs: [2, 3, 4], name: 'test/a_test.dart interno caso' }, time: 21000 }),
+    line({ type: 'testDone', testID: 7, time: 21500 }),
+    line({ type: 'testStart', test: { id: 8, suiteID: 0, groupIDs: [2, 5], name: 'test/b/b_test.dart outro' }, time: 21500 }),
+    line({ type: 'testDone', testID: 8, time: 23700 }),
+  ].join('\n');
+  assert.deepEqual(timingsFrom([report]), { 'test/a_test.dart': 1.5, 'test/b/b_test.dart': 2.2 });
+});
