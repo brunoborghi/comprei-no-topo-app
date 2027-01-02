@@ -78,7 +78,7 @@ flutter test --update-goldens --dart-define=GOLDEN_TEXT=true --tags golden test/
 
 O primeiro comando acusa componente sem história ou sem imagem, e imagem sem história. O terceiro regrava as referências depois de uma mudança intencional. O último também grava em `build/golden` as mesmas pranchas com o texto real, só para conferência. Versione apenas as imagens que mudaram de propósito e aprove-as uma a uma na revisão do PR.
 
-No CI, os testes de imagem têm fila própria (`node tool/ci/test-shards.cjs list golden`). Quando falham, o artefato `golden-diff` traz as diferenças e as imagens como o CI as desenha. Se a mudança é intencional e a imagem local difere da do CI, vale a do CI.
+No CI, os testes de imagem têm fila própria (`node tool/ci/test-shards.cjs list golden`). Quando falham, o artefato `golden-diff` traz as diferenças e as imagens como o CI as desenha. Se a mudança é intencional e a imagem local difere da do CI, vale a do CI: rode o workflow `Update Reference Images` no ramo (`gh workflow run update-goldens.yml -f branch=<ramo>`), que redesenha no Linux e grava o commit. Ver `docs/esteira.md`.
 
 Para criar um componente: escreva a história com `CatalogStory`, na família certa de `lib/widgetbook/stories`, rode o terceiro comando e confira a prancha. Peças sem desenho próprio entram na lista de exceções de `catalog_check.cjs`, com o motivo.
 

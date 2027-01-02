@@ -37,20 +37,20 @@ Dependem da Onda 1 na `main`. Nenhuma frente edita arquivo de outra.
 
 Dona de `lib/app/app.dart`, `lib/app/notices.dart`, `presentation/widgets/street_gate.dart`, `presentation/pages/street_lock_page.dart` e `presentation/street_texts.dart`.
 
-- [ ] 2A.1 Testes de widget e D2: `StreetGate` entre `AuthLoginGate` e `AssetLogoScope`. Em `locked` e `unknown`, nenhuma rota é montada.
-- [ ] 2A.2 Testes e D2, itens 3 e 4: a hidratação de `app.dart` só dispara em `off`, `home` ou `unlocked`. Ao bloquear com o app aberto, carteira e alertas são limpos e as requisições em curso canceladas; ao desbloquear, recarregam. Teste que prova que nenhuma chamada a `/api/*` de carteira nem assinatura de alertas acontece em `locked`.
-- [ ] 2A.3 D2, item 6: `AppNotices` só assina em estado aberto.
-- [ ] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor.
-- [ ] 2A.5 Leitor de tela, teclado na Web e os três breakpoints.
+- [x] 2A.1 Testes de widget e D2: `StreetGate` entre `AuthLoginGate` e `AssetLogoScope`. Em `locked` e `unknown`, nenhuma rota é montada.
+- [x] 2A.2 Testes e D2, itens 3 e 4: a hidratação de `app.dart` só dispara em `off`, `home` ou `unlocked`. Ao bloquear com o app aberto, carteira e alertas são limpos e as requisições em curso canceladas; ao desbloquear, recarregam. Teste que prova que nenhuma chamada a `/api/*` de carteira nem assinatura de alertas acontece em `locked`.
+- [x] 2A.3 D2, item 6: `AppNotices` só assina em estado aberto.
+- [x] 2A.4 Testes de widget e D8: `StreetLockPage` com cada motivo, as ações de cada um, "Sair da conta" e o pedido pronto. Teste que a tela não contém e-mail, apelido de rede nem valor. Botão de abrir os ajustes pendente, Onda 3: por ora a tela diz onde ligar.
+- [x] 2A.5 Leitor de tela, teclado na Web e os três breakpoints.
 
 ### 2B. Aba Segurança
 
 Dona de `lib/features/auth/presentation/widgets/auth_account_button.dart`, `presentation/widgets/street_settings.dart` e `presentation/widgets/street_pending_card.dart`.
 
-- [ ] 2B.1 `_AccountTab.security` com o rótulo "Segurança", entre "Preferências" e "Carteira".
-- [ ] 2B.2 Testes de widget e D8: chave, linha de estado, lista de redes com Renomear e Remover.
-- [ ] 2B.3 Testes e D5: primeira ativação (painel da localização, permissão, apelido, biometria); "Cadastrar esta rede" e "Incluir este ponto" com o cartão de pedido, a contagem, Cancelar e Confirmar.
-- [ ] 2B.4 Variações da Web (passkey deste navegador) e do iOS (texto informativo), de D8.
+- [x] 2B.1 `_AccountTab.security` com o rótulo "Segurança", entre "Preferências" e "Carteira".
+- [x] 2B.2 Testes de widget e D8: chave, linha de estado, lista de redes com Renomear e Remover.
+- [x] 2B.3 Testes e D5: primeira ativação (painel da localização, permissão, apelido, biometria); "Cadastrar esta rede" e "Incluir este ponto" com o cartão de pedido, a contagem, Cancelar e Confirmar.
+- [x] 2B.4 Variações da Web (passkey deste navegador) e do iOS (texto informativo), de D8.
 
 ### 2C. Widget do Android
 
@@ -65,8 +65,8 @@ Dona de `android/app/src/main/kotlin/com/compreinotopo/comprei_no_topo_app/widge
 
 Dona de `data/datasources/passkey_unlock_gate.dart` e dos testes dele.
 
-- [ ] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
-- [ ] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
+- [x] 2D.1 Testes e D6: criar e usar a passkey por `package:web`, conforme a prova 0.4. Verificação do usuário obrigatória; `userHandle` do titular; navegador sem suporte devolve `noBiometrics`; erro sem nome conta como "não desbloqueou"; `timeout` de 5 minutos ao criar.
+- [x] 2D.2 Remover a passkey deste navegador apaga só o identificador local.
 
 ## 3. Onda 3 · Endurecimento e aceite
 

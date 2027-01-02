@@ -275,6 +275,42 @@ class StreetCubit extends Cubit<StreetStateView> {
     }
   }
 
+  // Passkey deste navegador
+
+  /// Cria a passkey, com o modo ligado ou não. Não desbloqueia: o desbloqueio
+  /// é pedido depois, por [unlock].
+  Future<Result<void>> createPasskey() => _withPasskey((enrollment) async {
+    UnlockOutcome outcome;
+    try {
+      final result = await enrollment.create();
+      outcome = result.dataOrNull ?? UnlockOutcome.failed;
+    } catch (_) {
+      outcome = UnlockOutcome.failed;
+    }
+    return switch (outcome) {
+      UnlockOutcome.ok => const Success(null),
+      UnlockOutcome.canceled => const Err(
+        AuthFailure(message: 'Criação cancelada.', isCancelled: true),
+      ),
+      _ => const Err(AuthFailure(message: 'Não foi possível criar a passkey.')),
+    };
+  });
+
+  /// Esquece a passkey neste navegador. Não bloqueia o app já aberto.
+  Future<Result<void>> removePasskey() =>
+      _withPasskey((enrollment) => enrollment.remove());
+
+  Future<Result<void>> _withPasskey(
+    Future<Result<void>> Function(PasskeyEnrollment enrollment) body,
+  ) => _exclusive((session) async {
+    final gate = _gate;
+    if (gate is! PasskeyEnrollment) return const Err(_noPasskey);
+    final result = await body(gate as PasskeyEnrollment);
+    if (!_isCurrent(session)) return const Err(_sessionChanged);
+    if (result.isSuccess) await _sense();
+    return result;
+  });
+
   // Ligar e desligar
 
   /// Liga o modo. Sem rede cadastrada no Android, [label] nomeia a rede atual,
@@ -565,6 +601,9 @@ class StreetCubit extends Cubit<StreetStateView> {
   );
   static const _noGate = ValidationFailure(
     message: 'Este aparelho não tem como verificar que é você.',
+  );
+  static const _noPasskey = ValidationFailure(
+    message: 'A passkey está indisponível neste aparelho.',
   );
   static const _badLabel = ValidationFailure(
     message: 'Dê à rede um apelido de 1 a ${TrustedNetwork.maxLabel} letras.',

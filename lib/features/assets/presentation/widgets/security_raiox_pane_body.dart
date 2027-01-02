@@ -79,7 +79,7 @@ class _RaioXData {
     profileYieldOrigin: profile.assessment.dy == market?.dy12m
         ? market?.yieldOrigin
         : null,
-    now: DateTime.now(),
+    now: clock.now(),
   );
 
   double? get dividendYield => valuation.dividendYieldPct;

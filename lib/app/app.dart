@@ -10,6 +10,8 @@ import 'package:comprei_no_topo_app/app/home_widget_sync.dart';
 import 'package:comprei_no_topo_app/app/insights/findings.dart';
 import 'package:comprei_no_topo_app/app/landing.dart';
 import 'package:comprei_no_topo_app/app/notices.dart';
+import 'package:comprei_no_topo_app/app/open_session.dart';
+import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/notifications/push_service.dart';
 import 'package:comprei_no_topo_app/features/insights/presentation/bloc/findings_cubit.dart';
 import 'package:comprei_no_topo_app/features/notices/presentation/bloc/notices_bloc.dart';
@@ -59,9 +61,11 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/street_mode/presentation/bloc/street_cubit.dart';
+import 'package:comprei_no_topo_app/features/street_mode/presentation/widgets/street_gate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class CompreiNoTopoApp extends StatefulWidget {
   const CompreiNoTopoApp({super.key});
@@ -173,18 +177,6 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                   profile.layout,
                 ),
               );
-              context.read<PortfolioBloc>().add(
-                PortfolioSubscriptionRequested(
-                  ownerId: profile.ownerId,
-                  isAuthenticated: true,
-                ),
-              );
-              context.read<PriceAlertsBloc>().add(
-                PriceAlertsSubscriptionRequested(
-                  ownerId: profile.ownerId,
-                  isAuthenticated: true,
-                ),
-              );
             },
           ),
           BlocListener<AuthBloc, AuthState>(
@@ -196,19 +188,6 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               context.read<StreetCubit>().sessionEnded();
               context.read<ArrangeHub>().signedOut();
               context.read<LayoutCubit>().signedOut();
-              context.read<PriceAlertsBloc>().add(
-                const PriceAlertsSubscriptionRequested(
-                  ownerId: 'guest',
-                  isAuthenticated: false,
-                ),
-              );
-              context.read<PortfolioBloc>().add(
-                const PortfolioSubscriptionRequested(
-                  ownerId: 'guest',
-                  isAuthenticated: false,
-                  clearOnly: true,
-                ),
-              );
             },
           ),
           BlocListener<AuthBloc, AuthState>(
@@ -253,6 +232,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                     previous.transactionAttemptId !=
                         current.transactionAttemptId),
             listener: (context, state) {
+              if (_closed(context)) return;
               // A correction announces itself through the feedback message.
               if (state.feedbackMessage != null) return;
               final txId = state.undoTransactionId;
@@ -288,6 +268,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             listener: (context, state) {
               final message = state.errorMessage ?? state.feedbackMessage;
               if (message == null || message.isEmpty) return;
+              if (_closed(context)) return;
 
               _scaffoldMessengerKey.currentState
                 ?..hideCurrentSnackBar()
@@ -305,112 +286,145 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             },
           ),
         ],
-        child: AppNotices(
-          router: _router,
-          taps: getIt<PushService>().taps,
-          child: AppSettingsSync(
-            child: AppHomeWidgetSync(
-              onOpenOverview: () => _router.go(AppDestination.visaoGeral.path),
-              child: BlocBuilder<ThemeCubit, ThemeMode>(
-                builder: (context, themeMode) {
-                  return BlocBuilder<A11yCubit, A11yState>(
-                    builder: (context, a11y) {
-                      return MaterialApp.router(
-                        title: 'Comprei no Topo',
-                        locale: const Locale('pt', 'BR'),
-                        supportedLocales: const [Locale('pt', 'BR')],
-                        localizationsDelegates:
-                            GlobalMaterialLocalizations.delegates,
-                        debugShowCheckedModeBanner: false,
-                        scaffoldMessengerKey: _scaffoldMessengerKey,
-                        theme: CntTheme.light(highContrast: a11y.highContrast),
-                        darkTheme: CntTheme.dark(
-                          highContrast: a11y.highContrast,
-                        ),
-                        themeMode: themeMode,
-                        routerConfig: _router,
-                        builder: (context, child) {
-                          final media = MediaQuery.of(context);
-                          final highContrast =
-                              media.highContrast || a11y.highContrast;
-                          final reduceMotion =
-                              media.disableAnimations || a11y.reduceMotion;
-                          final scale = effectiveTextScale(
-                            systemScale: media.textScaler.scale(1),
-                            userTextScale: a11y.textScale,
-                          );
-                          final baseTheme =
-                              themeMode == ThemeMode.light ||
-                                  (themeMode == ThemeMode.system &&
-                                      media.platformBrightness ==
-                                          Brightness.light)
-                              ? CntTheme.light(highContrast: highContrast)
-                              : CntTheme.dark(highContrast: highContrast);
-                          final themed = Theme(
-                            data: CntTheme.withDensity(
-                              baseTheme,
-                              viewportWidth: media.size.width,
-                              compact:
-                                  a11y.density == AppDensityPreference.compacta,
-                              motion: reduceMotion
-                                  ? CntMotion.reduced
-                                  : CntMotion.regular,
-                            ),
-                            child: child ?? const SizedBox.shrink(),
-                          );
-                          return MediaQuery(
-                            data: media.copyWith(
-                              textScaler: TextScaler.linear(scale),
-                              disableAnimations: reduceMotion,
-                              highContrast: highContrast,
-                            ),
-                            child: ConnectionScope(
-                              signal: _connection,
-                              child: AuthLoginGate(
-                                onEntered: _entered,
-                                onLandingAction: _landingAction,
-                                showcase: const AppLandingShowcase(),
-                                preferences: getIt<DevicePreferences>(),
-                                child:
-                                    BlocSelector<AuthBloc, AuthState, String?>(
-                                      selector: (state) => state.isAuthenticated
-                                          ? state.session.profile.ownerId
-                                          : null,
-                                      builder: (_, owner) => AssetLogoScope(
-                                        logos: owner == null
-                                            ? null
-                                            : getIt<AssetLogos>(),
-                                        sessionKey: owner,
-                                        child: AppPortfolioEntry(
-                                          child: AppMarketActions(
-                                            child: CntPathOpener(
-                                              onOpen: _openPath,
-                                              child: CntVoice(
-                                                playful: a11y.playfulTone,
-                                                child: CntReadings(
-                                                  shown: a11y.chartReadings,
-                                                  child: themed,
+        child: AppOpenSession(
+          access: getIt<CntApiAuthClient>().session,
+          messenger: _scaffoldMessengerKey,
+          child: AppNotices(
+            router: _router,
+            taps: getIt<PushService>().taps,
+            child: AppSettingsSync(
+              child: AppHomeWidgetSync(
+                onOpenOverview: () =>
+                    _router.go(AppDestination.visaoGeral.path),
+                child: BlocBuilder<ThemeCubit, ThemeMode>(
+                  builder: (context, themeMode) {
+                    return BlocBuilder<A11yCubit, A11yState>(
+                      builder: (context, a11y) {
+                        return MaterialApp.router(
+                          title: 'Comprei no Topo',
+                          locale: const Locale('pt', 'BR'),
+                          supportedLocales: const [Locale('pt', 'BR')],
+                          localizationsDelegates:
+                              GlobalMaterialLocalizations.delegates,
+                          debugShowCheckedModeBanner: false,
+                          scaffoldMessengerKey: _scaffoldMessengerKey,
+                          theme: CntTheme.light(
+                            highContrast: a11y.highContrast,
+                          ),
+                          darkTheme: CntTheme.dark(
+                            highContrast: a11y.highContrast,
+                          ),
+                          themeMode: themeMode,
+                          routerConfig: _router,
+                          builder: (context, child) {
+                            final media = MediaQuery.of(context);
+                            final highContrast =
+                                media.highContrast || a11y.highContrast;
+                            final reduceMotion =
+                                media.disableAnimations || a11y.reduceMotion;
+                            final scale = effectiveTextScale(
+                              systemScale: media.textScaler.scale(1),
+                              userTextScale: a11y.textScale,
+                            );
+                            final baseTheme =
+                                themeMode == ThemeMode.light ||
+                                    (themeMode == ThemeMode.system &&
+                                        media.platformBrightness ==
+                                            Brightness.light)
+                                ? CntTheme.light(highContrast: highContrast)
+                                : CntTheme.dark(highContrast: highContrast);
+                            final themed = Theme(
+                              data: CntTheme.withDensity(
+                                baseTheme,
+                                viewportWidth: media.size.width,
+                                compact:
+                                    a11y.density ==
+                                    AppDensityPreference.compacta,
+                                motion: reduceMotion
+                                    ? CntMotion.reduced
+                                    : CntMotion.regular,
+                              ),
+                              child: child ?? const SizedBox.shrink(),
+                            );
+                            return MediaQuery(
+                              data: media.copyWith(
+                                textScaler: TextScaler.linear(scale),
+                                disableAnimations: reduceMotion,
+                                highContrast: highContrast,
+                              ),
+                              child: ConnectionScope(
+                                signal: _connection,
+                                child: AuthLoginGate(
+                                  onEntered: _entered,
+                                  onLandingAction: _landingAction,
+                                  showcase: const AppLandingShowcase(),
+                                  preferences: getIt<DevicePreferences>(),
+                                  child: StreetGate(
+                                    onAllowLocation: allowLocation,
+                                    onCreatePasskey: context
+                                        .read<StreetCubit>()
+                                        .createPasskey,
+                                    onSignOut: () => context
+                                        .read<AuthBloc>()
+                                        .add(const AuthSignOutRequested()),
+                                    child:
+                                        BlocSelector<
+                                          AuthBloc,
+                                          AuthState,
+                                          String?
+                                        >(
+                                          selector: (state) =>
+                                              state.isAuthenticated
+                                              ? state.session.profile.ownerId
+                                              : null,
+                                          builder: (_, owner) => AssetLogoScope(
+                                            logos: owner == null
+                                                ? null
+                                                : getIt<AssetLogos>(),
+                                            sessionKey: owner,
+                                            child: AppPortfolioEntry(
+                                              child: AppMarketActions(
+                                                child: CntPathOpener(
+                                                  onOpen: _openPath,
+                                                  child: CntVoice(
+                                                    playful: a11y.playfulTone,
+                                                    child: CntReadings(
+                                                      shown: a11y.chartReadings,
+                                                      child: themed,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  );
-                },
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Com o modo rua bloqueado, nenhum aviso cita a carteira.
+bool _closed(BuildContext context) =>
+    !context.read<StreetCubit>().state.status.isOpen;
+
+/// O pedido do sistema ou, quando ele já não abre, a permissão nos ajustes.
+Future<void> allowLocation() async {
+  if (await Permission.locationWhenInUse.request().isPermanentlyDenied) {
+    await openAppSettings();
   }
 }
 
