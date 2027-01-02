@@ -118,7 +118,7 @@ class _BusinessView extends StatelessWidget {
             bloc: statements(),
             dividends: data.market == null
                 ? const []
-                : provenDividendYears(data.market!, today: DateTime.now()),
+                : provenDividendYears(data.market!, today: clock.now()),
             builder: (parts) {
               // Sem demonstrativo na fonte não há balanço a resumir: o bloco
               // sai, e nada é pedido.
@@ -390,7 +390,7 @@ class _Dividends extends StatelessWidget {
     final profile = asset.effectiveDisplayProfile;
     final years = market == null
         ? const <CntDividendYear>[]
-        : provenDividendYears(market, today: DateTime.now());
+        : provenDividendYears(market, today: clock.now());
     final unproven =
         years.isEmpty && (market?.annualDps5y.any((v) => v > 0) ?? false);
     final note = years.isNotEmpty
@@ -448,7 +448,7 @@ class _MagicNumber extends StatelessWidget {
               held: data.marketOnly ? null : data.asset.quantity,
               monthsMissing: market == null
                   ? 0
-                  : dividendMonthsMissing(market, today: DateTime.now()) ?? 0,
+                  : dividendMonthsMissing(market, today: clock.now()) ?? 0,
               loading: data.measuring,
             ),
     );

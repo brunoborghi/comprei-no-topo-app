@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -341,7 +342,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     final simulation = context.watch<FireSimulatorCubit>().state;
     final outcome = _FireOutcome.of(
       simulation,
-      now: DateTime.now(),
+      now: clock.now(),
       simulated: _manual,
     );
 

@@ -53,6 +53,7 @@ class DefaultFirebaseOptions {
     projectId: 'manifest-camera-vlhpf',
     authDomain: 'auth.compreinotopo.borghi.dev.br',
     storageBucket: 'manifest-camera-vlhpf.firebasestorage.app',
+    measurementId: 'G-JQVST3KV22',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
