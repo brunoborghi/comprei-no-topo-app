@@ -141,4 +141,40 @@ Conferido em 2027-01-02.
 
 ## Prova da onda 2
 
-Em andamento em 02/01/2027.
+Feita em 02/01/2027, depois do merge do PR 229. "Trabalho" é a soma dos jobs; "execução" é o tempo de relógio, com a espera por máquina.
+
+### CI seletiva
+
+| PR | Altera | O que rodou | Trabalho | Execução |
+|---|---|---|---|---|
+| 230 | só `docs/` | classificador 10 s, verificadores Node 16 s, job final 17 s. Análise, testes, imagens, builds e Android dispensados | 43 s | 89 s |
+| 231 (descartado) | `docs/` e um arquivo de `lib/` | tudo, menos o job Android | 1.895 s | 612 s |
+| 232 (descartado) | um arquivo de `android/` | tudo, com os testes Kotlin | 2.341 s | 758 s |
+
+Antes da onda 2, o PR só de documentação rodava a suíte inteira: mediana de 533 s.
+
+### Grupos de teste
+
+| Execução | Grupos, do mais rápido ao mais lento | Diferença |
+|---|---|---|
+| Linha de base (120 execuções) | | 85% |
+| PR 229, primeira | 357, 367, 453 e 476 s | 33% |
+| PR 229, depois de juntar a `main` | 399, 404, 444 e 452 s | 13% |
+| PR 231 | 371, 386, 392 e 405 s | 9% |
+| PR 232 | 403, 431, 459 e 471 s | 17% |
+
+### Imagens de referência
+
+A primeira versão do workflow, que gravava o commit no ramo, redesenhou a imagem trocada em 159 s e recusou a `main`, mas deixou o PR 233 bloqueado para merge. A versão adotada, que entrega um artefato, foi provada num ramo descartável: 145 s, artefato com a única imagem que mudou, idêntica à da `main`.
+
+### Merge atrás da `main`
+
+Os PRs 220, 223 e 229 do app e o 172 da API foram integrados sem estar atualizados com a `main`. Em todos, o deploy registrou "o código do merge difere do PR", rodou a verificação inteira e só então publicou. No 220 e no 229 a verificação já usou o workflow novo, chamado pelo deploy, e rodou todos os jobs.
+
+### Fila de máquinas
+
+Com quatro PRs de prova abertos ao mesmo tempo e outras entregas em curso, a espera por máquina apareceu pela primeira vez: de 32 a 278 s por job nos PRs 231 e 232, e 118 s no job final de um PR da API. No PR 232 a execução levou 758 s para 471 s do job mais longo. A linha de base, medida com menos PRs simultâneos, tinha mediana de 3 s.
+
+É o dado que faltava para a decisão sobre o plano pago (D2): a fila não pesa num PR sozinho, mas pesa quando várias sessões entregam ao mesmo tempo, que é como este projeto trabalha. O critério da proposta (espera acima de 60 s no percentil 90 depois da onda 2) deve ser medido com `measure.cjs` nos próximos dias de uso normal.
+
+Conferido em 2027-01-02.
