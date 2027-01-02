@@ -1536,17 +1536,20 @@ paths:
         - { name: If-None-Match, in: header, required: false, schema: { type: string }, description: ETag da última resposta deste titular. }
       responses:
         '200':
-          description: Variação do dia e da semana, patrimônio de 30 dias, proventos e os cartões de hoje e amanhã. Cache-Control private, no-cache, com Vary Authorization.
+          description: Com o modo rua desligado, variação do dia e da semana, patrimônio de 30 dias, proventos e os cartões de hoje e amanhã. Com o modo rua ligado, só `locked` e a hora da resposta, sem ler a carteira. Cache-Control private, no-cache, com Vary Authorization.
           headers:
-            ETag: { schema: { type: string }, description: Resumo da resposta e do titular }
+            ETag: { schema: { type: string }, description: Resumo da resposta e do titular. Na resposta bloqueada não considera a hora. }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PortfolioWidgetView' }
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/PortfolioWidgetView' }
+                  - { $ref: '#/components/schemas/PortfolioWidgetLock' }
         '304': { description: A resposta deste titular não mudou }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '409': { description: Projeção ausente, pendente, em transferência ou incompatível }
-        '503': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: 'Carteira ou modo rua indisponível no momento. Sai com Cache-Control private, no-store, e o widget mantém o retrato anterior.', $ref: '#/components/responses/ErrorResponse' }
   /api/v1/portfolio/positions:
     get:
       operationId: getPortfolioPositionsV1
@@ -5671,10 +5674,18 @@ components:
         troughDate: { type: string, format: date }
         estimated: { type: boolean }
         partial: { type: boolean, description: 'Houve mês sem retorno diário; vale o pior trecho contínuo.' }
+    PortfolioWidgetLock:
+      type: object
+      description: Resposta do widget com o modo rua ligado. Não traz dado da carteira.
+      required: [locked, asOf]
+      properties:
+        locked: { type: boolean, const: true }
+        asOf: { type: string, format: date-time, description: 'Hora da resposta, em UTC.' }
     PortfolioWidgetView:
       type: object
-      required: [asOf, revision, session, day, week, wealth, movers, income, cards]
+      required: [locked, asOf, revision, session, day, week, wealth, movers, income, cards]
       properties:
+        locked: { type: boolean, const: false, description: 'Sempre falso aqui: com o modo rua ligado a resposta é PortfolioWidgetLock.' }
         asOf: { type: string, format: date-time, description: 'Hora do último negócio usado, em UTC. Sem cotação, a da última publicação da carteira.' }
         revision: { type: integer, format: int64 }
         session: { $ref: '#/components/schemas/WidgetSession' }
